@@ -81,6 +81,20 @@ def x500_name(value) -> str:
     return text
 
 
+_SERVICE_TYPES = {"kerneldriver": 1, "filesystemdriver": 2, "adapter": 4, "recognizerdriver": 8,
+                  "win32ownprocess": 16, "win32shareprocess": 32, "interactiveprocess": 256}
+
+
+def service_type(value):
+    """A service's type as a number, from the number or from RECmd's names."""
+    text = str(value).strip().casefold()
+    try:
+        number = int(float(text))
+    except ValueError:
+        number = sum(_SERVICE_TYPES[name.strip()] for name in text.split(","))
+    return None if number == 4 else number
+
+
 # How two values for the same fact are judged equal.
 COMPARATORS = {
     "text": lambda v: str(v).strip().casefold(),
@@ -134,6 +148,26 @@ COMPARATORS = {
     "nonzero": lambda v: float(v) or None,
     # For a tool that trims each value.
     "stripped": lambda v: str(v).strip(),
+    # The control set a record belongs to, as a number or as the path of a
+    # key inside it ("ROOT\\ControlSet001\\Services").
+    "control_set": lambda v: (int(m.group(1)) if (m := re.search(r"controlset(\d+)", str(v), re.I))
+                              else int(float(v))),
+    # When a service starts, as Windows stores it (0 to 4) or as RECmd names
+    # it. RECmd writes Disabled for a key with no Start value too, so
+    # disabled and "not stated" cannot be told apart and count as the same.
+    "service_start": lambda v: {"boot": 0, "0": 0, "system": 1, "1": 1, "automatic": 2, "2": 2,
+                                "manual": 3, "3": 3, "disabled": None, "4": None}.get(
+        str(v).strip().casefold().removesuffix(".0"), str(v).strip()),
+    # What a service is, as Windows stores it or as RECmd names it: one name
+    # for each bit it knows, or the number. RECmd writes Adapter for a key
+    # with no Type value, so Adapter counts as "not stated".
+    "service_type": lambda v: service_type(v),
+    # RECmd writes both when a service has a ServiceDll in its own key and
+    # in Parameters. The one in Parameters is the one compared.
+    "service_dll": lambda v: (str(v).split("/ Parameter ServiceDll:", 1)[1].strip() or None
+                              if str(v).startswith("Services ServiceDll:") else str(v).strip()),
+    # A list one tool separates with spaces and another with "; ".
+    "words": lambda v: " ".join(str(v).replace(";", " ").split()),
     # Covered, but not comparable value for value (volatile or derived).
     "skip": None,
 }

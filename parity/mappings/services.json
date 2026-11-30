@@ -1,0 +1,60 @@
+{
+  "artifact_id": "services",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its Services plugin, run on the hive Forensickle collected",
+      "tool": "RECmd\\RECmd.exe",
+      "csv": "*/*_Services__SYSTEM.csv",
+      "key": [
+        "BatchKeyPath",
+        "Name"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_theirs": {
+        "BatchKeyPath": [
+          "ROOT\\ControlSet001\\Services\\BTHPORT\\Parameters\\Services",
+          "ROOT\\ControlSet002\\Services\\BTHPORT\\Parameters\\Services",
+          "ROOT\\ControlSet003\\Services\\BTHPORT\\Parameters\\Services"
+        ]
+      },
+      "fields": {
+        "BatchKeyPath": "control_set",
+        "Name": "name",
+        "Description": "description",
+        "DisplayName": "display_name",
+        "StartMode": "start",
+        "ServiceType": "type",
+        "NameKeyLastWrite": "key_last_write",
+        "ParametersKeyLastWrite": "parameters_last_write",
+        "Group": "group",
+        "ImagePath": "image_path",
+        "ServiceDLL": "service_dll",
+        "RequiredPrivileges": "required_privileges"
+      },
+      "compare": {
+        "BatchKeyPath": "control_set",
+        "Name": "exact",
+        "Description": "stripped",
+        "DisplayName": "stripped",
+        "StartMode": "service_start",
+        "ServiceType": "service_type",
+        "NameKeyLastWrite": "time",
+        "ParametersKeyLastWrite": "time",
+        "Group": "stripped",
+        "ImagePath": "stripped",
+        "ServiceDLL": "service_dll",
+        "RequiredPrivileges": "words"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "notes": [
+        "RECmd's plugin also runs on BTHPORT\\Parameters\\Services, a key that happens to be named Services and holds Bluetooth profiles, not services. Those rows are set aside.",
+        "RECmd writes Disabled and Adapter for a key that has no Start or Type value. Forensickle reports nothing there, so disabled and Adapter are compared as 'not stated'.",
+        "Where a service has a ServiceDll both in its own key and in Parameters, RECmd writes both in one column. Forensickle reports them apart, as key_service_dll and service_dll.",
+        "Both tools recover deleted service keys. RECmd marks them only in its batch file; Forensickle marks each with deleted."
+      ]
+    }
+  }
+}

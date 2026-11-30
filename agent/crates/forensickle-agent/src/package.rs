@@ -785,11 +785,9 @@ fn run_artifact(
                     }
                 }
                 Ok(mut entries) => {
-                    if let Some(spec) = parser.on_disk() {
-                        outcome
-                            .messages
-                            .extend(crate::enrich::apply(&mut entries, &spec));
-                    }
+                    outcome
+                        .messages
+                        .extend(crate::enrich::apply(&mut entries, &parser.endpoint()));
                     let sources = outcome.source_files.clone();
                     write_result(zip, artifact_id, identity, sources, entries, &mut outcome)?;
                     outcome.status = if collect_source {

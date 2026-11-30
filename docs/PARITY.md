@@ -101,6 +101,7 @@ difference is a difference in parsing.
 | `amcache_driver_binaries` | AmcacheParser, driver binaries | 20 of 20 | At parity: 442 of 442 |
 | `amcache_driver_packages` | AmcacheParser, driver packages | 17 of 17 | At parity: 49 of 49 |
 | `shimcache` | AppCompatCacheParser 2026.11.0 | 7 of 7 | At parity on real output (2026-11-30): 1,050 of 1,050 records matched, every compared value equal. Forensickle also reports 5 slack entries the reference leaves out |
+| `services` | RECmd 2026.11.0, Services plugin | 12 of 12 | At parity on real output (2026-11-30): 834 of 834 records matched, including 3 deleted services both tools recover, every compared value equal |
 
 How the two differ, by design:
 
@@ -149,7 +150,8 @@ Shimcache, and how it differs from AppCompatCacheParser:
   entry's data, and whether the hive needed its transaction logs.
 - **Hashes of the files named.** On the endpoint, the agent looks up each
   path an entry names and reports the file there now: size, modified time,
-  MD5, SHA-1, SHA-256, and whether it still matches what the cache recorded.
+  created, accessed and record-changed times, MD5, SHA-1, SHA-256, and
+  whether it still matches what the cache recorded.
   The same is done for Amcache file entries. AppCompatCacheParser and
   AmcacheParser work from the hive alone and report none of this.
 - **Packaged apps.** For a Store app Windows records seven tab-separated
@@ -172,6 +174,40 @@ Shimcache, and how it differs from AppCompatCacheParser:
   is refused with an error.
 - Only slack directly after the cache value is searched, not unallocated
   space elsewhere in the hive.
+
+Services, and how it differs from RECmd's Services plugin:
+
+- **Everything under `Services`, in every control set.** One entry for each
+  key, whether or not it configures a service. RECmd writes Disabled and
+  Adapter for a key with no Start or Type value; Forensickle reports nothing
+  there, because the key says nothing.
+- **Deleted services.** Both tools look through the hive's free space for
+  keys Windows has deleted and not yet written over. Forensickle marks each
+  with `deleted`. Such a key's values were stored apart and may have been
+  reused, so they are a lead: on the test machine one recovered service's
+  image path is text from a firewall rule, in both tools.
+- **The file that is the service.** `binary` is the service's own code as an
+  ordinary path: the library for a service hosted in a shared process,
+  otherwise the program or driver with quotes and arguments removed and the
+  Windows folder filled in. On the endpoint the agent hashes it. RECmd
+  reports the stored strings only.
+- **A second start setting.** Some drivers have a `StartOverride` key that
+  Windows uses in place of `Start`. Both are reported, so a boot-start driver
+  that in practice loads on demand is not mistaken for one that loads at
+  boot. RECmd reports `Start` alone.
+- **What only the endpoint knows.** Whether each service is running and in
+  which process, from the service manager; the words behind a name stored
+  as a reference into a file; and, for the service's file and for the
+  program hosting it, the four file times and three hashes. These are added
+  on the endpoint and are empty when the hive is parsed anywhere else.
+- **More of the key.** The account it runs as, what it depends on, delayed
+  start, failure actions in words, its protection level, and the names of
+  every value the key holds.
+- **Two places for a ServiceDll.** A few services have one in their own key
+  as well as in `Parameters`. RECmd writes both in one column; Forensickle
+  reports them apart.
+- RECmd's plugin also runs on `BTHPORT\Parameters\Services`, which is a list
+  of Bluetooth profiles and not services. Forensickle does not report it.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.

@@ -352,3 +352,20 @@ def test_the_reference_tools_own_records_can_be_set_aside(tmp_path, monkeypatch)
     assert report["at_parity"], report["reasons"]
     assert report["records"]["excluded_theirs"] == 1
     assert report["records"]["theirs"] == 3
+
+
+def test_services_compare_whichever_way_each_tool_writes_them():
+    c = harness.COMPARATORS
+    assert c["control_set"]("ROOT\\ControlSet001\\Services") == c["control_set"](1) == 1
+    assert c["service_start"]("Automatic") == c["service_start"](2) == 2
+    assert c["service_start"]("Boot") == c["service_start"](0) == 0
+    # RECmd's word for "no Start value" is the same as for a real 4.
+    assert c["service_start"]("Disabled") is None and c["service_start"](4) is None
+    assert c["service_type"]("Win32ShareProcess") == c["service_type"](32) == 32
+    assert c["service_type"]("Win32OwnProcess, InteractiveProcess") == c["service_type"](272) == 272
+    assert c["service_type"]("96") == c["service_type"](96) == 96
+    assert c["service_type"]("Adapter") is None
+    both = "Services ServiceDll: a.dll / Parameter ServiceDll: b.dll"
+    assert c["service_dll"](both) == c["service_dll"]("b.dll") == "b.dll"
+    assert c["service_dll"]("Services ServiceDll: a.dll / Parameter ServiceDll: ") is None
+    assert c["words"]("SeA SeB") == c["words"]("SeA; SeB") == "SeA SeB"

@@ -18,6 +18,7 @@ mod amcache;
 pub mod hive;
 mod hosts_file;
 mod psreadline;
+mod services;
 mod shimcache;
 mod text;
 
@@ -109,19 +110,47 @@ pub trait Parser: Sync {
     /// schema: parity with reference tools is measured against it.
     fn fields(&self) -> &'static [&'static str];
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError>;
-    /// Says which field of an entry holds the path of a file, if the agent
-    /// should look that file up on the endpoint and fill in the entry's
-    /// `on_disk_*` fields. A parser that returns this declares those fields
-    /// and leaves them empty; it never looks at the endpoint itself.
-    fn on_disk(&self) -> Option<OnDisk> {
-        None
+    /// What the agent should look up on the endpoint to complete the
+    /// entries. A parser that asks for something declares the fields it
+    /// goes in and leaves them empty; it never looks at the endpoint itself.
+    fn endpoint(&self) -> Endpoint {
+        Endpoint::default()
     }
 }
+
+/// What only the endpoint can add to parsed entries.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Endpoint {
+    /// Files the entries name, to be looked up and hashed.
+    pub files: &'static [OnDisk],
+    /// True if the entries are Windows services, each with `name`,
+    /// `current_control_set` and `deleted`. The agent then fills in
+    /// `SERVICE_STATE_FIELDS` for those in the control set in use.
+    pub services: bool,
+    /// Fields that may hold a reference into a file where a name should
+    /// be, each with the field its text goes in.
+    pub texts: &'static [(&'static str, &'static str)],
+}
+
+/// The fields the agent fills in for a service in the control set in use:
+///   state              stopped, running, start pending and so on; null if
+///                      the service manager does not know the service, or
+///                      nobody asked
+///   process_id         the process it is running in, if it is
+///   controls_accepted  which requests it takes (stop, pause and so on),
+///                      as Windows' flags
+/// It also puts the name the service manager shows for the service in
+/// `display_name_text`, which for a service with no display name is the
+/// service's own name.
+pub const SERVICE_STATE_FIELDS: [&str; 3] = ["state", "process_id", "controls_accepted"];
 
 /// Which fields of an entry describe a file the agent can look up on the
 /// endpoint: where it is, and what the artifact recorded about it.
 #[derive(Debug, Clone, Copy)]
 pub struct OnDisk {
+    /// What the fields this fills in begin with: `on_disk` for the file
+    /// an entry is about, another word for a second file it names.
+    pub prefix: &'static str,
     /// The field holding the file's path.
     pub path: &'static str,
     /// The field holding the modified time the artifact recorded, if any.
@@ -154,31 +183,60 @@ pub const PACKAGE_INSTALL_FIELDS: [&str; 3] = [
     "package_installed_versions",
 ];
 
-/// The fields the agent fills in for a parser that asks for a lookup:
+/// The fields the agent fills in for a file a parser asks it to look up,
+/// each beginning with the lookup's prefix:
 ///   on_disk_found      true if a file is at the path now, false if not;
 ///                      null if nobody looked (the entry has no ordinary
 ///                      path, or it was parsed away from the endpoint)
 ///   on_disk_size       its size in bytes
-///   on_disk_modified   its last-modified time, UTC epoch ms
+///   on_disk_modified   when its contents last changed, UTC epoch ms
+///   on_disk_created    when it was created
+///   on_disk_accessed   when it was last read, as far as Windows records it
+///   on_disk_changed    when its record in the file system last changed:
+///                      contents, name, attributes or permissions. Not
+///                      settable through the ordinary interfaces, so a
+///                      useful check on the other three
 ///   on_disk_md5, on_disk_sha1, on_disk_sha256
 ///                      its hashes; null if it could not be read
 ///   on_disk_unchanged  true if what the artifact recorded about the file
 ///                      still matches it, false if not, null if the
 ///                      artifact recorded nothing that can be checked
-pub const ON_DISK_FIELDS: [&str; 7] = [
+pub const ON_DISK_FIELDS: [&str; 10] = [
     "on_disk_found",
     "on_disk_size",
     "on_disk_modified",
+    "on_disk_created",
+    "on_disk_accessed",
+    "on_disk_changed",
     "on_disk_md5",
     "on_disk_sha1",
     "on_disk_sha256",
     "on_disk_unchanged",
 ];
 
+/// The endings of those fields, for a lookup under any prefix.
+pub const LOOKUP_SUFFIXES: [&str; 10] = [
+    "found",
+    "size",
+    "modified",
+    "created",
+    "accessed",
+    "changed",
+    "md5",
+    "sha1",
+    "sha256",
+    "unchanged",
+];
+
 /// Adds the `on_disk_*` fields to an entry, empty.
 pub fn blank_on_disk(entry: &mut serde_json::Map<String, Value>) {
-    for field in ON_DISK_FIELDS {
-        entry.insert(field.to_string(), Value::Null);
+    blank_lookup(entry, "on_disk");
+}
+
+/// Adds a lookup's fields to an entry, empty.
+pub fn blank_lookup(entry: &mut serde_json::Map<String, Value>, prefix: &str) {
+    for suffix in LOOKUP_SUFFIXES {
+        entry.insert(format!("{prefix}_{suffix}"), Value::Null);
     }
 }
 
@@ -201,6 +259,7 @@ static PARSERS: &[&dyn Parser] = &[
     &amcache::DRIVER_PACKAGES,
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
+    &services::Services,
     &shimcache::Shimcache,
 ];
 

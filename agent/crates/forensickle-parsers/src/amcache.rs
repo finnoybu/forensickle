@@ -53,7 +53,7 @@ use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 
 use crate::hive::{self, Hive, Key};
-use crate::{OnDisk, ParseError, Parser, SourceFile};
+use crate::{Endpoint, OnDisk, ParseError, Parser, SourceFile};
 
 pub struct Amcache;
 
@@ -101,6 +101,9 @@ impl Parser for Amcache {
             "on_disk_found",
             "on_disk_size",
             "on_disk_modified",
+            "on_disk_created",
+            "on_disk_accessed",
+            "on_disk_changed",
             "on_disk_md5",
             "on_disk_sha1",
             "on_disk_sha256",
@@ -108,8 +111,9 @@ impl Parser for Amcache {
         ]
     }
 
-    fn on_disk(&self) -> Option<OnDisk> {
-        Some(OnDisk {
+    fn endpoint(&self) -> Endpoint {
+        const FILE: OnDisk = OnDisk {
+            prefix: "on_disk",
             path: "path",
             modified: None,
             // Not the size: what Windows records as a file's size is often a
@@ -118,7 +122,11 @@ impl Parser for Amcache {
             size: None,
             sha1: Some("sha1"),
             packages: false,
-        })
+        };
+        Endpoint {
+            files: &[FILE],
+            ..Endpoint::default()
+        }
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {

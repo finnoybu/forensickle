@@ -19,7 +19,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use forensickle_core::{hash, time};
-use forensickle_parsers::OnDisk;
+use forensickle_parsers::{Endpoint, OnDisk};
 use serde_json::{json, Value};
 
 /// A SHA-1 Windows records for a file covers only its start once the file
@@ -31,18 +31,102 @@ const HASHED_WHOLE_BELOW: u64 = 31_000_000;
 struct Found {
     size: u64,
     modified: Option<i64>,
+    created: Option<i64>,
+    accessed: Option<i64>,
+    changed: Option<i64>,
     hashes: Option<hash::FileHashes>,
 }
 
-/// Fills the `on_disk_*` fields of every entry that names a path, and the
-/// `package_install_*` fields of every entry that names a packaged app.
-/// Each distinct path is looked at once. Returns notes for the manifest.
-pub fn apply(entries: &mut [Value], spec: &OnDisk) -> Vec<String> {
-    let stores = spec.packages.then(Stores::here).flatten();
-    apply_with(entries, spec, stores.as_ref())
+/// Adds to parsed entries what only the endpoint can: the files they name
+/// as they are now, whether a service is running, and the words behind a
+/// name stored as a reference. Returns notes for the manifest.
+pub fn apply(entries: &mut [Value], endpoint: &Endpoint) -> Vec<String> {
+    let mut notes = Vec::new();
+    for spec in endpoint.files {
+        let stores = spec.packages.then(Stores::here).flatten();
+        notes.extend(apply_with(entries, spec, stores.as_ref()));
+    }
+    if !endpoint.texts.is_empty() {
+        resolve_texts(entries, endpoint.texts, forensickle_live::indirect_text);
+    }
+    // After the references are resolved: for a service's name, what the
+    // service manager shows is the last word.
+    if endpoint.services {
+        if let Some(states) = forensickle_live::service_states() {
+            notes.extend(service_states(entries, states));
+        }
+    }
+    notes
+}
+
+/// Fills in whether each service in the control set in use is running.
+fn service_states(
+    entries: &mut [Value],
+    states: Result<HashMap<String, forensickle_live::ServiceStatus>, String>,
+) -> Vec<String> {
+    let states = match states {
+        Ok(states) => states,
+        Err(reason) => return vec![format!("{reason}, so no service has its state")],
+    };
+    let (mut asked, mut known) = (0u32, 0u32);
+    for entry in entries.iter_mut() {
+        // Only the control set in use describes what is loaded now, and a
+        // deleted service is not one the service manager still has.
+        if entry["current_control_set"] != true || entry["deleted"] != false {
+            continue;
+        }
+        let Some(name) = entry["name"].as_str().map(str::to_lowercase) else {
+            continue;
+        };
+        asked += 1;
+        let (Some(status), Some(object)) = (states.get(&name), entry.as_object_mut()) else {
+            continue;
+        };
+        known += 1;
+        object.insert("state".into(), json!(status.state_name()));
+        if !status.display_name.is_empty() && object.contains_key("display_name_text") {
+            object.insert("display_name_text".into(), json!(status.display_name));
+        }
+        object.insert(
+            "process_id".into(),
+            json!((status.process_id != 0).then_some(status.process_id)),
+        );
+        object.insert("controls_accepted".into(), json!(status.controls_accepted));
+    }
+    vec![format!(
+        "the service manager was asked about the {asked} entries in the control set in use and \
+         knows {known} of them; state is as it was at collection time"
+    )]
+}
+
+/// Where a name is stored as a reference into a file, asks `resolve` for
+/// the words and puts them in the field beside it. Each distinct reference
+/// is resolved once. What the parser already worked out stays if the
+/// reference cannot be resolved.
+fn resolve_texts(
+    entries: &mut [Value],
+    fields: &[(&str, &str)],
+    resolve: impl Fn(&str) -> Option<String>,
+) {
+    let mut seen: HashMap<String, Option<String>> = HashMap::new();
+    for entry in entries.iter_mut() {
+        for (from, to) in fields {
+            let Some(stored) = entry[*from].as_str().filter(|s| s.starts_with('@')) else {
+                continue;
+            };
+            let text = seen
+                .entry(stored.to_string())
+                .or_insert_with(|| resolve(stored))
+                .clone();
+            if let (Some(text), Some(object)) = (text, entry.as_object_mut()) {
+                object.insert(to.to_string(), json!(text));
+            }
+        }
+    }
 }
 
 fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> Vec<String> {
+    let field = |suffix: &str| format!("{}_{suffix}", spec.prefix);
     let mut seen: HashMap<String, Option<Found>> = HashMap::new();
     let mut packages: HashMap<String, Installed> = HashMap::new();
     let (mut found_count, mut unreadable) = (0u32, 0u32);
@@ -89,7 +173,7 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
         }
         match found {
             None => {
-                object.insert("on_disk_found".into(), json!(false));
+                object.insert(field("found"), json!(false));
             }
             Some(found) => {
                 found_count += 1;
@@ -101,25 +185,30 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
                 } else {
                     unchanged(object, spec, &found)
                 };
-                object.insert("on_disk_found".into(), json!(true));
-                object.insert("on_disk_size".into(), json!(found.size));
-                object.insert("on_disk_modified".into(), json!(found.modified));
+                object.insert(field("found"), json!(true));
+                object.insert(field("size"), json!(found.size));
+                object.insert(field("modified"), json!(found.modified));
+                object.insert(field("created"), json!(found.created));
+                object.insert(field("accessed"), json!(found.accessed));
+                object.insert(field("changed"), json!(found.changed));
                 let hashes = found.hashes.as_ref();
-                object.insert("on_disk_md5".into(), json!(hashes.map(|h| &h.md5)));
-                object.insert("on_disk_sha1".into(), json!(hashes.map(|h| &h.sha1)));
-                object.insert("on_disk_sha256".into(), json!(hashes.map(|h| &h.sha256)));
-                object.insert("on_disk_unchanged".into(), json!(unchanged));
+                object.insert(field("md5"), json!(hashes.map(|h| &h.md5)));
+                object.insert(field("sha1"), json!(hashes.map(|h| &h.sha1)));
+                object.insert(field("sha256"), json!(hashes.map(|h| &h.sha256)));
+                object.insert(field("unchanged"), json!(unchanged));
             }
         }
     }
     let mut notes = Vec::new();
     if !seen.is_empty() {
         notes.push(format!(
-            "{} distinct paths named by the entries were looked up on this machine; a file was \
-             found at {}. The on_disk fields describe those files as they are now, which is not \
-             necessarily as they were when the entry was recorded",
+            "{} distinct paths in {} were looked up on this machine; a file was found at {}. The \
+             {} fields describe those files as they are now, which is not necessarily as they \
+             were when the entry was recorded",
             seen.len(),
+            spec.path,
             seen.values().filter(|f| f.is_some()).count(),
+            spec.prefix,
         ));
     }
     if unreadable > 0 {
@@ -345,6 +434,9 @@ fn look(path: &Path) -> Option<Found> {
     Some(Found {
         size: metadata.len(),
         modified: metadata.modified().ok().map(time::epoch_ms),
+        created: metadata.created().ok().map(time::epoch_ms),
+        accessed: metadata.accessed().ok().map(time::epoch_ms),
+        changed: forensickle_core::filetimes::changed(path),
         // Found but not readable is still found.
         hashes: hash::hash_file_all(path).ok(),
     })
@@ -385,6 +477,7 @@ mod tests {
         size: Some("size"),
         sha1: Some("sha1"),
         packages: true,
+        prefix: "on_disk",
     };
 
     fn blank(path: &str) -> Value {
@@ -407,6 +500,9 @@ mod tests {
     fn what_was_recorded_is_checked_against_what_is_there() {
         let found = Found {
             size: 3,
+            created: None,
+            accessed: None,
+            changed: None,
             modified: Some(1_000),
             hashes: hash::hash_reader_all(&b"abc"[..]).ok(),
         };
@@ -473,7 +569,7 @@ mod tests {
             blank("a\tb"),
             blank(&format!(r"\\?\{present}")),
         ];
-        let notes = apply(&mut entries, &SPEC);
+        let notes = apply_with(&mut entries, &SPEC, None);
         assert_eq!(entries[4]["on_disk_sha1"], entries[0]["on_disk_sha1"]);
         assert_eq!(entries[0]["on_disk_found"], true);
         assert_eq!(entries[0]["on_disk_size"], 3);
@@ -490,7 +586,17 @@ mod tests {
             Value::Null,
             "not a path, not looked for"
         );
-        assert!(notes[0].starts_with("2 distinct paths"), "{notes:?}");
+        assert!(
+            notes[0].starts_with("2 distinct paths in path"),
+            "{notes:?}"
+        );
+        // The times the file system keeps, beside the hashes.
+        for time in ["on_disk_modified", "on_disk_created", "on_disk_accessed"] {
+            assert!(
+                entries[0][time].as_i64().unwrap() > 1_600_000_000_000,
+                "{time}"
+            );
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -637,5 +743,109 @@ mod tests {
         assert_eq!(entries[0]["package_installed"], Value::Null);
         assert_eq!(entries[0]["on_disk_found"], Value::Null);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_second_file_is_looked_up_under_its_own_prefix() {
+        let dir = std::env::temp_dir().join(format!("forensickle-host-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("host.exe");
+        std::fs::write(&file, b"abc").unwrap();
+        let host = OnDisk {
+            prefix: "host",
+            path: "host_program",
+            modified: None,
+            size: None,
+            sha1: None,
+            packages: false,
+        };
+        let mut entries = vec![json!({"host_program": file.display().to_string()})];
+        if is_drive_path(entries[0]["host_program"].as_str().unwrap()) {
+            apply_with(&mut entries, &host, None);
+            assert_eq!(entries[0]["host_found"], true);
+            assert_eq!(entries[0]["host_size"], 3);
+            assert_eq!(entries[0]["on_disk_found"], Value::Null);
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn services_in_use_get_their_state_and_others_are_left_alone() {
+        let service = |name: &str, current: bool, deleted: bool| {
+            json!({"name": name, "current_control_set": current, "deleted": deleted,
+                   "state": null, "process_id": null, "controls_accepted": null,
+                   "display_name_text": null})
+        };
+        let mut entries = vec![
+            service("Spooler", true, false),
+            service("disk", true, false),
+            service("Unknown", true, false),
+            service("Spooler", false, false),
+            service("Gone", true, true),
+        ];
+        let status = |state, process_id| forensickle_live::ServiceStatus {
+            display_name: if state == 4 {
+                "Print Spooler".into()
+            } else {
+                String::new()
+            },
+            state,
+            process_id,
+            controls_accepted: 5,
+        };
+        let states = HashMap::from([
+            ("spooler".to_string(), status(4, 1234)),
+            ("disk".to_string(), status(1, 0)),
+            ("gone".to_string(), status(4, 9)),
+        ]);
+        let notes = service_states(&mut entries, Ok(states));
+        assert_eq!(entries[0]["state"], "running");
+        assert_eq!(entries[0]["process_id"], 1234);
+        assert_eq!(entries[0]["controls_accepted"], 5);
+        assert_eq!(entries[0]["display_name_text"], "Print Spooler");
+        assert_eq!(entries[1]["display_name_text"], Value::Null);
+        assert_eq!(entries[1]["state"], "stopped");
+        assert_eq!(entries[1]["process_id"], Value::Null);
+        // Not known to the service manager, another control set, deleted.
+        for untouched in &entries[2..] {
+            assert_eq!(untouched["state"], Value::Null);
+        }
+        assert!(
+            notes[0].contains("3 entries") && notes[0].contains("knows 2"),
+            "{notes:?}"
+        );
+        let notes = service_states(&mut entries, Err("access denied".into()));
+        assert_eq!(notes, ["access denied, so no service has its state"]);
+    }
+
+    #[test]
+    fn references_are_resolved_once_and_plain_text_is_left_alone() {
+        let mut entries = vec![
+            json!({"display_name": "@x.dll,-1", "display_name_text": null}),
+            json!({"display_name": "@x.dll,-1", "display_name_text": null}),
+            json!({"display_name": "Plain", "display_name_text": "Plain"}),
+            json!({"display_name": "@gone.inf,%k%;Fallback", "display_name_text": "Fallback"}),
+            json!({"display_name": null, "display_name_text": null}),
+        ];
+        let calls = std::cell::Cell::new(0);
+        resolve_texts(
+            &mut entries,
+            &[("display_name", "display_name_text")],
+            |stored| {
+                calls.set(calls.get() + 1);
+                (stored == "@x.dll,-1").then(|| "Print Spooler".to_string())
+            },
+        );
+        assert_eq!(entries[0]["display_name_text"], "Print Spooler");
+        assert_eq!(entries[1]["display_name_text"], "Print Spooler");
+        assert_eq!(entries[2]["display_name_text"], "Plain");
+        // Not resolved: what the parser worked out stays.
+        assert_eq!(entries[3]["display_name_text"], "Fallback");
+        assert_eq!(entries[4]["display_name_text"], Value::Null);
+        assert_eq!(
+            calls.get(),
+            2,
+            "each distinct reference is asked about once"
+        );
     }
 }

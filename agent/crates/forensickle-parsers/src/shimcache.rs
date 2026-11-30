@@ -85,7 +85,7 @@ use serde_json::{json, Value};
 
 use crate::amcache::{hive_state, load_hives};
 use crate::hive::{self, filetime_ms, Hive};
-use crate::{OnDisk, ParseError, Parser, SourceFile};
+use crate::{Endpoint, OnDisk, ParseError, Parser, SourceFile};
 
 pub struct Shimcache;
 
@@ -127,6 +127,9 @@ impl Parser for Shimcache {
             "on_disk_found",
             "on_disk_size",
             "on_disk_modified",
+            "on_disk_created",
+            "on_disk_accessed",
+            "on_disk_changed",
             "on_disk_md5",
             "on_disk_sha1",
             "on_disk_sha256",
@@ -134,14 +137,19 @@ impl Parser for Shimcache {
         ]
     }
 
-    fn on_disk(&self) -> Option<OnDisk> {
-        Some(OnDisk {
+    fn endpoint(&self) -> Endpoint {
+        const FILE: OnDisk = OnDisk {
+            prefix: "on_disk",
             path: "path",
             modified: Some("last_modified"),
             size: None,
             sha1: None,
             packages: true,
-        })
+        };
+        Endpoint {
+            files: &[FILE],
+            ..Endpoint::default()
+        }
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {

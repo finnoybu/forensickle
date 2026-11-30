@@ -379,6 +379,96 @@ impl Hive {
     }
 }
 
+/// A key found in space the hive no longer uses.
+pub struct DeletedKey<'h> {
+    pub key: Key<'h>,
+    /// The path of the key it was under, if that key is still there.
+    pub parent: Option<String>,
+}
+
+impl Hive {
+    /// Keys that have been deleted but not yet written over.
+    ///
+    /// Deleting a key marks its cells as free and leaves their contents
+    /// until something else needs the space. This looks through the free
+    /// space for whatever still has the shape of a key. What such a key
+    /// points to (its values, their data, its subkeys) is free space as
+    /// well and may have been reused, so anything read through a deleted
+    /// key can be partly or wholly something else: read it with
+    /// `values_readable`, and treat what comes back as a lead.
+    pub fn deleted_keys(&self) -> Vec<DeletedKey<'_>> {
+        let mut found = Vec::new();
+        let mut bin = 0usize;
+        while self.bins.get(bin..bin + 4) == Some(b"hbin".as_slice()) {
+            let size = u32_at(&self.bins, bin + 8).unwrap_or(0) as usize;
+            let Some(end) = bin
+                .checked_add(size)
+                .filter(|end| size >= 32 && *end <= self.bins.len())
+            else {
+                break;
+            };
+            let mut cell = bin + 32;
+            while let Some(stored) = u32_at(&self.bins, cell) {
+                let length = (stored as i32).unsigned_abs() as usize;
+                if length < 8 || cell + length > end {
+                    break;
+                }
+                // A free cell has its size stored as it is, not negated.
+                if (stored as i32) > 0 {
+                    self.keys_in_free_space(cell, cell + length, &mut found);
+                }
+                cell += length;
+            }
+            bin = end;
+        }
+        found
+    }
+
+    /// Free cells are merged with their neighbours, so one stretch of free
+    /// space can hold several former cells. Each began on an 8-byte boundary.
+    fn keys_in_free_space<'h>(&'h self, from: usize, to: usize, found: &mut Vec<DeletedKey<'h>>) {
+        let mut at = from;
+        while at + 4 + 76 < to {
+            if self.bins.get(at + 4..at + 6) == Some(b"nk".as_slice()) {
+                // The size the cell had, where it is still there to read.
+                let own = (u32_at(&self.bins, at).unwrap_or(0) as i32).unsigned_abs() as usize;
+                let limit = if own >= 80 && at + own <= to {
+                    at + own
+                } else {
+                    to
+                };
+                let key = Key {
+                    hive: self,
+                    cell: &self.bins[at + 4..limit],
+                };
+                if key.is_plausible() {
+                    let parent = self.path_of(u32_at(key.cell, 16).unwrap_or(u32::MAX));
+                    found.push(DeletedKey { key, parent });
+                }
+            }
+            at += 8;
+        }
+    }
+
+    /// The path from the root of the key in use at `offset`, or `None` if
+    /// there is no key in use there or it does not lead back to the root.
+    fn path_of(&self, mut offset: u32) -> Option<String> {
+        let mut names = Vec::new();
+        let mut seen = HashSet::new();
+        while offset != self.root {
+            let in_use = (u32_at(&self.bins, offset as usize)? as i32) < 0;
+            if !in_use || !seen.insert(offset) || names.len() > 512 {
+                return None;
+            }
+            let key = self.key(offset).ok()?;
+            names.push(key.name());
+            offset = u32_at(key.cell, 16)?;
+        }
+        names.reverse();
+        Some(names.join("\\"))
+    }
+}
+
 /// Text stored as one byte per character or as UTF-16.
 fn text(bytes: &[u8], one_byte: bool) -> String {
     if one_byte {
@@ -412,6 +502,36 @@ impl<'h> Key<'h> {
             self.cell.get(76..76 + length).unwrap_or(&self.cell[76..]),
             one_byte,
         )
+    }
+
+    /// Whether this still looks like a key: for telling what is left of a
+    /// deleted key from other bytes that happen to begin the same way.
+    fn is_plausible(&self) -> bool {
+        let length = u16_at(self.cell, 72).unwrap_or(0) as usize;
+        let name = self.name();
+        // Between 1990 and 2100.
+        let written = (122_000_000_000_000_000..157_800_000_000_000_000)
+            .contains(&u64_at(self.cell, 4).unwrap_or(0));
+        length > 0
+            && length <= 512
+            && 76 + length <= self.cell.len()
+            && written
+            && !name.is_empty()
+            && !name
+                .chars()
+                .any(|c| c.is_control() || c == '\\' || c == '\u{fffd}')
+    }
+
+    /// The values that can still be read, leaving out any that cannot. For
+    /// a deleted key, whose values may have been written over.
+    pub fn values_readable(&self) -> Vec<Value> {
+        let count = (u32_at(self.cell, 36).unwrap_or(0) as usize).min(4096);
+        let Ok(list) = self.hive.cell(u32_at(self.cell, 40).unwrap_or(u32::MAX)) else {
+            return Vec::new();
+        };
+        (0..count)
+            .filter_map(|index| self.value(u32_at(list, index * 4)?).ok())
+            .collect()
     }
 
     /// When the key was last written, UTC epoch milliseconds.
@@ -686,6 +806,20 @@ pub mod build {
             cell.extend_from_slice(&[0, 0]);
             cell.extend_from_slice(name.as_bytes());
             self.cell(&cell)
+        }
+
+        /// Records `parent` as the key that `child` is under, as Windows
+        /// does in every key.
+        pub fn adopt(&mut self, child: u32, parent: u32) {
+            let at = child as usize + 4 + 16;
+            self.bins[at..at + 4].copy_from_slice(&parent.to_le_bytes());
+        }
+
+        /// Marks a cell as free, which is all that deleting does to it.
+        pub fn free(&mut self, offset: u32) {
+            let at = offset as usize;
+            let size = i32::from_le_bytes(self.bins[at..at + 4].try_into().unwrap());
+            self.bins[at..at + 4].copy_from_slice(&size.abs().to_le_bytes());
         }
 
         /// Adds a key holding the given values and subkeys.

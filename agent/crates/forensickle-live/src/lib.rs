@@ -23,7 +23,61 @@ mod win_dns;
 mod win_net;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod win_services;
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod win_sign;
+
+/// What the service manager reports about one service or driver.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServiceStatus {
+    /// The name Windows shows for it: its display name in this machine's
+    /// language, or its own name where it has none.
+    pub display_name: String,
+    pub state: u32,
+    /// The process it runs in; zero if it is not running or is a driver.
+    pub process_id: u32,
+    /// Which requests it takes (stop, pause and so on), as Windows' flags.
+    pub controls_accepted: u32,
+}
+
+impl ServiceStatus {
+    pub fn state_name(&self) -> &'static str {
+        match self.state {
+            1 => "stopped",
+            2 => "start pending",
+            3 => "stop pending",
+            4 => "running",
+            5 => "continue pending",
+            6 => "pause pending",
+            7 => "paused",
+            _ => "unknown",
+        }
+    }
+}
+
+/// The state of every Windows service and driver, by name in lower case.
+/// `None` where there is no service manager to ask.
+pub fn service_states() -> Option<Result<std::collections::HashMap<String, ServiceStatus>, String>>
+{
+    #[cfg(windows)]
+    return Some(win_services::service_states());
+    #[cfg(not(windows))]
+    None
+}
+
+/// The text that a name stored as a reference into a file stands for
+/// (`@%SystemRoot%\system32\x.dll,-100`), as Windows resolves it on this
+/// machine. `None` if it cannot be resolved, or anywhere but Windows.
+pub fn indirect_text(stored: &str) -> Option<String> {
+    #[cfg(windows)]
+    return win_services::indirect_text(stored);
+    #[cfg(not(windows))]
+    {
+        let _ = stored;
+        None
+    }
+}
 
 #[derive(Debug, thiserror::Error)]
 pub enum LiveError {

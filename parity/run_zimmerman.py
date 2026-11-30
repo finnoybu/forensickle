@@ -35,6 +35,11 @@ TOOLS = {
     # -i adds the files that belong to a program, which it otherwise leaves out.
     "AmcacheParser.exe": {"reads": "amcache.hve", "arguments": ["-i"]},
     "AppCompatCacheParser.exe": {"reads": "\\config\\system", "arguments": []},
+    # RECmd is told what to read by a batch file. This one lists every key
+    # under Services, which is what brings its Services plugin in. {tools}
+    # is the folder the tools are in.
+    "RECmd\\RECmd.exe": {"reads": "\\config\\system",
+                         "arguments": ["--bn", "{tools}\\RECmd\\BatchExamples\\BatchExampleServices.reb"]},
 }
 
 # One run of a tool serves every artifact that reads its output:
@@ -56,7 +61,8 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
         local = str(extracted / source["package_path"])
         if (tool, local) not in _runs:
             ran = subprocess.run(
-                [str(tools / tool), "-f", local, *how["arguments"], "--csv", str(out)],
+                [str(tools / tool), "-f", local,
+                 *(a.replace("{tools}", str(tools)) for a in how["arguments"]), "--csv", str(out)],
                 capture_output=True, encoding="utf-8", errors="replace",
             )
             if ran.returncode != 0:

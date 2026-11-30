@@ -1,8 +1,8 @@
 {
   "artifact_id": "services",
-  "display_name": "Windows Services",
+  "display_name": "Services and Drivers",
   "category": "Persistence & Autostart",
-  "description": "Windows services registry configuration including binary paths, start types, and service accounts.",
+  "description": "Every service and driver registered on the system, from the SYSTEM hive: what each runs, how it starts and who it runs as, for every control set.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,10 +10,12 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%SYSTEMROOT%\\System32\\config\\SYSTEM"
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
       ],
       "module": "services",
-      "source_type": "file"
+      "source_type": "registry_hive"
     }
   },
   "investigative_tags": [
