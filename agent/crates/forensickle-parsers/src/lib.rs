@@ -21,6 +21,7 @@ mod psreadline;
 mod services;
 mod shimcache;
 mod text;
+mod usb;
 
 /// One source to parse.
 #[derive(Debug, Clone)]
@@ -261,6 +262,9 @@ static PARSERS: &[&dyn Parser] = &[
     &psreadline::PsReadLine,
     &services::Services,
     &shimcache::Shimcache,
+    &usb::UsbStorage,
+    &usb::UsbDevices,
+    &usb::MountedDevices,
 ];
 
 pub fn all() -> &'static [&'static dyn Parser] {

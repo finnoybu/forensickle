@@ -102,6 +102,9 @@ difference is a difference in parsing.
 | `amcache_driver_packages` | AmcacheParser, driver packages | 17 of 17 | At parity: 49 of 49 |
 | `shimcache` | AppCompatCacheParser 2026.11.0 | 7 of 7 | At parity on real output (2026-11-30): 1,050 of 1,050 records matched, every compared value equal. Forensickle also reports 5 slack entries the reference leaves out |
 | `services` | RECmd 2026.11.0, Services plugin | 12 of 12 | At parity on real output (2026-11-30): 834 of 834 records matched, including 3 deleted services both tools recover, every compared value equal |
+| `usb_device_history` | RECmd, USBSTOR plugin | 12 of 12 | At parity on real output (2026-11-30): 10 of 10 records, every compared value equal |
+| `usb_devices` | RECmd, USB plugin | 13 of 13 | At parity: 42 of 42 records, every compared value equal |
+| `mounted_devices` | RECmd, MountedDevices plugin | 2 of 2 | At parity: 23 of 23 records |
 
 How the two differ, by design:
 
@@ -208,6 +211,31 @@ Services, and how it differs from RECmd's Services plugin:
   reports them apart.
 - RECmd's plugin also runs on `BTHPORT\Parameters\Services`, which is a list
   of Bluetooth profiles and not services. Forensickle does not report it.
+
+USB devices and mounted devices, and how they differ from RECmd's plugins:
+
+- **One record joined from three keys.** A storage device's entry carries
+  its USB vendor and product numbers from `Enum\USB`, and the volumes and
+  drive letters `MountedDevices` records for it. RECmd reports the three
+  keys apart.
+- **The serial number itself.** RECmd's SerialNumber is the name of the
+  device's key, with the suffix Windows adds. Forensickle reports that as
+  `instance_id`, the serial number apart, and whether it is the device's
+  own or one Windows made up from the port, in which case the same device
+  in another port appears as another device.
+- **Each device's own disk identifier.** Where several devices share a
+  make and model, RECmd repeats one device's DiskId for all of them.
+  Forensickle reads each device's own, so that column is not compared.
+- **Devices whose record is gone.** Deleted device keys are recovered from
+  the hive's free space, and each `mounted_devices` entry that names a USB
+  storage device says whether that device still has a record. A volume
+  with no device behind it is a device whose history was removed or has
+  aged out. On the test machine that was 10 of 19.
+- **What each mounted value identifies**, apart from the bytes: a device's
+  name, a partition's identifier, or a disk signature and offset.
+- Not read yet: the device setup log (`setupapi.dev.log`), volume names
+  from the SOFTWARE hive, and which user mounted a volume, from each
+  user's own hive.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.

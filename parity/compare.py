@@ -85,6 +85,19 @@ _SERVICE_TYPES = {"kerneldriver": 1, "filesystemdriver": 2, "adapter": 4, "recog
                   "win32ownprocess": 16, "win32shareprocess": 32, "interactiveprocess": 256}
 
 
+def mounted_data(value) -> str:
+    """The bytes of a MountedDevices value as hex, from hex or from the way
+    RECmd writes them: a device's name as text, or a partition identifier
+    as "Partition: GPT DMIO:ID: 27-5E-..."."""
+    text = str(value).strip()
+    if re.fullmatch(r"(?:[0-9a-f]{2})+", text):
+        return text
+    match = re.fullmatch(r"Partition: GPT DMIO:ID: ((?:[0-9A-Fa-f]{2}-?)+)", text)
+    if match:
+        return b"DMIO:ID:".hex() + match.group(1).replace("-", "").lower()
+    return text.encode("utf-16-le").hex()
+
+
 def service_type(value):
     """A service's type as a number, from the number or from RECmd's names."""
     text = str(value).strip().casefold()
@@ -168,6 +181,13 @@ COMPARATORS = {
                               if str(v).startswith("Services ServiceDll:") else str(v).strip()),
     # A list one tool separates with spaces and another with "; ".
     "words": lambda v: " ".join(str(v).replace(";", " ").split()),
+    # A name RECmd shows with the label it has in the key ("Ven_Generic").
+    "device_part": lambda v: re.sub(r"^(ven|prod|rev)_", "", str(v), flags=re.I),
+    # A description stored as a reference with its text after a semicolon
+    # ("@usb.inf,%x%;USB Composite Device"), which RECmd shows as the text.
+    "after_semicolon": lambda v: str(v).split(";")[-1].strip(),
+    # What a MountedDevices value holds, as hex or as RECmd describes it.
+    "mounted_data": lambda v: mounted_data(v),
     # Covered, but not comparable value for value (volatile or derived).
     "skip": None,
 }

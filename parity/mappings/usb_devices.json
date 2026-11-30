@@ -1,0 +1,54 @@
+{
+  "artifact_id": "usb_devices",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its USB plugin, run on the hive Forensickle collected",
+      "tool": "RECmd usb",
+      "csv": "*/*_USB__SYSTEM.csv",
+      "key": [
+        "BatchKeyPath",
+        "KeyName",
+        "SerialNumber"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "BatchKeyPath": "control_set",
+        "KeyName": "device_key",
+        "SerialNumber": "instance_id",
+        "ParentidPrefix": "parent_id_prefix",
+        "Service": "service",
+        "DeviceDesc": "device_description",
+        "FriendlyName": "friendly_name",
+        "DeviceName": "device_name",
+        "LocationInformation": "location",
+        "Installed": "installed",
+        "FirstInstalled": "first_installed",
+        "LastConnected": "last_connected",
+        "LastRemoved": "last_removed"
+      },
+      "compare": {
+        "BatchKeyPath": "control_set",
+        "KeyName": "exact",
+        "SerialNumber": "exact",
+        "ParentidPrefix": "exact",
+        "Service": "exact",
+        "DeviceDesc": "after_semicolon",
+        "FriendlyName": "after_semicolon",
+        "DeviceName": "stripped",
+        "LocationInformation": "exact",
+        "Installed": "time",
+        "FirstInstalled": "time",
+        "LastConnected": "time",
+        "LastRemoved": "time"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "notes": [
+        "RECmd shows a description stored as a reference by the text after its semicolon. Forensickle reports the value as stored; the two are compared on that text.",
+        "The comparison is made on the hive Forensickle collected, with RECmd run from Forensickle's own batch file (parity/recmd/usb.reb)."
+      ]
+    }
+  }
+}

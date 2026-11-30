@@ -1,0 +1,31 @@
+{
+  "artifact_id": "mounted_devices",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its MountedDevices plugin, run on the hive Forensickle collected",
+      "tool": "RECmd usb",
+      "csv": "*/*_MountedDevices__SYSTEM.csv",
+      "key": [
+        "DeviceName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "DeviceName": "name",
+        "DeviceData": "data"
+      },
+      "compare": {
+        "DeviceName": "exact",
+        "DeviceData": "mounted_data"
+      },
+      "ignore": [
+        "BatchValueName",
+        "BatchKeyPath"
+      ],
+      "notes": [
+        "RECmd describes each value in words. Forensickle reports the bytes and, apart, what they identify: a device's name, a partition's identifier, or a disk signature and offset. The comparison is on the bytes.",
+        "The comparison is made on the hive Forensickle collected, with RECmd run from Forensickle's own batch file (parity/recmd/usb.reb)."
+      ]
+    }
+  }
+}

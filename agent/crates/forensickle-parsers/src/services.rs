@@ -264,7 +264,7 @@ impl Parser for Services {
 }
 
 /// The control set the system was using, from `Select\Current`.
-fn current_control_set(hive: &Hive) -> Option<u32> {
+pub(crate) fn current_control_set(hive: &Hive) -> Option<u32> {
     let select = hive.open("Select").ok()??;
     select
         .values()
@@ -318,10 +318,13 @@ fn windows_folder(hive_path: &str) -> Option<String> {
 }
 
 /// A key's values by name, without regard to case.
-struct Values(HashMap<String, hive::Value>);
+pub(crate) struct Values(HashMap<String, hive::Value>);
 
 impl Values {
-    fn of(key: &Key<'_>, deleted: bool) -> Result<(Values, Vec<String>), hive::HiveError> {
+    pub(crate) fn of(
+        key: &Key<'_>,
+        deleted: bool,
+    ) -> Result<(Values, Vec<String>), hive::HiveError> {
         let values = if deleted {
             key.values_readable()
         } else {
@@ -339,20 +342,20 @@ impl Values {
         ))
     }
 
-    fn get(&self, name: &str) -> Option<&hive::Value> {
+    pub(crate) fn get(&self, name: &str) -> Option<&hive::Value> {
         self.0.get(&name.to_ascii_lowercase())
     }
 
-    fn text(&self, name: &str) -> Option<String> {
+    pub(crate) fn text(&self, name: &str) -> Option<String> {
         self.get(name)?.string()
     }
 
-    fn number(&self, name: &str) -> Option<u64> {
+    pub(crate) fn number(&self, name: &str) -> Option<u64> {
         self.get(name)?.number()
     }
 
     /// A list of strings, joined. A plain string is a list of one.
-    fn list(&self, name: &str) -> Option<String> {
+    pub(crate) fn list(&self, name: &str) -> Option<String> {
         let value = self.get(name)?;
         match value.kind {
             REG_MULTI_SZ => Some(
@@ -368,7 +371,7 @@ impl Values {
     }
 }
 
-fn utf16(data: &[u8]) -> String {
+pub(crate) fn utf16(data: &[u8]) -> String {
     let units: Vec<u16> = data
         .chunks_exact(2)
         .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
@@ -470,7 +473,7 @@ fn service(key: &Key<'_>, windows: Option<&str>, deleted: bool) -> Result<Value,
 /// up: the text itself, or the text a reference carries after a semicolon
 /// for when it cannot be resolved ("@x.inf,%key%;Disk Driver"). `None` for
 /// a reference with no words in it.
-fn plain_text(stored: &str) -> Option<String> {
+pub(crate) fn plain_text(stored: &str) -> Option<String> {
     if !stored.starts_with('@') {
         return Some(stored.to_string());
     }

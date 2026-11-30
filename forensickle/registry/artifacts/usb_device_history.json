@@ -1,8 +1,8 @@
 {
   "artifact_id": "usb_device_history",
-  "display_name": "USB Device History",
+  "display_name": "USB Storage Devices",
   "category": "System Configuration",
-  "description": "Windows USB device connection history from USBSTOR and related registry keys tracking device serials and timestamps.",
+  "description": "Every USB storage device that has been attached, from the SYSTEM hive: its vendor, product and serial number, when it was first and last connected, and the volumes and drive letters it was given. Includes devices whose record has been deleted.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -11,10 +11,11 @@
     "windows": {
       "source_paths": [
         "%SYSTEMROOT%\\System32\\config\\SYSTEM",
-        "%SYSTEMROOT%\\inf\\setupapi.dev.log"
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
       ],
       "module": "usb_device_history",
-      "source_type": "file"
+      "source_type": "registry_hive"
     }
   },
   "investigative_tags": [

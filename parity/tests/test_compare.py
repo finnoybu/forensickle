@@ -369,3 +369,16 @@ def test_services_compare_whichever_way_each_tool_writes_them():
     assert c["service_dll"](both) == c["service_dll"]("b.dll") == "b.dll"
     assert c["service_dll"]("Services ServiceDll: a.dll / Parameter ServiceDll: ") is None
     assert c["words"]("SeA SeB") == c["words"]("SeA; SeB") == "SeA SeB"
+
+
+def test_usb_and_mounted_devices_compare_whichever_way_each_tool_writes_them():
+    c = harness.COMPARATORS
+    assert c["device_part"]("Ven_Generic") == c["device_part"]("Generic") == "Generic"
+    assert c["device_part"]("Ven__USB") == c["device_part"]("_USB") == "_USB"
+    stored = "@usb.inf,%usb\\composite.devicedesc%;USB Composite Device"
+    assert c["after_semicolon"](stored) == c["after_semicolon"]("USB Composite Device")
+    gpt = "Partition: GPT DMIO:ID: 27-5E-21-D0-B9-E0-45-41-9D-44-22-1D-66-20-73-2D"
+    assert c["mounted_data"](gpt) == c["mounted_data"]("444d494f3a49443a275e21d0b9e045419d44221d6620732d")
+    name = "_??_USBSTOR#Disk"
+    assert c["mounted_data"](name) == c["mounted_data"](name.encode("utf-16-le").hex())
+

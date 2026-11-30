@@ -1,0 +1,55 @@
+{
+  "artifact_id": "usb_device_history",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its USBSTOR plugin, run on the hive Forensickle collected",
+      "tool": "RECmd usb",
+      "csv": "*/*_USBSTOR__SYSTEM.csv",
+      "key": [
+        "BatchKeyPath",
+        "Manufacturer",
+        "Title",
+        "Version",
+        "SerialNumber"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "BatchKeyPath": "control_set",
+        "Manufacturer": "vendor",
+        "Title": "product",
+        "Version": "revision",
+        "SerialNumber": "instance_id",
+        "Timestamp": "device_key_last_write",
+        "DeviceName": "device_name",
+        "DiskId": "disk_id",
+        "Installed": "installed",
+        "FirstInstalled": "first_installed",
+        "LastConnected": "last_connected",
+        "LastRemoved": "last_removed"
+      },
+      "compare": {
+        "BatchKeyPath": "control_set",
+        "Manufacturer": "device_part",
+        "Title": "device_part",
+        "Version": "device_part",
+        "SerialNumber": "exact",
+        "Timestamp": "time",
+        "DeviceName": "stripped",
+        "DiskId": "skip",
+        "Installed": "time",
+        "FirstInstalled": "time",
+        "LastConnected": "time",
+        "LastRemoved": "time"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "notes": [
+        "RECmd's SerialNumber is the name of the device's key, with the suffix Windows adds. Forensickle reports that as instance_id and the serial number itself apart.",
+        "DiskId is not compared. Where several devices share a device key (five flash disks of one make on the test machine), RECmd repeats one device's DiskId for all of them. Forensickle reads each device's own, which was checked against the keys by hand.",
+        "The comparison is made on the hive Forensickle collected, with RECmd run from Forensickle's own batch file (parity/recmd/usb.reb)."
+      ]
+    }
+  }
+}

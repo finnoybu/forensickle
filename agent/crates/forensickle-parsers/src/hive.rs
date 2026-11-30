@@ -382,7 +382,8 @@ impl Hive {
 /// A key found in space the hive no longer uses.
 pub struct DeletedKey<'h> {
     pub key: Key<'h>,
-    /// The path of the key it was under, if that key is still there.
+    /// The path of the key it was under, where that can still be followed
+    /// back to the root. The keys on the way may be deleted ones too.
     pub parent: Option<String>,
 }
 
@@ -450,17 +451,21 @@ impl Hive {
         }
     }
 
-    /// The path from the root of the key in use at `offset`, or `None` if
-    /// there is no key in use there or it does not lead back to the root.
+    /// The path from the root of the key at `offset`, or `None` if there is
+    /// no key there or it does not lead back to the root. A key on the way
+    /// that has been deleted is followed while it still looks like a key.
     fn path_of(&self, mut offset: u32) -> Option<String> {
         let mut names = Vec::new();
         let mut seen = HashSet::new();
         while offset != self.root {
             let in_use = (u32_at(&self.bins, offset as usize)? as i32) < 0;
-            if !in_use || !seen.insert(offset) || names.len() > 512 {
+            if !seen.insert(offset) || names.len() > 512 {
                 return None;
             }
             let key = self.key(offset).ok()?;
+            if !in_use && !key.is_plausible() {
+                return None;
+            }
             names.push(key.name());
             offset = u32_at(key.cell, 16)?;
         }

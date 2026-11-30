@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 import os
 import subprocess
@@ -40,6 +41,10 @@ TOOLS = {
     # is the folder the tools are in.
     "RECmd\\RECmd.exe": {"reads": "\\config\\system",
                          "arguments": ["--bn", "{tools}\\RECmd\\BatchExamples\\BatchExampleServices.reb"]},
+    # RECmd again, with this project's own batch file for the three keys
+    # that record USB devices. {root} is the repository.
+    "RECmd usb": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\system",
+                  "arguments": ["--bn", "{root}\\parity\\recmd\\usb.reb"]},
 }
 
 # One run of a tool serves every artifact that reads its output:
@@ -61,8 +66,9 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
         local = str(extracted / source["package_path"])
         if (tool, local) not in _runs:
             ran = subprocess.run(
-                [str(tools / tool), "-f", local,
-                 *(a.replace("{tools}", str(tools)) for a in how["arguments"]), "--csv", str(out)],
+                [str(tools / how.get("program", tool)), "-f", local,
+                 *(a.replace("{tools}", str(tools)).replace("{root}", str(ROOT)) for a in how["arguments"]),
+                 "--csv", str(out)],
                 capture_output=True, encoding="utf-8", errors="replace",
             )
             if ran.returncode != 0:
@@ -73,8 +79,9 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
         log += text
         found_any = False
         for path in sorted(folder.glob(pattern)):
-            with path.open(encoding="utf-8-sig", newline="") as handle:
-                found = list(csv.DictReader(handle))
+            # RECmd leaves the terminator on some strings it copies out.
+            text = path.read_text(encoding="utf-8-sig").replace("\0", "")
+            found = list(csv.DictReader(io.StringIO(text, newline="")))
             found_any = True
             print(f"  {path.name}: {len(found)} rows")
             if found:

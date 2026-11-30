@@ -1,0 +1,25 @@
+{
+  "artifact_id": "usb_devices",
+  "display_name": "USB Devices",
+  "category": "System Configuration",
+  "description": "Every USB device of any kind that has been attached (phones, cameras, keyboards as well as storage), from the SYSTEM hive, with when each was first and last connected.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
+      ],
+      "module": "usb_devices",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "device_usage",
+    "data_exfiltration"
+  ]
+}
