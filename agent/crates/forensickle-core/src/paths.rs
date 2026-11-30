@@ -145,6 +145,23 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+        // A file where the pattern goes on to name something inside it: a
+        // wildcard matched a file, not a folder. There is nothing inside.
+        // (Windows calls this "the directory name is invalid", error 267.)
+        Err(e) if matches!(e.raw_os_error(), Some(267)) && cfg!(windows) => return,
+        Err(_) if dir.is_file() => return,
+        // A link that refuses to be listed. Windows keeps such links for old
+        // programs (`C:\Users\All Users`, `C:\ProgramData\Desktop`) and
+        // denies everyone the right to list them; what they point at is
+        // found under its real path, so nothing is missed by passing over.
+        Err(e)
+            if e.kind() == std::io::ErrorKind::PermissionDenied
+                && dir
+                    .symlink_metadata()
+                    .is_ok_and(|m| m.file_type().is_symlink()) =>
+        {
+            return
+        }
         Err(e) => {
             found
                 .unresolved
@@ -288,6 +305,15 @@ mod tests {
                 root.join("home/bob/.ssh/authorized_keys"),
             ]
         );
+        // A wildcard that matches a file is not a folder to look inside.
+        std::fs::write(root.join("home/notes.txt"), "x").unwrap();
+        let past_a_file = glob_reporting(&format!("{}/home/*/*", root.display()), false);
+        assert!(
+            past_a_file.unresolved.is_empty(),
+            "{:?}",
+            past_a_file.unresolved
+        );
+        std::fs::remove_file(root.join("home/notes.txt")).unwrap();
         let missing = glob_reporting(&format!("{}/home/*/missing", root.display()), false);
         assert_eq!(missing, Expansion::default(), "absent is not an error");
         std::fs::remove_dir_all(&root).unwrap();
@@ -305,6 +331,21 @@ mod tests {
         std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
         // Root ignores directory permissions, so there is nothing to observe.
         let enforced = std::fs::read_dir(&locked).is_err();
+
+        // A link to it that cannot be listed either is passed over quietly:
+        // what it points at is reported under its real path, just above.
+        let link = root.join("link");
+        std::os::unix::fs::symlink(&locked, &link).unwrap();
+        let through_link = glob_reporting(&format!("{}/link/*", root.display()), false);
+        std::fs::remove_file(&link).unwrap();
+        if enforced {
+            assert!(through_link.paths.is_empty());
+            assert!(
+                through_link.unresolved.is_empty(),
+                "{:?}",
+                through_link.unresolved
+            );
+        }
 
         let listed = glob_reporting(&format!("{}/locked/*", root.display()), false);
         let literal = glob_reporting(&format!("{}/locked/SYSTEM", root.display()), false);

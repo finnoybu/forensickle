@@ -14,7 +14,7 @@
         "%USERPROFILE%\\Desktop\\*:Zone.Identifier"
       ],
       "module": "zone_identifier",
-      "source_type": "file"
+      "source_type": "ntfs_artifact"
     }
   },
   "investigative_tags": [
