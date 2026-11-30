@@ -29,36 +29,54 @@ ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = os.name == "nt"
 
 
-# One run of AmcacheParser serves every Amcache artifact: hive -> its output folder.
-_amcache_runs: dict[str, tuple[Path, str]] = {}
+# How each tool handled here is run: which collected source it reads, and
+# any extra arguments. Each tool takes -f <file> and --csv <folder>.
+TOOLS = {
+    # -i adds the files that belong to a program, which it otherwise leaves out.
+    "AmcacheParser.exe": {"reads": "amcache.hve", "arguments": ["-i"]},
+    "AppCompatCacheParser.exe": {"reads": "\\config\\system", "arguments": []},
+}
+
+# One run of a tool serves every artifact that reads its output:
+# (tool, file) -> (its output folder, what it printed).
+_runs: dict[tuple[str, str], tuple[Path, str]] = {}
 
 
-def amcache(tools: Path, extracted: Path, sources: list[dict], out: Path, pattern: str) -> tuple[list[dict], str]:
-    """AmcacheParser on the collected hive. -i adds the files that belong to
-    a program, which it otherwise leaves out."""
-    hives = [s for s in sources if s.get("preserved") and s["original_path"].lower().endswith(".hve")]
-    if not hives:
-        raise harness.BadInput("Forensickle collected no Amcache.hve")
+def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: list[dict], out: Path) -> tuple[list[dict], str]:
+    """Runs a Zimmerman tool on the source Forensickle collected and returns
+    the rows of the CSV files it wrote that match `pattern`."""
+    how = TOOLS[tool]
+    wanted = [s for s in sources
+              if s.get("preserved") and s["original_path"].lower().replace("/", "\\").endswith(how["reads"])]
+    if not wanted:
+        raise harness.BadInput(f"Forensickle collected nothing for {tool} to read")
     rows: list[dict] = []
     log = ""
-    for hive in hives:
-        local = str(extracted / hive["package_path"])
-        if local not in _amcache_runs:
+    for source in wanted:
+        local = str(extracted / source["package_path"])
+        if (tool, local) not in _runs:
             ran = subprocess.run(
-                [str(tools / "AmcacheParser.exe"), "-f", local, "-i", "--csv", str(out)],
+                [str(tools / tool), "-f", local, *how["arguments"], "--csv", str(out)],
                 capture_output=True, encoding="utf-8", errors="replace",
             )
             if ran.returncode != 0:
                 raise harness.BadInput(
-                    f"AmcacheParser failed (exit code {ran.returncode}):\n{(ran.stdout + ran.stderr).strip()}")
-            _amcache_runs[local] = (out, ran.stdout + ran.stderr)
-        folder, text = _amcache_runs[local]
+                    f"{tool} failed (exit code {ran.returncode}):\n{(ran.stdout + ran.stderr).strip()}")
+            _runs[(tool, local)] = (out, ran.stdout + ran.stderr)
+        folder, text = _runs[(tool, local)]
         log += text
+        found_any = False
         for path in sorted(folder.glob(pattern)):
             with path.open(encoding="utf-8-sig", newline="") as handle:
                 found = list(csv.DictReader(handle))
+            found_any = True
             print(f"  {path.name}: {len(found)} rows")
+            if found:
+                print(f"    columns: {', '.join(found[0])}")
             rows.extend(found)
+        if not found_any:
+            written = ", ".join(sorted(p.name for p in folder.glob("*.csv"))) or "no CSV files"
+            raise harness.BadInput(f"{tool} wrote nothing matching {pattern} (it wrote: {written})\n{text.strip()}")
     return rows, log
 
 
@@ -69,10 +87,11 @@ def runners() -> dict:
     for path in sorted(harness.MAPPINGS.glob("*.json")):
         mapping = json.loads(path.read_text(encoding="utf-8"))
         reference = mapping.get("references", {}).get("zimmerman", {})
-        if reference.get("tool") == "AmcacheParser.exe":
-            pattern = reference["csv"]
+        tool = reference.get("tool")
+        if tool in TOOLS:
             found[mapping["artifact_id"]] = (
-                lambda tools, extracted, sources, out, pattern=pattern: amcache(tools, extracted, sources, out, pattern))
+                lambda tools, extracted, sources, out, tool=tool, pattern=reference["csv"]:
+                run_tool(tool, pattern, tools, extracted, sources, out))
     return found
 
 

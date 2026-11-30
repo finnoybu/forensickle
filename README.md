@@ -35,7 +35,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 | Area | State |
 | --- | --- |
 | Artifact definitions | 111 defined across Windows, macOS and Linux |
-| Artifacts parsed on the endpoint | Process list, network connections, DNS cache, PowerShell history, hosts file, Amcache (files, programs, shortcuts, devices, drivers) |
+| Artifacts parsed on the endpoint | Process list, network connections, DNS cache, PowerShell history, hosts file, Amcache (files, programs, shortcuts, devices, drivers), Shimcache |
 | Source file collection | Working, including locked files on Windows (NTFS) |
 | Offline HTML report | Working |
 | Tenant server | Prototype (package verification and storage) |

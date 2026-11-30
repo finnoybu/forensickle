@@ -103,6 +103,11 @@ COMPARATORS = {
     "date": lambda v: date_ms(v),
     # True and false, as a word or as 1 and 0.
     "flag": lambda v: str(v).strip().casefold() in ("true", "1"),
+    # Whole seconds, from a tool that writes the year 1 or 1601 for "no time".
+    "time_seconds_or_unset": lambda v: (None if str(v).startswith(("0001-", "1601-")) else epoch_ms(v) // 1000),
+    # Yes and no as words; anything else (a tool's "NA") says nothing.
+    "yes_no": lambda v: {"yes": True, "true": True, "1": True, "no": False, "false": False, "0": False}.get(
+        str(v).strip().casefold()),
     # For a tool that only reports whole seconds.
     "time_seconds": lambda v: epoch_ms(v) // 1000,
     # TCP states, which some tools abbreviate.
@@ -302,10 +307,14 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
             parts.append(normalise(lookup(row, name), "text" if mode == "skip" else mode))
         return tuple(parts)
 
+    # What Forensickle reports that this reference has no column for.
+    mapped_ours = {top_level(o) for o in fields.values() if o}
+    beyond = sorted(declared - mapped_ours)
     result = {
         "artifact": artifact, "reference": reference, "source": ref.get("source", ""),
         "fields": {"reference_total": len(fields), "covered": covered, "gaps": gaps,
-                   "unmapped_reference_columns": unmapped, "mapped_to_missing_field": broken},
+                   "unmapped_reference_columns": unmapped, "mapped_to_missing_field": broken,
+                   "beyond_reference": beyond},
         "records": None, "values": {},
     }
 
@@ -388,6 +397,9 @@ def render(r: dict) -> str:
         out.append(f"  in the reference data but not in the mapping: {', '.join(f['unmapped_reference_columns'])}")
     if f["mapped_to_missing_field"]:
         out.append(f"  mapped to a field Forensickle does not emit: {', '.join(f['mapped_to_missing_field'])}")
+    if f.get("beyond_reference"):
+        out.append(f"  reported by Forensickle and not by the reference ({len(f['beyond_reference'])}): "
+                   f"{', '.join(f['beyond_reference'])}")
     rec = r["records"]
     if rec is None:
         out += ["", "RECORDS  not compared", "VALUES   not compared"]
@@ -408,7 +420,9 @@ def render(r: dict) -> str:
                 out.append(f"      {v['set_aside']} not compared: {v['condition']} differs between the tools")
             for m in v["mismatches"]:
                 out.append(f"      {m['key']}: ours={str(m['ours'])[:60]!r} theirs={str(m['theirs'])[:60]!r}")
-    out += ["", "VERDICT  " + ("AT PARITY" if r["at_parity"] else "BELOW PAR")]
+    extra = len(f.get("beyond_reference") or [])
+    plus = f", plus {extra} field(s) the reference does not report" if extra else ""
+    out += ["", "VERDICT  " + ("AT PARITY" + plus if r["at_parity"] else "BELOW PAR")]
     out += [f"  - {reason}" for reason in r["reasons"]]
     return "\n".join(out)
 

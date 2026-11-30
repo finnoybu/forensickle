@@ -18,6 +18,7 @@ mod amcache;
 pub mod hive;
 mod hosts_file;
 mod psreadline;
+mod shimcache;
 mod text;
 
 /// One source to parse.
@@ -122,6 +123,7 @@ static PARSERS: &[&dyn Parser] = &[
     &amcache::DRIVER_PACKAGES,
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
+    &shimcache::Shimcache,
 ];
 
 pub fn all() -> &'static [&'static dyn Parser] {

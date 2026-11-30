@@ -1,0 +1,41 @@
+{
+  "artifact_id": "shimcache",
+  "references": {
+    "zimmerman": {
+      "source": "AppCompatCacheParser (Eric Zimmerman), run on the hive Forensickle collected",
+      "tool": "AppCompatCacheParser.exe",
+      "csv": "*AppCompatCache*.csv",
+      "key": [
+        "ControlSet",
+        "CacheEntryPosition"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "ControlSet": "control_set",
+        "CacheEntryPosition": "position",
+        "Path": "path",
+        "LastModifiedTimeUTC": "last_modified",
+        "Executed": "executed",
+        "Duplicate": "duplicate",
+        "FromSlack": "from_slack"
+      },
+      "compare": {
+        "ControlSet": "number",
+        "CacheEntryPosition": "number",
+        "Path": "exact",
+        "LastModifiedTimeUTC": "time_seconds_or_unset",
+        "Executed": "yes_no",
+        "Duplicate": "flag",
+        "FromSlack": "flag"
+      },
+      "ignore": [
+        "SourceFile"
+      ],
+      "notes": [
+        "SourceFile is where the reference tool read the hive from on the machine running the comparison, not a fact about the endpoint.",
+        "AppCompatCacheParser leaves out an entry found in slack when the cache still holds one with the same path and time. Forensickle reports it, with repeats_cache_entry true and no position, so those appear as records only Forensickle has."
+      ]
+    }
+  }
+}

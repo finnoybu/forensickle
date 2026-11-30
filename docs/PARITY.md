@@ -100,6 +100,7 @@ difference is a difference in parsing.
 | `amcache_device_pnps` | AmcacheParser, plug and play devices | 35 of 35 | At parity: 221 of 221 |
 | `amcache_driver_binaries` | AmcacheParser, driver binaries | 20 of 20 | At parity: 442 of 442 |
 | `amcache_driver_packages` | AmcacheParser, driver packages | 17 of 17 | At parity: 49 of 49 |
+| `shimcache` | AppCompatCacheParser 2026.11.0 | 7 of 7 | At parity on real output (2026-11-30): 1,050 of 1,050 records matched, every compared value equal. Forensickle also reports 5 slack entries the reference leaves out |
 
 How the two differ, by design:
 
@@ -128,6 +129,31 @@ How the two differ, by design:
 
 All seven Amcache artifacts work from one reading of the hive (see "Reading
 once" in ARCHITECTURE.md).
+
+Shimcache, and how it differs from AppCompatCacheParser:
+
+- **Whether a file ran.** An entry's data is a list of numbered settings.
+  Setting 0x100 with the value 1 marks a file Windows ran. Reading it that way
+  agrees with AppCompatCacheParser on all 1,050 entries. Reading the last four
+  bytes of the data, as the format is often described, was wrong for 2 of
+  1,024 entries on the test machine: a different setting came last and
+  happened to be 1.
+- **Slack.** When the cache shrinks, the end of the longer cache it replaced
+  stays in the unused space after it. Both tools recover whole entries from
+  there (26 on the test machine). AppCompatCacheParser leaves out a recovered
+  entry when the cache still holds one with the same path and time;
+  Forensickle reports it, marked `repeats_cache_entry`, because its data can
+  differ. There were 5.
+- **More than the reference.** Forensickle also reports when the cache was
+  last written to the hive, whether the control set is the current one, each
+  entry's data, and whether the hive needed its transaction logs.
+- Only the Windows 10 and 11 cache format is read. A cache in an older format
+  is refused with an error.
+- Only slack directly after the cache value is searched, not unallocated
+  space elsewhere in the hive.
+
+The comparison report now lists, for every artifact, the fields Forensickle
+reports that the reference does not.
 
 Not covered yet: the `Root\File` layout used before Windows 10 1709, and the
 smaller inventories AmcacheParser does not report either (device interfaces,

@@ -136,7 +136,7 @@ impl Parser for Amcache {
     }
 }
 
-fn hive_state(hive: &Hive) -> &'static str {
+pub(crate) fn hive_state(hive: &Hive) -> &'static str {
     if !hive.replay.needed {
         "clean"
     } else if hive.replay.incomplete() {

@@ -355,7 +355,7 @@ as with any live collection.
 
 ## What does not exist yet
 
-- **Parsers.** Twelve of 67 Windows artifacts are ported. The rest report
+- **Parsers.** Thirteen of 67 Windows artifacts are ported. The rest report
   `parser_not_ported` or `collector_not_ported`.
 - **Collection methods.** Plain files, locked files (see "Locked files"),
   and the live collectors. ESE and SQLite databases, the NTFS metadata files

@@ -29,6 +29,19 @@ fn main() {
         println!("  note: {note}");
     }
     let key = hive.open(&path).expect("walk").expect("no such key");
+    if let Ok(name) = std::env::var("HIVEDUMP_RAW") {
+        // The bytes of one value of this key, to the file HIVEDUMP_OUT names.
+        let value = key
+            .values()
+            .expect("values")
+            .into_iter()
+            .find(|v| v.name.eq_ignore_ascii_case(&name))
+            .expect("no such value");
+        let out = std::env::var("HIVEDUMP_OUT").expect("HIVEDUMP_OUT");
+        std::fs::write(&out, &value.data).unwrap();
+        std::fs::write(format!("{out}.slack"), &value.slack).unwrap();
+        return;
+    }
     if std::env::var_os("HIVEDUMP_VALUES").is_some() {
         // The value names used by the keys under this one, with how many
         // keys use each, its type, and one example.

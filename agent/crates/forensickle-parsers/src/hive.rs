@@ -505,11 +505,11 @@ impl<'h> Key<'h> {
         );
         let stored = u32_at(cell, 4).unwrap();
         let length = (stored & 0x7FFF_FFFF) as usize;
-        let data = if stored & 0x8000_0000 != 0 {
+        let (data, slack) = if stored & 0x8000_0000 != 0 {
             // Up to four bytes are kept in place of the offset.
-            cell[8..12][..length.min(4)].to_vec()
+            (cell[8..12][..length.min(4)].to_vec(), Vec::new())
         } else if length == 0 {
-            Vec::new()
+            (Vec::new(), Vec::new())
         } else {
             self.data(u32_at(cell, 8).unwrap(), length)?
         };
@@ -517,16 +517,19 @@ impl<'h> Key<'h> {
             name,
             kind: u32_at(cell, 12).unwrap(),
             data,
+            slack,
         })
     }
 
-    fn data(&self, offset: u32, length: usize) -> Result<Vec<u8>, HiveError> {
+    /// A value's data, and the slack after it: what is left in the cells
+    /// that hold the data once the data itself is taken out.
+    fn data(&self, offset: u32, length: usize) -> Result<(Vec<u8>, Vec<u8>), HiveError> {
         let cell = self.hive.cell(offset)?;
         if !(self.hive.splits_big_data && length > BIG_DATA_SEGMENT) {
-            return cell
-                .get(..length)
-                .map(<[u8]>::to_vec)
-                .ok_or_else(|| damaged("a value's data is cut short"));
+            if cell.len() < length {
+                return Err(damaged("a value's data is cut short"));
+            }
+            return Ok((cell[..length].to_vec(), cell[length..].to_vec()));
         }
         // Large data: a list of segments, each holding the next stretch.
         if cell.get(..2) != Some(b"db".as_slice()) {
@@ -535,24 +538,26 @@ impl<'h> Key<'h> {
         let segments = u16_at(cell, 2).unwrap_or(0) as usize;
         let list = self.hive.cell(u32_at(cell, 4).unwrap_or(u32::MAX))?;
         let mut data = Vec::with_capacity(length);
+        let mut slack = Vec::new();
         for index in 0..segments {
             let segment = self.hive.cell(
                 u32_at(list, index * 4).ok_or_else(|| damaged("a segment list is cut short"))?,
             )?;
+            // A segment cell is a little larger than the data it carries.
+            let held = &segment[..segment.len().min(BIG_DATA_SEGMENT)];
             let take = (length - data.len()).min(BIG_DATA_SEGMENT);
             data.extend_from_slice(
-                segment
-                    .get(..take)
+                held.get(..take)
                     .ok_or_else(|| damaged("a large value's segment is cut short"))?,
             );
-            if data.len() == length {
-                break;
-            }
+            // Whatever the last segment holds past the end of the data, and
+            // any segment after it, is left over from a longer value.
+            slack.extend_from_slice(&held[take..]);
         }
         if data.len() != length {
             return Err(damaged("a large value is missing segments"));
         }
-        Ok(data)
+        Ok((data, slack))
     }
 }
 
@@ -569,6 +574,10 @@ pub struct Value {
     /// The registry type, `REG_SZ` and so on.
     pub kind: u32,
     pub data: Vec<u8>,
+    /// What follows the data in the cells that hold it: unused space, which
+    /// can still hold the end of an earlier, longer value. Empty for data
+    /// kept inside the value's own record.
+    pub slack: Vec<u8>,
 }
 
 impl Value {
