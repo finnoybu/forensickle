@@ -339,6 +339,29 @@ locked file be parsed.
 A snapshot is not atomic. A file can still change while it is being read,
 as with any live collection.
 
+## Looking files up on the endpoint
+
+Some artifacts name a file and say little or nothing about its contents.
+Shimcache records a path and a modified time; Amcache records a path, a size
+and a SHA-1 that Windows took when it first saw the file. While the agent is
+on the endpoint it goes to each path those entries name and records what is
+there now (`forensickle-agent/src/enrich.rs`): whether a file exists, its
+size, its modified time, and its MD5, SHA-1 and SHA-256.
+
+Those `on_disk_*` fields describe the file at that path at collection time.
+It is not necessarily the file the artifact recorded, because a file can be
+replaced. `on_disk_unchanged` says whether what the artifact recorded still
+matches: the modified time for Shimcache, the SHA-1 for Amcache (for files
+under about 31 MB; Windows hashes only the start of a larger file, and the
+size it records is often not the size on disk).
+A `false` there is worth an analyst's attention.
+
+This step belongs to the agent, not to a parser. A parser never touches the
+endpoint, which is what lets the same parser read an uploaded hive on a
+tenant; there the `on_disk_*` fields stay empty. Each distinct path is read
+once per artifact. Reading a file can update its last-access time on a
+volume where Windows keeps that up to date.
+
 ## Known gaps in what is ported
 
 - `process_list` on macOS and Linux has one-second start times and no token

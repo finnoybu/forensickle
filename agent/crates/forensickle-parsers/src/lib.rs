@@ -109,6 +109,55 @@ pub trait Parser: Sync {
     /// schema: parity with reference tools is measured against it.
     fn fields(&self) -> &'static [&'static str];
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError>;
+    /// Says which field of an entry holds the path of a file, if the agent
+    /// should look that file up on the endpoint and fill in the entry's
+    /// `on_disk_*` fields. A parser that returns this declares those fields
+    /// and leaves them empty; it never looks at the endpoint itself.
+    fn on_disk(&self) -> Option<OnDisk> {
+        None
+    }
+}
+
+/// Which fields of an entry describe a file the agent can look up on the
+/// endpoint: where it is, and what the artifact recorded about it.
+#[derive(Debug, Clone, Copy)]
+pub struct OnDisk {
+    /// The field holding the file's path.
+    pub path: &'static str,
+    /// The field holding the modified time the artifact recorded, if any.
+    pub modified: Option<&'static str>,
+    /// The field holding the size the artifact recorded, if any.
+    pub size: Option<&'static str>,
+    /// The field holding the SHA-1 the artifact recorded, if any.
+    pub sha1: Option<&'static str>,
+}
+
+/// The fields the agent fills in for a parser that asks for a lookup:
+///   on_disk_found      true if a file is at the path now, false if not;
+///                      null if nobody looked (the entry has no ordinary
+///                      path, or it was parsed away from the endpoint)
+///   on_disk_size       its size in bytes
+///   on_disk_modified   its last-modified time, UTC epoch ms
+///   on_disk_md5, on_disk_sha1, on_disk_sha256
+///                      its hashes; null if it could not be read
+///   on_disk_unchanged  true if what the artifact recorded about the file
+///                      still matches it, false if not, null if the
+///                      artifact recorded nothing that can be checked
+pub const ON_DISK_FIELDS: [&str; 7] = [
+    "on_disk_found",
+    "on_disk_size",
+    "on_disk_modified",
+    "on_disk_md5",
+    "on_disk_sha1",
+    "on_disk_sha256",
+    "on_disk_unchanged",
+];
+
+/// Adds the `on_disk_*` fields to an entry, empty.
+pub fn blank_on_disk(entry: &mut serde_json::Map<String, Value>) {
+    for field in ON_DISK_FIELDS {
+        entry.insert(field.to_string(), Value::Null);
+    }
 }
 
 /// Every parser that has been ported. An artifact in the registry with no

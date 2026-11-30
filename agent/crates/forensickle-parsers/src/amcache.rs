@@ -35,6 +35,13 @@
 //!   appx_package_full_name, appx_package_relative_id
 //!                              for files of a packaged app
 //!   other                      any value on the key not listed above, by name
+//!   on_disk_*                  what is at `path` on the endpoint now, filled
+//!                              in by the agent (see `ON_DISK_FIELDS`):
+//!                              found, size, modified time, MD5, SHA-1,
+//!                              SHA-256, and whether the SHA-1 Windows
+//!                              recorded still matches (checked for files
+//!                              under about 31 MB, since Windows hashes
+//!                              only the start of a larger one)
 //!
 //! Builds before Windows 10 1709 kept this under `Root\File`, which is not
 //! read yet.
@@ -46,7 +53,7 @@ use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 
 use crate::hive::{self, Hive, Key};
-use crate::{ParseError, Parser, SourceFile};
+use crate::{OnDisk, ParseError, Parser, SourceFile};
 
 pub struct Amcache;
 
@@ -91,7 +98,26 @@ impl Parser for Amcache {
             "appx_package_full_name",
             "appx_package_relative_id",
             "other",
+            "on_disk_found",
+            "on_disk_size",
+            "on_disk_modified",
+            "on_disk_md5",
+            "on_disk_sha1",
+            "on_disk_sha256",
+            "on_disk_unchanged",
         ]
+    }
+
+    fn on_disk(&self) -> Option<OnDisk> {
+        Some(OnDisk {
+            path: "path",
+            modified: None,
+            // Not the size: what Windows records as a file's size is often a
+            // little less than the file occupies, for a file that has not
+            // changed at all.
+            size: None,
+            sha1: Some("sha1"),
+        })
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
@@ -330,6 +356,7 @@ fn entry(
     put("appx_package_relative_id", take("appxpackagerelativeid"));
     let other: Map<String, Value> = values.into_values().collect();
     entry.insert("other".to_string(), Value::Object(other));
+    crate::blank_on_disk(&mut entry);
     Value::Object(entry)
 }
 

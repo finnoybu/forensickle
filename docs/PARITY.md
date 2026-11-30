@@ -147,6 +147,18 @@ Shimcache, and how it differs from AppCompatCacheParser:
 - **More than the reference.** Forensickle also reports when the cache was
   last written to the hive, whether the control set is the current one, each
   entry's data, and whether the hive needed its transaction logs.
+- **Hashes of the files named.** On the endpoint, the agent looks up each
+  path an entry names and reports the file there now: size, modified time,
+  MD5, SHA-1, SHA-256, and whether it still matches what the cache recorded.
+  The same is done for Amcache file entries. AppCompatCacheParser and
+  AmcacheParser work from the hive alone and report none of this.
+- **Packaged apps.** For a Store app Windows records seven tab-separated
+  values where the path would be. AppCompatCacheParser shows them as they
+  are. Forensickle also reports them apart: package name, version,
+  architecture, publisher ID and resource ID. On the test machine, 105 of the
+  196 such entries give the full name of a package installed there, and 90 of
+  the remaining 91 are another version of an installed package. The first
+  value and a second version number are reported but not yet understood.
 - Only the Windows 10 and 11 cache format is read. A cache in an older format
   is refused with an error.
 - Only slack directly after the cache value is searched, not unallocated

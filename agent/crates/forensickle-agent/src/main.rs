@@ -4,6 +4,7 @@
 //! package. The installed, tenant-managed mode (enrolment, check-in,
 //! scheduled and on-demand tasks, streamed upload) builds on the same core.
 
+mod enrich;
 mod package;
 mod view;
 

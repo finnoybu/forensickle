@@ -39,6 +39,30 @@
 //!   data_size            size of the data Windows keeps with the entry
 //!   data                 that data, as hex
 //!
+//! For a packaged (Store) app Windows records no file path. It writes seven
+//! values separated by tabs, kept as they are in `path` and also reported
+//! apart, null for an ordinary file:
+//!   package_name          e.g. Microsoft.WindowsStore
+//!   package_version       e.g. 22610.1401.8.0
+//!   package_architecture  x64, x86, arm64 or arm
+//!   package_publisher_id  e.g. 8wekyb3d8bbwe
+//!   package_resource_id   usually empty; "neutral" for some system apps
+//!   package_other_version a second version number, often a Windows version,
+//!                         whose meaning is not established
+//!   package_flags         the first value, a number whose meaning is not
+//!                         established, as hex
+//!
+//! On the endpoint the agent also looks up the file each ordinary path
+//! names and fills in the `on_disk_*` fields (see `ON_DISK_FIELDS`): what is
+//! at that path now, its hashes, and whether its modified time is still the
+//! one the cache recorded.
+//!
+//! That reading of the seven values is this project's own, worked out from
+//! real caches: name, version, architecture and publisher ID put together
+//! give the full name of a package installed on the same machine for most
+//! entries, and an older or newer version of an installed package for
+//! nearly all the rest. Microsoft does not document it.
+//!
 //! An entry's data is a list of numbered settings, each a 32-bit number, a
 //! 32-bit length and a value padded to four bytes. Setting 0x100 is present
 //! with the value 1 on the entries Windows has run. That reading comes from
@@ -55,7 +79,7 @@ use serde_json::{json, Value};
 
 use crate::amcache::{hive_state, load_hives};
 use crate::hive::{self, filetime_ms, Hive};
-use crate::{ParseError, Parser, SourceFile};
+use crate::{OnDisk, ParseError, Parser, SourceFile};
 
 pub struct Shimcache;
 
@@ -84,7 +108,30 @@ impl Parser for Shimcache {
             "repeats_cache_entry",
             "data_size",
             "data",
+            "package_name",
+            "package_version",
+            "package_architecture",
+            "package_publisher_id",
+            "package_resource_id",
+            "package_other_version",
+            "package_flags",
+            "on_disk_found",
+            "on_disk_size",
+            "on_disk_modified",
+            "on_disk_md5",
+            "on_disk_sha1",
+            "on_disk_sha256",
+            "on_disk_unchanged",
         ]
+    }
+
+    fn on_disk(&self) -> Option<OnDisk> {
+        Some(OnDisk {
+            path: "path",
+            modified: Some("last_modified"),
+            size: None,
+            sha1: None,
+        })
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
@@ -104,7 +151,16 @@ impl Parser for Shimcache {
                                   duplicate: bool,
                                   from_slack: bool,
                                   repeats: Option<bool>| {
-                    entries.push(json!({
+                    let package = Package::read(&entry.path);
+                    let part = |get: fn(&Package) -> &String| package.as_ref().map(get);
+                    let mut entry_json = json!({
+                        "package_name": part(|p| &p.name),
+                        "package_version": part(|p| &p.version),
+                        "package_architecture": part(|p| &p.architecture),
+                        "package_publisher_id": part(|p| &p.publisher_id),
+                        "package_resource_id": part(|p| &p.resource_id),
+                        "package_other_version": part(|p| &p.other_version),
+                        "package_flags": part(|p| &p.flags),
                         "source": source.original_path,
                         "hive_state": state,
                         "control_set": number,
@@ -121,7 +177,9 @@ impl Parser for Shimcache {
                         "repeats_cache_entry": repeats,
                         "data_size": entry.data.len(),
                         "data": entry.data.iter().map(|b| format!("{b:02x}")).collect::<String>(),
-                    }));
+                    });
+                    crate::blank_on_disk(entry_json.as_object_mut().unwrap());
+                    entries.push(entry_json);
                 };
                 let mut seen = HashSet::new();
                 // Windows treats paths without regard to case.
@@ -192,6 +250,67 @@ fn caches(hive: &Hive) -> Result<Vec<Cache>, hive::HiveError> {
     }
     found.sort_by_key(|(number, _, _, _)| *number);
     Ok(found)
+}
+
+/// What Windows records in place of a path for a packaged app.
+struct Package {
+    name: String,
+    version: String,
+    architecture: String,
+    publisher_id: String,
+    resource_id: String,
+    other_version: String,
+    flags: String,
+}
+
+impl Package {
+    /// Reads the seven tab-separated values, or `None` if `path` is not
+    /// made that way: an ordinary path is never mistaken for one.
+    fn read(path: &str) -> Option<Package> {
+        let parts: Vec<&str> = path.split('\t').collect();
+        let [flags, version, other, machine, name, publisher_id, resource_id] = parts[..] else {
+            return None;
+        };
+        let hex = |text: &str, length: usize| {
+            text.len() == length && text.chars().all(|c| c.is_ascii_hexdigit())
+        };
+        if !hex(flags, 8)
+            || !hex(version, 16)
+            || !hex(other, 16)
+            || !hex(machine, 4)
+            || name.is_empty()
+        {
+            return None;
+        }
+        // Four 16-bit numbers, most significant first: major.minor.build.revision.
+        let dotted = |text: &str| {
+            (0..4)
+                .map(|i| {
+                    u16::from_str_radix(&text[i * 4..i * 4 + 4], 16)
+                        .unwrap_or(0)
+                        .to_string()
+                })
+                .collect::<Vec<_>>()
+                .join(".")
+        };
+        // The machine type an executable carries in its header.
+        let architecture = match machine.to_ascii_lowercase().as_str() {
+            "8664" => "x64".to_string(),
+            "014c" => "x86".to_string(),
+            "aa64" => "arm64".to_string(),
+            "01c4" => "arm".to_string(),
+            other => other.to_string(),
+        };
+        Some(Package {
+            name: name.to_string(),
+            version: dotted(version),
+            architecture,
+            publisher_id: publisher_id.to_string(),
+            resource_id: resource_id.to_string(),
+            other_version: dotted(other),
+            flags: flags.to_ascii_lowercase(),
+        })
+    }
 }
 
 struct Entry {
@@ -404,6 +523,37 @@ mod tests {
             entries[3]["executed"], false,
             "the tail is 1 but the setting is absent"
         );
+    }
+
+    #[test]
+    fn a_packaged_apps_seven_values_are_reported_apart() {
+        let stored = "00000009\t58520579000800000\t000a000065f40000\t8664\tMicrosoft.WindowsStore\t8wekyb3d8bbwe\t";
+        assert!(
+            Package::read(stored).is_none(),
+            "a version one digit too long"
+        );
+        let stored = "00000009\t5852057900080000\t000a000065f40000\t8664\tMicrosoft.WindowsStore\t8wekyb3d8bbwe\t";
+        let package = Package::read(stored).unwrap();
+        assert_eq!(package.name, "Microsoft.WindowsStore");
+        assert_eq!(package.version, "22610.1401.8.0");
+        assert_eq!(package.other_version, "10.0.26100.0");
+        assert_eq!(package.architecture, "x64");
+        assert_eq!(package.publisher_id, "8wekyb3d8bbwe");
+        assert_eq!(package.resource_id, "");
+        assert_eq!(package.flags, "00000009");
+        assert!(Package::read(r"C:\Windows\System32\cmd.exe").is_none());
+        assert!(Package::read("a\tb\tc\td\te\tf\tg").is_none());
+
+        let source = system(&[(
+            "ControlSet001",
+            cache(&[(stored, 0, &[]), (r"C:\a.exe", MARCH, &[])]),
+        )]);
+        let entries = Shimcache.parse(std::slice::from_ref(&source)).unwrap();
+        crate::assert_declared_fields("shimcache", Shimcache.fields(), &entries);
+        assert_eq!(entries[0]["path"], stored, "kept as Windows wrote it");
+        assert_eq!(entries[0]["package_name"], "Microsoft.WindowsStore");
+        assert_eq!(entries[0]["package_version"], "22610.1401.8.0");
+        assert_eq!(entries[1]["package_name"], Value::Null);
     }
 
     #[test]

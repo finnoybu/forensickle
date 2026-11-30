@@ -51,6 +51,12 @@ PROFILES = {
         # Parsed from every user profile this account can read; the history
         # file itself is hashed but not copied.
         "psreadline": {"parse": True, "collect": "none"},
+        # Read out of registry hives with no help from Windows. Shimcache reads
+        # the same SYSTEM hive as the USB history above, so the hive is read
+        # from the volume once and shared between the two.
+        "shimcache": {"parse": True, "collect": "none"},
+        "amcache": {"parse": True, "collect": "upload"},
+        "amcache_programs": {"parse": True, "collect": "none"},
         # No Rust parser yet: shows how unported work is reported.
         "startup_folders": {"parse": True, "collect": "none"},
     },
