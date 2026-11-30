@@ -117,6 +117,7 @@ impl Parser for Amcache {
             // changed at all.
             size: None,
             sha1: Some("sha1"),
+            packages: false,
         })
     }
 

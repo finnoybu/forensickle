@@ -57,6 +57,12 @@
 //! at that path now, its hashes, and whether its modified time is still the
 //! one the cache recorded.
 //!
+//! It looks up each packaged app too (see `PACKAGE_INSTALL_FIELDS`): whether
+//! the version the cache names is installed now, where, and which versions
+//! of the same package are. An entry whose version is no longer installed
+//! is usually an app that has been updated since it ran. For a version that
+//! is installed, the `on_disk_*` fields describe the package's manifest.
+//!
 //! That reading of the seven values is this project's own, worked out from
 //! real caches: name, version, architecture and publisher ID put together
 //! give the full name of a package installed on the same machine for most
@@ -115,6 +121,9 @@ impl Parser for Shimcache {
             "package_resource_id",
             "package_other_version",
             "package_flags",
+            "package_installed",
+            "package_install_path",
+            "package_installed_versions",
             "on_disk_found",
             "on_disk_size",
             "on_disk_modified",
@@ -131,6 +140,7 @@ impl Parser for Shimcache {
             modified: Some("last_modified"),
             size: None,
             sha1: None,
+            packages: true,
         })
     }
 
@@ -179,6 +189,7 @@ impl Parser for Shimcache {
                         "data": entry.data.iter().map(|b| format!("{b:02x}")).collect::<String>(),
                     });
                     crate::blank_on_disk(entry_json.as_object_mut().unwrap());
+                    crate::blank_package_install(entry_json.as_object_mut().unwrap());
                     entries.push(entry_json);
                 };
                 let mut seen = HashSet::new();

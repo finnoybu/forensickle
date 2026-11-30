@@ -130,7 +130,29 @@ pub struct OnDisk {
     pub size: Option<&'static str>,
     /// The field holding the SHA-1 the artifact recorded, if any.
     pub sha1: Option<&'static str>,
+    /// True if entries for packaged apps carry the `package_*` fields in
+    /// place of a path. The agent then looks the package up as well and
+    /// fills in `PACKAGE_INSTALL_FIELDS`.
+    pub packages: bool,
 }
+
+/// The fields the agent fills in for an entry that names a packaged app
+/// and not a file:
+///   package_installed           true if this version of the package is
+///                               installed now, false if not; null if
+///                               nobody looked
+///   package_install_path        the folder it is installed in
+///   package_installed_versions  every version of the package installed
+///                               now, as their folders, separated by
+///                               "; ". Empty if none is;
+///                               null if the folders could not be listed
+/// When the version is installed, the entry's `on_disk_*` fields describe
+/// the package's manifest, AppxManifest.xml in that folder.
+pub const PACKAGE_INSTALL_FIELDS: [&str; 3] = [
+    "package_installed",
+    "package_install_path",
+    "package_installed_versions",
+];
 
 /// The fields the agent fills in for a parser that asks for a lookup:
 ///   on_disk_found      true if a file is at the path now, false if not;
@@ -156,6 +178,13 @@ pub const ON_DISK_FIELDS: [&str; 7] = [
 /// Adds the `on_disk_*` fields to an entry, empty.
 pub fn blank_on_disk(entry: &mut serde_json::Map<String, Value>) {
     for field in ON_DISK_FIELDS {
+        entry.insert(field.to_string(), Value::Null);
+    }
+}
+
+/// Adds the `package_install_*` fields to an entry, empty.
+pub fn blank_package_install(entry: &mut serde_json::Map<String, Value>) {
+    for field in PACKAGE_INSTALL_FIELDS {
         entry.insert(field.to_string(), Value::Null);
     }
 }

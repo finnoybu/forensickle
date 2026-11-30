@@ -159,6 +159,15 @@ Shimcache, and how it differs from AppCompatCacheParser:
   196 such entries give the full name of a package installed there, and 90 of
   the remaining 91 are another version of an installed package. The first
   value and a second version number are reported but not yet understood.
+- **Whether a packaged app is still installed.** On the endpoint, the agent
+  looks each packaged app up where Windows installs them
+  (`Program Files\WindowsApps`, `Windows\SystemApps` and its `SxS` folder) and reports whether
+  the exact version the cache names is installed now, the folder it is in,
+  and every version of the same package that is installed. An entry whose
+  version is gone while a newer one is present is an app that has been
+  updated since it ran. For a version that is installed, the hashes are
+  those of the package's `AppxManifest.xml`. Packages installed outside
+  those folders are not found.
 - Only the Windows 10 and 11 cache format is read. A cache in an older format
   is refused with an error.
 - Only slack directly after the cache value is searched, not unallocated

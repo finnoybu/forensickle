@@ -16,7 +16,7 @@
 //! is no disk to look at and these fields stay empty.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use forensickle_core::{hash, time};
 use forensickle_parsers::OnDisk;
@@ -34,10 +34,17 @@ struct Found {
     hashes: Option<hash::FileHashes>,
 }
 
-/// Fills the `on_disk_*` fields of every entry that names a path. Each
-/// distinct path is looked at once. Returns notes for the manifest.
+/// Fills the `on_disk_*` fields of every entry that names a path, and the
+/// `package_install_*` fields of every entry that names a packaged app.
+/// Each distinct path is looked at once. Returns notes for the manifest.
 pub fn apply(entries: &mut [Value], spec: &OnDisk) -> Vec<String> {
+    let stores = spec.packages.then(Stores::here).flatten();
+    apply_with(entries, spec, stores.as_ref())
+}
+
+fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> Vec<String> {
     let mut seen: HashMap<String, Option<Found>> = HashMap::new();
+    let mut packages: HashMap<String, Installed> = HashMap::new();
     let (mut found_count, mut unreadable) = (0u32, 0u32);
     for entry in entries.iter_mut() {
         let Some(path) = entry.get(spec.path).and_then(Value::as_str) else {
@@ -46,19 +53,40 @@ pub fn apply(entries: &mut [Value], spec: &OnDisk) -> Vec<String> {
         // Windows sometimes records a path with the prefix that switches off
         // its own path handling. It names the same file.
         let path = path.strip_prefix(r"\\?\").unwrap_or(path);
-        // An ordinary path on a drive. Anything else Windows wrote in the
-        // path's place is not a file to look for.
-        if !is_drive_path(path) {
+        // An ordinary path on a drive, or a packaged app. Anything else
+        // Windows wrote in the path's place is not a file to look for.
+        let (target, package) = if is_drive_path(path) {
+            (Some(PathBuf::from(path)), None)
+        } else if let (Some(stores), Some(wanted)) = (stores, Wanted::of(entry)) {
+            let installed = packages
+                .entry(wanted.key())
+                .or_insert_with(|| stores.find(&wanted))
+                .clone();
+            // The manifest stands for an installed package the way the file
+            // stands for an ordinary entry.
+            let manifest = installed.path.as_ref().map(|dir| dir.join(MANIFEST));
+            (manifest, Some(installed))
+        } else {
             continue;
-        }
-        let key = path.to_lowercase();
-        let found = seen
-            .entry(key)
-            .or_insert_with(|| look(Path::new(path)))
-            .clone();
+        };
+        let found = target.as_ref().and_then(|target| {
+            seen.entry(target.display().to_string().to_lowercase())
+                .or_insert_with(|| look(target))
+                .clone()
+        });
         let Some(object) = entry.as_object_mut() else {
             continue;
         };
+        let packaged = package.is_some();
+        if let Some(installed) = package {
+            let folder = installed.path.as_ref().map(|p| p.display().to_string());
+            object.insert("package_installed".into(), json!(folder.is_some()));
+            object.insert("package_install_path".into(), json!(folder));
+            object.insert(
+                "package_installed_versions".into(),
+                json!(installed.versions.map(|v| v.join("; "))),
+            );
+        }
         match found {
             None => {
                 object.insert("on_disk_found".into(), json!(false));
@@ -66,7 +94,13 @@ pub fn apply(entries: &mut [Value], spec: &OnDisk) -> Vec<String> {
             Some(found) => {
                 found_count += 1;
                 unreadable += found.hashes.is_none() as u32;
-                let unchanged = unchanged(object, spec, &found);
+                // What the cache recorded about a packaged app is not about
+                // its manifest, so there is nothing to compare.
+                let unchanged = if packaged {
+                    None
+                } else {
+                    unchanged(object, spec, &found)
+                };
                 object.insert("on_disk_found".into(), json!(true));
                 object.insert("on_disk_size".into(), json!(found.size));
                 object.insert("on_disk_modified".into(), json!(found.modified));
@@ -94,7 +128,205 @@ pub fn apply(entries: &mut [Value], spec: &OnDisk) -> Vec<String> {
              hashed (in use or access denied)"
         ));
     }
+    if !packages.is_empty() {
+        notes.push(format!(
+            "{} distinct packaged app versions named by the entries were looked up on this \
+             machine; {} are installed now. For those, the on_disk fields describe the \
+             package's {MANIFEST}",
+            packages.len(),
+            packages.values().filter(|p| p.path.is_some()).count(),
+        ));
+    }
+    if let Some(Err(reason)) = stores.map(|s| s.listing.as_ref()) {
+        if !packages.is_empty() {
+            notes.push(format!(
+                "{} could not be listed ({reason}), so package_installed_versions is empty \
+                 for every entry",
+                stores
+                    .map(|s| s.apps.display().to_string())
+                    .unwrap_or_default(),
+            ));
+        }
+    }
     notes
+}
+
+/// The file in a package's folder that describes it.
+const MANIFEST: &str = "AppxManifest.xml";
+
+/// The packaged app an entry names, from its `package_*` fields.
+struct Wanted {
+    name: String,
+    version: String,
+    architecture: String,
+    resource_id: String,
+    publisher_id: String,
+}
+
+impl Wanted {
+    fn of(entry: &Value) -> Option<Wanted> {
+        let text = |field: &str| entry.get(field).and_then(Value::as_str).map(str::to_string);
+        Some(Wanted {
+            name: text("package_name").filter(|name| !name.is_empty())?,
+            version: text("package_version")?,
+            architecture: text("package_architecture")?,
+            resource_id: text("package_resource_id").unwrap_or_default(),
+            publisher_id: text("package_publisher_id")?,
+        })
+    }
+
+    fn key(&self) -> String {
+        format!(
+            "{}_{}_{}_{}_{}",
+            self.name, self.version, self.architecture, self.resource_id, self.publisher_id
+        )
+        .to_lowercase()
+    }
+}
+
+/// What was found out about one packaged app version.
+#[derive(Clone)]
+struct Installed {
+    /// The folder this version is installed in, if it is.
+    path: Option<PathBuf>,
+    /// The folders of every installed version of the package; `None` if
+    /// they could not be listed.
+    versions: Option<Vec<String>>,
+}
+
+/// The two folders Windows installs packages into, and what is in the
+/// first of them. Packages installed anywhere else (another drive, or a
+/// developer's own folder) are not found here.
+struct Stores {
+    /// `Program Files\WindowsApps`: one folder for each version, named
+    /// name_version_architecture_resource_publisher.
+    apps: PathBuf,
+    /// The folders in `apps`, or why they could not be listed.
+    listing: Result<Vec<String>, String>,
+    /// The packages in `Windows\SystemApps` and its `SxS` folder. Each has
+    /// one folder, usually but not always named name_publisher, so its
+    /// name and version are taken from its manifest.
+    system: Vec<SystemApp>,
+}
+
+struct SystemApp {
+    folder: PathBuf,
+    name: String,
+    version: String,
+}
+
+impl Stores {
+    /// The folders on this machine, or `None` where there are none.
+    fn here() -> Option<Stores> {
+        let programs =
+            std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles"))?;
+        let windows = std::env::var_os("SystemRoot")?;
+        Some(Stores::at(
+            Path::new(&programs).join("WindowsApps"),
+            Path::new(&windows).join("SystemApps"),
+        ))
+    }
+
+    fn at(apps: PathBuf, system: PathBuf) -> Stores {
+        let listing = std::fs::read_dir(&apps)
+            .map(|entries| {
+                let mut names: Vec<String> = entries
+                    .filter_map(Result::ok)
+                    .filter(|entry| entry.path().is_dir())
+                    .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                    .collect();
+                names.sort();
+                names
+            })
+            .map_err(|e| e.to_string());
+        let system = [system.clone(), system.join("SxS")]
+            .iter()
+            .filter_map(|parent| std::fs::read_dir(parent).ok())
+            .flat_map(|entries| entries.filter_map(Result::ok))
+            .filter_map(|entry| {
+                let folder = entry.path();
+                let manifest = std::fs::read_to_string(folder.join(MANIFEST)).ok()?;
+                Some(SystemApp {
+                    name: identity(&manifest, "Name")?,
+                    version: identity(&manifest, "Version")?,
+                    folder,
+                })
+            })
+            .collect();
+        Stores {
+            apps,
+            listing,
+            system,
+        }
+    }
+
+    fn find(&self, wanted: &Wanted) -> Installed {
+        // The cache records the kind of processor the program was built
+        // for. A package holding it is named for that, or is "neutral".
+        let mut path = [wanted.architecture.as_str(), "neutral"]
+            .iter()
+            .map(|architecture| {
+                self.apps.join(format!(
+                    "{}_{}_{}_{}_{}",
+                    wanted.name,
+                    wanted.version,
+                    architecture,
+                    wanted.resource_id,
+                    wanted.publisher_id
+                ))
+            })
+            .find(|folder| folder.is_dir());
+
+        let mut versions = self.listing.as_ref().ok().map(|names| {
+            names
+                .iter()
+                .filter(|folder| {
+                    let parts: Vec<&str> = folder.split('_').collect();
+                    // A folder whose resource is "~" holds a bundle's own
+                    // description, not a version of the app.
+                    parts.len() == 5
+                        && parts[0].eq_ignore_ascii_case(&wanted.name)
+                        && parts[4].eq_ignore_ascii_case(&wanted.publisher_id)
+                        && parts[3] != "~"
+                })
+                .cloned()
+                .collect::<Vec<_>>()
+        });
+
+        let publisher = format!("_{}", wanted.publisher_id).to_lowercase();
+        for app in &self.system {
+            let folder = app.folder.display().to_string();
+            if !app.name.eq_ignore_ascii_case(&wanted.name)
+                || !folder.to_lowercase().ends_with(&publisher)
+            {
+                continue;
+            }
+            if path.is_none() && app.version == wanted.version {
+                path = Some(app.folder.clone());
+            }
+            versions
+                .get_or_insert_with(Vec::new)
+                .push(format!("{folder} (version {})", app.version));
+        }
+        Installed { path, versions }
+    }
+}
+
+/// One attribute of a package manifest's `Identity` element: its `Name`
+/// or its `Version`.
+fn identity(manifest: &str, attribute: &str) -> Option<String> {
+    let element = &manifest[manifest.find("<Identity")?..];
+    let element = &element[..element.find('>')?];
+    let assigned = format!("{attribute}=");
+    // The attribute itself, not the end of some longer attribute's name.
+    let at = element
+        .match_indices(&assigned)
+        .find(|(at, _)| element[..*at].ends_with(char::is_whitespace))?
+        .0;
+    let value = &element[at + assigned.len()..];
+    let quote = value.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+    let value = &value[1..];
+    Some(value[..value.find(quote)?].to_string())
 }
 
 /// `C:\...`: a drive letter, a colon and a separator.
@@ -152,6 +384,7 @@ mod tests {
         modified: Some("last_modified"),
         size: Some("size"),
         sha1: Some("sha1"),
+        packages: true,
     };
 
     fn blank(path: &str) -> Value {
@@ -258,6 +491,151 @@ mod tests {
             "not a path, not looked for"
         );
         assert!(notes[0].starts_with("2 distinct paths"), "{notes:?}");
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn packaged(version: &str, architecture: &str) -> Value {
+        let mut entry = json!({
+            "path": "00000009\t0001\t0002\t8664\tContoso.App\tabc123\t",
+            "last_modified": null,
+            "package_name": "Contoso.App",
+            "package_version": version,
+            "package_architecture": architecture,
+            "package_resource_id": "",
+            "package_publisher_id": "abc123",
+        });
+        let object = entry.as_object_mut().unwrap();
+        forensickle_parsers::blank_on_disk(object);
+        forensickle_parsers::blank_package_install(object);
+        entry
+    }
+
+    #[test]
+    fn a_manifest_gives_the_packages_name_and_version() {
+        let manifest = "<?xml version=\"1.0\"?>\n<Package>\n  <Identity Name=\"A.B\" \
+            MinVersion=\"9.9.9.9\"\n    Version=\"10.0.26100.4768\" Publisher=\"CN=X\"/>\n\
+            <Dependencies Version=\"1.0\"/></Package>";
+        assert_eq!(
+            identity(manifest, "Version").as_deref(),
+            Some("10.0.26100.4768")
+        );
+        assert_eq!(identity(manifest, "Name").as_deref(), Some("A.B"));
+        assert_eq!(identity("<Package/>", "Version"), None);
+        assert_eq!(identity("<Identity Name=\"A\"/>", "Version"), None);
+    }
+
+    #[test]
+    fn packaged_apps_are_looked_up_where_windows_installs_them() {
+        let dir = std::env::temp_dir().join(format!("forensickle-packages-{}", std::process::id()));
+        let (apps, system) = (dir.join("WindowsApps"), dir.join("SystemApps"));
+        let folder = |parent: &Path, name: &str, manifest: &str| {
+            std::fs::create_dir_all(parent.join(name)).unwrap();
+            std::fs::write(parent.join(name).join(MANIFEST), manifest).unwrap();
+        };
+        folder(&apps, "Contoso.App_2.0.0.0_x64__abc123", "abc");
+        folder(&apps, "Contoso.App_1.0.0.0_neutral__abc123", "old");
+        folder(&apps, "Contoso.App_2026.1.0.0_neutral_~_abc123", "bundle");
+        folder(
+            &apps,
+            "Contoso.Apple_2.0.0.0_x64__abc123",
+            "another package",
+        );
+        folder(
+            &system,
+            "Shell_abc123",
+            "<Identity Name='Contoso.Shell' Version='5.0.0.1'/>",
+        );
+        folder(
+            &system.join("SxS"),
+            "Contoso.Side_abc123",
+            "<Identity Name=\"Contoso.Side\" Version=\"7.0.0.0\"/>",
+        );
+        let stores = Stores::at(apps.clone(), system.clone());
+        let shell_now = format!(
+            "{} (version 5.0.0.1)",
+            system.join("Shell_abc123").display()
+        );
+        let mut side = packaged("7.0.0.0", "x64");
+        side["package_name"] = json!("Contoso.Side");
+        let mut entries = vec![side];
+        apply_with(&mut entries, &SPEC, Some(&stores));
+        assert_eq!(
+            entries[0]["package_install_path"],
+            system
+                .join("SxS")
+                .join("Contoso.Side_abc123")
+                .display()
+                .to_string()
+        );
+
+        let mut shell = packaged("5.0.0.1", "x64");
+        shell["package_name"] = json!("Contoso.Shell");
+        let mut stale_shell = shell.clone();
+        stale_shell["package_version"] = json!("4.0.0.0");
+        let mut entries = vec![
+            packaged("2.0.0.0", "x64"),
+            packaged("1.0.0.0", "x64"),
+            packaged("3.0.0.0", "x64"),
+            shell,
+            stale_shell,
+        ];
+        let notes = apply_with(&mut entries, &SPEC, Some(&stores));
+
+        let both = "Contoso.App_1.0.0.0_neutral__abc123; Contoso.App_2.0.0.0_x64__abc123";
+        // Installed, under the architecture the cache recorded.
+        assert_eq!(entries[0]["package_installed"], true);
+        assert_eq!(
+            entries[0]["package_install_path"],
+            apps.join("Contoso.App_2.0.0.0_x64__abc123")
+                .display()
+                .to_string()
+        );
+        assert_eq!(entries[0]["package_installed_versions"], both);
+        assert_eq!(entries[0]["on_disk_found"], true);
+        assert_eq!(
+            entries[0]["on_disk_sha256"],
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert_eq!(entries[0]["on_disk_unchanged"], Value::Null);
+        // Installed, in a package that is not for one kind of processor.
+        assert_eq!(entries[1]["package_installed"], true);
+        // Updated since: this version is gone, and the others are named.
+        assert_eq!(entries[2]["package_installed"], false);
+        assert_eq!(entries[2]["package_install_path"], Value::Null);
+        assert_eq!(entries[2]["package_installed_versions"], both);
+        assert_eq!(entries[2]["on_disk_found"], false);
+        // A system app's version is in its manifest, not its folder's name.
+        assert_eq!(entries[3]["package_installed"], true);
+        assert_eq!(entries[3]["package_installed_versions"], shell_now.as_str());
+        assert_eq!(entries[4]["package_installed"], false);
+        assert_eq!(entries[4]["package_installed_versions"], shell_now.as_str());
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.starts_with("5 distinct packaged app versions")
+                    && n.contains("; 3 are installed now")),
+            "{notes:?}"
+        );
+
+        // Folders that cannot be listed: a version can still be found by
+        // its own name, and the list is left empty with the reason given.
+        let unlisted = Stores {
+            listing: Err("access denied".into()),
+            ..Stores::at(apps, dir.join("none"))
+        };
+        let mut entries = vec![packaged("2.0.0.0", "x64")];
+        let notes = apply_with(&mut entries, &SPEC, Some(&unlisted));
+        assert_eq!(entries[0]["package_installed"], true);
+        assert_eq!(entries[0]["package_installed_versions"], Value::Null);
+        assert!(notes
+            .iter()
+            .any(|n| n.contains("could not be listed (access denied)")));
+
+        // Parsed away from the endpoint, nobody looks.
+        let mut entries = vec![packaged("2.0.0.0", "x64")];
+        apply_with(&mut entries, &SPEC, None);
+        assert_eq!(entries[0]["package_installed"], Value::Null);
+        assert_eq!(entries[0]["on_disk_found"], Value::Null);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
