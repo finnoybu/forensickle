@@ -1,0 +1,418 @@
+//! Collection plans: what a profile asks for, and what the agent will do.
+//!
+//! A profile says, per artifact, whether to parse it and whether to collect
+//! its source. `resolve` turns that into a concrete task for the mode the
+//! agent is running in. There is deliberately no option to keep source data
+//! on the endpoint for later: sources are either sent now or not preserved.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use crate::registry::{ArtifactDefinition, ParseLocation, Platform, Registry};
+use crate::{Error, Result};
+
+pub const CONFIG_MARKER: &str = "forensickle_config";
+pub const CONFIG_VERSION: &str = "2.0";
+
+/// Fast first look: live state, persistence, and the sources every Windows
+/// investigation needs. Mirrors the list in the Python collector.
+const TRIAGE: &[&str] = &[
+    "process_list",
+    "network_connections",
+    "run_keys",
+    "scheduled_tasks",
+    "services",
+    "startup_folders",
+    "hosts_file",
+    "arp_cache",
+    "dns_cache",
+    "event_logs",
+    "registry_system",
+    "registry_user",
+];
+
+const STANDARD_EXTRA: &[&str] = &[
+    "chrome_history",
+    "edge_history",
+    "firefox_history",
+    "ie_history",
+    "userassist",
+    "shimcache",
+    "amcache",
+    "bam",
+    "prefetch",
+    "psreadline",
+    "srum",
+    "environment_vars",
+    "recycle_bin",
+    "recent_files",
+    "jumplist",
+    "usb_device_history",
+    "drivers",
+    "defender_logs",
+];
+
+pub const BUILTIN_PROFILES: &[&str] = &["triage", "standard", "full"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunMode {
+    /// One-shot run with no tenant. Everything is written to a package file.
+    Standalone,
+    /// Installed agent working for a tenant.
+    Managed,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Collect {
+    /// Do not preserve the source. Its hash, size and timestamp are still
+    /// recorded so a later collection can show whether it changed.
+    #[default]
+    None,
+    /// Send the source with this run.
+    Upload,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ArtifactSetting {
+    pub parse: bool,
+    pub collect: Collect,
+    /// Overrides the registry's default parse location when set.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parse_location: Option<ParseLocation>,
+}
+
+/// Accepts both the current format and version 1.0 files written by the
+/// Python collector, which used a boolean `retain` in place of `collect`.
+#[derive(Deserialize)]
+struct RawSetting {
+    #[serde(default)]
+    parse: bool,
+    #[serde(default)]
+    collect: Option<Collect>,
+    #[serde(default)]
+    retain: Option<bool>,
+    #[serde(default)]
+    parse_location: Option<ParseLocation>,
+}
+
+impl From<RawSetting> for ArtifactSetting {
+    fn from(raw: RawSetting) -> Self {
+        let collect = raw.collect.unwrap_or(match raw.retain {
+            Some(true) => Collect::Upload,
+            _ => Collect::None,
+        });
+        ArtifactSetting {
+            parse: raw.parse,
+            collect,
+            parse_location: raw.parse_location,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Profile {
+    pub name: String,
+    pub artifacts: BTreeMap<String, ArtifactSetting>,
+}
+
+#[derive(Deserialize)]
+struct RawConfig {
+    #[serde(default)]
+    forensickle_config: bool,
+    version: Option<String>,
+    #[serde(default)]
+    profile_name: Option<String>,
+    artifacts: BTreeMap<String, RawSetting>,
+}
+
+#[derive(Serialize)]
+struct ConfigOut<'a> {
+    forensickle_config: bool,
+    version: &'a str,
+    profile_name: &'a str,
+    artifacts: &'a BTreeMap<String, ArtifactSetting>,
+}
+
+impl Profile {
+    /// A built-in profile, limited to artifacts the platform supports.
+    pub fn builtin(name: &str, registry: &Registry, platform: Platform) -> Result<Profile> {
+        let (ids, collect_all): (Vec<&str>, bool) = match name {
+            "triage" => (TRIAGE.to_vec(), false),
+            "standard" => (
+                TRIAGE.iter().chain(STANDARD_EXTRA).copied().collect(),
+                false,
+            ),
+            "full" => (
+                registry
+                    .for_platform(platform)
+                    .map(|a| a.artifact_id.as_str())
+                    .collect(),
+                true,
+            ),
+            other => {
+                return Err(Error::Invalid(format!(
+                    "unknown profile '{other}' (built-in profiles: {})",
+                    BUILTIN_PROFILES.join(", ")
+                )))
+            }
+        };
+
+        let mut artifacts = BTreeMap::new();
+        for id in ids {
+            let Some(def) = registry.get(id).filter(|d| d.supports(platform)) else {
+                continue;
+            };
+            // An artifact that cannot be parsed is only useful if collected.
+            let collect = if def.can_retain && (collect_all || !def.can_parse) {
+                Collect::Upload
+            } else {
+                Collect::None
+            };
+            artifacts.insert(
+                id.to_string(),
+                ArtifactSetting {
+                    parse: def.can_parse,
+                    collect,
+                    parse_location: None,
+                },
+            );
+        }
+        Ok(Profile {
+            name: name.to_string(),
+            artifacts,
+        })
+    }
+
+    pub fn from_json(text: &str, what: &str) -> Result<Profile> {
+        let raw: RawConfig =
+            serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|source| {
+                Error::Json {
+                    what: what.to_string(),
+                    source,
+                }
+            })?;
+        if !raw.forensickle_config {
+            return Err(Error::Invalid(format!(
+                "{what} is not a Forensickle config file (missing '{CONFIG_MARKER}')"
+            )));
+        }
+        if raw.version.is_none() {
+            return Err(Error::Invalid(format!(
+                "{what} is missing the 'version' field"
+            )));
+        }
+        Ok(Profile {
+            name: raw.profile_name.unwrap_or_else(|| "custom".to_string()),
+            artifacts: raw
+                .artifacts
+                .into_iter()
+                .map(|(k, v)| (k, v.into()))
+                .collect(),
+        })
+    }
+
+    pub fn from_file(path: &Path) -> Result<Profile> {
+        let text = std::fs::read_to_string(path).map_err(|source| Error::Io {
+            path: path.display().to_string(),
+            source,
+        })?;
+        Profile::from_json(&text, &path.display().to_string())
+    }
+
+    /// A built-in name, or a path to a config file.
+    pub fn load(name_or_path: &str, registry: &Registry, platform: Platform) -> Result<Profile> {
+        if BUILTIN_PROFILES.contains(&name_or_path) {
+            Profile::builtin(name_or_path, registry, platform)
+        } else if Path::new(name_or_path).is_file() {
+            Profile::from_file(Path::new(name_or_path))
+        } else {
+            Err(Error::Invalid(format!(
+                "'{name_or_path}' is not a built-in profile ({}) or a config file",
+                BUILTIN_PROFILES.join(", ")
+            )))
+        }
+    }
+
+    pub fn to_json(&self) -> String {
+        serde_json::to_string_pretty(&ConfigOut {
+            forensickle_config: true,
+            version: CONFIG_VERSION,
+            profile_name: &self.name,
+            artifacts: &self.artifacts,
+        })
+        .expect("profile serialises")
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ParseOn {
+    None,
+    Endpoint,
+    Server,
+}
+
+/// What the agent will actually do for one artifact.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResolvedTask {
+    pub artifact_id: String,
+    pub parse_on: ParseOn,
+    pub collect_source: bool,
+}
+
+impl ResolvedTask {
+    pub fn is_noop(&self) -> bool {
+        self.parse_on == ParseOn::None && !self.collect_source
+    }
+}
+
+/// Applies the artifact's capabilities and the run mode to a profile setting.
+///
+/// * An artifact that cannot be parsed, or cannot be retained, never is.
+/// * Standalone runs parse on the endpoint: there is no tenant to do it.
+/// * Parsing on the server needs the source there, so it forces collection
+///   and the tenant keeps what was uploaded.
+pub fn resolve(def: &ArtifactDefinition, setting: ArtifactSetting, mode: RunMode) -> ResolvedTask {
+    let mut collect_source = def.can_retain && setting.collect == Collect::Upload;
+    let parse_on = if !(setting.parse && def.can_parse) {
+        ParseOn::None
+    } else {
+        let location = setting.parse_location.unwrap_or(def.parse_location);
+        match (mode, location) {
+            (RunMode::Standalone, _) | (RunMode::Managed, ParseLocation::Client) => {
+                ParseOn::Endpoint
+            }
+            (RunMode::Managed, ParseLocation::Server) => {
+                collect_source = true;
+                ParseOn::Server
+            }
+        }
+    };
+    ResolvedTask {
+        artifact_id: def.artifact_id.clone(),
+        parse_on,
+        collect_source,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn reg() -> Registry {
+        Registry::embedded().unwrap()
+    }
+
+    fn setting(parse: bool, collect: Collect) -> ArtifactSetting {
+        ArtifactSetting {
+            parse,
+            collect,
+            parse_location: None,
+        }
+    }
+
+    #[test]
+    fn triage_on_windows_matches_the_python_profile() {
+        let p = Profile::builtin("triage", &reg(), Platform::Windows).unwrap();
+        assert_eq!(p.artifacts.len(), TRIAGE.len());
+        assert!(p
+            .artifacts
+            .values()
+            .all(|s| s.parse || s.collect == Collect::Upload));
+    }
+
+    #[test]
+    fn builtin_profiles_only_hold_artifacts_the_platform_supports() {
+        let reg = reg();
+        for name in BUILTIN_PROFILES {
+            for platform in [Platform::Windows, Platform::Macos, Platform::Linux] {
+                let p = Profile::builtin(name, &reg, platform).unwrap();
+                for id in p.artifacts.keys() {
+                    assert!(
+                        reg.get(id).unwrap().supports(platform),
+                        "{id} on {platform:?}"
+                    );
+                }
+            }
+        }
+        assert!(Profile::builtin("nope", &reg, Platform::Linux).is_err());
+    }
+
+    #[test]
+    fn full_profile_collects_everything_that_can_be_retained() {
+        let reg = reg();
+        let p = Profile::builtin("full", &reg, Platform::Windows).unwrap();
+        assert_eq!(
+            p.artifacts.len(),
+            reg.for_platform(Platform::Windows).count()
+        );
+        for (id, s) in &p.artifacts {
+            assert_eq!(
+                s.collect == Collect::Upload,
+                reg.get(id).unwrap().can_retain
+            );
+        }
+    }
+
+    #[test]
+    fn reads_version_1_files_from_the_python_collector() {
+        let v1 = r#"{"forensickle_config": true, "version": "1.0", "profile_name": "mine",
+                     "artifacts": {"hosts_file": {"parse": true, "retain": false},
+                                   "event_logs": {"parse": false, "retain": true}}}"#;
+        let p = Profile::from_json(v1, "test").unwrap();
+        assert_eq!(p.name, "mine");
+        assert_eq!(p.artifacts["hosts_file"], setting(true, Collect::None));
+        assert_eq!(p.artifacts["event_logs"], setting(false, Collect::Upload));
+    }
+
+    #[test]
+    fn config_round_trips_and_rejects_foreign_files() {
+        let p = Profile::builtin("standard", &reg(), Platform::Windows).unwrap();
+        assert_eq!(Profile::from_json(&p.to_json(), "test").unwrap(), p);
+        assert!(Profile::from_json(r#"{"artifacts": {}}"#, "test").is_err());
+        assert!(
+            Profile::from_json(r#"{"forensickle_config": true, "artifacts": {}}"#, "t").is_err()
+        );
+    }
+
+    #[test]
+    fn standalone_always_parses_on_the_endpoint() {
+        let reg = reg();
+        let evtx = reg.get("event_logs").unwrap();
+        let task = resolve(evtx, setting(true, Collect::None), RunMode::Standalone);
+        assert_eq!(task.parse_on, ParseOn::Endpoint);
+        assert!(!task.collect_source);
+    }
+
+    #[test]
+    fn server_side_parsing_forces_the_source_to_be_collected() {
+        let reg = reg();
+        let evtx = reg.get("event_logs").unwrap();
+        let task = resolve(evtx, setting(true, Collect::None), RunMode::Managed);
+        assert_eq!(task.parse_on, ParseOn::Server);
+        assert!(task.collect_source);
+
+        // Policy can move a heavy artifact back to the endpoint.
+        let on_endpoint = ArtifactSetting {
+            parse: true,
+            collect: Collect::None,
+            parse_location: Some(ParseLocation::Client),
+        };
+        let task = resolve(evtx, on_endpoint, RunMode::Managed);
+        assert_eq!(task.parse_on, ParseOn::Endpoint);
+        assert!(!task.collect_source);
+    }
+
+    #[test]
+    fn capabilities_cap_what_a_profile_can_ask_for() {
+        let reg = reg();
+        let mut def = reg.get("hosts_file").unwrap().clone();
+        def.can_parse = false;
+        def.can_retain = false;
+        let task = resolve(&def, setting(true, Collect::Upload), RunMode::Managed);
+        assert!(task.is_noop());
+    }
+}

@@ -1,0 +1,47 @@
+{
+  "artifact_id": "psreadline",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.Powershell.PSReadline",
+      "key": [
+        "OSPath",
+        "LineNum"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "LineNum": "line",
+        "Line": "command",
+        "Username": "username",
+        "OSPath": "path",
+        "Stat.OSPath": "path",
+        "Stat.Size": "file_size",
+        "Stat.Mtime": "file_modified",
+        "Stat.Btime": "file_created",
+        "Stat.Ctime": "file_changed",
+        "Stat.Atime": "file_accessed"
+      },
+      "compare": {
+        "LineNum": "number",
+        "Line": "exact",
+        "Username": "text",
+        "OSPath": "path",
+        "Stat.OSPath": "path",
+        "Stat.Size": "number",
+        "Stat.Mtime": "time",
+        "Stat.Btime": "time",
+        "Stat.Ctime": "time",
+        "Stat.Atime": "skip"
+      },
+      "ignore": [
+        "_Source",
+        "Stat.Mode",
+        "Stat.IsDir",
+        "Stat.IsLink",
+        "Stat.Name",
+        "Stat.Data",
+        "Stat.ModTime"
+      ]
+    }
+  }
+}

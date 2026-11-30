@@ -1,0 +1,336 @@
+//! Forensickle agent.
+//!
+//! Today this is the standalone collector: run a profile once, write one
+//! package. The installed, tenant-managed mode (enrolment, check-in,
+//! scheduled and on-demand tasks, streamed upload) builds on the same core.
+
+mod package;
+mod view;
+
+/// `println!` that does not panic when stdout is closed early (`| head`).
+macro_rules! outln {
+    ($($arg:tt)*) => {{
+        use std::io::Write as _;
+        let _ = writeln!(std::io::stdout(), $($arg)*);
+    }};
+}
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand};
+use forensickle_core::plan::{resolve, Profile, RunMode};
+use forensickle_core::{Identity, Platform, Registry};
+
+#[derive(Parser)]
+#[command(
+    name = "forensickle-agent",
+    version,
+    about = "Forensickle endpoint forensics collector"
+)]
+struct Cli {
+    /// Load artifact definitions from this directory instead of the built-in set.
+    #[arg(long, global = true, value_name = "DIR")]
+    registry: Option<PathBuf>,
+
+    /// Set by the agent itself when it starts an elevated copy on Windows:
+    /// the file that copy writes its output to.
+    #[arg(long, global = true, hide = true, value_name = "FILE")]
+    elevated_relay: Option<PathBuf>,
+
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// List the artifacts available on a platform.
+    List {
+        /// windows, macos or linux. Defaults to this machine's platform.
+        #[arg(long)]
+        platform: Option<Platform>,
+    },
+    /// Print the fields each ported artifact reports, as JSON.
+    Schema {
+        #[arg(long)]
+        platform: Option<Platform>,
+    },
+    /// Print a profile as a config file that can be edited and passed to `collect`.
+    Profile {
+        /// triage, standard, full, or a path to a config file.
+        name: String,
+        #[arg(long)]
+        platform: Option<Platform>,
+    },
+    /// Run a profile once and write a single package (standalone mode).
+    ///
+    /// Needs administrator or root rights. Started without them, it asks
+    /// for them and runs again.
+    Collect {
+        /// triage, standard, full, or a path to a config file.
+        #[arg(short, long)]
+        profile: String,
+        /// Directory to write the package to. Use external media where possible.
+        #[arg(short, long, value_name = "DIR")]
+        output: PathBuf,
+        /// Tenant this collection belongs to, if known.
+        #[arg(long, default_value = "")]
+        tenant_id: String,
+        /// Also write an HTML report next to the package.
+        #[arg(long)]
+        report: bool,
+    },
+    /// Print what this machine reports about itself: its instance ID, the
+    /// values it is calculated from, and its boot history. Writes nothing.
+    Identity,
+    /// Print what the file system records about how much of a file is
+    /// initialized. A development check on reading locked files.
+    #[command(hide = true)]
+    Probe {
+        /// The files to ask about.
+        files: Vec<PathBuf>,
+    },
+    /// Write a self-contained HTML report from a package, for viewing offline.
+    View {
+        /// A package written by `collect`.
+        package: PathBuf,
+        /// Where to write the report. Defaults to the package's name with .html.
+        #[arg(short, long, value_name = "FILE")]
+        output: Option<PathBuf>,
+        /// Open the report in the default browser when it is written.
+        #[arg(long)]
+        open: bool,
+    },
+}
+
+/// Why the agent will not run without administrator or root rights.
+const NEEDS_RIGHTS: &str = "without administrator or root rights, locked system files, other \
+    users' profiles, and the path, owner and hashes of most processes cannot be read, and the \
+    machine cannot be identified";
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+    if let Some(relay) = &cli.elevated_relay {
+        // This is the elevated copy: its console is hidden, so what it
+        // prints goes to the file the first copy is waiting to show.
+        let _ = forensickle_core::elevate::redirect_output(relay);
+    }
+    let reads_the_machine = matches!(
+        cli.command,
+        Command::Collect { .. } | Command::Identity | Command::Probe { .. }
+    );
+    if reads_the_machine && forensickle_core::privilege::is_elevated() == Some(false) {
+        if cli.elevated_relay.is_some() {
+            eprintln!("error: still not elevated after asking for administrator rights");
+            return ExitCode::FAILURE;
+        }
+        return run_again_elevated();
+    }
+    match run(cli) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("error: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// Asks for administrator or root rights and runs the same command with
+/// them. The agent never collects without them: an unelevated collection is
+/// not a smaller one, it is a misleading one.
+fn run_again_elevated() -> ExitCode {
+    let relay = std::env::temp_dir().join(format!("forensickle-{}.out", std::process::id()));
+    let mut args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    args.push("--elevated-relay".into());
+    args.push(relay.clone().into());
+    eprintln!("This needs administrator or root rights. Asking for them...");
+    match forensickle_core::elevate::run_elevated(&args, &relay) {
+        Ok(code) => ExitCode::from(u8::try_from(code).unwrap_or(1)),
+        Err(e) => {
+            eprintln!("error: {e}. Not run: {NEEDS_RIGHTS}.");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(cli: Cli) -> Result<(), String> {
+    let registry = match &cli.registry {
+        Some(dir) => Registry::from_dir(dir),
+        None => Registry::embedded(),
+    }
+    .map_err(|e| e.to_string())?;
+
+    match cli.command {
+        Command::List { platform } => {
+            let platform = platform.unwrap_or_else(Platform::current);
+            outln!(
+                "{:<26} {:<34} {:<9} IN RUST",
+                "ARTIFACT",
+                "CATEGORY",
+                "PARSE AT"
+            );
+            let mut ported = 0;
+            let mut total = 0;
+            for def in registry.for_platform(platform) {
+                let has_parser = forensickle_parsers::lookup(&def.artifact_id, platform).is_some()
+                    || forensickle_live::lookup(&def.artifact_id, platform).is_some();
+                total += 1;
+                ported += usize::from(has_parser);
+                let parse_at = match (def.can_parse, def.parse_location) {
+                    (false, _) => "-",
+                    (true, forensickle_core::ParseLocation::Client) => "endpoint",
+                    (true, forensickle_core::ParseLocation::Server) => "server",
+                };
+                let parser = match (def.can_parse, has_parser) {
+                    (false, _) => "n/a (collect only)",
+                    (true, true) => "ported",
+                    (true, false) => "pending",
+                };
+                outln!(
+                    "{:<26} {:<34} {:<9} {}",
+                    def.artifact_id,
+                    def.category,
+                    parse_at,
+                    parser
+                );
+            }
+            outln!(
+                "\n{total} artifacts on {}, {ported} ported to Rust",
+                platform.as_str()
+            );
+            Ok(())
+        }
+        Command::Schema { platform } => {
+            let platform = platform.unwrap_or_else(Platform::current);
+            let mut schema = std::collections::BTreeMap::new();
+            for parser in forensickle_parsers::all()
+                .iter()
+                .filter(|p| p.platforms().contains(&platform))
+            {
+                schema.insert(parser.artifact_id(), parser.fields());
+            }
+            for live in forensickle_live::all()
+                .iter()
+                .filter(|c| c.platforms().contains(&platform))
+            {
+                schema.insert(live.artifact_id(), live.fields());
+            }
+            outln!(
+                "{}",
+                serde_json::to_string_pretty(&schema).map_err(|e| e.to_string())?
+            );
+            Ok(())
+        }
+        Command::Profile { name, platform } => {
+            let platform = platform.unwrap_or_else(Platform::current);
+            let profile = Profile::load(&name, &registry, platform).map_err(|e| e.to_string())?;
+            outln!("{}", profile.to_json());
+            Ok(())
+        }
+        Command::Collect {
+            profile,
+            output,
+            tenant_id,
+            report,
+        } => {
+            let platform = Platform::current();
+            let profile =
+                Profile::load(&profile, &registry, platform).map_err(|e| e.to_string())?;
+            let active = profile
+                .artifacts
+                .iter()
+                .filter(|(id, setting)| {
+                    registry
+                        .get(id)
+                        .is_some_and(|def| !resolve(def, **setting, RunMode::Standalone).is_noop())
+                })
+                .count();
+            if active == 0 {
+                return Err(format!(
+                    "profile '{}' selects nothing that can run on {}",
+                    profile.name,
+                    platform.as_str()
+                ));
+            }
+            let (identity, history) = Identity::detect_with_history(&tenant_id);
+            let run = package::collect(&registry, &profile, &identity, history, &output)
+                .map_err(|e| format!("collection failed: {e}"))?;
+
+            outln!(
+                "{:<26} {:<22} {:>8} {:>8}",
+                "ARTIFACT",
+                "STATUS",
+                "ENTRIES",
+                "SOURCES"
+            );
+            for (id, outcome) in &run.manifest.artifacts {
+                let entries = outcome.entries.map_or("-".to_string(), |n| n.to_string());
+                outln!(
+                    "{:<26} {:<22} {:>8} {:>8}",
+                    id,
+                    outcome.status,
+                    entries,
+                    outcome.source_files.len()
+                );
+                for message in &outcome.messages {
+                    outln!("    {message}");
+                }
+            }
+            outln!("\npackage: {}", run.package_path.display());
+            if report {
+                let written = write_report(&run.package_path, None, &registry)?;
+                outln!("report:  {}", written.display());
+            }
+            Ok(())
+        }
+        Command::Identity => {
+            let (identity, history) = Identity::detect_with_history("");
+            let mut shown = serde_json::to_value(&identity).map_err(|e| e.to_string())?;
+            shown["history"] = serde_json::to_value(&history).map_err(|e| e.to_string())?;
+            outln!(
+                "{}",
+                serde_json::to_string_pretty(&shown).map_err(|e| e.to_string())?
+            );
+            Ok(())
+        }
+        Command::Probe { files } => {
+            for file in files {
+                outln!("{}", file.display());
+                match forensickle_core::rawread::probe(&file) {
+                    Ok(text) => {
+                        for line in text.lines() {
+                            outln!("  {line}");
+                        }
+                    }
+                    Err(e) => outln!("  cannot be examined: {e}"),
+                }
+            }
+            Ok(())
+        }
+        Command::View {
+            package,
+            output,
+            open,
+        } => {
+            let written = write_report(&package, output, &registry)?;
+            outln!("report: {}", written.display());
+            if open {
+                view::open_in_browser(&written)
+                    .map_err(|e| format!("the report was written but could not be opened: {e}"))?;
+            }
+            Ok(())
+        }
+    }
+}
+
+/// Writes the HTML report for a package and returns where it went.
+fn write_report(
+    package: &std::path::Path,
+    output: Option<PathBuf>,
+    registry: &Registry,
+) -> Result<PathBuf, String> {
+    let page = view::build(package, registry)?;
+    let output = output.unwrap_or_else(|| package.with_extension("html"));
+    std::fs::write(&output, page).map_err(|e| format!("cannot write {}: {e}", output.display()))?;
+    Ok(output)
+}

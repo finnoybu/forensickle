@@ -1,0 +1,76 @@
+{
+  "artifact_id": "network_connections",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Network.NetstatEnriched",
+      "collect": "velociraptor.exe artifacts collect Windows.Network.NetstatEnriched --format=json",
+      "notes": "Checked against a full run of Velociraptor 0.77.4 on 2026-11-29. Family and Type together carry what Forensickle reports as protocol. Velociraptor abbreviates ESTABLISHED and reports bind times in whole seconds. A system file can be listed in several catalogs; signer details are compared only where both tools read the same one.",
+      "key": [
+        "Pid",
+        "Laddr",
+        "Lport",
+        "Rport"
+      ],
+      "record_tolerance": 0.05,
+      "value_tolerance": 0.02,
+      "fields": {
+        "Pid": "pid",
+        "Ppid": "process_parent_pid",
+        "Name": "process_name",
+        "Path": "process_path",
+        "CommandLine": "command_line",
+        "Username": "process_user",
+        "Hash.MD5": "process_md5",
+        "Hash.SHA1": "process_sha1",
+        "Hash.SHA256": "process_sha256",
+        "Family": "protocol",
+        "Type": "protocol",
+        "Status": "state",
+        "Laddr": "local_address",
+        "Lport": "local_port",
+        "Raddr": "remote_address",
+        "Rport": "remote_port",
+        "Timestamp": "created",
+        "Authenticode.Filename": "process_path",
+        "Authenticode.ProgramName": "process_signature_program_name",
+        "Authenticode.PublisherLink": "process_signature_publisher_link",
+        "Authenticode.MoreInfoLink": "process_signature_more_info_link",
+        "Authenticode.SerialNumber": "process_signer_serial",
+        "Authenticode.IssuerName": "process_signer_issuer",
+        "Authenticode.SubjectName": "process_signer_subject",
+        "Authenticode.Timestamp": "process_signature_timestamp",
+        "Authenticode.Trusted": "process_signature_status",
+        "Authenticode._ExtraInfo.Catalog": "process_signature_catalog"
+      },
+      "compare": {
+        "Pid": "number",
+        "Ppid": "number",
+        "Lport": "port",
+        "Rport": "port",
+        "Path": "path",
+        "Family": "skip",
+        "Type": "skip",
+        "Timestamp": "time_seconds",
+        "Authenticode.Filename": "path",
+        "Authenticode.Timestamp": "time",
+        "Authenticode.IssuerName": "x500",
+        "Authenticode.SubjectName": "x500",
+        "Authenticode.SerialNumber": "serial",
+        "Authenticode._ExtraInfo.Catalog": "skip",
+        "Status": "tcp_state"
+      },
+      "ignore": [
+        "_Source"
+      ],
+      "when_same": {
+        "Authenticode.SerialNumber": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.IssuerName": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.SubjectName": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.ProgramName": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.MoreInfoLink": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.PublisherLink": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.Timestamp": "Authenticode._ExtraInfo.Catalog"
+      }
+    }
+  }
+}

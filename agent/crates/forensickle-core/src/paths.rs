@@ -1,0 +1,328 @@
+//! Turns a registry `source_paths` pattern into real paths on this endpoint.
+//!
+//! Patterns use `%VAR%` on Windows, a leading `~` on macOS and Linux, and
+//! `*` / `?` wildcards within a path segment. Per-user locations expand to
+//! every user profile on the machine, not just the account running the
+//! agent: an investigation needs all of them.
+
+use std::path::{Path, PathBuf};
+
+use crate::registry::Platform;
+
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Expansion {
+    pub paths: Vec<PathBuf>,
+    /// Patterns that could not be expanded, with the reason.
+    pub unresolved: Vec<String>,
+}
+
+/// Expands every pattern for the platform this binary runs on.
+pub fn expand_all(patterns: &[String]) -> Expansion {
+    let platform = Platform::current();
+    let mut out = Expansion::default();
+    for pattern in patterns {
+        match candidate_patterns(pattern, platform, &|name| std::env::var(name).ok()) {
+            Ok(candidates) => {
+                for candidate in candidates {
+                    let found = glob_reporting(&candidate, platform == Platform::Windows);
+                    for path in found.paths {
+                        if !out.paths.contains(&path) {
+                            out.paths.push(path);
+                        }
+                    }
+                    out.unresolved.extend(found.unresolved);
+                }
+            }
+            Err(reason) => out.unresolved.push(format!("{pattern}: {reason}")),
+        }
+    }
+    out
+}
+
+/// Replaces variables and per-user tokens, leaving wildcards for `glob`.
+/// Pure: the environment is passed in, so every platform is testable anywhere.
+pub fn candidate_patterns(
+    pattern: &str,
+    platform: Platform,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Result<Vec<String>, String> {
+    match platform {
+        Platform::Windows => {
+            let drive = env("SYSTEMDRIVE").unwrap_or_else(|| "C:".to_string());
+            let users = format!("{drive}\\Users\\*");
+            let mut out = String::new();
+            let mut rest = pattern;
+            while let Some(start) = rest.find('%') {
+                let Some(len) = rest[start + 1..].find('%') else {
+                    break;
+                };
+                let name = &rest[start + 1..start + 1 + len];
+                let value = match name.to_ascii_uppercase().as_str() {
+                    "USERPROFILE" => users.clone(),
+                    "APPDATA" => format!("{users}\\AppData\\Roaming"),
+                    "LOCALAPPDATA" => format!("{users}\\AppData\\Local"),
+                    upper => env(upper)
+                        .or_else(|| env(name))
+                        .ok_or_else(|| format!("environment variable %{name}% is not set"))?,
+                };
+                out.push_str(&rest[..start]);
+                out.push_str(&value);
+                rest = &rest[start + len + 2..];
+            }
+            out.push_str(rest);
+            Ok(vec![out])
+        }
+        Platform::Macos | Platform::Linux => {
+            let Some(tail) = pattern.strip_prefix('~') else {
+                return Ok(vec![pattern.to_string()]);
+            };
+            if !(tail.is_empty() || tail.starts_with('/')) {
+                return Err("'~user' paths are not supported".to_string());
+            }
+            let homes: [&str; 2] = if platform == Platform::Macos {
+                ["/var/root", "/Users/*"]
+            } else {
+                ["/root", "/home/*"]
+            };
+            Ok(homes.iter().map(|home| format!("{home}{tail}")).collect())
+        }
+    }
+}
+
+/// Splits a pattern into a root and its segments.
+fn split(pattern: &str, windows: bool) -> (PathBuf, Vec<&str>) {
+    let is_sep = |c: char| c == '/' || (windows && c == '\\');
+    let mut segments: Vec<&str> = pattern.split(is_sep).filter(|s| !s.is_empty()).collect();
+    if windows
+        && segments
+            .first()
+            .is_some_and(|s| s.len() == 2 && s.ends_with(':'))
+    {
+        let drive = segments.remove(0);
+        (PathBuf::from(format!("{drive}\\")), segments)
+    } else if pattern.starts_with(is_sep) {
+        (PathBuf::from(if windows { "\\" } else { "/" }), segments)
+    } else {
+        (PathBuf::new(), segments)
+    }
+}
+
+/// Every existing path that matches the pattern, in sorted order.
+pub fn glob(pattern: &str, windows: bool) -> Vec<PathBuf> {
+    glob_reporting(pattern, windows).paths
+}
+
+/// As `glob`, and also says which locations could not be examined. A source
+/// the agent was not allowed to look at must never read as "not there".
+pub fn glob_reporting(pattern: &str, windows: bool) -> Expansion {
+    let (root, segments) = split(pattern, windows);
+    let mut found = Expansion::default();
+    walk(&root, &segments, windows, &mut found);
+    found.paths.sort();
+    found
+}
+
+fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
+    let Some((segment, rest)) = segments.split_first() else {
+        // symlink_metadata: a dangling link is still evidence that exists.
+        match base.symlink_metadata() {
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            // Ok, or present but not readable by this account. The second is
+            // kept so the attempt to read it is made and its failure recorded.
+            _ => found.paths.push(base.to_path_buf()),
+        }
+        return;
+    };
+    if !segment.contains(['*', '?']) {
+        walk(&base.join(segment), rest, windows, found);
+        return;
+    }
+    let dir = if base.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        base
+    };
+    let entries = match std::fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+        Err(e) => {
+            found
+                .unresolved
+                .push(format!("cannot list {}: {e}", dir.display()));
+            return;
+        }
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if wildcard_match(segment, &name.to_string_lossy(), windows) {
+            walk(&base.join(&name), rest, windows, found);
+        }
+    }
+}
+
+/// `*` matches any run of characters, `?` exactly one. Never crosses a
+/// path separator because it is only ever given one segment.
+pub fn wildcard_match(pattern: &str, name: &str, case_insensitive: bool) -> bool {
+    let fold = |s: &str| -> Vec<char> {
+        if case_insensitive {
+            s.chars().flat_map(char::to_lowercase).collect()
+        } else {
+            s.chars().collect()
+        }
+    };
+    let (p, n) = (fold(pattern), fold(name));
+    let (mut pi, mut ni) = (0, 0);
+    let mut backtrack: Option<(usize, usize)> = None;
+    while ni < n.len() {
+        if pi < p.len() && (p[pi] == '?' || p[pi] == n[ni]) {
+            pi += 1;
+            ni += 1;
+        } else if pi < p.len() && p[pi] == '*' {
+            backtrack = Some((pi, ni));
+            pi += 1;
+        } else if let Some((star, matched)) = backtrack {
+            pi = star + 1;
+            ni = matched + 1;
+            backtrack = Some((star, matched + 1));
+        } else {
+            return false;
+        }
+    }
+    p[pi..].iter().all(|&c| c == '*')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn win_env(name: &str) -> Option<String> {
+        match name {
+            "SYSTEMROOT" => Some("C:\\Windows".into()),
+            "SYSTEMDRIVE" => Some("C:".into()),
+            "PROGRAMDATA" => Some("C:\\ProgramData".into()),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn windows_variables_expand() {
+        let got = candidate_patterns(
+            "%SYSTEMROOT%\\System32\\winevt\\Logs\\*.evtx",
+            Platform::Windows,
+            &win_env,
+        );
+        assert_eq!(
+            got.unwrap(),
+            vec!["C:\\Windows\\System32\\winevt\\Logs\\*.evtx"]
+        );
+        assert!(candidate_patterns("%NOPE%\\x", Platform::Windows, &win_env).is_err());
+    }
+
+    #[test]
+    fn per_user_locations_cover_every_profile() {
+        let roaming = candidate_patterns(
+            "%APPDATA%\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt",
+            Platform::Windows,
+            &win_env,
+        )
+        .unwrap();
+        assert_eq!(
+            roaming,
+            vec!["C:\\Users\\*\\AppData\\Roaming\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt"]
+        );
+        let none = |_: &str| None;
+        assert_eq!(
+            candidate_patterns("~/.ssh/authorized_keys", Platform::Linux, &none).unwrap(),
+            vec!["/root/.ssh/authorized_keys", "/home/*/.ssh/authorized_keys"]
+        );
+        assert_eq!(
+            candidate_patterns("~/.DS_Store", Platform::Macos, &none).unwrap(),
+            vec!["/var/root/.DS_Store", "/Users/*/.DS_Store"]
+        );
+        assert_eq!(
+            candidate_patterns("/etc/hosts", Platform::Linux, &none).unwrap(),
+            vec!["/etc/hosts"]
+        );
+    }
+
+    #[test]
+    fn windows_patterns_split_on_both_separators() {
+        let (root, segs) = split("C:\\Users\\*\\AppData/Local\\x.db", true);
+        assert_eq!(root, PathBuf::from("C:\\"));
+        assert_eq!(segs, vec!["Users", "*", "AppData", "Local", "x.db"]);
+        let (root, segs) = split("/var/log/auth.log.*", false);
+        assert_eq!(root, PathBuf::from("/"));
+        assert_eq!(segs, vec!["var", "log", "auth.log.*"]);
+    }
+
+    #[test]
+    fn wildcards_match_within_a_segment() {
+        assert!(wildcard_match("*.evtx", "Security.evtx", false));
+        assert!(wildcard_match("auth.log.*", "auth.log.1", false));
+        assert!(!wildcard_match("auth.log.*", "auth.log", false));
+        assert!(wildcard_match("a?c", "abc", false));
+        assert!(!wildcard_match("a?c", "ac", false));
+        assert!(wildcard_match("*", "anything", false));
+        assert!(wildcard_match("*a*b", "xxaxxaxb", false));
+        assert!(!wildcard_match("*.EVTX", "Security.evtx", false));
+        assert!(wildcard_match("*.EVTX", "Security.evtx", true));
+    }
+
+    #[test]
+    fn glob_finds_real_files_across_wildcard_directories() {
+        let root = std::env::temp_dir().join(format!("forensickle-glob-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for user in ["alice", "bob"] {
+            let dir = root.join("home").join(user).join(".ssh");
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("authorized_keys"), "k").unwrap();
+        }
+        std::fs::create_dir_all(root.join("home/carol")).unwrap();
+
+        let pattern = format!("{}/home/*/.ssh/authorized_keys", root.display());
+        let found = glob(&pattern, false);
+        assert_eq!(
+            found,
+            vec![
+                root.join("home/alice/.ssh/authorized_keys"),
+                root.join("home/bob/.ssh/authorized_keys"),
+            ]
+        );
+        let missing = glob_reporting(&format!("{}/home/*/missing", root.display()), false);
+        assert_eq!(missing, Expansion::default(), "absent is not an error");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_location_that_cannot_be_examined_is_reported_not_skipped() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(format!("forensickle-denied-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let locked = root.join("locked");
+        std::fs::create_dir_all(&locked).unwrap();
+        std::fs::write(locked.join("SYSTEM"), "hive").unwrap();
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+        // Root ignores directory permissions, so there is nothing to observe.
+        let enforced = std::fs::read_dir(&locked).is_err();
+
+        let listed = glob_reporting(&format!("{}/locked/*", root.display()), false);
+        let literal = glob_reporting(&format!("{}/locked/SYSTEM", root.display()), false);
+
+        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        if enforced {
+            assert!(listed.paths.is_empty());
+            assert!(
+                listed.unresolved[0].starts_with("cannot list "),
+                "{:?}",
+                listed.unresolved
+            );
+            assert_eq!(
+                literal.paths,
+                vec![locked.join("SYSTEM")],
+                "kept so the read is attempted"
+            );
+        }
+    }
+}

@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Compare Forensickle with Eric Zimmerman's tools.
+
+    python parity/run_zimmerman.py --ez-tools var/tools/ez-tools
+
+Collects each artifact with Forensickle, keeping the source files, then runs
+the matching Zimmerman tool on those same collected files and compares the
+two results. Both tools read identical bytes, so every difference is a
+difference in parsing.
+
+Everything is written under var/parity/, which git ignores.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import os
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import compare as harness  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+WINDOWS = os.name == "nt"
+
+
+# One run of AmcacheParser serves every Amcache artifact: hive -> its output folder.
+_amcache_runs: dict[str, tuple[Path, str]] = {}
+
+
+def amcache(tools: Path, extracted: Path, sources: list[dict], out: Path, pattern: str) -> tuple[list[dict], str]:
+    """AmcacheParser on the collected hive. -i adds the files that belong to
+    a program, which it otherwise leaves out."""
+    hives = [s for s in sources if s.get("preserved") and s["original_path"].lower().endswith(".hve")]
+    if not hives:
+        raise harness.BadInput("Forensickle collected no Amcache.hve")
+    rows: list[dict] = []
+    log = ""
+    for hive in hives:
+        local = str(extracted / hive["package_path"])
+        if local not in _amcache_runs:
+            ran = subprocess.run(
+                [str(tools / "AmcacheParser.exe"), "-f", local, "-i", "--csv", str(out)],
+                capture_output=True, encoding="utf-8", errors="replace",
+            )
+            if ran.returncode != 0:
+                raise harness.BadInput(
+                    f"AmcacheParser failed (exit code {ran.returncode}):\n{(ran.stdout + ran.stderr).strip()}")
+            _amcache_runs[local] = (out, ran.stdout + ran.stderr)
+        folder, text = _amcache_runs[local]
+        log += text
+        for path in sorted(folder.glob(pattern)):
+            with path.open(encoding="utf-8-sig", newline="") as handle:
+                found = list(csv.DictReader(handle))
+            print(f"  {path.name}: {len(found)} rows")
+            rows.extend(found)
+    return rows, log
+
+
+def runners() -> dict:
+    """artifact id -> how to get the Zimmerman tool's records for it, for
+    every mapping that names one of the tools handled here."""
+    found = {}
+    for path in sorted(harness.MAPPINGS.glob("*.json")):
+        mapping = json.loads(path.read_text(encoding="utf-8"))
+        reference = mapping.get("references", {}).get("zimmerman", {})
+        if reference.get("tool") == "AmcacheParser.exe":
+            pattern = reference["csv"]
+            found[mapping["artifact_id"]] = (
+                lambda tools, extracted, sources, out, pattern=pattern: amcache(tools, extracted, sources, out, pattern))
+    return found
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--ez-tools", type=Path, required=True, help="folder holding Eric Zimmerman's tools")
+    parser.add_argument("--agent", type=Path, help="path to forensickle-agent (default: the release build)")
+    parser.add_argument("--only", nargs="*", help="limit to these artifacts")
+    args = parser.parse_args()
+    sys.stdout.reconfigure(errors="replace")
+
+    RUNNERS = runners()
+    artifacts = [a for a in RUNNERS if not args.only or a in args.only]
+    if not artifacts:
+        print("error: no artifacts to compare", file=sys.stderr)
+        return 2
+    agent = args.agent
+    if agent is None:
+        built = subprocess.run(["cargo", "build", "--release", "--quiet"], cwd=ROOT / "agent")
+        if built.returncode != 0:
+            print("error: the agent did not build", file=sys.stderr)
+            return 2
+        agent = ROOT / "agent" / "target" / "release" / ("forensickle-agent.exe" if WINDOWS else "forensickle-agent")
+
+    out = ROOT / "var" / "parity" / ("zimmerman_" + time.strftime("%Y%m%d_%H%M%S"))
+    (out / "ours").mkdir(parents=True)
+    profile = out / "profile.json"
+    profile.write_text(json.dumps({
+        "forensickle_config": True, "version": "2.0", "profile_name": "parity",
+        "artifacts": {a: {"parse": True, "collect": "upload"} for a in artifacts},
+    }), encoding="utf-8")
+    print(f"Collecting {', '.join(artifacts)} with Forensickle...")
+    collected = subprocess.run(
+        [str(agent), "collect", "--profile", str(profile), "--output", str(out / "ours")],
+        capture_output=True, encoding="utf-8", errors="replace",
+    )
+    if collected.returncode != 0:
+        print(f"error: the agent failed: {collected.stderr.strip() or collected.stdout.strip()}", file=sys.stderr)
+        return 2
+    [package] = (out / "ours").glob("forensickle_*.zip")
+    extracted = out / "extracted"
+    with zipfile.ZipFile(package) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        archive.extractall(extracted)
+
+    results = {}
+    for artifact in artifacts:
+        outcome = manifest["artifacts"].get(artifact, {})
+        print(f"\n--- {artifact}: {outcome.get('status')}, {outcome.get('entries')} entries")
+        for note in outcome.get("messages", []):
+            print(f"  note: {note}")
+        theirs_dir = out / f"{artifact}.zimmerman"
+        theirs_dir.mkdir()
+        try:
+            theirs, log = RUNNERS[artifact](args.ez_tools, extracted, outcome.get("source_files", []), theirs_dir)
+            (out / f"{artifact}.zimmerman.log").write_text(log, encoding="utf-8")
+            try:
+                ours = harness.load_ours(package, artifact)
+            except harness.BadInput:
+                ours = []
+            if not theirs and not ours:
+                results[artifact] = "NOTHING TO COMPARE: neither tool found a record"
+                continue
+            if not theirs:
+                results[artifact] = f"NOT COMPARED: the tool returned no records; Forensickle returned {len(ours)}"
+                continue
+            report = harness.compare(artifact, "zimmerman", ours, theirs)
+        except (harness.BadInput, OSError, json.JSONDecodeError) as error:
+            results[artifact] = f"NOT COMPARED: {error}"
+            continue
+        (out / f"{artifact}.report.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+        (out / f"{artifact}.report.txt").write_text(harness.render(report), encoding="utf-8")
+        print("\n" + harness.render(report) + "\n")
+        results[artifact] = "AT PARITY" if report["at_parity"] else "BELOW PAR: " + "; ".join(report["reasons"])
+
+    print("=" * 72)
+    for artifact, verdict in results.items():
+        print(f"{artifact:<22} {verdict}")
+    print(f"\nreports and both tools' output: {out.relative_to(ROOT)}")
+    return 0 if all(v == "AT PARITY" for v in results.values()) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

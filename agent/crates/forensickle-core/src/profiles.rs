@@ -1,0 +1,222 @@
+//! Which user owns a path: the account SID behind a profile folder.
+//!
+//! Per-user artifacts are found under a profile folder, and the folder name
+//! is not the account: accounts get renamed and folders do not, and two
+//! accounts with one name get folders like `jsmith` and `jsmith.CORP`. The
+//! SID is the stable identity. It has to be read on the endpoint when the
+//! source is collected, because a parser may run later on a tenant.
+
+/// Profile folders and the SID each belongs to.
+#[derive(Debug, Default, Clone)]
+pub struct Profiles {
+    /// (folder, lower-cased with backslashes and no trailing separator; SID)
+    folders: Vec<(String, String)>,
+    /// Why the list is empty, when it could not be read.
+    pub error: Option<String>,
+}
+
+impl Profiles {
+    /// Reads the machine's profile list. On Windows this is the registry's
+    /// `ProfileList`; elsewhere nothing is read yet.
+    pub fn load() -> Profiles {
+        match imp::profile_list() {
+            Ok(list) => Profiles::from_pairs(list),
+            Err(error) => Profiles {
+                folders: Vec::new(),
+                error: Some(error),
+            },
+        }
+    }
+
+    pub fn from_pairs(list: impl IntoIterator<Item = (String, String)>) -> Profiles {
+        let mut folders: Vec<(String, String)> = list
+            .into_iter()
+            .map(|(folder, sid)| (normalise(&folder), sid))
+            .filter(|(folder, _)| !folder.is_empty())
+            .collect();
+        // Longest first, so a profile nested under another folder that is
+        // also a profile resolves to the nearest one.
+        folders.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then_with(|| a.cmp(b)));
+        Profiles {
+            folders,
+            error: None,
+        }
+    }
+
+    /// The SID of the profile `path` lies inside, if any.
+    pub fn sid_for(&self, path: &str) -> Option<&str> {
+        let path = normalise(path);
+        self.folders
+            .iter()
+            .find(|(folder, _)| {
+                path.strip_prefix(folder.as_str())
+                    .is_some_and(|rest| rest.starts_with('\\'))
+            })
+            .map(|(_, sid)| sid.as_str())
+    }
+}
+
+fn normalise(path: &str) -> String {
+    path.trim()
+        .replace('/', "\\")
+        .trim_end_matches('\\')
+        .to_lowercase()
+}
+
+#[cfg(not(windows))]
+mod imp {
+    pub fn profile_list() -> Result<Vec<(String, String)>, String> {
+        Ok(Vec::new())
+    }
+}
+
+#[cfg(windows)]
+mod imp {
+    pub use super::win::profile_list;
+}
+
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win {
+    use std::ptr::{null, null_mut};
+
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+    use windows_sys::Win32::System::Registry::{
+        RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_LOCAL_MACHINE,
+        KEY_READ, RRF_RT_REG_SZ,
+    };
+
+    const PROFILE_LIST: &str = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList";
+
+    fn wide(text: &str) -> Vec<u16> {
+        text.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    fn from_wide(buffer: &[u16]) -> String {
+        let end = buffer.iter().position(|&c| c == 0).unwrap_or(buffer.len());
+        String::from_utf16_lossy(&buffer[..end])
+    }
+
+    /// (profile folder, SID) for every profile Windows knows of. Each
+    /// subkey of `ProfileList` is named by a SID and holds the folder in
+    /// `ProfileImagePath`.
+    pub fn profile_list() -> Result<Vec<(String, String)>, String> {
+        let path = wide(PROFILE_LIST);
+        let value = wide("ProfileImagePath");
+        let mut found = Vec::new();
+        // SAFETY: every pointer is to a live local buffer whose length is
+        // passed alongside it, and the key is closed before returning.
+        unsafe {
+            let mut key: HKEY = null_mut();
+            let status = RegOpenKeyExW(HKEY_LOCAL_MACHINE, path.as_ptr(), 0, KEY_READ, &mut key);
+            if status != ERROR_SUCCESS {
+                return Err(format!(
+                    "could not open the registry's profile list (error {status})"
+                ));
+            }
+            for index in 0u32.. {
+                let mut name = [0u16; 256];
+                let mut name_len = name.len() as u32;
+                let status = RegEnumKeyExW(
+                    key,
+                    index,
+                    name.as_mut_ptr(),
+                    &mut name_len,
+                    null(),
+                    null_mut(),
+                    null_mut(),
+                    null_mut(),
+                );
+                if status != ERROR_SUCCESS {
+                    break;
+                }
+                let mut folder = [0u16; 1024];
+                let mut folder_bytes = std::mem::size_of_val(&folder) as u32;
+                // RRF_RT_REG_SZ also accepts an expandable string and
+                // expands it, which is how the folder is stored.
+                let status = RegGetValueW(
+                    key,
+                    name.as_ptr(),
+                    value.as_ptr(),
+                    RRF_RT_REG_SZ,
+                    null_mut(),
+                    folder.as_mut_ptr().cast(),
+                    &mut folder_bytes,
+                );
+                if status == ERROR_SUCCESS {
+                    found.push((from_wide(&folder), from_wide(&name)));
+                }
+            }
+            RegCloseKey(key);
+        }
+        Ok(found)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn profiles() -> Profiles {
+        Profiles::from_pairs([
+            (
+                "C:\\Users\\jsmith".to_string(),
+                "S-1-5-21-1-2-3-1001".to_string(),
+            ),
+            (
+                "C:\\Users\\jsmith.CORP\\".to_string(),
+                "S-1-5-21-9-9-9-5005".to_string(),
+            ),
+            (
+                "C:\\WINDOWS\\system32\\config\\systemprofile".to_string(),
+                "S-1-5-18".to_string(),
+            ),
+        ])
+    }
+
+    #[test]
+    fn a_path_resolves_to_the_profile_it_lies_inside() {
+        let p = profiles();
+        assert_eq!(
+            p.sid_for("c:/users/JSmith/AppData/Roaming/x.txt"),
+            Some("S-1-5-21-1-2-3-1001")
+        );
+        assert_eq!(
+            p.sid_for("C:\\Users\\jsmith.CORP\\Desktop\\a.lnk"),
+            Some("S-1-5-21-9-9-9-5005")
+        );
+        assert_eq!(
+            p.sid_for("C:\\Windows\\System32\\config\\systemprofile\\AppData\\x"),
+            Some("S-1-5-18")
+        );
+    }
+
+    #[test]
+    fn a_folder_that_only_shares_a_prefix_is_not_that_profile() {
+        let p = profiles();
+        assert_eq!(p.sid_for("C:\\Users\\jsmith2\\x.txt"), None);
+        assert_eq!(
+            p.sid_for("C:\\Users\\jsmith"),
+            None,
+            "the folder itself holds no source"
+        );
+        assert_eq!(
+            p.sid_for("C:\\Windows\\System32\\drivers\\etc\\hosts"),
+            None
+        );
+        assert_eq!(Profiles::default().sid_for("C:\\Users\\jsmith\\x"), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_running_users_profile_is_in_the_list() {
+        let loaded = Profiles::load();
+        assert_eq!(loaded.error, None);
+        let home = std::env::var("USERPROFILE").unwrap();
+        let sid = loaded.sid_for(&format!("{home}\\x.txt"));
+        assert!(
+            sid.is_some_and(|s| s.starts_with("S-1-5-")),
+            "no SID for {home}: {sid:?}"
+        );
+    }
+}

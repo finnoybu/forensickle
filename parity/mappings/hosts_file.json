@@ -1,0 +1,29 @@
+{
+  "artifact_id": "hosts_file",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.HostsFile",
+      "key": [
+        "Resolution",
+        "Hostname"
+      ],
+      "explode_ours": "hostnames",
+      "explode_theirs": "Hostname",
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Resolution": "ip",
+        "Hostname": "hostnames",
+        "Comment": "comment"
+      },
+      "compare": {
+        "Resolution": "text",
+        "Hostname": "text",
+        "Comment": "text"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}

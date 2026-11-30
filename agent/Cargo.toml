@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["crates/forensickle-core", "crates/forensickle-parsers", "crates/forensickle-live", "crates/forensickle-agent"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/finnoybu/forensickle"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sha1 = "0.10"
+md-5 = "0.10"
+thiserror = "2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+# Dependencies are optimised even in debug builds: the process collector
+# hashes every running executable, which is very slow unoptimised.
+[profile.dev.package."*"]
+opt-level = 2

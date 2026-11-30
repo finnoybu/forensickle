@@ -1,0 +1,224 @@
+//! Starting the agent again with administrator or root rights.
+//!
+//! A collection that is not elevated is not a smaller collection, it is a
+//! misleading one: locked files are missing, most processes have no path or
+//! owner, and the machine cannot be identified. So the agent does not run
+//! one. Started without the rights it needs, it asks for them (the Windows
+//! consent prompt, or `sudo`) and runs again with the same arguments.
+//!
+//! On Windows an elevated program gets its own console, so the elevated
+//! copy writes what it prints to a file and the first copy shows it.
+
+use std::ffi::OsString;
+use std::io;
+use std::path::Path;
+
+/// Runs this program again, elevated, with `args`, in the current
+/// directory, and waits for it. Returns its exit code.
+///
+/// `relay` is a file the elevated copy has been told (through its own
+/// arguments) to write its output to; whatever is in it afterwards is
+/// printed and the file removed. Not used where the elevated copy shares
+/// this terminal.
+pub fn run_elevated(args: &[OsString], relay: &Path) -> io::Result<i32> {
+    imp::run_elevated(args, relay)
+}
+
+/// Points this process's standard output and error at `path`. Called by the
+/// elevated copy on Windows before it prints anything.
+pub fn redirect_output(path: &Path) -> io::Result<()> {
+    imp::redirect_output(path)
+}
+
+/// One argument, quoted the way Windows programs take their command line
+/// apart again: quotes around anything with a space, a backslash doubled
+/// only where it comes before a quote.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn quote_windows_argument(argument: &str) -> String {
+    if !argument.is_empty() && !argument.contains([' ', '\t', '"']) {
+        return argument.to_string();
+    }
+    let mut quoted = String::from('"');
+    let mut backslashes = 0;
+    for c in argument.chars() {
+        match c {
+            '\\' => backslashes += 1,
+            '"' => {
+                quoted.push_str(&"\\".repeat(backslashes * 2 + 1));
+                quoted.push('"');
+                backslashes = 0;
+            }
+            other => {
+                quoted.push_str(&"\\".repeat(backslashes));
+                quoted.push(other);
+                backslashes = 0;
+            }
+        }
+    }
+    quoted.push_str(&"\\".repeat(backslashes * 2));
+    quoted.push('"');
+    quoted
+}
+
+#[cfg(not(windows))]
+mod imp {
+    use std::ffi::OsString;
+    use std::io;
+    use std::path::Path;
+    use std::process::Command;
+
+    /// `sudo` asks for the password in this terminal and the elevated copy
+    /// prints straight to it, so nothing needs relaying.
+    pub fn run_elevated(args: &[OsString], _relay: &Path) -> io::Result<i32> {
+        let program = std::env::current_exe()?;
+        let status = Command::new("sudo")
+            .arg("--")
+            .arg(program)
+            .args(args)
+            .status()
+            .map_err(|e| {
+                io::Error::new(
+                    e.kind(),
+                    format!("could not start sudo to get root rights: {e}"),
+                )
+            })?;
+        Ok(status.code().unwrap_or(1))
+    }
+
+    pub fn redirect_output(_path: &Path) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+mod imp {
+    pub use super::win::{redirect_output, run_elevated};
+}
+
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win {
+    use std::ffi::OsString;
+    use std::io;
+    use std::path::Path;
+    use std::ptr::{null, null_mut};
+
+    use windows_sys::Win32::Foundation::{
+        CloseHandle, GetLastError, ERROR_CANCELLED, GENERIC_WRITE, INVALID_HANDLE_VALUE,
+    };
+    use windows_sys::Win32::Storage::FileSystem::{
+        CreateFileW, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ,
+    };
+    use windows_sys::Win32::System::Console::{SetStdHandle, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE};
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, WaitForSingleObject, INFINITE,
+    };
+    use windows_sys::Win32::UI::Shell::{
+        ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
+    };
+
+    /// `SW_HIDE`: the elevated copy's own console is not shown, because its
+    /// output is relayed to this one.
+    const HIDDEN: i32 = 0;
+
+    fn wide(text: &str) -> Vec<u16> {
+        text.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    pub fn run_elevated(args: &[OsString], relay: &Path) -> io::Result<i32> {
+        let program = std::env::current_exe()?;
+        let directory = std::env::current_dir()?;
+        let parameters = args
+            .iter()
+            .map(|a| super::quote_windows_argument(&a.to_string_lossy()))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let verb = wide("runas");
+        let file = wide(&program.to_string_lossy());
+        let parameters = wide(&parameters);
+        let directory = wide(&directory.to_string_lossy());
+
+        // SAFETY: every pointer in `info` is to a NUL-terminated buffer that
+        // outlives the call; the process handle is closed before returning.
+        let code = unsafe {
+            let mut info: SHELLEXECUTEINFOW = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+            info.fMask = SEE_MASK_NOCLOSEPROCESS;
+            info.lpVerb = verb.as_ptr();
+            info.lpFile = file.as_ptr();
+            info.lpParameters = parameters.as_ptr();
+            info.lpDirectory = directory.as_ptr();
+            info.nShow = HIDDEN;
+            if ShellExecuteExW(&mut info) == 0 {
+                return Err(if GetLastError() == ERROR_CANCELLED {
+                    io::Error::new(
+                        io::ErrorKind::PermissionDenied,
+                        "administrator rights were not granted",
+                    )
+                } else {
+                    io::Error::last_os_error()
+                });
+            }
+            if info.hProcess.is_null() {
+                return Err(io::Error::other("the elevated copy did not start"));
+            }
+            WaitForSingleObject(info.hProcess, INFINITE);
+            let mut code = 1u32;
+            GetExitCodeProcess(info.hProcess, &mut code);
+            CloseHandle(info.hProcess);
+            code as i32
+        };
+
+        if let Ok(output) = std::fs::read(relay) {
+            use std::io::Write as _;
+            let _ = io::stdout().write_all(&output);
+            let _ = io::stdout().flush();
+        }
+        let _ = std::fs::remove_file(relay);
+        Ok(code)
+    }
+
+    pub fn redirect_output(path: &Path) -> io::Result<()> {
+        let name = wide(&path.to_string_lossy());
+        // SAFETY: `name` is NUL-terminated and outlives the call. The handle
+        // is deliberately never closed: it is this process's output until
+        // the process ends.
+        unsafe {
+            let handle = CreateFileW(
+                name.as_ptr(),
+                GENERIC_WRITE,
+                FILE_SHARE_READ,
+                null(),
+                CREATE_ALWAYS,
+                FILE_ATTRIBUTE_NORMAL,
+                null_mut(),
+            );
+            if handle == INVALID_HANDLE_VALUE {
+                return Err(io::Error::last_os_error());
+            }
+            if SetStdHandle(STD_OUTPUT_HANDLE, handle) == 0
+                || SetStdHandle(STD_ERROR_HANDLE, handle) == 0
+            {
+                return Err(io::Error::last_os_error());
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quote_windows_argument as quote;
+
+    #[test]
+    fn arguments_survive_being_put_back_on_a_windows_command_line() {
+        assert_eq!(quote("collect"), "collect");
+        assert_eq!(quote("C:\\cases\\001"), "C:\\cases\\001");
+        assert_eq!(quote("E:\\my cases\\001"), "\"E:\\my cases\\001\"");
+        assert_eq!(quote(""), "\"\"");
+        // A folder path ending in a backslash must not swallow the quote.
+        assert_eq!(quote("E:\\my cases\\"), "\"E:\\my cases\\\\\"");
+        assert_eq!(quote("say \"hi\""), "\"say \\\"hi\\\"\"");
+        assert_eq!(quote("a\\\"b"), "\"a\\\\\\\"b\"");
+    }
+}

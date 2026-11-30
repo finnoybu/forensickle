@@ -1,0 +1,19 @@
+[package]
+name = "forensickle-agent"
+description = "Forensickle endpoint agent and standalone collector"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "forensickle-agent"
+path = "src/main.rs"
+
+[dependencies]
+forensickle-core = { path = "../forensickle-core" }
+forensickle-parsers = { path = "../forensickle-parsers" }
+forensickle-live = { path = "../forensickle-live" }
+serde.workspace = true
+serde_json.workspace = true
+clap = { version = "4", features = ["derive"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }

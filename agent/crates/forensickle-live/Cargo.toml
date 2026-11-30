@@ -1,0 +1,46 @@
+[package]
+name = "forensickle-live"
+description = "Forensickle live-state collectors: data that only exists on a running endpoint"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+forensickle-core = { path = "../forensickle-core" }
+forensickle-parsers = { path = "../forensickle-parsers" }
+serde_json.workspace = true
+thiserror.workspace = true
+
+# The cross-platform process library is not used on Windows, where the
+# collectors call the Windows API directly.
+[target.'cfg(not(windows))'.dependencies]
+netstat2 = "0.11"
+sysinfo = { version = "0.37", default-features = false, features = ["system", "user"] }
+
+# WMI, for the DNS client cache. Its COM bindings only build on Windows.
+[target.'cfg(windows)'.dependencies]
+wmi = { version = "0.17", default-features = false }
+
+# `--cfg forensickle_typecheck` compiles the Windows code on any platform so it can be
+# type-checked without a Windows toolchain. It cannot be linked or run.
+[target.'cfg(any(windows, forensickle_typecheck))'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Wdk_System_Threading",
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_Cryptography_Sip",
+    "Win32_Security_WinTrust",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_ProcessStatus",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+] }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(forensickle_typecheck)'] }

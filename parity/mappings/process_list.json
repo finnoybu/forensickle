@@ -1,0 +1,78 @@
+{
+  "artifact_id": "process_list",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.Pslist",
+      "collect": "velociraptor.exe artifacts collect Windows.System.Pslist --format=json",
+      "notes": "Checked against full runs of Velociraptor 0.77.4 on 2026-11-29. Groups and privileges are covered but not compared value for value: Velociraptor reports them as maps keyed by SID and by name, Forensickle as lists. Certificate names are compared by content, not rendering: Forensickle keeps the string Windows produces, and Velociraptor omits the values of attributes it has no name for. Velociraptor drops a leading zero from serial numbers. A system file can be listed in several catalogs; signer details are compared only where both tools read the same one.",
+      "key": [
+        "Pid"
+      ],
+      "record_tolerance": 0.02,
+      "value_tolerance": 0.02,
+      "fields": {
+        "Pid": "pid",
+        "Ppid": "parent_pid",
+        "CreateTime": "created",
+        "Name": "name",
+        "Exe": "path",
+        "CommandLine": "command_line",
+        "Username": "user",
+        "Hash.MD5": "md5",
+        "Hash.SHA1": "sha1",
+        "Hash.SHA256": "sha256",
+        "TokenIsElevated": "elevated",
+        "WorkingSetSize": "memory",
+        "TokenInfo.Username": "user",
+        "TokenInfo.SID": "user_id",
+        "TokenInfo.IsElevated": "elevated",
+        "TokenInfo.ProfileDir": "profile_dir",
+        "TokenInfo.PrimaryGroup": "primary_group",
+        "TokenInfo.Groups": "groups",
+        "TokenInfo.GroupNames": "groups",
+        "TokenInfo.Privileges": "privileges",
+        "Authenticode.Filename": "path",
+        "Authenticode.ProgramName": "signature_program_name",
+        "Authenticode.PublisherLink": "signature_publisher_link",
+        "Authenticode.MoreInfoLink": "signature_more_info_link",
+        "Authenticode.SerialNumber": "signer_serial",
+        "Authenticode.IssuerName": "signer_issuer",
+        "Authenticode.SubjectName": "signer_subject",
+        "Authenticode.Timestamp": "signature_timestamp",
+        "Authenticode.Trusted": "signature_status",
+        "Authenticode._ExtraInfo.Catalog": "signature_catalog"
+      },
+      "compare": {
+        "Pid": "number",
+        "Ppid": "number",
+        "Exe": "path",
+        "Username": "text",
+        "CreateTime": "time",
+        "WorkingSetSize": "skip",
+        "CommandLine": "exact",
+        "TokenInfo.ProfileDir": "path",
+        "TokenInfo.Groups": "skip",
+        "TokenInfo.GroupNames": "skip",
+        "TokenInfo.Privileges": "skip",
+        "Authenticode.Filename": "path",
+        "Authenticode.Timestamp": "time",
+        "Authenticode.IssuerName": "x500",
+        "Authenticode.SubjectName": "x500",
+        "Authenticode.SerialNumber": "serial",
+        "Authenticode._ExtraInfo.Catalog": "skip"
+      },
+      "ignore": [
+        "_Source"
+      ],
+      "when_same": {
+        "Authenticode.SerialNumber": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.IssuerName": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.SubjectName": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.ProgramName": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.MoreInfoLink": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.PublisherLink": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.Timestamp": "Authenticode._ExtraInfo.Catalog"
+      }
+    }
+  }
+}

@@ -1,0 +1,86 @@
+//! The result envelope: the one shape every parsed artifact is written in,
+//! whether it was parsed on an endpoint or by a tenant worker.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::identity::Identity;
+use crate::plan::ParseOn;
+
+pub const ENVELOPE_SCHEMA_VERSION: u32 = 2;
+
+/// One source file an artifact was read from. Recorded for every source,
+/// including those that were parsed but not collected, so that a later
+/// collection can be compared against what was parsed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SourceRecord {
+    /// Path on the endpoint.
+    pub original_path: String,
+    pub size: u64,
+    pub sha256: String,
+    /// Last-modified time on the endpoint, UTC epoch milliseconds.
+    pub modified: Option<i64>,
+    /// Creation time on the endpoint, where the file system records one.
+    #[serde(default)]
+    pub created: Option<i64>,
+    /// Last-access time on the endpoint, read before the agent opened the
+    /// file. Many systems update it lazily or not at all.
+    #[serde(default)]
+    pub accessed: Option<i64>,
+    /// When the file's record last changed (content or metadata): the NTFS
+    /// change time, or the inode change time elsewhere.
+    #[serde(default)]
+    pub changed: Option<i64>,
+    /// SID of the account whose profile the source was found in.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub user_sid: Option<String>,
+    /// True when the file was locked by the system and its bytes were read
+    /// from the volume. They are what was on disk at that moment: changes
+    /// the system had not yet written out are not in them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub read_from_volume: bool,
+    /// True when the source itself travels with the results.
+    pub preserved: bool,
+    /// Where the source sits inside the package, when preserved.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub package_path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ResultEnvelope {
+    pub schema_version: u32,
+    pub artifact_id: String,
+    pub identity: Identity,
+    /// UTC epoch milliseconds.
+    pub parse_time: i64,
+    pub parsed_on: String,
+    pub parser_version: String,
+    pub source_files: Vec<SourceRecord>,
+    pub entries: Vec<Value>,
+}
+
+impl ResultEnvelope {
+    pub fn new(
+        artifact_id: &str,
+        identity: &Identity,
+        parsed_on: ParseOn,
+        parse_time: i64,
+        source_files: Vec<SourceRecord>,
+        entries: Vec<Value>,
+    ) -> Self {
+        ResultEnvelope {
+            schema_version: ENVELOPE_SCHEMA_VERSION,
+            artifact_id: artifact_id.to_string(),
+            identity: identity.clone(),
+            parse_time,
+            parsed_on: match parsed_on {
+                ParseOn::Server => "server",
+                _ => "endpoint",
+            }
+            .to_string(),
+            parser_version: env!("CARGO_PKG_VERSION").to_string(),
+            source_files,
+            entries,
+        }
+    }
+}

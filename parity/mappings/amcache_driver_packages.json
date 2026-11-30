@@ -1,0 +1,53 @@
+{
+  "artifact_id": "amcache_driver_packages",
+  "references": {
+    "zimmerman": {
+      "source": "AmcacheParser (Eric Zimmerman), DriverPackages, run on the hive Forensickle collected",
+      "tool": "AmcacheParser.exe",
+      "csv": "*_Amcache_DriverPackages.csv",
+      "key": [
+        "KeyName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "KeyName": "key_name",
+        "KeyLastWriteTimestamp": "key_last_write",
+        "Date": "date",
+        "Class": "class",
+        "Directory": "directory",
+        "DriverInBox": "in_box",
+        "Hwids": "hardware_ids",
+        "Inf": "inf",
+        "Provider": "provider",
+        "SubmissionId": "submission_id",
+        "SYSFILE": "sys_file",
+        "Version": "version",
+        "ClassGuid": "class_guid",
+        "DriverPackageStrongName": "driver_package_strong_name",
+        "FlightIds": "flight_ids",
+        "RecoveryIds": "recovery_ids",
+        "IsActive": "is_active"
+      },
+      "compare": {
+        "KeyName": "exact",
+        "KeyLastWriteTimestamp": "time_seconds",
+        "Date": "date",
+        "Class": "exact",
+        "Directory": "exact",
+        "DriverInBox": "flag",
+        "Hwids": "exact",
+        "Inf": "exact",
+        "Provider": "exact",
+        "SubmissionId": "exact",
+        "SYSFILE": "exact",
+        "Version": "exact",
+        "ClassGuid": "exact",
+        "DriverPackageStrongName": "exact",
+        "FlightIds": "exact",
+        "RecoveryIds": "exact",
+        "IsActive": "flag"
+      }
+    }
+  }
+}

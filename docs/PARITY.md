@@ -1,0 +1,338 @@
+# Parity standard
+
+Forensickle's collected data must be on par with Eric Zimmerman's tools and
+Velociraptor. This document says what that means,
+how it is checked, and where each ported artifact stands.
+
+## What "on par" means
+
+An artifact is at parity when all three hold on the same machine at the same
+time:
+
+1. **Fields.** Every piece of information a reference tool reports for the
+   artifact is present in Forensickle's entries. Forensickle uses its own
+   field names; this document maps each reference field to ours. Reporting
+   more than the references is fine. Reporting less is a gap.
+2. **Records.** Forensickle finds the same records. Differences are explained
+   (for example, a process that started between the two runs) or fixed.
+3. **Values.** For matched records, the values agree after normalizing
+   formats (timestamps to UTC epoch milliseconds, paths, case).
+
+## Which reference applies
+
+| Kind of artifact | Primary reference | Also compared with |
+|---|---|---|
+| On-disk Windows artifacts (Prefetch, Amcache, ShimCache, registry, MFT, USN, LNK, Jump Lists, Recycle Bin, SRUM, event logs, ShellBags) | Zimmerman's tools | Velociraptor |
+| Live state (processes, sockets, DNS cache, ARP, sessions) | Velociraptor | none |
+| macOS and Linux artifacts | Velociraptor | none |
+
+Zimmerman's tools parse files and have no equivalent for live state, so
+Velociraptor is the reference there.
+
+## The rule
+
+An artifact is not done until it is at parity or every remaining gap is
+listed here with a reason.
+
+## How it is checked
+
+1. **Declared fields.** Each parser and live collector declares the fields it
+   emits (`Parser::fields`, `LiveCollector::fields`). Tests fail if an entry
+   carries a field that is not declared or lacks one that is.
+   `forensickle-agent schema` prints the declarations as JSON.
+2. **Mappings.** `parity/mappings/<artifact>.json` lists each reference
+   tool's fields and the Forensickle field that carries the same information.
+   A reference field mapped to `null` is a known gap. A test checks that every
+   mapping names only declared fields.
+3. **Harness.** `parity/compare.py` takes a Forensickle package and a
+   reference tool's output from the same machine and reports field coverage,
+   record match, and value match, with a verdict:
+
+   ```
+   python parity/compare.py --artifact process_list --reference velociraptor \
+       --ours var\demo\run\packages\forensickle_HOST_....zip --theirs pslist.json
+   ```
+
+   `parity/run.py --velociraptor <path>` does the whole thing: it builds the
+   agent, collects with both tools back to back, compares every artifact that
+   has a Velociraptor mapping, and prints one verdict each.
+
+   It reads JSON, JSON lines, CSV, and TSV, including files redirected by
+   Windows PowerShell. Without `--ours` and `--theirs` it reports field
+   coverage alone. Reference columns that are missing from a mapping are
+   flagged, so a mapping that was written from documentation gets corrected
+   the first time it meets real output.
+
+Each mapping carries the command that produces the reference data, the fields
+that identify a record, and how much difference is tolerated. Live state
+changes between two runs, so those artifacts allow a small share of unmatched
+records; file-based artifacts allow none.
+
+Not built yet: `forensickle-agent list` does not show a `validated` state.
+The five live and text artifacts have been compared against real Velociraptor output, and `amcache` against AmcacheParser.
+
+## Where the ported artifacts stand
+
+The five live and text artifacts have been through side-by-side runs against
+Velociraptor.
+
+| Artifact | vs Velociraptor (fields) | Status |
+|---|---|---|
+| `process_list` | 30 of 30, at parity on real output | At parity |
+| `network_connections` | 27 of 27, at parity on real output | At parity |
+| `dns_cache` | 9 of 9, at parity on real output | At parity |
+| `psreadline` | 10 of 10, at parity on real output | At parity |
+| `hosts_file` | 3 of 3, at parity on real output | At parity |
+
+### Registry artifacts, compared with Eric Zimmerman's tools
+
+`parity/run_zimmerman.py --ez-tools <folder>` collects each artifact with
+Forensickle, keeping the source files, then runs the matching Zimmerman tool
+on those same collected files. Both tools read identical bytes, so every
+difference is a difference in parsing.
+
+| Artifact | Reference | Fields | Result on real output (2026-11-29) |
+|---|---|---|---|
+| `amcache` | AmcacheParser 2026.11.0, file entries | 27 of 27 | At parity: 6,898 of 6,898 records matched, every compared value equal |
+| `amcache_programs` | AmcacheParser, program entries | 29 of 29 | At parity: 438 of 438 |
+| `amcache_shortcuts` | AmcacheParser, shortcuts | 6 of 6 | At parity: 120 of 120 |
+| `amcache_device_containers` | AmcacheParser, device containers | 17 of 17 | At parity: 28 of 28 |
+| `amcache_device_pnps` | AmcacheParser, plug and play devices | 35 of 35 | At parity: 221 of 221 |
+| `amcache_driver_binaries` | AmcacheParser, driver binaries | 20 of 20 | At parity: 442 of 442 |
+| `amcache_driver_packages` | AmcacheParser, driver packages | 17 of 17 | At parity: 49 of 49 |
+
+How the two differ, by design:
+
+- AmcacheParser writes `False` or `0` where the hive records no value (for
+  `IsOsComponent`, `IsPeFile`, `Size`, `Usn`, `Language`). Forensickle reports
+  nothing there. Those columns are compared only where the reference holds a
+  real value.
+- Windows sometimes stores a version string where the link date belongs (17
+  of 4,000 on the test machine). AmcacheParser writes `0001-01-01` for those.
+  Forensickle reports no `link_date` and keeps the stored text in
+  `link_date_text`.
+- AmcacheParser writes the key's last-write time to the second; Forensickle
+  keeps the millisecond.
+- `Sha256`, `Description` and `LongPathHash` were empty in every reference
+  row, so they are covered but unproven. A registry value Forensickle does not
+  name is kept under `other`, which was empty for every record.
+
+- The same holds for `HiddenArp` and `InboxModernApp` on programs: the
+  reference writes `False` where the hive has no value.
+- AmcacheParser reports a driver binary's `DriverId` without its four leading
+  zeros. Forensickle reports that as `sha1` and the stored value as
+  `driver_id`.
+- A date Windows stored wrongly is reported as no date, with the stored text
+  kept under `other`. One program on the test machine has an install date of
+  `35/19/2026`.
+
+All seven Amcache artifacts work from one reading of the hive (see "Reading
+once" in ARCHITECTURE.md).
+
+Not covered yet: the `Root\File` layout used before Windows 10 1709, and the
+smaller inventories AmcacheParser does not report either (device interfaces,
+media classes, USB hub classes and the miscellaneous keys).
+
+The hive reader itself was checked against RECmd on the SYSTEM and SOFTWARE
+hives of the test machine: it replayed the same transaction log entries, in
+the same order, and reported the same keys and last-write times.
+
+### First Windows run (unelevated, 2026-11-29)
+
+- 364 processes, 348 sockets, 4,130 PSReadLine lines, 0 DNS cache entries.
+- Without administrator rights only 212 of 364 processes had a path, start
+  time, memory figure, and hashes, and only 208 had an owner. The agent now
+  refuses to run unelevated unless told to, and records `elevated` in the
+  manifest. Parity runs must be elevated.
+- `state` was `runnable` for every process. It carries no information on
+  Windows.
+- Repeated socket rows (same address, port, and process) are real: several
+  sockets bound to one multicast port. 46 `TIME_WAIT` rows belong to pid 0.
+- The empty DNS cache result is unexplained and is being checked.
+
+### Elevated Windows run (2026-11-29)
+
+- 351 of 357 processes had a path and hashes; the six without are kernel
+  pseudo-processes (System, Registry, Memory Compression, and so on).
+- The DNS cache returned 22 entries elevated and 0 unelevated on the same
+  machine minutes apart. `Get-DnsClientCache` counted 23 at about the same
+  time, so the elevated result is right. Whether `ipconfig /displaydns`
+  returns nothing when unelevated on this Windows build is not confirmed.
+- Processes owned by SYSTEM and NETWORK SERVICE were named after the
+  computer account (`WORKSTATION$`). Fixed for the three built-in service
+  accounts. Other owners are still reported without their domain or computer
+  name; the references report `DOMAIN\user`.
+- The SYSTEM hive failed with a sharing violation, as expected: reading it
+  needs a raw volume read or a shadow copy.
+
+### First side-by-side run: process_list vs Velociraptor (2026-11-29)
+
+Velociraptor 0.77.4 `Windows.System.Pslist` and Forensickle, both elevated,
+seconds apart on the same machine.
+
+| Measure | Result |
+|---|---|
+| Records | 352 of Velociraptor's 353 matched. The one not found was Velociraptor itself. |
+| Name, executable path | Equal on every matched record |
+| MD5, SHA-1, SHA-256 | Equal on all 333 records where Velociraptor has a hash |
+| Parent pid | Equal except pid 4, where Velociraptor reports 0 and Forensickle null |
+| Memory | Same figure as Velociraptor's `WorkingSetSize` |
+| Owner | Service accounts equal. Ordinary accounts lack the computer or domain name (`analyst` against `WORKSTATION\analyst`). |
+| Command line | 151 of 328 equal. 162 differ only in quoting, because Forensickle rebuilds the line from its arguments. 14 are empty where Velociraptor has a value. |
+| Start time | None equal. Forensickle is accurate to the second, Velociraptor to 100 nanoseconds. |
+| Not reported | Token elevation, token details (groups, integrity level, profile folder), Authenticode signature status |
+
+Verdict: below par. The values Forensickle does report are right; the gaps
+are fidelity (raw command line, start time, account domain) and three missing
+fields. All of them need the process collector rewritten on direct Windows
+API calls.
+
+In response the Windows process collector was rewritten on direct Windows
+API calls (`forensickle-live/src/win.rs`): the command line as started, start time to
+the millisecond, owner with its domain, thread and handle counts, I/O
+operation counts, user and kernel CPU time, and the token's elevation,
+integrity level, primary group, profile folder, groups, and privileges.
+Authenticode signature status was still not collected at that point.
+
+### Second run: process_list vs Velociraptor, native collector (2026-11-29)
+
+| Measure | Result |
+|---|---|
+| Records | 354 of Velociraptor's 355 matched; the one not found was Velociraptor itself |
+| Name, path, parent pid, start time | Equal on every matched record |
+| MD5, SHA-1, SHA-256 | Equal on all 335 with a hash |
+| Owner, owner SID, primary group, profile folder, elevation | Equal on every record where Velociraptor has a value |
+| Command line | 326 of 330 equal. In the other four the process had split its own command line with NULs; Velociraptor stops at the first, Forensickle keeps every argument (and now writes the separators as spaces). |
+| Token elevation | Differs only for pid 4 (System), whose token cannot be opened: Velociraptor reports false, Forensickle null. |
+| Not reported | Authenticode: nine fields |
+
+Every field Forensickle reports is at parity with Velociraptor. The verdict
+stays below par until Authenticode is collected.
+
+Authenticode checking has since been added (`forensickle-live/src/win_sign.rs`):
+embedded signatures first, then catalog files, with the signer's subject,
+issuer and serial number, the publisher's program name and links, and the
+countersignature time. It never uses the network: revocation is not checked
+and certificates are only looked up in the machine's cache.
+
+### Third run: process_list vs Velociraptor, with signatures (2026-11-29)
+
+**At parity.** 29 of 29 fields covered, 353 of Velociraptor's 354 records
+matched (the other was Velociraptor itself), and every compared field within
+tolerance.
+
+| Measure | Result |
+|---|---|
+| Signature verdict (trusted or untrusted) | Equal on all 348 |
+| Signer subject and issuer | Same content on all 343 |
+| Signer serial number | Same number on 340 of 343 |
+| Program name, more-info link | Equal, bar one that Velociraptor's output garbled |
+| Everything from the second run | Unchanged |
+
+Where the two differ, and why it is not counted against parity:
+
+- **Name rendering.** Forensickle keeps the string Windows produces
+  (`S=Washington`, values with commas quoted). Velociraptor writes `ST=`,
+  does not quote, labels the certificate's `SERIALNUMBER` attribute `SN`, and
+  for attributes it has no name for (the jurisdiction and business category
+  on extended-validation certificates) prints the identifier without its
+  value. The harness compares the names by content.
+- **Serial numbers.** Velociraptor drops a leading zero. 111 serials differ
+  only in that.
+- **A different certificate for a few files.** A system file can be listed in
+  more than one catalog. For some processes (3 in one run, 10 in another) the
+  two tools were handed different catalogs, each validly signed by Microsoft
+  with a different certificate. The harness compares signer details only
+  where both tools read the same catalog, and reports how many it set aside.
+- **Countersignature time.** Forensickle reports one for 345 processes;
+  Velociraptor reports none.
+
+The process list takes about 4.3 seconds on this machine, hashing and
+verifying roughly 200 distinct executables.
+
+Zimmerman's tools do not cover this artifact.
+
+### process_list
+
+- At parity with Velociraptor on Windows (third run, above).
+- Groups and privileges are collected but not compared value for value,
+  because Velociraptor reports them in a different shape.
+- On macOS and Linux the collector still uses a cross-platform library:
+  start time has one-second resolution, and the token and signature fields
+  are null.
+
+### network_connections
+
+**At parity with Velociraptor** (`Windows.Network.NetstatEnriched`, first run,
+2026-11-29): 27 of 27 fields covered and every compared field equal on the
+matched records.
+
+- Rewritten on the Windows TCP and UDP tables (`forensickle-live/src/win_net.rs`). It
+  reports when each socket was bound and, for the owning process, its parent,
+  owner, hashes, and signature.
+- 254 of Velociraptor's 261 sockets matched. All seven that did not were bound
+  in the seconds between the two tools' snapshots.
+- Velociraptor writes `ESTAB` for `ESTABLISHED` and gives bind times in whole
+  seconds; Forensickle gives milliseconds. The harness allows for both.
+- Forensickle also lists 30 `TIME_WAIT` rows under pid 0 that Velociraptor
+  leaves out.
+- On macOS and Linux the bind time and signature fields are null.
+
+### dns_cache
+
+- Reads the cache through WMI (`MSFT_DNSClientCache`, the class behind
+  `Get-DnsClientCache`), as Velociraptor does. It does not depend on the
+  system language and reports failed lookups with their status. Field coverage
+  against Velociraptor's `Windows.System.DNSCache` is 9 of 9.
+- A first attempt read the cache through `DnsGetCacheDataTable`, the
+  undocumented function `ipconfig` was built on. On Windows build 10.0.26300
+  it returned nothing even when elevated, so it was dropped.
+- The WMI code is the only Windows module that cannot be type-checked off
+  Windows.
+- **At parity with Velociraptor** (2026-11-29). In the first run all 24 of
+  Forensickle's records matched, with type, section, and status equal, and
+  Velociraptor had 8 more: every address of one name, which Forensickle did
+  not list at all. The tools ran about 8 seconds apart, so the likeliest
+  cause is a lookup made in between; that is not proven. In a second run both
+  tools returned the same 8 records and agreed on every compared field.
+- Time to live is not compared value for value, because it counts down
+  between the two tools.
+- Unelevated, Windows returns an empty cache; the collector reports that as
+  an error instead of an empty result.
+
+### psreadline
+
+- Velociraptor (`Windows.System.Powershell.PSReadline`) reports the line
+  number and line per user plus the history file's stat record. Forensickle
+  now reports the file's size and access time as well as its created and
+  modified times.
+- First run against Velociraptor (2026-11-29, 4,499 lines): command, path,
+  user name, size, created and modified times equal on every matched line.
+  Two gaps: Forensickle skipped 145 blank lines that Velociraptor reports,
+  and Velociraptor's `Ctime` is the file's change time, which Forensickle
+  did not collect. It now reports blank lines and a `file_changed` time
+  (`forensickle-core/src/filetimes.rs`).
+- **At parity with Velociraptor** on the second run: all 4,519 lines
+  matched and every compared field equal.
+- Access time is not compared. Forensickle reads it before opening the file;
+  Velociraptor's value was the moment Forensickle read the file.
+- `user_sid` is filled from the registry's profile list
+  (`forensickle-core/src/profiles.rs`): the SID of the account whose profile folder
+  the history file sits in. It is resolved on the endpoint at collection and
+  recorded with the source, so a tenant can parse the file later and still
+  know whose it was.
+- `username` is the profile folder's name. Where an account has been renamed
+  this differs from the account name the references report.
+- Forensickle reads every profile folder on disk. A tool that only walks
+  loaded user hives reports logged-in users alone, so Forensickle can
+  legitimately return more.
+
+### hosts_file
+
+- Mapped against Velociraptor's `Windows.System.HostsFile` (address, host
+  name, comment), which reports one record per host name. Forensickle reports one per line with a
+  list of names, and the harness splits the list to compare.
+- **At parity with Velociraptor** (2026-11-29): 3 of 3 records matched with
+  address, host name, and comment equal. The test machine's hosts file
+  holds only comments, so three lines were added for the run, including one
+  naming two hosts and one with a comment. A small sample.

@@ -1,0 +1,354 @@
+"""The parity harness: it must find every way two collections can differ."""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import compare as harness  # noqa: E402
+
+MAPPING = {
+    "artifact_id": "widgets",
+    "references": {
+        "ref": {
+            "source": "Test.Widgets",
+            "key": ["Id"],
+            "fields": {"Id": "id", "Path": "path", "Owner": "user", "Hash.SHA256": "sha256", "Size": "size"},
+            "compare": {"Id": "number", "Path": "path", "Owner": "account", "Size": "skip"},
+        },
+        "strict": {"key": ["Id"], "fields": {"Id": "id", "Signed": None}},
+        "loose": {"key": ["Id"], "record_tolerance": 0.5, "value_tolerance": 0.5,
+                  "fields": {"Id": "id", "Path": "path"}},
+    },
+}
+
+OURS = [
+    {"id": 1, "path": "C:\\Windows\\a.exe", "user": "NT AUTHORITY\\SYSTEM", "sha256": "AA", "size": 10},
+    {"id": 2, "path": "C:\\Tools\\b.exe", "user": "analyst", "sha256": "bb", "size": 20},
+    {"id": 3, "path": "C:\\Tools\\c.exe", "user": "analyst", "sha256": "cc", "size": 30},
+]
+THEIRS = [
+    {"Id": "1", "Path": "c:/windows/A.EXE", "Owner": "SYSTEM", "Hash": {"SHA256": "aa"}, "Size": 999},
+    {"Id": 2, "Path": "C:\\Tools\\b.exe", "Owner": "WORKSTATION\\analyst", "Hash": {"SHA256": "bb"}, "Size": 20},
+    {"Id": 3, "Path": "C:\\Tools\\c.exe", "Owner": "WORKSTATION\\analyst", "Hash": {"SHA256": "cc"}, "Size": 30},
+]
+
+
+@pytest.fixture(autouse=True)
+def mappings(tmp_path, monkeypatch):
+    (tmp_path / "widgets.json").write_text(json.dumps(MAPPING), encoding="utf-8")
+    monkeypatch.setattr(harness, "MAPPINGS", tmp_path)
+
+
+def test_equivalent_collections_are_at_parity_despite_format_differences():
+    report = harness.compare("widgets", "ref", OURS, THEIRS)
+    assert report["at_parity"], report["reasons"]
+    assert report["records"]["matched"] == 3
+    assert report["values"]["Path"] == {"ours_field": "path", "mode": "path", "compared": 3, "equal": 3, "mismatches": []}
+    assert report["values"]["Hash.SHA256"]["equal"] == 3, "nested reference fields are read"
+    assert "Size" not in report["values"], "skipped fields are covered but not compared"
+    assert "VERDICT  AT PARITY" in harness.render(report)
+
+
+def test_a_field_the_reference_reports_and_we_do_not_is_a_gap():
+    report = harness.compare("widgets", "strict", OURS, THEIRS)
+    assert not report["at_parity"]
+    assert report["fields"]["gaps"] == ["Signed"]
+    assert "1 reference field(s) not reported" in report["reasons"]
+
+
+def test_a_reference_column_missing_from_the_mapping_is_flagged():
+    theirs = [dict(row, Signer="Contoso") for row in THEIRS]
+    report = harness.compare("widgets", "ref", OURS, theirs)
+    assert report["fields"]["unmapped_reference_columns"] == ["Signer"]
+    assert not report["at_parity"]
+
+
+def test_columns_a_tool_adds_about_itself_can_be_ignored(mappings, tmp_path, monkeypatch):
+    mapping = json.loads(json.dumps(MAPPING))
+    mapping["references"]["ref"]["ignore"] = ["_Source"]
+    (tmp_path / "widgets.json").write_text(json.dumps(mapping), encoding="utf-8")
+    theirs = [dict(row, _Source="Test.Widgets") for row in THEIRS]
+    report = harness.compare("widgets", "ref", OURS, theirs)
+    assert report["fields"]["unmapped_reference_columns"] == []
+    assert report["at_parity"]
+
+
+def test_a_mapping_that_reaches_two_levels_in_accounts_for_the_level_between(tmp_path):
+    mapping = json.loads(json.dumps(MAPPING))
+    ref = mapping["references"]["ref"]
+    ref["fields"]["Hash.Extra.Catalog"] = "size"
+    ref["compare"]["Hash.Extra.Catalog"] = "skip"
+    (tmp_path / "widgets.json").write_text(json.dumps(mapping), encoding="utf-8")
+    theirs = [dict(row, Hash=dict(row["Hash"], Extra={"Catalog": "x"})) for row in THEIRS]
+    assert harness.compare("widgets", "ref", OURS, theirs)["fields"]["unmapped_reference_columns"] == []
+
+
+def test_keys_inside_a_nested_column_must_all_be_accounted_for():
+    theirs = [dict(row, Hash=dict(row["Hash"], SHA512="x")) for row in THEIRS]
+    report = harness.compare("widgets", "ref", OURS, theirs)
+    assert report["fields"]["unmapped_reference_columns"] == ["Hash.SHA512"]
+    assert not report["at_parity"]
+
+
+def test_a_record_the_reference_has_and_we_do_not_is_reported():
+    theirs = THEIRS + [{"Id": 4, "Path": "C:\\evil.exe", "Owner": "analyst", "Hash": {"SHA256": "dd"}, "Size": 1}]
+    report = harness.compare("widgets", "ref", OURS, theirs)
+    assert report["records"]["only_theirs"] == 1
+    assert report["records"]["sample_only_theirs"] == [[4.0]]
+    assert "1 reference record(s) not found" in report["reasons"]
+    assert "missing: [4.0]" in harness.render(report)
+
+
+def test_extra_records_of_ours_do_not_cost_parity():
+    report = harness.compare("widgets", "ref", OURS + [dict(OURS[0], id=9)], THEIRS)
+    assert report["records"]["only_ours"] == 1
+    assert report["at_parity"]
+
+
+def test_a_differing_value_is_reported_with_both_sides():
+    theirs = [dict(THEIRS[0]), dict(THEIRS[1], Hash={"SHA256": "ff"}), dict(THEIRS[2])]
+    report = harness.compare("widgets", "ref", OURS, theirs)
+    assert report["values"]["Hash.SHA256"]["equal"] == 2
+    assert report["values"]["Hash.SHA256"]["mismatches"] == [{"key": [2.0], "ours": "bb", "theirs": "ff"}]
+    assert "Hash.SHA256: 1 of 3 values differ" in report["reasons"]
+
+
+def test_a_value_we_leave_empty_where_the_reference_has_one_is_a_mismatch():
+    ours = [dict(OURS[0], user=None)] + OURS[1:]
+    report = harness.compare("widgets", "ref", ours, THEIRS)
+    assert report["values"]["Owner"]["equal"] == 2
+    assert not report["at_parity"]
+
+
+def test_repeated_rows_are_matched_as_many_times_as_they_occur():
+    ours = [OURS[0], OURS[0], OURS[1]]
+    theirs = [THEIRS[0], THEIRS[0], THEIRS[0], THEIRS[1]]
+    report = harness.compare("widgets", "ref", ours, theirs)
+    assert report["records"]["matched"] == 3
+    assert report["records"]["only_theirs"] == 1
+
+
+def test_tolerances_allow_for_state_that_changes_between_two_runs():
+    theirs = [{"Id": 1, "Path": "C:\\Windows\\a.exe"}, {"Id": 2, "Path": "C:\\moved.exe"}, {"Id": 7, "Path": "x"}]
+    report = harness.compare("widgets", "loose", OURS, theirs)
+    assert report["records"]["only_theirs"] == 1 and report["values"]["Path"]["equal"] == 1
+    assert report["at_parity"]
+
+
+def test_a_mapping_that_points_at_a_field_we_do_not_emit_is_caught():
+    ours = [{k: v for k, v in row.items() if k != "sha256"} for row in OURS]
+    report = harness.compare("widgets", "ref", ours, THEIRS)
+    assert report["fields"]["mapped_to_missing_field"] == ["Hash.SHA256 -> sha256"]
+    assert not report["at_parity"]
+
+
+def test_field_coverage_alone_can_be_reported_without_reference_data():
+    report = harness.compare("widgets", "strict", [], [])
+    assert report["records"] is None and not report["at_parity"]
+    assert "RECORDS  not compared" in harness.render(report)
+
+
+def test_reads_packages_and_every_reference_format(tmp_path):
+    package = tmp_path / "p.zip"
+    with zipfile.ZipFile(package, "w") as z:
+        z.writestr("results/widgets.json", json.dumps({"schema_version": 2, "entries": OURS}))
+    assert harness.load_ours(package, "widgets") == OURS
+    with pytest.raises(harness.BadInput):
+        harness.load_ours(package, "other")
+
+    flat = [{"Id": r["Id"], "Path": r["Path"], "Owner": r["Owner"], "Hash.SHA256": r["Hash"]["SHA256"], "Size": r["Size"]}
+            for r in THEIRS]
+    (tmp_path / "t.json").write_text(json.dumps(THEIRS), encoding="utf-8")
+    (tmp_path / "t.jsonl").write_text("\n".join(json.dumps(r) for r in THEIRS), encoding="utf-8")
+    header = list(flat[0])
+    (tmp_path / "t.csv").write_text(
+        "\ufeff" + ",".join(header) + "\n" + "\n".join(",".join(str(r[h]) for h in header) for r in flat), encoding="utf-8")
+    # Two result sets back to back, redirected by Windows PowerShell (UTF-16).
+    (tmp_path / "t16.json").write_bytes(
+        (json.dumps(THEIRS[:1]) + "\n" + json.dumps(THEIRS[1:])).encode("utf-16"))
+    with pytest.raises(harness.BadInput):
+        (tmp_path / "bad.json").write_text("Collecting artifact...", encoding="utf-8")
+        harness.load_theirs(tmp_path / "bad.json")
+    for name in ("t.json", "t.jsonl", "t.csv", "t16.json"):
+        report = harness.compare("widgets", "ref", OURS, harness.load_theirs(tmp_path / name))
+        assert report["at_parity"], (name, report["reasons"])
+
+
+def test_command_line_exit_codes(tmp_path, capsys):
+    package = tmp_path / "p.zip"
+    with zipfile.ZipFile(package, "w") as z:
+        z.writestr("results/widgets.json", json.dumps({"entries": OURS}))
+    theirs = tmp_path / "t.json"
+    theirs.write_text(json.dumps(THEIRS), encoding="utf-8")
+    base = ["--artifact", "widgets", "--ours", str(package), "--theirs", str(theirs)]
+    assert harness.main(base + ["--reference", "ref", "--json", str(tmp_path / "r.json")]) == 0
+    assert json.loads((tmp_path / "r.json").read_text())["at_parity"] is True
+    assert harness.main(base + ["--reference", "strict"]) == 1
+    assert harness.main(base + ["--reference", "nope"]) == 2
+    assert "has no mapping for 'nope'" in capsys.readouterr().err
+    empty = tmp_path / "empty.json"
+    empty.write_text("", encoding="utf-8")
+    assert harness.main(["--artifact", "widgets", "--reference", "ref", "--ours", str(package), "--theirs", str(empty)]) == 2
+    assert "holds no records" in capsys.readouterr().err
+
+
+def test_timestamps_compare_across_forms_to_the_millisecond():
+    ms = harness.epoch_ms
+    assert ms("2026-11-11T20:33:35.4368421Z") == 1794429215436
+    assert ms("2026-11-11T15:33:35.436-05:00") == 1794429215436
+    assert ms("2026-11-11T20:33:35Z") == 1794429215000
+    assert ms(1794429215436) == ms("1794429215436") == 1794429215436
+    assert harness.normalise("2026-11-11T20:33:35.4368421Z", "time") == harness.normalise(1794429215436, "time")
+    assert harness.normalise("2026-11-11T20:33:35.4368421Z", "time") != harness.normalise(1794429215000, "time")
+
+
+def test_certificate_names_compare_by_content_not_rendering():
+    n = lambda v: harness.normalise(v, "x500")
+    windows = ('OID.1.3.6.1.4.1.311.60.2.1.3=US, OID.2.5.4.15=Private Organization, SERIALNUMBER=2803747, '
+               'C=US, S=California, L=Calabasas, O="DTS, Inc.", CN="DTS, Inc."')
+    velociraptor = ('UnknownOID=1.3.6.1.4.1.311.60.2.1.3, UnknownOID=2.5.4.15, SN=2803747, '
+                    'C=US, ST=California, L=Calabasas, O=DTS, Inc., CN=DTS, Inc.')
+    assert n(windows) == n(velociraptor)
+    assert n("C=US, S=Washington, CN=Microsoft Windows") == n("C=US, ST=Washington, CN=Microsoft Windows")
+    # Real differences still show.
+    assert n("C=US, S=Washington, CN=Microsoft Windows") != n("C=US, ST=Washington, CN=Microsoft Corporation")
+    assert n("C=US, S=Oregon, CN=X") != n("C=US, ST=Washington, CN=X")
+    assert n("OID.2.5.4.15=A, CN=X") != n("UnknownOID=2.5.4.97, CN=X")
+    # A value that merely contains "S=" is left alone.
+    assert n("O=ACME S=1, CN=X") == "O=ACME S=1, CN=X"
+
+
+def test_no_port_is_the_same_as_port_zero():
+    n = lambda v: harness.normalise(v, "port")
+    assert n(None) == n(0) == n("0") == n("")
+    assert n(443) == n("443") != n(None)
+
+
+def test_a_field_can_be_compared_only_where_both_tools_read_the_same_source(tmp_path):
+    mapping = json.loads(json.dumps(MAPPING))
+    ref = mapping["references"]["ref"]
+    ref["fields"]["Source"] = "source"
+    ref["compare"]["Source"] = "skip"
+    ref["when_same"] = {"Hash.SHA256": "Source"}
+    (tmp_path / "widgets.json").write_text(json.dumps(mapping), encoding="utf-8")
+    ours = [dict(r, source=s) for r, s in zip(OURS, ["C:\\cat\\a.cat", None, "C:\\cat\\x.cat"])]
+    theirs = [dict(THEIRS[0], Source="c:/cat/A.CAT"),
+              dict(THEIRS[1], Source=""),
+              dict(THEIRS[2], Source="C:\\cat\\y.cat", Hash={"SHA256": "different-signer"})]
+    report = harness.compare("widgets", "ref", ours, theirs)
+    value = report["values"]["Hash.SHA256"]
+    assert (value["compared"], value["equal"], value["set_aside"]) == (2, 2, 1)
+    assert report["at_parity"], report["reasons"]
+    assert "1 not compared: Source differs" in harness.render(report)
+    # Where the source is the same, a difference still counts.
+    theirs[0]["Hash"] = {"SHA256": "zz"}
+    assert not harness.compare("widgets", "ref", ours, theirs)["at_parity"]
+
+
+def test_tcp_states_and_whole_second_times():
+    n = harness.normalise
+    assert n("ESTAB", "tcp_state") == n("ESTABLISHED", "tcp_state")
+    assert n("LISTEN", "tcp_state") != n("ESTABLISHED", "tcp_state")
+    assert n("NONE", "tcp_state") is None, "no state, as a UDP socket has"
+    assert n("2026-11-11T20:33:53Z", "time_seconds") == n(1794429233015, "time_seconds")
+    assert n("2026-11-11T20:33:53Z", "time_seconds") != n(1794429234015, "time_seconds")
+
+
+def test_command_lines_compare_by_argument_and_trimmed_values_by_content():
+    n = harness.normalise
+    assert n("'C:\\Windows\\svchost.exe' -k RPCSS -p", "argv") == n("C:\\Windows\\svchost.exe -k RPCSS -p", "argv")
+    assert n('"C:\\Program Files\\a.exe"  /x', "argv") == n("'C:\\Program Files\\a.exe' /x", "argv")
+    assert n("a.exe /x", "argv") != n("a.exe /y", "argv")
+    assert n("System Idle Process", "process_name") == n("[System Process]", "process_name")
+    assert n("MemCompression", "process_name") == n("Memory Compression", "process_name")
+    assert n("svchost.exe", "process_name") != n("System", "process_name")
+    assert n("git add . ", "stripped") == n("git add .", "stripped")
+    assert n("git add .", "stripped") != n("git add ..", "stripped")
+
+
+def test_records_wrapped_under_a_name_are_unwrapped(tmp_path):
+    path = tmp_path / "script_output.txt"
+    path.write_text(json.dumps({"widgets": {"parse_time": 1, "data": {"entries": [{"Id": 1}, {"Id": 2}]}}}))
+    assert harness.load_theirs(path) == [{"Id": 1}, {"Id": 2}]
+    path.write_text(json.dumps({"widgets": {"parse_time": 1, "data": {"entries": []}}}))
+    assert harness.load_theirs(path) == []
+
+
+def test_serial_numbers_compare_as_numbers():
+    n = lambda v: harness.normalise(v, "serial")
+    assert n("0b50cf246b263efd85a729315158f3ff") == n("b50cf246b263efd85a729315158f3ff")
+    assert n("3300000016A1") == n("3300000016a1")
+    assert n("3300000016a1") != n("3300000017d4")
+
+
+SHIPPED = Path(__file__).resolve().parent.parent / "mappings"
+
+
+@pytest.mark.parametrize("path", sorted(SHIPPED.glob("*.json")), ids=lambda p: p.stem)
+def test_shipped_mappings_are_well_formed(path, monkeypatch):
+    monkeypatch.setattr(harness, "MAPPINGS", SHIPPED)
+    mapping = json.loads(path.read_text(encoding="utf-8"))
+    assert mapping["artifact_id"] == path.stem
+    for name, ref in mapping["references"].items():
+        harness.load_mapping(path.stem, name)
+        assert all(ref["fields"].get(k) for k in ref["key"]), f"{name}: key fields must be mapped"
+        assert set(ref.get("compare", {})) <= set(ref["fields"]), f"{name}: compare names an unknown field"
+
+
+@pytest.mark.skipif("FORENSICKLE_AGENT_BIN" not in os.environ, reason="set FORENSICKLE_AGENT_BIN to the built agent")
+def test_shipped_mappings_only_name_fields_the_agent_declares():
+    out = subprocess.run([os.environ["FORENSICKLE_AGENT_BIN"], "schema", "--platform", "windows"],
+                         check=True, capture_output=True, text=True).stdout
+    schema = json.loads(out)
+    for path in sorted(SHIPPED.glob("*.json")):
+        mapping = json.loads(path.read_text(encoding="utf-8"))
+        declared = set(schema[mapping["artifact_id"]])
+        for name, ref in mapping["references"].items():
+            mapped = {ours for ours in ref["fields"].values() if ours}
+            assert mapped <= declared, f"{path.stem}/{name} maps to undeclared fields: {mapped - declared}"
+
+
+def test_a_line_naming_several_hosts_matches_one_record_per_host(tmp_path, monkeypatch):
+    ours = [{"source": "h", "line": 3, "ip": "10.0.0.5", "hostnames": ["a.example", "b.example"],
+             "comment": None, "raw": "10.0.0.5 a.example b.example"},
+            {"source": "h", "line": 4, "ip": "127.0.0.1", "hostnames": ["localhost"], "comment": "lo", "raw": "x"}]
+
+    # A tool that writes one record per host name.
+    (tmp_path / "hosts_file.json").write_text(json.dumps({"artifact_id": "hosts_file", "references": {"flat": {
+        "key": ["address", "name"], "explode_ours": "hostnames",
+        "fields": {"address": "ip", "name": "hostnames"},
+        "compare": {"address": "text", "name": "text"}}}}))
+    monkeypatch.setattr(harness, "MAPPINGS", tmp_path)
+    flat = [{"address": "10.0.0.5", "name": "a.example"}, {"address": "10.0.0.5", "name": "b.example"},
+            {"address": "127.0.0.1", "name": "localhost"}]
+    report = harness.compare("hosts_file", "flat", ours, flat)
+    assert report["at_parity"], report["reasons"]
+    assert report["records"]["matched"] == 3
+    report = harness.compare("hosts_file", "flat", ours, flat + [{"address": "6.6.6.6", "name": "c2.example"}])
+    assert not report["at_parity"]
+
+    # A tool that writes one record per line, as the shipped mapping expects.
+    monkeypatch.setattr(harness, "MAPPINGS", SHIPPED)
+    velociraptor = [{"Resolution": "10.0.0.5", "Hostname": ["a.example", "b.example"], "Comment": None},
+                    {"Resolution": "127.0.0.1", "Hostname": "localhost", "Comment": "lo"}]
+    report = harness.compare("hosts_file", "velociraptor", ours, velociraptor)
+    assert report["at_parity"], report["reasons"]
+    assert report["records"]["matched"] == 3
+
+
+def test_the_reference_tools_own_records_can_be_set_aside(tmp_path, monkeypatch):
+    mapping = json.loads(json.dumps(MAPPING))
+    mapping["references"]["ref"]["exclude_theirs"] = {"Path": ["C:\\Tools\\REF.exe"]}
+    (tmp_path / "widgets.json").write_text(json.dumps(mapping), encoding="utf-8")
+    theirs = THEIRS + [{"Id": 9, "Path": "c:\\tools\\ref.exe", "Owner": "analyst", "Hash": {"SHA256": "zz"}, "Size": 1}]
+    report = harness.compare("widgets", "ref", OURS, theirs)
+    assert report["at_parity"], report["reasons"]
+    assert report["records"]["excluded_theirs"] == 1
+    assert report["records"]["theirs"] == 3

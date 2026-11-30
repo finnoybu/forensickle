@@ -1,0 +1,81 @@
+{
+  "artifact_id": "amcache_programs",
+  "references": {
+    "zimmerman": {
+      "source": "AmcacheParser (Eric Zimmerman), ProgramEntries, run on the hive Forensickle collected",
+      "tool": "AmcacheParser.exe",
+      "csv": "*_Amcache_ProgramEntries.csv",
+      "key": [
+        "KeyName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "KeyName": "key_name",
+        "KeyLastWriteTimestamp": "key_last_write",
+        "ProgramId": "program_id",
+        "Name": "name",
+        "Version": "version",
+        "Publisher": "publisher",
+        "InstallDateArpLastModified": "install_date_arp_last_modified",
+        "InstallDate": "install_date",
+        "InstallDateMsi": "install_date_msi",
+        "OSVersionAtInstallTime": "os_version_at_install_time",
+        "InstallDateFromLinkFile": "install_date_from_link_file",
+        "BundleManifestPath": "bundle_manifest_path",
+        "HiddenArp": "hidden_arp",
+        "InboxModernApp": "inbox_modern_app",
+        "Language": "language",
+        "ManifestPath": "manifest_path",
+        "MsiPackageCode": "msi_package_code",
+        "MsiProductCode": "msi_product_code",
+        "PackageFullName": "package_full_name",
+        "ProgramInstanceId": "program_instance_id",
+        "RegistryKeyPath": "registry_key_path",
+        "RootDirPath": "root_dir_path",
+        "Type": "type",
+        "Source": "inventory_source",
+        "StoreAppType": "store_app_type",
+        "UninstallString": "uninstall_string",
+        "Manufacturer": "manufacturer",
+        "UserSid": "user_sid",
+        "MsiInstallDate": "msi_install_date"
+      },
+      "compare": {
+        "KeyName": "exact",
+        "KeyLastWriteTimestamp": "time_seconds",
+        "ProgramId": "exact",
+        "Name": "exact",
+        "Version": "exact",
+        "Publisher": "exact",
+        "InstallDateArpLastModified": "date",
+        "InstallDate": "date",
+        "InstallDateMsi": "date",
+        "OSVersionAtInstallTime": "exact",
+        "InstallDateFromLinkFile": "date",
+        "BundleManifestPath": "exact",
+        "HiddenArp": "true_only",
+        "InboxModernApp": "true_only",
+        "Language": "number",
+        "ManifestPath": "exact",
+        "MsiPackageCode": "exact",
+        "MsiProductCode": "exact",
+        "PackageFullName": "exact",
+        "ProgramInstanceId": "exact",
+        "RegistryKeyPath": "exact",
+        "RootDirPath": "exact",
+        "Type": "exact",
+        "Source": "exact",
+        "StoreAppType": "exact",
+        "UninstallString": "exact",
+        "Manufacturer": "exact",
+        "UserSid": "exact",
+        "MsiInstallDate": "date"
+      },
+      "notes": [
+        "AmcacheParser writes False where the hive records no value (HiddenArp is absent for store apps, InboxModernApp for installed programs). Forensickle reports nothing there, so those two columns are compared only where the reference says True.",
+        "InstallDateArpLastModified, InstallDateMsi, OSVersionAtInstallTime, InstallDateFromLinkFile, Type and Manufacturer were empty in every reference row seen so far: covered but unproven."
+      ]
+    }
+  }
+}

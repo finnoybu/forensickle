@@ -1,0 +1,25 @@
+{
+  "artifact_id": "amcache_device_pnps",
+  "display_name": "Amcache Plug and Play Devices",
+  "category": "Execution Evidence",
+  "description": "From the Windows Amcache hive: the plug and play devices Windows has seen, with the driver each one uses.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\AppCompat\\Programs\\Amcache.hve",
+        "%SYSTEMROOT%\\AppCompat\\Programs\\Amcache.hve.LOG1",
+        "%SYSTEMROOT%\\AppCompat\\Programs\\Amcache.hve.LOG2"
+      ],
+      "module": "amcache_device_pnps",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "file_access"
+  ]
+}

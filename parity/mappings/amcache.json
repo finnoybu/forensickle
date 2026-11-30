@@ -1,0 +1,79 @@
+{
+  "artifact_id": "amcache",
+  "references": {
+    "zimmerman": {
+      "source": "AmcacheParser (Eric Zimmerman), file entries, run on the hive Forensickle collected",
+      "tool": "AmcacheParser.exe",
+      "key": [
+        "KeyName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "ApplicationName": "program_name",
+        "ProgramId": "program_id",
+        "FileKeyLastWriteTimestamp": "key_last_write",
+        "SHA1": "sha1",
+        "IsOsComponent": "is_os_component",
+        "FullPath": "path",
+        "Name": "name",
+        "FileExtension": "extension",
+        "LinkDate": "link_date",
+        "ProductName": "product_name",
+        "Size": "size",
+        "Version": "version",
+        "ProductVersion": "product_version",
+        "LongPathHash": "long_path_hash",
+        "BinaryType": "binary_type",
+        "IsPeFile": "is_pe_file",
+        "BinFileVersion": "bin_file_version",
+        "BinProductVersion": "bin_product_version",
+        "Usn": "usn",
+        "Language": "language",
+        "Description": "other",
+        "KeyName": "key_name",
+        "OriginalFileName": "original_file_name",
+        "Publisher": "publisher",
+        "AppxPackageFullName": "appx_package_full_name",
+        "AppxPackageRelativeId": "appx_package_relative_id",
+        "Sha256": "other"
+      },
+      "compare": {
+        "ApplicationName": "unassociated",
+        "ProgramId": "text",
+        "FileKeyLastWriteTimestamp": "time_seconds",
+        "SHA1": "text",
+        "IsOsComponent": "true_only",
+        "FullPath": "path",
+        "Name": "exact",
+        "FileExtension": "text",
+        "LinkDate": "time_or_unset",
+        "ProductName": "exact",
+        "Size": "nonzero",
+        "Version": "exact",
+        "ProductVersion": "exact",
+        "LongPathHash": "text",
+        "BinaryType": "text",
+        "IsPeFile": "true_only",
+        "BinFileVersion": "exact",
+        "BinProductVersion": "exact",
+        "Usn": "nonzero",
+        "Language": "nonzero",
+        "Description": "skip",
+        "KeyName": "exact",
+        "OriginalFileName": "exact",
+        "Publisher": "exact",
+        "AppxPackageFullName": "exact",
+        "AppxPackageRelativeId": "exact",
+        "Sha256": "skip"
+      },
+      "notes": [
+        "AmcacheParser writes False or 0 where the hive records no value; Forensickle reports nothing there. Those columns are compared only where the reference holds a real value (true_only, nonzero).",
+        "AmcacheParser writes the key's last-write time to the second.",
+        "Sha256 and Description were empty in every reference row seen so far. A registry value Forensickle does not name is kept under 'other'.",
+        "Windows sometimes stores a version string where the link date belongs. AmcacheParser writes 0001-01-01 for those; Forensickle reports no link_date and keeps the stored text in link_date_text."
+      ],
+      "csv": "*_Amcache_*FileEntries.csv"
+    }
+  }
+}

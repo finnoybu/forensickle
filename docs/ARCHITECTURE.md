@@ -1,0 +1,429 @@
+# Forensickle architecture
+
+Status: working draft, started on the `dev` branch. This records the decisions
+made so far, what the new code does today, and what is still open.
+
+## What Forensickle is
+
+An endpoint forensics collector with a tenant server behind it, built for solo
+DFIR consultants, MSPs, and organizations with no forensics staff.
+
+**Scope boundary: forensics only.** The agent never watches, detects, or
+responds. No real-time monitoring, no alerts, no host isolation. It collects
+when it is told to (on demand or on a schedule) and reports back. Forensickle
+is not an EDR or XDR product and will not become one.
+
+## Components
+
+| Component | Role | Holds evidence? |
+|---|---|---|
+| **Registration server** (multitenant) | Tenant directory and agent registration by tenant ID | Never |
+| **Tenant server** (one per organization, hosted or self-hosted) | Agent profiles and policies; collects, ingests, and processes data for its agents | Yes |
+| **Agent** (Windows, macOS, Linux) | Installed and managed by a tenant, or run once as a standalone collector | Only in transit |
+
+A self-hosted tenant still registers with the registration server so agents
+can be registered to it. Evidence never passes through the registration server.
+
+Registration is provisioning: it assigns an agent to a tenant and tells the
+agent the tenant's address (its fully qualified domain name). After that the
+agent talks to its tenant directly.
+
+The agent has two modes that share one core:
+
+- **Standalone.** Run a profile once and write a single package (a zip) to a
+  location the operator chooses, for later transfer to a tenant. The operator
+  can pick or edit the profile.
+- **Managed.** Installed from a tenant. Idle until the tenant's configuration
+  gives it an on-demand or scheduled task.
+
+The agent is always obtained from a tenant, in either mode. A standalone
+package can be viewed locally, kept on removable media and viewed later, or
+uploaded to a tenant at any later time.
+
+## Decisions
+
+| Area | Decision |
+|---|---|
+| Agent language | Rust, one codebase for all three operating systems |
+| Parsers | Rust, written once as a library and used by both the agent and the tenant's parse workers |
+| Artifact definitions | JSON registry (`forensickle/registry/artifacts/`), the single source of truth for what an artifact is and where it lives |
+| Tenant server | Python (FastAPI) |
+| What a tenant can send an agent | Data (definitions, profiles, tasks). Never code. |
+| Where parsing happens | On the endpoint for most artifacts. On the tenant for heavy ones (event logs, MFT, USN journal, full hives, and their macOS and Linux equivalents). The registry holds the default and a profile can override it. |
+| Endpoint storage | No long-term storage on the endpoint. Sources are sent now or not preserved. |
+| Device identity | The tenant issues the device ID. The endpoint calculates an instance ID and stores nothing. See "Identity" below. |
+| Standalone results | Must be viewable locally with no tenant connection |
+| Data parity | Collected data must be on par with Zimmerman's tools and Velociraptor. An artifact is not done until it is. See [PARITY.md](PARITY.md). Forensickle defines its own field names per artifact. |
+
+## Identity
+
+In a tenant with thousands of endpoints, the device ID is the only thing that
+links evidence back to a machine. If two machines ever shared one, their
+evidence would be merged and could not be used.
+
+No value calculated on a machine can be guaranteed unique, because a copy of
+the machine calculates the same value. So the two jobs are split:
+
+| | Made by | What it is |
+|---|---|---|
+| **Device ID** | The tenant, once, the first time it sees a machine | A GUID. The tenant's key for the device. Unique because the tenant issues each one once. Never changes. |
+| **Instance ID** | The endpoint, on every run | A calculation over four values read from the machine. Nothing is stored on the endpoint. |
+
+The endpoint describes itself the same way every time. The tenant decides
+which device that is. A package never carries a device ID.
+
+### The instance ID
+
+```
+instance_id = SHA-256( firmware UUID | TPM key hash | OS install ID | VM generation ID )
+```
+
+Each input is trimmed and lower-cased, in this order, with `0` in place of a
+value the machine does not have.
+
+| Input | On Windows | Separates |
+|---|---|---|
+| Firmware UUID | From the firmware | Different hardware, virtual machines cloned by their hypervisor, cloud instances |
+| TPM key hash | SHA-256 of the TPM's endorsement public key | Boards shipped with the same UUID |
+| OS install ID | `MachineGuid` | Two installs on one machine |
+| VM generation ID | The `VmGenerationCounter` device (`forensickle-core/src/vmgen.rs`) | Copies of a virtual machine that kept its UUID |
+
+The generation ID is a value a hypervisor gives a virtual machine and changes
+whenever it stops being the same continuous instance: cloned, copied,
+imported, restored from backup, or started from a snapshot.
+
+Every package records the four inputs beside the ID, and a grade:
+
+- **strong**: a TPM key or a generation ID is among the inputs, so a
+  manufacturer or a hypervisor vouches for it.
+- **weak**: neither is. A copy of the machine could calculate the same ID.
+- **incomplete**: an input could not be read, normally because the agent was
+  not elevated. No ID is given: a wrong ID is worse than none.
+
+Left out on purpose: network adapters, addresses, and disks. They change when
+a laptop moves networks, a dock is plugged in, or a disk is replaced, which
+would turn one machine into many. They belong in the configuration data
+gathered with each collection.
+
+### Boot history
+
+Every manifest carries the machine's boot history as its own logs record it:
+when the running system started, and every start still in the log. On one
+machine this only ever grows. Two copies of a machine share it up to the copy
+and differ afterwards. It is read, never written.
+
+The log it is read from rolls over: on the test machine the oldest boot aged
+out between two runs minutes apart. So a continuity check compares only the
+entries two packages have in common and what follows them. An old entry that
+is missing from the newer package is not a break.
+
+### What the tenant does with them (not built)
+
+| A package arrives with | The tenant |
+|---|---|
+| An instance ID and inputs it has never seen | Issues a new device ID. A weak grade is flagged for a person to confirm. |
+| An instance ID it knows, whose history continues the last package's | Files it under that device |
+| An instance ID it knows, whose history forks from the last package's | Holds it and issues a second device ID. This is a copy no calculation could tell apart. |
+| A new instance ID whose first three inputs match a known device | Attaches it to that device as a new generation: a rollback, restore, or failover. If the earlier generation reports again it was a clone, and the new one moves to its own device. |
+| No instance ID | Holds it for a person to assign |
+
+Evidence is kept per instance, so a wrong guess can be corrected without
+anything having been merged.
+
+This gives one permanent ID per device that survives rollbacks, keeps clones
+apart, is the same whether the agent runs standalone or installed, and does
+not depend on the formula: if the formula ever had to change, the tenant
+would map old and new instance IDs to the same device.
+
+### To verify before the formula is frozen
+
+- Which operations change the generation ID on each hypervisor. Confirmed
+  from documentation for Hyper-V, vSphere, and QEMU (where it must be
+  enabled per machine); reported for Citrix Hypervisor, Proxmox, and AWS
+  Nitro; unknown for VirtualBox, VMware Workstation, Google Cloud, Oracle
+  Cloud, Nutanix, and Parallels.
+- That a TPM's endorsement key is stable across firmware updates on
+  firmware-based TPMs.
+- That the firmware UUID is assigned per instance on each cloud.
+- The history check itself: log retention, cleared logs, clock changes.
+  On Windows most starts appear as two log entries about a minute apart;
+  what the second one is has not been established.
+
+Not read yet: the TPM key and the generation ID on Linux, and boot history on
+macOS. Reading the generation ID on Windows has only been type-checked; it
+needs a Hyper-V or VMware guest to confirm.
+
+## Profile settings
+
+Each artifact in a profile has three settings:
+
+| Setting | Values | Notes |
+|---|---|---|
+| `parse` | true / false | Ignored for artifacts that cannot be parsed |
+| `collect` | `none` / `upload` | `none` still records each source's hash, size, and modified time |
+| `parse_location` | `client` / `server` | Optional. Defaults to the registry value |
+
+Rules applied when a profile is turned into tasks (`forensickle-core/src/plan.rs`):
+
+1. Standalone runs always parse on the endpoint. There is no tenant to do it.
+2. Parsing on the server needs the source there, so it forces collection and
+   the tenant keeps what was uploaded.
+3. An artifact's `can_parse` and `can_retain` flags cap what a profile can ask for.
+
+This is what makes a two-pass investigation possible: a parse-only triage for
+fast answers with little upload, then source collection from the machines that
+matter. The caveat belongs in front of the investigator: a source that was
+parsed but not collected may have changed or gone by the time it is collected.
+The recorded hash shows whether it did.
+
+Config files written by the Python collector (version 1.0, with a boolean
+`retain`) still load.
+
+## Package and result format
+
+A standalone package is one zip, written in a single pass:
+
+```
+manifest.json             identity, collection ID, boot history, profile, and
+                          the outcome for every artifact
+results/<artifact>.json   one result envelope per parsed artifact
+sources/<original path>   collected source files
+```
+
+A collected source keeps the path it had on the endpoint, with the drive
+letter as a folder: `C:\Windows\System32\config\SAM` is
+`sources/C/Windows/System32/config/SAM`. An extracted package therefore has
+the folder layout that third-party tools expect, and a registry hive sits
+beside its transaction logs. When two artifacts name the same file it is kept
+once. If the file changed between the two reads, the second read is kept as
+well, under `sources_reread/<artifact>/`, and the manifest says so.
+
+Sources are streamed from the endpoint into the package and hashed in the same
+pass. Nothing is staged on the endpoint, and the package is written under a
+`.partial` name until it is complete.
+
+Every parsed artifact uses the same result envelope (schema version 2):
+`schema_version`, `artifact_id`, `identity`, `parse_time`, `parsed_on`,
+`parser_version`, `source_files`, `entries`. All timestamps are UTC epoch
+milliseconds. This replaces the shape the Python collector writes, so the
+existing HTML viewer does not read it yet.
+
+## Repository layout
+
+```
+forensickle/, gui/, app.py   the Python collector (reference implementation, unchanged)
+forensickle/registry/        artifact definitions, shared by Python and Rust
+agent/                       Rust workspace
+  crates/forensickle-core             registry, profiles and plans, envelope, hashing, paths, identity, account SIDs
+  crates/forensickle-parsers          the Parser trait and ported parsers
+  crates/forensickle-live             live collectors (processes, sockets, DNS cache)
+  crates/forensickle-agent            the forensickle-agent binary
+server/tenant/               tenant server (FastAPI)
+parity/                      reference mappings and the comparison harness
+demo/                        end-to-end demo script
+docs/                        this document and the parity standard
+```
+
+## What works today
+
+Agent (`forensickle-agent`):
+
+- `list`: every artifact for a platform, where it parses by default, and
+  whether it has been ported to Rust.
+- `profile <name>`: print a built-in profile as an editable config file.
+- `collect --profile <name|file> --output <dir>`: standalone collection into a
+  package. `--report` also writes the HTML report.
+- `collect` and `identity` only run with administrator or root rights.
+  Started without them, the agent asks for them (the Windows consent prompt,
+  or `sudo`) and runs again with the same arguments. There is no way to
+  collect unelevated: such a collection would be missing locked files, most
+  process details, and the machine's identity.
+- `identity`: print what this machine reports about itself: its instance ID,
+  the values it is calculated from, and its boot history.
+- `view <package>`: write a self-contained HTML report from a package, for
+  viewing offline. `--open` opens it in the default browser.
+- All 105 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
+  on) expand to every user profile on the machine, with `*` and `?` wildcards.
+- File parsers (`forensickle-parsers`): `hosts_file`, `psreadline`.
+- Live collectors (`forensickle-live`): `process_list`, `network_connections`,
+  `dns_cache` (Windows only).
+
+Tenant server:
+
+- `POST /api/v1/packages`: receive a package, verify it, store it unchanged.
+  Verification rejects unsafe entry names, a package for another tenant, a
+  result from a different endpoint than the manifest, and any source whose
+  bytes do not match its recorded hash.
+- `GET /api/v1/packages` and `GET /api/v1/packages/{id}`.
+- Requires a bearer token. A tenant with no token configured accepts nothing.
+
+## Offline report
+
+`forensickle-agent view <package>` writes one HTML file holding the package's
+manifest, every parsed result, and the page that displays them. It loads
+nothing from the network, so it can be copied to removable media and opened
+on any machine with a browser, with no tenant and no Forensickle installed.
+The package is read and never changed; the report records the package's
+SHA-256 so the two can be tied together.
+
+The report shows the collection overview (endpoint, profile, whether the run
+was elevated, and each artifact's outcome with its notes), and for each
+artifact its entries and its source files with their hashes and timestamps.
+Tables can be searched, filtered per column, sorted, and trimmed to chosen
+columns; selecting a row shows every field in full. Times are shown in UTC.
+
+Everything in a package came from an endpoint and may be hostile. The page
+writes values as text only, and the data is escaped so that nothing in it can
+end the script it is embedded in.
+
+Limits today: every entry is embedded in the page, which is fine for the
+ported artifacts but will not suit an MFT or a large event log. There is no
+export to CSV, and the page does not verify the package's source hashes.
+
+## Locked files
+
+Windows keeps some files open for itself and refuses everyone else, even an
+administrator: the registry hives above all. `forensickle-core/src/rawread.rs`
+reads them from the disk underneath:
+
+1. Open the file for its attributes only, which Windows allows on a locked
+   file.
+2. Ask the file system where the file's data lies on the volume.
+3. Open the volume and read those clusters.
+
+A source is opened the ordinary way first and read from the volume only when
+that fails with a sharing violation. The source's record in the manifest then
+says `read_from_volume`. Nothing is written, and no driver or shadow copy is
+needed.
+
+What an investigator should know about a file read this way: it is what was
+on the disk at that moment. Changes Windows was still holding in memory are
+not in it, and the file may have changed while it was read. A hive collected
+this way is like one from a machine that lost power, so each hive's
+transaction logs (`.LOG1`, `.LOG2`) are collected with it.
+
+Not handled, and refused with a message saying so: files NTFS has compressed
+or encrypted, files small enough to be stored inside their directory record,
+and volumes that are not NTFS.
+
+## Reading once
+
+A source that is parsed on the endpoint is read exactly once
+(`forensickle-core/src/snapshot.rs`). The hash, the copy kept in the package
+and the parser all work from those same bytes. So what was analyzed is what
+was preserved, and anyone who parses the preserved copy gets the same
+entries. This matters most for a file that is changing while it is read.
+
+The bytes are held in memory, up to 256 MB for one source. A larger source
+is copied to a temporary file in the folder the package is being written to
+and removed as soon as it has been parsed; the manifest notes when that
+happened. With the package going to external media, nothing is written to
+the endpoint's disk.
+
+A source that nothing on the endpoint will parse is not held at all: it is
+streamed into the package and hashed in the same pass.
+
+The same holds across artifacts. Before a collection starts, the agent works
+out which sources more than one artifact in the profile will read: a
+registry hive is the usual case, since many artifacts come out of the same
+one. Each of those is read once, when the first artifact reaches it, and that
+one reading is handed to the rest. They all describe the same bytes at the
+same moment, the source is hashed once and kept in the package once, and the
+reading is let go as soon as the last artifact that wants it has had it. The
+manifest notes which artifacts were handed a reading an earlier one took.
+
+Parsers are handed something to read, never a path. On an endpoint that is
+the snapshot; on a tenant it is the uploaded copy. This is also what lets a
+locked file be parsed.
+
+A snapshot is not atomic. A file can still change while it is being read,
+as with any live collection.
+
+## Known gaps in what is ported
+
+- `process_list` on macOS and Linux has one-second start times and no token
+  or signature details.
+- `dns_cache` reads WMI through a library that only builds on Windows, so
+  that module is the one piece of Windows code not type-checked elsewhere.
+- `psreadline` reports the profile folder's name as the user name, which is
+  not the account name where an account has been renamed.
+- The Python collector's `endpoint_id` (firmware UUID, disk serial, and MAC)
+  has no equivalent in the Rust agent, by design. See "Identity".
+- The five live and text artifacts are at parity with Velociraptor on
+  Windows, and the seven Amcache artifacts with AmcacheParser. See
+  [PARITY.md](PARITY.md).
+
+## What does not exist yet
+
+- **Parsers.** Twelve of 67 Windows artifacts are ported. The rest report
+  `parser_not_ported` or `collector_not_ported`.
+- **Collection methods.** Plain files, locked files (see "Locked files"),
+  and the live collectors. ESE and SQLite databases, the NTFS metadata files
+  (`$MFT`, `$LogFile`, the USN journal), and live registry reads are not
+  implemented.
+- **Parity runs.** Done against Velociraptor for the five live and text
+  artifacts (`parity/run.py`) and against Zimmerman's AmcacheParser for the
+  seven Amcache artifacts (`parity/run_zimmerman.py`). The rest of
+  Zimmerman's tools have not been compared against yet.
+- **Managed mode.** Enrolment, check-in, tasking, scheduling, streamed upload.
+- **Registration server.** Not started.
+- **Tenant.** No database, no parse workers, no web interface, no user
+  accounts. The bearer token is a placeholder for real agent authentication.
+- **Agent.** No per-artifact timeout enforcement, no free-space check, no
+  installer or service.
+- **Triage and standard profiles** for macOS and Linux. The lists are the
+  Windows ones filtered by platform, which leaves very little.
+
+## Build and run
+
+Agent (needs a Rust toolchain, https://rustup.rs):
+
+```
+cd agent
+cargo test
+cargo build --release
+target/release/forensickle-agent list
+target/release/forensickle-agent collect --profile triage --output E:\cases\001
+```
+
+Tenant server:
+
+```
+cd server/tenant
+pip install -e .[dev]
+pytest
+uvicorn --factory forensickle_tenant.app:create_app
+```
+
+The server reads `FORENSICKLE_TENANT_ID`, `FORENSICKLE_INGEST_TOKEN`, and
+`FORENSICKLE_DATA_DIR` (default `var/forensickle-tenant`) from the environment.
+
+Set `FORENSICKLE_AGENT_BIN` to the built agent to include the end-to-end test
+that uploads a real package.
+
+## Demo
+
+`python demo/demo.py` builds the agent, runs a small standalone collection on
+this machine, starts a local tenant, uploads the package, and then shows the
+tenant refusing a tampered copy. It installs the tenant's Python dependencies
+into `var/demo/venv` on the first run and writes only under `var/demo/`.
+
+## Roadmap
+
+1. **Windows standalone collector.** Collection methods for locked files,
+   NTFS artifacts, and live registry reads. Port the Windows parsers, starting
+   with the triage profile, each validated against Zimmerman's tools or
+   Velociraptor.
+2. **Tenant ingest and viewing.** Database, parse workers that run the same
+   Rust parsers, a web interface for packages and results.
+3. **Managed agent.** Registration, check-in, on-demand and scheduled tasks,
+   streamed upload, profiles and policies edited on the tenant.
+4. **macOS and Linux agents.**
+
+## Open questions
+
+1. Is AI-assisted timeline correlation and narrative the core of what a
+   tenant does with the data, or secondary to collection and management?
+   Undecided.
+2. Should the registry move out of the Python package to a top-level
+   `registry/` directory now that two languages read it?

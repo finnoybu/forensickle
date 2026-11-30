@@ -1,0 +1,62 @@
+{
+  "artifact_id": "amcache_driver_binaries",
+  "references": {
+    "zimmerman": {
+      "source": "AmcacheParser (Eric Zimmerman), DriverBinaries, run on the hive Forensickle collected",
+      "tool": "AmcacheParser.exe",
+      "csv": "*_Amcache_DriverBinaries.csv",
+      "key": [
+        "KeyName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "KeyName": "key_name",
+        "KeyLastWriteTimestamp": "key_last_write",
+        "DriverTimeStamp": "link_time",
+        "DriverLastWriteTime": "last_write_time",
+        "DriverName": "name",
+        "DriverInBox": "in_box",
+        "DriverIsKernelMode": "is_kernel_mode",
+        "DriverSigned": "signed",
+        "DriverCheckSum": "checksum",
+        "DriverCompany": "company",
+        "DriverId": "sha1",
+        "DriverPackageStrongName": "driver_package_strong_name",
+        "DriverType": "driver_type",
+        "DriverVersion": "version",
+        "ImageSize": "image_size",
+        "Inf": "inf",
+        "Product": "product",
+        "ProductVersion": "product_version",
+        "Service": "service",
+        "WdfVersion": "wdf_version"
+      },
+      "compare": {
+        "KeyName": "exact",
+        "KeyLastWriteTimestamp": "time_seconds",
+        "DriverTimeStamp": "date",
+        "DriverLastWriteTime": "date",
+        "DriverName": "exact",
+        "DriverInBox": "flag",
+        "DriverIsKernelMode": "flag",
+        "DriverSigned": "flag",
+        "DriverCheckSum": "number",
+        "DriverCompany": "exact",
+        "DriverId": "text",
+        "DriverPackageStrongName": "exact",
+        "DriverType": "number",
+        "DriverVersion": "exact",
+        "ImageSize": "number",
+        "Inf": "exact",
+        "Product": "exact",
+        "ProductVersion": "exact",
+        "Service": "exact",
+        "WdfVersion": "exact"
+      },
+      "notes": [
+        "AmcacheParser reports DriverId without its four leading zeros, which is the file's SHA-1. Forensickle reports that as sha1 and the stored value as driver_id."
+      ]
+    }
+  }
+}

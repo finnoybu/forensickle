@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
+<title>Forensickle report</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg: #1e1e1e; --bg-surface: #262626; --bg-hover: #2e2e2e; --bg-raised: #2b2b2b;
+  --text: #e0e0e0; --text-muted: #9ca3af; --text-heading: #ffffff;
+  --accent: #00a855; --accent-strong: #008844; --accent-hover: #006e37;
+  --border: #3a3a3a; --row-alt: #222222;
+  --warn: #e0a100; --bad: #e5534b; --info: #5b9bd5;
+  --mono: Consolas, 'SF Mono', Menlo, 'DejaVu Sans Mono', monospace;
+  --sidebar-w: 270px;
+}
+body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; font-size: 13px; }
+#app { display: flex; height: 100vh; }
+button, input, select { font-family: inherit; }
+
+/* Sidebar */
+#sidebar { width: var(--sidebar-w); min-width: var(--sidebar-w); background: var(--bg-surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; }
+.logo { padding: 18px 16px 14px; border-bottom: 1px solid var(--border); }
+.logo h1 { color: var(--accent); font-size: 20px; font-weight: 700; letter-spacing: 0.2px; margin-bottom: 8px; }
+.meta { font-size: 12px; color: var(--text-muted); line-height: 1.5; overflow-wrap: anywhere; }
+.meta .host { color: var(--text); font-weight: 600; }
+.nav-section { padding: 8px 0; }
+.nav-label { padding: 10px 16px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); }
+.nav-item { padding: 7px 16px; cursor: pointer; display: flex; align-items: center; gap: 8px; border: 0; background: none; color: inherit; width: 100%; text-align: left; font-size: 13px; }
+.nav-item:hover { background: var(--bg-hover); }
+.nav-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.nav-item.active { background: var(--accent-strong); color: #fff; }
+.nav-item .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-badge { margin-left: auto; font-size: 11px; color: var(--text-muted); background: var(--bg); padding: 1px 7px; border-radius: 8px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.nav-item.active .nav-badge { background: rgba(0,0,0,0.25); color: #fff; }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--accent); }
+.dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); } .dot.idle { background: #666; }
+.sidebar-foot { margin-top: auto; padding: 12px 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-muted); line-height: 1.5; }
+
+/* Main */
+main { flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column; padding: 20px 22px; }
+.view { flex: 1; min-height: 0; display: none; }
+.view.on { display: flex; flex-direction: column; }
+#overview { overflow-y: auto; display: none; }
+#overview.on { display: block; }
+h2 { color: var(--text-heading); font-size: 18px; font-weight: 600; }
+h3 { color: var(--text-heading); font-size: 13px; font-weight: 600; margin: 22px 0 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+.muted { color: var(--text-muted); }
+.mono { font-family: var(--mono); }
+
+.banner { border: 1px solid; border-radius: 8px; padding: 12px 14px; margin: 14px 0 0; line-height: 1.5; }
+.banner.warn { border-color: var(--warn); background: rgba(224,161,0,0.08); }
+.banner.bad { border-color: var(--bad); background: rgba(229,83,75,0.08); }
+.banner strong { color: var(--text-heading); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 16px; }
+.card { background: var(--bg-surface); padding: 14px 16px; border-radius: 8px; border: 1px solid var(--border); }
+.card .v { font-size: 26px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.card .l { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+.facts dt { color: var(--text-muted); }
+.facts dd { overflow-wrap: anywhere; }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 20px; }
+
+.pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; border: 1px solid; white-space: nowrap; }
+.pill.ok { color: var(--accent); border-color: var(--accent-strong); }
+.pill.warn { color: var(--warn); border-color: var(--warn); }
+.pill.bad { color: var(--bad); border-color: var(--bad); }
+.pill.idle { color: var(--text-muted); border-color: #555; }
+
+/* Tables */
+.table-wrap { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+#overview .table-wrap { overflow: visible; }
+table { width: 100%; border-collapse: collapse; }
+thead { position: sticky; top: 0; z-index: 1; }
+th { background: var(--bg-surface); padding: 9px 12px; text-align: left; font-weight: 600; border-bottom: 2px solid var(--border); white-space: nowrap; user-select: none; }
+td { padding: 7px 12px; border-bottom: 1px solid var(--border); max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.wrap { white-space: normal; max-width: 520px; }
+tbody tr:nth-child(even) { background: var(--row-alt); }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover, tbody tr.selected { background: var(--bg-hover); }
+tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.empty { text-align: center; padding: 48px 20px; color: var(--text-muted); white-space: normal; }
+.null { color: #666; }
+
+th .col-label { cursor: pointer; }
+th .col-label:hover { color: var(--accent); }
+th .sort-arrow { margin-left: 4px; font-size: 10px; color: var(--accent); }
+th .filter-icon { cursor: pointer; margin-left: 6px; color: #777; font-size: 11px; background: none; border: 0; padding: 0 2px; }
+th .filter-icon:hover, th .filter-icon.on { color: var(--accent); }
+th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-left: 4px; }
+
+/* Artifact view */
+.head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-shrink: 0; }
+.head .desc { color: var(--text-muted); margin-top: 4px; max-width: 760px; line-height: 1.45; }
+.title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.notes { flex-shrink: 0; margin-top: 12px; border: 1px solid var(--warn); background: rgba(224,161,0,0.07); border-radius: 8px; padding: 10px 14px; max-height: 120px; overflow-y: auto; line-height: 1.5; }
+.notes li { margin-left: 16px; overflow-wrap: anywhere; }
+.bar { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; flex-shrink: 0; flex-wrap: wrap; }
+.tabs { display: flex; gap: 2px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px; }
+.tab { border: 0; background: none; color: var(--text-muted); padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+.tab.on { background: var(--accent-strong); color: #fff; }
+.spacer { flex: 1; }
+#search { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 13px; width: 240px; outline: none; }
+#search:focus { border-color: var(--accent); }
+.btn { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text); padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.btn:hover { background: var(--bg-hover); }
+.btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+.btn.primary:hover { background: var(--accent-hover); }
+.link { color: var(--accent); cursor: pointer; background: none; border: 0; font-size: 12px; padding: 0; }
+.link:hover { text-decoration: underline; }
+#row-count { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.body-row { flex: 1; min-height: 0; display: flex; gap: 12px; }
+.pagination { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 10px 0 0; flex-shrink: 0; }
+.page-info { font-size: 12px; color: var(--text-muted); margin: 0 6px; font-variant-numeric: tabular-nums; }
+
+/* Popups */
+.popup { position: fixed; z-index: 100; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.55); display: none; }
+.popup.on { display: block; }
+.popup-title { font-weight: 600; margin-bottom: 8px; color: var(--text-heading); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; overflow-wrap: anywhere; }
+#filter-popup { min-width: 280px; max-width: 360px; }
+.filter-row { display: flex; gap: 6px; margin-bottom: 6px; }
+.filter-row select, .filter-row input { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: 4px; font-size: 13px; outline: none; }
+.filter-row select { min-width: 120px; }
+.filter-row input { flex: 1; min-width: 110px; }
+.filter-row select:focus, .filter-row input:focus { border-color: var(--accent); }
+.filter-hint { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; min-height: 14px; }
+.actions { display: flex; justify-content: flex-end; gap: 6px; }
+#columns-popup { max-height: 60vh; overflow-y: auto; min-width: 220px; }
+#columns-popup label { display: flex; align-items: center; gap: 8px; padding: 3px 2px; cursor: pointer; }
+#columns-popup .actions { justify-content: flex-start; margin-bottom: 8px; gap: 12px; }
+
+/* Detail panel */
+#detail { width: 400px; min-width: 400px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-surface); display: none; flex-direction: column; overflow: hidden; }
+#detail.on { display: flex; }
+.detail-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.detail-head span { font-weight: 600; color: var(--text-heading); }
+#detail-body { overflow-y: auto; padding: 6px 14px 14px; }
+.field { padding: 8px 0; border-bottom: 1px solid var(--border); }
+.field:last-child { border-bottom: 0; }
+.field .k { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 3px; }
+.field .v { font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.field .v .raw { color: var(--text-muted); }
+
+@media (max-width: 1100px) { #detail { width: 320px; min-width: 320px; } }
+@media print {
+  body, #app, main { height: auto; overflow: visible; background: #fff; color: #000; }
+  #sidebar, .bar, .pagination, #detail { display: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="sidebar">
+    <div class="logo">
+      <h1>Forensickle</h1>
+      <div class="meta"><div class="host" id="side-host"></div><div id="side-when"></div></div>
+    </div>
+    <div class="nav-section"><button class="nav-item" id="nav-overview" type="button"><span class="name">Overview</span></button></div>
+    <div id="artifact-nav"></div>
+    <div class="sidebar-foot" id="side-foot"></div>
+  </nav>
+  <main>
+    <section id="overview" class="view"></section>
+    <section id="artifact" class="view">
+      <div class="head">
+        <div>
+          <div class="title-row"><h2 id="a-title"></h2><span id="a-status"></span><span class="muted mono" id="a-id"></span></div>
+          <div class="desc" id="a-desc"></div>
+        </div>
+      </div>
+      <ul class="notes" id="a-notes"></ul>
+      <div class="bar">
+        <div class="tabs"><button class="tab" id="tab-entries" type="button"></button><button class="tab" id="tab-sources" type="button"></button></div>
+        <span id="filters-summary" class="muted"></span>
+        <span class="spacer"></span>
+        <span id="row-count"></span>
+        <button class="btn" id="columns-btn" type="button">Columns</button>
+        <input type="search" id="search" placeholder="Search all columns..." autocomplete="off" spellcheck="false">
+      </div>
+      <div class="body-row">
+        <div class="table-wrap"><table><thead id="t-head"></thead><tbody id="t-body"></tbody></table></div>
+        <aside id="detail">
+          <div class="detail-head"><span id="detail-title">Record</span><button class="btn" id="detail-close" type="button">Close</button></div>
+          <div id="detail-body"></div>
+        </aside>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </section>
+  </main>
+</div>
+
+<div id="filter-popup" class="popup">
+  <div class="popup-title" id="filter-title"></div>
+  <div class="filter-row"><select id="filter-op"></select><span id="filter-value-box"></span></div>
+  <div class="filter-hint" id="filter-hint"></div>
+  <div class="actions"><button class="btn" id="filter-clear" type="button">Clear</button><button class="btn primary" id="filter-apply" type="button">Apply</button></div>
+</div>
+<div id="columns-popup" class="popup">
+  <div class="popup-title">Columns</div>
+  <div class="actions"><button class="link" id="columns-all" type="button">Show all</button><button class="link" id="columns-none" type="button">Hide all</button></div>
+  <div id="columns-list"></div>
+</div>
+
+<script>
+// Everything shown here came from an endpoint and may be hostile. Values are
+// only ever written with textContent or through esc(); nothing from the data
+// is placed in an event handler, a URL or a style.
+const DATA = /*__FORENSICKLE_DATA__*/null;
+</script>
+<script>
+'use strict';
+const PAGE = 200;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const manifest = DATA.manifest || {};
+const identity = manifest.identity || {};
+const outcomes = manifest.artifacts || {};
+const results = DATA.results || {};
+const catalog = DATA.catalog || {};
+
+const pad = (n, w = 2) => String(n).padStart(w, '0');
+function fmtTime(ms) {
+  const d = new Date(ms);
+  if (isNaN(d)) return String(ms);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ` +
+    `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}.${pad(d.getUTCMilliseconds(), 3)}`;
+}
+function fmtDuration(ms) {
+  if (ms == null) return '';
+  if (ms < 1000) return ms + ' ms';
+  if (ms < 60000) return (ms / 1000).toFixed(1) + ' s';
+  return Math.floor(ms / 60000) + ' min ' + Math.round(ms % 60000 / 1000) + ' s';
+}
+function fmtBytes(n) {
+  if (n == null) return '';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0, v = n;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+  return (i ? v.toFixed(1) : v) + ' ' + units[i];
+}
+const title = id => (catalog[id] && catalog[id].display_name) || id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+
+const STATUS = {
+  parsed: ['Parsed', 'ok'], collected: ['Collected', 'ok'], parsed_and_collected: ['Parsed and collected', 'ok'],
+  no_sources: ['Nothing found', 'idle'], parser_not_ported: ['No parser yet', 'warn'],
+  collector_not_ported: ['Cannot collect yet', 'warn'], error: ['Error', 'bad'],
+};
+// What a reader needs to know about the instance ID, in their terms. A
+// strong ID needs no comment. How the grade is worked out is in the docs,
+// not here. The device ID is issued by a tenant and never appears in a report.
+const GRADE = {
+  weak: 'This ID may not be unique to this machine. The device should be confirmed when this package is filed.',
+  incomplete: 'An instance ID could not be calculated for this machine.',
+};
+const statusOf = o => STATUS[o && o.status] || [o && o.status || 'Unknown', 'idle'];
+const pill = o => { const [label, kind] = statusOf(o); return `<span class="pill ${kind}">${esc(label)}</span>`; };
+
+/* ---------- navigation ---------- */
+function buildNav() {
+  $('side-host').textContent = identity.hostname || 'Unknown host';
+  $('side-when').textContent = manifest.started ? 'Collected ' + fmtTime(manifest.started).slice(0, 19) + ' UTC' : '';
+  $('side-foot').textContent = 'All times are UTC. This file is self-contained and works offline.';
+  const groups = {};
+  Object.keys(outcomes).forEach(id => {
+    const category = (catalog[id] && catalog[id].category) || 'Other';
+    (groups[category] = groups[category] || []).push(id);
+  });
+  const nav = $('artifact-nav');
+  Object.keys(groups).sort().forEach(category => {
+    const section = document.createElement('div');
+    section.className = 'nav-section';
+    const label = document.createElement('div');
+    label.className = 'nav-label';
+    label.textContent = category;
+    section.appendChild(label);
+    groups[category].sort((a, b) => title(a).localeCompare(title(b))).forEach(id => {
+      const o = outcomes[id];
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'nav-item';
+      item.dataset.artifact = id;
+      const dot = document.createElement('span');
+      const kind = statusOf(o)[1];
+      // A green dot means nothing needs reading; notes always do.
+      dot.className = 'dot ' + (kind !== 'ok' ? kind : (o.messages || []).length ? 'warn' : '');
+      if ((o.messages || []).length) item.title = 'Has notes';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = title(id);
+      const badge = document.createElement('span');
+      badge.className = 'nav-badge';
+      badge.textContent = o.entries != null ? o.entries.toLocaleString() : (o.source_files || []).length ? (o.source_files.length + ' src') : '0';
+      item.append(dot, name, badge);
+      item.addEventListener('click', () => showArtifact(id));
+      section.appendChild(item);
+    });
+    nav.appendChild(section);
+  });
+  $('nav-overview').addEventListener('click', showOverview);
+}
+function setActive(id) {
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', id ? el.dataset.artifact === id : el.id === 'nav-overview'));
+  $('overview').classList.toggle('on', !id);
+  $('artifact').classList.toggle('on', !!id);
+  closePopups();
+}
+
+/* ---------- overview ---------- */
+function showOverview() {
+  setActive(null);
+  const ids = Object.keys(outcomes);
+  const entries = ids.reduce((n, id) => n + (outcomes[id].entries || 0), 0);
+  const sources = ids.reduce((n, id) => n + (outcomes[id].source_files || []).length, 0);
+  const preserved = ids.reduce((n, id) => n + (outcomes[id].source_files || []).filter(s => s.preserved).length, 0);
+  const problems = ids.filter(id => statusOf(outcomes[id])[1] === 'bad').length;
+  const pending = ids.filter(id => statusOf(outcomes[id])[1] === 'warn').length;
+  const noted = ids.filter(id => (outcomes[id].messages || []).length).length;
+  const fact = (k, v, mono) => `<dt>${esc(k)}</dt><dd${mono ? ' class="mono"' : ''}>${v == null || v === '' ? '<span class="null">not recorded</span>' : esc(v)}</dd>`;
+
+  let html = `<h2>Collection overview</h2>`;
+  if (manifest.elevated === false) {
+    html += `<div class="banner warn"><strong>This collection is incomplete.</strong> The agent ran without administrator or root rights, so locked system files, other users' profiles, and the path, owner and hashes of most processes could not be read.</div>`;
+  }
+  if (problems) {
+    html += `<div class="banner bad"><strong>${problems} artifact${problems > 1 ? 's' : ''} failed.</strong> See the notes on each one below.</div>`;
+  }
+  html += `<div class="cards">
+    <div class="card"><div class="v">${ids.length}</div><div class="l">Artifacts requested</div></div>
+    <div class="card"><div class="v">${entries.toLocaleString()}</div><div class="l">Parsed entries</div></div>
+    <div class="card"><div class="v">${sources.toLocaleString()}</div><div class="l">Source files examined</div></div>
+    <div class="card"><div class="v">${preserved.toLocaleString()}</div><div class="l">Source files preserved</div></div>
+    <div class="card"><div class="v">${noted}</div><div class="l">Artifacts with notes</div></div>
+  </div>`;
+  html += `<div class="two-col"><div><h3>Endpoint</h3><dl class="facts">
+    ${fact('Hostname', identity.hostname)}
+    ${fact('Operating system', [identity.os, identity.os_version, identity.architecture].filter(Boolean).join(' '))}
+    ${fact('Hardware', identity.hardware_model)}
+    ${fact('Virtual machine', identity.virtual_machine == null ? 'unknown' : identity.virtual_machine ? 'yes' : 'no')}
+    <dt>Instance ID</dt><dd>${identity.instance_id ? `<span class="mono">${esc(identity.instance_id)}</span>` : ''}${GRADE[identity.instance_grade] ? `<div class="muted">${esc(GRADE[identity.instance_grade])}</div>` : ''}</dd>
+    ${fact('ID built from', (identity.instance_source || '').replace(/\+/g, ', ').replace(/_/g, ' '))}
+    ${fact('Firmware UUID', identity.firmware_uuid, true)}
+    ${fact('TPM key hash', identity.tpm_key_hash, true)}
+    ${fact('OS install ID', identity.os_install_id, true)}
+    <dt>VM generation ID</dt><dd>${identity.vm_generation_id ? `<span class="mono">${esc(identity.vm_generation_id)}</span>` : '<span class="null">none</span>'}</dd>
+    ${fact('Tenant', identity.tenant_id || 'none (standalone)')}
+  </dl></div><div><h3>Collection</h3><dl class="facts">
+    ${fact('Collection ID', manifest.collection_id, true)}
+    ${fact('Profile', manifest.profile_name)}
+    ${fact('Mode', manifest.mode)}
+    ${fact('Started', manifest.started ? fmtTime(manifest.started) + ' UTC' : '')}
+    ${fact('Finished', manifest.finished ? fmtTime(manifest.finished) + ' UTC' : '')}
+    ${fact('Duration', manifest.started && manifest.finished ? fmtDuration(manifest.finished - manifest.started) : '')}
+    ${fact('Elevated', manifest.elevated == null ? 'unknown' : manifest.elevated ? 'yes' : 'no')}
+    ${fact('Agent version', manifest.agent_version)}
+  </dl></div></div>`;
+  const history = manifest.history || {};
+  const boots = history.boots || [];
+  html += `<h3>Boot history</h3><dl class="facts">
+    ${fact('Current boot', history.current_boot ? fmtTime(history.current_boot) + ' UTC' : '')}
+    ${fact('Boots on record', boots.length ? `${boots.length}, from ${fmtTime(boots[0].time).slice(0, 19)} to ${fmtTime(boots[boots.length - 1].time).slice(0, 19)} UTC` : 'none read')}
+    ${fact('Read from', (history.source || '').replace(/_/g, ' '))}
+  </dl>`;
+  html += `<h3>Package</h3><dl class="facts">
+    ${fact('File', DATA.package && DATA.package.name)}
+    ${fact('SHA-256', DATA.package && DATA.package.sha256, true)}
+    ${fact('Size', DATA.package && fmtBytes(DATA.package.size))}
+    ${fact('Report generated', DATA.generated ? fmtTime(DATA.generated) + ' UTC' : '')}
+  </dl>`;
+  html += `<h3>Artifacts</h3><div class="table-wrap"><table><thead><tr><th>Artifact</th><th>Status</th><th class="num">Entries</th><th class="num">Sources</th><th class="num">Preserved</th><th class="num">Time taken</th><th>Notes</th></tr></thead><tbody>`;
+  ids.sort((a, b) => title(a).localeCompare(title(b))).forEach(id => {
+    const o = outcomes[id];
+    const src = o.source_files || [];
+    const notes = o.messages || [];
+    html += `<tr class="click" data-open="${esc(id)}"><td>${esc(title(id))}</td><td>${pill(o)}</td>` +
+      `<td class="num">${o.entries != null ? o.entries.toLocaleString() : '<span class="null">-</span>'}</td>` +
+      `<td class="num">${src.length}</td><td class="num">${src.filter(s => s.preserved).length}</td>` +
+      `<td class="num">${esc(fmtDuration(o.duration_ms))}</td>` +
+      `<td class="wrap">${notes.length ? esc(notes[0]) + (notes.length > 1 ? ` <span class="muted">(+${notes.length - 1} more)</span>` : '') : ''}</td></tr>`;
+  });
+  html += `</tbody></table></div>`;
+  if (pending) {
+    html += `<p class="muted" style="margin-top:12px;line-height:1.5">${pending} artifact${pending > 1 ? 's were' : ' was'} requested that this version of the agent cannot yet parse or collect. Nothing was skipped silently: each is listed above with the reason.</p>`;
+  }
+  const view = $('overview');
+  view.innerHTML = html;
+  view.querySelectorAll('tr[data-open]').forEach(row => row.addEventListener('click', () => showArtifact(row.dataset.open)));
+  view.scrollTop = 0;
+}
+
+/* ---------- artifact table state ---------- */
+let current = null;      // artifact id
+let tab = 'entries';
+let rows = [];           // rows of the active tab
+let columns = [];        // every column of the active tab
+let hidden = new Set();
+let types = {};
+let filters = {};
+let searchText = '';
+let sortCol = null, sortAsc = true;
+let page = 0;
+let selected = null;     // the row object shown in the detail panel
+let popupCol = null;
+
+const TIME_NAME = /(^|_)(time|created|modified|accessed|changed|terminated|timestamp|started|finished)$/;
+const cellText = (v, type) => {
+  if (v === null || v === undefined) return '';
+  if (type === 'time' && typeof v === 'number') return fmtTime(v);
+  if (Array.isArray(v)) return v.map(x => (x !== null && typeof x === 'object') ? JSON.stringify(x) : String(x)).join(', ');
+  if (typeof v === 'object') return JSON.stringify(v);
+  return String(v);
+};
+function detectTypes(data, cols) {
+  const out = {};
+  cols.forEach(col => {
+    let bool = 0, num = 0, str = 0, timeLike = 0;
+    for (const row of data) {
+      const v = row[col];
+      if (v === null || v === undefined || v === '') continue;
+      if (typeof v === 'boolean') bool++;
+      else if (typeof v === 'number') { num++; if (v > 1e11 && v < 1e13) timeLike++; }
+      else str++;
+    }
+    if (!bool && !num && !str) out[col] = 'string';
+    else if (bool && !num && !str) out[col] = 'boolean';
+    else if (num && !str && !bool) out[col] = (TIME_NAME.test(col) && timeLike === num) ? 'time' : 'number';
+    else out[col] = 'string';
+  });
+  return out;
+}
+
+const OPS = {
+  string: [['contains', 'contains'], ['not_contains', 'does not contain'], ['equals', 'equals'], ['not_equals', 'does not equal'],
+           ['starts_with', 'starts with'], ['ends_with', 'ends with'], ['empty', 'is empty'], ['not_empty', 'is not empty']],
+  number: [['eq', '='], ['neq', '≠'], ['gte', '≥'], ['lte', '≤'], ['gt', '>'], ['lt', '<'], ['empty', 'is empty'], ['not_empty', 'is not empty']],
+  time: [['after', 'at or after'], ['before', 'at or before'], ['contains', 'contains'], ['empty', 'is empty'], ['not_empty', 'is not empty']],
+  boolean: [['is', 'is'], ['empty', 'is empty']],
+};
+const NO_VALUE = new Set(['empty', 'not_empty']);
+function parseWhen(text) {
+  let t = String(text).trim().replace(' ', 'T');
+  if (/^\d{4}-\d\d-\d\d$/.test(t)) t += 'T00:00:00';
+  if (!/(Z|[+-]\d\d:?\d\d)$/.test(t)) t += 'Z';
+  const ms = Date.parse(t);
+  return isNaN(ms) ? null : ms;
+}
+function passes(value, f) {
+  const blank = value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
+  if (f.op === 'empty') return blank;
+  if (f.op === 'not_empty') return !blank;
+  if (f.type === 'boolean') return !blank && Boolean(value) === (f.value === 'true');
+  if (f.type === 'number') {
+    if (blank) return false;
+    const v = Number(value), n = Number(f.value);
+    if (isNaN(v) || isNaN(n)) return false;
+    return { eq: v === n, neq: v !== n, gte: v >= n, lte: v <= n, gt: v > n, lt: v < n }[f.op];
+  }
+  if (f.type === 'time' && f.op !== 'contains') {
+    if (blank || f.when === null) return false;
+    return f.op === 'after' ? value >= f.when : value <= f.when;
+  }
+  const v = cellText(value, f.type).toLowerCase(), n = String(f.value).toLowerCase();
+  return { contains: v.includes(n), not_contains: !v.includes(n), equals: v === n, not_equals: v !== n,
+           starts_with: v.startsWith(n), ends_with: v.endsWith(n) }[f.op];
+}
+function visibleRows() {
+  const active = Object.entries(filters);
+  const needle = searchText.trim().toLowerCase();
+  let out = rows;
+  if (active.length || needle) {
+    out = rows.filter(row => active.every(([col, f]) => passes(row[col], f)) &&
+      (!needle || columns.some(col => cellText(row[col], types[col]).toLowerCase().includes(needle))));
+  }
+  if (sortCol !== null) {
+    const col = sortCol, dir = sortAsc ? 1 : -1;
+    out = [...out].sort((a, b) => {
+      const x = a[col], y = b[col];
+      const xb = x === null || x === undefined || x === '', yb = y === null || y === undefined || y === '';
+      if (xb || yb) return xb === yb ? 0 : xb ? 1 : -1;   // blanks last, whichever way
+      if (typeof x === 'number' && typeof y === 'number') return (x - y) * dir;
+      if (typeof x === 'boolean' && typeof y === 'boolean') return (Number(x) - Number(y)) * dir;
+      return cellText(x).localeCompare(cellText(y), undefined, { numeric: true, sensitivity: 'base' }) * dir;
+    });
+  }
+  return out;
+}
+
+/* ---------- artifact view ---------- */
+function showArtifact(id) {
+  current = id;
+  setActive(id);
+  const o = outcomes[id] || {};
+  const info = catalog[id] || {};
+  $('a-title').textContent = title(id);
+  $('a-status').innerHTML = pill(o);
+  $('a-id').textContent = id;
+  $('a-desc').textContent = info.description || '';
+  const notes = $('a-notes');
+  notes.innerHTML = '';
+  (o.messages || []).forEach(m => { const li = document.createElement('li'); li.textContent = m; notes.appendChild(li); });
+  notes.style.display = (o.messages || []).length ? '' : 'none';
+  const entries = (results[id] && results[id].entries) || [];
+  $('tab-entries').textContent = `Entries (${entries.length.toLocaleString()})`;
+  $('tab-sources').textContent = `Source files (${(o.source_files || []).length})`;
+  showTab(entries.length || !(o.source_files || []).length ? 'entries' : 'sources');
+}
+function showTab(which) {
+  tab = which;
+  const o = outcomes[current] || {};
+  $('tab-entries').classList.toggle('on', which === 'entries');
+  $('tab-sources').classList.toggle('on', which === 'sources');
+  if (which === 'entries') {
+    rows = (results[current] && results[current].entries) || [];
+    const declared = (catalog[current] && catalog[current].fields) || [];
+    const seen = new Set();
+    rows.forEach(r => Object.keys(r).forEach(k => seen.add(k)));
+    columns = declared.filter(c => seen.has(c)).concat([...seen].filter(c => !declared.includes(c)).sort());
+  } else {
+    rows = (o.source_files || []).map(s => ({
+      original_path: s.original_path, size: s.size, sha256: s.sha256, modified: s.modified, created: s.created,
+      accessed: s.accessed, changed: s.changed, user_sid: s.user_sid, read_from_volume: s.read_from_volume || null, preserved: s.preserved, package_path: s.package_path,
+    }));
+    columns = ['original_path', 'size', 'sha256', 'modified', 'created', 'accessed', 'changed', 'user_sid', 'read_from_volume', 'preserved', 'package_path']
+      .filter(c => rows.some(r => r[c] !== null && r[c] !== undefined));
+  }
+  types = detectTypes(rows, columns);
+  hidden = new Set(); filters = {}; searchText = ''; $('search').value = '';
+  sortCol = null; sortAsc = true; page = 0; selected = null;
+  $('detail').classList.remove('on');
+  closePopups();
+  render();
+}
+function emptyMessage() {
+  const o = outcomes[current] || {};
+  if (tab === 'sources') return 'No source files were examined for this artifact. Live data has no source file.';
+  if (rows.length) return 'No rows match the search and filters.';
+  switch (o.status) {
+    case 'no_sources': return 'Nothing to parse: no source for this artifact was found on the endpoint.';
+    case 'collected': return 'The source was collected without being parsed. It is inside the package under sources/.';
+    case 'parser_not_ported': return 'This version of the agent has no parser for this artifact yet.';
+    case 'collector_not_ported': return 'This version of the agent cannot collect this kind of source yet.';
+    case 'error': return 'This artifact failed. See the notes above.';
+    default: return 'The parser ran and found no entries.';
+  }
+}
+function render() {
+  const shown = columns.filter(c => !hidden.has(c));
+  const data = visibleRows();
+  const pages = Math.max(1, Math.ceil(data.length / PAGE));
+  if (page >= pages) page = pages - 1;
+  const slice = data.slice(page * PAGE, (page + 1) * PAGE);
+
+  let head = '<tr>';
+  shown.forEach(col => {
+    const i = columns.indexOf(col);
+    const arrow = sortCol === col ? `<span class="sort-arrow">${sortAsc ? '▲' : '▼'}</span>` : '';
+    const unit = types[col] === 'time' ? '<span class="unit">UTC</span>' : '';
+    const numeric = types[col] === 'number' ? ' class="num"' : '';
+    head += `<th${numeric}><span class="col-label" data-sort="${i}">${esc(col)}${unit}${arrow}</span>` +
+      `<button type="button" class="filter-icon${filters[col] ? ' on' : ''}" data-filter="${i}" title="Filter this column" aria-label="Filter ${esc(col)}">▽</button></th>`;
+  });
+  $('t-head').innerHTML = head + '</tr>';
+
+  let body = '';
+  slice.forEach((row, n) => {
+    body += `<tr class="click${row === selected ? ' selected' : ''}" data-row="${n}">`;
+    shown.forEach(col => {
+      const v = row[col];
+      if (v === null || v === undefined) { body += '<td class="null">-</td>'; return; }
+      const text = cellText(v, types[col]);
+      body += `<td${types[col] === 'number' ? ' class="num"' : ''} title="${esc(text.length > 600 ? text.slice(0, 600) + '…' : text)}">${esc(text.length > 300 ? text.slice(0, 300) + '…' : text)}</td>`;
+    });
+    body += '</tr>';
+  });
+  if (!slice.length || !shown.length) body = `<tr><td class="empty" colspan="${Math.max(1, shown.length)}">${esc(shown.length || !rows.length ? emptyMessage() : 'Every column is hidden. Use Columns to show some.')}</td></tr>`;
+  const tbody = $('t-body');
+  tbody.innerHTML = body;
+  tbody.querySelectorAll('tr[data-row]').forEach(tr => tr.addEventListener('click', () => {
+    selected = slice[Number(tr.dataset.row)];
+    render();
+    showDetail();
+  }));
+  $('t-head').querySelectorAll('[data-sort]').forEach(el => el.addEventListener('click', () => {
+    const col = columns[Number(el.dataset.sort)];
+    if (sortCol === col) { if (sortAsc) sortAsc = false; else { sortCol = null; sortAsc = true; } }
+    else { sortCol = col; sortAsc = true; }
+    render();
+  }));
+  $('t-head').querySelectorAll('[data-filter]').forEach(el => el.addEventListener('click', e => {
+    e.stopPropagation();
+    openFilter(columns[Number(el.dataset.filter)], el);
+  }));
+
+  $('row-count').textContent = data.length === rows.length
+    ? `${rows.length.toLocaleString()} row${rows.length === 1 ? '' : 's'}`
+    : `${data.length.toLocaleString()} of ${rows.length.toLocaleString()} rows`;
+  const count = Object.keys(filters).length + (hidden.size ? 0 : 0);
+  const summary = $('filters-summary');
+  summary.innerHTML = '';
+  if (count || searchText.trim()) {
+    const parts = [];
+    if (count) parts.push(`${count} column filter${count === 1 ? '' : 's'}`);
+    if (searchText.trim()) parts.push('search');
+    summary.append(parts.join(' and ') + ' active ');
+    const clear = document.createElement('button');
+    clear.type = 'button'; clear.className = 'link'; clear.textContent = 'Clear all';
+    clear.addEventListener('click', () => { filters = {}; searchText = ''; $('search').value = ''; page = 0; render(); });
+    summary.appendChild(clear);
+  }
+  $('columns-btn').textContent = hidden.size ? `Columns (${shown.length} of ${columns.length})` : 'Columns';
+  $('columns-btn').style.display = columns.length ? '' : 'none';
+
+  const nav = $('pagination');
+  nav.innerHTML = '';
+  if (pages > 1) {
+    const button = (label, target, disabled) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn'; b.textContent = label; b.disabled = disabled;
+      b.addEventListener('click', () => { page = target; render(); document.querySelector('#artifact .table-wrap').scrollTop = 0; });
+      return b;
+    };
+    const info = document.createElement('span');
+    info.className = 'page-info';
+    info.textContent = `Rows ${(page * PAGE + 1).toLocaleString()} to ${Math.min(data.length, (page + 1) * PAGE).toLocaleString()} of ${data.length.toLocaleString()}`;
+    nav.append(button('First', 0, page === 0), button('Previous', page - 1, page === 0), info,
+               button('Next', page + 1, page >= pages - 1), button('Last', pages - 1, page >= pages - 1));
+  }
+}
+
+/* ---------- detail panel ---------- */
+function showDetail() {
+  const panel = $('detail'), body = $('detail-body');
+  if (!selected) { panel.classList.remove('on'); return; }
+  body.innerHTML = '';
+  $('detail-title').textContent = tab === 'sources' ? 'Source file' : 'Record';
+  columns.forEach(col => {
+    const v = selected[col];
+    const field = document.createElement('div'); field.className = 'field';
+    const k = document.createElement('div'); k.className = 'k'; k.textContent = col;
+    const val = document.createElement('div'); val.className = 'v';
+    if (v === null || v === undefined) { val.textContent = 'not recorded'; val.classList.add('null'); }
+    else if (types[col] === 'time' && typeof v === 'number') {
+      val.textContent = fmtTime(v) + ' UTC';
+      const raw = document.createElement('div'); raw.className = 'raw'; raw.textContent = v + ' ms since 1970';
+      val.appendChild(raw);
+    }
+    else if (Array.isArray(v)) val.textContent = v.length ? v.map(x => (x !== null && typeof x === 'object') ? JSON.stringify(x) : String(x)).join('\n') : '(empty list)';
+    else if (typeof v === 'object') val.textContent = JSON.stringify(v, null, 2);
+    else if (v === '') { val.textContent = '(empty)'; val.classList.add('null'); }
+    else val.textContent = String(v);
+    field.append(k, val);
+    body.appendChild(field);
+  });
+  body.scrollTop = 0;
+  panel.classList.add('on');
+}
+
+/* ---------- popups ---------- */
+function place(popup, anchor) {
+  popup.classList.add('on');
+  const a = anchor.getBoundingClientRect(), p = popup.getBoundingClientRect();
+  popup.style.left = Math.max(8, Math.min(a.left, window.innerWidth - p.width - 8)) + 'px';
+  popup.style.top = Math.min(a.bottom + 4, Math.max(8, window.innerHeight - p.height - 8)) + 'px';
+}
+function closePopups() {
+  $('filter-popup').classList.remove('on');
+  $('columns-popup').classList.remove('on');
+  popupCol = null;
+}
+function setValueInput(type, op) {
+  const box = $('filter-value-box');
+  box.innerHTML = '';
+  $('filter-hint').textContent = '';
+  if (NO_VALUE.has(op)) return;
+  let el;
+  if (type === 'boolean') {
+    el = document.createElement('select');
+    ['true', 'false'].forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; el.appendChild(o); });
+  } else {
+    el = document.createElement('input');
+    el.type = type === 'number' ? 'number' : 'text';
+    el.step = 'any';
+    el.placeholder = type === 'time' && op !== 'contains' ? '2026-11-29 16:30' : 'value';
+    if (type === 'time' && op !== 'contains') $('filter-hint').textContent = 'UTC. A date alone means midnight.';
+  }
+  el.id = 'filter-value';
+  box.appendChild(el);
+}
+function openFilter(col, anchor) {
+  closePopups();
+  popupCol = col;
+  const type = types[col] || 'string';
+  const now = filters[col];
+  $('filter-title').textContent = `${col} (${type === 'time' ? 'time' : type === 'string' ? 'text' : type})`;
+  const ops = $('filter-op');
+  ops.innerHTML = '';
+  OPS[type].forEach(([value, label]) => { const o = document.createElement('option'); o.value = value; o.textContent = label; ops.appendChild(o); });
+  ops.value = now ? now.op : OPS[type][0][0];
+  setValueInput(type, ops.value);
+  if (now && $('filter-value')) $('filter-value').value = now.value;
+  place($('filter-popup'), anchor);
+  const input = $('filter-value');
+  if (input) { input.focus(); if (input.select) input.select(); }
+}
+function applyFilter() {
+  if (popupCol === null) return;
+  const type = types[popupCol] || 'string';
+  const op = $('filter-op').value;
+  const input = $('filter-value');
+  const value = input ? input.value : '';
+  if (!NO_VALUE.has(op) && value === '') { delete filters[popupCol]; }
+  else {
+    const f = { op, value, type };
+    if (type === 'time' && op !== 'contains' && !NO_VALUE.has(op)) {
+      f.when = parseWhen(value);
+      if (f.when === null) { $('filter-hint').textContent = 'Not a date and time. Try 2026-11-29 16:30'; return; }
+    }
+    filters[popupCol] = f;
+  }
+  closePopups(); page = 0; render();
+}
+function openColumns(anchor) {
+  const wasOpen = $('columns-popup').classList.contains('on');
+  closePopups();
+  if (wasOpen) return;
+  const list = $('columns-list');
+  list.innerHTML = '';
+  columns.forEach(col => {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox'; box.checked = !hidden.has(col);
+    box.addEventListener('change', () => { if (box.checked) hidden.delete(col); else hidden.add(col); render(); });
+    const text = document.createElement('span'); text.textContent = col;
+    label.append(box, text);
+    list.appendChild(label);
+  });
+  place($('columns-popup'), anchor);
+}
+
+/* ---------- wiring ---------- */
+$('tab-entries').addEventListener('click', () => showTab('entries'));
+$('tab-sources').addEventListener('click', () => showTab('sources'));
+$('search').addEventListener('input', e => { searchText = e.target.value; page = 0; render(); });
+$('columns-btn').addEventListener('click', e => { e.stopPropagation(); openColumns(e.currentTarget); });
+$('columns-all').addEventListener('click', () => { hidden = new Set(); openColumnsRefresh(); });
+$('columns-none').addEventListener('click', () => { hidden = new Set(columns); openColumnsRefresh(); });
+function openColumnsRefresh() {
+  $('columns-list').querySelectorAll('input').forEach((box, i) => { box.checked = !hidden.has(columns[i]); });
+  render();
+}
+$('filter-apply').addEventListener('click', applyFilter);
+$('filter-clear').addEventListener('click', () => { if (popupCol !== null) delete filters[popupCol]; closePopups(); page = 0; render(); });
+$('filter-op').addEventListener('change', e => { setValueInput(types[popupCol] || 'string', e.target.value); const i = $('filter-value'); if (i) i.focus(); });
+$('detail-close').addEventListener('click', () => { selected = null; $('detail').classList.remove('on'); render(); });
+document.addEventListener('click', e => { if (!e.target.closest('.popup')) closePopups(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if ($('filter-popup').classList.contains('on') || $('columns-popup').classList.contains('on')) closePopups();
+    else if (selected) { selected = null; $('detail').classList.remove('on'); render(); }
+  }
+  if (e.key === 'Enter' && $('filter-popup').classList.contains('on') && $('filter-popup').contains(document.activeElement)) applyFilter();
+  if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && $('artifact').classList.contains('on')) { e.preventDefault(); $('search').focus(); }
+});
+
+document.title = 'Forensickle report: ' + (identity.hostname || 'unknown host');
+buildNav();
+showOverview();
+</script>
+</body>
+</html>

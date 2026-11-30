@@ -1,0 +1,443 @@
+#!/usr/bin/env python3
+"""Compare one Forensickle artifact with a reference tool's output.
+
+    python parity/compare.py --artifact process_list --reference velociraptor \\
+        --ours var/demo/run/packages/forensickle_HOST_....zip --theirs pslist.jsonl
+
+Measures the three things docs/PARITY.md asks for: field coverage, record
+match, and value match. The mapping between a reference tool's fields and
+Forensickle's lives in parity/mappings/<artifact>.json.
+
+Both collections must come from the same machine, elevated, as close together
+in time as possible. Exit status is 0 at parity, 1 below it, 2 on bad input.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import re
+import sys
+import zipfile
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+MAPPINGS = Path(__file__).resolve().parent / "mappings"
+
+_ISO = re.compile(r"^(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(?:\.(\d+))?(Z|[+-]\d\d:?\d\d)?$")
+
+
+def epoch_ms(value) -> int:
+    """UTC epoch milliseconds from a number that already is one, or from an
+    ISO-8601 timestamp of any fractional precision."""
+    if isinstance(value, (int, float)):
+        return int(value)
+    text = str(value).strip()
+    match = _ISO.match(text)
+    if not match:
+        return int(float(text))
+    date, clock, fraction, zone = match.groups()
+    zone = "+00:00" if zone in (None, "Z") else zone
+    if ":" not in zone:
+        zone = zone[:3] + ":" + zone[3:]
+    moment = datetime.fromisoformat(f"{date}T{clock}{zone}").astimezone(timezone.utc)
+    millis = int((fraction or "0")[:3].ljust(3, "0"))
+    return int(moment.timestamp()) * 1000 + millis
+
+
+_US_DATE = re.compile(r"^(\d\d)-(\d\d)-(\d{4})$")
+
+
+def date_ms(value) -> int | None:
+    """UTC epoch milliseconds for a timestamp, or for midnight on a date
+    written month-day-year. The year 1 is how some tools write "no date"."""
+    text = str(value).strip()
+    if text.startswith("0001-"):
+        return None
+    match = _US_DATE.match(text)
+    if match:
+        month, day, year = (int(part) for part in match.groups())
+        return int(datetime(year, month, day, tzinfo=timezone.utc).timestamp()) * 1000
+    return epoch_ms(value)
+
+
+_OID_ATTRIBUTE = re.compile(r'(?:OID\.|UnknownOID=)([0-9.]+)(?:=(?:"[^"]*"|[^,]*))?')
+
+
+def x500_name(value) -> str:
+    """A certificate name reduced to what every tool agrees on.
+
+    Tools render the same name differently: Windows writes `S=` and quotes
+    values that contain commas; Velociraptor writes `ST=`, never quotes, and
+    for attributes it has no name for prints the identifier without its value.
+    This keeps the attributes, their order and every value both sides give,
+    and for attributes known only by identifier compares the identifier.
+    """
+    text = _OID_ATTRIBUTE.sub(lambda m: f"OID={m.group(1)}", str(value).strip())
+    text = text.replace('"', "")
+    text = re.sub(r"(^|, )S=", r"\1ST=", text)
+    text = re.sub(r"(^|, )(?:SERIALNUMBER|SN)=", r"\1SERIALNUMBER=", text)
+    return text
+
+
+# How two values for the same fact are judged equal.
+COMPARATORS = {
+    "text": lambda v: str(v).strip().casefold(),
+    "exact": lambda v: v,
+    "number": lambda v: float(v),
+    # Paths differ in case and slash direction between tools, not in meaning.
+    "path": lambda v: str(v).strip().replace("/", "\\").rstrip("\\").casefold(),
+    # DOMAIN\user and user name the same account.
+    "account": lambda v: str(v).strip().split("\\")[-1].casefold(),
+    # A certificate serial number is a number: leading zeros do not change it.
+    "serial": lambda v: str(v).strip().casefold().lstrip("0"),
+    "x500": x500_name,
+    # A port, where one tool writes 0 and another nothing for "no port".
+    "port": lambda v: float(v),
+    # Timestamps, compared to the millisecond whatever form each side uses.
+    "time": epoch_ms,
+    # For a tool that writes the year 1 where it could not read a date.
+    "time_or_unset": lambda v: None if str(v).startswith("0001-") else epoch_ms(v),
+    # A calendar date or a date and time, whichever way each side writes it.
+    "date": lambda v: date_ms(v),
+    # True and false, as a word or as 1 and 0.
+    "flag": lambda v: str(v).strip().casefold() in ("true", "1"),
+    # For a tool that only reports whole seconds.
+    "time_seconds": lambda v: epoch_ms(v) // 1000,
+    # TCP states, which some tools abbreviate.
+    "tcp_state": lambda v: {"ESTAB": "ESTABLISHED", "SYN_RCVD": "SYN_RECV", "FIN_WAIT_1": "FIN_WAIT1",
+                            "FIN_WAIT_2": "FIN_WAIT2", "CLOSED": "CLOSE",
+                            # What some tools write for a socket with no state (UDP).
+                            "NONE": None}.get(str(v).strip().upper(), str(v).strip().upper()),
+    # A command line as its arguments: tools that rebuild the line from the
+    # argument list quote it their own way.
+    "argv": lambda v: " ".join(str(v).replace('"', "").replace("'", "").split()),
+    # Windows has no file behind its kernel pseudo-processes, so each tool
+    # names them its own way: pid 0 is "[System Process]" to Windows and
+    # "System Idle Process" to Task Manager and the tools that follow it.
+    "process_name": lambda v: {"system idle process": "[system process]",
+                               "memcompression": "memory compression"}.get(str(v).strip().casefold(),
+                                                                           str(v).strip().casefold()),
+    # A program name, where one tool writes "Unassociated" for a file that
+    # belongs to no program and another writes nothing.
+    "unassociated": lambda v: None if str(v).strip().casefold() == "unassociated" else str(v).strip(),
+    # For a tool that writes False where the source records nothing: only a
+    # true is a statement about the record.
+    "true_only": lambda v: True if str(v).strip().casefold() in ("true", "1") else None,
+    # Likewise for a tool that writes 0 where the source records nothing.
+    "nonzero": lambda v: float(v) or None,
+    # For a tool that trims each value.
+    "stripped": lambda v: str(v).strip(),
+    # Covered, but not comparable value for value (volatile or derived).
+    "skip": None,
+}
+EMPTY = (None, "", [], {})
+
+
+class BadInput(Exception):
+    pass
+
+
+def load_mapping(artifact: str, reference: str) -> dict:
+    path = MAPPINGS / f"{artifact}.json"
+    if not path.is_file():
+        raise BadInput(f"no mapping for artifact '{artifact}' (expected {path})")
+    mapping = json.loads(path.read_text(encoding="utf-8"))
+    refs = mapping.get("references", {})
+    if reference not in refs:
+        raise BadInput(f"'{artifact}' has no mapping for '{reference}' (it has: {', '.join(refs) or 'none'})")
+    ref = dict(refs[reference])
+    for mode in ref.get("compare", {}).values():
+        if mode not in COMPARATORS:
+            raise BadInput(f"unknown compare mode '{mode}' in {path.name}")
+    return ref
+
+
+def read_text(path: Path) -> str:
+    """Windows PowerShell's `>` writes UTF-16; everything else here is UTF-8."""
+    raw = path.read_bytes()
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return raw.decode("utf-16")
+    return raw.decode("utf-8-sig")
+
+
+def load_ours(path: Path, artifact: str) -> list[dict]:
+    if zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as package:
+            name = f"results/{artifact}.json"
+            if name not in package.namelist():
+                raise BadInput(f"{path.name} has no parsed result for '{artifact}'")
+            data = json.loads(package.read(name))
+    else:
+        data = json.loads(read_text(path))
+    entries = data.get("entries") if isinstance(data, dict) else data
+    if not isinstance(entries, list):
+        raise BadInput(f"{path} is not a Forensickle result or package")
+    return entries
+
+
+def load_theirs(path: Path) -> list[dict]:
+    """CSV or TSV by extension; otherwise JSON in any of the shapes tools
+    emit: one array, one object per line, or several arrays back to back."""
+    text = read_text(path)
+    if path.suffix.lower() in (".csv", ".tsv"):
+        delimiter = "\t" if path.suffix.lower() == ".tsv" else ","
+        return list(csv.DictReader(text.splitlines(), delimiter=delimiter))
+    rows: list = []
+    decoder, position = json.JSONDecoder(), 0
+    while True:
+        while position < len(text) and text[position].isspace():
+            position += 1
+        if position >= len(text):
+            break
+        try:
+            value, position = decoder.raw_decode(text, position)
+        except json.JSONDecodeError as error:
+            raise BadInput(f"{path} is not JSON, JSON lines, CSV or TSV: {error}") from error
+        rows.extend(value if isinstance(value, list) else [value])
+    rows = unwrap(rows)
+    if not all(isinstance(r, dict) for r in rows):
+        raise BadInput(f"{path} does not hold a list of records")
+    return rows
+
+
+def unwrap(rows: list) -> list:
+    """Some tools wrap their records: `{"<name>": {"data": {"entries": [...]}}}`."""
+    if len(rows) == 1 and isinstance(rows[0], dict) and len(rows[0]) == 1:
+        (inner,) = rows[0].values()
+        entries = inner.get("data", {}).get("entries") if isinstance(inner, dict) else None
+        if isinstance(entries, list):
+            return entries
+    return rows
+
+
+def lookup(record: dict, field: str):
+    """`Hash.SHA256` reads a nested object, or a flat column of that name."""
+    if field in record:
+        return record[field]
+    value = record
+    for part in field.split("."):
+        if not isinstance(value, dict) or part not in value:
+            return None
+        value = value[part]
+    return value
+
+
+def explode(rows: list[dict], field: str | None) -> list[dict]:
+    """One row per element where `field` holds a list. Tools disagree on
+    whether a line naming three hosts is one record or three."""
+    if not field:
+        return rows
+    out = []
+    for row in rows:
+        value = row.get(field)
+        if isinstance(value, list) and value:
+            out.extend({**row, field: item} for item in value)
+        else:
+            out.append(row)
+    return out
+
+
+def top_level(field: str) -> str:
+    return field.split(".")[0]
+
+
+def normalise(value, mode: str):
+    if value in EMPTY:
+        return 0.0 if mode == "port" else None
+    try:
+        return COMPARATORS[mode](value)
+    except (TypeError, ValueError):
+        return str(value)
+
+
+def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict]) -> dict:
+    ref = load_mapping(artifact, reference)
+    fields: dict[str, str | None] = ref["fields"]
+    modes: dict[str, str] = ref.get("compare", {})
+    key_fields: list[str] = ref.get("key", [])
+    # field -> another field that must agree before the first is compared.
+    # Used where two tools may legitimately examine different sources: a
+    # signer is only comparable if both read the same signature.
+    conditions: dict[str, str] = ref.get("when_same", {})
+    record_tolerance = ref.get("record_tolerance", 0.0)
+    value_tolerance = ref.get("value_tolerance", 0.0)
+    # Records the reference tool creates by running: its own processes.
+    # {"field": [values]} drops reference rows where the field has a value.
+    excluded = 0
+    for field, values in ref.get("exclude_theirs", {}).items():
+        wanted = {str(v).casefold() for v in values}
+        kept = [row for row in theirs if str(lookup(row, field)).casefold() not in wanted]
+        excluded += len(theirs) - len(kept)
+        theirs = kept
+    ours = explode(ours, ref.get("explode_ours"))
+    theirs = explode(theirs, ref.get("explode_theirs"))
+
+    covered = sorted(f for f, o in fields.items() if o)
+    gaps = sorted(f for f, o in fields.items() if not o)
+    # Columns a tool adds about itself, such as which query produced the row.
+    known = {top_level(f) for f in fields} | set(fields) | set(ref.get("ignore", []))
+    unmapped = {c for row in theirs for c in row if c not in known}
+    # Where a mapping reaches inside a nested column (`TokenInfo.SID`), every
+    # key of that column has to be accounted for, not just the ones listed.
+    nested = {top_level(f) for f in fields if "." in f}
+    for row in theirs:
+        for column in nested:
+            if isinstance(row.get(column), dict):
+                for key in row[column]:
+                    name = f"{column}.{key}"
+                    # Accounted for directly, or by a mapping that reaches further in.
+                    if name not in known and not any(f.startswith(name + ".") for f in fields):
+                        unmapped.add(name)
+    unmapped = sorted(unmapped)
+    declared = {name for row in ours for name in row}
+    broken = sorted(f"{f} -> {o}" for f, o in fields.items() if o and ours and o not in declared)
+
+    def key_of(row: dict, theirs_side: bool):
+        parts = []
+        for field in key_fields:
+            name = field if theirs_side else fields[field]
+            mode = modes.get(field, "text")
+            parts.append(normalise(lookup(row, name), "text" if mode == "skip" else mode))
+        return tuple(parts)
+
+    result = {
+        "artifact": artifact, "reference": reference, "source": ref.get("source", ""),
+        "fields": {"reference_total": len(fields), "covered": covered, "gaps": gaps,
+                   "unmapped_reference_columns": unmapped, "mapped_to_missing_field": broken},
+        "records": None, "values": {},
+    }
+
+    if key_fields and theirs:
+        if any(not fields.get(f) for f in key_fields):
+            raise BadInput(f"key fields of '{artifact}'/{reference} must all be mapped")
+        mine, yours = defaultdict(list), defaultdict(list)
+        for row in ours:
+            mine[key_of(row, False)].append(row)
+        for row in theirs:
+            yours[key_of(row, True)].append(row)
+        # Rows with equal keys are paired in order, so repeated rows are
+        # counted as many times as they occur on each side.
+        pairs = [(a, b) for k in mine if k in yours for a, b in zip(mine[k], yours[k])]
+        only_ours = len(ours) - len(pairs)
+        only_theirs = len(theirs) - len(pairs)
+        result["records"] = {
+            "ours": len(ours), "theirs": len(theirs), "matched": len(pairs),
+            "only_ours": only_ours, "only_theirs": only_theirs,
+            "missed_fraction": only_theirs / len(theirs), "tolerance": record_tolerance,
+            "sample_only_theirs": [list(k) for k in yours if k not in mine][:5],
+            "excluded_theirs": excluded,
+        }
+        for field in covered:
+            mode = modes.get(field, "text")
+            if mode == "skip" or field in key_fields:
+                continue
+            compared = equal = set_aside = 0
+            samples = []
+            condition = conditions.get(field)
+            for a, b in pairs:
+                theirs_value = normalise(lookup(b, field), mode)
+                if theirs_value is None:
+                    continue  # the reference has nothing to compare against
+                if condition and normalise(lookup(a, fields[condition]), "path") != normalise(lookup(b, condition), "path"):
+                    set_aside += 1
+                    continue
+                compared += 1
+                ours_value = normalise(lookup(a, fields[field]), mode)
+                if ours_value == theirs_value:
+                    equal += 1
+                elif len(samples) < 3:
+                    samples.append({"key": list(key_of(b, True)), "ours": lookup(a, fields[field]),
+                                    "theirs": lookup(b, field)})
+            result["values"][field] = {"ours_field": fields[field], "mode": mode, "compared": compared,
+                                       "equal": equal, "mismatches": samples}
+            if condition:
+                result["values"][field]["set_aside"] = set_aside
+                result["values"][field]["condition"] = condition
+
+    reasons = []
+    if gaps:
+        reasons.append(f"{len(gaps)} reference field(s) not reported")
+    if unmapped:
+        reasons.append(f"{len(unmapped)} reference column(s) missing from the mapping")
+    if broken:
+        reasons.append(f"{len(broken)} mapping(s) point at a field Forensickle does not emit")
+    records = result["records"]
+    if records is None:
+        reasons.append("records and values not compared (no reference data or no key)")
+    else:
+        if records["missed_fraction"] > record_tolerance:
+            reasons.append(f"{records['only_theirs']} reference record(s) not found")
+        for field, v in result["values"].items():
+            if v["compared"] and (v["compared"] - v["equal"]) / v["compared"] > value_tolerance:
+                reasons.append(f"{field}: {v['compared'] - v['equal']} of {v['compared']} values differ")
+    result["at_parity"] = not reasons
+    result["reasons"] = reasons
+    result["tolerances"] = {"records": record_tolerance, "values": value_tolerance}
+    return result
+
+
+def render(r: dict) -> str:
+    f = r["fields"]
+    out = [f"{r['artifact']} vs {r['reference']}" + (f" ({r['source']})" if r["source"] else ""), ""]
+    out.append(f"FIELDS   {len(f['covered'])} of {f['reference_total']} reference fields covered")
+    if f["gaps"]:
+        out.append(f"  not reported by Forensickle: {', '.join(f['gaps'])}")
+    if f["unmapped_reference_columns"]:
+        out.append(f"  in the reference data but not in the mapping: {', '.join(f['unmapped_reference_columns'])}")
+    if f["mapped_to_missing_field"]:
+        out.append(f"  mapped to a field Forensickle does not emit: {', '.join(f['mapped_to_missing_field'])}")
+    rec = r["records"]
+    if rec is None:
+        out += ["", "RECORDS  not compared", "VALUES   not compared"]
+    else:
+        out += ["", f"RECORDS  ours {rec['ours']}, theirs {rec['theirs']}, matched {rec['matched']}"
+                    f" ({100 * (1 - rec['missed_fraction']):.1f}% of theirs)"]
+        out.append(f"  only in ours {rec['only_ours']}, only in theirs {rec['only_theirs']}"
+                   f" (allowed: {100 * rec['tolerance']:.1f}%)")
+        if rec.get("excluded_theirs"):
+            out.append(f"  {rec['excluded_theirs']} reference record(s) set aside: the reference tool's own")
+        for key in rec["sample_only_theirs"]:
+            out.append(f"    missing: {key}")
+        out += ["", "VALUES   on matched records, where the reference has a value"]
+        for field, v in r["values"].items():
+            share = f"{100 * v['equal'] / v['compared']:.1f}%" if v["compared"] else "n/a"
+            out.append(f"  {field:<22} -> {v['ours_field']:<16} {v['equal']:>6} of {v['compared']:<6} equal  {share}")
+            if v.get("set_aside"):
+                out.append(f"      {v['set_aside']} not compared: {v['condition']} differs between the tools")
+            for m in v["mismatches"]:
+                out.append(f"      {m['key']}: ours={str(m['ours'])[:60]!r} theirs={str(m['theirs'])[:60]!r}")
+    out += ["", "VERDICT  " + ("AT PARITY" if r["at_parity"] else "BELOW PAR")]
+    out += [f"  - {reason}" for reason in r["reasons"]]
+    return "\n".join(out)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--artifact", required=True)
+    parser.add_argument("--reference", required=True, help="velociraptor or zimmerman")
+    parser.add_argument("--ours", type=Path, help="a Forensickle package (.zip) or one result JSON")
+    parser.add_argument("--theirs", type=Path, help="the reference tool's output: JSON, JSON lines, CSV or TSV")
+    parser.add_argument("--json", type=Path, help="also write the full report here")
+    args = parser.parse_args(argv)
+    try:
+        ours = load_ours(args.ours, args.artifact) if args.ours else []
+        theirs = load_theirs(args.theirs) if args.theirs else []
+        if args.theirs and not theirs:
+            raise BadInput(f"{args.theirs} holds no records: the reference tool wrote nothing to it")
+        if args.ours and not ours:
+            raise BadInput(f"{args.ours} holds no entries for '{args.artifact}'")
+        report = compare(args.artifact, args.reference, ours, theirs)
+    except (BadInput, OSError, json.JSONDecodeError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 2
+    sys.stdout.reconfigure(errors="replace")
+    print(render(report))
+    if args.json:
+        args.json.write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+    return 0 if report["at_parity"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

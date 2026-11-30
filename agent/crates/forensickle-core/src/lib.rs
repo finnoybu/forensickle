@@ -1,0 +1,46 @@
+//! Shared core for the Forensickle agent and the tenant's parse workers.
+//!
+//! Everything here is platform-neutral and has no knowledge of any single
+//! artifact. Artifact knowledge lives in two places only: the JSON registry
+//! (what an artifact is and where it lives) and `forensickle-parsers` (how to read it).
+
+pub mod elevate;
+pub mod envelope;
+pub mod filetimes;
+pub mod guid;
+pub mod hash;
+pub mod identity;
+pub mod paths;
+pub mod plan;
+pub mod privilege;
+pub mod profiles;
+pub mod rawread;
+pub mod registry;
+pub mod snapshot;
+pub mod time;
+pub mod vmgen;
+
+pub use envelope::{ResultEnvelope, SourceRecord, ENVELOPE_SCHEMA_VERSION};
+pub use identity::{History, Identity};
+pub use plan::{ArtifactSetting, Collect, ParseOn, Profile, ResolvedTask, RunMode};
+pub use registry::{ArtifactDefinition, ParseLocation, Platform, Registry, SourceType};
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("I/O error on {path}: {source}")]
+    Io {
+        path: String,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("invalid JSON in {what}: {source}")]
+    Json {
+        what: String,
+        #[source]
+        source: serde_json::Error,
+    },
+    #[error("{0}")]
+    Invalid(String),
+}
+
+pub type Result<T> = std::result::Result<T, Error>;

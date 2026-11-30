@@ -1,0 +1,900 @@
+//! Registry hive reader.
+//!
+//! Reads a hive file as Windows writes it to disk ("regf"), with no call to
+//! the registry API, so the same code reads a hive on any platform and never
+//! depends on the hive being loaded.
+//!
+//! A live hive is rarely whole on disk. Windows writes changes to the
+//! transaction logs beside it (`.LOG1`, `.LOG2`) first and folds them into
+//! the hive later, so a hive collected from a running system can be hours
+//! behind. `Hive::load` takes the logs too and replays them over the hive in
+//! memory, which is what Windows itself does when it next loads the hive.
+//! `Replay` says what was done, so a result can state which data it rests on.
+//!
+//! Every offset read from the hive is checked before it is followed. A
+//! damaged or hostile hive produces an error or a shorter answer, never a
+//! panic or an endless loop.
+
+use std::collections::HashSet;
+
+/// Size of the header block that starts a hive and a log.
+const BASE: usize = 4096;
+/// Size of the sectors a log is written in.
+const SECTOR: usize = 512;
+/// A hive's contents are written in pages of this size.
+#[cfg(test)]
+const PAGE: usize = 4096;
+/// The largest value data held in one cell. Larger data is split.
+const BIG_DATA_SEGMENT: usize = 16344;
+/// Lists of subkey lists do not nest deeply in a real hive.
+const MAX_LIST_DEPTH: u32 = 8;
+/// Windows' seed for the hashes that guard a log entry.
+const LOG_HASH_SEED: u64 = 0x82EF_4D88_7A4E_55C5;
+
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum HiveError {
+    #[error("not a registry hive: {0}")]
+    NotAHive(&'static str),
+    #[error("the hive is damaged: {0}")]
+    Damaged(String),
+}
+
+fn damaged(what: impl Into<String>) -> HiveError {
+    HiveError::Damaged(what.into())
+}
+
+/// What replaying the transaction logs did.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Replay {
+    /// The hive on disk was missing changes that only the logs held.
+    pub needed: bool,
+    /// The logs that changes were taken from, in the order applied.
+    pub applied: Vec<AppliedLog>,
+    /// Why a log that was given was not used, or why replay stopped.
+    pub notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppliedLog {
+    pub name: String,
+    pub entries: u32,
+    pub first_sequence: u32,
+    pub last_sequence: u32,
+}
+
+impl Replay {
+    /// True when the hive needed its logs and did not get all it needed, so
+    /// what was read may be behind what the system had.
+    pub fn incomplete(&self) -> bool {
+        self.needed && self.applied.is_empty()
+    }
+}
+
+/// A hive held in memory, with its logs already replayed.
+pub struct Hive {
+    /// The hive's contents: everything after the header block.
+    bins: Vec<u8>,
+    root: u32,
+    /// Hives from before Windows XP keep large values in one cell.
+    splits_big_data: bool,
+    pub replay: Replay,
+}
+
+struct Header {
+    primary_sequence: u32,
+    secondary_sequence: u32,
+    minor_version: u32,
+    file_type: u32,
+    root: u32,
+    bins_size: u32,
+    checksum_ok: bool,
+}
+
+fn u16_at(data: &[u8], at: usize) -> Option<u16> {
+    Some(u16::from_le_bytes(
+        data.get(at..at.checked_add(2)?)?.try_into().ok()?,
+    ))
+}
+
+fn u32_at(data: &[u8], at: usize) -> Option<u32> {
+    Some(u32::from_le_bytes(
+        data.get(at..at.checked_add(4)?)?.try_into().ok()?,
+    ))
+}
+
+fn u64_at(data: &[u8], at: usize) -> Option<u64> {
+    Some(u64::from_le_bytes(
+        data.get(at..at.checked_add(8)?)?.try_into().ok()?,
+    ))
+}
+
+fn header(block: &[u8]) -> Result<Header, HiveError> {
+    if block.len() < SECTOR {
+        return Err(HiveError::NotAHive("it is too short"));
+    }
+    if &block[..4] != b"regf" {
+        return Err(HiveError::NotAHive("it does not start with \"regf\""));
+    }
+    // The checksum is every 32-bit word before it, folded together.
+    let mut sum = 0u32;
+    for word in block[..508].chunks_exact(4) {
+        sum ^= u32::from_le_bytes(word.try_into().unwrap());
+    }
+    let sum = match sum {
+        0xFFFF_FFFF => 0xFFFF_FFFE,
+        0 => 1,
+        other => other,
+    };
+    let read = |at| u32_at(block, at).unwrap();
+    Ok(Header {
+        primary_sequence: read(4),
+        secondary_sequence: read(8),
+        minor_version: read(24),
+        file_type: read(28),
+        root: read(36),
+        bins_size: read(40),
+        checksum_ok: read(508) == sum,
+    })
+}
+
+/// Marvin32, the hash Windows guards each log entry with, as the 64-bit
+/// value the log stores.
+fn marvin(data: &[u8], seed: u64) -> u64 {
+    fn mix(lo: &mut u32, hi: &mut u32) {
+        *hi ^= *lo;
+        *lo = lo.rotate_left(20).wrapping_add(*hi);
+        *hi = hi.rotate_left(9) ^ *lo;
+        *lo = lo.rotate_left(27).wrapping_add(*hi);
+        *hi = hi.rotate_left(19);
+    }
+    let (mut lo, mut hi) = (seed as u32, (seed >> 32) as u32);
+    let mut chunks = data.chunks_exact(4);
+    for chunk in &mut chunks {
+        lo = lo.wrapping_add(u32::from_le_bytes(chunk.try_into().unwrap()));
+        mix(&mut lo, &mut hi);
+    }
+    // The bytes left over, then a marker bit above them.
+    let rest = chunks.remainder();
+    let mut last = 0x80u32 << (8 * rest.len());
+    for (index, byte) in rest.iter().enumerate() {
+        last |= (*byte as u32) << (8 * index);
+    }
+    lo = lo.wrapping_add(last);
+    mix(&mut lo, &mut hi);
+    mix(&mut lo, &mut hi);
+    ((hi as u64) << 32) | lo as u64
+}
+
+/// One set of changes in a log.
+struct LogEntry<'a> {
+    sequence: u32,
+    bins_size: u32,
+    /// Where each changed stretch goes in the hive's contents, and its bytes.
+    pages: Vec<(usize, &'a [u8])>,
+}
+
+/// The run of sound entries a log starts with, each one numbered one more
+/// than the last. A log is reused from its start, so what follows the run
+/// is left over from an earlier pass and is not part of it.
+fn log_entries(log: &[u8]) -> Vec<LogEntry<'_>> {
+    let mut entries: Vec<LogEntry> = Vec::new();
+    let mut at = SECTOR;
+    while let Some(entry) = log_entry(log, at) {
+        if entries
+            .last()
+            .is_some_and(|previous| entry.0.sequence != previous.sequence.wrapping_add(1))
+        {
+            break;
+        }
+        at += entry.1;
+        entries.push(entry.0);
+    }
+    entries
+}
+
+/// The entry at `at`, and its size, if there is a sound one there.
+fn log_entry(log: &[u8], at: usize) -> Option<(LogEntry<'_>, usize)> {
+    let head = log.get(at..at.checked_add(40)?)?;
+    if &head[..4] != b"HvLE" {
+        return None;
+    }
+    let size = u32_at(head, 4)? as usize;
+    if size < 40 || size & (SECTOR - 1) != 0 {
+        return None;
+    }
+    let whole = log.get(at..at.checked_add(size)?)?;
+    // One hash covers the changes, the other the entry's own header.
+    if u64_at(head, 24)? != marvin(&whole[40..], LOG_HASH_SEED)
+        || u64_at(head, 32)? != marvin(&head[..32], LOG_HASH_SEED)
+    {
+        return None;
+    }
+    let count = u32_at(head, 20)? as usize;
+    let mut data = 40usize.checked_add(count.checked_mul(8)?)?;
+    let mut pages = Vec::with_capacity(count.min(4096));
+    for index in 0..count {
+        let offset = u32_at(whole, 40 + index * 8)? as usize;
+        let length = u32_at(whole, 44 + index * 8)? as usize;
+        pages.push((offset, whole.get(data..data.checked_add(length)?)?));
+        data += length;
+    }
+    Some((
+        LogEntry {
+            sequence: u32_at(head, 12)?,
+            bins_size: u32_at(head, 16)?,
+            pages,
+        },
+        size,
+    ))
+}
+
+impl Hive {
+    /// Reads a hive from the bytes of its file, replaying the transaction
+    /// logs given with it. Each log is its file name and its bytes; a hive
+    /// with no logs to hand is read as it stands.
+    pub fn load(primary: Vec<u8>, logs: &[(String, Vec<u8>)]) -> Result<Hive, HiveError> {
+        let head = header(&primary)?;
+        if primary.len() < BASE {
+            return Err(HiveError::NotAHive("it is too short"));
+        }
+        if head.file_type != 0 {
+            return Err(HiveError::NotAHive("it is a transaction log, not a hive"));
+        }
+        let mut bins = primary;
+        bins.drain(..BASE);
+        let mut bins_size = head.bins_size as usize;
+        let mut root = head.root;
+
+        let mut replay = Replay {
+            // Windows makes the two numbers differ while a write to the hive
+            // is under way and equal again once it is done.
+            needed: head.primary_sequence != head.secondary_sequence || !head.checksum_ok,
+            ..Replay::default()
+        };
+        if replay.needed {
+            // Each usable log, with the entries it starts with.
+            let mut usable = Vec::new();
+            for (name, log) in logs {
+                match header(log) {
+                    Err(_) => replay.notes.push(format!("{name} is empty or not a log")),
+                    Ok(h) if !h.checksum_ok => replay
+                        .notes
+                        .push(format!("{name} has a damaged header and was not used")),
+                    Ok(h) if h.file_type != 6 => replay.notes.push(format!(
+                        "{name} is in the log format used before Windows 8.1, which is not replayed"
+                    )),
+                    Ok(h) => {
+                        let entries = log_entries(log);
+                        if !entries.is_empty() {
+                            usable.push((name, entries, h.root));
+                        }
+                    }
+                }
+            }
+            // Oldest changes first.
+            usable.sort_by_key(|(_, entries, _)| entries[0].sequence);
+            let mut next = None;
+            for (name, entries, log_root) in usable {
+                let mut applied: Option<AppliedLog> = None;
+                for entry in &entries {
+                    // Changes the hive already holds.
+                    if next.is_none() && entry.sequence < head.secondary_sequence {
+                        continue;
+                    }
+                    // A gap: the entries after it belong to an older pass.
+                    if next.is_some_and(|expected| entry.sequence != expected) {
+                        break;
+                    }
+                    bins_size = entry.bins_size as usize;
+                    for (offset, page) in &entry.pages {
+                        let end = offset + page.len();
+                        if end > bins.len() {
+                            bins.resize(end, 0);
+                        }
+                        bins[*offset..end].copy_from_slice(page);
+                    }
+                    next = Some(entry.sequence.wrapping_add(1));
+                    let log = applied.get_or_insert(AppliedLog {
+                        name: name.clone(),
+                        entries: 0,
+                        first_sequence: entry.sequence,
+                        last_sequence: entry.sequence,
+                    });
+                    log.entries += 1;
+                    log.last_sequence = entry.sequence;
+                }
+                if let Some(log) = applied {
+                    replay.applied.push(log);
+                    if !head.checksum_ok {
+                        root = log_root;
+                    }
+                }
+            }
+            if replay.applied.is_empty() {
+                replay.notes.push(
+                    "the hive was being written when it was collected and no usable transaction \
+                     log was found, so recent changes may be missing"
+                        .to_string(),
+                );
+            }
+        }
+
+        if bins_size > bins.len() {
+            // Bins the header counts but the file does not hold. What is
+            // there is still read.
+            replay.notes.push(format!(
+                "the hive says it holds {bins_size} bytes but only {} were collected",
+                bins.len()
+            ));
+        } else {
+            bins.truncate(bins_size);
+        }
+        Ok(Hive {
+            bins,
+            root,
+            splits_big_data: head.minor_version > 3,
+            replay,
+        })
+    }
+
+    /// The contents of the cell at `offset`, without its size.
+    fn cell(&self, offset: u32) -> Result<&[u8], HiveError> {
+        let at = offset as usize;
+        let size = u32_at(&self.bins, at)
+            .ok_or_else(|| damaged(format!("a cell at {offset:#x} is outside the hive")))?
+            as i32;
+        // A cell in use has its size stored negated.
+        let size = size.unsigned_abs() as usize;
+        if size < 4 {
+            return Err(damaged(format!("the cell at {offset:#x} has no size")));
+        }
+        self.bins
+            .get(at + 4..at + size)
+            .ok_or_else(|| damaged(format!("the cell at {offset:#x} runs past the hive")))
+    }
+
+    fn key(&self, offset: u32) -> Result<Key<'_>, HiveError> {
+        let cell = self.cell(offset)?;
+        if cell.len() < 76 || &cell[..2] != b"nk" {
+            return Err(damaged(format!("the cell at {offset:#x} is not a key")));
+        }
+        Ok(Key { hive: self, cell })
+    }
+
+    pub fn root(&self) -> Result<Key<'_>, HiveError> {
+        self.key(self.root)
+    }
+
+    /// The key at `path`, its parts separated by backslashes, from the root.
+    /// Names are matched without regard to case, as the registry does.
+    pub fn open(&self, path: &str) -> Result<Option<Key<'_>>, HiveError> {
+        let mut key = self.root()?;
+        for part in path.split('\\').filter(|part| !part.is_empty()) {
+            match key.subkey(part)? {
+                Some(found) => key = found,
+                None => return Ok(None),
+            }
+        }
+        Ok(Some(key))
+    }
+}
+
+/// Text stored as one byte per character or as UTF-16.
+fn text(bytes: &[u8], one_byte: bool) -> String {
+    if one_byte {
+        // Windows-1252's first 256 code points are Latin-1's.
+        bytes.iter().map(|&b| b as char).collect()
+    } else {
+        let units: Vec<u16> = bytes
+            .chunks_exact(2)
+            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+            .collect();
+        String::from_utf16_lossy(&units)
+    }
+}
+
+/// A Windows timestamp (100 ns ticks since 1601) as UTC epoch milliseconds.
+pub fn filetime_ms(ticks: u64) -> i64 {
+    (ticks / 10_000) as i64 - 11_644_473_600_000
+}
+
+#[derive(Clone, Copy)]
+pub struct Key<'h> {
+    hive: &'h Hive,
+    cell: &'h [u8],
+}
+
+impl<'h> Key<'h> {
+    pub fn name(&self) -> String {
+        let length = u16_at(self.cell, 72).unwrap_or(0) as usize;
+        let one_byte = u16_at(self.cell, 2).unwrap_or(0) & 0x20 != 0;
+        text(
+            self.cell.get(76..76 + length).unwrap_or(&self.cell[76..]),
+            one_byte,
+        )
+    }
+
+    /// When the key was last written, UTC epoch milliseconds.
+    pub fn last_write(&self) -> i64 {
+        filetime_ms(u64_at(self.cell, 4).unwrap_or(0))
+    }
+
+    pub fn subkey_count(&self) -> u32 {
+        u32_at(self.cell, 20).unwrap_or(0)
+    }
+
+    pub fn subkeys(&self) -> Result<Vec<Key<'h>>, HiveError> {
+        let count = self.subkey_count();
+        let mut offsets = Vec::new();
+        if count > 0 {
+            let list = u32_at(self.cell, 28).unwrap_or(u32::MAX);
+            self.list(list, 0, &mut offsets)?;
+        }
+        // A key is listed once; a hive that says otherwise is looping.
+        let mut seen = HashSet::new();
+        offsets
+            .into_iter()
+            .filter(|offset| seen.insert(*offset))
+            .map(|offset| self.hive.key(offset))
+            .collect()
+    }
+
+    /// Gathers the key offsets in a subkey list, following lists of lists.
+    fn list(&self, offset: u32, depth: u32, out: &mut Vec<u32>) -> Result<(), HiveError> {
+        if depth > MAX_LIST_DEPTH {
+            return Err(damaged("subkey lists are nested too deeply"));
+        }
+        let cell = self.hive.cell(offset)?;
+        let count = u16_at(cell, 2).ok_or_else(|| damaged("a subkey list is cut short"))? as usize;
+        let (step, nested) = match cell.get(..2) {
+            // Offset and a hash or name hint for each key.
+            Some(b"lf") | Some(b"lh") => (8, false),
+            Some(b"li") => (4, false),
+            Some(b"ri") => (4, true),
+            _ => {
+                return Err(damaged(format!(
+                    "the cell at {offset:#x} is not a subkey list"
+                )))
+            }
+        };
+        for index in 0..count {
+            let item = u32_at(cell, 4 + index * step)
+                .ok_or_else(|| damaged("a subkey list is cut short"))?;
+            if nested {
+                self.list(item, depth + 1, out)?;
+            } else {
+                out.push(item);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn subkey(&self, name: &str) -> Result<Option<Key<'h>>, HiveError> {
+        Ok(self
+            .subkeys()?
+            .into_iter()
+            .find(|key| key.name().eq_ignore_ascii_case(name)))
+    }
+
+    pub fn values(&self) -> Result<Vec<Value>, HiveError> {
+        let count = u32_at(self.cell, 36).unwrap_or(0) as usize;
+        if count == 0 {
+            return Ok(Vec::new());
+        }
+        let list = self.hive.cell(u32_at(self.cell, 40).unwrap_or(u32::MAX))?;
+        let mut values = Vec::with_capacity(count.min(4096));
+        for index in 0..count {
+            let offset =
+                u32_at(list, index * 4).ok_or_else(|| damaged("a value list is cut short"))?;
+            values.push(self.value(offset)?);
+        }
+        Ok(values)
+    }
+
+    fn value(&self, offset: u32) -> Result<Value, HiveError> {
+        let cell = self.hive.cell(offset)?;
+        if cell.len() < 20 || &cell[..2] != b"vk" {
+            return Err(damaged(format!("the cell at {offset:#x} is not a value")));
+        }
+        let name_length = u16_at(cell, 2).unwrap() as usize;
+        let one_byte = u16_at(cell, 16).unwrap() & 1 != 0;
+        let name = text(
+            cell.get(20..20 + name_length)
+                .ok_or_else(|| damaged("a value's name is cut short"))?,
+            one_byte,
+        );
+        let stored = u32_at(cell, 4).unwrap();
+        let length = (stored & 0x7FFF_FFFF) as usize;
+        let data = if stored & 0x8000_0000 != 0 {
+            // Up to four bytes are kept in place of the offset.
+            cell[8..12][..length.min(4)].to_vec()
+        } else if length == 0 {
+            Vec::new()
+        } else {
+            self.data(u32_at(cell, 8).unwrap(), length)?
+        };
+        Ok(Value {
+            name,
+            kind: u32_at(cell, 12).unwrap(),
+            data,
+        })
+    }
+
+    fn data(&self, offset: u32, length: usize) -> Result<Vec<u8>, HiveError> {
+        let cell = self.hive.cell(offset)?;
+        if !(self.hive.splits_big_data && length > BIG_DATA_SEGMENT) {
+            return cell
+                .get(..length)
+                .map(<[u8]>::to_vec)
+                .ok_or_else(|| damaged("a value's data is cut short"));
+        }
+        // Large data: a list of segments, each holding the next stretch.
+        if cell.get(..2) != Some(b"db".as_slice()) {
+            return Err(damaged("a large value is not stored as segments"));
+        }
+        let segments = u16_at(cell, 2).unwrap_or(0) as usize;
+        let list = self.hive.cell(u32_at(cell, 4).unwrap_or(u32::MAX))?;
+        let mut data = Vec::with_capacity(length);
+        for index in 0..segments {
+            let segment = self.hive.cell(
+                u32_at(list, index * 4).ok_or_else(|| damaged("a segment list is cut short"))?,
+            )?;
+            let take = (length - data.len()).min(BIG_DATA_SEGMENT);
+            data.extend_from_slice(
+                segment
+                    .get(..take)
+                    .ok_or_else(|| damaged("a large value's segment is cut short"))?,
+            );
+            if data.len() == length {
+                break;
+            }
+        }
+        if data.len() != length {
+            return Err(damaged("a large value is missing segments"));
+        }
+        Ok(data)
+    }
+}
+
+pub const REG_SZ: u32 = 1;
+pub const REG_EXPAND_SZ: u32 = 2;
+pub const REG_DWORD: u32 = 4;
+pub const REG_MULTI_SZ: u32 = 7;
+pub const REG_QWORD: u32 = 11;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Value {
+    /// Empty for a key's default value.
+    pub name: String,
+    /// The registry type, `REG_SZ` and so on.
+    pub kind: u32,
+    pub data: Vec<u8>,
+}
+
+impl Value {
+    /// The text of a string value, without its terminator.
+    pub fn string(&self) -> Option<String> {
+        if !matches!(self.kind, REG_SZ | REG_EXPAND_SZ) {
+            return None;
+        }
+        let whole = text(&self.data, false);
+        Some(match whole.find('\0') {
+            Some(end) => whole[..end].to_string(),
+            None => whole,
+        })
+    }
+
+    /// The number in a 32-bit or 64-bit value.
+    pub fn number(&self) -> Option<u64> {
+        match self.kind {
+            REG_DWORD => u32_at(&self.data, 0).map(u64::from),
+            REG_QWORD => u64_at(&self.data, 0),
+            _ => None,
+        }
+    }
+}
+
+/// Builds small hives and logs for tests, here and in the parsers that read
+/// hives. What it writes follows the layout above, nothing more.
+#[cfg(test)]
+pub mod build {
+    use super::*;
+
+    pub struct Builder {
+        pub bins: Vec<u8>,
+    }
+
+    pub enum Data<'a> {
+        Text(&'a str),
+        Dword(u32),
+        Qword(u64),
+        Raw(u32, Vec<u8>),
+    }
+
+    impl Default for Builder {
+        fn default() -> Self {
+            Self::new()
+        }
+    }
+
+    impl Builder {
+        pub fn new() -> Self {
+            let mut bins = vec![0u8; 32];
+            bins[..4].copy_from_slice(b"hbin");
+            Builder { bins }
+        }
+
+        /// Adds a cell and returns its offset.
+        pub fn cell(&mut self, content: &[u8]) -> u32 {
+            let offset = self.bins.len();
+            let size = (content.len() + 4).div_ceil(8) * 8;
+            self.bins.extend_from_slice(&(-(size as i32)).to_le_bytes());
+            self.bins.extend_from_slice(content);
+            self.bins.resize(offset + size, 0);
+            offset as u32
+        }
+
+        pub fn value(&mut self, name: &str, data: Data) -> u32 {
+            let (kind, bytes) = match data {
+                Data::Text(text) => (
+                    REG_SZ,
+                    text.encode_utf16()
+                        .chain([0])
+                        .flat_map(u16::to_le_bytes)
+                        .collect(),
+                ),
+                Data::Dword(n) => (REG_DWORD, n.to_le_bytes().to_vec()),
+                Data::Qword(n) => (REG_QWORD, n.to_le_bytes().to_vec()),
+                Data::Raw(kind, bytes) => (kind, bytes),
+            };
+            let mut cell = b"vk".to_vec();
+            cell.extend_from_slice(&(name.len() as u16).to_le_bytes());
+            if bytes.len() <= 4 {
+                cell.extend_from_slice(&(bytes.len() as u32 | 0x8000_0000).to_le_bytes());
+                let mut inline = bytes.clone();
+                inline.resize(4, 0);
+                cell.extend_from_slice(&inline);
+            } else {
+                let at = if bytes.len() > BIG_DATA_SEGMENT {
+                    let segments: Vec<u32> = bytes
+                        .chunks(BIG_DATA_SEGMENT)
+                        .map(|chunk| self.cell(chunk))
+                        .collect();
+                    let list: Vec<u8> = segments.iter().flat_map(|s| s.to_le_bytes()).collect();
+                    let list = self.cell(&list);
+                    let mut db = b"db".to_vec();
+                    db.extend_from_slice(&(segments.len() as u16).to_le_bytes());
+                    db.extend_from_slice(&list.to_le_bytes());
+                    self.cell(&db)
+                } else {
+                    self.cell(&bytes)
+                };
+                cell.extend_from_slice(&(bytes.len() as u32).to_le_bytes());
+                cell.extend_from_slice(&at.to_le_bytes());
+            }
+            cell.extend_from_slice(&kind.to_le_bytes());
+            cell.extend_from_slice(&1u16.to_le_bytes()); // one-byte name
+            cell.extend_from_slice(&[0, 0]);
+            cell.extend_from_slice(name.as_bytes());
+            self.cell(&cell)
+        }
+
+        /// Adds a key holding the given values and subkeys.
+        pub fn key(&mut self, name: &str, written: u64, values: &[u32], subkeys: &[u32]) -> u32 {
+            let value_list = if values.is_empty() {
+                u32::MAX
+            } else {
+                let list: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+                self.cell(&list)
+            };
+            let subkey_list = if subkeys.is_empty() {
+                u32::MAX
+            } else {
+                let mut list = b"lh".to_vec();
+                list.extend_from_slice(&(subkeys.len() as u16).to_le_bytes());
+                for key in subkeys {
+                    list.extend_from_slice(&key.to_le_bytes());
+                    list.extend_from_slice(&[0; 4]);
+                }
+                self.cell(&list)
+            };
+            let mut cell = vec![0u8; 76];
+            cell[..2].copy_from_slice(b"nk");
+            cell[2..4].copy_from_slice(&0x20u16.to_le_bytes()); // one-byte name
+            cell[4..12].copy_from_slice(&written.to_le_bytes());
+            cell[20..24].copy_from_slice(&(subkeys.len() as u32).to_le_bytes());
+            cell[28..32].copy_from_slice(&subkey_list.to_le_bytes());
+            cell[36..40].copy_from_slice(&(values.len() as u32).to_le_bytes());
+            cell[40..44].copy_from_slice(&value_list.to_le_bytes());
+            cell[72..74].copy_from_slice(&(name.len() as u16).to_le_bytes());
+            cell.extend_from_slice(name.as_bytes());
+            self.cell(&cell)
+        }
+
+        /// The finished hive file, with `root` as its root key. A hive whose
+        /// two sequence numbers differ is one caught part-way through a write.
+        pub fn finish(mut self, root: u32, primary: u32, secondary: u32) -> Vec<u8> {
+            let size = self.bins.len().div_ceil(PAGE) * PAGE;
+            self.bins.resize(size, 0);
+            self.bins[8..12].copy_from_slice(&(size as u32).to_le_bytes());
+            let mut file = base_block(0, primary, secondary, root, size as u32);
+            file.extend_from_slice(&self.bins);
+            file
+        }
+    }
+
+    pub fn base_block(kind: u32, primary: u32, secondary: u32, root: u32, bins: u32) -> Vec<u8> {
+        let mut block = vec![0u8; if kind == 0 { BASE } else { SECTOR }];
+        block[..4].copy_from_slice(b"regf");
+        block[4..8].copy_from_slice(&primary.to_le_bytes());
+        block[8..12].copy_from_slice(&secondary.to_le_bytes());
+        block[20..24].copy_from_slice(&1u32.to_le_bytes());
+        block[24..28].copy_from_slice(&5u32.to_le_bytes());
+        block[28..32].copy_from_slice(&kind.to_le_bytes());
+        block[36..40].copy_from_slice(&root.to_le_bytes());
+        block[40..44].copy_from_slice(&bins.to_le_bytes());
+        let mut sum = 0u32;
+        for word in block[..508].chunks_exact(4) {
+            sum ^= u32::from_le_bytes(word.try_into().unwrap());
+        }
+        block[508..512].copy_from_slice(&sum.to_le_bytes());
+        block
+    }
+
+    /// A log holding one entry per set of pages given, numbered from `first`.
+    pub fn log(first: u32, bins: u32, entries: &[Vec<(u32, Vec<u8>)>]) -> Vec<u8> {
+        let mut log = base_block(6, first, first, 0, bins);
+        for (index, pages) in entries.iter().enumerate() {
+            let mut body = Vec::new();
+            for (offset, page) in pages {
+                body.extend_from_slice(&offset.to_le_bytes());
+                body.extend_from_slice(&(page.len() as u32).to_le_bytes());
+            }
+            for (_, page) in pages {
+                body.extend_from_slice(page);
+            }
+            let size = (40 + body.len()).div_ceil(SECTOR) * SECTOR;
+            body.resize(size - 40, 0);
+            let mut head = b"HvLE".to_vec();
+            head.extend_from_slice(&(size as u32).to_le_bytes());
+            head.extend_from_slice(&0u32.to_le_bytes());
+            head.extend_from_slice(&(first + index as u32).to_le_bytes());
+            head.extend_from_slice(&bins.to_le_bytes());
+            head.extend_from_slice(&(pages.len() as u32).to_le_bytes());
+            head.extend_from_slice(&marvin(&body, LOG_HASH_SEED).to_le_bytes());
+            let second = marvin(&head, LOG_HASH_SEED);
+            head.extend_from_slice(&second.to_le_bytes());
+            log.extend_from_slice(&head);
+            log.extend_from_slice(&body);
+        }
+        log
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::build::{Builder, Data};
+    use super::*;
+
+    /// 2026-01-02 03:04:05.678 UTC.
+    const WRITTEN: u64 = 134_117_966_456_780_000;
+
+    fn sample(primary: u32, secondary: u32) -> Vec<u8> {
+        let mut b = Builder::new();
+        let name = b.value("Name", Data::Text("notepad.exe"));
+        let size = b.value("Size", Data::Qword(201_216));
+        let flag = b.value("IsOsComponent", Data::Dword(1));
+        let big = b.value("Blob", Data::Raw(3, vec![0xAB; 40_000]));
+        let default = b.value("", Data::Text("default"));
+        let child = b.key("Child", WRITTEN, &[name, size, flag, big, default], &[]);
+        let other = b.key("Other", WRITTEN, &[], &[]);
+        let root = b.key("ROOT", WRITTEN, &[], &[child, other]);
+        b.finish(root, primary, secondary)
+    }
+
+    #[test]
+    fn reads_keys_and_values_of_every_storage_kind() {
+        let hive = Hive::load(sample(7, 7), &[]).unwrap();
+        assert_eq!(hive.replay, Replay::default());
+        let root = hive.root().unwrap();
+        assert_eq!(root.name(), "ROOT");
+        let names: Vec<String> = root.subkeys().unwrap().iter().map(Key::name).collect();
+        assert_eq!(names, ["Child", "Other"]);
+
+        let child = hive.open(r"child").unwrap().expect("names ignore case");
+        assert_eq!(child.last_write(), 1_767_323_045_678);
+        let values = child.values().unwrap();
+        assert_eq!(values[0].string().as_deref(), Some("notepad.exe"));
+        assert_eq!(values[1].number(), Some(201_216));
+        assert_eq!(values[2].number(), Some(1));
+        assert_eq!(values[3].data, vec![0xAB; 40_000], "split across segments");
+        assert_eq!(values[4].name, "");
+        assert!(hive.open(r"Child\Missing").unwrap().is_none());
+    }
+
+    #[test]
+    fn replays_logs_in_order_over_a_hive_caught_mid_write() {
+        let file = sample(10, 9);
+        let bins = (file.len() - BASE) as u32;
+        // The page holding the key "Other", with it renamed in
+        // two steps by two entries in two logs.
+        let at = file[BASE..].windows(5).position(|w| w == b"Other").unwrap();
+        let start = at / PAGE * PAGE;
+        let renamed = |to: &[u8; 5]| {
+            let mut page = file[BASE + start..BASE + start + PAGE].to_vec();
+            page[at - start..at - start + 5].copy_from_slice(to);
+            vec![(start as u32, page)]
+        };
+        // One log's entries precede the other's; they are given out of order.
+        let later = build::log(12, bins, &[renamed(b"Final")]);
+        let mut earlier = build::log(10, bins, &[renamed(b"First"), renamed(b"Again")]);
+        // Left over from an earlier pass: sound, but not next in sequence.
+        earlier.extend_from_slice(&build::log(40, bins, &[renamed(b"Stale")])[SECTOR..]);
+
+        let logs = [
+            ("x.LOG2".to_string(), later),
+            ("x.LOG1".to_string(), earlier),
+        ];
+        let hive = Hive::load(file.clone(), &logs).unwrap();
+        assert!(hive.replay.needed);
+        assert_eq!(
+            hive.replay.applied,
+            [
+                AppliedLog {
+                    name: "x.LOG1".into(),
+                    entries: 2,
+                    first_sequence: 10,
+                    last_sequence: 11
+                },
+                AppliedLog {
+                    name: "x.LOG2".into(),
+                    entries: 1,
+                    first_sequence: 12,
+                    last_sequence: 12
+                },
+            ]
+        );
+        assert!(hive.open("Final").unwrap().is_some());
+        assert!(hive.open("Other").unwrap().is_none());
+
+        // Without its logs the hive is still read, and says what it lacks.
+        let alone = Hive::load(file, &[]).unwrap();
+        assert!(alone.replay.incomplete());
+        assert!(alone.open("Other").unwrap().is_some());
+    }
+
+    #[test]
+    fn a_log_entry_that_fails_its_hash_ends_the_replay() {
+        let file = sample(10, 9);
+        let bins = (file.len() - BASE) as u32;
+        let page = vec![(0u32, file[BASE..BASE + PAGE].to_vec())];
+        let mut log = build::log(10, bins, &[page.clone(), page]);
+        let last = log.len() - 1;
+        log[last - 600] ^= 0xFF;
+        let hive = Hive::load(file, &[("x.LOG1".to_string(), log)]).unwrap();
+        assert_eq!(hive.replay.applied[0].entries, 1);
+    }
+
+    #[test]
+    fn damage_is_an_error_and_never_a_panic() {
+        assert_eq!(
+            Hive::load(vec![0; 8192], &[]).err(),
+            Some(HiveError::NotAHive("it does not start with \"regf\""))
+        );
+        // Every single-byte corruption of the contents either still reads
+        // or is refused; none may panic or hang.
+        let file = sample(7, 7);
+        for at in (BASE..BASE + 1024).step_by(3) {
+            let mut bad = file.clone();
+            bad[at] ^= 0xFF;
+            if let Ok(hive) = Hive::load(bad, &[]) {
+                if let Ok(root) = hive.root() {
+                    for key in root.subkeys().unwrap_or_default() {
+                        let _ = key.name();
+                        let _ = key.values();
+                    }
+                }
+            }
+        }
+    }
+}

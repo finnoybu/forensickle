@@ -1,0 +1,200 @@
+//! Turns a package into one self-contained HTML report.
+//!
+//! A consultant can open the report on any machine with a browser, with no
+//! tenant, no network and no Forensickle installed: the results, the page
+//! and its script are all inside the one file. The package is read and
+//! never changed.
+
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::{BufReader, Read};
+use std::path::Path;
+
+use forensickle_core::{hash, time, Registry};
+use serde_json::{json, Value};
+
+const TEMPLATE: &str = include_str!("viewer.html");
+const DATA_MARKER: &str = "/*__FORENSICKLE_DATA__*/null";
+
+/// Builds the report for the package at `path`.
+pub fn build(path: &Path, registry: &Registry) -> Result<String, String> {
+    let (sha256, size) =
+        hash::hash_file(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
+    let file = File::open(path).map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+    let mut archive = zip::ZipArchive::new(BufReader::new(file))
+        .map_err(|e| format!("{} is not a Forensickle package: {e}", path.display()))?;
+
+    let manifest = read_json(&mut archive, "manifest.json")
+        .map_err(|e| format!("{} is not a Forensickle package: {e}", path.display()))?;
+    if !manifest.get("artifacts").is_some_and(Value::is_object) {
+        return Err(format!(
+            "{} is not a Forensickle package: its manifest lists no artifacts",
+            path.display()
+        ));
+    }
+
+    let mut results = BTreeMap::new();
+    let names: Vec<String> = archive.file_names().map(str::to_string).collect();
+    for name in names {
+        let Some(artifact_id) = name
+            .strip_prefix("results/")
+            .and_then(|rest| rest.strip_suffix(".json"))
+        else {
+            continue;
+        };
+        let result = read_json(&mut archive, &name).map_err(|e| format!("{name}: {e}"))?;
+        results.insert(artifact_id.to_string(), result);
+    }
+
+    // What the page needs to know about each artifact that is not in the
+    // package: its name, what it is, and the order its fields are declared in.
+    let mut catalog = BTreeMap::new();
+    if let Some(artifacts) = manifest.get("artifacts").and_then(Value::as_object) {
+        for artifact_id in artifacts.keys() {
+            let fields = declared_fields(artifact_id);
+            let entry = match registry.get(artifact_id) {
+                Some(def) => json!({
+                    "display_name": def.display_name,
+                    "category": def.category,
+                    "description": def.description,
+                    "fields": fields,
+                }),
+                None => json!({ "fields": fields }),
+            };
+            catalog.insert(artifact_id.clone(), entry);
+        }
+    }
+
+    let data = json!({
+        "generated": time::epoch_ms_now(),
+        "package": {
+            "name": path.file_name().map(|n| n.to_string_lossy().into_owned()),
+            "sha256": sha256,
+            "size": size,
+        },
+        "manifest": manifest,
+        "results": results,
+        "catalog": catalog,
+    });
+    Ok(render(&data))
+}
+
+fn render(data: &Value) -> String {
+    debug_assert_eq!(TEMPLATE.matches(DATA_MARKER).count(), 1);
+    TEMPLATE.replacen(DATA_MARKER, &script_safe_json(data), 1)
+}
+
+/// JSON that can sit inside a `<script>` element. Evidence is hostile input:
+/// a command line containing `</script>` must not end the script, and the
+/// two line separators JSON allows raw are escaped for older engines.
+fn script_safe_json(data: &Value) -> String {
+    serde_json::to_string(data)
+        .unwrap_or_else(|_| "null".to_string())
+        .replace("</", "<\\/")
+        .replace("<!--", "<\\!--")
+        .replace('\u{2028}', "\\u2028")
+        .replace('\u{2029}', "\\u2029")
+}
+
+fn read_json<R: Read + std::io::Seek>(
+    archive: &mut zip::ZipArchive<R>,
+    name: &str,
+) -> Result<Value, String> {
+    let mut entry = archive
+        .by_name(name)
+        .map_err(|_| format!("{name} is missing"))?;
+    let mut text = String::new();
+    entry
+        .read_to_string(&mut text)
+        .map_err(|e| format!("{name} cannot be read: {e}"))?;
+    serde_json::from_str(&text).map_err(|e| format!("{name} is not valid JSON: {e}"))
+}
+
+/// The fields an artifact reports, in the order its parser declares them,
+/// whichever platform the package came from.
+fn declared_fields(artifact_id: &str) -> Vec<&'static str> {
+    if let Some(parser) = forensickle_parsers::all()
+        .iter()
+        .find(|p| p.artifact_id() == artifact_id)
+    {
+        return parser.fields().to_vec();
+    }
+    forensickle_live::all()
+        .iter()
+        .find(|c| c.artifact_id() == artifact_id)
+        .map(|c| c.fields().to_vec())
+        .unwrap_or_default()
+}
+
+/// Opens a file with the system's default application.
+pub fn open_in_browser(path: &Path) -> std::io::Result<()> {
+    use std::process::{Command, Stdio};
+    let mut command = if cfg!(windows) {
+        let mut c = Command::new("cmd");
+        // The empty string is the window title `start` expects first.
+        c.args(["/C", "start", ""]).arg(path);
+        c
+    } else if cfg!(target_os = "macos") {
+        let mut c = Command::new("open");
+        c.arg(path);
+        c
+    } else {
+        let mut c = Command::new("xdg-open");
+        c.arg(path);
+        c
+    };
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn evidence_cannot_end_the_script_element() {
+        let data = json!({
+            "a": "</script><script>alert(1)</script>",
+            "b": "<!-- comment",
+            "c": "line\u{2028}separator",
+        });
+        let text = script_safe_json(&data);
+        assert!(!text.contains("</"));
+        assert!(!text.contains("<!--"));
+        assert!(!text.contains('\u{2028}'));
+        // Still the same data once a script engine reads it.
+        let back: Value = serde_json::from_str(&text.replace("<\\!--", "<!--")).unwrap();
+        assert_eq!(back, data);
+    }
+
+    #[test]
+    fn the_template_has_exactly_one_place_for_the_data() {
+        assert_eq!(TEMPLATE.matches(DATA_MARKER).count(), 1);
+        let page = render(&json!({"manifest": {"artifacts": {}}}));
+        assert!(page.contains(r#"const DATA = {"manifest":{"artifacts":{}}};"#));
+        assert!(!page.contains(DATA_MARKER));
+    }
+
+    #[test]
+    fn the_page_loads_nothing_from_anywhere_else() {
+        for needle in ["http://", "https://", "src=", "@import", "url("] {
+            assert!(!TEMPLATE.contains(needle), "the template contains {needle}");
+        }
+    }
+
+    #[test]
+    fn something_that_is_not_a_package_is_refused() {
+        let registry = Registry::embedded().unwrap();
+        let path =
+            std::env::temp_dir().join(format!("forensickle-view-{}.zip", std::process::id()));
+        std::fs::write(&path, b"not a zip").unwrap();
+        let error = build(&path, &registry).unwrap_err();
+        std::fs::remove_file(&path).unwrap();
+        assert!(error.contains("not a Forensickle package"), "{error}");
+        assert!(build(Path::new("/definitely/not/here.zip"), &registry).is_err());
+    }
+}

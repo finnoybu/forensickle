@@ -1,0 +1,31 @@
+{
+  "artifact_id": "amcache_shortcuts",
+  "references": {
+    "zimmerman": {
+      "source": "AmcacheParser (Eric Zimmerman), ShortCuts, run on the hive Forensickle collected",
+      "tool": "AmcacheParser.exe",
+      "csv": "*_Amcache_ShortCuts.csv",
+      "key": [
+        "KeyName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "KeyName": "key_name",
+        "KeyLastWriteTimestamp": "key_last_write",
+        "LnkName": "path",
+        "ShortcutTargetPath": "target_path",
+        "ShortcutAumid": "aumid",
+        "ShortcutProgramId": "program_id"
+      },
+      "compare": {
+        "KeyName": "exact",
+        "KeyLastWriteTimestamp": "time_seconds",
+        "LnkName": "exact",
+        "ShortcutTargetPath": "exact",
+        "ShortcutAumid": "exact",
+        "ShortcutProgramId": "exact"
+      }
+    }
+  }
+}

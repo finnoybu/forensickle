@@ -1,0 +1,36 @@
+{
+  "artifact_id": "dns_cache",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.DNSCache",
+      "collect": "velociraptor.exe artifacts collect Windows.System.DNSCache --format=json",
+      "notes": "Column names taken from the published artifact, not yet checked against real output. Velociraptor reads the cache through WMI and reports a readable label and the raw number for record type, status and section. Time to live counts down, so it is not compared.",
+      "key": [
+        "Name",
+        "Record"
+      ],
+      "record_tolerance": 0.1,
+      "value_tolerance": 0.02,
+      "fields": {
+        "Name": "entry",
+        "Record": "record",
+        "TTL": "time_to_live",
+        "RecordType": "record_type_name",
+        "_RecordType": "record_type",
+        "QueryStatus": "status_name",
+        "_QueryStatus": "status",
+        "SectionType": "section",
+        "_SectionType": "section"
+      },
+      "compare": {
+        "TTL": "skip",
+        "_RecordType": "number",
+        "_QueryStatus": "number",
+        "_SectionType": "skip"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}
