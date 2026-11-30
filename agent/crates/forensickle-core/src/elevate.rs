@@ -30,6 +30,22 @@ pub fn redirect_output(path: &Path) -> io::Result<()> {
     imp::redirect_output(path)
 }
 
+/// Starts this program again, elevated, with `args` and its own visible
+/// window, and returns at once without waiting for it. For the window: the
+/// copy that asked can then close. Not available where there is no consent
+/// prompt to ask through.
+pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
+    imp::start_elevated(args)
+}
+
+/// Closes the console window Windows opened for this process, if it opened
+/// one just for it: the case when the program is started by double-click
+/// and is about to show a window of its own. A console the program was
+/// started from is left alone. Does nothing elsewhere.
+pub fn close_own_console() {
+    imp::close_own_console()
+}
+
 /// One argument, quoted the way Windows programs take their command line
 /// apart again: quotes around anything with a space, a backslash doubled
 /// only where it comes before a quote.
@@ -88,11 +104,20 @@ mod imp {
     pub fn redirect_output(_path: &Path) -> io::Result<()> {
         Ok(())
     }
+
+    pub fn start_elevated(_args: &[OsString]) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "start the program with sudo to give it root rights",
+        ))
+    }
+
+    pub fn close_own_console() {}
 }
 
 #[cfg(windows)]
 mod imp {
-    pub use super::win::{redirect_output, run_elevated};
+    pub use super::win::{close_own_console, redirect_output, run_elevated, start_elevated};
 }
 
 #[cfg(any(windows, forensickle_typecheck))]
@@ -109,7 +134,9 @@ mod win {
     use windows_sys::Win32::Storage::FileSystem::{
         CreateFileW, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ,
     };
-    use windows_sys::Win32::System::Console::{SetStdHandle, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE};
+    use windows_sys::Win32::System::Console::{
+        FreeConsole, GetConsoleProcessList, SetStdHandle, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE,
+    };
     use windows_sys::Win32::System::Threading::{
         GetExitCodeProcess, WaitForSingleObject, INFINITE,
     };
@@ -176,6 +203,58 @@ mod win {
         }
         let _ = std::fs::remove_file(relay);
         Ok(code)
+    }
+
+    /// `SW_SHOWNORMAL`.
+    const SHOWN: i32 = 1;
+
+    pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
+        let program = std::env::current_exe()?;
+        let directory = std::env::current_dir()?;
+        let parameters = args
+            .iter()
+            .map(|a| super::quote_windows_argument(&a.to_string_lossy()))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let verb = wide("runas");
+        let file = wide(&program.to_string_lossy());
+        let parameters = wide(&parameters);
+        let directory = wide(&directory.to_string_lossy());
+        // SAFETY: every pointer in `info` is to a NUL-terminated buffer that
+        // outlives the call. No process handle is asked for, so there is
+        // none to close.
+        unsafe {
+            let mut info: SHELLEXECUTEINFOW = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+            info.lpVerb = verb.as_ptr();
+            info.lpFile = file.as_ptr();
+            info.lpParameters = parameters.as_ptr();
+            info.lpDirectory = directory.as_ptr();
+            info.nShow = SHOWN;
+            if ShellExecuteExW(&mut info) == 0 {
+                return Err(if GetLastError() == ERROR_CANCELLED {
+                    io::Error::new(
+                        io::ErrorKind::PermissionDenied,
+                        "administrator rights were not granted",
+                    )
+                } else {
+                    io::Error::last_os_error()
+                });
+            }
+        }
+        Ok(())
+    }
+
+    pub fn close_own_console() {
+        let mut processes = [0u32; 2];
+        // SAFETY: the buffer is a live local whose length is passed. The
+        // call reports how many processes share this console: one means
+        // Windows made it for this process alone.
+        unsafe {
+            if GetConsoleProcessList(processes.as_mut_ptr(), processes.len() as u32) == 1 {
+                FreeConsole();
+            }
+        }
     }
 
     pub fn redirect_output(path: &Path) -> io::Result<()> {

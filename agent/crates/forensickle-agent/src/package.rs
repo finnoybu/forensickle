@@ -55,7 +55,30 @@ pub struct Manifest {
     /// UTC epoch milliseconds.
     pub started: i64,
     pub finished: i64,
+    /// Present and true when the run was stopped before every artifact in
+    /// the profile had been collected. The artifacts listed are complete;
+    /// the rest were never started.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub cancelled: bool,
     pub artifacts: BTreeMap<String, Outcome>,
+}
+
+/// What a collection reports while it runs, for whoever is watching.
+#[cfg_attr(not(feature = "gui"), allow(dead_code))]
+pub enum Progress<'a> {
+    /// About to start `artifact`, number `index` of `total`, counting from 1.
+    Starting {
+        artifact: &'a str,
+        index: usize,
+        total: usize,
+    },
+    /// `artifact` is done.
+    Finished {
+        artifact: &'a str,
+        outcome: &'a Outcome,
+        index: usize,
+        total: usize,
+    },
 }
 
 #[derive(Debug, Serialize)]
@@ -295,6 +318,30 @@ pub fn collect(
     history: History,
     output_dir: &Path,
 ) -> io::Result<Run> {
+    let never = std::sync::atomic::AtomicBool::new(false);
+    collect_watched(
+        registry,
+        profile,
+        identity,
+        history,
+        output_dir,
+        &mut |_| {},
+        &never,
+    )
+}
+
+/// As `collect`, telling `watch` as each artifact starts and finishes, and
+/// stopping before the next artifact once `cancel` is set. A cancelled run
+/// still leaves a valid package holding what was finished, marked as such.
+pub fn collect_watched(
+    registry: &Registry,
+    profile: &Profile,
+    identity: &Identity,
+    history: History,
+    output_dir: &Path,
+    watch: &mut dyn FnMut(Progress),
+    cancel: &std::sync::atomic::AtomicBool,
+) -> io::Result<Run> {
     let platform = Platform::current();
     let started = time::epoch_ms_now();
     let collection_id = forensickle_core::guid::new_guid(started).map_err(io::Error::other)?;
@@ -323,7 +370,37 @@ pub fn collect(
         shared: Shared::plan(registry, profile, platform),
     };
     let mut artifacts = BTreeMap::new();
+    // What will actually run: an artifact asked for nothing is passed over.
+    let total = profile
+        .artifacts
+        .iter()
+        .filter(|(id, setting)| {
+            registry
+                .get(id)
+                .filter(|def| def.platform(platform).is_some())
+                .is_none_or(|def| !resolve(def, **setting, RunMode::Standalone).is_noop())
+        })
+        .count();
+    let mut index = 0;
+    let mut cancelled = false;
     for (artifact_id, setting) in &profile.artifacts {
+        if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+            cancelled = true;
+            break;
+        }
+        if registry
+            .get(artifact_id)
+            .and_then(|def| Some((def, def.platform(platform)?)))
+            .is_some_and(|(def, _)| resolve(def, *setting, RunMode::Standalone).is_noop())
+        {
+            continue;
+        }
+        index += 1;
+        watch(Progress::Starting {
+            artifact: artifact_id,
+            index,
+            total,
+        });
         let t0 = time::epoch_ms_now();
         let mut outcome = match registry
             .get(artifact_id)
@@ -355,6 +432,12 @@ pub fn collect(
             }
         };
         outcome.duration_ms = time::epoch_ms_now() - t0;
+        watch(Progress::Finished {
+            artifact: artifact_id,
+            outcome: &outcome,
+            index,
+            total,
+        });
         artifacts.insert(artifact_id.clone(), outcome);
     }
 
@@ -369,6 +452,7 @@ pub fn collect(
         profile_name: profile.name.clone(),
         started,
         finished: time::epoch_ms_now(),
+        cancelled,
         artifacts,
     };
     zip.start_file("manifest.json", options())

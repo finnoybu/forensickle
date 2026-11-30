@@ -5,6 +5,8 @@
 //! scheduled and on-demand tasks, streamed upload) builds on the same core.
 
 mod enrich;
+#[cfg(feature = "gui")]
+mod gui;
 mod package;
 mod view;
 
@@ -39,8 +41,9 @@ struct Cli {
     #[arg(long, global = true, hide = true, value_name = "FILE")]
     elevated_relay: Option<PathBuf>,
 
+    /// What to do. With no command, the window opens.
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 }
 
 #[derive(Subcommand)]
@@ -118,7 +121,7 @@ fn main() -> ExitCode {
     }
     let reads_the_machine = matches!(
         cli.command,
-        Command::Collect { .. } | Command::Identity | Command::Probe { .. }
+        Some(Command::Collect { .. } | Command::Identity | Command::Probe { .. })
     );
     if reads_the_machine && forensickle_core::privilege::is_elevated() == Some(false) {
         if cli.elevated_relay.is_some() {
@@ -154,6 +157,17 @@ fn run_again_elevated() -> ExitCode {
     }
 }
 
+/// Started with no command: the window, where this build has one.
+#[cfg(feature = "gui")]
+fn open_window(registry: Registry) -> Result<(), String> {
+    gui::run(registry)
+}
+
+#[cfg(not(feature = "gui"))]
+fn open_window(_registry: Registry) -> Result<(), String> {
+    Err("this build has no window. Give a command: see --help".to_string())
+}
+
 fn run(cli: Cli) -> Result<(), String> {
     let registry = match &cli.registry {
         Some(dir) => Registry::from_dir(dir),
@@ -161,7 +175,10 @@ fn run(cli: Cli) -> Result<(), String> {
     }
     .map_err(|e| e.to_string())?;
 
-    match cli.command {
+    let Some(command) = cli.command else {
+        return open_window(registry);
+    };
+    match command {
         Command::List { platform } => {
             let platform = platform.unwrap_or_else(Platform::current);
             outln!(

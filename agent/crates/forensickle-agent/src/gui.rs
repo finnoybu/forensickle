@@ -1,0 +1,1538 @@
+//! The window: what the agent shows when it is started with no command.
+//!
+//! Five screens, one after another, as in the original collector:
+//! a start screen with tabs (Collector, Install, Config, About), a choice
+//! of profile, the list of artifacts with a Parse and a Retain box each,
+//! progress while the collection runs, and a summary when it is done.
+//!
+//! The window only arranges things. A collection started here is the same
+//! `package::collect_watched` the command line runs, on its own thread, and
+//! what it produces is the same package.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver};
+use std::sync::Arc;
+
+use eframe::egui::{
+    self, Align, Color32, CornerRadius, FontFamily, FontId, Layout, Margin, RichText, Stroke,
+    TextureHandle, Vec2,
+};
+use forensickle_core::plan::{ArtifactSetting, Collect, Profile, BUILTIN_PROFILES};
+use forensickle_core::{History, Identity, Platform, Registry};
+
+use crate::package::{self, Progress};
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+const WINDOW: [f32; 2] = [940.0, 680.0];
+const PAD_OUTER: f32 = 24.0;
+const PAD_INNER: f32 = 12.0;
+const PAD_SMALL: f32 = 6.0;
+
+const GREEN: Color32 = Color32::from_rgb(0x00, 0x88, 0x44);
+const GREEN_HOVER: Color32 = Color32::from_rgb(0x00, 0x6e, 0x37);
+const SUCCESS: Color32 = Color32::from_rgb(0x00, 0xcc, 0x66);
+const ERROR: Color32 = Color32::from_rgb(0xd9, 0x4f, 0x4f);
+const ERROR_HOVER: Color32 = Color32::from_rgb(0xb3, 0x3a, 0x3a);
+const WARNING: Color32 = Color32::from_rgb(0xd9, 0xa2, 0x4f);
+
+/// The colours of one appearance.
+#[derive(Clone, Copy)]
+struct Palette {
+    window: Color32,
+    frame: Color32,
+    surface: Color32,
+    field: Color32,
+    log: Color32,
+    text: Color32,
+    muted: Color32,
+    border: Color32,
+    hover: Color32,
+}
+
+const DARK: Palette = Palette {
+    window: Color32::from_rgb(0x1e, 0x1e, 0x1e),
+    frame: Color32::from_rgb(0x26, 0x26, 0x26),
+    surface: Color32::from_rgb(0x2e, 0x2e, 0x2e),
+    field: Color32::from_rgb(0x2e, 0x2e, 0x2e),
+    log: Color32::from_rgb(0x22, 0x22, 0x22),
+    text: Color32::from_rgb(0xe0, 0xe0, 0xe0),
+    muted: Color32::from_rgb(0x9c, 0xa3, 0xaf),
+    border: Color32::from_rgb(0x93, 0x9d, 0xac),
+    hover: Color32::from_rgb(0x3a, 0x3a, 0x3a),
+};
+
+const LIGHT: Palette = Palette {
+    window: Color32::from_rgb(0xf7, 0xf7, 0xf7),
+    frame: Color32::from_rgb(0xed, 0xed, 0xed),
+    surface: Color32::from_rgb(0xd9, 0xd9, 0xd9),
+    field: Color32::WHITE,
+    log: Color32::WHITE,
+    text: Color32::from_rgb(0x1a, 0x1a, 0x1a),
+    muted: Color32::from_rgb(0x6b, 0x72, 0x80),
+    border: Color32::from_rgb(0x66, 0x66, 0x66),
+    hover: Color32::from_rgb(0xc7, 0xc7, 0xc7),
+};
+
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Light,
+    Dark,
+    System,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Page {
+    Start,
+    Profile,
+    Artifacts,
+    Progress,
+    Complete,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Tab {
+    Collector,
+    Install,
+    Config,
+    About,
+}
+
+/// One line of the artifact list.
+struct Row {
+    id: String,
+    name: String,
+    can_parse: bool,
+    can_retain: bool,
+}
+
+/// What the collection thread sends back.
+enum Event {
+    Starting(String, usize, usize),
+    Finished(Done, usize, usize),
+    Ended(Result<Ended, String>),
+}
+
+/// One finished artifact, as the screens show it.
+struct Done {
+    id: String,
+    status: &'static str,
+    entries: Option<usize>,
+    duration_ms: i64,
+    notes: usize,
+}
+
+struct Ended {
+    package: PathBuf,
+    cancelled: bool,
+}
+
+struct Running {
+    events: Receiver<Event>,
+    cancel: Arc<AtomicBool>,
+    current: String,
+    done: usize,
+    total: usize,
+}
+
+struct Images {
+    logo_on_dark: TextureHandle,
+    logo_on_light: TextureHandle,
+    icon: TextureHandle,
+    /// Light, dark and system toggles, each drawn for a dark and a light window.
+    toggles: [[TextureHandle; 2]; 3],
+}
+
+struct App {
+    registry: Arc<Registry>,
+    platform: Platform,
+    images: Images,
+    mode: Mode,
+    page: Page,
+    tab: Tab,
+    elevated: Option<bool>,
+    output_dir: String,
+    choice: Option<&'static str>,
+    profile_name: String,
+    categories: Vec<(String, Vec<Row>)>,
+    /// Parse and Retain, for every artifact listed.
+    boxes: BTreeMap<String, (bool, bool)>,
+    machine: Option<(Identity, History)>,
+    machine_events: Receiver<(Identity, History)>,
+    running: Option<Running>,
+    finished: Vec<Done>,
+    outcome: Option<Result<Ended, String>>,
+}
+
+/// Opens the window and stays until it is closed.
+pub fn run(registry: Registry) -> Result<(), String> {
+    let elevated = forensickle_core::privilege::is_elevated();
+    if elevated == Some(false) {
+        // The window that collects must be elevated, so ask now, once, and
+        // let the elevated copy be the one the person sees.
+        match forensickle_core::elevate::start_elevated(
+            &std::env::args_os().skip(1).collect::<Vec<_>>(),
+        ) {
+            Ok(()) => return Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::Unsupported => {}
+            Err(e) => return Err(format!("{e}. Forensickle needs them to collect")),
+        }
+    }
+    forensickle_core::elevate::close_own_console();
+
+    let icon = decode(include_bytes!("../../../../images/png/icon_256.png"));
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title(format!("Forensickle v{VERSION}"))
+            .with_inner_size(WINDOW)
+            .with_min_inner_size([800.0, 600.0])
+            .with_icon(egui::IconData {
+                rgba: icon.1,
+                width: icon.0[0] as u32,
+                height: icon.0[1] as u32,
+            }),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "Forensickle",
+        options,
+        Box::new(move |cc| Ok(Box::new(App::new(&cc.egui_ctx, registry, elevated)))),
+    )
+    .map_err(|e| format!("the window could not be opened: {e}"))
+}
+
+/// A PNG as its size and RGBA bytes.
+fn decode(png: &[u8]) -> ([usize; 2], Vec<u8>) {
+    let image = image::load_from_memory_with_format(png, image::ImageFormat::Png)
+        .expect("the images built into the program are valid")
+        .to_rgba8();
+    (
+        [image.width() as usize, image.height() as usize],
+        image.into_raw(),
+    )
+}
+
+fn texture(ctx: &egui::Context, name: &str, png: &[u8]) -> TextureHandle {
+    let (size, rgba) = decode(png);
+    ctx.load_texture(
+        name,
+        egui::ColorImage::from_rgba_unmultiplied(size, &rgba),
+        egui::TextureOptions::LINEAR,
+    )
+}
+
+/// Uses the system's own typeface where there is one, so the window looks
+/// at home, and keeps egui's built-in fonts behind it for anything missing.
+fn install_fonts(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    let candidates: [(&str, FontFamily, &[&str]); 3] = [
+        (
+            "ui",
+            FontFamily::Proportional,
+            &[
+                r"C:\Windows\Fonts\segoeui.ttf",
+                "/System/Library/Fonts/SFNS.ttf",
+                "/usr/share/fonts/truetype/roboto/unhinted/RobotoTTF/Roboto-Regular.ttf",
+            ],
+        ),
+        (
+            "ui-bold",
+            FontFamily::Name("bold".into()),
+            &[
+                r"C:\Windows\Fonts\segoeuib.ttf",
+                "/usr/share/fonts/truetype/roboto/unhinted/RobotoTTF/Roboto-Bold.ttf",
+            ],
+        ),
+        (
+            "mono",
+            FontFamily::Monospace,
+            &[r"C:\Windows\Fonts\consola.ttf"],
+        ),
+    ];
+    // Bold falls back to the ordinary face if no bold file is found.
+    let regular = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    fonts
+        .families
+        .insert(FontFamily::Name("bold".into()), regular);
+    for (name, family, paths) in candidates {
+        if let Some(bytes) = paths.iter().find_map(|path| std::fs::read(path).ok()) {
+            fonts.font_data.insert(
+                name.to_string(),
+                Arc::new(egui::FontData::from_owned(bytes)),
+            );
+            fonts
+                .families
+                .entry(family)
+                .or_default()
+                .insert(0, name.to_string());
+        }
+    }
+    // The built-in monospace face has the arrows and symbols the text faces
+    // may lack, so it stands behind them.
+    for family in [FontFamily::Proportional, FontFamily::Name("bold".into())] {
+        fonts
+            .families
+            .entry(family)
+            .or_default()
+            .push("Hack".to_string());
+    }
+    ctx.set_fonts(fonts);
+}
+
+fn visuals(base: egui::Visuals, p: Palette) -> egui::Visuals {
+    let mut v = base;
+    v.panel_fill = p.window;
+    v.window_fill = p.frame;
+    v.extreme_bg_color = p.field;
+    v.override_text_color = Some(p.text);
+    v.selection.bg_fill = GREEN;
+    v.selection.stroke = Stroke::new(1.0, Color32::WHITE);
+    v.hyperlink_color = SUCCESS;
+    let radius = CornerRadius::same(6);
+    for (widget, fill) in [
+        (&mut v.widgets.inactive, p.surface),
+        (&mut v.widgets.hovered, p.hover),
+        (&mut v.widgets.active, p.hover),
+        (&mut v.widgets.open, p.surface),
+        (&mut v.widgets.noninteractive, p.frame),
+    ] {
+        widget.bg_fill = fill;
+        widget.weak_bg_fill = fill;
+        widget.corner_radius = radius;
+        widget.fg_stroke = Stroke::new(1.0, p.text);
+        widget.bg_stroke = Stroke::new(1.0, p.border);
+    }
+    v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, p.surface);
+    v
+}
+
+impl App {
+    fn new(ctx: &egui::Context, registry: Registry, elevated: Option<bool>) -> Self {
+        install_fonts(ctx);
+        ctx.set_visuals_of(egui::Theme::Dark, visuals(egui::Visuals::dark(), DARK));
+        ctx.set_visuals_of(egui::Theme::Light, visuals(egui::Visuals::light(), LIGHT));
+        ctx.set_theme(egui::ThemePreference::Dark);
+        ctx.all_styles_mut(|style| {
+            use egui::TextStyle::*;
+            style.text_styles = [
+                (Heading, FontId::new(18.0, FontFamily::Name("bold".into()))),
+                (Body, FontId::new(13.0, FontFamily::Proportional)),
+                (Button, FontId::new(13.0, FontFamily::Proportional)),
+                (Small, FontId::new(11.0, FontFamily::Proportional)),
+                (Monospace, FontId::new(12.0, FontFamily::Monospace)),
+            ]
+            .into();
+            style.spacing.item_spacing = Vec2::new(8.0, 6.0);
+            style.spacing.button_padding = Vec2::new(14.0, 7.0);
+            style.spacing.interact_size.y = 28.0;
+        });
+
+        let toggle = |name: &str, png: &[u8]| texture(ctx, name, png);
+        let images = Images {
+            logo_on_dark: texture(
+                ctx,
+                "logo-dark",
+                include_bytes!("../../../../images/logo_white.png"),
+            ),
+            logo_on_light: texture(
+                ctx,
+                "logo-light",
+                include_bytes!("../../../../images/logo_black.png"),
+            ),
+            icon: texture(
+                ctx,
+                "icon",
+                include_bytes!("../../../../images/png/icon_128.png"),
+            ),
+            // For each mode: the drawing for a dark window, then for a light one.
+            toggles: [
+                [
+                    toggle(
+                        "t-light-d",
+                        include_bytes!("../../../../images/png/toggle-light_light.png"),
+                    ),
+                    toggle(
+                        "t-light-l",
+                        include_bytes!("../../../../images/png/toggle-light_dark.png"),
+                    ),
+                ],
+                [
+                    toggle(
+                        "t-dark-d",
+                        include_bytes!("../../../../images/png/toggle-dark_light.png"),
+                    ),
+                    toggle(
+                        "t-dark-l",
+                        include_bytes!("../../../../images/png/toggle-dark_dark.png"),
+                    ),
+                ],
+                [
+                    toggle(
+                        "t-auto-d",
+                        include_bytes!("../../../../images/png/toggle-auto_light.png"),
+                    ),
+                    toggle(
+                        "t-auto-l",
+                        include_bytes!("../../../../images/png/toggle-auto_dark.png"),
+                    ),
+                ],
+            ],
+        };
+
+        let platform = Platform::current();
+        let mut categories: BTreeMap<String, Vec<Row>> = BTreeMap::new();
+        let mut boxes = BTreeMap::new();
+        for def in registry.for_platform(platform) {
+            boxes.insert(def.artifact_id.clone(), (false, false));
+            categories
+                .entry(def.category.clone())
+                .or_default()
+                .push(Row {
+                    id: def.artifact_id.clone(),
+                    name: def.display_name.clone(),
+                    can_parse: def.can_parse,
+                    can_retain: def.can_retain,
+                });
+        }
+        for rows in categories.values_mut() {
+            rows.sort_by(|a, b| a.name.cmp(&b.name));
+        }
+
+        // Identifying the machine takes a moment, so it is done off to the
+        // side and is ready by the time anyone looks at About or collects.
+        let (send, machine_events) = mpsc::channel();
+        let repaint = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = send.send(Identity::detect_with_history(""));
+            repaint.request_repaint();
+        });
+
+        let output_dir = default_output_dir().display().to_string();
+
+        App {
+            registry: Arc::new(registry),
+            platform,
+            images,
+            mode: Mode::Dark,
+            page: Page::Start,
+            tab: Tab::Collector,
+            elevated,
+            output_dir,
+            choice: None,
+            profile_name: "custom".to_string(),
+            categories: categories.into_iter().collect(),
+            boxes,
+            machine: None,
+            machine_events,
+            running: None,
+            finished: Vec::new(),
+            outcome: None,
+        }
+    }
+
+    fn palette(&self, ui: &egui::Ui) -> Palette {
+        if ui.visuals().dark_mode {
+            DARK
+        } else {
+            LIGHT
+        }
+    }
+
+    /// The profile the boxes describe.
+    fn profile(&self) -> Profile {
+        let artifacts = self
+            .boxes
+            .iter()
+            .filter(|(_, (parse, retain))| *parse || *retain)
+            .map(|(id, (parse, retain))| {
+                let setting = ArtifactSetting {
+                    parse: *parse,
+                    collect: if *retain {
+                        Collect::Upload
+                    } else {
+                        Collect::None
+                    },
+                    parse_location: None,
+                };
+                (id.clone(), setting)
+            })
+            .collect();
+        Profile {
+            name: self.profile_name.clone(),
+            artifacts,
+        }
+    }
+
+    /// Sets the boxes from a profile.
+    fn load(&mut self, profile: &Profile) {
+        for (id, boxes) in self.boxes.iter_mut() {
+            *boxes = profile
+                .artifacts
+                .get(id)
+                .map(|s| (s.parse, s.collect == Collect::Upload))
+                .unwrap_or((false, false));
+        }
+        self.profile_name = profile.name.clone();
+    }
+
+    fn start_collection(&mut self, ctx: &egui::Context) {
+        let (send, events) = mpsc::channel();
+        let cancel = Arc::new(AtomicBool::new(false));
+        let (registry, profile) = (self.registry.clone(), self.profile());
+        let output_dir = PathBuf::from(self.output_dir.trim());
+        let machine = self.machine.clone();
+        let (stop, repaint) = (cancel.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            let (identity, history) = machine.unwrap_or_else(|| Identity::detect_with_history(""));
+            let mut watch = |progress: Progress| {
+                let event = match progress {
+                    Progress::Starting {
+                        artifact,
+                        index,
+                        total,
+                    } => Event::Starting(artifact.to_string(), index, total),
+                    Progress::Finished {
+                        artifact,
+                        outcome,
+                        index,
+                        total,
+                    } => Event::Finished(
+                        Done {
+                            id: artifact.to_string(),
+                            status: outcome.status,
+                            entries: outcome.entries,
+                            duration_ms: outcome.duration_ms,
+                            notes: outcome.messages.len(),
+                        },
+                        index,
+                        total,
+                    ),
+                };
+                let _ = send.send(event);
+                repaint.request_repaint();
+            };
+            let result = package::collect_watched(
+                &registry,
+                &profile,
+                &identity,
+                history,
+                &output_dir,
+                &mut watch,
+                &stop,
+            )
+            .map(|run| Ended {
+                package: run.package_path,
+                cancelled: run.manifest.cancelled,
+            })
+            .map_err(|e| e.to_string());
+            let _ = send.send(Event::Ended(result));
+            repaint.request_repaint();
+        });
+        self.finished.clear();
+        self.outcome = None;
+        self.running = Some(Running {
+            events,
+            cancel,
+            current: "Preparing...".to_string(),
+            done: 0,
+            total: 0,
+        });
+        self.page = Page::Progress;
+    }
+
+    /// Takes in whatever the background threads have sent.
+    fn receive(&mut self) {
+        if let Ok(machine) = self.machine_events.try_recv() {
+            self.machine = Some(machine);
+        }
+        let Some(running) = &mut self.running else {
+            return;
+        };
+        while let Ok(event) = running.events.try_recv() {
+            match event {
+                Event::Starting(id, index, total) => {
+                    let name = self
+                        .registry
+                        .get(&id)
+                        .map_or(id.clone(), |def| def.display_name.clone());
+                    running.current = format!("Processing: {name}");
+                    running.done = index - 1;
+                    running.total = total;
+                }
+                Event::Finished(done, index, total) => {
+                    running.done = index;
+                    running.total = total;
+                    self.finished.push(done);
+                }
+                Event::Ended(result) => {
+                    self.outcome = Some(result);
+                    self.running = None;
+                    self.page = Page::Complete;
+                    return;
+                }
+            }
+        }
+    }
+}
+
+/// How an outcome is shown: its colour, and whether it counts as done.
+fn status_colour(status: &str, p: Palette) -> Color32 {
+    match status {
+        "parsed" | "collected" | "parsed_and_collected" => SUCCESS,
+        "error" => ERROR,
+        "no_sources" => p.muted,
+        _ => WARNING,
+    }
+}
+
+/// What a status means, in words for the person reading the summary.
+fn status_text(status: &str) -> &'static str {
+    match status {
+        "parsed" => "parsed",
+        "collected" => "collected",
+        "parsed_and_collected" => "parsed and collected",
+        "no_sources" => "nothing found on this machine",
+        "parser_not_ported" => "collected only: no parser yet",
+        "collector_not_ported" => "not collected: not supported yet",
+        "error" => "error",
+        _ => "unknown",
+    }
+}
+
+fn bold(text: impl Into<String>, size: f32) -> RichText {
+    RichText::new(text).font(FontId::new(size, FontFamily::Name("bold".into())))
+}
+
+/// The filled green button.
+fn primary(
+    ui: &mut egui::Ui,
+    text: impl Into<egui::WidgetText>,
+    size: Vec2,
+    enabled: bool,
+) -> bool {
+    ui.scope(|ui| {
+        let v = ui.visuals_mut();
+        v.override_text_color = Some(Color32::WHITE);
+        v.widgets.inactive.weak_bg_fill = GREEN;
+        v.widgets.hovered.weak_bg_fill = GREEN_HOVER;
+        v.widgets.active.weak_bg_fill = GREEN_HOVER;
+        for w in [
+            &mut v.widgets.inactive,
+            &mut v.widgets.hovered,
+            &mut v.widgets.active,
+        ] {
+            w.bg_stroke = Stroke::NONE;
+        }
+        ui.add_enabled(enabled, egui::Button::new(text).min_size(size))
+            .clicked()
+    })
+    .inner
+}
+
+/// The outlined button: no fill, a thin border.
+fn outline(ui: &mut egui::Ui, text: impl Into<egui::WidgetText>, size: Vec2) -> bool {
+    ui.scope(|ui| {
+        let border = ui.visuals().widgets.inactive.bg_stroke.color;
+        let v = ui.visuals_mut();
+        v.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+        for w in [
+            &mut v.widgets.inactive,
+            &mut v.widgets.hovered,
+            &mut v.widgets.active,
+        ] {
+            w.bg_stroke = Stroke::new(1.0, border);
+        }
+        ui.add(egui::Button::new(text).min_size(size)).clicked()
+    })
+    .inner
+}
+
+/// Where packages go unless the person chooses elsewhere: a Forensickle
+/// folder in their Documents. It is made when a collection is written, not
+/// before.
+fn default_output_dir() -> PathBuf {
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    home.join("Documents").join("Forensickle")
+}
+
+/// A tick box that is plainly on or off: filled green with a white tick
+/// when on, an empty outline when off, and faint when it cannot be used.
+fn tick_box(ui: &mut egui::Ui, p: Palette, value: &mut bool, allowed: bool) {
+    let sense = if allowed {
+        egui::Sense::click()
+    } else {
+        egui::Sense::hover()
+    };
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(18.0), sense);
+    if response.clicked() {
+        *value = !*value;
+    }
+    let painter = ui.painter();
+    let radius = CornerRadius::same(4);
+    if !allowed {
+        painter.rect_filled(rect, radius, p.frame);
+        return;
+    }
+    if *value {
+        let fill = if response.hovered() {
+            GREEN_HOVER
+        } else {
+            GREEN
+        };
+        painter.rect_filled(rect, radius, fill);
+        let at = |x: f32, y: f32| rect.min + Vec2::new(x, y) * rect.width();
+        painter.line(
+            vec![at(0.24, 0.52), at(0.43, 0.70), at(0.77, 0.32)],
+            Stroke::new(2.0, Color32::WHITE),
+        );
+    } else {
+        let edge = if response.hovered() { GREEN } else { p.border };
+        painter.rect_filled(rect, radius, p.field);
+        painter.rect_stroke(
+            rect,
+            radius,
+            Stroke::new(1.5, edge),
+            egui::StrokeKind::Inside,
+        );
+    }
+}
+
+fn card(fill: Color32) -> egui::Frame {
+    egui::Frame::new()
+        .fill(fill)
+        .corner_radius(CornerRadius::same(8))
+        .inner_margin(Margin::same(PAD_INNER as i8))
+}
+
+/// A read-only block of lines, each with a coloured dot.
+fn log_box(ui: &mut egui::Ui, p: Palette, id: &str, lines: &[(Color32, String)], stick: bool) {
+    egui::Frame::new()
+        .fill(p.log)
+        .corner_radius(CornerRadius::same(6))
+        .inner_margin(Margin::same(10))
+        .show(ui, |ui| {
+            ui.set_min_size(ui.available_size());
+            egui::ScrollArea::vertical()
+                .id_salt(id)
+                .auto_shrink([false, false])
+                .stick_to_bottom(stick)
+                .show(ui, |ui| {
+                    for (colour, text) in lines {
+                        ui.horizontal(|ui| {
+                            let (rect, _) =
+                                ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
+                            ui.painter().circle_filled(rect.center(), 4.0, *colour);
+                            ui.label(RichText::new(text).monospace());
+                        });
+                    }
+                });
+        });
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.receive();
+        let p = self.palette(ui);
+        egui::Frame::new().fill(p.window).show(ui, |ui| {
+            ui.set_min_size(ui.available_size());
+            match self.page {
+                Page::Start => self.start_page(ui, p),
+                Page::Profile => self.profile_page(ui, p),
+                Page::Artifacts => self.artifact_page(ui, p),
+                Page::Progress => self.progress_page(ui, p),
+                Page::Complete => self.complete_page(ui, p),
+            }
+        });
+    }
+}
+
+impl App {
+    // ------------------------------------------------------------------
+    // Start: logo, then the four tabs
+    // ------------------------------------------------------------------
+    fn start_page(&mut self, ui: &mut egui::Ui, p: Palette) {
+        egui::Frame::new()
+            .inner_margin(Margin {
+                left: PAD_OUTER as i8,
+                right: PAD_OUTER as i8,
+                top: PAD_OUTER as i8,
+                bottom: 0,
+            })
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    let logo = if ui.visuals().dark_mode {
+                        &self.images.logo_on_dark
+                    } else {
+                        &self.images.logo_on_light
+                    };
+                    let size = logo.size_vec2() * (80.0 / logo.size_vec2().y);
+                    ui.image((logo.id(), size));
+                    ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
+                        ui.add_space(8.0);
+                        ui.label(RichText::new(format!("v{VERSION}")).small().color(p.muted));
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Min), |ui| {
+                        let index = match self.mode {
+                            Mode::Light => 0,
+                            Mode::Dark => 1,
+                            Mode::System => 2,
+                        };
+                        let image =
+                            &self.images.toggles[index][usize::from(!ui.visuals().dark_mode)];
+                        let button = egui::Button::image((image.id(), Vec2::splat(22.0)))
+                            .frame(false)
+                            .min_size(Vec2::splat(36.0));
+                        let hint = match self.mode {
+                            Mode::Light => "Light. Click for dark.",
+                            Mode::Dark => "Dark. Click to follow the system.",
+                            Mode::System => "Following the system. Click for light.",
+                        };
+                        if ui.add(button).on_hover_text(hint).clicked() {
+                            self.mode = match self.mode {
+                                Mode::Light => Mode::Dark,
+                                Mode::Dark => Mode::System,
+                                Mode::System => Mode::Light,
+                            };
+                            ui.ctx().set_theme(match self.mode {
+                                Mode::Light => egui::ThemePreference::Light,
+                                Mode::Dark => egui::ThemePreference::Dark,
+                                Mode::System => egui::ThemePreference::System,
+                            });
+                        }
+                    });
+                });
+            });
+
+        egui::Frame::new()
+            .inner_margin(Margin {
+                left: PAD_OUTER as i8,
+                right: PAD_OUTER as i8,
+                top: PAD_INNER as i8,
+                bottom: PAD_OUTER as i8,
+            })
+            .show(ui, |ui| {
+                card(p.frame).show(ui, |ui| {
+                    ui.set_min_size(ui.available_size());
+                    // The tab buttons, as one centred strip.
+                    ui.horizontal(|ui| {
+                        let strip = 4.0 * 84.0 + 3.0 * 2.0 + 6.0;
+                        ui.add_space(((ui.available_width() - strip) / 2.0).max(0.0));
+                        egui::Frame::new()
+                            .fill(p.surface)
+                            .corner_radius(CornerRadius::same(6))
+                            .inner_margin(Margin::same(3))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 2.0;
+                                    for (tab, name) in [
+                                        (Tab::Collector, "Collector"),
+                                        (Tab::Install, "Install"),
+                                        (Tab::Config, "Config"),
+                                        (Tab::About, "About"),
+                                    ] {
+                                        let chosen = self.tab == tab;
+                                        let text = RichText::new(name).color(if chosen {
+                                            Color32::WHITE
+                                        } else {
+                                            p.text
+                                        });
+                                        let button = egui::Button::new(text)
+                                            .fill(if chosen { GREEN } else { Color32::TRANSPARENT })
+                                            .stroke(Stroke::NONE)
+                                            .min_size(Vec2::new(84.0, 26.0));
+                                        if ui.add(button).clicked() {
+                                            self.tab = tab;
+                                        }
+                                    }
+                                });
+                            });
+                    });
+                    ui.add_space(PAD_INNER);
+                    match self.tab {
+                        Tab::Collector => self.collector_tab(ui, p),
+                        Tab::Install => self.install_tab(ui, p),
+                        Tab::Config => self.config_tab(ui, p),
+                        Tab::About => self.about_tab(ui, p),
+                    }
+                });
+            });
+    }
+
+    fn collector_tab(&mut self, ui: &mut egui::Ui, p: Palette) {
+        egui::Frame::new()
+            .inner_margin(Margin::same(PAD_INNER as i8))
+            .show(ui, |ui| {
+                ui.label(
+                    RichText::new("Run a forensic collection on this machine.").color(p.muted),
+                );
+                ui.add_space(PAD_INNER);
+                ui.label("Output Directory:");
+                ui.add_space(-2.0);
+                ui.horizontal(|ui| {
+                    let browse = Vec2::new(100.0, 30.0);
+                    let width = ui.available_width() - browse.x - 8.0;
+                    ui.add_sized(
+                        [width, 30.0],
+                        egui::TextEdit::singleline(&mut self.output_dir)
+                            .margin(Margin::symmetric(8, 6)),
+                    );
+                    if primary(ui, "Browse...", browse, true) {
+                        if let Some(dir) = rfd::FileDialog::new()
+                            .set_title("Select Output Directory")
+                            .pick_folder()
+                        {
+                            self.output_dir = dir.display().to_string();
+                        }
+                    }
+                });
+                ui.add_space(PAD_OUTER);
+                let can_run = self.elevated != Some(false) && !self.output_dir.trim().is_empty();
+                ui.vertical_centered(|ui| {
+                    if primary(
+                        ui,
+                        bold("Run Collector", 15.0),
+                        Vec2::new(240.0, 48.0),
+                        can_run,
+                    ) {
+                        self.page = Page::Profile;
+                    }
+                    if self.elevated == Some(false) {
+                        ui.add_space(PAD_SMALL);
+                        ui.label(
+                            RichText::new(
+                                "Collecting needs administrator or root rights. Start \
+                                 Forensickle with them to run a collection.",
+                            )
+                            .small()
+                            .color(WARNING),
+                        );
+                    }
+                });
+            });
+    }
+
+    fn install_tab(&mut self, ui: &mut egui::Ui, p: Palette) {
+        ui.vertical_centered(|ui| {
+            ui.add_space(ui.available_height() * 0.28);
+            ui.label(bold("Install Forensickle Agent", 18.0));
+            ui.add_space(PAD_INNER);
+            ui.label(
+                RichText::new(
+                    "Install the Forensickle agent on this machine for scheduled\n\
+                     collection and server-managed operation.",
+                )
+                .color(p.muted),
+            );
+            ui.add_space(PAD_OUTER);
+            primary(ui, "Install Agent", Vec2::new(200.0, 40.0), false);
+            ui.add_space(2.0);
+            ui.label(RichText::new("Coming soon").small().color(p.muted));
+        });
+    }
+
+    fn config_tab(&mut self, ui: &mut egui::Ui, p: Palette) {
+        ui.vertical_centered(|ui| {
+            ui.add_space(ui.available_height() * 0.25);
+            ui.label(bold("Configuration", 18.0));
+            ui.add_space(PAD_INNER);
+            ui.label(
+                RichText::new(
+                    "Manage collection profiles, tenant settings,\nand agent configuration.",
+                )
+                .color(p.muted),
+            );
+            ui.add_space(PAD_OUTER);
+            ui.allocate_ui(Vec2::new(360.0, 60.0), |ui| {
+                card(p.surface).show(ui, |ui| {
+                    ui.set_min_width(336.0);
+                    ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                        ui.label(RichText::new("Tenant ID:").small());
+                        ui.label(RichText::new("Not configured").monospace().color(p.muted));
+                    });
+                });
+            });
+        });
+    }
+
+    fn about_tab(&mut self, ui: &mut egui::Ui, p: Palette) {
+        ui.vertical_centered(|ui| {
+            ui.add_space(PAD_INNER);
+            ui.image((self.images.icon.id(), Vec2::splat(96.0)));
+            ui.add_space(PAD_SMALL);
+            ui.label(bold("Forensickle", 22.0));
+            ui.label(RichText::new(format!("Version {VERSION}")).color(p.muted));
+            ui.add_space(PAD_INNER);
+            ui.label(
+                RichText::new(
+                    "Forensic collection and analysis tool.\n\
+                     Streamlined endpoint forensics for incident response.",
+                )
+                .color(p.muted),
+            );
+            ui.add_space(PAD_OUTER);
+            let text = match &self.machine {
+                None => "Reading this machine's details...".to_string(),
+                Some((identity, _)) => {
+                    let id = identity.instance_id.as_deref().unwrap_or("not available");
+                    let kind = match (identity.instance_grade.as_str(), identity.virtual_machine) {
+                        ("strong", _) => "verified by this machine's hardware",
+                        ("weak", _) => "not verified by hardware",
+                        _ => "could not be calculated",
+                    };
+                    format!(
+                        "Instance ID:  {id}\n              ({kind})\n\
+                         Hostname:     {}\n\
+                         OS:           {} {}\n\
+                         Architecture: {}",
+                        identity.hostname, identity.os, identity.os_version, identity.architecture
+                    )
+                }
+            };
+            // The box is as wide as its text and sits in the middle; the
+            // text inside it stays left-aligned so the columns line up.
+            let font = FontId::new(11.0, FontFamily::Monospace);
+            let width = ui
+                .painter()
+                .layout_no_wrap(text.clone(), font.clone(), p.text)
+                .size()
+                .x
+                + 2.0 * PAD_INNER;
+            ui.horizontal(|ui| {
+                ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
+                card(p.surface).show(ui, |ui| {
+                    ui.label(RichText::new(text).font(font));
+                });
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Profile
+    // ------------------------------------------------------------------
+    fn profile_page(&mut self, ui: &mut egui::Ui, p: Palette) {
+        let mut go = None;
+        egui::Panel::bottom("profile-nav")
+            .frame(egui::Frame::new().inner_margin(Margin::same(PAD_OUTER as i8)))
+            .show_separator_line(false)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    if outline(ui, "\u{2190} Back", Vec2::new(100.0, 32.0)) {
+                        go = Some(Page::Start);
+                    }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if primary(
+                            ui,
+                            "Next \u{2192}",
+                            Vec2::new(100.0, 32.0),
+                            self.choice.is_some(),
+                        ) {
+                            go = Some(Page::Artifacts);
+                        }
+                    });
+                });
+            });
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new())
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(PAD_OUTER);
+                    ui.heading("Select Collection Profile");
+                    ui.add_space(PAD_INNER);
+                    ui.allocate_ui(Vec2::new(220.0, 140.0), |ui| {
+                        ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                            ui.spacing_mut().item_spacing.y = 12.0;
+                            for (name, label) in [
+                                ("triage", "Triage"),
+                                ("standard", "Standard"),
+                                ("full", "Full Collection"),
+                                ("custom", "Custom"),
+                            ] {
+                                ui.radio_value(&mut self.choice, Some(name), label);
+                            }
+                        });
+                    });
+                    ui.add_space(PAD_INNER);
+                    let description = match self.choice {
+                        Some("triage") => "Quick snapshot: processes, connections, persistence and the hosts file. Parse only.",
+                        Some("standard") => "General investigation: Triage plus browser history, execution artifacts and SRUM.",
+                        Some("full") => "Complete collection: every artifact, keeping the source files.",
+                        Some("custom") => "Build your own: select individual artifacts on the next screen.",
+                        _ => "",
+                    };
+                    ui.label(RichText::new(description).small().color(p.muted));
+                    ui.add_space(PAD_INNER);
+                    if outline(ui, RichText::new("Load Config File...").small(), Vec2::new(180.0, 32.0)) {
+                        if let Some(path) = rfd::FileDialog::new()
+                            .set_title("Load Forensickle Config")
+                            .add_filter("JSON files", &["json"])
+                            .add_filter("All files", &["*"])
+                            .pick_file()
+                        {
+                            match Profile::from_file(&path) {
+                                Ok(profile) => {
+                                    self.load(&profile);
+                                    self.choice = None;
+                                    self.page = Page::Artifacts;
+                                }
+                                Err(e) => message("Invalid Config", &e.to_string(), true),
+                            }
+                        }
+                    }
+                });
+            });
+        if let Some(page) = go {
+            if page == Page::Artifacts {
+                match self.choice {
+                    Some(name) if BUILTIN_PROFILES.contains(&name) => {
+                        match Profile::builtin(name, &self.registry, self.platform) {
+                            Ok(profile) => self.load(&profile),
+                            Err(e) => {
+                                message("Profile", &e.to_string(), true);
+                                return;
+                            }
+                        }
+                    }
+                    _ => self.load(&Profile {
+                        name: "custom".to_string(),
+                        artifacts: BTreeMap::new(),
+                    }),
+                }
+            }
+            self.page = page;
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Artifacts
+    // ------------------------------------------------------------------
+    fn artifact_page(&mut self, ui: &mut egui::Ui, p: Palette) {
+        let mut run = false;
+        egui::Panel::top("artifact-head")
+            .frame(egui::Frame::new().inner_margin(Margin {
+                left: PAD_OUTER as i8,
+                right: PAD_OUTER as i8,
+                top: PAD_OUTER as i8,
+                bottom: PAD_INNER as i8,
+            }))
+            .show_separator_line(false)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.heading("Configure Artifacts");
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if outline(
+                            ui,
+                            RichText::new("Save Config...").small(),
+                            Vec2::new(120.0, 28.0),
+                        ) {
+                            if let Some(path) = rfd::FileDialog::new()
+                                .set_title("Save Forensickle Config")
+                                .add_filter("JSON files", &["json"])
+                                .set_file_name("forensickle-config.json")
+                                .save_file()
+                            {
+                                if let Err(e) = std::fs::write(&path, self.profile().to_json()) {
+                                    message(
+                                        "Save Config",
+                                        &format!("{}: {e}", path.display()),
+                                        true,
+                                    );
+                                }
+                            }
+                        }
+                    });
+                });
+            });
+        egui::Panel::bottom("artifact-nav")
+            .frame(egui::Frame::new().inner_margin(Margin {
+                left: PAD_OUTER as i8,
+                right: PAD_OUTER as i8,
+                top: PAD_INNER as i8,
+                bottom: PAD_OUTER as i8,
+            }))
+            .show_separator_line(false)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    if outline(ui, "\u{2190} Back", Vec2::new(100.0, 32.0)) {
+                        self.page = Page::Profile;
+                    }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if primary(ui, "Run Collection", Vec2::new(160.0, 32.0), true) {
+                            run = true;
+                        }
+                    });
+                });
+            });
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().inner_margin(Margin::symmetric(PAD_OUTER as i8, 0)))
+            .show(ui, |ui| {
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        for (category, rows) in &self.categories {
+                            card(p.surface).show(ui, |ui| {
+                                ui.set_min_width(ui.available_width());
+                                ui.horizontal(|ui| {
+                                    ui.label(bold(category, 14.0));
+                                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                        ui.spacing_mut().item_spacing.x = PAD_SMALL;
+                                        for title in ["Retain", "Parse"] {
+                                            ui.add_sized(
+                                                [50.0, 16.0],
+                                                egui::Label::new(RichText::new(title).size(10.0)),
+                                            );
+                                        }
+                                    });
+                                });
+                                for row in rows {
+                                    let boxes = self.boxes.entry(row.id.clone()).or_default();
+                                    ui.horizontal(|ui| {
+                                        ui.add_space(PAD_SMALL);
+                                        ui.label(&row.name);
+                                        ui.with_layout(
+                                            Layout::right_to_left(Align::Center),
+                                            |ui| {
+                                                ui.spacing_mut().item_spacing.x = PAD_SMALL;
+                                                for (value, allowed) in [
+                                                    (&mut boxes.1, row.can_retain),
+                                                    (&mut boxes.0, row.can_parse),
+                                                ] {
+                                                    ui.allocate_ui_with_layout(
+                                                        Vec2::new(50.0, 22.0),
+                                                        Layout::centered_and_justified(
+                                                            egui::Direction::LeftToRight,
+                                                        ),
+                                                        |ui| {
+                                                            tick_box(ui, p, value, allowed);
+                                                        },
+                                                    );
+                                                }
+                                            },
+                                        );
+                                    });
+                                }
+                            });
+                            ui.add_space(PAD_INNER);
+                        }
+                    });
+            });
+        if run {
+            if self.profile().artifacts.is_empty() {
+                message(
+                    "No Artifacts",
+                    "Select at least one artifact to collect or parse.",
+                    false,
+                );
+            } else {
+                self.start_collection(ui.ctx());
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Progress
+    // ------------------------------------------------------------------
+    fn progress_page(&mut self, ui: &mut egui::Ui, p: Palette) {
+        let Some(running) = &self.running else {
+            return;
+        };
+        let cancelling = running.cancel.load(Ordering::Relaxed);
+        let fraction = if running.total == 0 {
+            0.0
+        } else {
+            running.done as f32 / running.total as f32
+        };
+        let mut cancel = false;
+        egui::Panel::bottom("progress-nav")
+            .frame(egui::Frame::new().inner_margin(Margin {
+                left: PAD_OUTER as i8,
+                right: PAD_OUTER as i8,
+                top: 0,
+                bottom: PAD_OUTER as i8,
+            }))
+            .show_separator_line(false)
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    ui.scope(|ui| {
+                        let v = ui.visuals_mut();
+                        v.override_text_color = Some(Color32::WHITE);
+                        v.widgets.inactive.weak_bg_fill = ERROR;
+                        v.widgets.hovered.weak_bg_fill = ERROR_HOVER;
+                        v.widgets.active.weak_bg_fill = ERROR_HOVER;
+                        let button = egui::Button::new("Cancel")
+                            .stroke(Stroke::NONE)
+                            .min_size(Vec2::new(120.0, 32.0));
+                        cancel = ui.add_enabled(!cancelling, button).clicked();
+                    });
+                });
+            });
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().inner_margin(Margin::symmetric(PAD_OUTER as i8, 0)))
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(PAD_OUTER);
+                    ui.heading("Collecting...");
+                    ui.add_space(PAD_INNER);
+                    let current = if cancelling {
+                        "Cancelling after the current artifact..."
+                    } else {
+                        running.current.as_str()
+                    };
+                    ui.label(RichText::new(current).color(p.muted));
+                    ui.add_space(PAD_INNER);
+                    ui.add(
+                        egui::ProgressBar::new(fraction)
+                            .desired_width(500.0)
+                            .desired_height(16.0)
+                            .fill(GREEN)
+                            .corner_radius(CornerRadius::same(8)),
+                    );
+                    ui.add_space(PAD_SMALL);
+                    ui.label(
+                        RichText::new(format!("{} / {}", running.done, running.total)).small(),
+                    );
+                    ui.add_space(PAD_INNER);
+                });
+                let lines: Vec<(Color32, String)> = self
+                    .finished
+                    .iter()
+                    .map(|done| {
+                        (
+                            status_colour(done.status, p),
+                            format!("{}: {}", done.id, status_text(done.status)),
+                        )
+                    })
+                    .collect();
+                egui::Frame::new()
+                    .inner_margin(Margin {
+                        bottom: PAD_INNER as i8,
+                        ..Margin::ZERO
+                    })
+                    .show(ui, |ui| log_box(ui, p, "progress-log", &lines, true));
+            });
+        if cancel {
+            if let Some(running) = &self.running {
+                running.cancel.store(true, Ordering::Relaxed);
+            }
+        }
+        // The bar moves when an artifact finishes; keep looking meanwhile.
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(250));
+    }
+
+    // ------------------------------------------------------------------
+    // Complete
+    // ------------------------------------------------------------------
+    fn complete_page(&mut self, ui: &mut egui::Ui, p: Palette) {
+        let (package, cancelled, failure) = match &self.outcome {
+            Some(Ok(ended)) => (Some(ended.package.clone()), ended.cancelled, None),
+            Some(Err(e)) => (None, false, Some(e.clone())),
+            None => (None, false, None),
+        };
+        let mut next = None;
+        egui::Panel::bottom("complete-nav")
+            .frame(egui::Frame::new().inner_margin(Margin {
+                left: PAD_OUTER as i8,
+                right: PAD_OUTER as i8,
+                top: 0,
+                bottom: PAD_OUTER as i8,
+            }))
+            .show_separator_line(false)
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    let width = 140.0 + 180.0 + 140.0 + 80.0 + 3.0 * 16.0;
+                    ui.allocate_ui(Vec2::new(width, 34.0), |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 16.0;
+                            if primary(ui, "View Report", Vec2::new(140.0, 32.0), package.is_some())
+                            {
+                                next = Some(0);
+                            }
+                            if primary(ui, "Open Output Folder", Vec2::new(180.0, 32.0), true) {
+                                next = Some(1);
+                            }
+                            if outline(ui, "New Collection", Vec2::new(140.0, 32.0)) {
+                                next = Some(2);
+                            }
+                            if outline(ui, "Exit", Vec2::new(80.0, 32.0)) {
+                                next = Some(3);
+                            }
+                        });
+                    });
+                });
+            });
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().inner_margin(Margin::symmetric(PAD_OUTER as i8, 0)))
+            .show(ui, |ui| {
+                let count = |wanted: &[&str]| {
+                    self.finished
+                        .iter()
+                        .filter(|d| wanted.contains(&d.status))
+                        .count()
+                };
+                let entries: usize = self.finished.iter().filter_map(|d| d.entries).sum();
+                ui.vertical_centered(|ui| {
+                    ui.add_space(PAD_OUTER);
+                    let (title, colour) = match (&failure, cancelled) {
+                        (Some(_), _) => ("Collection Failed", ERROR),
+                        (None, true) => ("Collection Cancelled", ERROR),
+                        (None, false) => ("Collection Complete", SUCCESS),
+                    };
+                    ui.label(bold(title, 18.0).color(colour));
+                    ui.add_space(PAD_INNER);
+                    ui.label(format!(
+                        "Artifacts: {}  |  Parsed: {}  |  Collected: {}  |  Errors: {}",
+                        self.finished.len(),
+                        count(&["parsed", "parsed_and_collected"]),
+                        count(&["collected", "parsed_and_collected"]),
+                        count(&["error"]),
+                    ));
+                    ui.label(format!("Total entries: {}", thousands(entries)));
+                    if let Some(package) = &package {
+                        ui.label(
+                            RichText::new(format!("Package: {}", package.display()))
+                                .small()
+                                .color(p.muted),
+                        );
+                    }
+                    if let Some(failure) = &failure {
+                        ui.label(RichText::new(failure).color(ERROR));
+                    }
+                    ui.add_space(PAD_INNER);
+                });
+                let lines: Vec<(Color32, String)> = self
+                    .finished
+                    .iter()
+                    .map(|done| {
+                        let mut line = format!("{}: {}", done.id, status_text(done.status));
+                        if let Some(entries) = done.entries {
+                            line.push_str(&format!(" ({} entries)", thousands(entries)));
+                        }
+                        line.push_str(&format!(
+                            " [{} ms]",
+                            thousands(done.duration_ms.max(0) as usize)
+                        ));
+                        if done.notes > 0 {
+                            line.push_str(&format!(", {} note(s) in the report", done.notes));
+                        }
+                        (status_colour(done.status, p), line)
+                    })
+                    .collect();
+                egui::Frame::new()
+                    .inner_margin(Margin {
+                        bottom: PAD_INNER as i8,
+                        ..Margin::ZERO
+                    })
+                    .show(ui, |ui| log_box(ui, p, "complete-log", &lines, false));
+            });
+        match next {
+            Some(0) => {
+                if let Some(package) = &package {
+                    if let Err(e) = show_report(package, &self.registry) {
+                        message(
+                            "Report Error",
+                            &format!("The report could not be made: {e}"),
+                            true,
+                        );
+                    }
+                }
+            }
+            Some(1) => {
+                let folder = PathBuf::from(self.output_dir.trim());
+                if folder.is_dir() {
+                    let _ = crate::view::open_in_browser(&folder);
+                }
+            }
+            Some(2) => {
+                self.finished.clear();
+                self.outcome = None;
+                self.choice = None;
+                self.page = Page::Start;
+            }
+            Some(3) => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
+            _ => {}
+        }
+    }
+}
+
+/// Writes the offline report beside the package and opens it.
+fn show_report(package: &Path, registry: &Registry) -> Result<(), String> {
+    let page = crate::view::build(package, registry)?;
+    let report = package.with_extension("html");
+    std::fs::write(&report, page).map_err(|e| format!("{}: {e}", report.display()))?;
+    crate::view::open_in_browser(&report).map_err(|e| e.to_string())
+}
+
+fn message(title: &str, text: &str, error: bool) {
+    rfd::MessageDialog::new()
+        .set_title(title)
+        .set_description(text)
+        .set_level(if error {
+            rfd::MessageLevel::Error
+        } else {
+            rfd::MessageLevel::Warning
+        })
+        .show();
+}
+
+/// 1234567 as 1,234,567.
+fn thousands(number: usize) -> String {
+    let digits = number.to_string();
+    let mut out = String::new();
+    for (index, digit) in digits.chars().enumerate() {
+        if index > 0 && (digits.len() - index).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(digit);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numbers_are_grouped_in_threes() {
+        assert_eq!(thousands(0), "0");
+        assert_eq!(thousands(999), "999");
+        assert_eq!(thousands(1_000), "1,000");
+        assert_eq!(thousands(1_234_567), "1,234,567");
+    }
+
+    #[test]
+    fn every_status_the_agent_reports_has_words_for_it() {
+        for status in [
+            "parsed",
+            "collected",
+            "parsed_and_collected",
+            "no_sources",
+            "parser_not_ported",
+            "collector_not_ported",
+            "error",
+        ] {
+            assert_ne!(status_text(status), "unknown", "{status}");
+        }
+    }
+
+    #[test]
+    fn the_built_in_images_decode() {
+        for png in [
+            &include_bytes!("../../../../images/logo_white.png")[..],
+            &include_bytes!("../../../../images/logo_black.png")[..],
+            &include_bytes!("../../../../images/png/icon_256.png")[..],
+            &include_bytes!("../../../../images/png/icon_128.png")[..],
+            &include_bytes!("../../../../images/png/toggle-auto_dark.png")[..],
+        ] {
+            let (size, rgba) = decode(png);
+            assert_eq!(rgba.len(), size[0] * size[1] * 4);
+        }
+    }
+}

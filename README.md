@@ -43,7 +43,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 ## Getting Started
 
-You need the [Rust toolchain](https://rustup.rs/). Python 3 is needed only for the demo, the comparison tools and the prototype server.
+You need a current [Rust toolchain](https://rustup.rs/) (run `rustup update` if the build asks for a newer one). Python 3 is needed only for the demo, the comparison tools and the prototype server.
 
 ```
 cd agent
@@ -52,7 +52,17 @@ cargo build --release
 
 The program is written to `agent/target/release/forensickle-agent` (`forensickle-agent.exe` on Windows).
 
+For a build with the command line only and no window, add `--no-default-features`.
+
 ## Usage
+
+Start the program with no command and it opens a window: choose where the package goes, pick a profile (or tick the artifacts yourself), watch the collection run, then open the report.
+
+```
+forensickle-agent
+```
+
+Everything the window does is also a command, for scripts and remote sessions:
 
 ```
 forensickle-agent list                     List the artifacts available on this platform

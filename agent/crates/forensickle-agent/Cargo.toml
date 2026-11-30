@@ -17,3 +17,13 @@ serde.workspace = true
 serde_json.workspace = true
 clap = { version = "4", features = ["derive"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
+
+# The window. Built in by default; a headless build leaves it out with
+# `--no-default-features`.
+eframe = { version = "0.37", optional = true, default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
+image = { version = "0.25", optional = true, default-features = false, features = ["png"] }
+rfd = { version = "0.18", optional = true, default-features = false, features = ["xdg-portal"] }
+
+[features]
+default = ["gui"]
+gui = ["dep:eframe", "dep:image", "dep:rfd"]
