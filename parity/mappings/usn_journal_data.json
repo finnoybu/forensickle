@@ -1,0 +1,56 @@
+{
+  "artifact_id": "usn_journal_data",
+  "references": {
+    "zimmerman": {
+      "source": "MFTECmd (Eric Zimmerman), run on the change journal Forensickle collected",
+      "tool": "MFTECmd journal",
+      "csv": "*MFTECmd_$J_Output.csv",
+      "key": [
+        "CollectedFrom",
+        "OffsetToData"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "OffsetToData": "offset",
+        "UpdateSequenceNumber": "usn",
+        "UpdateTimestamp": "timestamp",
+        "Name": "name",
+        "Extension": "extension",
+        "EntryNumber": "entry",
+        "SequenceNumber": "sequence",
+        "ParentEntryNumber": "parent_entry",
+        "ParentSequenceNumber": "parent_sequence",
+        "UpdateReasons": "reason_flags",
+        "FileAttributes": "attribute_flags"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "OffsetToData": "number",
+        "UpdateSequenceNumber": "number",
+        "UpdateTimestamp": "time_or_unset",
+        "Name": "exact",
+        "Extension": "text",
+        "EntryNumber": "number",
+        "SequenceNumber": "number",
+        "ParentEntryNumber": "number",
+        "ParentSequenceNumber": "number",
+        "UpdateReasons": "usn_reasons",
+        "FileAttributes": "si_flags"
+      },
+      "ignore": [
+        "SourceFile",
+        "ParentPath"
+      ],
+      "notes": [
+        "MFTECmd gives the kinds of change and the attributes as names; Forensickle gives the names and the number stored. They are compared as the number.",
+        "CollectedFrom is added by the comparison: it is the journal each of MFTECmd's rows was read from.",
+        "MFTECmd fills ParentPath only when it is also given the volume's file table. Forensickle does not give a path yet: the folder is named by its record number, to be looked up in mft_system or mft_data.",
+        "The start of a change journal holds nothing and is not collected, so both tools count a record's offset from where the collected copy starts. A record's usn is its place in the whole journal.",
+        "MFTECmd is given the copy Forensickle kept, and the comparison runs Forensickle's parser on that same copy."
+      ],
+      "parse_collected": true
+    }
+  }
+}

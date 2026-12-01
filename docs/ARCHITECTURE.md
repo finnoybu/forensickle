@@ -221,6 +221,15 @@ hashed, parsed, put in the package if the profile keeps sources, and removed.
 One table is worked on at a time, so the folder never holds more than the
 largest. The hash, the kept copy and the entries are all of that one reading.
 
+A volume's change journal is read the same way, with one difference. The
+journal file is as long as everything ever written to it, often more than ten
+gigabytes, but Windows gives the oldest part back to the volume and only the
+last stretch holds anything. The part with no place on the volume is not
+read: the working copy, the hash and the kept copy start where the journal's
+contents start. The source's record in the manifest says where that is, in
+`starts_at`, and the log says so too. Each journal record carries its own
+place in the whole journal (`usn`), so nothing is lost by the shorter copy.
+
 Every parsed artifact uses the same result envelope (schema version 2):
 `schema_version`, `artifact_id`, `identity`, `parse_time`, `parsed_on`,
 `parser_version`, `source_files`, `entries`. All timestamps are UTC epoch

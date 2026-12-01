@@ -779,6 +779,7 @@ fn run_artifact(
                     changed,
                     user_sid: user_sid.clone(),
                     read_from_volume,
+                    starts_at: None,
                     preserved: package_path.is_some(),
                     package_path,
                 });
@@ -921,15 +922,22 @@ fn run_ntfs(
     let mut summary = serde_json::Value::Null;
     for path in ntfs_paths(&config.source_paths, &mut outcome.messages) {
         let original_path = path.display().to_string();
-        let (reader, read_from_volume) = match open_ntfs(&path) {
+        let (reader, read_from_volume, skipped) = match open_ntfs(&path) {
             Ok(opened) => opened,
             // A drive formatted some other way (a memory stick, as a rule)
             // has no such file, which is not a failure to read one.
             Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                outcome.messages.push(format!(
-                    "{original_path} is not there: the drive is not formatted as NTFS, so it \
-                     has none"
-                ));
+                // A file table every NTFS volume has; a change journal
+                // only where one has been turned on.
+                let why = if original_path.to_ascii_lowercase().ends_with("$mft") {
+                    "the drive is not formatted as NTFS, so it has none"
+                } else {
+                    "the drive keeps none (it has not been turned on there, or the drive is \
+                     not formatted as NTFS)"
+                };
+                outcome
+                    .messages
+                    .push(format!("{original_path} is not there: {why}"));
                 continue;
             }
             Err(e) => {
@@ -947,6 +955,12 @@ fn run_ntfs(
                 "as an ordinary file"
             }
         ));
+        if skipped > 0 {
+            log.line(format!(
+                "{original_path}: the first {skipped} bytes have no place on the volume (they \
+                 were given back to it) and hold nothing, so reading starts after them"
+            ));
+        }
         let mut package_path = None;
         let began = std::time::Instant::now();
         let (sha256, size) = match parser {
@@ -1098,6 +1112,7 @@ fn run_ntfs(
             changed: None,
             user_sid: None,
             read_from_volume,
+            starts_at: (skipped > 0).then_some(skipped),
             preserved: package_path.is_some(),
             package_path,
         });
@@ -1206,11 +1221,14 @@ fn ntfs_paths(patterns: &[String], messages: &mut Vec<String>) -> Vec<PathBuf> {
 /// Opens one of NTFS's own files. Windows refuses to open them for
 /// reading, so they are read from the volume; anywhere a file of that name
 /// can be opened the ordinary way (a copy, in a test), it is.
-fn open_ntfs(path: &Path) -> io::Result<(Box<dyn io::Read>, bool)> {
+///
+/// The last value is how much of the file's start was passed over because
+/// it has no place on the volume: all but the end of a change journal.
+fn open_ntfs(path: &Path) -> io::Result<(Box<dyn io::Read>, bool, u64)> {
     match File::open(path) {
-        Ok(file) => Ok((Box::new(file), false)),
-        Err(ordinary) => match forensickle_core::rawread::open(path) {
-            Ok(raw) => Ok((raw, true)),
+        Ok(file) => Ok((Box::new(file), false, 0)),
+        Err(ordinary) => match forensickle_core::rawread::open_past_empty_start(path) {
+            Ok((raw, skipped)) => Ok((raw, true, skipped)),
             Err(raw) if cfg!(windows) => Err(io::Error::new(
                 raw.kind(),
                 format!("{ordinary}; and reading it from the volume failed: {raw}"),

@@ -143,7 +143,35 @@ SI_FLAGS = {
     "encrypted": 0x4000, "integritystream": 0x8000, "virtual": 0x10000, "noscrubdata": 0x20000,
     "recallonopen": 0x40000, "recallondataaccess": 0x400000, "pinned": 0x80000, "unpinned": 0x100000,
     "isdirectory": 0x10000000, "isindexview": 0x20000000,
+    # What MFTECmd calls bit 0x40000 in a change journal record.
+    "hasea": 0x40000,
 }
+
+USN_REASONS = {
+    "dataoverwrite": 0x1, "dataextend": 0x2, "datatruncation": 0x4, "nameddataoverwrite": 0x10,
+    "nameddataextend": 0x20, "nameddatatruncation": 0x40, "filecreate": 0x100, "filedelete": 0x200,
+    "eachange": 0x400, "securitychange": 0x800, "renameoldname": 0x1000, "renamenewname": 0x2000,
+    "indexablechange": 0x4000, "basicinfochange": 0x8000, "hardlinkchange": 0x10000,
+    "compressionchange": 0x20000, "encryptionchange": 0x40000, "objectidchange": 0x80000,
+    "reparsepointchange": 0x100000, "streamchange": 0x200000, "transactedchange": 0x400000,
+    "integritychange": 0x800000, "close": 0x80000000,
+}
+
+
+def flag_sum(names: dict, what: str):
+    """A comparator for flags one side gives as a number and the other as
+    names joined with | (or as a number, where it has no name for a bit)."""
+    def total(value) -> int:
+        if isinstance(value, (int, float)):
+            return int(value)
+        text = str(value).strip()
+        if text.lstrip("-").isdigit():
+            return int(text) & 0xFFFFFFFF
+        try:
+            return sum(names[name.strip().casefold()] for name in text.split("|") if name.strip())
+        except KeyError as unknown:
+            raise ValueError(f"unknown {what} {unknown}") from None
+    return total
 
 
 def si_flags(value) -> int:
@@ -263,6 +291,7 @@ COMPARATORS = {
     # another at a dot.
     "mft_path": lambda v: (lambda t: "." + t[2:] if len(t) > 1 and t[1] == ":" else t)(str(v).strip()).casefold(),
     "si_flags": si_flags,
+    "usn_reasons": flag_sum(USN_REASONS, "change journal reason"),
     # MFTECmd writes a sentence where a stream's text is kept outside the
     # record, which is not something the table holds.
     "zone_text": lambda v: None if str(v).startswith("(Zone.Identifier data is non-resident") else str(v).strip(),

@@ -1,8 +1,8 @@
 {
-  "artifact_id": "usn_journal",
-  "display_name": "USN Journal",
+  "artifact_id": "usn_journal_system",
+  "display_name": "USN Journal (System Drive)",
   "category": "File System & Disk",
-  "description": "NTFS Update Sequence Number journal recording file system changes including creates, deletes, and renames.",
+  "description": "What was done to files on the drive Windows is on, from the volume's change journal: each create, write, rename, delete and change of attributes or permissions, with when it happened and which file, including files that are gone.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "server",

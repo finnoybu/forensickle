@@ -111,6 +111,8 @@ difference is a difference in parsing.
 | `prefetch` | PECmd | 25 of 25 | At parity: 366 of 366 files, every compared value equal |
 | `mft_system` | MFTECmd | 35 of 35 | At parity: 1,816,226 of 1,816,226 rows of a 1.8 GB table, every compared value equal |
 | `mft_data` | MFTECmd | 35 of 35 | At parity on three data drives (7,173,524 rows): 896,702 of 896,702 sampled rows, every compared value equal |
+| `usn_journal_system` | MFTECmd | 12 of 12 | At parity: 363,974 of 363,974 records, every compared value equal |
+| `usn_journal_data` | MFTECmd | 12 of 12 | At parity: 270,094 of 270,094 records, every compared value equal |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -358,6 +360,29 @@ The Master File Table, and how it differs from MFTECmd:
 - `mft_data` reads every drive but the one Windows is on. A drive that is
   not formatted as NTFS has no file table and is noted, not counted as a
   failure.
+
+`usn_journal_system` and `usn_journal_data` (the NTFS change journal) are
+compared with MFTECmd on every record, with no sampling:
+
+- **Only the part that holds anything is read.** The journal file on the
+  machine compared was 14.8 GB long, of which the last 39.5 MB had contents.
+  The rest has no place on the volume and is passed over; where the copy
+  starts is in the manifest (`starts_at`) and the log. For every record,
+  `usn` less `offset` came to exactly that figure.
+- **Six fields MFTECmd does not report:** the kinds of change and the
+  attributes in words as well as the number stored, the security
+  identifier, who made the change where it was Windows or a sync service
+  (`source_info`), the record's layout version and its length.
+- **Counts for the report:** files created, deleted and renamed, taken from
+  the record that closes each use of a file.
+- The comparison is made on the same bytes, as for the file table.
+- Not yet: the folder's path. A record names its folder by record number,
+  to be looked up in `mft_system` or `mft_data`. MFTECmd fills the path
+  only when it is also given the file table.
+- Version 4 records (range tracking, off by default) carry no name. They
+  are counted and not reported, which is also what MFTECmd does.
+- `usn_journal_data` reads every drive but the one Windows is on. A drive
+  with no journal is noted, not counted as a failure.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.

@@ -27,6 +27,7 @@ mod shimcache;
 mod text;
 mod usb;
 mod userassist;
+mod usn;
 mod xpress;
 
 /// One source to parse.
@@ -304,6 +305,8 @@ static PARSERS: &[&dyn Parser] = &[
     &prefetch::Prefetch,
     &mft::Mft("mft_system"),
     &mft::Mft("mft_data"),
+    &usn::UsnJournal("usn_journal_system"),
+    &usn::UsnJournal("usn_journal_data"),
 ];
 
 pub fn all() -> &'static [&'static dyn Parser] {

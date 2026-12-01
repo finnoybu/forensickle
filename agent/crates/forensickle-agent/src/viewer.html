@@ -551,9 +551,9 @@ function showTab(which) {
   } else {
     rows = (o.source_files || []).map(s => ({
       original_path: s.original_path, size: s.size, sha256: s.sha256, modified: s.modified, created: s.created,
-      accessed: s.accessed, changed: s.changed, user_sid: s.user_sid, read_from_volume: s.read_from_volume || null, preserved: s.preserved, package_path: s.package_path,
+      accessed: s.accessed, changed: s.changed, user_sid: s.user_sid, read_from_volume: s.read_from_volume || null, starts_at: s.starts_at ?? null, preserved: s.preserved, package_path: s.package_path,
     }));
-    columns = ['original_path', 'size', 'sha256', 'modified', 'created', 'accessed', 'changed', 'user_sid', 'read_from_volume', 'preserved', 'package_path']
+    columns = ['original_path', 'size', 'sha256', 'modified', 'created', 'accessed', 'changed', 'user_sid', 'read_from_volume', 'starts_at', 'preserved', 'package_path']
       .filter(c => rows.some(r => r[c] !== null && r[c] !== undefined));
   }
   types = remote ? remote.kinds : detectTypes(rows, columns);

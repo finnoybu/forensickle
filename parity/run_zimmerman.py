@@ -41,6 +41,10 @@ TOOLS = {
     # MFTECmd reads one file table. What it writes is too large to hold, so
     # it is read a row at a time.
     "MFTECmd.exe": {"reads": "\\$mft", "arguments": [], "streamed": True, "tag_source": True},
+    # And one change journal, which it knows from the file table by what
+    # the file starts with.
+    "MFTECmd journal": {"program": "MFTECmd.exe", "reads": "\\$usnjrnl:$j", "arguments": [],
+                        "streamed": True, "tag_source": True},
     # PECmd reads a folder of prefetch files in one run (-d).
     "PECmd.exe": {"reads": ".pf", "arguments": [], "folder": True},
     # RECmd is told what to read by a batch file. This one lists every key

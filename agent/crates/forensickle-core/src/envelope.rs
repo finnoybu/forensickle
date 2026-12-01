@@ -39,6 +39,12 @@ pub struct SourceRecord {
     /// the system had not yet written out are not in them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub read_from_volume: bool,
+    /// Where in the file the bytes read begin, when that is not its start.
+    /// A change journal's beginning holds nothing (Windows gives the oldest
+    /// part back to the volume), so it is passed over: `size` and `sha256`
+    /// are of what was read, from here to the end.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub starts_at: Option<u64>,
     /// True when the source itself travels with the results.
     pub preserved: bool,
     /// Where the source sits inside the package, when preserved.

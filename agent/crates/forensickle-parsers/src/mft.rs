@@ -10,7 +10,7 @@
 //!
 //! What it is not: the files' contents, nor a history. A record says how
 //! the file is now, or how it was when it was deleted. The change journal
-//! (`usn_journal`) is what says what happened to it and when.
+//! (`usn_journal_system`, `usn_journal_data`) is what says what happened to it and when.
 //!
 //! One entry for each name a file has (a file with two hard links is two
 //! entries), and one more for each of its alternate data streams:
@@ -789,12 +789,12 @@ fn folder_path(folder: (u64, u16), drive: &str, folders: &Folders) -> String {
 }
 
 /// `.txt` for `notes.txt`; nothing for a name with no dot in it.
-fn extension(name: &str) -> Option<String> {
+pub(crate) fn extension(name: &str) -> Option<String> {
     let dot = name.rfind('.')?;
     (dot + 1 < name.len()).then(|| name[dot..].to_string())
 }
 
-fn flag_names(flags: u32) -> String {
+pub(crate) fn flag_names(flags: u32) -> String {
     const NAMES: [(u32, &str); 23] = [
         (0x1, "read_only"),
         (0x2, "hidden"),

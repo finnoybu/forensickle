@@ -106,6 +106,25 @@ impl<V: ReadAt> RawFile<V> {
         self.size == 0
     }
 
+    /// Moves to the first part of the file that has a place on the volume
+    /// and returns how far into the file that is. A change journal is
+    /// gigabytes long by its own count, of which only the last stretch is
+    /// kept: everything before it was given back to the volume and would
+    /// read as zeros.
+    pub fn skip_empty_start(&mut self) -> u64 {
+        let start = self
+            .runs
+            .iter()
+            .filter(|run| run.lcn.is_some())
+            .map(|run| run.vcn * self.cluster_size)
+            .min()
+            .unwrap_or(self.size)
+            .min(self.size)
+            .min(self.valid);
+        self.position = start;
+        start
+    }
+
     /// The run holding file offset `offset`.
     fn run_at(&self, offset: u64) -> Option<Run> {
         let cluster = offset / self.cluster_size;
@@ -316,6 +335,21 @@ pub fn data_sizes(record: &[u8]) -> Result<(u64, u64, u64), &'static str> {
 #[cfg(windows)]
 pub fn open(path: &std::path::Path) -> io::Result<Box<dyn Read>> {
     win::open(path).map(|file| Box::new(file) as Box<dyn Read>)
+}
+
+/// Opens `path` for reading from its volume, starting where its contents
+/// start: a beginning that has no place on the volume is passed over. The
+/// second value is how many bytes that was.
+#[cfg(windows)]
+pub fn open_past_empty_start(path: &std::path::Path) -> io::Result<(Box<dyn Read>, u64)> {
+    let mut file = win::open(path)?;
+    let skipped = file.skip_empty_start();
+    Ok((Box::new(file) as Box<dyn Read>, skipped))
+}
+
+#[cfg(not(windows))]
+pub fn open_past_empty_start(path: &std::path::Path) -> io::Result<(Box<dyn Read>, u64)> {
+    open(path).map(|file| (file, 0))
 }
 
 #[cfg(not(windows))]
@@ -982,6 +1016,48 @@ mod tests {
             data[valid as usize..].iter().all(|b| *b == 0),
             "what lies past the valid length is not this file's"
         );
+    }
+
+    #[test]
+    fn a_start_with_no_place_on_the_volume_is_passed_over() {
+        // Three clusters given back, then two that are kept.
+        let runs = vec![
+            Run {
+                vcn: 0,
+                clusters: 3,
+                lcn: None,
+            },
+            Run {
+                vcn: 3,
+                clusters: 2,
+                lcn: Some(10),
+            },
+        ];
+        let size = 5 * CLUSTER - 100;
+        let mut file = RawFile::new(volume(), runs, CLUSTER, size, size).unwrap();
+        assert_eq!(file.skip_empty_start(), 3 * CLUSTER);
+        let read = read_all(file, 700);
+        assert_eq!(read.len() as u64, 2 * CLUSTER - 100);
+        assert_eq!(read[0], byte_at(10 * CLUSTER));
+
+        // A file with nothing given back starts at its start.
+        let runs = vec![Run {
+            vcn: 0,
+            clusters: 2,
+            lcn: Some(4),
+        }];
+        let mut file = RawFile::new(volume(), runs, CLUSTER, 2 * CLUSTER, 2 * CLUSTER).unwrap();
+        assert_eq!(file.skip_empty_start(), 0);
+
+        // One with nothing kept at all has nothing to read.
+        let runs = vec![Run {
+            vcn: 0,
+            clusters: 2,
+            lcn: None,
+        }];
+        let mut file = RawFile::new(volume(), runs, CLUSTER, 2 * CLUSTER, 2 * CLUSTER).unwrap();
+        assert_eq!(file.skip_empty_start(), 2 * CLUSTER);
+        assert!(read_all(file, 700).is_empty());
     }
 
     #[test]
