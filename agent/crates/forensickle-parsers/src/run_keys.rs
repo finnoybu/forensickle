@@ -233,7 +233,7 @@ pub(crate) enum HiveKind {
 }
 
 impl HiveKind {
-    fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             HiveKind::Software => "SOFTWARE",
             HiveKind::System => "SYSTEM",

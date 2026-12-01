@@ -107,6 +107,7 @@ difference is a difference in parsing.
 | `mounted_devices` | RECmd, MountedDevices plugin | 2 of 2 | At parity: 23 of 23 records |
 | `portable_devices` | RECmd, WindowsPortableDevices plugin | 6 of 6 | At parity: 13 of 13 records, every compared value equal |
 | `mount_points` | RECmd, MountPoints2 key | 3 of 3 | At parity: 21 of 21 records, every compared value equal |
+| `installed_software` | RECmd, Uninstall plugin | 11 of 11 | At parity: 261 of 261 records, every compared value equal |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -279,6 +280,25 @@ UserAssist, and how it differs from RECmd's plugin:
 - **Focus time to the millisecond**, where RECmd shows whole seconds.
 - UserAssist records what was started through Explorer, not everything
   that ran. An entry outlives the file it names.
+
+Installed software, and how it differs from RECmd's plugin:
+
+- **Everything in the key.** RECmd reports eight values of each Uninstall
+  key. Forensickle reports those, the other values Windows itself reads
+  (size, version numbers, the commands that change or quietly remove a
+  program, whether it is hidden from the list of programs, whether Windows
+  Installer installed it) and keeps every remaining value by name.
+- **The files, hashed.** The program the uninstall command runs and the
+  file the icon comes from, which is very often the program itself, are
+  reported as ordinary paths, and on the endpoint the agent hashes them.
+- **Whose it is.** A program installed for one user carries the profile
+  folder and the account's SID. 32-bit entries are marked.
+- **Deleted keys are marked.** A key recovered from the hive's free space
+  is an uninstalled program, or the earlier key of one since updated. On
+  the test machine it was the previous version of a program updated two
+  days before. RECmd lists such a key among the others; Forensickle marks
+  it `deleted`.
+- It is what installers registered, not everything on the disk.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.

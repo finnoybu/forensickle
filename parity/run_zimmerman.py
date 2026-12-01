@@ -54,6 +54,8 @@ TOOLS = {
                            "arguments": ["--bn", "{root}\\parity\\recmd\\mount_points.reb"]},
     "RECmd portable_devices": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\software",
                                "arguments": ["--bn", "{root}\\parity\\recmd\\portable_devices.reb"]},
+    "RECmd installed_software": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\ntuser.dat", "\\config\\default"],
+                                 "arguments": ["--bn", "{root}\\parity\\recmd\\installed_software.reb"], "tag_source": True},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }

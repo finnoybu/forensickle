@@ -1,0 +1,32 @@
+{
+  "artifact_id": "installed_software",
+  "display_name": "Installed Software",
+  "category": "System Configuration",
+  "description": "Programs registered with Windows as installed, for the whole machine and for each user, from the Uninstall keys of the SOFTWARE hive and every user's hive, with programs that were uninstalled where their keys can still be recovered.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\DEFAULT",
+        "%SYSTEMROOT%\\System32\\config\\DEFAULT.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\DEFAULT.LOG2",
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "installed_software",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "system_state",
+    "execution"
+  ]
+}

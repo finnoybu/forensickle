@@ -1,0 +1,50 @@
+{
+  "artifact_id": "installed_software",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its Uninstall plugin, run on the SOFTWARE hive and each user's hive Forensickle collected",
+      "tool": "RECmd installed_software",
+      "csv": "*/*_Uninstall__*.csv",
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "KeyName": "key_name",
+        "DisplayName": "display_name",
+        "DisplayVersion": "display_version",
+        "Publisher": "publisher",
+        "InstallDate": "install_date",
+        "InstallSource": "install_source",
+        "InstallLocation": "install_location",
+        "UninstallString": "uninstall_string",
+        "Timestamp": "key_last_write"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "KeyName": "text",
+        "DisplayName": "reg_text",
+        "DisplayVersion": "reg_text",
+        "Publisher": "reg_text",
+        "InstallDate": "reg_text",
+        "InstallSource": "reg_text",
+        "InstallLocation": "reg_text",
+        "UninstallString": "reg_text",
+        "Timestamp": "time"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "notes": [
+        "CollectedFrom is added by the comparison: RECmd's rows do not say which hive they were read from.",
+        "One UninstallString on the test machine is stored with an odd number of bytes: the text, then half a terminator. RECmd writes the odd byte as a replacement character; Forensickle ends the text where the text ends. The two are compared without it.",
+        "RECmd's rows include a key recovered from the hive's free space. Forensickle reports it too, and marks it as deleted."
+      ]
+    }
+  }
+}

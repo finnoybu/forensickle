@@ -389,6 +389,8 @@ def test_registry_values_compare_whichever_way_each_tool_writes_them():
     collected = "D:\\dev\\var\\extracted\\sources\\C\\Users\\Ana\\NTUSER.DAT"
     assert c["hive_file"](collected) == c["hive_file"]("C:\\Users\\Ana\\NTUSER.DAT")
     assert c["key_path"]("ROOT\\Software\\Run") == c["key_path"]("Software\\Run")
+    assert c["reg_text"]("setup.exe /uninstall\ufffd") == c["reg_text"]("setup.exe /uninstall")
+    assert c["reg_text"]("a\ufffdb") != c["reg_text"]("ab")
     assert c["reg_type"]("RegExpandSz") == c["reg_type"]("REG_EXPAND_SZ")
     assert c["reg_value"]("(Binary data)") is None
     assert c["reg_value"](" a.exe ") == "a.exe"

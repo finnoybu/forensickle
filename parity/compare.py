@@ -188,6 +188,9 @@ COMPARATORS = {
     "nonzero": lambda v: float(v) or None,
     # For a tool that trims each value.
     "stripped": lambda v: str(v).strip(),
+    # Registry text whose stored length is odd ends in half a character,
+    # which one tool drops and another writes as a replacement character.
+    "reg_text": lambda v: str(v).rstrip("\ufffd\x00").strip(),
     # The control set a record belongs to, as a number or as the path of a
     # key inside it ("ROOT\\ControlSet001\\Services").
     "control_set": lambda v: (int(m.group(1)) if (m := re.search(r"controlset(\d+)", str(v), re.I))

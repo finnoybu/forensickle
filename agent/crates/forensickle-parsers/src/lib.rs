@@ -17,6 +17,7 @@ use serde_json::Value;
 mod amcache;
 pub mod hive;
 mod hosts_file;
+mod installed_software;
 mod psreadline;
 mod run_keys;
 mod services;
@@ -271,6 +272,7 @@ static PARSERS: &[&dyn Parser] = &[
     &usb::MountedDevices,
     &usb::PortableDevices,
     &usb::MountPoints,
+    &installed_software::InstalledSoftware,
 ];
 
 pub fn all() -> &'static [&'static dyn Parser] {

@@ -20,10 +20,15 @@ fn show(key: &Key<'_>, depth: usize, left: usize) {
                     .collect();
                 format!("({} bytes, type {}) {hex}", value.data.len(), value.kind)
             });
+        let tail: String = value.data[value.data.len().saturating_sub(6)..]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
         println!(
-            "{pad}  {} = {}",
+            "{pad}  {} = {} [{} bytes, ends {tail}]",
             value.name,
-            shown.chars().take(110).collect::<String>()
+            shown.chars().take(110).collect::<String>(),
+            value.data.len()
         );
     }
     if left == 0 {
