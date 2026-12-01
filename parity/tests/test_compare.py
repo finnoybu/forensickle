@@ -382,3 +382,13 @@ def test_usb_and_mounted_devices_compare_whichever_way_each_tool_writes_them():
     name = "_??_USBSTOR#Disk"
     assert c["mounted_data"](name) == c["mounted_data"](name.encode("utf-16-le").hex())
 
+
+def test_registry_values_compare_whichever_way_each_tool_writes_them():
+    c = harness.COMPARATORS
+    collected = "D:\\dev\\var\\extracted\\sources\\C\\Users\\Ana\\NTUSER.DAT"
+    assert c["hive_file"](collected) == c["hive_file"]("C:\\Users\\Ana\\NTUSER.DAT")
+    assert c["key_path"]("ROOT\\Software\\Run") == c["key_path"]("Software\\Run")
+    assert c["reg_type"]("RegExpandSz") == c["reg_type"]("REG_EXPAND_SZ")
+    assert c["reg_value"]("(Binary data)") is None
+    assert c["reg_value"](" a.exe ") == "a.exe"
+

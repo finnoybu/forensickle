@@ -105,6 +105,7 @@ difference is a difference in parsing.
 | `usb_device_history` | RECmd, USBSTOR plugin | 12 of 12 | At parity on real output (2026-11-30): 10 of 10 records, every compared value equal |
 | `usb_devices` | RECmd, USB plugin | 13 of 13 | At parity: 42 of 42 records, every compared value equal |
 | `mounted_devices` | RECmd, MountedDevices plugin | 2 of 2 | At parity: 23 of 23 records |
+| `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 
 How the two differ, by design:
 
@@ -236,6 +237,29 @@ USB devices and mounted devices, and how they differ from RECmd's plugins:
 - Not read yet: the device setup log (`setupapi.dev.log`), volume names
   from the SOFTWARE hive, and which user mounted a volume, from each
   user's own hive.
+
+Autostart registry keys, and how they differ from RECmd:
+
+- **The program, not only the command.** `binary` is the program a value
+  runs as an ordinary path, with a user's own folders filled in for a
+  user's hive, and on the endpoint the agent hashes it.
+- **Whether an entry is switched on.** Disabling an entry in Task Manager
+  leaves it in Run and records the switch in another key, as binary data.
+  Forensickle reads the switch and puts `enabled` and the time it was
+  switched off on the entry itself. RECmd's batch output lists those
+  values without showing what they hold, so their bytes are not compared.
+- **More places.** Besides the Run keys: Active Setup's command for each
+  component, the session manager's boot programs from the SYSTEM hive, and
+  the hives of the built-in accounts (the system's own, LocalService and
+  NetworkService), which hold Run keys like any user's.
+- **Whose hive it is.** Each user's entries carry the profile folder and
+  the account's SID, taken from the machine's own list of profiles.
+- **Libraries run through rundll32.** `binary` names the library, since
+  rundll32 itself says nothing.
+- **Empty keys.** A key that is there and empty is reported, as RECmd does,
+  because its time says when its last entry was added or taken out.
+- Not recovered yet: a single value deleted from a key that still exists.
+  Deleted keys are recovered; a deleted value leaves different traces.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.

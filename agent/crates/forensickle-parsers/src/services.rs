@@ -308,7 +308,7 @@ fn control_sets(hive: &Hive) -> Result<Vec<(u32, Key<'_>)>, hive::HiveError> {
 
 /// The Windows folder, from where its SYSTEM hive was found:
 /// `C:\Windows\System32\config\SYSTEM` gives `C:\Windows`.
-fn windows_folder(hive_path: &str) -> Option<String> {
+pub(crate) fn windows_folder(hive_path: &str) -> Option<String> {
     let path = hive_path.replace('/', "\\");
     let at = path.to_ascii_lowercase().rfind(r"\system32\config\")?;
     let folder = &path[..at];
@@ -548,7 +548,7 @@ fn failure_actions(data: &[u8]) -> Option<(u64, String)> {
 /// The file a stored path or command names, as an ordinary path. See the
 /// rules at the top of this file. `command` is true for `ImagePath`, which
 /// can carry arguments; a `ServiceDll` is a path and nothing else.
-fn ordinary_path(stored: &str, command: bool, windows: Option<&str>) -> String {
+pub(crate) fn ordinary_path(stored: &str, command: bool, windows: Option<&str>) -> String {
     let mut text = stored.trim();
     let mut path = if let Some(rest) = text.strip_prefix('"') {
         rest.split('"').next().unwrap_or(rest).to_string()

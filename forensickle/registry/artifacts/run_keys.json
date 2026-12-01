@@ -1,8 +1,8 @@
 {
   "artifact_id": "run_keys",
-  "display_name": "Run Keys",
+  "display_name": "Autostart Registry Keys",
   "category": "Persistence & Autostart",
-  "description": "Windows registry Run and RunOnce keys that execute programs at user logon or system startup.",
+  "description": "Programs Windows starts by itself at startup or sign-in: the Run keys and their relatives, Active Setup and the session manager's boot programs, from the SOFTWARE and SYSTEM hives and the hive of every user and built-in account, with whether each is switched on.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,11 +10,27 @@
   "platforms": {
     "windows": {
       "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\DEFAULT",
+        "%SYSTEMROOT%\\System32\\config\\DEFAULT.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\DEFAULT.LOG2",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\NTUSER.DAT",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\NTUSER.DAT.LOG1",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\ServiceProfiles\\NetworkService\\NTUSER.DAT",
+        "%SYSTEMROOT%\\ServiceProfiles\\NetworkService\\NTUSER.DAT.LOG1",
+        "%SYSTEMROOT%\\ServiceProfiles\\NetworkService\\NTUSER.DAT.LOG2",
         "%USERPROFILE%\\NTUSER.DAT",
-        "%SYSTEMROOT%\\System32\\config\\SOFTWARE"
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
       ],
       "module": "run_keys",
-      "source_type": "file"
+      "source_type": "registry_hive"
     }
   },
   "investigative_tags": [

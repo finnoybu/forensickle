@@ -54,8 +54,8 @@ mod win {
     use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::Storage::FileSystem::{
         CreateFileW, FileBasicInfo, GetFileInformationByHandleEx, FILE_BASIC_INFO,
-        FILE_FLAG_BACKUP_SEMANTICS, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ,
-        FILE_SHARE_WRITE, OPEN_EXISTING,
+        FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES,
+        FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
     };
 
     #[cfg(windows)]
@@ -81,15 +81,24 @@ mod win {
         // a live local of the size passed; the handle is closed before
         // returning.
         unsafe {
-            let handle = CreateFileW(
-                name.as_ptr(),
-                FILE_READ_ATTRIBUTES,
-                FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-                null(),
-                OPEN_EXISTING,
-                FILE_FLAG_BACKUP_SEMANTICS,
-                null_mut(),
-            );
+            let open = |flags| {
+                CreateFileW(
+                    name.as_ptr(),
+                    FILE_READ_ATTRIBUTES,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    null(),
+                    OPEN_EXISTING,
+                    flags,
+                    null_mut(),
+                )
+            };
+            let mut handle = open(FILE_FLAG_BACKUP_SEMANTICS);
+            if handle == INVALID_HANDLE_VALUE {
+                // Some links cannot be followed by opening them: the aliases
+                // Windows makes for Store apps, for one. The link is a file
+                // with times of its own, so read those.
+                handle = open(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT);
+            }
             if handle == INVALID_HANDLE_VALUE {
                 return None;
             }

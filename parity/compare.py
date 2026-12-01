@@ -188,6 +188,16 @@ COMPARATORS = {
     "after_semicolon": lambda v: str(v).split(";")[-1].strip(),
     # What a MountedDevices value holds, as hex or as RECmd describes it.
     "mounted_data": lambda v: mounted_data(v),
+    # A hive, named by where it was on the endpoint or by where its
+    # collected copy was put ("...\\sources\\C\\Users\\a\\NTUSER.DAT").
+    "hive_file": lambda v: re.sub(r"^.*\\sources\\", "", str(v).replace("/", "\\").casefold()).replace(":", ""),
+    # A key's path, with or without the name of the hive's root key.
+    "key_path": lambda v: re.sub(r"^root\\", "", str(v).strip().casefold()),
+    # A value's type, as REG_EXPAND_SZ or as RegExpandSz.
+    "reg_type": lambda v: str(v).strip().casefold().replace("_", ""),
+    # A value's data. RECmd's batch output does not show binary data, so
+    # there is nothing to compare where it writes that it is binary.
+    "reg_value": lambda v: None if str(v).strip() == "(Binary data)" else str(v).strip(),
     # Covered, but not comparable value for value (volatile or derived).
     "skip": None,
 }

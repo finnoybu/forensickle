@@ -1,0 +1,48 @@
+{
+  "artifact_id": "run_keys",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each hive Forensickle collected with this project's batch file for the autostart keys",
+      "tool": "RECmd run_keys",
+      "csv": "*_RECmd_Batch_run_keys_Output.csv",
+      "key": [
+        "HivePath",
+        "KeyPath",
+        "ValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "HivePath": "source",
+        "KeyPath": "key_path",
+        "ValueName": "value_name",
+        "ValueType": "value_type",
+        "ValueData": "value",
+        "LastWriteTimestamp": "key_last_write"
+      },
+      "compare": {
+        "HivePath": "hive_file",
+        "KeyPath": "key_path",
+        "ValueName": "exact",
+        "ValueType": "reg_type",
+        "ValueData": "reg_value",
+        "LastWriteTimestamp": "time"
+      },
+      "ignore": [
+        "HiveType",
+        "Description",
+        "Category",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "PluginDetailFile"
+      ],
+      "notes": [
+        "RECmd is run once on each hive Forensickle collected: SOFTWARE, SYSTEM, and the hive of every user and built-in account.",
+        "RECmd's batch output does not show binary data. The StartupApproved values are binary, so for those the comparison covers the value's presence, name, type and its key's time, not its bytes."
+      ]
+    }
+  }
+}

@@ -45,6 +45,9 @@ TOOLS = {
     # that record USB devices. {root} is the repository.
     "RECmd usb": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\system",
                   "arguments": ["--bn", "{root}\\parity\\recmd\\usb.reb"]},
+    # And for the autostart keys, on the machine's hive and each user's.
+    "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
+                       "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }
 
 # One run of a tool serves every artifact that reads its output:
@@ -56,15 +59,21 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
     """Runs a Zimmerman tool on the source Forensickle collected and returns
     the rows of the CSV files it wrote that match `pattern`."""
     how = TOOLS[tool]
+    reads = how["reads"] if isinstance(how["reads"], list) else [how["reads"]]
     wanted = [s for s in sources
-              if s.get("preserved") and s["original_path"].lower().replace("/", "\\").endswith(how["reads"])]
+              if s.get("preserved") and s["original_path"].lower().replace("/", "\\").endswith(tuple(reads))]
     if not wanted:
         raise harness.BadInput(f"Forensickle collected nothing for {tool} to read")
     rows: list[dict] = []
     log = ""
-    for source in wanted:
+    base, found_any = out, False
+    for number, source in enumerate(wanted):
         local = str(extracted / source["package_path"])
         if (tool, local) not in _runs:
+            # Each file read gets a folder of its own, so that what the tool
+            # wrote for one is not counted again for the next.
+            out = base / f"{number:02}" if len(wanted) > 1 else base
+            out.mkdir(exist_ok=True)
             ran = subprocess.run(
                 [str(tools / how.get("program", tool)), "-f", local,
                  *(a.replace("{tools}", str(tools)).replace("{root}", str(ROOT)) for a in how["arguments"]),
@@ -77,19 +86,20 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
             _runs[(tool, local)] = (out, ran.stdout + ran.stderr)
         folder, text = _runs[(tool, local)]
         log += text
-        found_any = False
         for path in sorted(folder.glob(pattern)):
             # RECmd leaves the terminator on some strings it copies out.
-            text = path.read_text(encoding="utf-8-sig").replace("\0", "")
-            found = list(csv.DictReader(io.StringIO(text, newline="")))
+            written = path.read_text(encoding="utf-8-sig").replace("\0", "")
+            found = list(csv.DictReader(io.StringIO(written, newline="")))
             found_any = True
             print(f"  {path.name}: {len(found)} rows")
             if found:
                 print(f"    columns: {', '.join(found[0])}")
             rows.extend(found)
-        if not found_any:
-            written = ", ".join(sorted(p.name for p in folder.glob("*.csv"))) or "no CSV files"
-            raise harness.BadInput(f"{tool} wrote nothing matching {pattern} (it wrote: {written})\n{text.strip()}")
+    # A tool may write nothing for one file that holds nothing it looks for
+    # (a user's hive with no such key). Writing nothing at all is a failure.
+    if not found_any:
+        written = ", ".join(sorted(p.name for p in base.rglob("*.csv"))) or "no CSV files"
+        raise harness.BadInput(f"{tool} wrote nothing matching {pattern} (it wrote: {written})\n{log.strip()}")
     return rows, log
 
 

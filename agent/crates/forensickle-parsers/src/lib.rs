@@ -18,6 +18,7 @@ mod amcache;
 pub mod hive;
 mod hosts_file;
 mod psreadline;
+mod run_keys;
 mod services;
 mod shimcache;
 mod text;
@@ -260,6 +261,7 @@ static PARSERS: &[&dyn Parser] = &[
     &amcache::DRIVER_PACKAGES,
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
+    &run_keys::RunKeys,
     &services::Services,
     &shimcache::Shimcache,
     &usb::UsbStorage,
