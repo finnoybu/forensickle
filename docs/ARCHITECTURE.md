@@ -503,6 +503,13 @@ Smaller things waiting their turn:
 
 - Export of any one table from the report as CSV, so that an investigator
   can hand a single table to someone else.
+- Labels for the events investigators use most (sign-ins and failures,
+  account changes, services installed, tasks created, remote desktop,
+  PowerShell, processes started, a log cleared): a description in words and
+  the user, remote host and program pulled out into columns of their own.
+  The values are all reported already, under the names the event gives
+  them; this is a layer for reading them at a glance. To be taken up once
+  the remaining Windows artifacts are ported.
 
 ## Open questions
 

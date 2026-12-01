@@ -23,6 +23,7 @@ mod mft;
 mod prefetch;
 mod psreadline;
 mod run_keys;
+mod scheduled_tasks;
 mod services;
 mod shimcache;
 mod text;
@@ -295,6 +296,7 @@ static PARSERS: &[&dyn Parser] = &[
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
     &run_keys::RunKeys,
+    &scheduled_tasks::ScheduledTasks,
     &services::Services,
     &shimcache::Shimcache,
     &usb::UsbStorage,

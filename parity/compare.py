@@ -355,6 +355,13 @@ COMPARATORS = {
     "usn_reasons": flag_sum(USN_REASONS, "change journal reason"),
     # The last part of a path: a file by its name, wherever it was read from.
     "file_name": lambda v: str(v).strip().replace("/", "\\").rstrip("\\").split("\\")[-1].casefold(),
+    # An identifier with or without braces, in either case.
+    "guid": lambda v: str(v).strip().strip("{}").casefold(),
+    # A task by its place under the Tasks folder, with or without the
+    # backslash it starts with.
+    "task_name": lambda v: str(v).strip().lstrip("\\").casefold(),
+    # The first of several where a tool gives a list, the value otherwise.
+    "first_item": lambda v: (v[0] if v else None) if isinstance(v, list) else v,
     "evtx_level": evtx_level,
     "evtx_keywords": evtx_keywords,
     "evtx_payload": evtx_payload,

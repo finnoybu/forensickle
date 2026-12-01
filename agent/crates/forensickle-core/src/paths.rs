@@ -119,6 +119,7 @@ pub fn glob_reporting(pattern: &str, windows: bool) -> Expansion {
     let mut found = Expansion::default();
     walk(&root, &segments, windows, &mut found);
     found.paths.sort();
+    found.paths.dedup();
     found
 }
 
@@ -136,6 +137,11 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
     if !segment.contains(['*', '?']) {
         walk(&base.join(segment), rest, windows, found);
         return;
+    }
+    // `**` stands for any number of folders, none included.
+    let any_depth = *segment == "**";
+    if any_depth {
+        walk(base, rest, windows, found);
     }
     let dir = if base.as_os_str().is_empty() {
         Path::new(".")
@@ -171,6 +177,13 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
     };
     for entry in entries.flatten() {
         let name = entry.file_name();
+        if any_depth {
+            // Real folders only: a link to a folder could lead back here.
+            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                walk(&base.join(&name), segments, windows, found);
+            }
+            continue;
+        }
         if wildcard_match(segment, &name.to_string_lossy(), windows) {
             walk(&base.join(&name), rest, windows, found);
         }
@@ -305,6 +318,20 @@ mod tests {
                 root.join("home/bob/.ssh/authorized_keys"),
             ]
         );
+        // Two stars reach any depth, the folder they are in included.
+        let deep = root.join("home/alice/a/b");
+        std::fs::create_dir_all(&deep).unwrap();
+        std::fs::write(deep.join("deep.txt"), "x").unwrap();
+        std::fs::write(root.join("home/top.txt"), "x").unwrap();
+        assert_eq!(
+            glob(&format!("{}/home/**/*.txt", root.display()), false),
+            vec![
+                root.join("home/alice/a/b/deep.txt"),
+                root.join("home/top.txt")
+            ]
+        );
+        std::fs::remove_file(root.join("home/top.txt")).unwrap();
+        std::fs::remove_dir_all(root.join("home/alice/a")).unwrap();
         // A wildcard that matches a file is not a folder to look inside.
         std::fs::write(root.join("home/notes.txt"), "x").unwrap();
         let past_a_file = glob_reporting(&format!("{}/home/*/*", root.display()), false);

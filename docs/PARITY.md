@@ -114,6 +114,7 @@ difference is a difference in parsing.
 | `usn_journal_system` | MFTECmd | 12 of 12 | At parity: 363,974 of 363,974 records, every compared value equal |
 | `usn_journal_data` | MFTECmd | 12 of 12 | At parity: 270,094 of 270,094 records, every compared value equal |
 | `event_logs` | EvtxECmd | 15 of 15 | At parity: 510,531 of 510,531 events in 270 logs, every compared value equal; 807 more recovered |
+| `scheduled_tasks` | Velociraptor, Windows.System.TaskScheduler | 18 of 18 | At parity: 288 of 288 tasks, every compared value equal |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -417,6 +418,25 @@ compared with MFTECmd on every record, with no sampling:
   sample logs (about 100,000 events).
 - Not yet: the text of an event's message, which is not in the log but in
   the program that logged it.
+
+`scheduled_tasks` (the task files under `System32\Tasks`) is compared with
+Velociraptor, there being no Zimmerman tool for them:
+
+- **The same tasks.** All 288 on the test machine, in every folder under
+  Tasks, with every compared value equal.
+- **One entry for each action.** A task that runs three programs is three
+  entries, so that each program is looked up and hashed. Velociraptor writes
+  one row for a task; each task's first action is what is compared.
+- **Every trigger, in full**, and the task's other settings. Velociraptor
+  reports the first trigger's start time or state change.
+- **The command as the file gives it.** Velociraptor's `Command` column is
+  its own reading of it: lower case, quotes removed, and on some paths cut
+  at a space. The comparison uses the command in the XML it returns with
+  each row. Forensickle's reading of which program that is goes in `binary`.
+- **The program on disk**: whether it is there, its size, times and hashes.
+- Not yet: the signature of that program, which Velociraptor checks.
+- Not yet: the registry's copy of each task (`TaskCache`), which holds when
+  it last ran and is where a task whose file was deleted can still be found.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.
