@@ -128,7 +128,7 @@ impl Names {
     }
 }
 
-fn wide_to_string(buffer: &[u16]) -> String {
+pub(crate) fn wide_to_string(buffer: &[u16]) -> String {
     let end = buffer
         .iter()
         .position(|&unit| unit == 0)

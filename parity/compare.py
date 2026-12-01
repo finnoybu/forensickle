@@ -362,6 +362,9 @@ COMPARATORS = {
     "task_name": lambda v: str(v).strip().lstrip("\\").casefold(),
     # The first of several where a tool gives a list, the value otherwise.
     "first_item": lambda v: (v[0] if v else None) if isinstance(v, list) else v,
+    # A hardware address however its bytes are separated; one of no bytes
+    # or all zeros is no address.
+    "mac": lambda v: (lambda h: h if h.strip("0") else None)("".join(c for c in str(v).casefold() if c in "0123456789abcdef")),
     "evtx_level": evtx_level,
     "evtx_keywords": evtx_keywords,
     "evtx_payload": evtx_payload,

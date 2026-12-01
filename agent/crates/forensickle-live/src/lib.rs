@@ -8,6 +8,7 @@
 use forensickle_core::Platform;
 use serde_json::Value;
 
+mod arp_cache;
 mod dns_cache;
 mod exe;
 mod network_connections;
@@ -16,6 +17,9 @@ mod processes;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win;
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_arp;
 #[cfg(windows)]
 mod win_dns;
 #[cfg(any(windows, forensickle_typecheck))]
@@ -127,6 +131,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &process_list::ProcessList,
     &network_connections::NetworkConnections,
     &dns_cache::DnsCache,
+    &arp_cache::ArpCache,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

@@ -115,6 +115,7 @@ difference is a difference in parsing.
 | `usn_journal_data` | MFTECmd | 12 of 12 | At parity: 270,094 of 270,094 records, every compared value equal |
 | `event_logs` | EvtxECmd | 15 of 15 | At parity: 510,531 of 510,531 events in 270 logs, every compared value equal; 807 more recovered |
 | `scheduled_tasks` | Velociraptor, Windows.System.TaskScheduler | 18 of 18 | At parity: 288 of 288 tasks, every compared value equal |
+| `arp_cache` | Velociraptor, Windows.Network.ArpCache | 6 of 6 | At parity: 217 of 217 neighbours, every compared value equal |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -437,6 +438,15 @@ Velociraptor, there being no Zimmerman tool for them:
 - Not yet: the signature of that program, which Velociraptor checks.
 - Not yet: the registry's copy of each task (`TaskCache`), which holds when
   it last ran and is where a task whose file was deleted can still be found.
+
+`arp_cache` (the neighbour table, IPv4 and IPv6) is compared with
+Velociraptor: the same 217 neighbours, with interface, address family,
+hardware address and state equal on each. Velociraptor writes a neighbour
+once for each address its interface has, so the first of each is compared.
+Forensickle adds whether a neighbour is a router, whether Windows has marked
+it unreachable, and how long ago it was last heard from. Velociraptor gives
+the interface's own address and hardware address beside each neighbour,
+which Forensickle does not.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.
