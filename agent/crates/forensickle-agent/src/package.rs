@@ -354,6 +354,8 @@ pub fn collect_watched(
 ) -> io::Result<Run> {
     let platform = Platform::current();
     let started = time::epoch_ms_now();
+    // A file several artifacts name is looked up once in a collection.
+    crate::enrich::start_collection();
     let collection_id = forensickle_core::guid::new_guid(started).map_err(io::Error::other)?;
     std::fs::create_dir_all(output_dir)?;
 

@@ -184,10 +184,13 @@ fn resolve_texts(
 
 fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> Vec<String> {
     let field = |suffix: &str| format!("{}_{suffix}", spec.prefix);
-    let mut seen: HashMap<String, Option<Found>> = HashMap::new();
     let mut packages: HashMap<String, Installed> = HashMap::new();
     let (mut found_count, mut unreadable) = (0u32, 0u32);
-    for entry in entries.iter_mut() {
+    // First what each entry names, so that the files can be read together;
+    // then what was found is written into the entries.
+    let mut named: Vec<Option<(Option<PathBuf>, Option<Installed>)>> = Vec::new();
+    for entry in entries.iter() {
+        named.push(None);
         let Some(path) = entry.get(spec.path).and_then(Value::as_str) else {
             continue;
         };
@@ -210,11 +213,22 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
         } else {
             continue;
         };
-        let found = target.as_ref().and_then(|target| {
-            seen.entry(target.display().to_string().to_lowercase())
-                .or_insert_with(|| look(target))
-                .clone()
-        });
+        *named.last_mut().unwrap() = Some((target, package));
+    }
+    let key = |target: &Path| target.display().to_string().to_lowercase();
+    let seen = look_all(
+        named
+            .iter()
+            .flatten()
+            .filter_map(|(target, _)| target.as_deref()),
+    );
+    for (entry, named) in entries.iter_mut().zip(named) {
+        let Some((target, package)) = named else {
+            continue;
+        };
+        let found = target
+            .as_ref()
+            .and_then(|target| seen.get(&key(target)).cloned().flatten());
         let Some(object) = entry.as_object_mut() else {
             continue;
         };
@@ -485,6 +499,86 @@ fn is_drive_path(path: &str) -> bool {
         && !path.contains('\t')
 }
 
+// What has been found at each path so far in this collection, by the path
+// in lower case. The artifacts name the same programs over and over (the
+// execution records all point at what ran), and a file is read and hashed
+// once for all of them: they then agree, and the reading is not repeated.
+//
+// Kept for the thread a collection runs on, so that two collections in one
+// process (as in the tests) do not share it.
+thread_local! {
+    static LOOKED: std::cell::RefCell<Option<HashMap<String, Option<Found>>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Forgets what earlier collections found. Called when one starts.
+pub fn start_collection() {
+    LOOKED.with(|looked| *looked.borrow_mut() = Some(HashMap::new()));
+}
+
+/// How many files are read at once. Hashing is the work, and a disk that
+/// is not a spinning one serves several readers as fast as one.
+const READERS: usize = 8;
+
+/// What is at each of `paths` now, by the path in lower case. Those not
+/// yet looked up in this collection are read, several at a time.
+fn look_all<'a>(paths: impl Iterator<Item = &'a Path>) -> HashMap<String, Option<Found>> {
+    let mut wanted: HashMap<String, &Path> = HashMap::new();
+    for path in paths {
+        wanted
+            .entry(path.display().to_string().to_lowercase())
+            .or_insert(path);
+    }
+    let mut out = HashMap::new();
+    let mut fresh: Vec<(String, &Path)> = Vec::new();
+    LOOKED.with(|looked| {
+        let known = looked.borrow();
+        for (key, path) in wanted {
+            match known.as_ref().and_then(|known| known.get(&key)) {
+                Some(found) => {
+                    out.insert(key, found.clone());
+                }
+                None => fresh.push((key, path)),
+            }
+        }
+    });
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let workers = std::thread::available_parallelism()
+        .map_or(1, |n| n.get())
+        .clamp(1, READERS)
+        .min(fresh.len().max(1));
+    let read: Vec<(String, Option<Found>)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let at = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some((key, path)) = fresh.get(at) else {
+                            return mine;
+                        };
+                        mine.push((key.clone(), look(path)));
+                    }
+                })
+            })
+            .collect();
+        handles
+            .into_iter()
+            .flat_map(|handle| handle.join().unwrap_or_default())
+            .collect()
+    });
+    LOOKED.with(|looked| {
+        let mut known = looked.borrow_mut();
+        for (key, found) in read {
+            if let Some(known) = known.as_mut() {
+                known.insert(key.clone(), found.clone());
+            }
+            out.insert(key, found);
+        }
+    });
+    out
+}
+
 /// What is at `path` now, or `None` if no file is there.
 fn look(path: &Path) -> Option<Found> {
     let metadata = std::fs::metadata(path).ok().filter(|m| m.is_file())?;
@@ -604,6 +698,46 @@ mod tests {
             unchanged(&entry(json!({"sha1": "00"})), &SPEC, &large),
             None
         );
+    }
+
+    #[test]
+    fn many_files_are_read_together_and_each_once_in_a_collection() {
+        let dir = std::env::temp_dir().join(format!("forensickle-looked-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let files: Vec<PathBuf> = (0..40)
+            .map(|n| {
+                let file = dir.join(format!("f{n}.bin"));
+                std::fs::write(&file, vec![n as u8; 1000 + n]).unwrap();
+                file
+            })
+            .collect();
+        let gone = dir.join("gone.bin");
+        let all = || files.iter().map(PathBuf::as_path).chain([gone.as_path()]);
+
+        start_collection();
+        let first = look_all(all());
+        assert_eq!(first.len(), 41);
+        for (n, file) in files.iter().enumerate() {
+            let found = first[&file.display().to_string().to_lowercase()]
+                .as_ref()
+                .unwrap();
+            assert_eq!(found.size, 1000 + n as u64);
+            let expected = hash::hash_reader_all(&vec![n as u8; 1000 + n][..]).unwrap();
+            assert_eq!(found.hashes.as_ref(), Some(&expected));
+        }
+        assert!(first[&gone.display().to_string().to_lowercase()].is_none());
+
+        // Within a collection a file is not read again: what the first
+        // artifact found is what the rest are given, even if it has gone.
+        std::fs::remove_file(&files[3]).unwrap();
+        let again = look_all(all());
+        assert!(again[&files[3].display().to_string().to_lowercase()].is_some());
+        // A new collection looks afresh.
+        start_collection();
+        let later = look_all(all());
+        assert!(later[&files[3].display().to_string().to_lowercase()].is_none());
+        assert!(later[&files[4].display().to_string().to_lowercase()].is_some());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
