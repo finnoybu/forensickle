@@ -1,0 +1,43 @@
+{
+  "artifact_id": "userassist",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its UserAssist plugin, run on each user's hive Forensickle collected",
+      "tool": "RECmd userassist",
+      "csv": "*/*_UserAssist__*.csv",
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "value_name",
+        "ProgramName": "name",
+        "RunCounter": "run_count",
+        "FocusCount": "focus_count",
+        "FocusTime": "focus_time_ms",
+        "LastExecuted": "last_run"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "exact",
+        "ProgramName": "known_folder_name",
+        "RunCounter": "nonzero",
+        "FocusCount": "nonzero",
+        "FocusTime": "duration_seconds",
+        "LastExecuted": "time"
+      },
+      "ignore": [],
+      "notes": [
+        "CollectedFrom is added by the comparison: RECmd's rows do not say which hive they were read from.",
+        "RECmd writes a folder Windows knows by a name of its own ({System}, {ProgramFilesX64}). Forensickle reports the name as the registry holds it, with the folder's identifier, and the resolved path apart.",
+        "Where a count or a time is 0 in RECmd's output it is compared as 'not stated': Forensickle leaves a time Windows did not record empty."
+      ]
+    }
+  }
+}

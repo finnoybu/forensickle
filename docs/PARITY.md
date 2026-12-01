@@ -106,6 +106,7 @@ difference is a difference in parsing.
 | `usb_devices` | RECmd, USB plugin | 13 of 13 | At parity: 42 of 42 records, every compared value equal |
 | `mounted_devices` | RECmd, MountedDevices plugin | 2 of 2 | At parity: 23 of 23 records |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
+| `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
 How the two differ, by design:
 
@@ -260,6 +261,17 @@ Autostart registry keys, and how they differ from RECmd:
   because its time says when its last entry was added or taken out.
 - Not recovered yet: a single value deleted from a key that still exists.
   Deleted keys are recovered; a deleted value leaves different traces.
+
+UserAssist, and how it differs from RECmd's plugin:
+
+- **The file, as a path.** RECmd shows a folder Windows knows by a name of
+  its own (`{System}\mmc.exe`). Forensickle keeps the name as the registry
+  holds it and reports the file apart as an ordinary path
+  (`C:\Windows\System32\mmc.exe`), which on the endpoint the agent hashes.
+- **Whose it is.** The profile folder and the account's SID.
+- **Focus time to the millisecond**, where RECmd shows whole seconds.
+- UserAssist records what was started through Explorer, not everything
+  that ran. An entry outlives the file it names.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.

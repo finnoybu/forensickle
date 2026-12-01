@@ -224,7 +224,7 @@ impl Parser for RunKeys {
 
 /// Which hive a file is, as far as its name and place say.
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum HiveKind {
+pub(crate) enum HiveKind {
     Software,
     System,
     /// NTUSER.DAT, or the hive of the system's own account.
@@ -245,7 +245,7 @@ impl HiveKind {
 
 /// The profile folder of every account in the machine's list of profiles,
 /// in lower case, with the account's SID.
-fn profile_owners(hive: &Hive, windows: Option<&str>) -> HashMap<String, String> {
+pub(crate) fn profile_owners(hive: &Hive, windows: Option<&str>) -> HashMap<String, String> {
     let mut owners = HashMap::new();
     let Ok(Some(list)) = hive.open(r"Microsoft\Windows NT\CurrentVersion\ProfileList") else {
         return owners;
@@ -273,19 +273,19 @@ fn profile_owners(hive: &Hive, windows: Option<&str>) -> HashMap<String, String>
 }
 
 /// What a hive's own location says about it.
-struct Place {
-    kind: HiveKind,
+pub(crate) struct Place {
+    pub(crate) kind: HiveKind,
     /// The SID of a built-in account whose hive this is.
-    system_account: Option<&'static str>,
+    pub(crate) system_account: Option<&'static str>,
     /// The profile folder's name, for a user's hive.
-    user: Option<String>,
+    pub(crate) user: Option<String>,
     /// The profile folder, for a user's hive.
-    profile: Option<String>,
-    windows: Option<String>,
+    pub(crate) profile: Option<String>,
+    pub(crate) windows: Option<String>,
 }
 
 impl Place {
-    fn of(hive_path: &str, windows: Option<&str>) -> Place {
+    pub(crate) fn of(hive_path: &str, windows: Option<&str>) -> Place {
         let path = hive_path.replace('/', "\\");
         let (folder, file) = path.rsplit_once('\\').unwrap_or(("", &path));
         let in_config = folder.to_ascii_lowercase().ends_with(r"\system32\config");

@@ -46,6 +46,10 @@ TOOLS = {
     "RECmd usb": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\system",
                   "arguments": ["--bn", "{root}\\parity\\recmd\\usb.reb"]},
     # And for the autostart keys, on the machine's hive and each user's.
+    # And for UserAssist, on each user's hive. The plugin's rows do not say
+    # which hive they came from, so each is tagged with it.
+    "RECmd userassist": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat", "\\config\\default"],
+                         "arguments": ["--bn", "{root}\\parity\\recmd\\userassist.reb"], "tag_source": True},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }
@@ -94,6 +98,9 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
             print(f"  {path.name}: {len(found)} rows")
             if found:
                 print(f"    columns: {', '.join(found[0])}")
+            if how.get("tag_source"):
+                for row in found:
+                    row["CollectedFrom"] = source["original_path"]
             rows.extend(found)
     # A tool may write nothing for one file that holds nothing it looks for
     # (a user's hive with no such key). Writing nothing at all is a failure.

@@ -98,6 +98,33 @@ def mounted_data(value) -> str:
     return text.encode("utf-16-le").hex()
 
 
+_KNOWN_FOLDERS = {
+    "{programfilesx64}": "{6d809377-6af0-444b-8957-a3773f02200e}",
+    "{programfilesx86}": "{7c5a40ef-a0fb-4bfc-874a-c0f2e0b9fa8e}",
+    "{system}": "{1ac14e77-02e7-4e5d-b744-2eb1ae5198b7}",
+    "{windows}": "{f38bf404-1d43-42f2-9305-67de0b28fc23}",
+    "{common programs}": "{0139d44e-6afe-49f2-8690-3dafcae6ffb8}",
+    "{programs}": "{a77f5d77-2e2b-44c3-a6a2-aba601054a51}",
+    "{user pinned}": "{9e3995ab-1f9c-4f13-b827-48b24b6c7174}",
+}
+
+
+def known_folder_name(value) -> str:
+    text = re.sub(r"\{unmapped guid: ([0-9a-f-]+)\}", r"{\1}", str(value).strip().casefold())
+    for name, identifier in _KNOWN_FOLDERS.items():
+        text = text.replace(name, identifier)
+    return text
+
+
+def duration_seconds(value):
+    text = str(value).strip()
+    match = re.fullmatch(r"(\d+)d, (\d+)h, (\d+)m, (\d+)s", text)
+    if match:
+        days, hours, minutes, seconds = (int(part) for part in match.groups())
+        return ((days * 24 + hours) * 60 + minutes) * 60 + seconds or None
+    return int(float(text)) // 1000 or None
+
+
 def service_type(value):
     """A service's type as a number, from the number or from RECmd's names."""
     text = str(value).strip().casefold()
@@ -198,6 +225,12 @@ COMPARATORS = {
     # A value's data. RECmd's batch output does not show binary data, so
     # there is nothing to compare where it writes that it is binary.
     "reg_value": lambda v: None if str(v).strip() == "(Binary data)" else str(v).strip(),
+    # A UserAssist name, where RECmd writes a folder Windows knows by a
+    # name of its own and the registry holds its identifier.
+    "known_folder_name": lambda v: known_folder_name(v),
+    # A length of time, in milliseconds or as RECmd writes it
+    # ("0d, 1h, 02m, 03s"), to the second.
+    "duration_seconds": lambda v: duration_seconds(v),
     # Covered, but not comparable value for value (volatile or derived).
     "skip": None,
 }

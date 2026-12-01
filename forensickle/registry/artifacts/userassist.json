@@ -2,7 +2,7 @@
   "artifact_id": "userassist",
   "display_name": "UserAssist",
   "category": "Execution Evidence",
-  "description": "Windows UserAssist registry keys tracking GUI program execution counts and last run times.",
+  "description": "Programs each user started through Windows Explorer, with how many times and when last, from UserAssist in every user's NTUSER.DAT. The machine's SOFTWARE hive is read to say whose each hive is.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,10 +10,15 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%USERPROFILE%\\NTUSER.DAT"
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
       ],
       "module": "userassist",
-      "source_type": "file"
+      "source_type": "registry_hive"
     }
   },
   "investigative_tags": [

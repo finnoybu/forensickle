@@ -23,6 +23,7 @@ mod services;
 mod shimcache;
 mod text;
 mod usb;
+mod userassist;
 
 /// One source to parse.
 #[derive(Debug, Clone)]
@@ -265,6 +266,7 @@ static PARSERS: &[&dyn Parser] = &[
     &services::Services,
     &shimcache::Shimcache,
     &usb::UsbStorage,
+    &userassist::UserAssist,
     &usb::UsbDevices,
     &usb::MountedDevices,
 ];
