@@ -2,14 +2,16 @@
   "artifact_id": "mft_system",
   "display_name": "MFT (System Drive)",
   "category": "File System & Disk",
-  "description": "Master File Table from the system drive.",
+  "description": "Every file and folder on the drive Windows is on, deleted ones still in the table included, from the volume's Master File Table: names, paths, sizes, both sets of timestamps, alternate data streams and where downloads came from.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "server",
   "timeout": 900,
   "platforms": {
     "windows": {
-      "source_paths": [],
+      "source_paths": [
+        "%SYSTEMDRIVE%\\$MFT"
+      ],
       "module": "mft",
       "source_type": "ntfs_artifact"
     }

@@ -136,6 +136,30 @@ def service_type(value):
 
 
 # How two values for the same fact are judged equal.
+SI_FLAGS = {
+    "none": 0, "readonly": 0x1, "hidden": 0x2, "system": 0x4, "volumelabel": 0x8, "directory": 0x10,
+    "archive": 0x20, "device": 0x40, "normal": 0x80, "temporary": 0x100, "sparsefile": 0x200,
+    "reparsepoint": 0x400, "compressed": 0x800, "offline": 0x1000, "notcontentindexed": 0x2000,
+    "encrypted": 0x4000, "integritystream": 0x8000, "virtual": 0x10000, "noscrubdata": 0x20000,
+    "recallonopen": 0x40000, "recallondataaccess": 0x400000, "pinned": 0x80000, "unpinned": 0x100000,
+    "isdirectory": 0x10000000, "isindexview": 0x20000000,
+}
+
+
+def si_flags(value) -> int:
+    """A file's attribute flags as one number, from the number or from the
+    names MFTECmd writes them with."""
+    if isinstance(value, (int, float)):
+        return int(value)
+    text = str(value).strip()
+    if text.lstrip("-").isdigit():
+        return int(text) & 0xFFFFFFFF
+    try:
+        return sum(SI_FLAGS[name.strip().casefold()] for name in text.split("|") if name.strip())
+    except KeyError as unknown:
+        raise ValueError(f"unknown attribute flag {unknown}") from None
+
+
 def prefetch_version(value) -> int:
     """The number of a prefetch format, from the number or from the Windows
     versions PECmd names it by."""
@@ -235,6 +259,19 @@ COMPARATORS = {
     # the separators themselves are left out of the comparison.
     "joined": lambda v: (", ".join(map(str, v)) if isinstance(v, list) else str(v)).replace(", ", "").casefold(),
     "prefetch_version": prefetch_version,
+    # A path in a file table, which one tool starts at the drive and
+    # another at a dot.
+    "mft_path": lambda v: (lambda t: "." + t[2:] if len(t) > 1 and t[1] == ":" else t)(str(v).strip()).casefold(),
+    "si_flags": si_flags,
+    # MFTECmd writes a sentence where a stream's text is kept outside the
+    # record, which is not something the table holds.
+    "zone_text": lambda v: None if str(v).startswith("(Zone.Identifier data is non-resident") else str(v).strip(),
+    # Where a link points, with or without the prefix Windows puts before a
+    # full path.
+    # A target ending in \\?? is MFTECmd reading past the name it meant to.
+    "link_target": lambda v: (lambda t: None if t.endswith("\\??") else t[4:] if t.startswith(("\\\\?\\", "\\??\\")) else t)(str(v).strip().casefold()),
+    # posix, windows, dos_windows however they are spelled.
+    "squashed": lambda v: str(v).strip().replace("_", "").replace(" ", "").casefold(),
     # The first of several given together.
     "first_listed": lambda v: str(v).split(", ")[0].strip().casefold(),
     # A registry key by its own name, whether or not the path to it is given.
@@ -290,16 +327,43 @@ def read_text(path: Path) -> str:
     return raw.decode("utf-8-sig")
 
 
-def load_ours(path: Path, artifact: str) -> list[dict]:
+def sampled(value, one_in: int) -> bool:
+    """Whether a record is in a sample that keeps one record number in
+    `one_in`. Both tools' rows are chosen by the same number, so the sample
+    holds the same records on each side."""
+    try:
+        return int(str(value).strip()) % one_in == 0
+    except ValueError:
+        return True
+
+
+def load_ours(path: Path, artifact: str, sample: tuple[str, int] | None = None) -> list[dict]:
+    """The entries of a result or of a package. `sample` is (field, n): keep
+    the entries whose field divides by n."""
+    keep = (lambda row: sampled(row.get(sample[0]), sample[1])) if sample and sample[1] > 1 else (lambda row: True)
+    if path.suffix.lower() == ".jsonl":
+        with open(path, encoding="utf-8") as stream:
+            return [row for row in (json.loads(line) for line in stream if line.strip()) if keep(row)]
     if zipfile.is_zipfile(path):
         with zipfile.ZipFile(path) as package:
             name = f"results/{artifact}.json"
             if name not in package.namelist():
                 raise BadInput(f"{path.name} has no parsed result for '{artifact}'")
             data = json.loads(package.read(name))
+            # An artifact too large to hold keeps its entries one to a line,
+            # in a file for each source.
+            parts = data.get("entries_files") if isinstance(data, dict) else None
+            if parts:
+                rows = []
+                for part in parts:
+                    with package.open(part) as stream:
+                        rows.extend(row for row in (json.loads(line) for line in stream if line.strip()) if keep(row))
+                return rows
     else:
         data = json.loads(read_text(path))
     entries = data.get("entries") if isinstance(data, dict) else data
+    if isinstance(entries, list):
+        entries = [row for row in entries if keep(row)]
     if not isinstance(entries, list):
         raise BadInput(f"{path} is not a Forensickle result or package")
     return entries

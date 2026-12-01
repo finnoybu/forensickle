@@ -8,7 +8,11 @@
 //! Layout:
 //!   manifest.json             identity, boot history, profile, and the outcome
 //!                             per artifact
+//!   collection.log            what the agent did, step by step, with times
 //!   results/<artifact>.json   one result envelope per parsed artifact
+//!   results/<artifact>.<n>.jsonl  the entries of an artifact with too many
+//!                             to hold at once, one to a line, a file for
+//!                             each source
 //!   sources/<original path>   collected source files, each at the path it
 //!                             had on the endpoint (`C:\Windows\x` is
 //!                             `sources/C/Windows/x`), so tools that expect
@@ -35,6 +39,9 @@ use zip::ZipWriter;
 
 pub const MANIFEST_VERSION: u32 = 2;
 
+/// The agent's own account of the run, inside the package.
+pub const LOG_NAME: &str = "collection.log";
+
 #[derive(Debug, Serialize)]
 pub struct Manifest {
     pub manifest_version: u32,
@@ -60,6 +67,8 @@ pub struct Manifest {
     /// the rest were never started.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub cancelled: bool,
+    /// Where in the package the agent's log of the run is.
+    pub log: &'static str,
     pub artifacts: BTreeMap<String, Outcome>,
 }
 
@@ -309,6 +318,7 @@ impl Shared {
 struct State {
     written: Written,
     shared: Shared,
+    log: Log,
 }
 
 pub fn collect(
@@ -368,7 +378,25 @@ pub fn collect_watched(
     let mut state = State {
         written: Written::new(platform),
         shared: Shared::plan(registry, profile, platform),
+        log: Log::default(),
     };
+    state.log.line(format!(
+        "Forensickle agent {} on {} ({}), collection {collection_id}",
+        env!("CARGO_PKG_VERSION"),
+        identity.hostname,
+        platform.as_str()
+    ));
+    state.log.line(format!(
+        "profile '{}', {} artifact(s); {}; writing to {}",
+        profile.name,
+        profile.artifacts.len(),
+        match forensickle_core::privilege::is_elevated() {
+            Some(true) => "elevated",
+            Some(false) => "not elevated",
+            None => "elevation unknown",
+        },
+        output_dir.display()
+    ));
     let mut artifacts = BTreeMap::new();
     // What will actually run: an artifact asked for nothing is passed over.
     let total = profile
@@ -402,6 +430,7 @@ pub fn collect_watched(
             total,
         });
         let t0 = time::epoch_ms_now();
+        state.log.line(format!("{artifact_id}: started"));
         let mut outcome = match registry
             .get(artifact_id)
             .and_then(|d| Some((d, d.platform(platform)?)))
@@ -432,6 +461,35 @@ pub fn collect_watched(
             }
         };
         outcome.duration_ms = time::epoch_ms_now() - t0;
+        for source in &outcome.source_files {
+            state.log.line(format!(
+                "{artifact_id}: source {} ({} bytes, SHA-256 {}){}{}",
+                source.original_path,
+                source.size,
+                source.sha256,
+                if source.read_from_volume {
+                    ", read from the volume"
+                } else {
+                    ""
+                },
+                match &source.package_path {
+                    Some(kept) => format!(", kept as {kept}"),
+                    None => ", not kept".to_string(),
+                }
+            ));
+        }
+        for message in &outcome.messages {
+            state.log.line(format!("{artifact_id}: note: {message}"));
+        }
+        state.log.line(format!(
+            "{artifact_id}: finished, {}{} in {:.1} s",
+            outcome.status,
+            match outcome.entries {
+                Some(entries) => format!(", {entries} entries"),
+                None => String::new(),
+            },
+            outcome.duration_ms as f64 / 1000.0
+        ));
         watch(Progress::Finished {
             artifact: artifact_id,
             outcome: &outcome,
@@ -453,8 +511,16 @@ pub fn collect_watched(
         started,
         finished: time::epoch_ms_now(),
         cancelled,
+        log: LOG_NAME,
         artifacts,
     };
+    state.log.line(if cancelled {
+        "collection stopped before every artifact was collected"
+    } else {
+        "collection finished"
+    });
+    zip.start_file(LOG_NAME, options()).map_err(zip_err)?;
+    zip.write_all(state.log.text().as_bytes())?;
     zip.start_file("manifest.json", options())
         .map_err(zip_err)?;
     serde_json::to_writer_pretty(&mut zip, &manifest).map_err(io::Error::other)?;
@@ -493,7 +559,11 @@ fn run_artifact(
     host: &Host,
     state: &mut State,
 ) -> io::Result<Outcome> {
-    let State { written, shared } = state;
+    let State {
+        written,
+        shared,
+        log,
+    } = state;
     let Host {
         identity,
         platform,
@@ -512,6 +582,18 @@ fn run_artifact(
 
     if config.source_type == SourceType::LiveData {
         return run_live(zip, artifact_id, identity, platform, outcome);
+    }
+    if config.source_type == SourceType::NtfsArtifact {
+        return run_ntfs(
+            zip,
+            artifact_id,
+            config,
+            parse_on,
+            collect_source,
+            host,
+            log,
+            outcome,
+        );
     }
     // A registry hive is a file. What is special about it is that Windows
     // keeps it locked, which reading from the volume gets past.
@@ -700,14 +782,17 @@ fn run_artifact(
                     preserved: package_path.is_some(),
                     package_path,
                 });
+                // How a source was read is in its record (and so in the
+                // report's list of sources); the telling of it is for the
+                // log.
                 if shared_reading {
-                    outcome.messages.push(format!(
-                        "{original_path} was read once for this collection; this is the same \
-                         reading an earlier artifact used"
+                    log.line(format!(
+                        "{original_path}: read once for this collection; {artifact_id} uses \
+                         the reading an earlier artifact took"
                     ));
                 } else if read_from_volume {
-                    outcome.messages.push(format!(
-                        "{original_path} is locked by the system and was read from the volume"
+                    log.line(format!(
+                        "{original_path}: locked by the system, so read from the volume"
                     ));
                 }
                 if let Some(taken) = snapshot {
@@ -800,6 +885,339 @@ fn run_artifact(
         }
     }
     Ok(outcome)
+}
+
+/// The files NTFS keeps for itself: its file table and its journals. Nobody
+/// can open them the ordinary way, so they are read from the volume, and
+/// they change all the time, so each is read once: into a working copy
+/// beside the package, which is hashed, parsed, put in the package if the
+/// profile keeps sources, and then removed. One table is worked on at a
+/// time, so the working folder never holds more than the largest.
+///
+/// A table has an entry for every file on its drive. They go into the
+/// package as they are read, one to a line, in a file for each table.
+#[allow(clippy::too_many_arguments)]
+fn run_ntfs(
+    zip: &mut Zip,
+    artifact_id: &str,
+    config: &PlatformConfig,
+    parse_on: ParseOn,
+    collect_source: bool,
+    host: &Host,
+    log: &mut Log,
+    mut outcome: Outcome,
+) -> io::Result<Outcome> {
+    let parser = (parse_on == ParseOn::Endpoint)
+        .then(|| forensickle_parsers::lookup(artifact_id, host.platform))
+        .flatten();
+    if parser.is_none() && parse_on == ParseOn::Endpoint {
+        outcome
+            .messages
+            .push("no Rust parser for this artifact yet".to_string());
+    }
+    let seconds = |began: std::time::Instant| began.elapsed().as_secs_f64();
+    let mut parts: Vec<String> = Vec::new();
+    let mut count = 0u64;
+    let mut summary = serde_json::Value::Null;
+    for path in ntfs_paths(&config.source_paths, &mut outcome.messages) {
+        let original_path = path.display().to_string();
+        let (reader, read_from_volume) = match open_ntfs(&path) {
+            Ok(opened) => opened,
+            // A drive formatted some other way (a memory stick, as a rule)
+            // has no such file, which is not a failure to read one.
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {
+                outcome.messages.push(format!(
+                    "{original_path} is not there: the drive is not formatted as NTFS, so it \
+                     has none"
+                ));
+                continue;
+            }
+            Err(e) => {
+                outcome
+                    .messages
+                    .push(format!("cannot read {original_path}: {e}"));
+                continue;
+            }
+        };
+        log.line(format!(
+            "{original_path}: opened, {}",
+            if read_from_volume {
+                "read from the volume because Windows does not let it be opened"
+            } else {
+                "as an ordinary file"
+            }
+        ));
+        let mut package_path = None;
+        let began = std::time::Instant::now();
+        let (sha256, size) = match parser {
+            // Nothing here will parse it, so there is no call for a copy:
+            // it goes straight into the package, or is only hashed.
+            None => {
+                let read = if collect_source {
+                    let entry = mirror(&original_path);
+                    zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
+                    package_path = Some(entry);
+                    hash::copy_and_hash(reader, &mut *zip)
+                } else {
+                    hash::hash_reader(reader)
+                };
+                match read {
+                    Ok(read) => read,
+                    Err(e) => {
+                        if package_path.is_some() {
+                            zip.abort_file().map_err(zip_err)?;
+                        }
+                        outcome
+                            .messages
+                            .push(format!("cannot read {original_path}: {e}"));
+                        continue;
+                    }
+                }
+            }
+            Some(parser) => {
+                let taken = match Snapshot::take(reader, snapshot::MEMORY_LIMIT, host.work_dir) {
+                    Ok(taken) => taken,
+                    Err(e) => {
+                        outcome.messages.push(format!(
+                            "cannot copy {original_path} to the working folder {}: {e}",
+                            host.work_dir.display()
+                        ));
+                        continue;
+                    }
+                };
+                log.line(format!(
+                    "{original_path}: {} bytes read in {:.1} s, SHA-256 {}; working copy {}",
+                    taken.size,
+                    seconds(began),
+                    taken.sha256,
+                    match taken.spilled_to() {
+                        Some(file) => format!("at {}", file.display()),
+                        None => "held in memory".to_string(),
+                    }
+                ));
+                if collect_source {
+                    let began = std::time::Instant::now();
+                    let entry = mirror(&original_path);
+                    zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
+                    taken.write_to(&mut *zip)?;
+                    log.line(format!(
+                        "{original_path}: kept in the package as {entry}, {:.1} s",
+                        seconds(began)
+                    ));
+                    package_path = Some(entry);
+                }
+                let source = SourceFile {
+                    original_path: original_path.clone(),
+                    content: match &taken.held {
+                        snapshot::Held::Memory(bytes) => Content::Bytes(bytes.clone()),
+                        snapshot::Held::Spilled(file) => Content::File(file.clone()),
+                    },
+                    // NTFS keeps no meaningful times for its own files.
+                    created: None,
+                    modified: None,
+                    accessed: None,
+                    changed: None,
+                    size: Some(taken.size),
+                    user_sid: None,
+                };
+                let part = format!("results/{artifact_id}.{}.jsonl", parts.len() + 1);
+                zip.start_file(part.as_str(), options()).map_err(zip_err)?;
+                let began = std::time::Instant::now();
+                let mut writing = std::time::Duration::ZERO;
+                let mut written = 0u64;
+                let mut failed: Option<io::Error> = None;
+                // Entries are gathered a megabyte at a time: handed over
+                // piece by piece as they are put into words, each small
+                // piece costs more to compress than it holds.
+                let mut pending: Vec<u8> = Vec::with_capacity(PENDING + 64 * 1024);
+                let result = parser.parse_each(std::slice::from_ref(&source), &mut |entry| {
+                    let put = serde_json::to_writer(&mut pending, &entry)
+                        .map_err(io::Error::other)
+                        .and_then(|()| {
+                            pending.push(b'\n');
+                            if pending.len() < PENDING {
+                                return Ok(());
+                            }
+                            let write_began = std::time::Instant::now();
+                            let done = zip.write_all(&pending);
+                            writing += write_began.elapsed();
+                            pending.clear();
+                            done
+                        });
+                    match put {
+                        Ok(()) => {
+                            written += 1;
+                            Ok(())
+                        }
+                        Err(e) => {
+                            let reason = e.to_string();
+                            failed = Some(e);
+                            Err(forensickle_parsers::ParseError::Malformed(reason))
+                        }
+                    }
+                });
+                // A package that cannot be written to ends the run.
+                if let Some(e) = failed {
+                    return Err(e);
+                }
+                match result {
+                    Ok(counts) => {
+                        zip.write_all(&pending)?;
+                        log.line(format!(
+                            "{original_path}: {written} entries written to {part} in {:.1} s, \
+                             of which {:.1} s compressing them into the package",
+                            seconds(began),
+                            writing.as_secs_f64()
+                        ));
+                        parts.push(part);
+                        count += written;
+                        add_counts(&mut summary, counts);
+                    }
+                    Err(e) => {
+                        // No half a result is left in the package.
+                        zip.abort_file().map_err(zip_err)?;
+                        outcome
+                            .messages
+                            .push(format!("{original_path}: parse failed: {e}"));
+                    }
+                }
+                let read = (taken.sha256.clone(), taken.size);
+                if let Some(file) = taken.spilled_to() {
+                    log.line(format!("{}: working copy removed", file.display()));
+                }
+                read
+            }
+        };
+        outcome.source_files.push(SourceRecord {
+            original_path,
+            size,
+            sha256,
+            modified: None,
+            created: None,
+            accessed: None,
+            changed: None,
+            user_sid: None,
+            read_from_volume,
+            preserved: package_path.is_some(),
+            package_path,
+        });
+    }
+
+    if outcome.source_files.is_empty() {
+        if !outcome.messages.is_empty() {
+            outcome.status = "error";
+        }
+        return Ok(outcome);
+    }
+    outcome.status = "collected";
+    if !parts.is_empty() {
+        let result_path = format!("results/{artifact_id}.json");
+        let mut envelope = ResultEnvelope::new(
+            artifact_id,
+            host.identity,
+            ParseOn::Endpoint,
+            time::epoch_ms_now(),
+            outcome.source_files.clone(),
+            Vec::new(),
+        );
+        envelope.entries_files = parts;
+        envelope.entry_count = Some(count);
+        envelope.summary = summary;
+        zip.start_file(result_path.as_str(), options())
+            .map_err(zip_err)?;
+        serde_json::to_writer_pretty(&mut *zip, &envelope).map_err(io::Error::other)?;
+        outcome.entries = Some(count as usize);
+        outcome.result_path = Some(result_path);
+        outcome.status = if collect_source {
+            "parsed_and_collected"
+        } else {
+            "parsed"
+        };
+    }
+    Ok(outcome)
+}
+
+/// Adds one table's counts to the counts so far.
+fn add_counts(total: &mut serde_json::Value, more: serde_json::Value) {
+    let serde_json::Value::Object(more) = more else {
+        return;
+    };
+    if !total.is_object() {
+        *total = serde_json::Value::Object(Default::default());
+    }
+    for (name, value) in more {
+        let sum = total[&name].as_u64().unwrap_or(0) + value.as_u64().unwrap_or(0);
+        total[&name] = sum.into();
+    }
+}
+
+/// How much of a large result is gathered before it is handed to the
+/// package.
+const PENDING: usize = 1 << 20;
+
+/// What the agent did, as it did it: every source it opened, how it was
+/// read, its size and hash, how long each step took, and what went wrong.
+/// It is written into the package as `collection.log`, so that how the
+/// evidence was gathered can be examined with the evidence.
+#[derive(Default)]
+pub struct Log(Vec<String>);
+
+impl Log {
+    pub fn line(&mut self, text: impl AsRef<str>) {
+        self.0.push(format!(
+            "{}  {}",
+            time::utc_iso(time::epoch_ms_now()),
+            text.as_ref()
+        ));
+    }
+
+    fn text(&self) -> String {
+        let mut text = self.0.join("\n");
+        text.push('\n');
+        text
+    }
+}
+
+/// The paths an NTFS artifact names. `%OTHERDRIVES%` stands for every drive
+/// but the one Windows is on.
+fn ntfs_paths(patterns: &[String], messages: &mut Vec<String>) -> Vec<PathBuf> {
+    let system = std::env::var("SYSTEMDRIVE").unwrap_or_else(|_| "C:".to_string());
+    let mut out = Vec::new();
+    for pattern in patterns {
+        let upper = pattern.to_ascii_uppercase();
+        if let Some(at) = upper.find("%OTHERDRIVES%") {
+            let rest = &pattern[at + "%OTHERDRIVES%".len()..];
+            for volume in forensickle_live::volumes().unwrap_or_default() {
+                if !volume.letter.eq_ignore_ascii_case(&system) {
+                    out.push(PathBuf::from(format!("{}{rest}", volume.letter)));
+                }
+            }
+            continue;
+        }
+        let env = |name: &str| std::env::var(name).ok();
+        match paths::candidate_patterns(pattern, Platform::current(), &env) {
+            Ok(candidates) => out.extend(candidates.into_iter().map(PathBuf::from)),
+            Err(reason) => messages.push(format!("{pattern}: {reason}")),
+        }
+    }
+    out
+}
+
+/// Opens one of NTFS's own files. Windows refuses to open them for
+/// reading, so they are read from the volume; anywhere a file of that name
+/// can be opened the ordinary way (a copy, in a test), it is.
+fn open_ntfs(path: &Path) -> io::Result<(Box<dyn io::Read>, bool)> {
+    match File::open(path) {
+        Ok(file) => Ok((Box::new(file), false)),
+        Err(ordinary) => match forensickle_core::rawread::open(path) {
+            Ok(raw) => Ok((raw, true)),
+            Err(raw) if cfg!(windows) => Err(io::Error::new(
+                raw.kind(),
+                format!("{ordinary}; and reading it from the volume failed: {raw}"),
+            )),
+            Err(_) => Err(ordinary),
+        },
+    }
 }
 
 /// Opens a source for reading. A file the system holds locked is read from
@@ -1042,12 +1460,14 @@ mod tests {
             assert_eq!(record.sha256, records[0].sha256);
             assert_eq!(record.accessed, records[0].accessed);
         }
-        // The first artifact read it; the others were handed that reading.
+        // The first artifact read it; the others were handed that reading,
+        // which the log says.
+        let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
         let handed = |id: &str| {
-            run.manifest.artifacts[id]
-                .messages
-                .iter()
-                .any(|m| m.contains("read once for this collection"))
+            log.lines().any(|line| {
+                line.contains("read once for this collection")
+                    && line.contains(&format!("; {id} uses"))
+            })
         };
         assert!(!handed("dns_config"));
         assert!(handed("hosts_file") && handed("syslog"));
@@ -1089,7 +1509,7 @@ mod tests {
 
         assert_eq!(
             entry_names(&run.package_path),
-            vec!["manifest.json", "results/hosts_file.json"]
+            vec!["collection.log", "manifest.json", "results/hosts_file.json"]
         );
         assert_eq!(
             std::fs::read_dir(&out).unwrap().count(),
@@ -1124,6 +1544,147 @@ mod tests {
             "results/hosts_file.json"
         );
         std::fs::remove_dir_all(&fx.dir).unwrap();
+    }
+
+    /// A file table of seven records: the root folder in the sixth and one
+    /// file, `evidence.txt`, in the seventh.
+    fn small_file_table() -> Vec<u8> {
+        fn name(parent: u64, name: &str) -> Vec<u8> {
+            let wide: Vec<u8> = name.encode_utf16().flat_map(u16::to_le_bytes).collect();
+            let mut content = vec![0u8; 66];
+            content[0..8].copy_from_slice(&(parent | parent << 48).to_le_bytes());
+            content[64] = (wide.len() / 2) as u8;
+            content[65] = 3;
+            content.extend(wide);
+            let mut raw = vec![0u8; (0x18 + content.len()).div_ceil(8) * 8];
+            raw[0..4].copy_from_slice(&0x30u32.to_le_bytes());
+            let whole = raw.len() as u32;
+            raw[4..8].copy_from_slice(&whole.to_le_bytes());
+            raw[16..20].copy_from_slice(&(content.len() as u32).to_le_bytes());
+            raw[20..22].copy_from_slice(&0x18u16.to_le_bytes());
+            raw[0x18..0x18 + content.len()].copy_from_slice(&content);
+            raw
+        }
+        fn record(entry: u32, flags: u16, attribute: &[u8]) -> Vec<u8> {
+            let mut raw = vec![0u8; 1024];
+            raw[0..4].copy_from_slice(b"FILE");
+            raw[4..6].copy_from_slice(&0x30u16.to_le_bytes());
+            raw[6..8].copy_from_slice(&3u16.to_le_bytes());
+            raw[0x10..0x12].copy_from_slice(&(entry as u16).to_le_bytes());
+            raw[0x14..0x16].copy_from_slice(&0x38u16.to_le_bytes());
+            raw[0x16..0x18].copy_from_slice(&flags.to_le_bytes());
+            raw[0x1c..0x20].copy_from_slice(&1024u32.to_le_bytes());
+            raw[0x2c..0x30].copy_from_slice(&entry.to_le_bytes());
+            raw[0x38..0x38 + attribute.len()].copy_from_slice(attribute);
+            let end = 0x38 + attribute.len();
+            raw[end..end + 4].copy_from_slice(&u32::MAX.to_le_bytes());
+            raw[0x18..0x1c].copy_from_slice(&(end as u32 + 8).to_le_bytes());
+            raw
+        }
+        let mut table = vec![0u8; 7 * 1024];
+        table[..1024].copy_from_slice(&record(0, 1, &name(5, "$MFT")));
+        table[5 * 1024..6 * 1024].copy_from_slice(&record(5, 3, &name(5, ".")));
+        table[6 * 1024..].copy_from_slice(&record(6, 1, &name(5, "evidence.txt")));
+        table
+    }
+
+    #[test]
+    fn a_file_table_is_parsed_a_line_at_a_time_and_kept_only_if_asked() {
+        let fx = fixture("ntfs");
+        let table = small_file_table();
+        std::fs::write(fx.dir.join("mft"), &table).unwrap();
+        let registry =
+            Registry::from_definitions(vec![serde_json::from_value(serde_json::json!({
+                "artifact_id": "mft_system", "display_name": "MFT", "category": "Test",
+                "can_parse": true, "can_retain": true, "parse_location": "client",
+                "platforms": { Platform::current().as_str(): {
+                    "source_paths": [format!("{}/mft", fx.dir.display())],
+                    "source_type": "ntfs_artifact" } }
+            }))
+            .unwrap()])
+            .unwrap();
+        let (sha256, size) = hash::hash_reader(&table[..]).unwrap();
+        for collect_source in [false, true] {
+            let profile = Profile {
+                name: "ntfs".into(),
+                artifacts: [(
+                    "mft_system".to_string(),
+                    ArtifactSetting {
+                        parse: true,
+                        collect: if collect_source {
+                            Collect::Upload
+                        } else {
+                            Collect::None
+                        },
+                        parse_location: None,
+                    },
+                )]
+                .into_iter()
+                .collect(),
+            };
+            let out = fx.dir.join(format!("out-{collect_source}"));
+            let run = collect(&registry, &profile, &fx.identity, History::default(), &out).unwrap();
+            let outcome = &run.manifest.artifacts["mft_system"];
+            let source = &outcome.source_files[0];
+            // What was done is in the log, in the package.
+            let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
+            assert_eq!(run.manifest.log, LOG_NAME);
+            assert!(log.contains("mft_system: started"), "{log}");
+            assert!(log.contains(&format!("SHA-256 {sha256}")), "{log}");
+            assert!(log.trim_end().ends_with("collection finished"), "{log}");
+            // No working copy is left beside the package.
+            let left: Vec<_> = std::fs::read_dir(&out)
+                .unwrap()
+                .map(|entry| entry.unwrap().file_name())
+                .collect();
+            assert_eq!(left.len(), 1, "{left:?}");
+            assert_eq!(
+                (source.sha256.as_str(), source.size),
+                (sha256.as_str(), size)
+            );
+            assert_eq!(source.preserved, collect_source);
+            if let Some(kept) = &source.package_path {
+                assert_eq!(read_entry(&run.package_path, kept), table);
+            }
+            // The parser is for Windows; anywhere else the table is only
+            // hashed, or kept.
+            if !cfg!(windows) {
+                assert_eq!(outcome.entries, None);
+                continue;
+            }
+            assert_eq!(
+                outcome.status,
+                if collect_source {
+                    "parsed_and_collected"
+                } else {
+                    "parsed"
+                }
+            );
+            assert_eq!(outcome.entries, Some(3));
+            let lines = read_entry(&run.package_path, "results/mft_system.1.jsonl");
+            let entries: Vec<Value> = std::str::from_utf8(&lines)
+                .unwrap()
+                .lines()
+                .map(|line| serde_json::from_str(line).unwrap())
+                .collect();
+            assert_eq!(entries.len(), 3);
+            assert!(entries[2]["path"]
+                .as_str()
+                .unwrap()
+                .ends_with(r"\evidence.txt"));
+            let envelope: Value =
+                serde_json::from_slice(&read_entry(&run.package_path, "results/mft_system.json"))
+                    .unwrap();
+            assert_eq!(envelope["entries"], serde_json::json!([]));
+            assert_eq!(
+                envelope["entries_files"],
+                serde_json::json!(["results/mft_system.1.jsonl"])
+            );
+            assert_eq!(envelope["entry_count"], 3);
+            assert_eq!(envelope["summary"]["records"], 3);
+            assert_eq!(envelope["source_files"][0]["sha256"], sha256);
+            assert!(outcome.messages.is_empty(), "{:?}", outcome.messages);
+        }
     }
 
     #[test]
@@ -1181,7 +1742,11 @@ mod tests {
         );
         assert_eq!(
             entry_names(&run.package_path),
-            vec!["manifest.json", "results/process_list.json"]
+            vec![
+                "collection.log",
+                "manifest.json",
+                "results/process_list.json"
+            ]
         );
         std::fs::remove_dir_all(&fx.dir).unwrap();
     }

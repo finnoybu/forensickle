@@ -418,3 +418,20 @@ def test_lists_are_read_by_position_and_compared_however_they_are_joined():
     assert c["prefetch_version"]("Windows 10 or Windows 11") == c["prefetch_version"](30)
     assert c["prefetch_version"]("Windows 11") == 31
     assert c["prefetch_version"]("Windows Vista or Windows 7") == 23
+
+
+def test_file_table_values_compare_however_each_tool_writes_them():
+    c = harness.COMPARATORS
+    assert c["mft_path"]("C:\\Windows\\System32") == c["mft_path"](".\\Windows\\System32")
+    assert c["mft_path"]("C:") == c["mft_path"](".")
+    assert c["si_flags"]("Hidden|System|Archive") == c["si_flags"](0x26)
+    assert c["si_flags"]("None") == 0
+    assert harness.normalise("C:\\Program Files\\\\App\\x\\??", "link_target") is None
+    assert harness.normalise("(Zone.Identifier data is non-resident)", "zone_text") is None
+    assert harness.normalise("[ZoneTransfer]\r\nZoneId=3\r\n", "zone_text") == "[ZoneTransfer]\r\nZoneId=3"
+    assert c["link_target"]("\\\\?\\C:\\Windows\\x.xml") == c["link_target"]("C:\\Windows\\x.xml")
+    assert c["link_target"]("\\??\\D:\\Data") == c["link_target"]("d:\\data")
+    assert c["si_flags"]("Hidden|IsIndexView") == 0x20000002
+    assert harness.normalise("Hidden|SomethingNew", "si_flags") == "Hidden|SomethingNew"
+    assert c["squashed"]("DosWindows") == c["squashed"]("dos_windows")
+    assert harness.sampled("16", 8) and not harness.sampled("17", 8)

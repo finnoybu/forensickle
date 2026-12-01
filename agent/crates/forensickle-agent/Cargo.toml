@@ -17,6 +17,10 @@ serde.workspace = true
 serde_json.workspace = true
 clap = { version = "4", features = ["derive"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# The viewer keeps the entries of large artifacts in a database of its own
+# while a report is open, so that millions of rows can be searched and
+# sorted. SQLite is compiled in: nothing is installed.
+rusqlite = { version = "0.32", features = ["bundled"] }
 
 # The window. Built in by default; a headless build leaves it out with
 # `--no-default-features`.

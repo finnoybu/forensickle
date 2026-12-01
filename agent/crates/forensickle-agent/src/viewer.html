@@ -264,7 +264,9 @@ const pill = o => { const [label, kind] = statusOf(o); return `<span class="pill
 function buildNav() {
   $('side-host').textContent = identity.hostname || 'Unknown host';
   $('side-when').textContent = manifest.started ? 'Collected ' + fmtTime(manifest.started).slice(0, 19) + ' UTC' : '';
-  $('side-foot').textContent = 'All times are UTC. This file is self-contained and works offline.';
+  $('side-foot').textContent = DATA.served
+    ? 'All times are UTC. This report is served by the Forensickle agent on this machine, and is available while the agent is running.'
+    : 'All times are UTC. This file is self-contained and works offline.';
   const groups = {};
   Object.keys(outcomes).forEach(id => {
     const category = (catalog[id] && catalog[id].category) || 'Other';
@@ -383,6 +385,11 @@ function showOverview() {
       `<td class="wrap">${notes.length ? esc(notes[0]) + (notes.length > 1 ? ` <span class="muted">(+${notes.length - 1} more)</span>` : '') : ''}</td></tr>`;
   });
   html += `</tbody></table></div>`;
+  if (DATA.log) {
+    html += `<h3>Collection log</h3><p class="muted" style="margin:0 0 8px;line-height:1.5">What the agent did, step by step, as it did it. It is the file collection.log inside the package.</p>` +
+      `<details><summary class="muted" style="cursor:pointer">Show the log (${DATA.log.trim().split('\n').length.toLocaleString()} lines)</summary>` +
+      `<pre class="mono" style="white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.5;margin:8px 0 0">${esc(DATA.log)}</pre></details>`;
+  }
   if (pending) {
     html += `<p class="muted" style="margin-top:12px;line-height:1.5">${pending} artifact${pending > 1 ? 's were' : ' was'} requested that this version of the agent cannot yet parse or collect. Nothing was skipped silently: each is listed above with the reason.</p>`;
   }
@@ -507,18 +514,35 @@ function showArtifact(id) {
   const notes = $('a-notes');
   notes.innerHTML = '';
   (o.messages || []).forEach(m => { const li = document.createElement('li'); li.textContent = m; notes.appendChild(li); });
-  notes.style.display = (o.messages || []).length ? '' : 'none';
+  // An artifact with too many entries to hold in a page keeps them in
+  // files of their own. Served by the agent, the page asks for them a
+  // screenful at a time; opened as a file, it has the parser's counts.
+  const large = isLarge(id) ? results[id] : null;
+  if (large && large.summary) {
+    const li = document.createElement('li');
+    li.textContent = 'Counts: ' + Object.entries(large.summary)
+      .map(([k, v]) => `${k.replace(/_/g, ' ')} ${typeof v === 'number' ? v.toLocaleString() : v}`).join('; ');
+    notes.appendChild(li);
+  }
+  notes.style.display = notes.children.length ? '' : 'none';
   const entries = (results[id] && results[id].entries) || [];
-  $('tab-entries').textContent = `Entries (${entries.length.toLocaleString()})`;
+  $('tab-entries').textContent = `Entries (${(large ? large.entry_count || 0 : entries.length).toLocaleString()})`;
   $('tab-sources').textContent = `Source files (${(o.source_files || []).length})`;
-  showTab(entries.length || !(o.source_files || []).length ? 'entries' : 'sources');
+  showTab(entries.length || large || !(o.source_files || []).length ? 'entries' : 'sources');
 }
 function showTab(which) {
   tab = which;
   const o = outcomes[current] || {};
   $('tab-entries').classList.toggle('on', which === 'entries');
   $('tab-sources').classList.toggle('on', which === 'sources');
-  if (which === 'entries') {
+  remote = null;
+  if (which === 'entries' && isLarge(current) && DATA.served) {
+    // The agent has the rows; the page knows only the fields and what
+    // each holds.
+    rows = [];
+    columns = (catalog[current] && catalog[current].fields) || [];
+    remote = { id: current, asked: 0, view: null, failed: null, kinds: results[current].types || {} };
+  } else if (which === 'entries') {
     rows = (results[current] && results[current].entries) || [];
     const declared = (catalog[current] && catalog[current].fields) || [];
     const seen = new Set();
@@ -532,7 +556,7 @@ function showTab(which) {
     columns = ['original_path', 'size', 'sha256', 'modified', 'created', 'accessed', 'changed', 'user_sid', 'read_from_volume', 'preserved', 'package_path']
       .filter(c => rows.some(r => r[c] !== null && r[c] !== undefined));
   }
-  types = detectTypes(rows, columns);
+  types = remote ? remote.kinds : detectTypes(rows, columns);
   hidden = new Set(); filters = {}; searchText = ''; $('search').value = '';
   sortCol = null; sortAsc = true; page = 0; selected = null;
   $('detail').classList.remove('on');
@@ -543,6 +567,9 @@ function emptyMessage() {
   const o = outcomes[current] || {};
   if (tab === 'sources') return 'No source files were examined for this artifact. Live data has no source file.';
   if (rows.length) return 'No rows match the search and filters.';
+  if (remote) return remote.failed ? `The entries could not be read: ${remote.failed}` : 'No rows match the search and filters.';
+  const r = results[current];
+  if (isLarge(current)) return `This artifact has ${(r.entry_count || 0).toLocaleString()} entries, more than a report saved as one file can hold. To see, search and sort every one of them, open the package with the agent: forensickle-agent view <package>. They are also in the package as ${r.entries_files.join(', ')}, one to a line.`;
   switch (o.status) {
     case 'no_sources': return 'Nothing to parse: no source for this artifact was found on the endpoint.';
     case 'collected': return 'The source was collected without being parsed. It is inside the package under sources/.';
@@ -552,12 +579,51 @@ function emptyMessage() {
     default: return 'The parser ran and found no entries.';
   }
 }
+const isLarge = id => !!(results[id] && (results[id].entries_files || []).length);
+let remote = null;       // set while the rows shown are the agent's to give
+
+/* Draws the table again without asking for anything: the same rows, with
+   a different one selected or different columns shown. */
+function redraw() {
+  if (remote && remote.view) draw(remote.view);
+  else render();
+}
 function render() {
+  if (!remote) {
+    const data = visibleRows();
+    const pages = Math.max(1, Math.ceil(data.length / PAGE));
+    if (page >= pages) page = pages - 1;
+    draw({ slice: data.slice(page * PAGE, (page + 1) * PAGE), matched: data.length, all: rows.length });
+    return;
+  }
+  // Ask the agent for this screenful. An answer that arrives after a
+  // later question was asked is dropped.
+  const mine = ++remote.asked, from = remote;
+  const query = new URLSearchParams({ a: remote.id, o: page * PAGE, n: PAGE, q: searchText.trim() });
+  if (sortCol !== null) { query.set('s', sortCol); query.set('d', sortAsc ? 'asc' : 'desc'); }
+  if (Object.keys(filters).length) query.set('f', JSON.stringify(filters));
+  $('row-count').textContent = 'Loading...';
+  fetch('rows?' + query).then(r => r.json().then(body => ({ ok: r.ok, body }))).then(({ ok, body }) => {
+    if (remote !== from || mine !== from.asked) return;
+    if (!ok) throw new Error(body.error || 'the agent refused the request');
+    const pages = Math.max(1, Math.ceil(body.matched / PAGE));
+    if (page >= pages) { page = pages - 1; render(); return; }
+    from.failed = null;
+    from.view = { slice: body.rows, matched: body.matched, all: body.all };
+    draw(from.view);
+  }).catch(e => {
+    if (remote !== from || mine !== from.asked) return;
+    from.failed = e.message + '. Is the agent still running?';
+    from.view = { slice: [], matched: 0, all: 0 };
+    draw(from.view);
+  });
+}
+function draw(view) {
   const shown = columns.filter(c => !hidden.has(c));
-  const data = visibleRows();
+  const slice = view.slice;
+  const data = { length: view.matched };
+  const total = view.all;
   const pages = Math.max(1, Math.ceil(data.length / PAGE));
-  if (page >= pages) page = pages - 1;
-  const slice = data.slice(page * PAGE, (page + 1) * PAGE);
 
   let head = '<tr>';
   shown.forEach(col => {
@@ -581,12 +647,12 @@ function render() {
     });
     body += '</tr>';
   });
-  if (!slice.length || !shown.length) body = `<tr><td class="empty" colspan="${Math.max(1, shown.length)}">${esc(shown.length || !rows.length ? emptyMessage() : 'Every column is hidden. Use Columns to show some.')}</td></tr>`;
+  if (!slice.length || !shown.length) body = `<tr><td class="empty" colspan="${Math.max(1, shown.length)}">${esc(shown.length || !total ? emptyMessage() : 'Every column is hidden. Use Columns to show some.')}</td></tr>`;
   const tbody = $('t-body');
   tbody.innerHTML = body;
   tbody.querySelectorAll('tr[data-row]').forEach(tr => tr.addEventListener('click', () => {
     selected = slice[Number(tr.dataset.row)];
-    render();
+    redraw();
     showDetail();
   }));
   $('t-head').querySelectorAll('[data-sort]').forEach(el => el.addEventListener('click', () => {
@@ -600,9 +666,9 @@ function render() {
     openFilter(columns[Number(el.dataset.filter)], el);
   }));
 
-  $('row-count').textContent = data.length === rows.length
-    ? `${rows.length.toLocaleString()} row${rows.length === 1 ? '' : 's'}`
-    : `${data.length.toLocaleString()} of ${rows.length.toLocaleString()} rows`;
+  $('row-count').textContent = data.length === total
+    ? `${total.toLocaleString()} row${total === 1 ? '' : 's'}`
+    : `${data.length.toLocaleString()} of ${total.toLocaleString()} rows`;
   const count = Object.keys(filters).length + (hidden.size ? 0 : 0);
   const summary = $('filters-summary');
   summary.innerHTML = '';
@@ -738,7 +804,7 @@ function openColumns(anchor) {
     const label = document.createElement('label');
     const box = document.createElement('input');
     box.type = 'checkbox'; box.checked = !hidden.has(col);
-    box.addEventListener('change', () => { if (box.checked) hidden.delete(col); else hidden.add(col); render(); });
+    box.addEventListener('change', () => { if (box.checked) hidden.delete(col); else hidden.add(col); redraw(); });
     const text = document.createElement('span'); text.textContent = col;
     label.append(box, text);
     list.appendChild(label);
@@ -749,23 +815,30 @@ function openColumns(anchor) {
 /* ---------- wiring ---------- */
 $('tab-entries').addEventListener('click', () => showTab('entries'));
 $('tab-sources').addEventListener('click', () => showTab('sources'));
-$('search').addEventListener('input', e => { searchText = e.target.value; page = 0; render(); });
+let searchTimer = null;
+$('search').addEventListener('input', e => {
+  searchText = e.target.value; page = 0;
+  // Asking the agent as each letter is typed would be a search of every
+  // row for each one.
+  clearTimeout(searchTimer);
+  if (remote) searchTimer = setTimeout(render, 350); else render();
+});
 $('columns-btn').addEventListener('click', e => { e.stopPropagation(); openColumns(e.currentTarget); });
 $('columns-all').addEventListener('click', () => { hidden = new Set(); openColumnsRefresh(); });
 $('columns-none').addEventListener('click', () => { hidden = new Set(columns); openColumnsRefresh(); });
 function openColumnsRefresh() {
   $('columns-list').querySelectorAll('input').forEach((box, i) => { box.checked = !hidden.has(columns[i]); });
-  render();
+  redraw();
 }
 $('filter-apply').addEventListener('click', applyFilter);
 $('filter-clear').addEventListener('click', () => { if (popupCol !== null) delete filters[popupCol]; closePopups(); page = 0; render(); });
 $('filter-op').addEventListener('change', e => { setValueInput(types[popupCol] || 'string', e.target.value); const i = $('filter-value'); if (i) i.focus(); });
-$('detail-close').addEventListener('click', () => { selected = null; $('detail').classList.remove('on'); render(); });
+$('detail-close').addEventListener('click', () => { selected = null; $('detail').classList.remove('on'); redraw(); });
 document.addEventListener('click', e => { if (!e.target.closest('.popup')) closePopups(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if ($('filter-popup').classList.contains('on') || $('columns-popup').classList.contains('on')) closePopups();
-    else if (selected) { selected = null; $('detail').classList.remove('on'); render(); }
+    else if (selected) { selected = null; $('detail').classList.remove('on'); redraw(); }
   }
   if (e.key === 'Enter' && $('filter-popup').classList.contains('on') && $('filter-popup').contains(document.activeElement)) applyFilter();
   if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName) && $('artifact').classList.contains('on')) { e.preventDefault(); $('search').focus(); }

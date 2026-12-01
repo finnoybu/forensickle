@@ -8,6 +8,7 @@ mod enrich;
 #[cfg(feature = "gui")]
 mod gui;
 mod package;
+mod serve;
 mod view;
 
 /// `println!` that does not panic when stdout is closed early (`| head`).
@@ -94,11 +95,30 @@ enum Command {
         /// The files to ask about.
         files: Vec<PathBuf>,
     },
-    /// Write a self-contained HTML report from a package, for viewing offline.
+    /// Run one artifact's parser over files already collected and write its
+    /// entries, one to a line. A development check: it is how a parser is
+    /// compared with another tool on exactly the same bytes.
+    #[command(hide = true)]
+    Parse {
+        /// The artifact whose parser to run.
+        artifact: String,
+        /// Where to write the entries.
+        #[arg(short, long, value_name = "FILE")]
+        output: PathBuf,
+        /// Each source as `<path it had on the endpoint>=<file to read>`.
+        sources: Vec<String>,
+    },
+    /// Show the report for a package. For most packages that is one
+    /// self-contained HTML file, written beside the package. A package with
+    /// an artifact of millions of entries is served from this command to a
+    /// browser on this machine, so that every entry can be shown.
     View {
         /// A package written by `collect`.
         package: PathBuf,
-        /// Where to write the report. Defaults to the package's name with .html.
+        /// Write the one-file report here. Defaults to the package's name
+        /// with .html; given for a package that would otherwise be served,
+        /// it writes the file, which then shows counts for the largest
+        /// artifacts and not their entries.
         #[arg(short, long, value_name = "FILE")]
         output: Option<PathBuf>,
         /// Open the report in the default browser when it is written.
@@ -311,6 +331,42 @@ fn run(cli: Cli) -> Result<(), String> {
             );
             Ok(())
         }
+        Command::Parse {
+            artifact,
+            output,
+            sources,
+        } => {
+            use std::io::Write;
+            let parser = forensickle_parsers::lookup(&artifact, Platform::Windows)
+                .ok_or_else(|| format!("no parser for '{artifact}'"))?;
+            let sources = sources
+                .iter()
+                .map(|pair| {
+                    pair.split_once('=')
+                        .map(|(original, local)| {
+                            forensickle_parsers::SourceFile::new(original, local)
+                        })
+                        .ok_or_else(|| format!("'{pair}' is not <original path>=<file>"))
+                })
+                .collect::<Result<Vec<_>, String>>()?;
+            let file = std::fs::File::create(&output)
+                .map_err(|e| format!("cannot write {}: {e}", output.display()))?;
+            let mut out = std::io::BufWriter::new(file);
+            let mut count = 0u64;
+            parser
+                .parse_each(&sources, &mut |entry| {
+                    serde_json::to_writer(&mut out, &entry)
+                        .map_err(std::io::Error::other)
+                        .and_then(|()| out.write_all(b"\n"))
+                        .map_err(|e| forensickle_parsers::ParseError::Malformed(e.to_string()))?;
+                    count += 1;
+                    Ok(())
+                })
+                .map_err(|e| e.to_string())?;
+            out.flush().map_err(|e| e.to_string())?;
+            outln!("{count} entries written to {}", output.display());
+            Ok(())
+        }
         Command::Probe { files } => {
             for file in files {
                 outln!("{}", file.display());
@@ -330,8 +386,33 @@ fn run(cli: Cli) -> Result<(), String> {
             output,
             open,
         } => {
+            // A package with an artifact too large for one page is shown
+            // by the agent itself, which hands the page its rows as they
+            // are asked for. Asking for a file still writes one.
+            if output.is_none() && view::has_large(&package) {
+                return serve::serve(
+                    &package,
+                    &registry,
+                    &mut |progress| outln!("{progress}"),
+                    &mut |address| {
+                        outln!("report: {address}");
+                        outln!("The report is served from this window. Close it, or press Ctrl+C, when you are done.");
+                        if open {
+                            if let Err(e) = view::open_in_browser(address) {
+                                outln!("it could not be opened for you ({e}); open that address in a browser");
+                            }
+                        }
+                    },
+                );
+            }
             let written = write_report(&package, output, &registry)?;
             outln!("report: {}", written.display());
+            if view::has_large(&package) {
+                outln!(
+                    "note: this package has an artifact with more entries than one file can hold. \
+                     The file shows its counts; run `view` without --output to see every entry."
+                );
+            }
             if open {
                 view::open_in_browser(&written)
                     .map_err(|e| format!("the report was written but could not be opened: {e}"))?;

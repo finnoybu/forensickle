@@ -186,9 +186,20 @@ A standalone package is one zip, written in a single pass:
 ```
 manifest.json             identity, collection ID, boot history, profile, and
                           the outcome for every artifact
+collection.log            what the agent did, step by step, with times
 results/<artifact>.json   one result envelope per parsed artifact
+results/<artifact>.<n>.jsonl
+                          the entries of an artifact with too many to hold at
+                          once, one to a line, a file for each source
 sources/<original path>   collected source files
 ```
+
+`collection.log` is the agent's own account of the run: every source it
+opened and how it was read, its size and hash, how long each step took, and
+anything that went wrong. It is in the package so that how the evidence was
+gathered can be examined with the evidence. The notes on each artifact in
+the manifest are kept for what an investigator needs in order to read the
+results; the telling of what was done is in the log.
 
 A collected source keeps the path it had on the endpoint, with the drive
 letter as a folder: `C:\Windows\System32\config\SAM` is
@@ -202,11 +213,44 @@ Sources are streamed from the endpoint into the package and hashed in the same
 pass. Nothing is staged on the endpoint, and the package is written under a
 `.partial` name until it is complete.
 
+A source too large to hold in memory while it is parsed is the exception. A
+volume's file table is one to several gigabytes and changes all the time, so
+it is read once into a working copy in the folder the package is being
+written to, never the system drive unless the operator chose it. The copy is
+hashed, parsed, put in the package if the profile keeps sources, and removed.
+One table is worked on at a time, so the folder never holds more than the
+largest. The hash, the kept copy and the entries are all of that one reading.
+
 Every parsed artifact uses the same result envelope (schema version 2):
 `schema_version`, `artifact_id`, `identity`, `parse_time`, `parsed_on`,
 `parser_version`, `source_files`, `entries`. All timestamps are UTC epoch
 milliseconds. This replaces the shape the Python collector writes, so the
 existing HTML viewer does not read it yet.
+
+An artifact with more entries than should be held at once (a file table has
+one for every file on a drive) leaves `entries` empty and names its
+`entries_files` instead, with an `entry_count` and a `summary` of counts.
+
+## Viewing a package
+
+`forensickle-agent view <package>` shows the report. For most packages that
+is one HTML file with everything inside it, which opens anywhere with no
+agent and no network.
+
+A page cannot hold millions of rows. A package with an artifact that large is
+shown by the agent itself: it serves the same page to a browser on the same
+machine, and the page asks it for rows a screenful at a time, already
+searched, filtered and sorted, so every row is in the report. The agent first
+puts those entries into a SQLite database in the system's temporary folder,
+named for the package's hash, so the same package opens at once the next
+time. The package is never changed.
+
+What is served is evidence. The agent listens on the machine's own address
+only, every address carries a key made for that run, and a request naming
+any other host is refused.
+
+`view --output <file>` still writes the one-file report for such a package;
+it shows the large artifact's counts and says where its entries are.
 
 ## Repository layout
 
@@ -442,6 +486,11 @@ into `var/demo/venv` on the first run and writes only under `var/demo/`.
 3. **Managed agent.** Registration, check-in, on-demand and scheduled tasks,
    streamed upload, profiles and policies edited on the tenant.
 4. **macOS and Linux agents.**
+
+Smaller things waiting their turn:
+
+- Export of any one table from the report as CSV, so that an investigator
+  can hand a single table to someone else.
 
 ## Open questions
 

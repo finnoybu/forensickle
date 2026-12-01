@@ -38,6 +38,9 @@ TOOLS = {
     # -i adds the files that belong to a program, which it otherwise leaves out.
     "AmcacheParser.exe": {"reads": "amcache.hve", "arguments": ["-i"]},
     "AppCompatCacheParser.exe": {"reads": "\\config\\system", "arguments": []},
+    # MFTECmd reads one file table. What it writes is too large to hold, so
+    # it is read a row at a time.
+    "MFTECmd.exe": {"reads": "\\$mft", "arguments": [], "streamed": True, "tag_source": True},
     # PECmd reads a folder of prefetch files in one run (-d).
     "PECmd.exe": {"reads": ".pf", "arguments": [], "folder": True},
     # RECmd is told what to read by a batch file. This one lists every key
@@ -69,7 +72,8 @@ TOOLS = {
 _runs: dict[tuple[str, str], tuple[Path, str]] = {}
 
 
-def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: list[dict], out: Path) -> tuple[list[dict], str]:
+def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: list[dict], out: Path,
+             sample: tuple[str, int] | None = None) -> tuple[list[dict], str]:
     """Runs a Zimmerman tool on the source Forensickle collected and returns
     the rows of the CSV files it wrote that match `pattern`."""
     how = TOOLS[tool]
@@ -106,9 +110,15 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
         folder, text = _runs[(tool, local)]
         log += text
         for path in sorted(folder.glob(pattern)):
-            # RECmd leaves the terminator on some strings it copies out.
-            written = path.read_text(encoding="utf-8-sig").replace("\0", "")
-            found = list(csv.DictReader(io.StringIO(written, newline="")))
+            if how.get("streamed"):
+                with open(path, encoding="utf-8-sig", newline="") as stream:
+                    rows_in = csv.DictReader(line.replace("\0", "") for line in stream)
+                    found = [row for row in rows_in
+                             if not sample or sample[1] <= 1 or harness.sampled(row.get(sample[0]), sample[1])]
+            else:
+                # RECmd leaves the terminator on some strings it copies out.
+                written = path.read_text(encoding="utf-8-sig").replace("\0", "")
+                found = list(csv.DictReader(io.StringIO(written, newline="")))
             found_any = True
             print(f"  {path.name}: {len(found)} rows")
             if found:
@@ -125,6 +135,12 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
     return rows, log
 
 
+def tool_name(artifact: str) -> str:
+    """The reference tool an artifact is compared with, as a name to print."""
+    tool = harness.load_mapping(artifact, "zimmerman").get("tool", "the other tool")
+    return TOOLS.get(tool, {}).get("program", tool).rsplit("\\", 1)[-1].removesuffix(".exe")
+
+
 def runners() -> dict:
     """artifact id -> how to get the Zimmerman tool's records for it, for
     every mapping that names one of the tools handled here."""
@@ -135,8 +151,8 @@ def runners() -> dict:
         tool = reference.get("tool")
         if tool in TOOLS:
             found[mapping["artifact_id"]] = (
-                lambda tools, extracted, sources, out, tool=tool, pattern=reference["csv"]:
-                run_tool(tool, pattern, tools, extracted, sources, out))
+                lambda tools, extracted, sources, out, sample=None, tool=tool, pattern=reference["csv"]:
+                run_tool(tool, pattern, tools, extracted, sources, out, sample))
     return found
 
 
@@ -145,6 +161,9 @@ def main() -> int:
     parser.add_argument("--ez-tools", type=Path, required=True, help="folder holding Eric Zimmerman's tools")
     parser.add_argument("--agent", type=Path, help="path to forensickle-agent (default: the release build)")
     parser.add_argument("--only", nargs="*", help="limit to these artifacts")
+    parser.add_argument("--sample", type=int, metavar="N",
+                        help="for an artifact too large to compare whole, compare one record in N "
+                             "(1 for all of them; the default is what its mapping says)")
     args = parser.parse_args()
     sys.stdout.reconfigure(errors="replace")
 
@@ -191,10 +210,37 @@ def main() -> int:
         theirs_dir = out / f"{artifact}.zimmerman"
         theirs_dir.mkdir()
         try:
-            theirs, log = RUNNERS[artifact](args.ez_tools, extracted, outcome.get("source_files", []), theirs_dir)
+            # A mapping may say to compare a sample: {"theirs": column,
+            # "ours": field, "one_in": n}, chosen by the same number on
+            # both sides.
+            wanted = harness.load_mapping(artifact, "zimmerman").get("sample")
+            one_in = (args.sample or wanted["one_in"]) if wanted else 1
+            if wanted and one_in > 1:
+                print(f"  comparing one record in {one_in}: those whose {wanted['ours']} divides by {one_in}")
+            theirs, log = RUNNERS[artifact](args.ez_tools, extracted, outcome.get("source_files", []), theirs_dir,
+                                            (wanted["theirs"], one_in) if wanted else None)
             (out / f"{artifact}.zimmerman.log").write_text(log, encoding="utf-8")
             try:
-                ours = harness.load_ours(package, artifact)
+                reference = harness.load_mapping(artifact, "zimmerman")
+                if reference.get("parse_collected"):
+                    # A source read from a running volume changes between
+                    # the reading the agent parsed and the copy it kept, and
+                    # the other tool is given the copy. So the agent's parser
+                    # is run on that same copy: the comparison is then of
+                    # two readings of the same bytes.
+                    kept = [s for s in outcome.get("source_files", []) if s.get("preserved")]
+                    again = out / f"{artifact}.same_bytes.jsonl"
+                    ran = subprocess.run(
+                        [str(agent), "parse", artifact, "--output", str(again),
+                         *(f"{s['original_path']}={extracted / s['package_path']}" for s in kept)],
+                        capture_output=True, encoding="utf-8", errors="replace")
+                    if ran.returncode != 0:
+                        raise harness.BadInput(f"the agent could not parse the kept copy: {ran.stderr.strip()}")
+                    print(f"  the agent's parser was run again on the copy {tool_name(artifact)} read: "
+                          f"{ran.stdout.strip()}")
+                    ours = harness.load_ours(again, artifact, (wanted["ours"], one_in) if wanted else None)
+                else:
+                    ours = harness.load_ours(package, artifact, (wanted["ours"], one_in) if wanted else None)
             except harness.BadInput:
                 ours = []
             if not theirs and not ours:

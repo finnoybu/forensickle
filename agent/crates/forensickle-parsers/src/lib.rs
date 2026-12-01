@@ -18,6 +18,7 @@ mod amcache;
 pub mod hive;
 mod hosts_file;
 mod installed_software;
+mod mft;
 mod prefetch;
 mod psreadline;
 mod run_keys;
@@ -116,6 +117,25 @@ pub trait Parser: Sync {
     /// schema: parity with reference tools is measured against it.
     fn fields(&self) -> &'static [&'static str];
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError>;
+    /// True for an artifact with more entries than should be held at once
+    /// (a file table has one for every file on a drive). Whoever runs the
+    /// parser then calls `parse_each` and writes the entries as they come.
+    fn streamed(&self) -> bool {
+        false
+    }
+    /// Gives each entry to `sink` as it is read, and returns a summary of
+    /// what was read: counts, for a report that cannot show every entry.
+    /// What `sink` returns as an error ends the parse and is returned.
+    fn parse_each(
+        &self,
+        sources: &[SourceFile],
+        sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<Value, ParseError> {
+        for entry in self.parse(sources)? {
+            sink(entry)?;
+        }
+        Ok(Value::Null)
+    }
     /// What the agent should look up on the endpoint to complete the
     /// entries. A parser that asks for something declares the fields it
     /// goes in and leaves them empty; it never looks at the endpoint itself.
@@ -282,6 +302,8 @@ static PARSERS: &[&dyn Parser] = &[
     &usb::MountPoints,
     &installed_software::InstalledSoftware,
     &prefetch::Prefetch,
+    &mft::Mft("mft_system"),
+    &mft::Mft("mft_data"),
 ];
 
 pub fn all() -> &'static [&'static dyn Parser] {

@@ -35,7 +35,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 | Area | State |
 | --- | --- |
 | Artifact definitions | 116 defined across Windows, macOS and Linux |
-| Artifacts parsed on the endpoint | Process list, network connections, DNS cache, PowerShell history, hosts file, Amcache (files, programs, shortcuts, devices, drivers), Shimcache, services and drivers, USB devices, mounted devices, portable devices, mount points, autostart registry keys, UserAssist, installed software, Prefetch |
+| Artifacts parsed on the endpoint | Process list, network connections, DNS cache, PowerShell history, hosts file, Amcache (files, programs, shortcuts, devices, drivers), Shimcache, services and drivers, USB devices, mounted devices, portable devices, mount points, autostart registry keys, UserAssist, installed software, Prefetch, the Master File Table |
 | Source file collection | Working, including locked files on Windows (NTFS) |
 | Offline HTML report | Working |
 | Tenant server | Prototype (package verification and storage) |
@@ -69,7 +69,7 @@ forensickle-agent list                     List the artifacts available on this 
 forensickle-agent profile triage           Print a collection profile you can edit
 forensickle-agent collect --profile triage --output <folder> --report
                                            Run a collection, write the package and its report
-forensickle-agent view <package> --open    Build the offline report for an existing package
+forensickle-agent view <package> --open    Show the report for an existing package
 forensickle-agent identity                 Show how this machine identifies itself
 ```
 

@@ -57,6 +57,18 @@ pub struct ResultEnvelope {
     pub parser_version: String,
     pub source_files: Vec<SourceRecord>,
     pub entries: Vec<Value>,
+    /// Where the entries are when there are too many to hold here: files
+    /// in the same package with one entry on each line, one file for each
+    /// source. `entries` is then empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entries_files: Vec<String>,
+    /// How many entries those files hold.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry_count: Option<u64>,
+    /// Counts the parser made as it went, for a report that cannot show
+    /// every entry.
+    #[serde(default, skip_serializing_if = "Value::is_null")]
+    pub summary: Value,
 }
 
 impl ResultEnvelope {
@@ -81,6 +93,9 @@ impl ResultEnvelope {
             parser_version: env!("CARGO_PKG_VERSION").to_string(),
             source_files,
             entries,
+            entries_files: Vec::new(),
+            entry_count: None,
+            summary: Value::Null,
         }
     }
 }

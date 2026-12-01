@@ -1462,8 +1462,33 @@ impl App {
     }
 }
 
-/// Writes the offline report beside the package and opens it.
+/// Writes the offline report beside the package and opens it. A package
+/// with an artifact too large for one page is served from here instead,
+/// for as long as this window is open.
 fn show_report(package: &Path, registry: &Registry) -> Result<(), String> {
+    if crate::view::has_large(package) {
+        message(
+            "Opening the report",
+            "This package holds an artifact with millions of entries. The report will open in \
+             your browser once they have been indexed, which can take a minute the first time. \
+             It stays available for as long as this window is open.",
+            false,
+        );
+        let (package, registry) = (package.to_path_buf(), registry.clone());
+        std::thread::spawn(move || {
+            let served = crate::serve::serve(&package, &registry, &mut |_| {}, &mut |address| {
+                let _ = crate::view::open_in_browser(address);
+            });
+            if let Err(e) = served {
+                message(
+                    "Report Error",
+                    &format!("The report could not be shown: {e}"),
+                    true,
+                );
+            }
+        });
+        return Ok(());
+    }
     let page = crate::view::build(package, registry)?;
     let report = package.with_extension("html");
     std::fs::write(&report, page).map_err(|e| format!("{}: {e}", report.display()))?;

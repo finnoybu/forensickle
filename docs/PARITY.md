@@ -109,6 +109,8 @@ difference is a difference in parsing.
 | `mount_points` | RECmd, MountPoints2 key | 3 of 3 | At parity: 21 of 21 records, every compared value equal |
 | `installed_software` | RECmd, Uninstall plugin | 11 of 11 | At parity: 261 of 261 records, every compared value equal |
 | `prefetch` | PECmd | 25 of 25 | At parity: 366 of 366 files, every compared value equal |
+| `mft_system` | MFTECmd | 35 of 35 | At parity: 1,816,226 of 1,816,226 rows of a 1.8 GB table, every compared value equal |
+| `mft_data` | MFTECmd | 35 of 35 | At parity on three data drives (7,173,524 rows): 896,702 of 896,702 sampled rows, every compared value equal |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -326,6 +328,36 @@ Prefetch, and how it differs from PECmd:
 - The parser also reads the formats of Windows XP through 8.1. Those were
   checked against the sample files published with PECmd's own tests, not
   on a machine of that age.
+
+The Master File Table, and how it differs from MFTECmd:
+
+- **The same rows.** One for each name of each file and one for each
+  alternate data stream, as MFTECmd writes them, so the two can be laid
+  side by side. On the test machine's system drive (1,785,542 records) all
+  1,816,226 rows are in both and every compared value is equal.
+- **Written as it is read.** MFTECmd holds the whole table in memory.
+  Forensickle goes through it twice, once for folder names and once for
+  the records, writes each entry to the package as it goes, and holds only
+  the folders.
+- **Read from the running volume, once.** No driver, no shadow copy: the
+  table is read from where it lies on the disk into a working copy beside
+  the package, and the hash, the entries and the kept copy are all of that
+  one reading.
+- **Every row in the report.** The agent serves the report and hands the
+  page its rows as they are asked for, searched and sorted.
+- **Where a link points.** A symbolic link stores the target Windows
+  follows and a second form to show. Forensickle reports the one Windows
+  follows; MFTECmd reads whichever comes first in the record.
+- **The path whole**, in `path`, with the drive it is on.
+- The comparison is made on the same bytes: MFTECmd is given the copy
+  Forensickle kept, and Forensickle's parser is run on that copy again.
+- By default the comparison takes one record in eight. All sixteen slices
+  of one-in-sixteen were also compared, which is every row.
+- Not yet: the contents of small files kept inside their records, and
+  entries recovered from the unused space of a record.
+- `mft_data` reads every drive but the one Windows is on. A drive that is
+  not formatted as NTFS has no file table and is noted, not counted as a
+  failure.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.

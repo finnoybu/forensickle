@@ -18,6 +18,12 @@ const DATA_MARKER: &str = "/*__FORENSICKLE_DATA__*/null";
 
 /// Builds the report for the package at `path`.
 pub fn build(path: &Path, registry: &Registry) -> Result<String, String> {
+    Ok(render(&build_data(path, registry)?))
+}
+
+/// Everything the report's page is given: the manifest, each artifact's
+/// result, the agent's log, and what the registry says of each artifact.
+pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
     let (sha256, size) =
         hash::hash_file(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let file = File::open(path).map_err(|e| format!("cannot open {}: {e}", path.display()))?;
@@ -65,8 +71,18 @@ pub fn build(path: &Path, registry: &Registry) -> Result<String, String> {
         }
     }
 
-    let data = json!({
+    // The agent's own account of the run, where the package has one.
+    let log = archive
+        .by_name("collection.log")
+        .ok()
+        .and_then(|mut entry| {
+            let mut text = String::new();
+            entry.read_to_string(&mut text).ok().map(|_| text)
+        });
+
+    Ok(json!({
         "generated": time::epoch_ms_now(),
+        "log": log,
         "package": {
             "name": path.file_name().map(|n| n.to_string_lossy().into_owned()),
             "sha256": sha256,
@@ -75,11 +91,24 @@ pub fn build(path: &Path, registry: &Registry) -> Result<String, String> {
         "manifest": manifest,
         "results": results,
         "catalog": catalog,
-    });
-    Ok(render(&data))
+    }))
 }
 
-fn render(data: &Value) -> String {
+/// Whether a package holds an artifact with too many entries for a report
+/// saved as one file: one whose entries are in files of their own.
+pub fn has_large(path: &Path) -> bool {
+    File::open(path)
+        .ok()
+        .and_then(|file| zip::ZipArchive::new(BufReader::new(file)).ok())
+        .is_some_and(|archive| {
+            archive
+                .file_names()
+                .any(|name| name.starts_with("results/") && name.ends_with(".jsonl"))
+        })
+}
+
+/// The page, with its data inside it.
+pub fn render(data: &Value) -> String {
     debug_assert_eq!(TEMPLATE.matches(DATA_MARKER).count(), 1);
     TEMPLATE.replacen(DATA_MARKER, &script_safe_json(data), 1)
 }
@@ -126,8 +155,9 @@ fn declared_fields(artifact_id: &str) -> Vec<&'static str> {
         .unwrap_or_default()
 }
 
-/// Opens a file with the system's default application.
-pub fn open_in_browser(path: &Path) -> std::io::Result<()> {
+/// Opens a file, or an address, with the system's default application.
+pub fn open_in_browser(path: impl AsRef<std::ffi::OsStr>) -> std::io::Result<()> {
+    let path = path.as_ref();
     use std::process::{Command, Stdio};
     let mut command = if cfg!(windows) {
         let mut c = Command::new("cmd");
