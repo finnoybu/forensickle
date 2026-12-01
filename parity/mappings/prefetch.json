@@ -1,0 +1,81 @@
+{
+  "artifact_id": "prefetch",
+  "references": {
+    "zimmerman": {
+      "source": "PECmd (Eric Zimmerman), run on the prefetch files Forensickle collected",
+      "tool": "PECmd.exe",
+      "csv": "*_PECmd_Output.csv",
+      "key": [
+        "SourceFilename"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "SourceFilename": "source",
+        "ExecutableName": "executable_name",
+        "FullPath": "executable_path",
+        "PathValidated": "path_validated",
+        "Hash": "hash",
+        "Size": "size",
+        "Version": "format_version",
+        "RunCount": "run_count",
+        "LastRun": "last_run",
+        "PreviousRun0": "previous_runs.0",
+        "PreviousRun1": "previous_runs.1",
+        "PreviousRun2": "previous_runs.2",
+        "PreviousRun3": "previous_runs.3",
+        "PreviousRun4": "previous_runs.4",
+        "PreviousRun5": "previous_runs.5",
+        "PreviousRun6": "previous_runs.6",
+        "Volume0Name": "volumes.0.device_path",
+        "Volume0Serial": "volumes.0.serial",
+        "Volume0Created": "volumes.0.created",
+        "Volume1Name": "volumes.1.device_path",
+        "Volume1Serial": "volumes.1.serial",
+        "Volume1Created": "volumes.1.created",
+        "Directories": "directories",
+        "FilesLoaded": "files_loaded",
+        "ParsingError": "error"
+      },
+      "compare": {
+        "SourceFilename": "key_leaf",
+        "ExecutableName": "text",
+        "FullPath": "first_listed",
+        "PathValidated": "flag",
+        "Hash": "hex",
+        "Size": "number",
+        "Version": "prefetch_version",
+        "RunCount": "number",
+        "LastRun": "time_seconds",
+        "PreviousRun0": "time_seconds",
+        "PreviousRun1": "time_seconds",
+        "PreviousRun2": "time_seconds",
+        "PreviousRun3": "time_seconds",
+        "PreviousRun4": "time_seconds",
+        "PreviousRun5": "time_seconds",
+        "PreviousRun6": "time_seconds",
+        "Volume0Name": "text",
+        "Volume0Serial": "hex",
+        "Volume0Created": "time_seconds",
+        "Volume1Name": "text",
+        "Volume1Serial": "hex",
+        "Volume1Created": "time_seconds",
+        "Directories": "joined",
+        "FilesLoaded": "joined",
+        "ParsingError": "skip"
+      },
+      "ignore": [
+        "Note",
+        "SourceCreated",
+        "SourceModified",
+        "SourceAccessed"
+      ],
+      "notes": [
+        "PECmd is run on the copies Forensickle collected, whose own timestamps are those of the copy. Forensickle reports the times each file had on the endpoint, so the three Source times are not compared.",
+        "PECmd joins the folders of each volume with commas and runs the volumes together; the lists are compared without their separators.",
+        "Where no path gives the file's hash, PECmd lists every file with the program's name and Forensickle gives the first; the first of PECmd's is what is compared.",
+        "PECmd writes times to the second; Forensickle reports them to the millisecond, and they are compared to the second."
+      ]
+    }
+  }
+}

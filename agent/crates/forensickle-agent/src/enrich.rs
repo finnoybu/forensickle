@@ -42,6 +42,12 @@ struct Found {
 /// name stored as a reference. Returns notes for the manifest.
 pub fn apply(entries: &mut [Value], endpoint: &Endpoint) -> Vec<String> {
     let mut notes = Vec::new();
+    // First, so that a file lookup can use the drive paths this fills in.
+    if !endpoint.volume_paths.is_empty() {
+        if let Some(volumes) = forensickle_live::volumes() {
+            notes.extend(drive_paths(entries, endpoint.volume_paths, &volumes));
+        }
+    }
     for spec in endpoint.files {
         let stores = spec.packages.then(Stores::here).flatten();
         notes.extend(apply_with(entries, spec, stores.as_ref()));
@@ -97,6 +103,57 @@ fn service_states(
         "the service manager was asked about the {asked} entries in the control set in use and \
          knows {known} of them; state is as it was at collection time"
     )]
+}
+
+/// Where a path starts with a volume, finds the drive that volume is on
+/// this machine and puts the path with its drive letter in the field beside
+/// it.
+fn drive_paths(
+    entries: &mut [Value],
+    fields: &[(&str, &str)],
+    volumes: &[forensickle_live::Volume],
+) -> Vec<String> {
+    let mut notes = Vec::new();
+    for (from, to) in fields {
+        let (mut named, mut placed) = (0u32, 0u32);
+        for entry in entries.iter_mut() {
+            let Some(recorded) = entry[*from].as_str() else {
+                continue;
+            };
+            named += 1;
+            let path = drive_path(recorded, volumes);
+            if let (Some(path), Some(object)) = (path, entry.as_object_mut()) {
+                placed += 1;
+                object.insert(to.to_string(), json!(path));
+            }
+        }
+        notes.push(format!(
+            "{named} paths in {from} name a volume; {placed} are on a volume this machine has a \
+             drive letter for now, and are given with it in {to}"
+        ));
+    }
+    notes
+}
+
+/// A path recorded with its volume, as a path on one of this machine's
+/// drives. The volume is named by its serial number
+/// (`\VOLUME{01dc5c6b9f965acb-709f9e16}\X`) or by its device
+/// (`\DEVICE\HARDDISKVOLUME2\X`).
+fn drive_path(recorded: &str, volumes: &[forensickle_live::Volume]) -> Option<String> {
+    let upper = recorded.to_ascii_uppercase();
+    if upper.starts_with(r"\VOLUME{") {
+        let end = recorded.find('}')?;
+        let serial = recorded[..end].rsplit('-').next()?;
+        let serial = u32::from_str_radix(serial, 16).ok()?;
+        let volume = volumes.iter().find(|volume| volume.serial == serial)?;
+        return Some(format!("{}{}", volume.letter, &recorded[end + 1..]));
+    }
+    volumes.iter().find_map(|volume| {
+        let device = volume.device.to_ascii_uppercase();
+        let rest = upper.strip_prefix(&device)?;
+        (!device.is_empty() && rest.starts_with('\\'))
+            .then(|| format!("{}{}", volume.letter, &recorded[device.len()..]))
+    })
 }
 
 /// Where a name is stored as a reference into a file, asks `resolve` for
@@ -816,6 +873,48 @@ mod tests {
         );
         let notes = service_states(&mut entries, Err("access denied".into()));
         assert_eq!(notes, ["access denied, so no service has its state"]);
+    }
+
+    #[test]
+    fn a_path_on_a_volume_becomes_a_path_on_the_drive_that_volume_is() {
+        let volumes = [
+            forensickle_live::Volume {
+                letter: "C:".into(),
+                serial: 0x709f_9e16,
+                device: r"\Device\HarddiskVolume3".into(),
+            },
+            forensickle_live::Volume {
+                letter: "D:".into(),
+                serial: 0x8e25_7d6d,
+                device: r"\Device\HarddiskVolume30".into(),
+            },
+        ];
+        let mut entries = vec![
+            json!({"p": r"\VOLUME{01dc5c6b9f965acb-709f9e16}\WINDOWS\SYSTEM32\CMD.EXE", "f": null}),
+            json!({"p": r"\VOLUME{01dc5bed257614d4-8e257d6d}\DEV\A.EXE", "f": null}),
+            // A stick that is no longer plugged in.
+            json!({"p": r"\VOLUME{0000000000000000-5cc6a6e2}\TOOL.EXE", "f": null}),
+            // As Windows 8.1 and earlier record it; volume 3 is not volume 30.
+            json!({"p": r"\DEVICE\HARDDISKVOLUME3\WINDOWS\NOTEPAD.EXE", "f": null}),
+            json!({"p": r"\DEVICE\HARDDISKVOLUME30\X.EXE", "f": null}),
+            json!({"p": r"\DEVICE\HARDDISKVOLUME9\X.EXE", "f": null}),
+            json!({"p": null, "f": null}),
+            json!({"p": r"\VOLUME{broken", "f": null}),
+        ];
+        let notes = drive_paths(&mut entries, &[("p", "f")], &volumes);
+        let placed: Vec<&Value> = entries.iter().map(|e| &e["f"]).collect();
+        assert_eq!(placed[0], r"C:\WINDOWS\SYSTEM32\CMD.EXE");
+        assert_eq!(placed[1], r"D:\DEV\A.EXE");
+        assert_eq!(placed[2], &Value::Null);
+        assert_eq!(placed[3], r"C:\WINDOWS\NOTEPAD.EXE");
+        assert_eq!(placed[4], r"D:\X.EXE");
+        assert_eq!(placed[5], &Value::Null);
+        assert_eq!(placed[6], &Value::Null);
+        assert_eq!(placed[7], &Value::Null);
+        assert!(
+            notes[0].starts_with("7 paths in p name a volume; 4 are on"),
+            "{notes:?}"
+        );
     }
 
     #[test]

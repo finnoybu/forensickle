@@ -18,6 +18,7 @@ mod amcache;
 pub mod hive;
 mod hosts_file;
 mod installed_software;
+mod prefetch;
 mod psreadline;
 mod run_keys;
 mod services;
@@ -25,6 +26,7 @@ mod shimcache;
 mod text;
 mod usb;
 mod userassist;
+mod xpress;
 
 /// One source to parse.
 #[derive(Debug, Clone)]
@@ -134,6 +136,12 @@ pub struct Endpoint {
     /// Fields that may hold a reference into a file where a name should
     /// be, each with the field its text goes in.
     pub texts: &'static [(&'static str, &'static str)],
+    /// Fields holding a path that starts with a volume and not a drive
+    /// letter (`\VOLUME{...}\WINDOWS\X.EXE`, `\DEVICE\HARDDISKVOLUME2\...`),
+    /// each with the field the same path goes in once the agent has found
+    /// which drive that volume is on this machine. Done before `files`, so
+    /// a file lookup can name the second field.
+    pub volume_paths: &'static [(&'static str, &'static str)],
 }
 
 /// The fields the agent fills in for a service in the control set in use:
@@ -273,6 +281,7 @@ static PARSERS: &[&dyn Parser] = &[
     &usb::PortableDevices,
     &usb::MountPoints,
     &installed_software::InstalledSoftware,
+    &prefetch::Prefetch,
 ];
 
 pub fn all() -> &'static [&'static dyn Parser] {

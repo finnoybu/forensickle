@@ -406,25 +406,30 @@ let page = 0;
 let selected = null;     // the row object shown in the detail panel
 let popupCol = null;
 
-const TIME_NAME = /(^|_)(time|date|write|created|modified|accessed|changed|terminated|timestamp|started|finished)$/;
-const cellText = (v, type) => {
+const TIME_NAME = /(^|_)(time|date|write|created|modified|accessed|changed|terminated|timestamp|started|finished|run|runs|installed|connected|removed|mounted)$/;
+const timeLists = new Set();   // columns holding lists of times
+const listItem = (x, col) => (x !== null && typeof x === 'object') ? JSON.stringify(x)
+  : (typeof x === 'number' && timeLists.has(col)) ? fmtTime(x) : String(x);
+const cellText = (v, type, col) => {
   if (v === null || v === undefined) return '';
   if (type === 'time' && typeof v === 'number') return fmtTime(v);
-  if (Array.isArray(v)) return v.map(x => (x !== null && typeof x === 'object') ? JSON.stringify(x) : String(x)).join(', ');
+  if (Array.isArray(v)) return v.map(x => listItem(x, col)).join(', ');
   if (typeof v === 'object') return JSON.stringify(v);
   return String(v);
 };
 function detectTypes(data, cols) {
   const out = {};
   cols.forEach(col => {
-    let bool = 0, num = 0, str = 0, timeLike = 0;
+    let bool = 0, num = 0, str = 0, timeLike = 0, listed = 0, listedTimes = 0;
     for (const row of data) {
       const v = row[col];
       if (v === null || v === undefined || v === '') continue;
+      if (Array.isArray(v)) v.forEach(x => { listed++; if (typeof x === 'number' && x > 1e11 && x < 1e13) listedTimes++; });
       if (typeof v === 'boolean') bool++;
       else if (typeof v === 'number') { num++; if (v > 1e11 && v < 1e13) timeLike++; }
       else str++;
     }
+    if (TIME_NAME.test(col) && listed && listedTimes === listed) timeLists.add(col); else timeLists.delete(col);
     if (!bool && !num && !str) out[col] = 'string';
     else if (bool && !num && !str) out[col] = 'boolean';
     else if (num && !str && !bool) out[col] = (TIME_NAME.test(col) && timeLike === num) ? 'time' : 'number';
@@ -448,7 +453,7 @@ function parseWhen(text) {
   const ms = Date.parse(t);
   return isNaN(ms) ? null : ms;
 }
-function passes(value, f) {
+function passes(value, f, col) {
   const blank = value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length);
   if (f.op === 'empty') return blank;
   if (f.op === 'not_empty') return !blank;
@@ -463,7 +468,7 @@ function passes(value, f) {
     if (blank || f.when === null) return false;
     return f.op === 'after' ? value >= f.when : value <= f.when;
   }
-  const v = cellText(value, f.type).toLowerCase(), n = String(f.value).toLowerCase();
+  const v = cellText(value, f.type, col).toLowerCase(), n = String(f.value).toLowerCase();
   return { contains: v.includes(n), not_contains: !v.includes(n), equals: v === n, not_equals: v !== n,
            starts_with: v.startsWith(n), ends_with: v.endsWith(n) }[f.op];
 }
@@ -472,8 +477,8 @@ function visibleRows() {
   const needle = searchText.trim().toLowerCase();
   let out = rows;
   if (active.length || needle) {
-    out = rows.filter(row => active.every(([col, f]) => passes(row[col], f)) &&
-      (!needle || columns.some(col => cellText(row[col], types[col]).toLowerCase().includes(needle))));
+    out = rows.filter(row => active.every(([col, f]) => passes(row[col], f, col)) &&
+      (!needle || columns.some(col => cellText(row[col], types[col], col).toLowerCase().includes(needle))));
   }
   if (sortCol !== null) {
     const col = sortCol, dir = sortAsc ? 1 : -1;
@@ -571,7 +576,7 @@ function render() {
     shown.forEach(col => {
       const v = row[col];
       if (v === null || v === undefined) { body += '<td class="null">-</td>'; return; }
-      const text = cellText(v, types[col]);
+      const text = cellText(v, types[col], col);
       body += `<td${types[col] === 'number' ? ' class="num"' : ''} title="${esc(text.length > 600 ? text.slice(0, 600) + '…' : text)}">${esc(text.length > 300 ? text.slice(0, 300) + '…' : text)}</td>`;
     });
     body += '</tr>';
@@ -648,7 +653,7 @@ function showDetail() {
       const raw = document.createElement('div'); raw.className = 'raw'; raw.textContent = v + ' ms since 1970';
       val.appendChild(raw);
     }
-    else if (Array.isArray(v)) val.textContent = v.length ? v.map(x => (x !== null && typeof x === 'object') ? JSON.stringify(x) : String(x)).join('\n') : '(empty list)';
+    else if (Array.isArray(v)) val.textContent = v.length ? v.map(x => listItem(x, col)).join('\n') : '(empty list)';
     else if (typeof v === 'object') val.textContent = JSON.stringify(v, null, 2);
     else if (v === '') { val.textContent = '(empty)'; val.classList.add('null'); }
     else val.textContent = String(v);

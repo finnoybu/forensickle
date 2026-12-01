@@ -205,6 +205,7 @@ impl Parser for Services {
                 ("display_name", "display_name_text"),
                 ("description", "description_text"),
             ],
+            ..Endpoint::default()
         }
     }
 

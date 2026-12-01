@@ -27,15 +27,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compare as harness  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+# One column can hold every file a program loaded.
+csv.field_size_limit(1 << 30)
 WINDOWS = os.name == "nt"
 
 
 # How each tool handled here is run: which collected source it reads, and
-# any extra arguments. Each tool takes -f <file> and --csv <folder>.
+# any extra arguments. Each tool takes -f <file> (or -d <folder>) and --csv <folder>.
 TOOLS = {
     # -i adds the files that belong to a program, which it otherwise leaves out.
     "AmcacheParser.exe": {"reads": "amcache.hve", "arguments": ["-i"]},
     "AppCompatCacheParser.exe": {"reads": "\\config\\system", "arguments": []},
+    # PECmd reads a folder of prefetch files in one run (-d).
+    "PECmd.exe": {"reads": ".pf", "arguments": [], "folder": True},
     # RECmd is told what to read by a batch file. This one lists every key
     # under Services, which is what brings its Services plugin in. {tools}
     # is the folder the tools are in.
@@ -77,15 +81,20 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
     rows: list[dict] = []
     log = ""
     base, found_any = out, False
+    if how.get("folder"):
+        # One run on the folder the first file is in reads them all.
+        wanted = wanted[:1]
     for number, source in enumerate(wanted):
         local = str(extracted / source["package_path"])
+        if how.get("folder"):
+            local = str(Path(local).parent)
         if (tool, local) not in _runs:
             # Each file read gets a folder of its own, so that what the tool
             # wrote for one is not counted again for the next.
             out = base / f"{number:02}" if len(wanted) > 1 else base
             out.mkdir(exist_ok=True)
             ran = subprocess.run(
-                [str(tools / how.get("program", tool)), "-f", local,
+                [str(tools / how.get("program", tool)), "-d" if how.get("folder") else "-f", local,
                  *(a.replace("{tools}", str(tools)).replace("{root}", str(ROOT)) for a in how["arguments"]),
                  "--csv", str(out)],
                 capture_output=True, encoding="utf-8", errors="replace",

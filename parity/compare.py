@@ -136,6 +136,18 @@ def service_type(value):
 
 
 # How two values for the same fact are judged equal.
+def prefetch_version(value) -> int:
+    """The number of a prefetch format, from the number or from the Windows
+    versions PECmd names it by."""
+    text = str(value).strip()
+    if text.isdigit():
+        return int(text)
+    for words, number in (("XP", 17), ("Vista", 23), ("8.0", 26), ("Windows 10", 30), ("Windows 11", 31)):
+        if words in text:
+            return number
+    raise ValueError(text)
+
+
 COMPARATORS = {
     "text": lambda v: str(v).strip().casefold(),
     "exact": lambda v: v,
@@ -216,6 +228,15 @@ COMPARATORS = {
     # A description stored as a reference with its text after a semicolon
     # ("@usb.inf,%x%;USB Composite Device"), which RECmd shows as the text.
     "after_semicolon": lambda v: str(v).split(";")[-1].strip(),
+    # A number written in hex, with or without leading zeros.
+    "hex": lambda v: int(str(v).strip(), 16),
+    # A list, which one tool gives as a list and another joins with commas.
+    # PECmd joins each volume's folders and runs the volumes together, so
+    # the separators themselves are left out of the comparison.
+    "joined": lambda v: (", ".join(map(str, v)) if isinstance(v, list) else str(v)).replace(", ", "").casefold(),
+    "prefetch_version": prefetch_version,
+    # The first of several given together.
+    "first_listed": lambda v: str(v).split(", ")[0].strip().casefold(),
     # A registry key by its own name, whether or not the path to it is given.
     "key_leaf": lambda v: str(v).strip().rstrip("\\").split("\\")[-1].casefold(),
     # What a MountedDevices value holds, as hex or as RECmd describes it.
@@ -320,14 +341,21 @@ def unwrap(rows: list) -> list:
 
 
 def lookup(record: dict, field: str):
-    """`Hash.SHA256` reads a nested object, or a flat column of that name."""
+    """`Hash.SHA256` reads a nested object, or a flat column of that name;
+    `runs.0` reads the first of a list."""
     if field in record:
         return record[field]
     value = record
     for part in field.split("."):
-        if not isinstance(value, dict) or part not in value:
+        # `runs.0` is the first of a list.
+        if isinstance(value, list) and part.isdigit():
+            if int(part) >= len(value):
+                return None
+            value = value[int(part)]
+        elif not isinstance(value, dict) or part not in value:
             return None
-        value = value[part]
+        else:
+            value = value[part]
     return value
 
 
@@ -409,7 +437,8 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
                         unmapped.add(name)
     unmapped = sorted(unmapped)
     declared = {name for row in ours for name in row}
-    broken = sorted(f"{f} -> {o}" for f, o in fields.items() if o and ours and o not in declared)
+    broken = sorted(f"{f} -> {o}" for f, o in fields.items()
+                    if o and ours and o not in declared and top_level(o) not in declared)
 
     def key_of(row: dict, theirs_side: bool):
         parts = []

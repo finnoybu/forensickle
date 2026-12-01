@@ -27,6 +27,9 @@ mod win_services;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_sign;
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_volumes;
 
 /// What the service manager reports about one service or driver.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,6 +80,26 @@ pub fn indirect_text(stored: &str) -> Option<String> {
         let _ = stored;
         None
     }
+}
+
+/// A volume this machine has a drive letter for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Volume {
+    /// `C:`
+    pub letter: String,
+    /// The serial number given when the volume was formatted.
+    pub serial: u32,
+    /// The device Windows knows it as: `\Device\HarddiskVolume3`.
+    pub device: String,
+}
+
+/// The fixed and removable drives of this machine, each with its volume's
+/// serial number and device. `None` anywhere but Windows.
+pub fn volumes() -> Option<Vec<Volume>> {
+    #[cfg(windows)]
+    return Some(win_volumes::volumes());
+    #[cfg(not(windows))]
+    None
 }
 
 #[derive(Debug, thiserror::Error)]

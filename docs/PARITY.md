@@ -108,6 +108,7 @@ difference is a difference in parsing.
 | `portable_devices` | RECmd, WindowsPortableDevices plugin | 6 of 6 | At parity: 13 of 13 records, every compared value equal |
 | `mount_points` | RECmd, MountPoints2 key | 3 of 3 | At parity: 21 of 21 records, every compared value equal |
 | `installed_software` | RECmd, Uninstall plugin | 11 of 11 | At parity: 261 of 261 records, every compared value equal |
+| `prefetch` | PECmd | 25 of 25 | At parity: 366 of 366 files, every compared value equal |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -299,6 +300,32 @@ Installed software, and how it differs from RECmd's plugin:
   days before. RECmd lists such a key among the others; Forensickle marks
   it `deleted`.
 - It is what installers registered, not everything on the disk.
+
+Prefetch, and how it differs from PECmd:
+
+- **The same reading of every file.** Run counts, all eight run times, the
+  volumes, and every file and folder listed are equal on the 366 files of
+  the test machine, as is which program path reproduces the file's hash.
+  Windows 10 and 11 compress these files; Forensickle decompresses them
+  with its own code, written from Microsoft's published format, and does
+  not call Windows to do it, so a tenant on any system can read them.
+- **The file's own times.** PECmd reads the times of whatever copy it is
+  given. Forensickle records the times each prefetch file had on the
+  endpoint when it was collected: created close to the first run, written
+  close to the last.
+- **Renamed files.** `name_matches` says whether a file is still named for
+  the program and hash it holds inside.
+- **Times to the millisecond**, where PECmd's CSV has whole seconds.
+- **A damaged file is one entry with an error**, and whatever could be read
+  from it; the other files are still reported.
+- **The program, hashed.** Prefetch names a volume by its serial number,
+  not a drive letter. On the endpoint the agent finds which drive that
+  volume is and looks the program up there, so each entry carries the
+  file's size, times and hashes as they are now. A program on a volume no
+  longer attached is left without.
+- The parser also reads the formats of Windows XP through 8.1. Those were
+  checked against the sample files published with PECmd's own tests, not
+  on a machine of that age.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.
