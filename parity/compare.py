@@ -249,6 +249,29 @@ def evtx_payload(value):
     return "".join(letters) or None
 
 
+def shell_path(value) -> str:
+    """A place as Explorer stores it, from the drive or server on. The
+    tools name what comes before differently: This PC or nothing in front of
+    a drive, and a desktop folder by its name or by its identifier's."""
+    text = str(value).strip().casefold()
+    first, _, rest = text.partition("\\")
+    if first in ("this pc", "my computer"):
+        text, (first, _, rest) = rest, rest.partition("\\")
+    if text.startswith("\\\\") or (len(first) == 2 and first[1] == ":"):
+        return text
+    return rest
+
+
+def user_hive(value) -> str:
+    text = str(value).strip().replace("/", "\\").casefold()
+    if text.endswith(".csv"):
+        user, _, kind = text[:-4].rpartition("_")
+        return f"{user}|{kind}"
+    parts = text.split("\\")
+    user = parts[parts.index("users") + 1] if "users" in parts[:-1] else ""
+    return f"{user}|{'usrclass' if parts[-1] == 'usrclass.dat' else 'ntuser'}"
+
+
 def prefetch_version(value) -> int:
     """The number of a prefetch format, from the number or from the Windows
     versions PECmd names it by."""
@@ -365,6 +388,15 @@ COMPARATORS = {
     # A hardware address however its bytes are separated; one of no bytes
     # or all zeros is no address.
     "mac": lambda v: (lambda h: h if h.strip("0") else None)("".join(c for c in str(v).casefold() if c in "0123456789abcdef")),
+    # A place as Explorer stores it, with or without the name of the
+    # desktop's own folder for the machine in front of the drive.
+    "shell_path": shell_path,
+    # RECmd names the list of all recent documents by its key; Forensickle
+    # gives no extension for it.
+    "recent_extension": lambda v: None if str(v).strip().casefold() in ("recentdocs", "none", "") else str(v).strip().casefold(),
+    # Whose hive, and which of the two: from the hive's path, or from the
+    # name SBECmd gives the table it writes for it.
+    "user_hive": user_hive,
     "evtx_level": evtx_level,
     "evtx_keywords": evtx_keywords,
     "evtx_payload": evtx_payload,

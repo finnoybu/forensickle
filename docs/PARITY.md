@@ -116,6 +116,11 @@ difference is a difference in parsing.
 | `event_logs` | EvtxECmd | 15 of 15 | At parity: 510,531 of 510,531 events in 270 logs, every compared value equal; 807 more recovered |
 | `scheduled_tasks` | Velociraptor, Windows.System.TaskScheduler | 18 of 18 | At parity: 288 of 288 tasks, every compared value equal |
 | `arp_cache` | Velociraptor, Windows.Network.ArpCache | 6 of 6 | At parity: 217 of 217 neighbours, every compared value equal |
+| `bam` | RECmd, BamDam plugin | 5 of 5 | At parity: 80 of 80 records, every compared value equal |
+| `typed_paths` | RECmd, TypedPaths key | 5 of 5 | At parity: 26 of 26 records, every compared value equal |
+| `word_wheel_query` | RECmd, WordWheelQuery plugin | 6 of 6 | At parity: 201 of 201 records, every compared value equal |
+| `mru_lists` | RECmd: RunMRU, RecentDocs, OpenSavePidlMRU and LastVisitedPidlMRU plugins | every column of each | At parity on all four: 1, 628, 300 and 18 records, every compared value equal |
+| `shellbags` | SBECmd | 16 of 16 | At parity: 1,929 of 1,929 folders compared; 89 named by identifier set aside |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -447,6 +452,38 @@ Forensickle adds whether a neighbour is a router, whether Windows has marked
 it unreachable, and how long ago it was last heard from. Velociraptor gives
 the interface's own address and hardware address beside each neighbour,
 which Forensickle does not.
+
+The artifacts that record what a user did in Explorer (`bam`,
+`typed_paths`, `word_wheel_query`, `mru_lists`, `shellbags`):
+
+- **Whose it is.** Every entry carries the user and, where the machine's
+  SOFTWARE hive is collected with it, the account's SID.
+- **One time for a key, said as such.** The registry keeps when a key was
+  last written, not when each value was. That time is given as `last_used`
+  on the most recent entry of a list only, and left empty on the others.
+- **`bam`**: the program is given as stored, by volume, and again with the
+  drive letter that volume has on this machine, and the file is looked up
+  and hashed. Every control set is read, and `dam` beside `bam`.
+- **`mru_lists`** is four lists in one artifact; RECmd writes a table for
+  each, and each is compared with its own. An entry of the Open and Save
+  lists is stored as the steps to a file, each a copy of what the file
+  system said of it then, so those entries carry the file's size, its
+  times and its record in the file table: on the test machine 300 entries,
+  which RECmd describes in a sentence in its `Details` column.
+- **`shellbags`**: the same steps, for every folder a user opened. Compared
+  with SBECmd on 1,929 folders, among them 183 inside zip files opened as
+  folders. `first_opened` and `last_used` are what SBECmd calls
+  FirstInteracted and LastInteracted.
+- A place Windows knows by an identifier (a desktop folder, a control panel
+  entry, a search) is named by the Zimmerman tools from a long table of
+  identifiers. Forensickle names the common ones and gives the identifier
+  for the rest. Those 89 shellbag rows are set aside, and a path is
+  compared from the drive or server on.
+- Not compared: SBECmd's `HasExplored`. How it is reached is not published.
+  Forensickle reports whether a folder has saved view settings.
+- Not yet read: eight items of one kind on the test machine (type 0x79, a
+  "frequent places" view), the contents of archives other than zip, and
+  phones and cameras. Each is reported by its type number, in its place.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.

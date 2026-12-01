@@ -15,16 +15,21 @@ use forensickle_core::Platform;
 use serde_json::Value;
 
 mod amcache;
+mod bam;
 mod evtx;
+mod explorer;
 pub mod hive;
 mod hosts_file;
 mod installed_software;
 mod mft;
+mod mru;
 mod prefetch;
 mod psreadline;
 mod run_keys;
 mod scheduled_tasks;
 mod services;
+mod shellbags;
+mod shellitem;
 mod shimcache;
 mod text;
 mod usb;
@@ -292,7 +297,12 @@ static PARSERS: &[&dyn Parser] = &[
     &amcache::DEVICE_PNPS,
     &amcache::DRIVER_BINARIES,
     &amcache::DRIVER_PACKAGES,
+    &bam::Bam,
     &evtx::EventLogs,
+    &explorer::TypedPaths,
+    &explorer::WordWheelQuery,
+    &mru::MruLists,
+    &shellbags::Shellbags,
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
     &run_keys::RunKeys,

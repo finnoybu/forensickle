@@ -11,10 +11,17 @@
     "windows": {
       "source_paths": [
         "%USERPROFILE%\\NTUSER.DAT",
-        "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat"
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat.LOG1",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
       ],
       "module": "shellbags",
-      "source_type": "file"
+      "source_type": "registry_hive"
     }
   },
   "investigative_tags": [

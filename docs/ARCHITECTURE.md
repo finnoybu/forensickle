@@ -503,6 +503,8 @@ Smaller things waiting their turn:
 
 - Export of any one table from the report as CSV, so that an investigator
   can hand a single table to someone else.
+- A way to get a kept source file out of the report: a package can hold the
+  sources its results were read from, but the report only lists them.
 - Labels for the events investigators use most (sign-ins and failures,
   account changes, services installed, tasks created, remote desktop,
   PowerShell, processes started, a log cleared): a description in words and

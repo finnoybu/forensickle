@@ -10,10 +10,12 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%SYSTEMROOT%\\System32\\config\\SYSTEM"
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
       ],
       "module": "bam",
-      "source_type": "file"
+      "source_type": "registry_hive"
     }
   },
   "investigative_tags": [

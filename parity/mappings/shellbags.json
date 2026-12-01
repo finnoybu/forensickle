@@ -1,0 +1,78 @@
+{
+  "artifact_id": "shellbags",
+  "references": {
+    "zimmerman": {
+      "source": "SBECmd (Eric Zimmerman), run on the hives Forensickle collected",
+      "tool": "SBECmd.exe",
+      "csv": "*.csv",
+      "key": [
+        "CsvFile",
+        "BagPath",
+        "Slot"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.001,
+      "fields": {
+        "BagPath": "bag_path",
+        "Slot": "slot",
+        "NodeSlot": "node_slot",
+        "MRUPosition": "mru_position",
+        "AbsolutePath": "path",
+        "ShellType": "kind",
+        "Value": "name",
+        "ChildBags": "child_count",
+        "CreatedOn": "item_created",
+        "ModifiedOn": "item_modified",
+        "AccessedOn": "item_accessed",
+        "LastWriteTime": "bag_last_write",
+        "MFTEntry": "mft_entry",
+        "MFTSequenceNumber": "mft_sequence",
+        "LastInteracted": "last_used",
+        "CsvFile": "source",
+        "FirstInteracted": "first_opened"
+      },
+      "compare": {
+        "BagPath": "text",
+        "Slot": "number",
+        "NodeSlot": "nonzero",
+        "MRUPosition": "number",
+        "AbsolutePath": "skip",
+        "ShellType": "skip",
+        "Value": "exact",
+        "ChildBags": "number",
+        "CreatedOn": "time_seconds",
+        "ModifiedOn": "time_seconds",
+        "AccessedOn": "time_seconds",
+        "LastWriteTime": "time_seconds",
+        "MFTEntry": "nonzero",
+        "MFTSequenceNumber": "nonzero",
+        "LastInteracted": "time_seconds",
+        "CsvFile": "user_hive",
+        "FirstInteracted": "time_seconds"
+      },
+      "ignore": [
+        "ExtensionBlockCount",
+        "Miscellaneous",
+        "HasExplored"
+      ],
+      "notes": [
+        "CsvFile is added by the comparison: SBECmd writes a table for each hive and says which only in the table's name.",
+        "SBECmd's LastWriteTime is the last write of the key a folder is listed in, which Forensickle gives as bag_last_write; the folder's own key is key_last_write. SBECmd writes times to the second.",
+        "HasExplored is SBECmd's own judgement and how it is reached is not published; Forensickle reports whether the folder has view settings, in has_view_settings. They are not compared.",
+        "A place Windows knows by an identifier (a desktop folder, a control panel entry, a search or a library view) is named by SBECmd from a long table of identifiers. Forensickle names the common ones and gives the identifier for the rest, so those rows are set aside.",
+        "AbsolutePath is not compared: the two tools name the top of a path differently, and it is made of the names that are compared.",
+        "One value in a thousand may differ. On the test machine one folder on a drive that is not NTFS carries a number where a file table record would be, and the two tools read it differently; it is not a record on either reading."
+      ],
+      "exclude_theirs": {
+        "ShellType": [
+          "Root folder: GUID",
+          "GUID: Control panel",
+          "Users property view",
+          "Users property view: Drive letter",
+          "Variable",
+          "Archive contents"
+        ]
+      }
+    }
+  }
+}

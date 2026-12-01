@@ -70,6 +70,17 @@ TOOLS = {
                                "arguments": ["--bn", "{root}\\parity\\recmd\\portable_devices.reb"]},
     "RECmd installed_software": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\ntuser.dat", "\\config\\default"],
                                  "arguments": ["--bn", "{root}\\parity\\recmd\\installed_software.reb"], "tag_source": True},
+    "RECmd typed_paths": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat", "\\config\\default"],
+                          "arguments": ["--bn", "{root}\\parity\\recmd\\typed_paths.reb"], "tag_source": True},
+    "RECmd word_wheel_query": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat", "\\config\\default"],
+                               "arguments": ["--bn", "{root}\\parity\\recmd\\word_wheel_query.reb"], "tag_source": True},
+    "RECmd bam": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\system",
+                  "arguments": ["--bn", "{root}\\parity\\recmd\\bam.reb"], "tag_source": True},
+    "RECmd mru_lists": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat", "\\config\\default"],
+                        "arguments": ["--bn", "{root}\\parity\\recmd\\mru_lists.reb"], "tag_source": True},
+    # SBECmd finds every user's hives under a folder and writes a table for
+    # each: it is given the top of what was collected.
+    "SBECmd.exe": {"reads": "\\usrclass.dat", "arguments": [], "folder": "sources", "tag_file": True},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }
@@ -97,7 +108,9 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
         wanted = wanted[:1]
     for number, source in enumerate(wanted):
         local = str(extracted / source["package_path"])
-        if how.get("folder"):
+        if how.get("folder") == "sources":
+            local = str(extracted / "sources")
+        elif how.get("folder"):
             local = str(Path(local).parent)
         if (tool, local) not in _runs:
             # Each file read gets a folder of its own, so that what the tool
@@ -130,6 +143,11 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
             print(f"  {path.name}: {len(found)} rows")
             if found:
                 print(f"    columns: {', '.join(found[0])}")
+            if how.get("tag_file"):
+                # A tool that writes a table for each hive says which only
+                # in the table's name.
+                for row in found:
+                    row["CsvFile"] = path.name
             if how.get("tag_source"):
                 for row in found:
                     row["CollectedFrom"] = source["original_path"]
@@ -142,24 +160,27 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
     return rows, log
 
 
-def tool_name(artifact: str) -> str:
+def tool_name(artifact: str, reference: str = "zimmerman") -> str:
     """The reference tool an artifact is compared with, as a name to print."""
-    tool = harness.load_mapping(artifact, "zimmerman").get("tool", "the other tool")
+    tool = harness.load_mapping(artifact, reference).get("tool", "the other tool")
     return TOOLS.get(tool, {}).get("program", tool).rsplit("\\", 1)[-1].removesuffix(".exe")
 
 
 def runners() -> dict:
     """artifact id -> how to get the Zimmerman tool's records for it, for
-    every mapping that names one of the tools handled here."""
+    every mapping that names one of the tools handled here. An artifact that
+    one tool writes as several tables (the lists of recently used things,
+    one table to a list) has a reference for each, named zimmerman_<table>:
+    the result is {reference name: runner} for each artifact."""
     found = {}
     for path in sorted(harness.MAPPINGS.glob("*.json")):
         mapping = json.loads(path.read_text(encoding="utf-8"))
-        reference = mapping.get("references", {}).get("zimmerman", {})
-        tool = reference.get("tool")
-        if tool in TOOLS:
-            found[mapping["artifact_id"]] = (
-                lambda tools, extracted, sources, out, sample=None, tool=tool, pattern=reference["csv"]:
-                run_tool(tool, pattern, tools, extracted, sources, out, sample))
+        for name, reference in mapping.get("references", {}).items():
+            tool = reference.get("tool")
+            if (name == "zimmerman" or name.startswith("zimmerman_")) and tool in TOOLS:
+                found.setdefault(mapping["artifact_id"], {})[name] = (
+                    lambda tools, extracted, sources, out, sample=None, tool=tool, pattern=reference["csv"]:
+                    run_tool(tool, pattern, tools, extracted, sources, out, sample))
     return found
 
 
@@ -209,26 +230,28 @@ def main() -> int:
         archive.extractall(extracted)
 
     results = {}
-    for artifact in artifacts:
+    for artifact, ref in ((a, r) for a in artifacts for r in RUNNERS[a]):
         outcome = manifest["artifacts"].get(artifact, {})
-        print(f"\n--- {artifact}: {outcome.get('status')}, {outcome.get('entries')} entries")
+        # An artifact compared a table at a time is named with the table.
+        label = artifact if ref == "zimmerman" else f"{artifact}.{ref[len('zimmerman_'):]}"
+        print(f"\n--- {label}: {outcome.get('status')}, {outcome.get('entries')} entries")
         for note in outcome.get("messages", []):
             print(f"  note: {note}")
-        theirs_dir = out / f"{artifact}.zimmerman"
+        theirs_dir = out / f"{label}.zimmerman"
         theirs_dir.mkdir()
         try:
             # A mapping may say to compare a sample: {"theirs": column,
             # "ours": field, "one_in": n}, chosen by the same number on
             # both sides.
-            wanted = harness.load_mapping(artifact, "zimmerman").get("sample")
+            wanted = harness.load_mapping(artifact, ref).get("sample")
             one_in = (args.sample or wanted["one_in"]) if wanted else 1
             if wanted and one_in > 1:
                 print(f"  comparing one record in {one_in}: those whose {wanted['ours']} divides by {one_in}")
-            theirs, log = RUNNERS[artifact](args.ez_tools, extracted, outcome.get("source_files", []), theirs_dir,
+            theirs, log = RUNNERS[artifact][ref](args.ez_tools, extracted, outcome.get("source_files", []), theirs_dir,
                                             (wanted["theirs"], one_in) if wanted else None)
-            (out / f"{artifact}.zimmerman.log").write_text(log, encoding="utf-8")
+            (out / f"{label}.zimmerman.log").write_text(log, encoding="utf-8")
             try:
-                reference = harness.load_mapping(artifact, "zimmerman")
+                reference = harness.load_mapping(artifact, ref)
                 if reference.get("parse_collected"):
                     # A source read from a running volume changes between
                     # the reading the agent parsed and the copy it kept, and
@@ -236,14 +259,14 @@ def main() -> int:
                     # is run on that same copy: the comparison is then of
                     # two readings of the same bytes.
                     kept = [s for s in outcome.get("source_files", []) if s.get("preserved")]
-                    again = out / f"{artifact}.same_bytes.jsonl"
+                    again = out / f"{label}.same_bytes.jsonl"
                     ran = subprocess.run(
                         [str(agent), "parse", artifact, "--output", str(again),
                          *(f"{s['original_path']}={extracted / s['package_path']}" for s in kept)],
                         capture_output=True, encoding="utf-8", errors="replace")
                     if ran.returncode != 0:
                         raise harness.BadInput(f"the agent could not parse the kept copy: {ran.stderr.strip()}")
-                    print(f"  the agent's parser was run again on the copy {tool_name(artifact)} read: "
+                    print(f"  the agent's parser was run again on the copy {tool_name(artifact, ref)} read: "
                           f"{ran.stdout.strip()}")
                     ours = harness.load_ours(again, artifact, (wanted["ours"], one_in) if wanted else None)
                 else:
@@ -251,19 +274,19 @@ def main() -> int:
             except harness.BadInput:
                 ours = []
             if not theirs and not ours:
-                results[artifact] = "NOTHING TO COMPARE: neither tool found a record"
+                results[label] = "NOTHING TO COMPARE: neither tool found a record"
                 continue
             if not theirs:
-                results[artifact] = f"NOT COMPARED: the tool returned no records; Forensickle returned {len(ours)}"
+                results[label] = f"NOT COMPARED: the tool returned no records; Forensickle returned {len(ours)}"
                 continue
-            report = harness.compare(artifact, "zimmerman", ours, theirs)
+            report = harness.compare(artifact, ref, ours, theirs)
         except (harness.BadInput, OSError, json.JSONDecodeError) as error:
-            results[artifact] = f"NOT COMPARED: {error}"
+            results[label] = f"NOT COMPARED: {error}"
             continue
-        (out / f"{artifact}.report.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
-        (out / f"{artifact}.report.txt").write_text(harness.render(report), encoding="utf-8")
+        (out / f"{label}.report.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+        (out / f"{label}.report.txt").write_text(harness.render(report), encoding="utf-8")
         print("\n" + harness.render(report) + "\n")
-        results[artifact] = "AT PARITY" if report["at_parity"] else "BELOW PAR: " + "; ".join(report["reasons"])
+        results[label] = "AT PARITY" if report["at_parity"] else "BELOW PAR: " + "; ".join(report["reasons"])
 
     print("=" * 72)
     for artifact, verdict in results.items():

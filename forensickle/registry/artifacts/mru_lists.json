@@ -10,10 +10,15 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%USERPROFILE%\\NTUSER.DAT"
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
       ],
       "module": "mru_lists",
-      "source_type": "file"
+      "source_type": "registry_hive"
     }
   },
   "investigative_tags": [

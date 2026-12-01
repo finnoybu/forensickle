@@ -1,0 +1,39 @@
+{
+  "artifact_id": "word_wheel_query",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each hive Forensickle collected",
+      "tool": "RECmd word_wheel_query",
+      "csv": "*/*_WordWheelQuery__*.csv",
+      "key": [
+        "CollectedFrom",
+        "SearchTerm"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "SearchTerm": "term",
+        "MruPosition": "mru_position",
+        "LastWriteTimestamp": "last_used",
+        "BatchValueName": "value_name"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "SearchTerm": "exact",
+        "MruPosition": "number",
+        "LastWriteTimestamp": "time",
+        "BatchValueName": "exact"
+      },
+      "ignore": [
+        "KeyName"
+      ],
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd gives the key's last write on every row. Forensickle gives it as last_used for the most recent entry only, since that is the one entry it is the time of; it is compared there."
+      ]
+    }
+  }
+}

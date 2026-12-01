@@ -1,0 +1,35 @@
+{
+  "artifact_id": "bam",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each hive Forensickle collected",
+      "tool": "RECmd bam",
+      "csv": "*/*_BamDam__*.csv",
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath",
+        "Program"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "Program": "program",
+        "ExecutionTime": "last_run",
+        "BatchValueName": "program"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "Program": "exact",
+        "ExecutionTime": "time",
+        "BatchValueName": "exact"
+      },
+      "ignore": [],
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from."
+      ]
+    }
+  }
+}
