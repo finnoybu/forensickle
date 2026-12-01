@@ -50,6 +50,10 @@ TOOLS = {
     # which hive they came from, so each is tagged with it.
     "RECmd userassist": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat", "\\config\\default"],
                          "arguments": ["--bn", "{root}\\parity\\recmd\\userassist.reb"], "tag_source": True},
+    "RECmd mount_points": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat", "\\config\\default"],
+                           "arguments": ["--bn", "{root}\\parity\\recmd\\mount_points.reb"]},
+    "RECmd portable_devices": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\software",
+                               "arguments": ["--bn", "{root}\\parity\\recmd\\portable_devices.reb"]},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }

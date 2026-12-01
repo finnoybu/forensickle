@@ -17,6 +17,17 @@
 //! `usb_devices` (every USB device) and `mounted_devices` (every value of
 //! MountedDevices as it stands).
 //!
+//! Two more places say what the SYSTEM hive cannot, and each is an artifact
+//! of its own as well as being joined to `usb_device_history`:
+//!
+//!   `portable_devices`  the SOFTWARE hive's list of devices Windows has
+//!                       shown as portable devices or removable drives,
+//!                       with the name it showed for each
+//!   `mount_points`      each user's own record (MountPoints2) of the
+//!                       volumes, drive letters and network shares they
+//!                       have had mounted. It is what ties a device to an
+//!                       account
+//!
 //! Every control set in the hive is reported, and so are devices whose
 //! keys have been deleted but not yet written over: clearing this record
 //! is a common way to hide that a drive was attached. A deleted device's
@@ -75,6 +86,15 @@
 //!                        is reused, so only the last device to have it is
 //!                        recorded
 //!
+//!   volume_name          the name Windows showed for it: the volume's
+//!                        label, or the drive letter it had if it has no
+//!                        label. From the SOFTWARE hive; null without it
+//!   mounted_by, mounted_by_sids
+//!                        the users whose own hives record one of its
+//!                        volumes, separated by "; ". Null if no user's
+//!                        hive given records it
+//!   last_mounted         the latest time any of them recorded
+//!
 //! `usb_devices` adds:
 //!   vendor_id, product_id  four hex digits each; null for a hub or other
 //!                          key not named that way
@@ -103,6 +123,31 @@
 //!   partition_guid       for kind gpt
 //!   data                 the value as stored, as hex
 //!
+//! `portable_devices`, one entry for each device in the list:
+//!   source, hive_state
+//!   key_name             the device's key, which is its path with # between
+//!                        the parts
+//!   key_last_write       when Windows last wrote the entry
+//!   friendly_name        the name shown: a label, a drive letter, or a
+//!                        product name for a phone or camera
+//!   bus, device_key, instance_id
+//!                        the parts of key_name that match the keys under
+//!                        Enum in the SYSTEM hive; null for a key that names
+//!                        no device there
+//!
+//! `mount_points`, one entry for each key under a user's MountPoints2:
+//!   source, hive_state, user, user_sid
+//!   key_path, key_last_write
+//!                        the key, and when it was last written: the last
+//!                        time that user had it mounted
+//!   name                 the key's name
+//!   kind                 volume, drive_letter, network_share or other
+//!   volume_guid          for a volume; the same identifier MountedDevices
+//!                        uses
+//!   drive_letter         for a drive letter
+//!   share                for a network share, as \\server\share
+//!   label                the label Explorer kept for it, where it kept one
+//!
 //! The four times come from the device's `Properties` key, where Windows
 //! 8 and later record them, as properties 0064 (installed), 0065 (first
 //! installed), 0066 (last connected) and 0067 (last removed). An older system has only key_last_write.
@@ -114,7 +159,8 @@ use serde_json::{json, Value};
 
 use crate::amcache::{hive_state, load_hives};
 use crate::hive::{self, filetime_ms, Hive, Key};
-use crate::services::{current_control_set, utf16, Values};
+use crate::run_keys::{profile_owners, HiveKind, Place};
+use crate::services::{current_control_set, utf16, windows_folder, Values};
 use crate::{ParseError, Parser, SourceFile};
 
 /// The properties Windows keeps about when a device came and went.
@@ -125,6 +171,8 @@ const NAMES: &str = "{540b947e-8b40-45bc-a8a2-6a0b894cbda2}";
 pub struct UsbStorage;
 pub struct UsbDevices;
 pub struct MountedDevices;
+pub struct PortableDevices;
+pub struct MountPoints;
 
 impl Parser for UsbStorage {
     fn artifact_id(&self) -> &'static str {
@@ -170,12 +218,45 @@ impl Parser for UsbStorage {
             "usb_product_id",
             "volumes",
             "drive_letters",
+            "volume_name",
+            "mounted_by",
+            "mounted_by_sids",
+            "last_mounted",
         ]
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let hives = load_hives(sources)?;
+        let malformed = |source: &SourceFile, e: hive::HiveError| {
+            ParseError::Malformed(format!("{}: {e}", source.original_path))
+        };
+        // What the other hives know: the name each device was shown under,
+        // and which users had each volume mounted.
+        let owners = all_owners(&hives);
+        let mut names = Vec::new();
+        let mut mounts: Vec<Mounting> = Vec::new();
+        for (source, hive) in &hives {
+            let place = Place::of(&source.original_path, None);
+            match place.kind {
+                HiveKind::Software => {
+                    names.extend(portable(hive).map_err(|e| malformed(source, e))?)
+                }
+                HiveKind::User => {
+                    let (user, sid) = owner(&place, &owners);
+                    for point in mount_points(hive).map_err(|e| malformed(source, e))? {
+                        mounts.push((
+                            point.name.to_lowercase(),
+                            user.clone(),
+                            sid.clone(),
+                            point.last_write,
+                        ));
+                    }
+                }
+                _ => {}
+            }
+        }
         let mut entries = Vec::new();
-        each_hive(sources, |hive, stamp| {
+        each_hive(&hives, |hive, stamp| {
             let mounted = mounted(hive)?;
             for found in devices(hive, "USBSTOR")? {
                 let mut entry = device(&found);
@@ -222,6 +303,36 @@ impl Parser for UsbStorage {
                     "drive_letters".into(),
                     json!(listed(|m| m.drive_letter.as_ref())),
                 );
+                let volume_name = names
+                    .iter()
+                    .find(|p| p.key_name.to_lowercase().contains(&needle))
+                    .and_then(|p| p.friendly_name.clone());
+                // Each user who had one of its volumes mounted, once.
+                let mut by: Vec<&Mounting> = mounts
+                    .iter()
+                    .filter(|(name, ..)| {
+                        mine.iter().any(|m| {
+                            m.volume_guid
+                                .as_deref()
+                                .is_some_and(|guid| guid.eq_ignore_ascii_case(name))
+                        })
+                    })
+                    .collect();
+                by.sort_by_key(|(_, user, sid, _)| (user.clone(), sid.clone()));
+                let last_mounted = by.iter().map(|(.., time)| *time).max();
+                by.dedup_by_key(|(_, user, sid, _)| (user.clone(), sid.clone()));
+                let joined = |pick: fn(&Mounting) -> Option<&String>| {
+                    let found: Vec<&str> = by
+                        .iter()
+                        .filter_map(|m| pick(m))
+                        .map(String::as_str)
+                        .collect();
+                    (!found.is_empty()).then(|| found.join("; "))
+                };
+                object.insert("volume_name".into(), json!(volume_name));
+                object.insert("mounted_by".into(), json!(joined(|m| m.1.as_ref())));
+                object.insert("mounted_by_sids".into(), json!(joined(|m| m.2.as_ref())));
+                object.insert("last_mounted".into(), json!(last_mounted));
                 entries.push(entry);
             }
             Ok(())
@@ -273,8 +384,9 @@ impl Parser for UsbDevices {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let hives = load_hives(sources)?;
         let mut entries = Vec::new();
-        each_hive(sources, |hive, stamp| {
+        each_hive(&hives, |hive, stamp| {
             for found in devices(hive, "USB")? {
                 let mut entry = device(&found);
                 let object = entry.as_object_mut().unwrap();
@@ -325,6 +437,9 @@ impl Parser for MountedDevices {
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         let mut entries = Vec::new();
         for (source, hive) in load_hives(sources)? {
+            if Place::of(&source.original_path, None).kind != HiveKind::System {
+                continue;
+            }
             let malformed = |e: hive::HiveError| {
                 ParseError::Malformed(format!("{}: {e}", source.original_path))
             };
@@ -357,18 +472,175 @@ impl Parser for MountedDevices {
     }
 }
 
+impl Parser for PortableDevices {
+    fn artifact_id(&self) -> &'static str {
+        "portable_devices"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &[
+            "source",
+            "hive_state",
+            "key_name",
+            "key_last_write",
+            "friendly_name",
+            "bus",
+            "device_key",
+            "instance_id",
+            "guid",
+        ]
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for (source, hive) in load_hives(sources)? {
+            if Place::of(&source.original_path, None).kind != HiveKind::Software {
+                continue;
+            }
+            let found = portable(&hive)
+                .map_err(|e| ParseError::Malformed(format!("{}: {e}", source.original_path)))?;
+            for device in found {
+                let (bus, device_key, instance_id) = portable_parts(&device.key_name);
+                entries.push(json!({
+                    "source": source.original_path,
+                    "hive_state": hive_state(&hive),
+                    "key_name": device.key_name,
+                    "key_last_write": device.last_write,
+                    "friendly_name": device.friendly_name,
+                    "bus": bus,
+                    "device_key": device_key,
+                    "instance_id": instance_id,
+                    "guid": braced_part(&device.key_name),
+                }));
+            }
+        }
+        Ok(entries)
+    }
+}
+
+/// The bus, device key and instance a portable device's key names. The key
+/// is the device's path with # between its parts, behind a prefix for a
+/// storage volume: `SWD#WPDBUSENUM#_??_USBSTOR#Disk&Ven_A#SERIAL&0#{...}`
+/// or `USB#VID_05AC&PID_12A8#SERIAL`.
+fn portable_parts(key_name: &str) -> (Option<String>, Option<String>, Option<String>) {
+    let parts: Vec<&str> = key_name.split('#').collect();
+    let start = parts
+        .iter()
+        .position(|part| part.starts_with("_??_"))
+        .unwrap_or(0);
+    let bus = parts[start].trim_start_matches("_??_");
+    // A prefix with nothing recognisable behind it names no device.
+    if start == 0 && parts.len() < 3 || bus.eq_ignore_ascii_case("SWD") {
+        return (None, None, None);
+    }
+    let part = |index: usize| parts.get(start + index).map(|p| p.to_string());
+    (Some(bus.to_string()), part(1), part(2))
+}
+
+/// The part of a portable device's key written in braces: the kind of
+/// volume for a storage device, the disk for a partition of one.
+fn braced_part(key_name: &str) -> Option<String> {
+    key_name
+        .split('#')
+        .find(|part| part.starts_with('{') && part.ends_with('}'))
+        .map(str::to_string)
+}
+
+impl Parser for MountPoints {
+    fn artifact_id(&self) -> &'static str {
+        "mount_points"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &[
+            "source",
+            "hive_state",
+            "user",
+            "user_sid",
+            "key_path",
+            "key_last_write",
+            "name",
+            "kind",
+            "volume_guid",
+            "drive_letter",
+            "share",
+            "label",
+        ]
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let hives = load_hives(sources)?;
+        let owners = all_owners(&hives);
+        let mut entries = Vec::new();
+        for (source, hive) in &hives {
+            let place = Place::of(&source.original_path, None);
+            if place.kind != HiveKind::User {
+                continue;
+            }
+            let (user, sid) = owner(&place, &owners);
+            let found = mount_points(hive)
+                .map_err(|e| ParseError::Malformed(format!("{}: {e}", source.original_path)))?;
+            for point in found {
+                let name = &point.name;
+                let is_letter = name.len() == 1 && name.chars().all(|c| c.is_ascii_alphabetic());
+                let (kind, volume_guid, drive_letter, share) = if name.starts_with('{') {
+                    ("volume", Some(name.clone()), None, None)
+                } else if is_letter {
+                    ("drive_letter", None, Some(format!("{name}:")), None)
+                } else if let Some(rest) = name.strip_prefix("##") {
+                    // A network share, with # where its path has a backslash.
+                    (
+                        "network_share",
+                        None,
+                        None,
+                        Some(format!(r"\\{}", rest.replace('#', r"\"))),
+                    )
+                } else {
+                    ("other", None, None, None)
+                };
+                entries.push(json!({
+                    "source": source.original_path,
+                    "hive_state": hive_state(hive),
+                    "user": user,
+                    "user_sid": sid,
+                    "key_path": format!(r"{MOUNT_POINTS}\{name}"),
+                    "key_last_write": point.last_write,
+                    "name": name,
+                    "kind": kind,
+                    "volume_guid": volume_guid,
+                    "drive_letter": drive_letter,
+                    "share": share,
+                    "label": point.label,
+                }));
+            }
+        }
+        Ok(entries)
+    }
+}
+
 /// Fills in the fields every entry from one hive shares.
 type Stamp<'a> = dyn Fn(&mut serde_json::Map<String, Value>, u32) + 'a;
 
 /// Runs `read` on every hive among the sources, turning what goes wrong in
 /// the hive into a parse error that names it.
 fn each_hive(
-    sources: &[SourceFile],
+    hives: &[(&SourceFile, Hive)],
     mut read: impl FnMut(&Hive, &Stamp) -> Result<(), hive::HiveError>,
 ) -> Result<(), ParseError> {
-    for (source, hive) in load_hives(sources)? {
-        let state = hive_state(&hive);
-        let current = current_control_set(&hive);
+    for (source, hive) in hives {
+        if Place::of(&source.original_path, None).kind != HiveKind::System {
+            continue;
+        }
+        let state = hive_state(hive);
+        let current = current_control_set(hive);
         let stamp = |object: &mut serde_json::Map<String, Value>, number: u32| {
             object.insert("source".into(), json!(source.original_path));
             object.insert("hive_state".into(), json!(state));
@@ -378,10 +650,93 @@ fn each_hive(
                 json!(current.map(|c| c == number)),
             );
         };
-        read(&hive, &stamp)
+        read(hive, &stamp)
             .map_err(|e| ParseError::Malformed(format!("{}: {e}", source.original_path)))?;
     }
     Ok(())
+}
+
+/// One user's record of a volume: the volume's identifier in lower case,
+/// the user, their SID, and when the record was last written.
+type Mounting = (String, Option<String>, Option<String>, i64);
+
+/// A device as the portable-device list in the SOFTWARE hive has it.
+struct Portable {
+    key_name: String,
+    last_write: i64,
+    friendly_name: Option<String>,
+}
+
+/// The portable-device list: one key for each device Windows has shown in
+/// Explorer as a portable device or removable drive, holding the name it
+/// showed: the volume's label, or its drive letter if it had none.
+fn portable(hive: &Hive) -> Result<Vec<Portable>, hive::HiveError> {
+    let Some(list) = hive.open(r"Microsoft\Windows Portable Devices\Devices")? else {
+        return Ok(Vec::new());
+    };
+    list.subkeys()?
+        .into_iter()
+        .map(|key| {
+            Ok(Portable {
+                key_name: key.name(),
+                last_write: key.last_write(),
+                friendly_name: Values::of(&key, false)?.0.text("FriendlyName"),
+            })
+        })
+        .collect()
+}
+
+/// One key under a user's MountPoints2: something that user had mounted.
+struct MountPoint {
+    name: String,
+    last_write: i64,
+    label: Option<String>,
+}
+
+const MOUNT_POINTS: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\MountPoints2";
+
+fn mount_points(hive: &Hive) -> Result<Vec<MountPoint>, hive::HiveError> {
+    let Some(list) = hive.open(MOUNT_POINTS)? else {
+        return Ok(Vec::new());
+    };
+    list.subkeys()?
+        .into_iter()
+        .map(|key| {
+            Ok(MountPoint {
+                name: key.name(),
+                last_write: key.last_write(),
+                label: Values::of(&key, false)?.0.text("_LabelFromReg"),
+            })
+        })
+        .collect()
+}
+
+/// Whose a user's hive is: the profile folder's name and the account's SID.
+fn owner(
+    place: &Place,
+    owners: &std::collections::HashMap<String, String>,
+) -> (Option<String>, Option<String>) {
+    let sid = place
+        .profile
+        .as_ref()
+        .and_then(|profile| owners.get(&profile.to_lowercase()))
+        .cloned()
+        .or_else(|| place.system_account.map(str::to_string));
+    (place.user.clone(), sid)
+}
+
+/// The SID of each profile folder, from every SOFTWARE hive given.
+fn all_owners(hives: &[(&SourceFile, Hive)]) -> std::collections::HashMap<String, String> {
+    let windows = hives
+        .iter()
+        .find_map(|(source, _)| windows_folder(&source.original_path));
+    let mut owners = std::collections::HashMap::new();
+    for (source, hive) in hives {
+        if Place::of(&source.original_path, None).kind == HiveKind::Software {
+            owners.extend(profile_owners(hive, windows.as_deref()));
+        }
+    }
+    owners
 }
 
 /// One device's own key, and where it was found.
@@ -1011,5 +1366,150 @@ mod tests {
             None
         );
         assert_eq!(under_bus(r"ControlSet001\Enum\USB\VID_1", "USBSTOR"), None);
+    }
+
+    /// A SOFTWARE hive that names the stick and says whose profile is whose.
+    fn software() -> SourceFile {
+        let mut b = Builder::new();
+        let shown = [b.value("FriendlyName", Data::Text("EVIDENCE"))];
+        let stick = b.key(
+            &format!(
+                "SWD#WPDBUSENUM#_??_USBSTOR#{}#2270E70C&0#{{53F56307-B6BF-11D0-94F2-00A0C91EFB8B}}",
+                STICK.to_uppercase()
+            ),
+            MARCH,
+            &shown,
+            &[],
+        );
+        let phone_name = [b.value("FriendlyName", Data::Text("Apple iPhone"))];
+        let phone = b.key(
+            "USB#VID_05AC&PID_12A8#00008110000231641169801E",
+            MARCH,
+            &phone_name,
+            &[],
+        );
+        let backup_name = [b.value("FriendlyName", Data::Text("File History"))];
+        let backup = b.key(
+            "SWD#WPDBUSENUM#{2B0831D4}#0000000008100000",
+            MARCH,
+            &backup_name,
+            &[],
+        );
+        let devices = b.key("Devices", 0, &[], &[stick, phone, backup]);
+        let portable = b.key("Windows Portable Devices", 0, &[], &[devices]);
+        let path = b.value("ProfileImagePath", Data::Text(r"C:\Users\analyst"));
+        let owner = b.key("S-1-5-21-1-2-3-1001", 0, &[path], &[]);
+        let profiles = b.key("ProfileList", 0, &[], &[owner]);
+        let current = b.key("CurrentVersion", 0, &[], &[profiles]);
+        let nt = b.key("Windows NT", 0, &[], &[current]);
+        let microsoft = b.key("Microsoft", 0, &[], &[portable, nt]);
+        let root = b.key("ROOT", 0, &[], &[microsoft]);
+        SourceFile::from_bytes(r"C:\Windows\System32\config\SOFTWARE", b.finish(root, 1, 1))
+    }
+
+    /// A user's hive in which the stick's volume, a drive letter and a
+    /// network share were mounted.
+    fn ntuser() -> SourceFile {
+        let mut b = Builder::new();
+        let label = [b.value("_LabelFromReg", Data::Text("EVIDENCE"))];
+        let volume = b.key(
+            "{0C56D85D-2726-11F1-8E07-AEF23C0DC323}",
+            MARCH + 70_000_000,
+            &label,
+            &[],
+        );
+        let letter = b.key("E", MARCH, &[], &[]);
+        let share = b.key("##fileserver#cases$", MARCH, &[], &[]);
+        let odd = b.key("CPC", MARCH, &[], &[]);
+        let leaf = b.key("MountPoints2", 0, &[], &[volume, letter, share, odd]);
+        let software = MOUNT_POINTS
+            .rsplit('\\')
+            .skip(1)
+            .fold(leaf, |inner, name| b.key(name, 0, &[], &[inner]));
+        let root = b.key("ROOT", 0, &[], &[software]);
+        SourceFile::from_bytes(r"C:\Users\analyst\NTUSER.DAT", b.finish(root, 1, 1))
+    }
+
+    #[test]
+    fn a_storage_device_gets_its_name_and_the_users_who_mounted_it() {
+        let entries = UsbStorage.parse(&[system(), software(), ntuser()]).unwrap();
+        crate::assert_declared_fields("usb_device_history", UsbStorage.fields(), &entries);
+        assert_eq!(entries.len(), 3, "the other hives add no devices");
+        let stick = entries
+            .iter()
+            .find(|e| e["instance_id"] == "2270E70C&0")
+            .unwrap();
+        assert_eq!(stick["volume_name"], "EVIDENCE");
+        assert_eq!(stick["mounted_by"], "analyst");
+        assert_eq!(stick["mounted_by_sids"], "S-1-5-21-1-2-3-1001");
+        assert_eq!(stick["last_mounted"], MARCH_MS + 7_000);
+        // A device nobody's hive records, and the SYSTEM hive alone.
+        let nameless = entries
+            .iter()
+            .find(|e| e["instance_id"] == "9&36d79bc7&1&_&0")
+            .unwrap();
+        assert_eq!(nameless["volume_name"], Value::Null);
+        assert_eq!(nameless["mounted_by"], Value::Null);
+        let alone = UsbStorage.parse(&[system()]).unwrap();
+        assert_eq!(alone[0]["mounted_by"], Value::Null);
+        assert_eq!(alone[0]["last_mounted"], Value::Null);
+    }
+
+    #[test]
+    fn portable_devices_are_listed_with_the_keys_they_name() {
+        let entries = PortableDevices
+            .parse(&[software(), system(), ntuser()])
+            .unwrap();
+        crate::assert_declared_fields("portable_devices", PortableDevices.fields(), &entries);
+        assert_eq!(entries.len(), 3);
+        let find = |name: &str| entries.iter().find(|e| e["friendly_name"] == name).unwrap();
+        let stick = find("EVIDENCE");
+        assert_eq!(stick["bus"], "USBSTOR");
+        assert_eq!(stick["device_key"], STICK.to_uppercase());
+        assert_eq!(stick["instance_id"], "2270E70C&0");
+        assert_eq!(stick["key_last_write"], MARCH_MS);
+        let phone = find("Apple iPhone");
+        assert_eq!(phone["bus"], "USB");
+        assert_eq!(phone["device_key"], "VID_05AC&PID_12A8");
+        assert_eq!(phone["instance_id"], "00008110000231641169801E");
+        // A partition of an internal disk names no device under Enum.
+        assert_eq!(find("File History")["bus"], Value::Null);
+        assert_eq!(stick["guid"], "{53F56307-B6BF-11D0-94F2-00A0C91EFB8B}");
+        assert_eq!(phone["guid"], Value::Null);
+        assert!(find("File History")["guid"]
+            .as_str()
+            .unwrap()
+            .starts_with('{'));
+    }
+
+    #[test]
+    fn each_users_mount_points_say_what_they_are() {
+        let entries = MountPoints
+            .parse(&[ntuser(), software(), system()])
+            .unwrap();
+        crate::assert_declared_fields("mount_points", MountPoints.fields(), &entries);
+        assert_eq!(entries.len(), 4);
+        let find = |name: &str| entries.iter().find(|e| e["name"] == name).unwrap();
+        let volume = find("{0C56D85D-2726-11F1-8E07-AEF23C0DC323}");
+        assert_eq!(volume["user"], "analyst");
+        assert_eq!(volume["user_sid"], "S-1-5-21-1-2-3-1001");
+        assert_eq!(volume["kind"], "volume");
+        assert_eq!(
+            volume["volume_guid"],
+            "{0C56D85D-2726-11F1-8E07-AEF23C0DC323}"
+        );
+        assert_eq!(volume["label"], "EVIDENCE");
+        assert_eq!(volume["key_last_write"], MARCH_MS + 7_000);
+        assert_eq!(
+            volume["key_path"],
+            format!(r"{MOUNT_POINTS}\{{0C56D85D-2726-11F1-8E07-AEF23C0DC323}}")
+        );
+        let letter = find("E");
+        assert_eq!(letter["kind"], "drive_letter");
+        assert_eq!(letter["drive_letter"], "E:");
+        let share = find("##fileserver#cases$");
+        assert_eq!(share["kind"], "network_share");
+        assert_eq!(share["share"], r"\\fileserver\cases$");
+        assert_eq!(find("CPC")["kind"], "other");
     }
 }

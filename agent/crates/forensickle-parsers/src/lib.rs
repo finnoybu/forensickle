@@ -269,6 +269,8 @@ static PARSERS: &[&dyn Parser] = &[
     &userassist::UserAssist,
     &usb::UsbDevices,
     &usb::MountedDevices,
+    &usb::PortableDevices,
+    &usb::MountPoints,
 ];
 
 pub fn all() -> &'static [&'static dyn Parser] {

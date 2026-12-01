@@ -1,0 +1,44 @@
+{
+  "artifact_id": "mount_points",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each user's hive Forensickle collected with this project's batch file for MountPoints2",
+      "tool": "RECmd mount_points",
+      "csv": "*_RECmd_Batch_mount_points_Output.csv",
+      "key": [
+        "HivePath",
+        "KeyPath"
+      ],
+      "distinct_theirs": true,
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "HivePath": "source",
+        "KeyPath": "key_path",
+        "LastWriteTimestamp": "key_last_write"
+      },
+      "compare": {
+        "HivePath": "hive_file",
+        "KeyPath": "key_path",
+        "LastWriteTimestamp": "time"
+      },
+      "ignore": [
+        "HiveType",
+        "Description",
+        "Category",
+        "ValueName",
+        "ValueType",
+        "ValueData",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "PluginDetailFile"
+      ],
+      "notes": [
+        "RECmd writes a row for each value of a key. Forensickle reports each mount point once, so the first row for each key is the one compared."
+      ]
+    }
+  }
+}

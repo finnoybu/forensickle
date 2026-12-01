@@ -105,6 +105,8 @@ difference is a difference in parsing.
 | `usb_device_history` | RECmd, USBSTOR plugin | 12 of 12 | At parity on real output (2026-11-30): 10 of 10 records, every compared value equal |
 | `usb_devices` | RECmd, USB plugin | 13 of 13 | At parity: 42 of 42 records, every compared value equal |
 | `mounted_devices` | RECmd, MountedDevices plugin | 2 of 2 | At parity: 23 of 23 records |
+| `portable_devices` | RECmd, WindowsPortableDevices plugin | 6 of 6 | At parity: 13 of 13 records, every compared value equal |
+| `mount_points` | RECmd, MountPoints2 key | 3 of 3 | At parity: 21 of 21 records, every compared value equal |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -235,9 +237,14 @@ USB devices and mounted devices, and how they differ from RECmd's plugins:
   aged out. On the test machine that was 10 of 19.
 - **What each mounted value identifies**, apart from the bytes: a device's
   name, a partition's identifier, or a disk signature and offset.
-- Not read yet: the device setup log (`setupapi.dev.log`), volume names
-  from the SOFTWARE hive, and which user mounted a volume, from each
-  user's own hive.
+- **The name shown and who mounted it.** A storage device's entry carries
+  the name Windows showed for it, from the SOFTWARE hive's list of portable
+  devices, and the users whose own hives record one of its volumes, with
+  the latest time. Both sources are artifacts of their own as well:
+  `portable_devices`, and `mount_points`, which also lists the drive
+  letters and network shares each user has had mounted.
+- Not read yet: the device setup log (`setupapi.dev.log`), and the volume
+  labels the search index keeps (`VolumeInfoCache`).
 
 Autostart registry keys, and how they differ from RECmd:
 

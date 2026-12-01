@@ -213,6 +213,8 @@ COMPARATORS = {
     # A description stored as a reference with its text after a semicolon
     # ("@usb.inf,%x%;USB Composite Device"), which RECmd shows as the text.
     "after_semicolon": lambda v: str(v).split(";")[-1].strip(),
+    # A registry key by its own name, whether or not the path to it is given.
+    "key_leaf": lambda v: str(v).strip().rstrip("\\").split("\\")[-1].casefold(),
     # What a MountedDevices value holds, as hex or as RECmd describes it.
     "mounted_data": lambda v: mounted_data(v),
     # A hive, named by where it was on the endpoint or by where its
@@ -375,6 +377,16 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
         theirs = kept
     ours = explode(ours, ref.get("explode_ours"))
     theirs = explode(theirs, ref.get("explode_theirs"))
+    # A tool that writes a row for each value of a key, where Forensickle
+    # reports the key once: keep the first row for each key.
+    if ref.get("distinct_theirs"):
+        seen, kept = set(), []
+        for row in theirs:
+            mark = tuple(normalise(lookup(row, f), ref.get("compare", {}).get(f, "text")) for f in ref.get("key", []))
+            if mark not in seen:
+                seen.add(mark)
+                kept.append(row)
+        theirs = kept
 
     covered = sorted(f for f, o in fields.items() if o)
     gaps = sorted(f for f, o in fields.items() if not o)

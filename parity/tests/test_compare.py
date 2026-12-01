@@ -379,6 +379,7 @@ def test_usb_and_mounted_devices_compare_whichever_way_each_tool_writes_them():
     assert c["after_semicolon"](stored) == c["after_semicolon"]("USB Composite Device")
     gpt = "Partition: GPT DMIO:ID: 27-5E-21-D0-B9-E0-45-41-9D-44-22-1D-66-20-73-2D"
     assert c["mounted_data"](gpt) == c["mounted_data"]("444d494f3a49443a275e21d0b9e045419d44221d6620732d")
+    assert c["key_leaf"]("ROOT\\Microsoft\\Devices\\USB#VID_1#A") == c["key_leaf"]("usb#vid_1#a")
     name = "_??_USBSTOR#Disk"
     assert c["mounted_data"](name) == c["mounted_data"](name.encode("utf-16-le").hex())
 

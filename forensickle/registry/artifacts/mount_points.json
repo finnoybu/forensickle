@@ -1,0 +1,29 @@
+{
+  "artifact_id": "mount_points",
+  "display_name": "Mount Points",
+  "category": "System Configuration",
+  "description": "The volumes, drive letters and network shares each user has had mounted, from MountPoints2 in every user's NTUSER.DAT. It is what ties a removable device or a share to an account.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "mount_points",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "device_usage",
+    "user_activity",
+    "lateral_movement"
+  ]
+}
