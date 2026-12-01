@@ -230,6 +230,12 @@ contents start. The source's record in the manifest says where that is, in
 `starts_at`, and the log says so too. Each journal record carries its own
 place in the whole journal (`usn`), so nothing is lost by the shorter copy.
 
+Event logs are ordinary files, several hundred of them, with more events
+between them than should be held at once. They are worked through the same
+way, one log at a time: read once, hashed, kept if the profile keeps sources,
+parsed, and its events written to the package as they are read. A log with no
+events in it gets no file of entries.
+
 Every parsed artifact uses the same result envelope (schema version 2):
 `schema_version`, `artifact_id`, `identity`, `parse_time`, `parsed_on`,
 `parser_version`, `source_files`, `entries`. All timestamps are UTC epoch
@@ -431,16 +437,13 @@ volume where Windows keeps that up to date.
 
 ## What does not exist yet
 
-- **Parsers.** Thirteen of 67 Windows artifacts are ported. The rest report
-  `parser_not_ported` or `collector_not_ported`.
+- **Parsers.** 28 of 73 Windows artifacts are ported, each compared with a
+  reference tool (see `docs/PARITY.md`). The rest report `parser_not_ported`
+  or `collector_not_ported`.
 - **Collection methods.** Plain files, locked files (see "Locked files"),
-  and the live collectors. ESE and SQLite databases, the NTFS metadata files
-  (`$MFT`, `$LogFile`, the USN journal), and live registry reads are not
-  implemented.
-- **Parity runs.** Done against Velociraptor for the five live and text
-  artifacts (`parity/run.py`) and against Zimmerman's AmcacheParser for the
-  seven Amcache artifacts (`parity/run_zimmerman.py`). The rest of
-  Zimmerman's tools have not been compared against yet.
+  the NTFS file table and change journal, event logs, and the live
+  collectors. ESE and SQLite databases, `$LogFile`, and live registry reads
+  are not implemented.
 - **Managed mode.** Enrolment, check-in, tasking, scheduling, streamed upload.
 - **Registration server.** Not started.
 - **Tenant.** No database, no parse workers, no web interface, no user

@@ -113,6 +113,7 @@ difference is a difference in parsing.
 | `mft_data` | MFTECmd | 35 of 35 | At parity on three data drives (7,173,524 rows): 896,702 of 896,702 sampled rows, every compared value equal |
 | `usn_journal_system` | MFTECmd | 12 of 12 | At parity: 363,974 of 363,974 records, every compared value equal |
 | `usn_journal_data` | MFTECmd | 12 of 12 | At parity: 270,094 of 270,094 records, every compared value equal |
+| `event_logs` | EvtxECmd | 15 of 15 | At parity: 510,531 of 510,531 events in 270 logs, every compared value equal; 807 more recovered |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -383,6 +384,39 @@ compared with MFTECmd on every record, with no sampling:
   are counted and not reported, which is also what MFTECmd does.
 - `usn_journal_data` reads every drive but the one Windows is on. A drive
   with no journal is noted, not counted as a failure.
+
+`event_logs` (every `.evtx` on the machine) is compared with EvtxECmd:
+
+- **The same events.** All 510,531 events in the test machine's 270 logs,
+  matched by log, chunk and record number, with every compared value equal.
+  By default the comparison takes one event in eight; all of them were also
+  compared.
+- **Events from before a log wrapped.** A log of fixed size starts over at
+  its oldest chunk when it is full. The events the new ones have not yet
+  covered are still in the file, and are older than anything the log still
+  counts as its own. Forensickle reads them and marks them `recovered`: 807
+  on the test machine, 781 of them whole and 26 given with the reason they
+  could not be read (the template they were written against is gone).
+  EvtxECmd does not report them.
+- **Every value under its own name**, in `data`. EvtxECmd's `MapDescription`,
+  `UserName`, `RemoteHost`, `ExecutableInfo` and `PayloadData1` to `6` are
+  not in the log: it fills them from its own maps, a file for each kind of
+  event. Forensickle has no such labels yet.
+- **Sixteen fields EvtxECmd does not report**, among them the task, opcode,
+  version and qualifiers, the provider's identifier, the activity
+  identifiers that tie one operation's events together, when the event was
+  written as well as when it happened, and the message of an event that
+  was forwarded with one.
+- **A list is a list.** Where one value holds several strings, Windows shows
+  one element for each; Forensickle does the same and EvtxECmd joins them
+  with commas.
+- The payload is compared on the letters and digits of each event's values,
+  because the two tools nest, name and punctuate them differently.
+- A record cut short by damage is an entry with an `error`, not a gap.
+- Checked as well against a second, independent parser on 28 published
+  sample logs (about 100,000 events).
+- Not yet: the text of an event's message, which is not in the log but in
+  the program that logged it.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.

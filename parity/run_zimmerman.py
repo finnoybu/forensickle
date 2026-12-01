@@ -45,6 +45,9 @@ TOOLS = {
     # the file starts with.
     "MFTECmd journal": {"program": "MFTECmd.exe", "reads": "\\$usnjrnl:$j", "arguments": [],
                         "streamed": True, "tag_source": True},
+    # EvtxECmd reads a folder of event logs in one run. A machine's logs hold
+    # more events than can be held at once, so its rows are read one at a time.
+    "EvtxeCmd\\EvtxECmd.exe": {"reads": ".evtx", "arguments": [], "folder": True, "streamed": True},
     # PECmd reads a folder of prefetch files in one run (-d).
     "PECmd.exe": {"reads": ".pf", "arguments": [], "folder": True},
     # RECmd is told what to read by a batch file. This one lists every key

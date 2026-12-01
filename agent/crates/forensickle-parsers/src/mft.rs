@@ -829,7 +829,7 @@ pub(crate) fn flag_names(flags: u32) -> String {
 }
 
 /// Sixteen bytes as Windows writes an identifier.
-fn guid(bytes: &[u8]) -> Option<String> {
+pub(crate) fn guid(bytes: &[u8]) -> Option<String> {
     let b = bytes.get(..16)?;
     Some(format!(
         "{:08x}-{:04x}-{:04x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",

@@ -1,0 +1,85 @@
+{
+  "artifact_id": "event_logs",
+  "references": {
+    "zimmerman": {
+      "source": "EvtxECmd (Eric Zimmerman), run on the event logs Forensickle collected",
+      "tool": "EvtxeCmd\\EvtxECmd.exe",
+      "csv": "*EvtxECmd_Output.csv",
+      "sample": {
+        "theirs": "RecordNumber",
+        "ours": "record_number",
+        "one_in": 8
+      },
+      "key": [
+        "SourceFile",
+        "ChunkNumber",
+        "RecordNumber"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "SourceFile": "source",
+        "ChunkNumber": "chunk",
+        "RecordNumber": "record_number",
+        "EventRecordId": "record_id",
+        "TimeCreated": "timestamp",
+        "EventId": "event_id",
+        "Level": "level",
+        "Provider": "provider",
+        "Channel": "channel",
+        "ProcessId": "process_id",
+        "ThreadId": "thread_id",
+        "Computer": "computer",
+        "UserId": "user_sid",
+        "Keywords": "keywords",
+        "Payload": "data"
+      },
+      "compare": {
+        "SourceFile": "file_name",
+        "ChunkNumber": "number",
+        "RecordNumber": "number",
+        "EventRecordId": "number",
+        "TimeCreated": "time",
+        "EventId": "number",
+        "Level": "evtx_level",
+        "Provider": "exact",
+        "Channel": "exact",
+        "ProcessId": "nonzero",
+        "ThreadId": "nonzero",
+        "Computer": "text",
+        "UserId": "text",
+        "Keywords": "evtx_keywords",
+        "Payload": "evtx_payload"
+      },
+      "ignore": [
+        "MapDescription",
+        "UserName",
+        "RemoteHost",
+        "PayloadData1",
+        "PayloadData2",
+        "PayloadData3",
+        "PayloadData4",
+        "PayloadData5",
+        "PayloadData6",
+        "ExecutableInfo",
+        "HiddenRecord",
+        "ExtraDataOffset",
+        "RenderingInfo"
+      ],
+      "notes": [
+        "A machine's logs hold more events than can be compared at once, so one event in eight is compared: those whose record number divides by eight, on both sides. --sample 1 compares them all.",
+        "MapDescription, UserName, RemoteHost, ExecutableInfo and PayloadData1 to 6 are not in the log. EvtxECmd fills them from its own maps, a file for each kind of event that picks values out of the payload and labels them. Forensickle reports every value under the name the event gives it.",
+        "The payload is compared value by value, on the letters and digits of each: the two tools nest and name the values differently, join lists differently, and write hex, binary data, times and identifiers with different case and punctuation.",
+        "EvtxECmd writes 0 for a process or thread the event does not give; Forensickle leaves it empty. A 0 from EvtxECmd is not compared.",
+        "A log is matched by its file name: EvtxECmd reports where the collected copy was extracted to, Forensickle where the log was on the machine.",
+        "A log of fixed size starts over at its oldest chunk when it is full. Forensickle also reads the older events the new ones have not yet covered and marks them recovered; EvtxECmd does not report them, so they are set aside from the comparison.",
+        "EvtxECmd names levels 8 and 16 Success and Failure; they are compared as the number."
+      ],
+      "exclude_ours": {
+        "recovered": [
+          "true"
+        ]
+      }
+    }
+  }
+}

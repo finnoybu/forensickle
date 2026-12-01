@@ -15,6 +15,7 @@ use forensickle_core::Platform;
 use serde_json::Value;
 
 mod amcache;
+mod evtx;
 pub mod hive;
 mod hosts_file;
 mod installed_software;
@@ -290,6 +291,7 @@ static PARSERS: &[&dyn Parser] = &[
     &amcache::DEVICE_PNPS,
     &amcache::DRIVER_BINARIES,
     &amcache::DRIVER_PACKAGES,
+    &evtx::EventLogs,
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
     &run_keys::RunKeys,

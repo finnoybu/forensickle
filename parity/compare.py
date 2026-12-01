@@ -188,6 +188,67 @@ def si_flags(value) -> int:
         raise ValueError(f"unknown attribute flag {unknown}") from None
 
 
+EVTX_LEVELS = {"logalways": 0, "critical": 1, "error": 2, "warning": 3, "info": 4, "verbose": 5,
+               "success": 8, "failure": 16}
+EVTX_KEYWORDS = {
+    "audit failure": 0x8010000000000000, "audit success": 0x8020000000000000, "time": 0x8000000000000010,
+    "state": 0x8000000000000080, "reboot": 0x8000000000000040, "installation": 0x8000000000000018,
+    "download": 0x8000000000000014, "audit success, classic": 0x8080000000000000, "classic": 0x8000000000000000,
+}
+
+
+def evtx_level(value) -> int:
+    """An event's level as its number, from the number or EvtxECmd's name
+    for it."""
+    text = str(value).strip().casefold()
+    return EVTX_LEVELS[text] if text in EVTX_LEVELS else int(float(text))
+
+
+def evtx_keywords(value) -> int:
+    """An event's keywords as one number, from hex or from the name
+    EvtxECmd gives the common ones."""
+    text = str(value).strip().casefold()
+    return EVTX_KEYWORDS[text] if text in EVTX_KEYWORDS else int(text, 16)
+
+
+_ISO_TIME = re.compile(r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d(?:\.\d+)?)Z?")
+
+
+def evtx_payload(value):
+    """An event's own values, in a form two tools' layouts can be compared
+    in: every letter and digit of every value, sorted. The tools name and
+    nest the values differently, join lists differently and write hex,
+    binary and identifiers in different cases and with different
+    punctuation; what each value says is the same."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except json.JSONDecodeError:
+            pass
+    found: list[str] = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, inner in node.items():
+                # A value's name, which one tool keeps as an attribute and
+                # the other as the key.
+                if key in ("@Name", "@xmlns") or key.startswith("@xmlns:"):
+                    continue
+                walk(inner)
+        elif isinstance(node, list):
+            for inner in node:
+                walk(inner)
+        elif node is not None:
+            # A time, with or without the T and Z of the form events use.
+            found.append(_ISO_TIME.sub(r"\1 \2", str(node)))
+
+    walk(value)
+    letters = sorted(c for text in found for c in text.casefold() if c.isalnum())
+    return "".join(letters) or None
+
+
 def prefetch_version(value) -> int:
     """The number of a prefetch format, from the number or from the Windows
     versions PECmd names it by."""
@@ -292,6 +353,11 @@ COMPARATORS = {
     "mft_path": lambda v: (lambda t: "." + t[2:] if len(t) > 1 and t[1] == ":" else t)(str(v).strip()).casefold(),
     "si_flags": si_flags,
     "usn_reasons": flag_sum(USN_REASONS, "change journal reason"),
+    # The last part of a path: a file by its name, wherever it was read from.
+    "file_name": lambda v: str(v).strip().replace("/", "\\").rstrip("\\").split("\\")[-1].casefold(),
+    "evtx_level": evtx_level,
+    "evtx_keywords": evtx_keywords,
+    "evtx_payload": evtx_payload,
     # MFTECmd writes a sentence where a stream's text is kept outside the
     # record, which is not something the table holds.
     "zone_text": lambda v: None if str(v).startswith("(Zone.Identifier data is non-resident") else str(v).strip(),
@@ -499,6 +565,14 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
         kept = [row for row in theirs if str(lookup(row, field)).casefold() not in wanted]
         excluded += len(theirs) - len(kept)
         theirs = kept
+    # Records Forensickle reports that the reference tool does not look for
+    # (events recovered from a log that has wrapped): the same, for ours.
+    excluded_ours = 0
+    for field, values in ref.get("exclude_ours", {}).items():
+        wanted = {str(v).casefold() for v in values}
+        kept = [row for row in ours if str(lookup(row, field)).casefold() not in wanted]
+        excluded_ours += len(ours) - len(kept)
+        ours = kept
     ours = explode(ours, ref.get("explode_ours"))
     theirs = explode(theirs, ref.get("explode_theirs"))
     # A tool that writes a row for each value of a key, where Forensickle
@@ -571,6 +645,7 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
             "missed_fraction": only_theirs / len(theirs), "tolerance": record_tolerance,
             "sample_only_theirs": [list(k) for k in yours if k not in mine][:5],
             "excluded_theirs": excluded,
+            "excluded_ours": excluded_ours,
         }
         for field in covered:
             mode = modes.get(field, "text")
@@ -644,6 +719,9 @@ def render(r: dict) -> str:
                    f" (allowed: {100 * rec['tolerance']:.1f}%)")
         if rec.get("excluded_theirs"):
             out.append(f"  {rec['excluded_theirs']} reference record(s) set aside: the reference tool's own")
+        if rec.get("excluded_ours"):
+            out.append(f"  {rec['excluded_ours']} of Forensickle's record(s) set aside: of a kind the reference "
+                       "does not report")
         for key in rec["sample_only_theirs"]:
             out.append(f"    missing: {key}")
         out += ["", "VALUES   on matched records, where the reference has a value"]

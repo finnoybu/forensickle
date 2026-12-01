@@ -593,6 +593,25 @@ fn run_artifact(
             host,
             log,
             outcome,
+            false,
+        );
+    }
+    // Ordinary files with more entries than should be held at once (event
+    // logs) are worked through one at a time in the same way.
+    if config.source_type == SourceType::File
+        && parse_on == ParseOn::Endpoint
+        && forensickle_parsers::lookup(artifact_id, platform).is_some_and(|p| p.streamed())
+    {
+        return run_ntfs(
+            zip,
+            artifact_id,
+            config,
+            parse_on,
+            collect_source,
+            host,
+            log,
+            outcome,
+            true,
         );
     }
     // A registry hive is a file. What is special about it is that Windows
@@ -907,6 +926,7 @@ fn run_ntfs(
     host: &Host,
     log: &mut Log,
     mut outcome: Outcome,
+    ordinary_files: bool,
 ) -> io::Result<Outcome> {
     let parser = (parse_on == ParseOn::Endpoint)
         .then(|| forensickle_parsers::lookup(artifact_id, host.platform))
@@ -918,11 +938,48 @@ fn run_ntfs(
     }
     let seconds = |began: std::time::Instant| began.elapsed().as_secs_f64();
     let mut parts: Vec<String> = Vec::new();
+    // Set once a source has been parsed, entries or none.
+    let mut parsed_any = false;
     let mut count = 0u64;
     let mut summary = serde_json::Value::Null;
-    for path in ntfs_paths(&config.source_paths, &mut outcome.messages) {
+    let found = if ordinary_files {
+        let expansion = paths::expand_all(&config.source_paths);
+        outcome.messages.extend(expansion.unresolved);
+        expansion
+            .paths
+            .into_iter()
+            .filter(|path| !path.metadata().is_ok_and(|m| !m.is_file()))
+            .collect()
+    } else {
+        ntfs_paths(&config.source_paths, &mut outcome.messages)
+    };
+    for path in found {
         let original_path = path.display().to_string();
-        let (reader, read_from_volume, skipped) = match open_ntfs(&path) {
+        // An ordinary file's times, read before it is opened. NTFS keeps no
+        // meaningful times for its own files.
+        let times = if ordinary_files {
+            let metadata = path.metadata().ok();
+            let of = |time: io::Result<std::time::SystemTime>| time.ok().map(time::epoch_ms);
+            Times {
+                modified: metadata.as_ref().and_then(|m| of(m.modified())),
+                created: metadata.as_ref().and_then(|m| of(m.created())),
+                accessed: metadata.as_ref().and_then(|m| of(m.accessed())),
+                changed: forensickle_core::filetimes::changed(&path),
+            }
+        } else {
+            Times {
+                modified: None,
+                created: None,
+                accessed: None,
+                changed: None,
+            }
+        };
+        let opened = if ordinary_files {
+            open_source(&path).map(|(reader, from_volume)| (reader, from_volume, 0))
+        } else {
+            open_ntfs(&path)
+        };
+        let (reader, read_from_volume, skipped) = match opened {
             Ok(opened) => opened,
             // A drive formatted some other way (a memory stick, as a rule)
             // has no such file, which is not a failure to read one.
@@ -947,14 +1004,16 @@ fn run_ntfs(
                 continue;
             }
         };
-        log.line(format!(
-            "{original_path}: opened, {}",
-            if read_from_volume {
-                "read from the volume because Windows does not let it be opened"
-            } else {
-                "as an ordinary file"
-            }
-        ));
+        if !ordinary_files || read_from_volume {
+            log.line(format!(
+                "{original_path}: opened, {}",
+                if read_from_volume {
+                    "read from the volume because Windows does not let it be opened"
+                } else {
+                    "as an ordinary file"
+                }
+            ));
+        }
         if skipped > 0 {
             log.line(format!(
                 "{original_path}: the first {skipped} bytes have no place on the volume (they \
@@ -1026,11 +1085,10 @@ fn run_ntfs(
                         snapshot::Held::Memory(bytes) => Content::Bytes(bytes.clone()),
                         snapshot::Held::Spilled(file) => Content::File(file.clone()),
                     },
-                    // NTFS keeps no meaningful times for its own files.
-                    created: None,
-                    modified: None,
-                    accessed: None,
-                    changed: None,
+                    created: times.created,
+                    modified: times.modified,
+                    accessed: times.accessed,
+                    changed: times.changed,
                     size: Some(taken.size),
                     user_sid: None,
                 };
@@ -1075,7 +1133,17 @@ fn run_ntfs(
                     return Err(e);
                 }
                 match result {
+                    // A source with nothing in it (most event logs on a
+                    // machine have never been written to) gets no file of
+                    // entries.
+                    Ok(counts) if written == 0 => {
+                        parsed_any = true;
+                        zip.abort_file().map_err(zip_err)?;
+                        log.line(format!("{original_path}: no entries"));
+                        add_counts(&mut summary, counts);
+                    }
                     Ok(counts) => {
+                        parsed_any = true;
                         zip.write_all(&pending)?;
                         log.line(format!(
                             "{original_path}: {written} entries written to {part} in {:.1} s, \
@@ -1106,10 +1174,10 @@ fn run_ntfs(
             original_path,
             size,
             sha256,
-            modified: None,
-            created: None,
-            accessed: None,
-            changed: None,
+            modified: times.modified,
+            created: times.created,
+            accessed: times.accessed,
+            changed: times.changed,
             user_sid: None,
             read_from_volume,
             starts_at: (skipped > 0).then_some(skipped),
@@ -1125,7 +1193,7 @@ fn run_ntfs(
         return Ok(outcome);
     }
     outcome.status = "collected";
-    if !parts.is_empty() {
+    if parsed_any {
         let result_path = format!("results/{artifact_id}.json");
         let mut envelope = ResultEnvelope::new(
             artifact_id,
