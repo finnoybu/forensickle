@@ -130,7 +130,7 @@ difference is a difference in parsing.
 | `edge_history` | SQLECmd, the same three maps | 12, 21 and 7 | At parity on all three: 532, 21 and 24 |
 | `brave_history` | SQLECmd, the same three maps | 12, 21 and 7 | At parity on all three: 220, 2 and 45 |
 | `opera_history` | SQLECmd, the same three maps | 12, 21 and 7 | At parity on all three: 89, 4 and 11 |
-| `firefox_history` | SQLECmd, visits and downloads | 14 and 6 | At parity on visits (73); no downloads on the test machine to compare |
+| `firefox_history` | SQLECmd, visits and downloads | 14 and 6 | At parity on both: 94 visits, 3 downloads |
 | `windows_timeline` | WxTCmd, activities and pending changes | 22 and 22 | At parity on activities (14); no pending changes on the test machine to compare |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
@@ -503,8 +503,10 @@ The browser and timeline databases (`chrome_history`, `edge_history`,
   agent's own reader. A program that has its database open keeps its newest
   changes in a log beside it (`-wal`); the log is collected with the
   database and read with it, so what is reported is the database as the
-  program itself would see it. On the test machine one activity database
-  had such a log, and its rows matched WxTCmd's.
+  program itself would see it. On the test machine Firefox was running
+  with its newest visits and all of its downloads only in a 2.4 MB log,
+  and one activity database had a log too; both matched the reference
+  tools row for row.
 - **Chrome, Edge, Brave and Opera** are the same program underneath and
   keep the same database, read by the same code. One artifact each, with
   three kinds of record told apart by `record`: visits, downloads and
@@ -525,9 +527,9 @@ The browser and timeline databases (`chrome_history`, `edge_history`,
 - A browser that is running holds its database open. The agent reads it
   anyway, from the volume where Windows refuses, as it does a registry
   hive.
-- Firefox's downloads and Timeline's pending changes had no rows on the
-  test machine, so those two tables are read by code that is tested but has
-  not been compared on real data.
+- Timeline's pending changes had no rows on the test machine, so that
+  table is read by code that is tested but has not been compared on real
+  data.
 - Not yet: rows deleted and not yet overwritten, and the older copies of
   pages a log still holds. The reference tools do not read these either.
 - Not yet: other things these databases hold (Firefox's bookmarks and form
