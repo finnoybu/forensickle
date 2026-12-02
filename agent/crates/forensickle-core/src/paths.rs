@@ -134,6 +134,27 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
         }
         return;
     };
+    // `name:stream` as the last part names a second stream of data that
+    // NTFS keeps with a file. A folder's listing does not show streams, so
+    // each file the name matches is asked whether it has one.
+    let stream = (windows && rest.is_empty())
+        .then(|| segment.split_once(':'))
+        .flatten();
+    if let Some((name, stream)) = stream {
+        let mut files = Expansion::default();
+        walk(base, &[name], windows, &mut files);
+        found.unresolved.extend(files.unresolved);
+        for file in files.paths {
+            let mut with_stream = file.into_os_string();
+            with_stream.push(":");
+            with_stream.push(stream);
+            let with_stream = PathBuf::from(with_stream);
+            if with_stream.symlink_metadata().is_ok() {
+                found.paths.push(with_stream);
+            }
+        }
+        return;
+    }
     if !segment.contains(['*', '?']) {
         walk(&base.join(segment), rest, windows, found);
         return;
@@ -344,6 +365,48 @@ mod tests {
         let missing = glob_reporting(&format!("{}/home/*/missing", root.display()), false);
         assert_eq!(missing, Expansion::default(), "absent is not an error");
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_stream_is_found_on_each_file_that_has_one() {
+        // Anywhere but NTFS a file can simply be named this way, which is
+        // enough to show which files are asked.
+        let dir = std::env::temp_dir().join(format!("forensickle-streams-{}", std::process::id()));
+        let inner = dir.join("Downloads").join("inner");
+        std::fs::create_dir_all(&inner).unwrap();
+        let marked = dir.join("Downloads").join("tool.zip");
+        let deep = inner.join("setup.exe");
+        std::fs::write(&marked, b"zip").unwrap();
+        std::fs::write(&deep, b"exe").unwrap();
+        std::fs::write(dir.join("Downloads").join("plain.txt"), b"text").unwrap();
+        let stream = |file: &Path| PathBuf::from(format!("{}:Zone.Identifier", file.display()));
+        if std::fs::write(stream(&marked), b"[ZoneTransfer]").is_err()
+            || std::fs::write(stream(&deep), b"[ZoneTransfer]").is_err()
+        {
+            // A file system that takes neither streams nor such names.
+            std::fs::remove_dir_all(&dir).unwrap();
+            return;
+        }
+        // As for a Windows pattern, whatever this is run on.
+        let streams = |segments: &[&str]| {
+            let mut found = Expansion::default();
+            walk(&dir, segments, true, &mut found);
+            found.paths.sort();
+            found.paths
+        };
+        let mut found = streams(&["Downloads", "**", "*:Zone.Identifier"]);
+        // Where the name is an ordinary one, the stream is itself listed
+        // as a file, and asked for a stream of its own it has none.
+        found.retain(|path| path.to_string_lossy().matches(":Zone.Identifier").count() == 1);
+        let mut expected = vec![stream(&marked), stream(&deep)];
+        expected.sort();
+        assert_eq!(found, expected);
+        assert_eq!(
+            streams(&["Downloads", "tool.zip:Zone.Identifier"]),
+            vec![stream(&marked)]
+        );
+        assert!(streams(&["Downloads", "plain.txt:Zone.Identifier"]).is_empty());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[cfg(unix)]

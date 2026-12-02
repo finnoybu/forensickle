@@ -72,7 +72,7 @@ impl Parser for PsReadLine {
 }
 
 /// The folder name directly under `Users` in a profile path.
-fn username_from_path(path: &str) -> Option<&str> {
+pub(crate) fn username_from_path(path: &str) -> Option<&str> {
     let mut segments = path.split(['\\', '/']);
     segments.find(|s| s.eq_ignore_ascii_case("users"))?;
     segments.next().filter(|name| !name.is_empty())

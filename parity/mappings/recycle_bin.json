@@ -1,0 +1,36 @@
+{
+  "artifact_id": "recycle_bin",
+  "references": {
+    "zimmerman": {
+      "source": "RBCmd (Eric Zimmerman), run on the $I files Forensickle collected",
+      "tool": "RBCmd.exe",
+      "csv": "*_RBCmd_Output.csv",
+      "key": [
+        "SourceName"
+      ],
+      "distinct_theirs": true,
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "SourceName": "path",
+        "FileName": "deleted_path",
+        "FileSize": "deleted_size",
+        "DeletedOn": "deleted_time"
+      },
+      "compare": {
+        "SourceName": "hive_file",
+        "FileName": "exact",
+        "FileSize": "number",
+        "DeletedOn": "time_seconds"
+      },
+      "ignore": [
+        "FileType",
+        "Removed"
+      ],
+      "notes": [
+        "For a deleted folder RBCmd adds a row for each file in the folder's content beside the $I file. It is run on the $I files alone, and Forensickle reports the folder once, so the first row for each $I file is compared.",
+        "Forensickle also reports whose bin it is, and looks at the content on the machine: whether it is still there, its size, times and hashes."
+      ]
+    }
+  }
+}

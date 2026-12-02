@@ -178,6 +178,8 @@ impl Parser for UserAssist {
             size: None,
             sha1: None,
             packages: false,
+            hash_limit: None,
+            size_low_32: false,
         };
         Endpoint {
             files: &[FILE],

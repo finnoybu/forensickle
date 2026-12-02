@@ -94,7 +94,11 @@ def main() -> int:
                 [str(args.velociraptor), "artifacts", "collect", source, "--format=json"],
                 stdout=sink, stderr=subprocess.PIPE,
             )
-        if ran.returncode == 0 and theirs.stat().st_size == 0 and not harness.load_ours(package, artifact):
+        try:
+            have_ours = bool(harness.load_ours(package, artifact))
+        except harness.BadInput:
+            have_ours = False
+        if ran.returncode == 0 and theirs.stat().st_size == 0 and not have_ours:
             # Agreement of a kind, but it proves nothing about the fields.
             results[artifact] = "NOTHING TO COMPARE: neither tool found a record on this machine"
             continue

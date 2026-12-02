@@ -2,7 +2,7 @@
   "artifact_id": "zone_identifier",
   "display_name": "Zone Identifier (Mark of the Web)",
   "category": "Browser & Web Activity",
-  "description": "NTFS alternate data streams marking files downloaded from the internet with source URL and zone information.",
+  "description": "Zone.Identifier streams (Mark of the Web) on the files in each user's Downloads and Desktop folders and in every drive's recycle bin: the zone a file came from, the address it was downloaded from and the page that linked to it.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,11 +10,13 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%USERPROFILE%\\Downloads\\*:Zone.Identifier",
-        "%USERPROFILE%\\Desktop\\*:Zone.Identifier"
+        "%ALLDRIVES%\\Users\\*\\Downloads\\**\\*:Zone.Identifier",
+        "%ALLDRIVES%\\Users\\*\\Desktop\\**\\*:Zone.Identifier",
+        "%USERPROFILE%\\OneDrive*\\Desktop\\**\\*:Zone.Identifier",
+        "%ALLDRIVES%\\$Recycle.Bin\\*\\$R*:Zone.Identifier"
       ],
       "module": "zone_identifier",
-      "source_type": "ntfs_artifact"
+      "source_type": "file"
     }
   },
   "investigative_tags": [

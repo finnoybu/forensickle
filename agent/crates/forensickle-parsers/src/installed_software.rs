@@ -192,6 +192,8 @@ impl Parser for InstalledSoftware {
             size: None,
             sha1: None,
             packages: false,
+            hash_limit: None,
+            size_low_32: false,
         };
         const ICON: OnDisk = OnDisk {
             prefix: "icon",
@@ -200,6 +202,8 @@ impl Parser for InstalledSoftware {
             size: None,
             sha1: None,
             packages: false,
+            hash_limit: None,
+            size_low_32: false,
         };
         Endpoint {
             files: &[UNINSTALLER, ICON],

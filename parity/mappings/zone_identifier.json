@@ -1,0 +1,42 @@
+{
+  "artifact_id": "zone_identifier",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Analysis.EvidenceOfDownload",
+      "notes": "Velociraptor looks in each user's Downloads folder and the recycle bin, on the drive Windows is on. Forensickle looks there, on each user's desktop, and under Users and in the recycle bin of every drive; what only Forensickle looks at is left out of the comparison. Some programs write the terminator of their text into the stream: Velociraptor returns it and Forensickle drops it, so text is compared without it. Forensickle does not hash a file larger than 256 MiB.",
+      "key": [
+        "DownloadedFilePath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "file_path": "^C:\\\\(Users\\\\[^\\\\]+\\\\Downloads|\\$Recycle\\.Bin)\\\\"
+      },
+      "fields": {
+        "DownloadedFilePath": "file_path",
+        "Mtime": "file_modified",
+        "_ZoneIdentifierContent": "contents",
+        "FileHash.MD5": "on_disk_md5",
+        "FileHash.SHA1": "on_disk_sha1",
+        "FileHash.SHA256": "on_disk_sha256",
+        "ZoneId": "zone_id",
+        "HostUrl": "host_url",
+        "ReferrerUrl": "referrer_url"
+      },
+      "compare": {
+        "DownloadedFilePath": "volume_path",
+        "Mtime": "time_seconds",
+        "_ZoneIdentifierContent": "no_nul",
+        "FileHash.MD5": "text",
+        "FileHash.SHA1": "text",
+        "FileHash.SHA256": "text",
+        "ZoneId": "number",
+        "HostUrl": "no_nul",
+        "ReferrerUrl": "no_nul"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}

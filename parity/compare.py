@@ -262,6 +262,69 @@ def shell_path(value) -> str:
     return rest
 
 
+LINK_FLAG_NAMES = {"reserved0": "unused1", "reserved1": "unused2", "resvolumelabel": "volumelabel",
+                   "readonly": "readonly", "sparsefile": "sparse"}
+LINK_BLOCKS = {"trackerdatabaseblock": "tracker", "propertystoredatablock": "propertystore",
+               "environmentvariabledatablock": "environmentvariables", "specialfolderdatablock": "specialfolder",
+               "knownfolderdatablock": "knownfolder", "iconenvironmentdatablock": "iconenvironment",
+               "consoledatablock": "console", "consolefedatablock": "consolecodepage",
+               "darwindatablock": "installer", "shimdatablock": "shim",
+               "vistaandaboveidlistdatablock": "vistaandaboveidlist"}
+
+
+def name_set(renamed: dict, prefix: str = ""):
+    """A comparator for a list of names (a shortcut's flags, its target's
+    attributes, its blocks of extra data) that two tools spell differently:
+    the names without case, spaces or underscores, in order."""
+    def names(value) -> str | None:
+        found = set()
+        for name in re.split(r"[,|]", str(value)):
+            name = re.sub(r"[\s_]", "", name).casefold()
+            if name.startswith(prefix):
+                name = name[len(prefix):]
+            if name and name not in ("0", "none"):
+                found.add(renamed.get(name, name))
+        return ", ".join(sorted(found)) or None
+    return names
+
+
+def link_drive_type(value) -> str | None:
+    """A shortcut's kind of drive, from Forensickle's word for it or the
+    sentence LECmd writes."""
+    text = str(value).strip().casefold()
+    for start, kind in (("(none)", None), ("unknown", "unknown"), ("no root", "no_root_directory"),
+                        ("no_root", "no_root_directory"), ("removable", "removable"), ("fixed", "fixed"),
+                        ("remote", "network"), ("network", "network"), ("optical", "cdrom"), ("cdrom", "cdrom"),
+                        ("ram", "ramdisk")):
+        if text.startswith(start):
+            return kind
+    return text
+
+
+def link_id_path(value) -> str | None:
+    """The steps a shortcut stores, as a path. Where they do not lead to a
+    file or folder (a control panel page, the results of a search, a name
+    kept as a reference into a program), LECmd writes its own name for the
+    place, which is not compared."""
+    text = str(value).strip().casefold()
+    if text.startswith(("controlpanelhome", "clsid_searchfolder", "@")):
+        return None
+    # JLECmd writes two separators after a drive it read from inside
+    # another item.
+    path = shell_path(value)
+    return path[:2] + path[2:].replace("\\\\", "\\") if path else path
+
+
+def show_window(value) -> str:
+    text = str(value).strip().casefold()
+    return {"swnormal": "normal", "swmaximize": "maximized", "swshowminnoactive": "minimized"}.get(text, text)
+
+
+def number_or_hex(value) -> float:
+    text = str(value).strip()
+    return float(int(text, 16)) if text.casefold().startswith("0x") else float(text)
+
+
 def user_hive(value) -> str:
     text = str(value).strip().replace("/", "\\").casefold()
     if text.endswith(".csv"):
@@ -397,6 +460,29 @@ COMPARATORS = {
     # Whose hive, and which of the two: from the hive's path, or from the
     # name SBECmd gives the table it writes for it.
     "user_hive": user_hive,
+    # A shortcut's flags, its target's attributes and its extra blocks.
+    "link_flags": name_set(LINK_FLAG_NAMES),
+    "link_attributes": name_set(LINK_FLAG_NAMES, "fileattribute"),
+    "link_blocks": name_set(LINK_BLOCKS),
+    "link_drive_type": link_drive_type,
+    "show_window": show_window,
+    # Text from a stream some programs end with a terminator, which one
+    # tool keeps and the other drops.
+    "no_nul": lambda v: str(v).replace("\0", "").strip(),
+    # A path one tool writes with the prefix for reading a volume directly.
+    "volume_path": lambda v: (lambda t: t[4:] if t.startswith(("\\\\.\\", "\\\\?\\")) else t)(
+        str(v).strip().replace("/", "\\").rstrip("\\").casefold()),
+    "link_id_path": link_id_path,
+    # A file table record number, where one tool writes 0 for none.
+    "mft_number": lambda v: number_or_hex(v) or None,
+    # A number one tool writes in decimal and the other as 0x...
+    "number_or_hex": number_or_hex,
+    # A volume serial number, with or without the dash in the middle.
+    "volume_serial": lambda v: "".join(c for c in str(v).casefold() if c in "0123456789abcdef").lstrip("0"),
+    # An identifier, where all zeros is one tool's way of writing none.
+    "droid": lambda v: (lambda t: None if not t.strip("0-") else t)(str(v).strip().strip("{}").casefold()),
+    # A path a tool adds its own explanation to after an arrow.
+    "before_arrow": lambda v: str(v).split(" ==> ")[0].strip().casefold(),
     "evtx_level": evtx_level,
     "evtx_keywords": evtx_keywords,
     "evtx_payload": evtx_payload,
@@ -597,6 +683,7 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
     # Used where two tools may legitimately examine different sources: a
     # signer is only comparable if both read the same signature.
     conditions: dict[str, str] = ref.get("when_same", {})
+    fallbacks: dict[str, str] = ref.get("fallback_ours", {})
     record_tolerance = ref.get("record_tolerance", 0.0)
     value_tolerance = ref.get("value_tolerance", 0.0)
     # Records the reference tool creates by running: its own processes.
@@ -607,6 +694,19 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
         kept = [row for row in theirs if str(lookup(row, field)).casefold() not in wanted]
         excluded += len(theirs) - len(kept)
         theirs = kept
+    # Where the two tools look in different places by default, only what
+    # both look at is compared: {"field": pattern} keeps the rows whose
+    # field matches.
+    for side, name in (("theirs", "include_theirs"), ("ours", "include_ours")):
+        for field, pattern in ref.get(name, {}).items():
+            wanted_rows = re.compile(pattern, re.IGNORECASE)
+            rows = theirs if side == "theirs" else ours
+            kept = [row for row in rows if wanted_rows.search(str(lookup(row, field)))]
+            if side == "theirs":
+                excluded += len(theirs) - len(kept)
+                theirs = kept
+            else:
+                ours = kept
     # Records Forensickle reports that the reference tool does not look for
     # (events recovered from a log that has wrapped): the same, for ours.
     excluded_ours = 0
@@ -705,6 +805,10 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
                     continue
                 compared += 1
                 ours_value = normalise(lookup(a, fields[field]), mode)
+                # Where the reference fills a column from a second place
+                # when the first is empty, so does the comparison.
+                if ours_value is None and field in fallbacks:
+                    ours_value = normalise(lookup(a, fallbacks[field]), mode)
                 if ours_value == theirs_value:
                     equal += 1
                 elif len(samples) < 3:

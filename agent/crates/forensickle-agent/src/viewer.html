@@ -413,7 +413,7 @@ let page = 0;
 let selected = null;     // the row object shown in the detail panel
 let popupCol = null;
 
-const TIME_NAME = /(^|_)(time|date|write|created|modified|accessed|changed|terminated|timestamp|started|finished|run|runs|installed|connected|removed|mounted)$/;
+const TIME_NAME = /(^|_)(time|used|date|write|created|modified|accessed|changed|terminated|timestamp|started|finished|run|runs|installed|connected|removed|mounted)$/;
 const timeLists = new Set();   // columns holding lists of times
 const listItem = (x, col) => (x !== null && typeof x === 'object') ? JSON.stringify(x)
   : (typeof x === 'number' && timeLists.has(col)) ? fmtTime(x) : String(x);

@@ -1,0 +1,199 @@
+{
+  "artifact_id": "jumplist",
+  "references": {
+    "zimmerman_automatic": {
+      "source": "JLECmd (Eric Zimmerman), run on the jump list files Forensickle collected: the automatic lists",
+      "tool": "JLECmd.exe",
+      "csv": "*_AutomaticDestinations.csv",
+      "key": [
+        "SourceFile",
+        "EntryNumber"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.001,
+      "exclude_ours": {
+        "list": [
+          "custom"
+        ],
+        "entry_number": [
+          "None"
+        ]
+      },
+      "fields": {
+        "SourceFile": "path",
+        "AppId": "app_id",
+        "DestListVersion": "destlist_version",
+        "MRU": "mru_position",
+        "EntryNumber": "entry",
+        "CreationTime": "entry_created",
+        "LastModified": "last_used",
+        "Hostname": "hostname",
+        "MacAddress": "entry_mac_address",
+        "Path": "entry_path",
+        "InteractionCount": "interaction_count",
+        "PinStatus": "pinned",
+        "FileBirthDroid": "entry_file_droid_birth",
+        "FileDroid": "entry_file_droid",
+        "VolumeBirthDroid": "entry_volume_droid_birth",
+        "VolumeDroid": "entry_volume_droid",
+        "TargetCreated": "target_created",
+        "TargetModified": "target_modified",
+        "TargetAccessed": "target_accessed",
+        "FileSize": "target_size",
+        "RelativePath": "relative_path",
+        "WorkingDirectory": "working_directory",
+        "FileAttributes": "target_attributes",
+        "HeaderFlags": "flags",
+        "DriveType": "drive_type",
+        "VolumeSerialNumber": "volume_serial",
+        "VolumeLabel": "volume_label",
+        "LocalPath": "local_path",
+        "CommonPath": "common_path",
+        "TargetIDAbsolutePath": "id_list_path",
+        "TargetMFTEntryNumber": "target_mft_entry",
+        "TargetMFTSequenceNumber": "target_mft_sequence",
+        "MachineID": "machine_id",
+        "MachineMACAddress": "mac_address",
+        "TrackerCreatedOn": "tracker_created",
+        "ExtraBlocksPresent": "extra_blocks",
+        "Arguments": "arguments"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "AppId": "text",
+        "DestListVersion": "number",
+        "MRU": "number",
+        "EntryNumber": "text",
+        "CreationTime": "time_seconds",
+        "LastModified": "time_seconds",
+        "Hostname": "text",
+        "MacAddress": "mac",
+        "Path": "before_arrow",
+        "InteractionCount": "number",
+        "PinStatus": "flag",
+        "FileBirthDroid": "droid",
+        "FileDroid": "droid",
+        "VolumeBirthDroid": "droid",
+        "VolumeDroid": "droid",
+        "TargetCreated": "time_seconds",
+        "TargetModified": "time_seconds",
+        "TargetAccessed": "time_seconds",
+        "FileSize": "number",
+        "RelativePath": "exact",
+        "WorkingDirectory": "exact",
+        "FileAttributes": "link_attributes",
+        "HeaderFlags": "link_flags",
+        "DriveType": "link_drive_type",
+        "VolumeSerialNumber": "volume_serial",
+        "VolumeLabel": "exact",
+        "LocalPath": "exact",
+        "CommonPath": "exact",
+        "TargetIDAbsolutePath": "link_id_path",
+        "TargetMFTEntryNumber": "mft_number",
+        "TargetMFTSequenceNumber": "mft_number",
+        "MachineID": "text",
+        "MachineMACAddress": "mac",
+        "TrackerCreatedOn": "time_seconds",
+        "ExtraBlocksPresent": "link_blocks",
+        "Arguments": "exact"
+      },
+      "ignore": [
+        "SourceCreated",
+        "SourceModified",
+        "SourceAccessed",
+        "AppIdDescription",
+        "HasSps",
+        "LastUsedEntryNumber",
+        "Notes"
+      ],
+      "notes": [
+        "JLECmd writes a row for each entry in a list's table. Forensickle also reports the shortcuts in the file that the table no longer mentions; those are left out of the comparison.",
+        "JLECmd names the application from a table of known identifiers; Forensickle gives the identifier only.",
+        "JLECmd is run on the copies Forensickle kept, so the times it gives for the jump list file itself are the copies' and are not compared.",
+        "Where a shortcut's steps do not lead to a file or folder (a control panel page, the results of a search, a name kept as a reference into a program), each tool has its own name for the place and the path is not compared; the rest of the shortcut is.",
+        "For a shortcut with no steps JLECmd writes the share and the rest of the path in this column; Forensickle gives that as target_path, which is compared in its place.",
+        "A file on a drive that is not NTFS has no file table record. The number stored in its place is read differently by the two tools for three entries on one exFAT drive of the test machine, which the tolerance allows."
+      ],
+      "fallback_ours": {
+        "TargetIDAbsolutePath": "target_path"
+      }
+    },
+    "zimmerman_custom": {
+      "source": "JLECmd (Eric Zimmerman), run on the jump list files Forensickle collected: the custom lists",
+      "tool": "JLECmd.exe",
+      "csv": "*_CustomDestinations.csv",
+      "key": [
+        "SourceFile"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "list": [
+          "automatic"
+        ]
+      },
+      "fields": {
+        "SourceFile": "path",
+        "AppId": "app_id",
+        "EntryName": "category",
+        "TargetCreated": "target_created",
+        "TargetModified": "target_modified",
+        "TargetAccessed": "target_accessed",
+        "FileSize": "target_size",
+        "RelativePath": "relative_path",
+        "WorkingDirectory": "working_directory",
+        "FileAttributes": "target_attributes",
+        "HeaderFlags": "flags",
+        "DriveType": "drive_type",
+        "VolumeSerialNumber": "volume_serial",
+        "VolumeLabel": "volume_label",
+        "LocalPath": "local_path",
+        "CommonPath": "common_path",
+        "TargetIDAbsolutePath": "id_list_path",
+        "TargetMFTEntryNumber": "target_mft_entry",
+        "TargetMFTSequenceNumber": "target_mft_sequence",
+        "MachineID": "machine_id",
+        "MachineMACAddress": "mac_address",
+        "TrackerCreatedOn": "tracker_created",
+        "ExtraBlocksPresent": "extra_blocks",
+        "Arguments": "arguments"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "AppId": "text",
+        "EntryName": "text",
+        "TargetCreated": "time_seconds",
+        "TargetModified": "time_seconds",
+        "TargetAccessed": "time_seconds",
+        "FileSize": "number",
+        "RelativePath": "exact",
+        "WorkingDirectory": "exact",
+        "FileAttributes": "link_attributes",
+        "HeaderFlags": "link_flags",
+        "DriveType": "link_drive_type",
+        "VolumeSerialNumber": "volume_serial",
+        "VolumeLabel": "exact",
+        "LocalPath": "exact",
+        "CommonPath": "exact",
+        "TargetIDAbsolutePath": "link_id_path",
+        "TargetMFTEntryNumber": "mft_number",
+        "TargetMFTSequenceNumber": "mft_number",
+        "MachineID": "text",
+        "MachineMACAddress": "mac",
+        "TrackerCreatedOn": "time_seconds",
+        "ExtraBlocksPresent": "link_blocks",
+        "Arguments": "exact"
+      },
+      "ignore": [
+        "SourceCreated",
+        "SourceModified",
+        "SourceAccessed",
+        "AppIdDescription"
+      ],
+      "notes": [
+        "Neither tool's rows say which shortcut in a file they are in a way the other shares, so the shortcuts of each file are compared in the order they are in the file.",
+        "Where a shortcut's steps do not lead to a file or folder (a control panel page, the results of a search, a name kept as a reference into a program), each tool has its own name for the place and the path is not compared; the rest of the shortcut is."
+      ]
+    }
+  }
+}

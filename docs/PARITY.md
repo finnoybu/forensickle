@@ -120,7 +120,12 @@ difference is a difference in parsing.
 | `typed_paths` | RECmd, TypedPaths key | 5 of 5 | At parity: 26 of 26 records, every compared value equal |
 | `word_wheel_query` | RECmd, WordWheelQuery plugin | 6 of 6 | At parity: 201 of 201 records, every compared value equal |
 | `mru_lists` | RECmd: RunMRU, RecentDocs, OpenSavePidlMRU and LastVisitedPidlMRU plugins | every column of each | At parity on all four: 1, 628, 300 and 18 records, every compared value equal |
-| `shellbags` | SBECmd | 16 of 16 | At parity: 1,929 of 1,929 folders compared; 89 named by identifier set aside |
+| `shellbags` | SBECmd | 17 of 17 | At parity: 1,933 of 1,933 folders compared; 89 named by identifier set aside |
+| `lnk_files` | LECmd | 31 of 31 | At parity: 588 of 588 shortcuts, every compared value equal |
+| `jumplist` | JLECmd, automatic and custom lists | 37 of 37 and 24 of 24 | At parity on both: 5,691 and 193 entries; three record numbers on an exFAT drive differ |
+| `recycle_bin` | RBCmd | 4 of 4 | At parity: 42 of 42 records, every compared value equal |
+| `startup_folders` | Velociraptor, Windows.Sys.StartupItems | 5 of 5 | At parity: 3 of 3 files |
+| `zone_identifier` | Velociraptor, Windows.Analysis.EvidenceOfDownload | 9 of 9 | At parity: 1,023 of 1,023 streams, every compared value equal |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -471,7 +476,7 @@ The artifacts that record what a user did in Explorer (`bam`,
   times and its record in the file table: on the test machine 300 entries,
   which RECmd describes in a sentence in its `Details` column.
 - **`shellbags`**: the same steps, for every folder a user opened. Compared
-  with SBECmd on 1,929 folders, among them 183 inside zip files opened as
+  with SBECmd on 1,933 folders, among them 183 inside zip files opened as
   folders. `first_opened` and `last_used` are what SBECmd calls
   FirstInteracted and LastInteracted.
 - A place Windows knows by an identifier (a desktop folder, a control panel
@@ -484,6 +489,64 @@ The artifacts that record what a user did in Explorer (`bam`,
 - Not yet read: eight items of one kind on the test machine (type 0x79, a
   "frequent places" view), the contents of archives other than zip, and
   phones and cameras. Each is reported by its type number, in its place.
+
+The shortcut family (`lnk_files`, `jumplist`, `recycle_bin`,
+`zone_identifier`, `startup_folders`):
+
+- **One reading of a shortcut.** A `.lnk` file, an entry of a jump list and
+  a shortcut in a Startup folder are the same record, read by the same code
+  and reported under the same field names.
+- **`lnk_files`** covers each user's Recent folders (Windows' and Office's),
+  desktop, Start menu and taskbar, and the ones all users share. Compared
+  with LECmd on 588 shortcuts. Beyond LECmd's columns: the hotkey, the icon
+  number, the application identifier and every stored property, the drive
+  letter and kind of network of a share, and the Windows folder the target
+  is in.
+- **`jumplist`** is both kinds of list in one artifact; JLECmd writes a
+  table for each, and each is compared with its own. 5,691 entries of
+  automatic lists and 193 of custom lists on the test machine. Forensickle
+  also reports the shortcuts left in a file that the list's table no longer
+  mentions (193 there), which JLECmd does not write.
+- **`recycle_bin`** reads every drive's bin, not only the system drive's.
+  Beyond RBCmd: whose bin it is, and the deleted content itself, looked up
+  beside the record: whether it is still there, its size, times and hashes.
+  On the test machine all 42 records had outlived their content.
+- **`startup_folders`**: every file, with what a shortcut runs and that
+  file's hashes. Velociraptor's artifact lists the autostart registry values
+  with them; only the folders' rows are compared here.
+- **`zone_identifier`** reads the stream itself from each user's Downloads
+  and Desktop folders (under `Users` on every drive, and under OneDrive) and
+  every drive's recycle bin, and hashes the file it is attached to.
+  Compared with Velociraptor on the 1,023 streams in the one folder both
+  look at on the test machine: the same files, zone, addresses, text and
+  hashes. Velociraptor looks only on the drive Windows is on; the streams
+  Forensickle finds elsewhere were checked against the file table
+  (`mft_data`, itself at parity with MFTECmd): the same files, and the same
+  text for every stream the file table holds. Sixty-one streams are too
+  large to be kept in the file table, which only this artifact can show.
+  Some programs write the terminator of their text into the stream;
+  Forensickle drops it, so that an address does not end in one.
+- A folder that can be reached by two paths (a Downloads folder under the
+  profile that is a link to one on another drive) is reported under both.
+- **The file a record names** is looked up on the machine by all five:
+  whether it is there, its times, size and hashes, and for a shortcut
+  whether the size and modified time it recorded still hold. A file larger
+  than 256 MiB is found and described but not hashed.
+- Where a shortcut's steps do not lead to a file or folder (a control panel
+  page, the results of a search, a name kept as a reference into a
+  program), each tool has its own name for the place; that one column is
+  not compared for those rows.
+- A file on a drive that is not NTFS has no file table record. The number
+  stored in its place is read differently by Forensickle and the Zimmerman
+  tools: three jump list entries and one shellbag on the test machine's
+  exFAT drive.
+- Not yet: the name of the application a jump list belongs to (JLECmd has
+  a table of known identifiers; Forensickle gives the identifier), the
+  maker of a network card from its address, and the product and feature
+  codes inside a Windows Installer shortcut's identifier.
+- Not yet: a Desktop or Downloads folder moved somewhere other than
+  `Users` on another drive or OneDrive. The registry says where; the agent
+  does not ask it yet.
 
 The comparison report now lists, for every artifact, the fields Forensickle
 reports that the reference does not.

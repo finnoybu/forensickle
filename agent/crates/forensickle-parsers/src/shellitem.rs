@@ -386,6 +386,14 @@ fn parse_one(item: &[u8], nested: bool) -> Item {
         item.get(12..).and_then(|body| file_entry(body, item))
     } else if known_folder {
         item.get(14..30).and_then(guid).map(|id| named(id, "root"))
+    } else if type_byte == 0x00 && item.get(4..8) == Some(b"AugM") {
+        // A file on a disc: an ordinary file item wrapped in another,
+        // twenty bytes in.
+        item.get(20..).and_then(|inner| {
+            let size = u16_at(inner, 0)? as usize;
+            let inner = inner.get(..size.min(inner.len()))?;
+            file_entry(inner.get(2..)?, inner)
+        })
     } else if type_byte == 0x00 {
         described(item, nested)
     } else if type_byte == 0x01 {
@@ -397,6 +405,25 @@ fn parse_one(item: &[u8], nested: bool) -> Item {
     } else {
         match type_byte & 0x70 {
             // The desktop's own folders.
+            // A drive written inside a desktop item: a drive plugged in
+            // (a USB stick) is remembered this way, its letter 13 bytes in.
+            0x10 if type_byte == 0x1F
+                && item.get(12) == Some(&0x2F)
+                && item.get(14) == Some(&b':') =>
+            {
+                item.get(13..).map(|rest| Item {
+                    kind: "drive",
+                    name: text(rest, false).0.trim_end_matches('\\').to_string(),
+                    ..Item::default()
+                })
+            }
+            // The results of a search, which carry what was searched for
+            // as properties and have no identifier of their own.
+            0x10 if type_byte == 0x1F && item.len() > 20 && item.get(3) == Some(&0) => Some(Item {
+                kind: "search",
+                name: "Search results".to_string(),
+                ..Item::default()
+            }),
             0x10 if type_byte == 0x1F => item.get(4..20).and_then(guid).map(|id| named(id, "root")),
             // A drive: its letter, as text.
             0x20 => item.get(3..).map(|rest| Item {
@@ -733,6 +760,42 @@ mod tests {
         assert_eq!((read.kind, read.name.as_str()), ("folder", "TEMP"));
         assert_eq!(read.created, None);
         assert_eq!(read.mft_entry, None);
+    }
+
+    #[test]
+    fn a_plugged_in_drive_a_file_on_a_disc_and_a_search_are_read() {
+        // A drive inside a desktop item.
+        let mut usb = vec![
+            0x55, 0x00, 0x1F, 0x00, 0x2F, 0x00, 0x10, 0xB7, 0xA6, 0xF5, 0x19, 0x00,
+        ];
+        usb.extend(b"\x2FG:\\");
+        usb.resize(0x55, 0);
+        let found = parse(&usb);
+        assert_eq!((found.kind, found.name.as_str()), ("drive", "G:"));
+
+        // A file on a disc: a file item wrapped in another.
+        let inner = build::entry(false, "NOC.PDF", "NOC.pdf", 77, 0x2DE);
+        let mut disc = vec![0, 0, 0x00, 0x00];
+        disc.extend(b"AugM");
+        disc.extend([4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0]);
+        disc.extend(&inner);
+        let size = disc.len() as u16;
+        disc[0..2].copy_from_slice(&size.to_le_bytes());
+        let found = parse(&disc);
+        assert_eq!((found.kind, found.name.as_str()), ("file", "NOC.pdf"));
+        assert_eq!(found.mft_entry, Some(0x2DE));
+        assert_eq!(found.size, Some(77));
+
+        // The results of a search have no identifier to name them by.
+        let mut search = vec![0x40, 0x00, 0x1F, 0x00, 0x4D, 0x02, 0xD5, 0xDF];
+        search.resize(0x40, 7);
+        let found = parse(&search);
+        assert_eq!(
+            (found.kind, found.name.as_str()),
+            ("search", "Search results")
+        );
+        // The desktop's own folders are still named.
+        assert_eq!(parse(&build::this_pc()).name, "This PC");
     }
 
     #[test]

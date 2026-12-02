@@ -145,6 +145,8 @@ impl Parser for Shimcache {
             size: None,
             sha1: None,
             packages: true,
+            hash_limit: None,
+            size_low_32: false,
         };
         Endpoint {
             files: &[FILE],

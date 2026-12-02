@@ -35,6 +35,12 @@ struct Found {
     accessed: Option<i64>,
     changed: Option<i64>,
     hashes: Option<hash::FileHashes>,
+    /// True if a folder is at the path, not a file. A folder has no size
+    /// and no hashes.
+    folder: bool,
+    /// True if the file was not hashed because it is larger than the
+    /// lookup that found it allows.
+    too_large: bool,
 }
 
 /// Adds to parsed entries what only the endpoint can: the files they name
@@ -185,7 +191,7 @@ fn resolve_texts(
 fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> Vec<String> {
     let field = |suffix: &str| format!("{}_{suffix}", spec.prefix);
     let mut packages: HashMap<String, Installed> = HashMap::new();
-    let (mut found_count, mut unreadable) = (0u32, 0u32);
+    let (mut found_count, mut unreadable, mut too_large) = (0u32, 0u32, 0u32);
     // First what each entry names, so that the files can be read together;
     // then what was found is written into the entries.
     let mut named: Vec<Option<(Option<PathBuf>, Option<Installed>)>> = Vec::new();
@@ -221,6 +227,7 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
             .iter()
             .flatten()
             .filter_map(|(target, _)| target.as_deref()),
+        spec.hash_limit,
     );
     for (entry, named) in entries.iter_mut().zip(named) {
         let Some((target, package)) = named else {
@@ -248,7 +255,8 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
             }
             Some(found) => {
                 found_count += 1;
-                unreadable += found.hashes.is_none() as u32;
+                too_large += found.too_large as u32;
+                unreadable += (found.hashes.is_none() && !found.folder && !found.too_large) as u32;
                 // What the cache recorded about a packaged app is not about
                 // its manifest, so there is nothing to compare.
                 let unchanged = if packaged {
@@ -257,7 +265,7 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
                     unchanged(object, spec, &found)
                 };
                 object.insert(field("found"), json!(true));
-                object.insert(field("size"), json!(found.size));
+                object.insert(field("size"), json!((!found.folder).then_some(found.size)));
                 object.insert(field("modified"), json!(found.modified));
                 object.insert(field("created"), json!(found.created));
                 object.insert(field("accessed"), json!(found.accessed));
@@ -273,11 +281,16 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
     let mut notes = Vec::new();
     if !seen.is_empty() {
         notes.push(format!(
-            "{} distinct paths in {} were looked up on this machine; a file was found at {}. The \
+            "{} distinct paths in {} were looked up on this machine; a file{} was found at {}. The \
              {} fields describe those files as they are now, which is not necessarily as they \
              were when the entry was recorded",
             seen.len(),
             spec.path,
+            if seen.values().flatten().any(|f| f.folder) {
+                " or folder"
+            } else {
+                ""
+            },
             seen.values().filter(|f| f.is_some()).count(),
             spec.prefix,
         ));
@@ -286,6 +299,13 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
         notes.push(format!(
             "{unreadable} of the {found_count} entries whose file was found could not have it \
              hashed (in use or access denied)"
+        ));
+    }
+    if let (Some(limit), true) = (spec.hash_limit, too_large > 0) {
+        notes.push(format!(
+            "{too_large} of the {found_count} entries whose file was found name a file larger \
+             than {} MiB, which was not hashed",
+            limit / (1024 * 1024)
         ));
     }
     if !packages.is_empty() {
@@ -521,8 +541,12 @@ pub fn start_collection() {
 const READERS: usize = 8;
 
 /// What is at each of `paths` now, by the path in lower case. Those not
-/// yet looked up in this collection are read, several at a time.
-fn look_all<'a>(paths: impl Iterator<Item = &'a Path>) -> HashMap<String, Option<Found>> {
+/// yet looked up in this collection are read, several at a time. A file
+/// larger than `hash_limit` is not hashed.
+fn look_all<'a>(
+    paths: impl Iterator<Item = &'a Path>,
+    hash_limit: Option<u64>,
+) -> HashMap<String, Option<Found>> {
     let mut wanted: HashMap<String, &Path> = HashMap::new();
     for path in paths {
         wanted
@@ -535,6 +559,13 @@ fn look_all<'a>(paths: impl Iterator<Item = &'a Path>) -> HashMap<String, Option
         let known = looked.borrow();
         for (key, path) in wanted {
             match known.as_ref().and_then(|known| known.get(&key)) {
+                // A file an earlier lookup found too large to hash is read
+                // again if this one allows it.
+                Some(Some(found))
+                    if found.too_large && hash_limit.is_none_or(|limit| found.size <= limit) =>
+                {
+                    fresh.push((key, path))
+                }
                 Some(found) => {
                     out.insert(key, found.clone());
                 }
@@ -557,7 +588,7 @@ fn look_all<'a>(paths: impl Iterator<Item = &'a Path>) -> HashMap<String, Option
                         let Some((key, path)) = fresh.get(at) else {
                             return mine;
                         };
-                        mine.push((key.clone(), look(path)));
+                        mine.push((key.clone(), look(path, hash_limit)));
                     }
                 })
             })
@@ -579,17 +610,23 @@ fn look_all<'a>(paths: impl Iterator<Item = &'a Path>) -> HashMap<String, Option
     out
 }
 
-/// What is at `path` now, or `None` if no file is there.
-fn look(path: &Path) -> Option<Found> {
-    let metadata = std::fs::metadata(path).ok().filter(|m| m.is_file())?;
+/// What is at `path` now, or `None` if nothing is there.
+fn look(path: &Path, hash_limit: Option<u64>) -> Option<Found> {
+    let metadata = std::fs::metadata(path).ok()?;
+    let folder = metadata.is_dir();
+    let too_large = !folder && hash_limit.is_some_and(|limit| metadata.len() > limit);
     Some(Found {
+        folder,
+        too_large,
         size: metadata.len(),
         modified: metadata.modified().ok().map(time::epoch_ms),
         created: metadata.created().ok().map(time::epoch_ms),
         accessed: metadata.accessed().ok().map(time::epoch_ms),
         changed: forensickle_core::filetimes::changed(path),
         // Found but not readable is still found.
-        hashes: hash::hash_file_all(path).ok(),
+        hashes: (!folder && !too_large)
+            .then(|| hash::hash_file_all(path).ok())
+            .flatten(),
     })
 }
 
@@ -606,8 +643,14 @@ fn unchanged(entry: &serde_json::Map<String, Value>, spec: &OnDisk, found: &Foun
     if let Some(modified) = recorded(spec.modified).and_then(Value::as_i64) {
         check(found.modified == Some(modified));
     }
-    if let Some(size) = recorded(spec.size).and_then(Value::as_u64) {
-        check(found.size == size);
+    // A folder has no size of its own to compare.
+    if let (Some(size), false) = (recorded(spec.size).and_then(Value::as_u64), found.folder) {
+        let now = if spec.size_low_32 {
+            found.size & 0xFFFF_FFFF
+        } else {
+            found.size
+        };
+        check(now == size);
     }
     if let (Some(sha1), Some(hashes)) = (recorded(spec.sha1).and_then(Value::as_str), &found.hashes)
     {
@@ -628,6 +671,8 @@ mod tests {
         size: Some("size"),
         sha1: Some("sha1"),
         packages: true,
+        hash_limit: None,
+        size_low_32: false,
         prefix: "on_disk",
     };
 
@@ -656,6 +701,8 @@ mod tests {
             changed: None,
             modified: Some(1_000),
             hashes: hash::hash_reader_all(&b"abc"[..]).ok(),
+            folder: false,
+            too_large: false,
         };
         let entry = |value: Value| value.as_object().unwrap().clone();
         let sha1 = "A9993E364706816ABA3E25717850C26C9CD0D89D";
@@ -715,7 +762,7 @@ mod tests {
         let all = || files.iter().map(PathBuf::as_path).chain([gone.as_path()]);
 
         start_collection();
-        let first = look_all(all());
+        let first = look_all(all(), None);
         assert_eq!(first.len(), 41);
         for (n, file) in files.iter().enumerate() {
             let found = first[&file.display().to_string().to_lowercase()]
@@ -730,13 +777,60 @@ mod tests {
         // Within a collection a file is not read again: what the first
         // artifact found is what the rest are given, even if it has gone.
         std::fs::remove_file(&files[3]).unwrap();
-        let again = look_all(all());
+        let again = look_all(all(), None);
         assert!(again[&files[3].display().to_string().to_lowercase()].is_some());
         // A new collection looks afresh.
         start_collection();
-        let later = look_all(all());
+        let later = look_all(all(), None);
         assert!(later[&files[3].display().to_string().to_lowercase()].is_none());
         assert!(later[&files[4].display().to_string().to_lowercase()].is_some());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_folder_is_found_and_a_file_past_the_limit_is_found_but_not_hashed() {
+        let dir = std::env::temp_dir().join(format!("forensickle-limit-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("inner")).unwrap();
+        let small = dir.join("small.bin");
+        let large = dir.join("large.bin");
+        std::fs::write(&small, vec![1u8; 100]).unwrap();
+        std::fs::write(&large, vec![2u8; 5000]).unwrap();
+        let inner = dir.join("inner");
+        let all = || [small.as_path(), large.as_path(), inner.as_path()].into_iter();
+        let key = |path: &Path| path.display().to_string().to_lowercase();
+
+        start_collection();
+        let limited = look_all(all(), Some(1000));
+        let found = |path: &Path| limited[&key(path)].clone().unwrap();
+        assert!(found(&small).hashes.is_some());
+        assert!(found(&large).hashes.is_none());
+        assert!(found(&large).too_large);
+        assert_eq!(found(&large).size, 5000);
+        assert!(found(&inner).folder);
+        assert!(found(&inner).hashes.is_none());
+        assert!(!found(&inner).too_large);
+
+        // A later lookup with no limit reads the large file after all, and
+        // one with a limit is then given those hashes.
+        let whole = look_all(all(), None);
+        assert!(whole[&key(&large)].as_ref().unwrap().hashes.is_some());
+        let after = look_all(all(), Some(1000));
+        assert!(after[&key(&large)].as_ref().unwrap().hashes.is_some());
+
+        // The low half of a size is all a shortcut records.
+        let spec = OnDisk {
+            size_low_32: true,
+            ..SPEC
+        };
+        let big = Found {
+            size: 0x1_0000_0064,
+            ..found(&small)
+        };
+        let entry = json!({"size": 100}).as_object().unwrap().clone();
+        assert_eq!(unchanged(&entry, &spec, &big), Some(true));
+        assert_eq!(unchanged(&entry, &SPEC, &big), Some(false));
+        // A folder's size is not compared.
+        assert_eq!(unchanged(&entry, &SPEC, &found(&inner)), None);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -949,6 +1043,8 @@ mod tests {
             size: None,
             sha1: None,
             packages: false,
+            hash_limit: None,
+            size_low_32: false,
         };
         let mut entries = vec![json!({"host_program": file.display().to_string()})];
         if is_drive_path(entries[0]["host_program"].as_str().unwrap()) {

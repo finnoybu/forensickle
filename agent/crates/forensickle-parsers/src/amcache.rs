@@ -122,6 +122,8 @@ impl Parser for Amcache {
             size: None,
             sha1: Some("sha1"),
             packages: false,
+            hash_limit: None,
+            size_low_32: false,
         };
         Endpoint {
             files: &[FILE],

@@ -341,8 +341,9 @@ impl Seen {
 
 /// Whether a field's name says it holds a time: the same list the page has.
 fn names_a_time(column: &str) -> bool {
-    const ENDINGS: [&str; 17] = [
+    const ENDINGS: [&str; 18] = [
         "time",
+        "used",
         "date",
         "write",
         "created",
@@ -1074,6 +1075,7 @@ mod tests {
         assert_eq!(decoded("a%20b+c%25%zz"), "a b c%%zz");
         assert_eq!(parameters("a=x&q=50%25&bad")["q"], "50%");
         assert!(names_a_time("fn_created") && names_a_time("last_run") && names_a_time("created"));
+        assert!(names_a_time("last_used") && names_a_time("deleted_time"));
         // 2024-03-01 00:00:00 UTC is 1,709,251,200,000.
         let day = 86_400_000;
         assert_eq!(

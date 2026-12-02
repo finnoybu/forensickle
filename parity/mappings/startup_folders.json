@@ -1,0 +1,42 @@
+{
+  "artifact_id": "startup_folders",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Sys.StartupItems",
+      "notes": "Velociraptor's artifact lists the autostart registry values and the Startup folders together; only the folders' rows are compared here (the registry values are compared under run_keys). For a file that is not a shortcut it gives the file's hashes, which are compared; for a shortcut it gives its own reading of the shortcut, which is compared for shortcuts in general under lnk_files.",
+      "key": [
+        "OSPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "OSPath": "^[A-Za-z]:"
+      },
+      "fields": {
+        "OSPath": "path",
+        "Name": "name",
+        "Details.MD5": "on_disk_md5",
+        "Details.SHA1": "on_disk_sha1",
+        "Details.SHA256": "on_disk_sha256"
+      },
+      "compare": {
+        "OSPath": "path",
+        "Name": "text",
+        "Details.MD5": "text",
+        "Details.SHA1": "text",
+        "Details.SHA256": "text"
+      },
+      "ignore": [
+        "Enabled",
+        "Upload",
+        "Details.SourceFile",
+        "Details.ShellLinkHeader",
+        "Details.LinkInfo",
+        "Details.LinkTarget",
+        "Details.StringData",
+        "Details.ExtraData",
+        "_Source"
+      ]
+    }
+  }
+}

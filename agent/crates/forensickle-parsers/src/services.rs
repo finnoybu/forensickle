@@ -192,6 +192,8 @@ impl Parser for Services {
             size: None,
             sha1: None,
             packages: false,
+            hash_limit: None,
+            size_low_32: false,
         };
         const HOST: OnDisk = OnDisk {
             prefix: "host",

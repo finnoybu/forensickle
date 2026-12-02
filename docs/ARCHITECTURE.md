@@ -301,8 +301,12 @@ Agent (`forensickle-agent`):
   the values it is calculated from, and its boot history.
 - `view <package>`: write a self-contained HTML report from a package, for
   viewing offline. `--open` opens it in the default browser.
-- All 105 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
-  on) expand to every user profile on the machine, with `*` and `?` wildcards.
+- All 116 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
+  on) expand to every user profile on the machine, with `*` and `?` wildcards
+  and `**` for any depth of folders. `%ALLDRIVES%` stands for every drive
+  (each has a recycle bin of its own), and a last part written
+  `name:stream` names a second stream of data NTFS keeps with a file
+  (`*:Zone.Identifier`).
 - File parsers (`forensickle-parsers`): `hosts_file`, `psreadline`.
 - Live collectors (`forensickle-live`): `process_list`, `network_connections`,
   `dns_cache` (Windows only).
@@ -418,8 +422,18 @@ A `false` there is worth an analyst's attention.
 This step belongs to the agent, not to a parser. A parser never touches the
 endpoint, which is what lets the same parser read an uploaded hive on a
 tenant; there the `on_disk_*` fields stay empty. Each distinct path is read
-once per artifact. Reading a file can update its last-access time on a
-volume where Windows keeps that up to date.
+once in a collection, however many artifacts name it, so every artifact
+reports the same reading of a file; up to eight files are read at a time.
+Reading a file can update its last-access time on a volume where Windows
+keeps that up to date.
+
+Shortcuts, jump lists, the recycle bin and Zone.Identifier streams name
+files a user opened, deleted or downloaded, which can be any size. Those
+are looked up the same way, with two differences: a folder at the path is
+reported as found (with no size or hashes), and a file larger than 256 MiB
+is found and described but not hashed, so that one disk image in a
+Downloads folder does not hold a collection up. The artifact's notes say
+how many were passed over. A path on a network share is never looked up.
 
 ## Known gaps in what is ported
 
@@ -427,6 +441,11 @@ volume where Windows keeps that up to date.
   or signature details.
 - `dns_cache` reads WMI through a library that only builds on Windows, so
   that module is the one piece of Windows code not type-checked elsewhere.
+- A user's Desktop and Downloads folders are looked for under `Users` on
+  every drive and under OneDrive, which covers the usual ways they are
+  moved. Where they have been moved somewhere else, the agent does not yet
+  ask the registry where; `user_sid` is filled in only for folders under
+  the profile itself.
 - `psreadline` reports the profile folder's name as the user name, which is
   not the account name where an account has been renamed.
 - The Python collector's `endpoint_id` (firmware UUID, disk serial, and MAC)
@@ -437,7 +456,7 @@ volume where Windows keeps that up to date.
 
 ## What does not exist yet
 
-- **Parsers.** 28 of 73 Windows artifacts are ported, each compared with a
+- **Parsers.** 40 of 72 Windows artifacts are ported, each compared with a
   reference tool (see `docs/PARITY.md`). The rest report `parser_not_ported`
   or `collector_not_ported`.
 - **Collection methods.** Plain files, locked files (see "Locked files"),

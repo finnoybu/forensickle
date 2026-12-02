@@ -16,26 +16,32 @@ use serde_json::Value;
 
 mod amcache;
 mod bam;
+mod cfb;
 mod evtx;
 mod explorer;
 pub mod hive;
 mod hosts_file;
 mod installed_software;
+mod jumplist;
+mod lnk;
 mod mft;
 mod mru;
 mod prefetch;
 mod psreadline;
+mod recycle_bin;
 mod run_keys;
 mod scheduled_tasks;
 mod services;
 mod shellbags;
 mod shellitem;
 mod shimcache;
+mod startup_folders;
 mod text;
 mod usb;
 mod userassist;
 mod usn;
 mod xpress;
+mod zone_identifier;
 
 /// One source to parse.
 #[derive(Debug, Clone)]
@@ -203,6 +209,13 @@ pub struct OnDisk {
     /// place of a path. The agent then looks the package up as well and
     /// fills in `PACKAGE_INSTALL_FIELDS`.
     pub packages: bool,
+    /// A file larger than this many bytes is found and described but not
+    /// hashed. For lookups of files users opened, which can be any size;
+    /// `None` for programs, which are always hashed.
+    pub hash_limit: Option<u64>,
+    /// True if the recorded size is only the low 32 bits of the file's,
+    /// as in a shortcut.
+    pub size_low_32: bool,
 }
 
 /// The fields the agent fills in for an entry that names a packaged app
@@ -301,6 +314,11 @@ static PARSERS: &[&dyn Parser] = &[
     &evtx::EventLogs,
     &explorer::TypedPaths,
     &explorer::WordWheelQuery,
+    &lnk::LnkFiles,
+    &jumplist::JumpLists,
+    &recycle_bin::RecycleBin,
+    &startup_folders::StartupFolders,
+    &zone_identifier::ZoneIdentifier,
     &mru::MruLists,
     &shellbags::Shellbags,
     &hosts_file::HostsFile,

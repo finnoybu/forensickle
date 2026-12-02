@@ -435,3 +435,30 @@ def test_file_table_values_compare_however_each_tool_writes_them():
     assert harness.normalise("Hidden|SomethingNew", "si_flags") == "Hidden|SomethingNew"
     assert c["squashed"]("DosWindows") == c["squashed"]("dos_windows")
     assert harness.sampled("16", 8) and not harness.sampled("17", 8)
+
+
+def test_shortcut_values_compare_however_each_tool_writes_them():
+    c = harness.COMPARATORS
+    assert c["link_flags"]("HasTargetIdList, HasLinkInfo, IsUnicode, Reserved0") == \
+        c["link_flags"]("has_link_info, has_target_id_list, is_unicode, unused_1")
+    assert c["link_attributes"]("FileAttributeReadonly, FileAttributeArchive") == c["link_attributes"]("read_only, archive")
+    assert harness.normalise("0", "link_attributes") is None
+    assert c["link_blocks"]("TrackerDataBaseBlock, PropertyStoreDataBlock, DarwinDataBlock") == \
+        c["link_blocks"]("installer, tracker, property_store")
+    assert c["link_drive_type"]("Fixed storage media (Hard drive)") == c["link_drive_type"]("fixed")
+    assert c["link_drive_type"]("Remote storage") == c["link_drive_type"]("network")
+    assert c["link_drive_type"]("(None)") is None
+    assert c["show_window"]("SwShowminnoactive") == c["show_window"]("minimized")
+    assert c["number_or_hex"]("0xC0") == c["number_or_hex"](192)
+    assert c["volume_serial"]("801B6F31") == c["volume_serial"]("801B-6F31")
+    assert c["droid"]("00000000-0000-0000-0000-000000000000") is None
+    assert c["droid"]("{A21B9D4A-92DA-11E5-88E1-00155D016D02}") == c["droid"]("a21b9d4a-92da-11e5-88e1-00155d016d02")
+    assert c["before_arrow"]("knownfolder:{X} ==> Documents") == c["before_arrow"]("knownfolder:{x}")
+    assert harness.normalise("0x0", "mft_number") is None and c["mft_number"]("0x2DE") == c["mft_number"](734)
+    assert c["link_id_path"]("ControlPanelHome\\Programs\\Programs and Features") is None
+    assert c["link_id_path"]("CLSID_SearchFolder\\x\\a.csv") is None
+    assert c["link_id_path"]("My Computer\\C:\\Users\\a.txt") == c["link_id_path"]("C:\\Users\\a.txt")
+    assert c["link_id_path"]("G:\\\\win_x64") == c["link_id_path"]("G:\\win_x64")
+    assert c["link_id_path"]("\\\\server\\share\\a") == "\\\\server\\share\\a"
+    assert c["volume_path"]("\\\\.\\C:\\Users\\a\\x.md") == c["volume_path"]("c:\\users\\a\\x.md")
+    assert c["no_nul"]("https://example.org/\0") == c["no_nul"]("https://example.org/")

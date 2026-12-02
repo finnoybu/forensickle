@@ -47,7 +47,7 @@ const STANDARD_EXTRA: &[&str] = &[
     "srum",
     "environment_vars",
     "recycle_bin",
-    "recent_files",
+    "lnk_files",
     "jumplist",
     "usb_device_history",
     "drivers",

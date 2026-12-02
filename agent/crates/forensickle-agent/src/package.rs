@@ -272,7 +272,7 @@ impl Shared {
             {
                 continue;
             }
-            for path in paths::expand_all(&config.source_paths).paths {
+            for path in paths::expand_all(&on_every_drive(&config.source_paths)).paths {
                 let key = shared.key(&path.display().to_string());
                 *shared.uses.entry(key).or_default() += 1;
             }
@@ -631,7 +631,7 @@ fn run_artifact(
         return Ok(outcome);
     }
 
-    let expansion = paths::expand_all(&config.source_paths);
+    let expansion = paths::expand_all(&on_every_drive(&config.source_paths));
     outcome.messages.extend(expansion.unresolved);
 
     // Whether anything here will parse these sources decides how they are
@@ -945,7 +945,7 @@ fn run_ntfs(
     let mut count = 0u64;
     let mut summary = serde_json::Value::Null;
     let found = if ordinary_files {
-        let expansion = paths::expand_all(&config.source_paths);
+        let expansion = paths::expand_all(&on_every_drive(&config.source_paths));
         outcome.messages.extend(expansion.unresolved);
         expansion
             .paths
@@ -1261,6 +1261,41 @@ impl Log {
         text.push('\n');
         text
     }
+}
+
+/// The patterns with `%ALLDRIVES%` written out once for each drive of this
+/// machine: what every drive has one of, as each has a recycle bin. Where
+/// the drives cannot be listed, the one Windows is on stands for them.
+fn on_every_drive(patterns: &[String]) -> Vec<String> {
+    const TOKEN: &str = "%ALLDRIVES%";
+    let mut out = Vec::new();
+    let mut letters: Option<Vec<String>> = None;
+    for pattern in patterns {
+        let Some(at) = pattern.to_ascii_uppercase().find(TOKEN) else {
+            out.push(pattern.clone());
+            continue;
+        };
+        let letters = letters.get_or_insert_with(|| {
+            let found: Vec<String> = forensickle_live::volumes()
+                .unwrap_or_default()
+                .into_iter()
+                .map(|volume| volume.letter)
+                .collect();
+            if found.is_empty() {
+                vec![std::env::var("SYSTEMDRIVE").unwrap_or_else(|_| "C:".to_string())]
+            } else {
+                found
+            }
+        });
+        for letter in letters.iter() {
+            out.push(format!(
+                "{}{letter}{}",
+                &pattern[..at],
+                &pattern[at + TOKEN.len()..]
+            ));
+        }
+    }
+    out
 }
 
 /// The paths an NTFS artifact names. `%OTHERDRIVES%` stands for every drive

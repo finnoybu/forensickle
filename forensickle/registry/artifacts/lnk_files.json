@@ -2,7 +2,7 @@
   "artifact_id": "lnk_files",
   "display_name": "LNK Files",
   "category": "User Activity",
-  "description": "Windows shortcut (LNK) files containing target paths, timestamps, volume info, and MAC addresses.",
+  "description": "Windows shortcut (LNK) files from each user's Recent folders, desktop, Start menu and taskbar: the target's path, times and size when the shortcut was written, the volume and machine it was on, and the file at that path now.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -11,7 +11,13 @@
     "windows": {
       "source_paths": [
         "%APPDATA%\\Microsoft\\Windows\\Recent\\*.lnk",
-        "%USERPROFILE%\\Desktop\\*.lnk"
+        "%APPDATA%\\Microsoft\\Office\\Recent\\*.lnk",
+        "%ALLDRIVES%\\Users\\*\\Desktop\\*.lnk",
+        "%USERPROFILE%\\OneDrive*\\Desktop\\*.lnk",
+        "%PUBLIC%\\Desktop\\*.lnk",
+        "%APPDATA%\\Microsoft\\Windows\\Start Menu\\**\\*.lnk",
+        "%PROGRAMDATA%\\Microsoft\\Windows\\Start Menu\\**\\*.lnk",
+        "%APPDATA%\\Microsoft\\Internet Explorer\\Quick Launch\\**\\*.lnk"
       ],
       "module": "lnk_files",
       "source_type": "file"

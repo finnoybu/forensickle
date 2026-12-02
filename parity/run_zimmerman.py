@@ -81,6 +81,12 @@ TOOLS = {
     # SBECmd finds every user's hives under a folder and writes a table for
     # each: it is given the top of what was collected.
     "SBECmd.exe": {"reads": "\\usrclass.dat", "arguments": [], "folder": "sources", "tag_file": True},
+    # LECmd, JLECmd and RBCmd each find their own kind of file under a
+    # folder: they are given the top of what was collected.
+    "LECmd.exe": {"reads": ".lnk", "arguments": [], "folder": "sources"},
+    "JLECmd.exe": {"reads": [".automaticdestinations-ms", ".customdestinations-ms"], "arguments": [],
+                   "folder": "sources"},
+    "RBCmd.exe": {"reads": "", "arguments": [], "folder": "sources"},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }
