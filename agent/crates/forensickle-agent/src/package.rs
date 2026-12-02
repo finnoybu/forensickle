@@ -322,6 +322,8 @@ struct State {
     written: Written,
     shared: Shared,
     log: Log,
+    /// The ESE databases brought up to date from their logs so far.
+    recovery: crate::recover::Recovery,
 }
 
 pub fn collect(
@@ -384,6 +386,7 @@ pub fn collect_watched(
         written: Written::new(platform),
         shared: Shared::plan(registry, profile, platform),
         log: Log::default(),
+        recovery: crate::recover::Recovery::new(),
     };
     state.log.line(format!(
         "Forensickle agent {} on {} ({}), collection {collection_id}",
@@ -568,6 +571,7 @@ fn run_artifact(
         written,
         shared,
         log,
+        recovery,
     } = state;
     let Host {
         identity,
@@ -873,6 +877,69 @@ fn run_artifact(
             outcome
                 .messages
                 .push(format!("account SIDs not resolved: {error}"));
+        }
+    }
+
+    // An ESE database copied while in use is brought up to date from its
+    // logs before it is parsed (see `recover`). The logs are sources too.
+    if config.source_type == SourceType::EseDatabase && parser.is_some() {
+        let hashes: Vec<(&SourceFile, &str)> = readable
+            .iter()
+            .filter_map(|source| {
+                outcome
+                    .source_files
+                    .iter()
+                    .find(|record| record.original_path == source.original_path)
+                    .map(|record| (source, record.sha256.as_str()))
+            })
+            .collect();
+        let recovered = recovery.recover(&hashes, work_dir, &open_source);
+        for line in &recovered.log {
+            log.line(line);
+        }
+        outcome.messages.extend(recovered.messages);
+        for copied in recovered.logs {
+            let mirrored = mirror(&copied.original_path);
+            let mut package_path = None;
+            if collect_source {
+                match written.get(&mirrored) {
+                    Some((first, sha256, _)) if *sha256 == copied.sha256 => {
+                        package_path = Some(first.clone());
+                    }
+                    earlier => {
+                        let entry = match earlier {
+                            Some(_) => format!(
+                                "sources_reread/{artifact_id}/{}",
+                                &mirrored["sources/".len()..]
+                            ),
+                            None => mirrored.clone(),
+                        };
+                        zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
+                        io::copy(&mut File::open(&copied.local)?, &mut *zip)?;
+                        written.add(&entry, &copied.sha256, copied.size);
+                        package_path = Some(entry);
+                    }
+                }
+            }
+            outcome.source_files.push(SourceRecord {
+                original_path: copied.original_path,
+                size: copied.size,
+                sha256: copied.sha256,
+                modified: None,
+                created: None,
+                accessed: None,
+                changed: None,
+                user_sid: None,
+                read_from_volume: copied.read_from_volume,
+                starts_at: None,
+                preserved: package_path.is_some(),
+                package_path,
+            });
+        }
+        for source in &mut readable {
+            if let Some(local) = recovered.files.get(&source.original_path) {
+                source.content = Content::File(local.clone());
+            }
         }
     }
 

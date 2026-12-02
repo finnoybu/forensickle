@@ -9,7 +9,6 @@
       "key": [
         "Id"
       ],
-      "parse_collected": true,
       "record_tolerance": 0.0,
       "value_tolerance": 0.0,
       "fields": {
@@ -44,7 +43,7 @@
         "SidType"
       ],
       "notes": [
-        "SrumECmd is given the copy of the database Forensickle kept and the SOFTWARE hive kept beside it. The copy was made while Windows had the database open, so SrumECmd repairs its own copy of it before reading; Forensickle reads it as it is. Forensickle's parser is run again on that same copy, so that both read the same bytes.",
+        "SrumECmd is given the copies Forensickle kept: the database, its log files, and the SOFTWARE hive. Both tools bring the database up to date from the same logs before reading it, Forensickle with Windows' own esentutl at collection and SrumECmd by its own means, so the rows compared include the changes Windows had not yet written to the database.",
         "SidType is SrumECmd's word for what kind of account a SID is, worked out from the SID."
       ]
     }

@@ -516,19 +516,35 @@ The ESE databases (`srum` and the eleven other `srum_` artifacts,
   pages, values kept apart from their rows, compressed values, columns
   that hold several values. It reads a database as it is on disk and does
   not ask Windows to open it.
-- **A database in use is `dirty`, and its newest rows are not in it.**
-  Windows keeps the latest changes in log files beside the database until
-  it next writes them in. The agent reads the database only and says
-  `dirty` on every row, so that the gap is visible: for SRUM it can be
-  the last hour or so. A reference tool given the log files as well would
-  show those rows. Reading the logs is not yet written.
+- **A database in use is behind, and is brought up to date.** Windows
+  keeps the latest changes in log files beside the database until it next
+  writes them in. The agent
+  copies the database, then its logs, and has Windows' own `esentutl`
+  replay the logs into a working copy, in a folder of its own that is
+  removed afterwards. Nothing where Windows keeps the database is touched.
+  The working copy is what is parsed; what is hashed and collected is the
+  database and the logs as they were on disk. `collection.log` has the
+  command, how long it took and what it said.
+- On the test machine (2026-12-02) the WebCache database was in use: its
+  7 log files were replayed in 0.1 s, the working copy came out clean and
+  was read without error, and the working folder was gone afterwards. The
+  SRUM database was not in use when copied, so it needed no recovery.
+- SRUM is written to its database about once an hour; the hour in
+  progress is in Windows' memory, not in the database or its logs, and no
+  tool reading the files has it.
+- If recovery fails (the copies are not taken at one instant, so it can),
+  the database is read as it was copied, every row says `dirty`, and the
+  artifact says that its newest rows may be missing. The same holds for a
+  database parsed anywhere but on the Windows machine it came from, and
+  for the search index of Windows 10 and before, which is read by the
+  path that does not recover yet.
 - **SRUM** is one artifact for each table Windows keeps (each "provider"),
   since each has its own columns. Programs and accounts are named from the
   database's own list, and the SOFTWARE hive is read with it for the name
   of each account's profile folder and of each Wi-Fi network, as SrumECmd
-  does when given the hive. For the comparison SrumECmd is given the copy
-  of the database that Forensickle kept, and Forensickle's parser is run
-  again on that same copy.
+  does when given the hive. For the comparison SrumECmd is given the
+  database, logs and hive that Forensickle kept, and replays the logs
+  itself.
 - The test machine has no Wi-Fi networks, so `profile_name` was never
   compared with a value in it. It is read by code that is tested.
 - **The search index** is an ESE database through Windows 10 and a SQLite

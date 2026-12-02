@@ -462,8 +462,8 @@ how many were passed over. A path on a network share is never looked up.
   or `collector_not_ported`.
 - **Collection methods.** Plain files, locked files (see "Locked files"),
   the NTFS file table and change journal, event logs, SQLite databases
-  (each with the log of changes beside it), ESE databases (without their
-  logs), and the live collectors. `$LogFile` and live registry reads are
+  (each with the log of changes beside it), ESE databases (brought up to date from
+  their logs by Windows' `esentutl`), and the live collectors. `$LogFile` and live registry reads are
   not implemented.
 - **Managed mode.** Enrolment, check-in, tasking, scheduling, streamed upload.
 - **Registration server.** Not started.

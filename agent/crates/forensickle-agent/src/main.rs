@@ -8,6 +8,7 @@ mod enrich;
 #[cfg(feature = "gui")]
 mod gui;
 mod package;
+mod recover;
 mod serve;
 mod view;
 
