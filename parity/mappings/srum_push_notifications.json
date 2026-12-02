@@ -1,0 +1,51 @@
+{
+  "artifact_id": "srum_push_notifications",
+  "references": {
+    "zimmerman": {
+      "source": "SrumECmd (Eric Zimmerman), run on the database Forensickle collected: notifications",
+      "tool": "SrumECmd.exe",
+      "csv": "*_SrumECmd_PushNotifications_Output.csv",
+      "key": [
+        "Id"
+      ],
+      "parse_collected": true,
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Id": "id",
+        "Timestamp": "timestamp",
+        "ExeInfo": "app",
+        "ExeInfoDescription": "app_description",
+        "ExeTimestamp": "app_timestamp",
+        "Sid": "user_sid",
+        "UserName": "user_name",
+        "UserId": "user_id",
+        "AppId": "app_id",
+        "NetworkType": "network_type",
+        "NotificationType": "notification_type",
+        "PayloadSize": "payload_size"
+      },
+      "compare": {
+        "Id": "number",
+        "Timestamp": "time_seconds",
+        "ExeInfo": "stripped",
+        "ExeInfoDescription": "stripped",
+        "ExeTimestamp": "us_time_seconds",
+        "Sid": "text",
+        "UserName": "text",
+        "UserId": "number",
+        "AppId": "number",
+        "NetworkType": "number",
+        "NotificationType": "number",
+        "PayloadSize": "number"
+      },
+      "ignore": [
+        "SidType"
+      ],
+      "notes": [
+        "SrumECmd is given the copy of the database Forensickle kept and the SOFTWARE hive kept beside it. The copy was made while Windows had the database open, so SrumECmd repairs its own copy of it before reading; Forensickle reads it as it is. Forensickle's parser is run again on that same copy, so that both read the same bytes.",
+        "SidType is SrumECmd's word for what kind of account a SID is, worked out from the SID."
+      ]
+    }
+  }
+}

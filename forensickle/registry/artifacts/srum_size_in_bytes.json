@@ -1,0 +1,25 @@
+{
+  "artifact_id": "srum_size_in_bytes",
+  "display_name": "SRUM Sizes",
+  "category": "Execution Evidence",
+  "description": "Windows SRUM: the size of each thing Windows 11 measures over time, volumes among them.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\sru\\SRUDB.dat",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "srum_size_in_bytes",
+      "source_type": "ese_database"
+    }
+  },
+  "investigative_tags": [
+    "system_state"
+  ]
+}

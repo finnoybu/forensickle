@@ -475,3 +475,14 @@ def test_browser_and_timeline_values_compare_however_each_tool_writes_them():
     assert harness.normalise("(Binary data)", "timeline_payload") is None
     assert harness.normalise("(binary, 3 bytes)", "timeline_payload") is None
     assert c["squashed"]("Content May Be Malicious") == c["squashed"]("content_may_be_malicious")
+
+
+def test_resource_usage_values_compare_however_each_tool_writes_them():
+    c = harness.COMPARATORS
+    assert c["interface_type"]("IF_TYPE_IEEE80211") == c["interface_type"](71)
+    assert c["interface_type"]("IF_TYPE_ETHERNET_CSMACD") == c["interface_type"]("6")
+    # A kind with no number known here is not passed off as equal.
+    assert harness.normalise("IF_TYPE_UNHEARD_OF", "interface_type") == "IF_TYPE_UNHEARD_OF"
+    assert c["us_time_seconds"]("11/16/2021 19:18:00 +00:00") == c["us_time_seconds"](1637090280000)
+    assert harness.normalise("-1", "number_or_minus_one") is None
+    assert harness.normalise("0", "number_or_minus_one") == harness.normalise(0, "number_or_minus_one")

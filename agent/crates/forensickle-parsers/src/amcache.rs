@@ -186,6 +186,13 @@ pub(crate) fn hive_state(hive: &Hive) -> &'static str {
 /// Pairs each hive among the sources with the transaction logs beside it
 /// and loads it. A source that is only a log is not reported on its own.
 pub(crate) fn load_hives(sources: &[SourceFile]) -> Result<Vec<(&SourceFile, Hive)>, ParseError> {
+    load_hives_of(&sources.iter().collect::<Vec<_>>())
+}
+
+/// As `load_hives`, for sources picked out of an artifact's others.
+pub(crate) fn load_hives_of<'a>(
+    sources: &[&'a SourceFile],
+) -> Result<Vec<(&'a SourceFile, Hive)>, ParseError> {
     let is_log = |path: &str| {
         let lower = path.to_ascii_lowercase();
         lower.ends_with(".log1") || lower.ends_with(".log2") || lower.ends_with(".log")
@@ -204,7 +211,11 @@ pub(crate) fn load_hives(sources: &[SourceFile]) -> Result<Vec<(&SourceFile, Hiv
         Ok(bytes)
     };
     let mut hives = Vec::new();
-    for source in sources.iter().filter(|s| !is_log(&s.original_path)) {
+    for source in sources
+        .iter()
+        .copied()
+        .filter(|s| !is_log(&s.original_path))
+    {
         let prefix = format!("{}.", source.original_path.to_ascii_lowercase());
         let mut logs = Vec::new();
         for log in sources.iter().filter(|s| {

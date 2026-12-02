@@ -1,8 +1,8 @@
 {
   "artifact_id": "srum",
-  "display_name": "System Resource Usage Monitor",
+  "display_name": "SRUM Application Resource Usage",
   "category": "Execution Evidence",
-  "description": "Windows SRUM database tracking application resource usage, network data, and energy consumption.",
+  "description": "Windows SRUM (System Resource Usage Monitor): what each program used, hour by hour and per account, for about a month: processor cycles, time in the foreground, bytes read and written.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,7 +10,10 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%SYSTEMROOT%\\System32\\sru\\SRUDB.dat"
+        "%SYSTEMROOT%\\System32\\sru\\SRUDB.dat",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
       ],
       "module": "srum",
       "source_type": "ese_database"
@@ -18,7 +21,7 @@
   },
   "investigative_tags": [
     "execution",
-    "network_activity",
+    "user_activity",
     "system_state"
   ]
 }

@@ -18,10 +18,12 @@ mod amcache;
 mod bam;
 mod browser;
 mod cfb;
+mod ese;
 mod evtx;
 mod explorer;
 pub mod hive;
 mod hosts_file;
+mod ie_history;
 mod installed_software;
 mod jumplist;
 mod lnk;
@@ -37,12 +39,15 @@ mod shellbags;
 mod shellitem;
 mod shimcache;
 mod sqlite;
+mod srum;
 mod startup_folders;
 mod text;
 mod timeline;
 mod usb;
+mod user_access_logging;
 mod userassist;
 mod usn;
+mod windows_search_index;
 mod xpress;
 mod zone_identifier;
 
@@ -323,6 +328,21 @@ static PARSERS: &[&dyn Parser] = &[
     &browser::Chromium("opera_history"),
     &browser::Firefox,
     &timeline::Timeline,
+    &srum::APP_RESOURCE_USAGE,
+    &srum::NETWORK_USAGE,
+    &srum::NETWORK_CONNECTIONS,
+    &srum::PUSH_NOTIFICATIONS,
+    &srum::ENERGY_USAGE,
+    &srum::APP_TIMELINE,
+    &srum::VFU,
+    &ie_history::IeHistory,
+    &user_access_logging::UserAccessLogging,
+    &windows_search_index::WindowsSearchIndex,
+    &srum::PROCESSOR_TIME,
+    &srum::SIZE_IN_BYTES,
+    &srum::TOTAL_USED,
+    &srum::NETWORK_BYTES,
+    &srum::OTHER,
     &lnk::LnkFiles,
     &jumplist::JumpLists,
     &recycle_bin::RecycleBin,

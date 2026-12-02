@@ -301,7 +301,7 @@ Agent (`forensickle-agent`):
   the values it is calculated from, and its boot history.
 - `view <package>`: write a self-contained HTML report from a package, for
   viewing offline. `--open` opens it in the default browser.
-- All 118 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
+- All 129 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
   on) expand to every user profile on the machine, with `*` and `?` wildcards
   and `**` for any depth of folders. `%ALLDRIVES%` stands for every drive
   (each has a recycle bin of its own), and a last part written
@@ -456,13 +456,15 @@ how many were passed over. A path on a network share is never looked up.
 
 ## What does not exist yet
 
-- **Parsers.** 46 of 74 Windows artifacts are ported, each compared with a
-  reference tool (see `docs/PARITY.md`). The rest report `parser_not_ported`
+- **Parsers.** 61 of 85 Windows artifacts are ported. Each is compared with a
+  reference tool where one could be run; `docs/PARITY.md` says which were
+  and which were not. The rest report `parser_not_ported`
   or `collector_not_ported`.
 - **Collection methods.** Plain files, locked files (see "Locked files"),
   the NTFS file table and change journal, event logs, SQLite databases
-  (each with the log of changes beside it), and the live collectors. ESE
-  databases, `$LogFile`, and live registry reads are not implemented.
+  (each with the log of changes beside it), ESE databases (without their
+  logs), and the live collectors. `$LogFile` and live registry reads are
+  not implemented.
 - **Managed mode.** Enrolment, check-in, tasking, scheduling, streamed upload.
 - **Registration server.** Not started.
 - **Tenant.** No database, no parse workers, no web interface, no user

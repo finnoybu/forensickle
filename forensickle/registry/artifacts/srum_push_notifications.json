@@ -1,0 +1,26 @@
+{
+  "artifact_id": "srum_push_notifications",
+  "display_name": "SRUM Push Notifications",
+  "category": "Execution Evidence",
+  "description": "Windows SRUM: notifications delivered to each app, with their size and the network they came over.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\sru\\SRUDB.dat",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "srum_push_notifications",
+      "source_type": "ese_database"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "network_activity"
+  ]
+}

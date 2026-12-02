@@ -1,0 +1,48 @@
+{
+  "artifact_id": "srum_size_in_bytes",
+  "references": {
+    "zimmerman": {
+      "source": "SrumECmd (Eric Zimmerman), run on the database Forensickle collected: sizes",
+      "tool": "SrumECmd.exe",
+      "csv": "*_SrumECmd_SizeInBytes_Output.csv",
+      "csv_optional": true,
+      "key": [
+        "Id"
+      ],
+      "parse_collected": true,
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Id": "id",
+        "Timestamp": "timestamp",
+        "ExeInfo": "app",
+        "ExeInfoDescription": "app_description",
+        "ExeTimestamp": "app_timestamp",
+        "Sid": "user_sid",
+        "UserName": "user_name",
+        "UserId": "user_id",
+        "AppId": "app_id",
+        "SizeInBytes": "size_in_bytes"
+      },
+      "compare": {
+        "Id": "number",
+        "Timestamp": "time_seconds",
+        "ExeInfo": "stripped",
+        "ExeInfoDescription": "stripped",
+        "ExeTimestamp": "us_time_seconds",
+        "Sid": "text",
+        "UserName": "text",
+        "UserId": "number",
+        "AppId": "number",
+        "SizeInBytes": "number"
+      },
+      "ignore": [
+        "SidType"
+      ],
+      "notes": [
+        "SrumECmd is given the copy of the database Forensickle kept and the SOFTWARE hive kept beside it. The copy was made while Windows had the database open, so SrumECmd repairs its own copy of it before reading; Forensickle reads it as it is. Forensickle's parser is run again on that same copy, so that both read the same bytes.",
+        "SidType is SrumECmd's word for what kind of account a SID is, worked out from the SID."
+      ]
+    }
+  }
+}

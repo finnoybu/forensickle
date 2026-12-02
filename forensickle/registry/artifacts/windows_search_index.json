@@ -2,15 +2,17 @@
   "artifact_id": "windows_search_index",
   "display_name": "Windows Search Index",
   "category": "Cloud & Third-Party Applications",
-  "description": "Windows Search index database containing indexed file metadata, content, and email entries.",
-  "can_parse": false,
+  "description": "Windows Search index: every file, message, page and activity Windows has indexed, with its path, dates, size, owner, and the start of its text, including items since deleted. An ESE database (Windows.edb) through Windows 10 and a SQLite database (Windows.db) on Windows 11.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 900,
   "platforms": {
     "windows": {
       "source_paths": [
-        "%PROGRAMDATA%\\Microsoft\\Search\\Data\\Applications\\Windows\\Windows.edb"
+        "%PROGRAMDATA%\\Microsoft\\Search\\Data\\Applications\\Windows\\Windows.edb",
+        "%PROGRAMDATA%\\Microsoft\\Search\\Data\\Applications\\Windows\\Windows.db",
+        "%PROGRAMDATA%\\Microsoft\\Search\\Data\\Applications\\Windows\\Windows.db-wal"
       ],
       "module": "windows_search_index",
       "source_type": "ese_database"

@@ -1,0 +1,26 @@
+{
+  "artifact_id": "srum_app_timeline",
+  "display_name": "SRUM Application Timeline",
+  "category": "Execution Evidence",
+  "description": "Windows SRUM: how long each program was in use, in focus and taking keyboard and mouse input, per account.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\sru\\SRUDB.dat",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "srum_app_timeline",
+      "source_type": "ese_database"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity"
+  ]
+}

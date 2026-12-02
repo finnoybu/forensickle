@@ -1,0 +1,26 @@
+{
+  "artifact_id": "srum_processor_time",
+  "display_name": "SRUM Processor Time",
+  "category": "Execution Evidence",
+  "description": "Windows SRUM: the processor time each program used, as Windows 11 records it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\sru\\SRUDB.dat",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "srum_processor_time",
+      "source_type": "ese_database"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "system_state"
+  ]
+}

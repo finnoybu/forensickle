@@ -63,6 +63,13 @@ impl Value {
 /// What is done with each row found: its number and its values.
 type EachRecord<'f> = dyn FnMut(i64, &[Value]) -> Result<(), String> + 'f;
 
+/// What a walk of a tree comes to next: a page, or a row that a page of
+/// pointers held between two of the pages below it.
+enum Next {
+    Page(u32),
+    Row(Vec<u8>),
+}
+
 /// A table the database lists.
 #[derive(Debug, Clone)]
 struct Table {
@@ -206,6 +213,10 @@ fn columns(sql: &str) -> (Vec<String>, Option<usize>) {
     let mut names = Vec::new();
     let mut row_number = None;
     let mut keyed: Option<String> = None;
+    // The key's columns in order, as a rule about the table gives them, or
+    // the one column declared as the key.
+    let mut key_list: Option<Vec<String>> = None;
+    let mut key_column: Option<String> = None;
     for part in parts {
         let part = part.trim();
         let upper = part.to_ascii_uppercase();
@@ -224,6 +235,15 @@ fn columns(sql: &str) -> (Vec<String>, Option<usize>) {
                     .split_once('(')
                     .and_then(|(_, rest)| rest.split_once(')'))
                     .map(|(inside, _)| inside);
+                if let Some(inside) = inside {
+                    key_list = Some(
+                        inside
+                            .split(',')
+                            .filter_map(|column| column.split_whitespace().next())
+                            .map(|name| unquoted(name).to_ascii_lowercase())
+                            .collect(),
+                    );
+                }
                 if let Some(inside) = inside.filter(|inside| !inside.contains(',')) {
                     let name = inside.split_whitespace().next().unwrap_or("");
                     keyed = Some(unquoted(name).to_ascii_lowercase());
@@ -252,7 +272,34 @@ fn columns(sql: &str) -> (Vec<String>, Option<usize>) {
         if declared == "INTEGER" && rest.contains("PRIMARY KEY") {
             row_number = Some(names.len());
         }
+        if rest.contains("PRIMARY KEY") {
+            key_column = Some(name.to_ascii_lowercase());
+        }
         names.push((name.to_string(), declared == "INTEGER"));
+    }
+    // A table declared WITHOUT ROWID is kept in order of its key, and each
+    // of its records has the key's columns first.
+    let after = &sql[sql.rfind(')').unwrap_or(0)..];
+    if after.to_ascii_uppercase().contains("WITHOUT") {
+        let key: Vec<String> = match &key_list {
+            Some(list) => list.clone(),
+            None => key_column.into_iter().collect(),
+        };
+        let mut ordered: Vec<String> = key
+            .iter()
+            .filter_map(|wanted| {
+                names
+                    .iter()
+                    .find(|(name, _)| name.to_ascii_lowercase() == *wanted)
+                    .map(|(name, _)| name.clone())
+            })
+            .collect();
+        for (name, _) in &names {
+            if !ordered.contains(name) {
+                ordered.push(name.clone());
+            }
+        }
+        return (ordered, None);
     }
     if row_number.is_none() {
         if let Some(keyed) = keyed {
@@ -399,9 +446,16 @@ impl<'a> Database<'a> {
     fn walk(&self, root: u32, each: &mut EachRecord<'_>) -> Result<(), String> {
         // Pages still to visit, last first. A tree that points back into
         // itself would never end, so each page is visited once.
-        let mut stack = vec![root];
+        let mut stack = vec![Next::Page(root)];
         let mut seen = std::collections::HashSet::new();
-        while let Some(number) = stack.pop() {
+        while let Some(next) = stack.pop() {
+            let number = match next {
+                Next::Page(number) => number,
+                Next::Row(payload) => {
+                    each(0, &self.record(&payload))?;
+                    continue;
+                }
+            };
             if !seen.insert(number) {
                 return Err(format!(
                     "page {number} is reached twice: the table is damaged"
@@ -425,9 +479,49 @@ impl<'a> Database<'a> {
                         let Some((row, more)) = varint(&page, at + used) else {
                             continue;
                         };
-                        let payload = self.payload(&page, at + used + more, size as usize)?;
+                        let payload =
+                            self.payload(&page, at + used + more, size as usize, false)?;
                         each(row as i64, &self.record(&payload))?;
                     }
+                }
+                // A page of rows of a table kept in order of its key: the
+                // rows have no numbers.
+                0x0A => {
+                    for index in 0..cells {
+                        let Some(at) = be16(&page, start + 8 + index * 2) else {
+                            break;
+                        };
+                        let (Some((size, used)), true) = (varint(&page, at), at >= start + 8)
+                        else {
+                            continue;
+                        };
+                        let payload = self.payload(&page, at + used, size as usize, true)?;
+                        each(0, &self.record(&payload))?;
+                    }
+                }
+                // And a page of pointers in such a table, which holds a
+                // row between each two pages below it.
+                0x02 => {
+                    let mut below = Vec::with_capacity(cells * 2 + 1);
+                    for index in 0..cells {
+                        let Some(at) = be16(&page, start + 12 + index * 2) else {
+                            break;
+                        };
+                        let (Some(child), Some((size, used))) =
+                            (be32(&page, at), varint(&page, at + 4))
+                        else {
+                            continue;
+                        };
+                        below.push(Next::Page(child));
+                        below.push(Next::Row(self.payload(
+                            &page,
+                            at + 4 + used,
+                            size as usize,
+                            true,
+                        )?));
+                    }
+                    below.extend(be32(&page, start + 8).map(Next::Page));
+                    stack.extend(below.into_iter().rev());
                 }
                 // A page of pointers to pages below it.
                 0x05 => {
@@ -440,7 +534,7 @@ impl<'a> Database<'a> {
                         }
                     }
                     below.extend(be32(&page, start + 8));
-                    stack.extend(below.into_iter().rev());
+                    stack.extend(below.into_iter().rev().map(Next::Page));
                 }
                 // An empty page where a table was created and never used.
                 0x00 if cells == 0 => {}
@@ -455,9 +549,14 @@ impl<'a> Database<'a> {
     }
 
     /// A row's record: what is on the page, then what spilled onto others.
-    fn payload(&self, page: &[u8], at: usize, size: usize) -> Result<Vec<u8>, String> {
+    fn payload(&self, page: &[u8], at: usize, size: usize, keyed: bool) -> Result<Vec<u8>, String> {
         let usable = self.usable;
-        let largest = usable - 35;
+        // A table kept in order of its key keeps less of a row on its page.
+        let largest = if keyed {
+            (usable - 12) * 64 / 255 - 23
+        } else {
+            usable - 35
+        };
         let local = if size <= largest {
             size
         } else {
@@ -621,6 +720,11 @@ impl Row<'_> {
         self.value(column)?.blob()
     }
 
+    /// A column's value as it is stored, whatever kind it is.
+    pub(crate) fn cell(&self, column: &str) -> Option<&Value> {
+        self.value(column)
+    }
+
     /// Text, whether the column holds it as text or as the bytes of text.
     pub(crate) fn string(&self, column: &str) -> Option<String> {
         match self.value(column)? {
@@ -698,6 +802,25 @@ pub(crate) mod build {
         page
     }
 
+    /// A page of the rows of a table kept in order of its key: no row has
+    /// a number.
+    pub(crate) fn keyed_leaf(page_size: usize, rows: &[Vec<Value>]) -> Vec<u8> {
+        let mut page = vec![0u8; page_size];
+        page[0] = 0x0A;
+        page[3..5].copy_from_slice(&(rows.len() as u16).to_be_bytes());
+        let mut end = page_size;
+        for (index, values) in rows.iter().enumerate() {
+            let body = record(values);
+            let mut cell = varint_bytes(body.len() as u64);
+            cell.extend(body);
+            end -= cell.len();
+            page[end..end + cell.len()].copy_from_slice(&cell);
+            page[8 + index * 2..10 + index * 2].copy_from_slice(&(end as u16).to_be_bytes());
+        }
+        page[5..7].copy_from_slice(&(end as u16).to_be_bytes());
+        page
+    }
+
     /// A table to write: its name, its creating statement and its rows.
     pub(crate) type TableOf<'a> = (&'a str, &'a str, Vec<(i64, Vec<Value>)>);
 
@@ -729,8 +852,13 @@ pub(crate) mod build {
         out[21..24].copy_from_slice(&[64, 32, 32]);
         out[28..32].copy_from_slice(&(tables.len() as u32 + 1).to_be_bytes());
         out[56..60].copy_from_slice(&1u32.to_be_bytes());
-        for (_, _, rows) in tables {
-            out.extend(leaf(PAGE, false, rows));
+        for (_, sql, rows) in tables {
+            if sql.to_ascii_uppercase().contains("WITHOUT ROWID") {
+                let rows: Vec<Vec<Value>> = rows.iter().map(|(_, row)| row.clone()).collect();
+                out.extend(keyed_leaf(PAGE, &rows));
+            } else {
+                out.extend(leaf(PAGE, false, rows));
+            }
         }
         out
     }
@@ -790,6 +918,61 @@ mod tests {
 
     fn open(data: &[u8], wal: Option<Vec<u8>>) -> Result<Database<'_>, String> {
         Database::open(Box::new(Cursor::new(data)), wal)
+    }
+
+    #[test]
+    fn a_table_kept_in_order_of_its_key_is_read_through_its_tree() {
+        // The key's columns come first in each record, whatever order the
+        // table declares them in.
+        let sql = "CREATE TABLE pairs (note TEXT, item INTEGER NOT NULL, part INTEGER NOT NULL, \
+                   PRIMARY KEY (item ASC, part)) WITHOUT ROWID";
+        let row = |item: i64, part: i64, note: &str| {
+            vec![
+                Value::Integer(item),
+                Value::Integer(part),
+                Value::Text(note.into()),
+            ]
+        };
+        let mut data = build::database(&[("pairs", sql, vec![])]);
+        // The table's own page becomes one of pointers: a page of rows, a
+        // row, and a page of rows after it.
+        let mut top = vec![0u8; 4096];
+        top[0] = 0x02;
+        top[3..5].copy_from_slice(&1u16.to_be_bytes());
+        top[8..12].copy_from_slice(&4u32.to_be_bytes());
+        let body = build::record(&row(2, 1, "between"));
+        let mut cell = 3u32.to_be_bytes().to_vec();
+        cell.extend(build::varint_bytes(body.len() as u64));
+        cell.extend(body);
+        let at = 4096 - cell.len();
+        top[at..].copy_from_slice(&cell);
+        top[12..14].copy_from_slice(&(at as u16).to_be_bytes());
+        data.truncate(4096);
+        data.extend(top);
+        data.extend(build::keyed_leaf(
+            4096,
+            &[row(1, 1, "first"), row(1, 2, "second")],
+        ));
+        data.extend(build::keyed_leaf(4096, &[row(3, 1, "last")]));
+        data[28..32].copy_from_slice(&4u32.to_be_bytes());
+
+        let database = open(&data, None).unwrap();
+        let mut seen = Vec::new();
+        database
+            .rows("pairs", &mut |_, row| {
+                seen.push((row.integer("item"), row.integer("part"), row.text("note")));
+                Ok(())
+            })
+            .unwrap();
+        let notes: Vec<&str> = seen.iter().filter_map(|row| row.2.as_deref()).collect();
+        assert_eq!(notes, ["first", "second", "between", "last"]);
+        assert_eq!((seen[1].0, seen[1].1), (Some(1), Some(2)));
+        // Cut anywhere, it is an error or fewer rows, never a panic.
+        for end in (0..data.len()).step_by(499) {
+            if let Ok(database) = open(&data[..end], None) {
+                let _ = database.rows("pairs", &mut |_, _| Ok(()));
+            }
+        }
     }
 
     #[test]

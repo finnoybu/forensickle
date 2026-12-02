@@ -132,6 +132,18 @@ difference is a difference in parsing.
 | `opera_history` | SQLECmd, the same three maps | 12, 21 and 7 | At parity on all three: 89, 4 and 11 |
 | `firefox_history` | SQLECmd, visits and downloads | 14 and 6 | At parity on both: 94 visits, 3 downloads |
 | `windows_timeline` | WxTCmd, activities and pending changes | 22 and 22 | At parity on activities (14); no pending changes on the test machine to compare |
+| `srum` | SrumECmd, application resource usage | 24 of 24 | At parity on real output (2026-12-02): 151,215 of 151,215 rows, every compared value equal |
+| `srum_network_usage` | SrumECmd, network usage | 16 of 16 | At parity: 40,987 of 40,987 rows |
+| `srum_network_connections` | SrumECmd, network connections | 16 of 16 | At parity: 1,510 of 1,510 rows |
+| `srum_app_timeline` | SrumECmd, application timeline | 19 of 19 | At parity: 63,199 of 63,199 rows, plus 14 columns SrumECmd does not write |
+| `srum_energy_usage` | SrumECmd, energy usage, each of its two tables | 24 of 24 | At parity on both: 3,383 and 53 rows |
+| `srum_push_notifications` | SrumECmd, push notifications | 12 of 12 | At parity: 274 of 274 rows |
+| `srum_vfu` | SrumECmd, the VFU provider | 12 of 12 | At parity: 2,728 of 2,728 rows |
+| `srum_processor_time`, `srum_size_in_bytes`, `srum_total_used`, `srum_network_bytes` | SrumECmd, the four newer providers | mapped | Not compared on real output: the test machine's database has none of these tables. Read correctly from a sample database, by eye |
+| `srum_other` | none | n/a | Every row of any table no tool has a reader for |
+| `windows_search_index` | SIDR's published results for its two sample databases | every property | Equal on every value SIDR reports from the SQLite sample (839 items, 21,659 values) and the ESE sample (1,182 items, 8,572 values). Not yet compared on a live machine |
+| `user_access_logging` | SumECmd and Velociraptor, not yet run | n/a | Not compared: only Windows Server keeps these databases. Checked by eye on a sample server database |
+| `ie_history` | none found | n/a | Not compared: no reference tool at hand and no sample. Tested on databases the tests build |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -495,6 +507,46 @@ The artifacts that record what a user did in Explorer (`bam`,
 - Not yet read: eight items of one kind on the test machine (type 0x79, a
   "frequent places" view), the contents of archives other than zip, and
   phones and cameras. Each is reported by its type number, in its place.
+
+The ESE databases (`srum` and the eleven other `srum_` artifacts,
+`windows_search_index`, `user_access_logging`, `ie_history`):
+
+- **One reader for all of them.** Windows keeps these in its own database
+  format (ESE). The agent has its own reader for it: small and large
+  pages, values kept apart from their rows, compressed values, columns
+  that hold several values. It reads a database as it is on disk and does
+  not ask Windows to open it.
+- **A database in use is `dirty`, and its newest rows are not in it.**
+  Windows keeps the latest changes in log files beside the database until
+  it next writes them in. The agent reads the database only and says
+  `dirty` on every row, so that the gap is visible: for SRUM it can be
+  the last hour or so. A reference tool given the log files as well would
+  show those rows. Reading the logs is not yet written.
+- **SRUM** is one artifact for each table Windows keeps (each "provider"),
+  since each has its own columns. Programs and accounts are named from the
+  database's own list, and the SOFTWARE hive is read with it for the name
+  of each account's profile folder and of each Wi-Fi network, as SrumECmd
+  does when given the hive. For the comparison SrumECmd is given the copy
+  of the database that Forensickle kept, and Forensickle's parser is run
+  again on that same copy.
+- The test machine has no Wi-Fi networks, so `profile_name` was never
+  compared with a value in it. It is read by code that is tested.
+- **The search index** is an ESE database through Windows 10 and a SQLite
+  database on Windows 11. Both are read, and give the same entries: one
+  for each indexed item, with the properties most often wanted as fields
+  and every other property under `properties`. SIDR, the reference, sorts
+  items into three reports and writes a chosen few properties of each from
+  an ESE database; Forensickle writes them all from both. Two values SIDR
+  picks out of an activity's address (a volume and an object identifier)
+  are not picked out here: the address is reported whole.
+- An index has an entry for every indexed file, so it is written to the
+  package a line at a time, as the file table is.
+- **User Access Logging** exists only on Windows Server. Every row of
+  every table is reported, with each role named from the server's own
+  list and each day's count given its date.
+- **`ie_history`** reads the database Windows' own web library keeps,
+  which outlived Internet Explorer. It follows the database's own column
+  names; nothing was at hand to compare it with.
 
 The browser and timeline databases (`chrome_history`, `edge_history`,
 `brave_history`, `opera_history`, `firefox_history`, `windows_timeline`):

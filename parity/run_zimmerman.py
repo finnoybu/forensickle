@@ -92,6 +92,10 @@ TOOLS = {
     "SQLECmd\\SQLECmd.exe": {"reads": ["\\history", "\\places.sqlite"], "arguments": [], "folder": "sources"},
     # WxTCmd reads one account's activity database.
     "WxTCmd.exe": {"reads": "\\activitiescache.db", "arguments": [], "tag_source": True},
+    # SrumECmd reads one database, and with -r the SOFTWARE hive collected
+    # beside it, for the names of accounts and Wi-Fi networks.
+    # {source:<ending>} is the collected file whose path ends that way.
+    "SrumECmd.exe": {"reads": "\\srudb.dat", "arguments": ["-r", "{source:\\config\\software}"]},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }
@@ -102,7 +106,7 @@ _runs: dict[tuple[str, str], tuple[Path, str]] = {}
 
 
 def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: list[dict], out: Path,
-             sample: tuple[str, int] | None = None) -> tuple[list[dict], str]:
+             sample: tuple[str, int] | None = None, optional: bool = False) -> tuple[list[dict], str]:
     """Runs a Zimmerman tool on the source Forensickle collected and returns
     the rows of the CSV files it wrote that match `pattern`."""
     how = TOOLS[tool]
@@ -111,6 +115,16 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
               if s.get("preserved") and s["original_path"].lower().replace("/", "\\").endswith(tuple(reads))]
     if not wanted:
         raise harness.BadInput(f"Forensickle collected nothing for {tool} to read")
+    arguments = []
+    for argument in how["arguments"]:
+        if argument.startswith("{source:"):
+            ending = argument[len("{source:"):-1]
+            beside = [s for s in sources if s.get("preserved")
+                      and s["original_path"].lower().replace("/", "\\").endswith(ending)]
+            if not beside:
+                raise harness.BadInput(f"Forensickle did not keep the file ending {ending} that {tool} is given")
+            argument = str(extracted / beside[0]["package_path"])
+        arguments.append(argument.replace("{tools}", str(tools)).replace("{root}", str(ROOT)))
     rows: list[dict] = []
     log = ""
     base, found_any = out, False
@@ -130,7 +144,7 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
             out.mkdir(exist_ok=True)
             ran = subprocess.run(
                 [str(tools / how.get("program", tool)), "-d" if how.get("folder") else "-f", local,
-                 *(a.replace("{tools}", str(tools)).replace("{root}", str(ROOT)) for a in how["arguments"]),
+                 *arguments,
                  "--csv", str(out)],
                 capture_output=True, encoding="utf-8", errors="replace",
             )
@@ -165,6 +179,10 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
             rows.extend(found)
     # A tool may write nothing for one file that holds nothing it looks for
     # (a user's hive with no such key). Writing nothing at all is a failure.
+    # Unless the mapping says the tool writes this table only when it has
+    # rows for it ("csv_optional").
+    if not found_any and optional:
+        return [], log
     if not found_any:
         written = ", ".join(sorted(p.name for p in base.rglob("*.csv"))) or "no CSV files"
         raise harness.BadInput(f"{tool} wrote nothing matching {pattern} (it wrote: {written})\n{log.strip()}")
@@ -190,8 +208,9 @@ def runners() -> dict:
             tool = reference.get("tool")
             if (name == "zimmerman" or name.startswith("zimmerman_")) and tool in TOOLS:
                 found.setdefault(mapping["artifact_id"], {})[name] = (
-                    lambda tools, extracted, sources, out, sample=None, tool=tool, pattern=reference["csv"]:
-                    run_tool(tool, pattern, tools, extracted, sources, out, sample))
+                    lambda tools, extracted, sources, out, sample=None, tool=tool, pattern=reference["csv"],
+                    optional=reference.get("csv_optional", False):
+                    run_tool(tool, pattern, tools, extracted, sources, out, sample, optional))
     return found
 
 

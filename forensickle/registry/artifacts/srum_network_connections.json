@@ -1,0 +1,26 @@
+{
+  "artifact_id": "srum_network_connections",
+  "display_name": "SRUM Network Connections",
+  "category": "Execution Evidence",
+  "description": "Windows SRUM: when the machine was connected to which network, and for how long.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\sru\\SRUDB.dat",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "srum_network_connections",
+      "source_type": "ese_database"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "system_state"
+  ]
+}

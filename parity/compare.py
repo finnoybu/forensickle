@@ -335,6 +335,38 @@ def user_hive(value) -> str:
     return f"{user}|{'usrclass' if parts[-1] == 'usrclass.dat' else 'ntuser'}"
 
 
+# The kinds of network interface SrumECmd names, by the number each has.
+INTERFACE_TYPES = {
+    "other": 1, "ethernet_csmacd": 6, "iso88025_tokenring": 9, "ppp": 23, "software_loopback": 24, "atm": 37,
+    "prop_virtual": 53, "ieee80211": 71, "tunnel": 131, "l2_vlan": 135, "l3_ipvlan": 136, "ieee1394": 144,
+    "wwanpp": 243, "wwanpp2": 244,
+}
+
+
+def interface_type(value) -> float:
+    """The number of a kind of network interface, from the number or from
+    the name SrumECmd gives the ones it knows (IF_TYPE_IEEE80211)."""
+    text = str(value).strip().casefold()
+    try:
+        return float(text)
+    except ValueError:
+        pass
+    name = text.removeprefix("if_type_")
+    if name not in INTERFACE_TYPES:
+        raise ValueError(f"no number is known here for the interface type {value!r}")
+    return float(INTERFACE_TYPES[name])
+
+
+def us_time_seconds(value) -> int:
+    """UTC epoch seconds from `11/16/2021 19:18:00 +00:00`, as .NET writes
+    a time when it is told nothing else, or from epoch milliseconds."""
+    match = re.match(r"^(\d\d)/(\d\d)/(\d{4}) (\d\d:\d\d:\d\d) ([+-]\d\d:\d\d)$", str(value).strip())
+    if not match:
+        return epoch_ms(value) // 1000
+    month, day, year, clock, zone = match.groups()
+    return epoch_ms(f"{year}-{month}-{day}T{clock}{zone}") // 1000
+
+
 def prefetch_version(value) -> int:
     """The number of a prefetch format, from the number or from the Windows
     versions PECmd names it by."""
@@ -528,6 +560,12 @@ COMPARATORS = {
     # A length of time, in milliseconds or as RECmd writes it
     # ("0d, 1h, 02m, 03s"), to the second.
     "duration_seconds": lambda v: duration_seconds(v),
+    # A kind of network interface, by number or by SrumECmd's name for it.
+    "interface_type": interface_type,
+    # A time as .NET writes one by default, to the second.
+    "us_time_seconds": us_time_seconds,
+    # SrumECmd writes -1 where a table has no such column.
+    "number_or_minus_one": lambda v: None if float(v) == -1 else float(v),
     # Covered, but not comparable value for value (volatile or derived).
     "skip": None,
 }

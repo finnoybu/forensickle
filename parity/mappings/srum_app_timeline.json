@@ -1,0 +1,65 @@
+{
+  "artifact_id": "srum_app_timeline",
+  "references": {
+    "zimmerman": {
+      "source": "SrumECmd (Eric Zimmerman), run on the database Forensickle collected: how long each program was in use",
+      "tool": "SrumECmd.exe",
+      "csv": "*_SrumECmd_AppTimelineProvider_Output.csv",
+      "key": [
+        "Id"
+      ],
+      "parse_collected": true,
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Id": "id",
+        "Timestamp": "timestamp",
+        "ExeInfo": "app",
+        "ExeInfoDescription": "app_description",
+        "ExeTimestamp": "app_timestamp",
+        "Sid": "user_sid",
+        "UserName": "user_name",
+        "UserId": "user_id",
+        "AppId": "app_id",
+        "EndTime": "end_time",
+        "DurationMs": "duration_ms",
+        "InFocusS": "in_focus_s",
+        "PsmForegroundS": "psm_foreground_s",
+        "UserInputS": "user_input_s",
+        "KeyboardInputS": "keyboard_input_s",
+        "MouseInputS": "mouse_input_s",
+        "DisplayRequiredS": "display_required_s",
+        "AudioInS": "audio_in_s",
+        "AudioOutS": "audio_out_s"
+      },
+      "compare": {
+        "Id": "number",
+        "Timestamp": "time_seconds",
+        "ExeInfo": "stripped",
+        "ExeInfoDescription": "stripped",
+        "ExeTimestamp": "us_time_seconds",
+        "Sid": "text",
+        "UserName": "text",
+        "UserId": "number",
+        "AppId": "number",
+        "EndTime": "time_seconds_or_unset",
+        "DurationMs": "number",
+        "InFocusS": "number",
+        "PsmForegroundS": "number",
+        "UserInputS": "number",
+        "KeyboardInputS": "number",
+        "MouseInputS": "number",
+        "DisplayRequiredS": "number",
+        "AudioInS": "number",
+        "AudioOutS": "number"
+      },
+      "ignore": [
+        "SidType"
+      ],
+      "notes": [
+        "SrumECmd is given the copy of the database Forensickle kept and the SOFTWARE hive kept beside it. The copy was made while Windows had the database open, so SrumECmd repairs its own copy of it before reading; Forensickle reads it as it is. Forensickle's parser is run again on that same copy, so that both read the same bytes.",
+        "SidType is SrumECmd's word for what kind of account a SID is, worked out from the SID."
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "artifact_id": "srum_other",
+  "display_name": "SRUM Other Providers",
+  "category": "Execution Evidence",
+  "description": "Windows SRUM: every row of any provider's table that has no artifact of its own, with its columns written out.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\sru\\SRUDB.dat",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "srum_other",
+      "source_type": "ese_database"
+    }
+  },
+  "investigative_tags": [
+    "system_state"
+  ]
+}

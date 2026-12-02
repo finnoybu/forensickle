@@ -1,0 +1,75 @@
+{
+  "artifact_id": "srum",
+  "references": {
+    "zimmerman": {
+      "source": "SrumECmd (Eric Zimmerman), run on the database Forensickle collected: what each program used",
+      "tool": "SrumECmd.exe",
+      "csv": "*_SrumECmd_AppResourceUseInfo_Output.csv",
+      "key": [
+        "Id"
+      ],
+      "parse_collected": true,
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Id": "id",
+        "Timestamp": "timestamp",
+        "ExeInfo": "app",
+        "ExeInfoDescription": "app_description",
+        "ExeTimestamp": "app_timestamp",
+        "Sid": "user_sid",
+        "UserName": "user_name",
+        "UserId": "user_id",
+        "AppId": "app_id",
+        "BackgroundBytesRead": "background_bytes_read",
+        "BackgroundBytesWritten": "background_bytes_written",
+        "BackgroundContextSwitches": "background_context_switches",
+        "BackgroundCycleTime": "background_cycle_time",
+        "BackgroundNumberOfFlushes": "background_number_of_flushes",
+        "BackgroundNumReadOperations": "background_num_read_operations",
+        "BackgroundNumWriteOperations": "background_num_write_operations",
+        "FaceTime": "face_time",
+        "ForegroundBytesRead": "foreground_bytes_read",
+        "ForegroundBytesWritten": "foreground_bytes_written",
+        "ForegroundContextSwitches": "foreground_context_switches",
+        "ForegroundCycleTime": "foreground_cycle_time",
+        "ForegroundNumberOfFlushes": "foreground_number_of_flushes",
+        "ForegroundNumReadOperations": "foreground_num_read_operations",
+        "ForegroundNumWriteOperations": "foreground_num_write_operations"
+      },
+      "compare": {
+        "Id": "number",
+        "Timestamp": "time_seconds",
+        "ExeInfo": "stripped",
+        "ExeInfoDescription": "stripped",
+        "ExeTimestamp": "us_time_seconds",
+        "Sid": "text",
+        "UserName": "text",
+        "UserId": "number",
+        "AppId": "number",
+        "BackgroundBytesRead": "number",
+        "BackgroundBytesWritten": "number",
+        "BackgroundContextSwitches": "number",
+        "BackgroundCycleTime": "number",
+        "BackgroundNumberOfFlushes": "number",
+        "BackgroundNumReadOperations": "number",
+        "BackgroundNumWriteOperations": "number",
+        "FaceTime": "number",
+        "ForegroundBytesRead": "number",
+        "ForegroundBytesWritten": "number",
+        "ForegroundContextSwitches": "number",
+        "ForegroundCycleTime": "number",
+        "ForegroundNumberOfFlushes": "number",
+        "ForegroundNumReadOperations": "number",
+        "ForegroundNumWriteOperations": "number"
+      },
+      "ignore": [
+        "SidType"
+      ],
+      "notes": [
+        "SrumECmd is given the copy of the database Forensickle kept and the SOFTWARE hive kept beside it. The copy was made while Windows had the database open, so SrumECmd repairs its own copy of it before reading; Forensickle reads it as it is. Forensickle's parser is run again on that same copy, so that both read the same bytes.",
+        "SidType is SrumECmd's word for what kind of account a SID is, worked out from the SID."
+      ]
+    }
+  }
+}

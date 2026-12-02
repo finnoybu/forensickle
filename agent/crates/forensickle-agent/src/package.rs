@@ -267,7 +267,10 @@ impl Shared {
             if resolve(def, *setting, RunMode::Standalone).is_noop()
                 || !matches!(
                     config.source_type,
-                    SourceType::File | SourceType::RegistryHive | SourceType::SqliteDatabase
+                    SourceType::File
+                        | SourceType::RegistryHive
+                        | SourceType::SqliteDatabase
+                        | SourceType::EseDatabase
                 )
             {
                 continue;
@@ -600,8 +603,10 @@ fn run_artifact(
     }
     // Ordinary files with more entries than should be held at once (event
     // logs) are worked through one at a time in the same way.
-    if config.source_type == SourceType::File
-        && parse_on == ParseOn::Endpoint
+    if matches!(
+        config.source_type,
+        SourceType::File | SourceType::EseDatabase | SourceType::SqliteDatabase
+    ) && parse_on == ParseOn::Endpoint
         && forensickle_parsers::lookup(artifact_id, platform).is_some_and(|p| p.streamed())
     {
         return run_ntfs(
@@ -622,7 +627,10 @@ fn run_artifact(
     // collected with the log of changes beside it.
     if !matches!(
         config.source_type,
-        SourceType::File | SourceType::RegistryHive | SourceType::SqliteDatabase
+        SourceType::File
+            | SourceType::RegistryHive
+            | SourceType::SqliteDatabase
+            | SourceType::EseDatabase
     ) {
         outcome.status = "collector_not_ported";
         let kind = serde_json::to_value(config.source_type).unwrap_or_default();
@@ -957,7 +965,22 @@ fn run_ntfs(
     } else {
         ntfs_paths(&config.source_paths, &mut outcome.messages)
     };
+    // A database's log (the file named as it is with `-wal` after) is read
+    // with its database, not as a source of its own.
+    let is_log = |path: &Path| {
+        path.to_string_lossy()
+            .to_ascii_lowercase()
+            .ends_with("-wal")
+    };
+    let logs: Vec<PathBuf> = if ordinary_files {
+        found.iter().filter(|path| is_log(path)).cloned().collect()
+    } else {
+        Vec::new()
+    };
     for path in found {
+        if logs.contains(&path) {
+            continue;
+        }
         let original_path = path.display().to_string();
         // An ordinary file's times, read before it is opened. NTFS keeps no
         // meaningful times for its own files.
@@ -1096,6 +1119,65 @@ fn run_ntfs(
                     size: Some(taken.size),
                     user_sid: None,
                 };
+                let mut sources = vec![source];
+                // The log beside a database, where there is one: copied,
+                // hashed and kept as the database was, and given to the
+                // parser with it. It is held until the parse is over.
+                let mut log_held = None;
+                let log_path = PathBuf::from(format!("{original_path}-wal"));
+                if logs.contains(&log_path) {
+                    let log_name = log_path.display().to_string();
+                    let copied = open_source(&log_path).and_then(|(reader, from_volume)| {
+                        Snapshot::take(reader, snapshot::MEMORY_LIMIT, host.work_dir)
+                            .map(|taken| (taken, from_volume))
+                    });
+                    match copied {
+                        Ok((log_taken, from_volume)) => {
+                            let mut kept = None;
+                            if collect_source {
+                                let entry = mirror(&log_name);
+                                zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
+                                log_taken.write_to(&mut *zip)?;
+                                kept = Some(entry);
+                            }
+                            log.line(format!(
+                                "{log_name}: {} bytes read, SHA-256 {}; read with its database",
+                                log_taken.size, log_taken.sha256
+                            ));
+                            sources.push(SourceFile {
+                                original_path: log_name.clone(),
+                                content: match &log_taken.held {
+                                    snapshot::Held::Memory(bytes) => Content::Bytes(bytes.clone()),
+                                    snapshot::Held::Spilled(file) => Content::File(file.clone()),
+                                },
+                                created: None,
+                                modified: None,
+                                accessed: None,
+                                changed: None,
+                                size: Some(log_taken.size),
+                                user_sid: None,
+                            });
+                            outcome.source_files.push(SourceRecord {
+                                original_path: log_name,
+                                size: log_taken.size,
+                                sha256: log_taken.sha256.clone(),
+                                modified: None,
+                                created: None,
+                                accessed: None,
+                                changed: None,
+                                user_sid: None,
+                                read_from_volume: from_volume,
+                                starts_at: None,
+                                preserved: kept.is_some(),
+                                package_path: kept,
+                            });
+                            log_held = Some(log_taken);
+                        }
+                        Err(e) => outcome
+                            .messages
+                            .push(format!("cannot read {log_name}: {e}")),
+                    }
+                }
                 let part = format!("results/{artifact_id}.{}.jsonl", parts.len() + 1);
                 zip.start_file(part.as_str(), options()).map_err(zip_err)?;
                 let began = std::time::Instant::now();
@@ -1106,7 +1188,7 @@ fn run_ntfs(
                 // piece by piece as they are put into words, each small
                 // piece costs more to compress than it holds.
                 let mut pending: Vec<u8> = Vec::with_capacity(PENDING + 64 * 1024);
-                let result = parser.parse_each(std::slice::from_ref(&source), &mut |entry| {
+                let result = parser.parse_each(&sources, &mut |entry| {
                     let put = serde_json::to_writer(&mut pending, &entry)
                         .map_err(io::Error::other)
                         .and_then(|()| {
@@ -1167,6 +1249,7 @@ fn run_ntfs(
                             .push(format!("{original_path}: parse failed: {e}"));
                     }
                 }
+                drop(log_held);
                 let read = (taken.sha256.clone(), taken.size);
                 if let Some(file) = taken.spilled_to() {
                     log.line(format!("{}: working copy removed", file.display()));
