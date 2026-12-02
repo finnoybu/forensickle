@@ -29,9 +29,11 @@ mod jumplist;
 mod lnk;
 mod mft;
 mod mru;
+mod onedrive;
 mod prefetch;
 mod psreadline;
 mod recycle_bin;
+mod remote_access;
 mod run_keys;
 mod scheduled_tasks;
 mod services;
@@ -144,6 +146,12 @@ pub trait Parser: Sync {
     /// parser then calls `parse_each` and writes the entries as they come.
     fn streamed(&self) -> bool {
         false
+    }
+    /// For a streamed artifact, files to read with each source when they
+    /// are in the folder it is in, by name: a key a folder of logs is
+    /// read with, for one. They are given to `parse_each` after the source.
+    fn beside(&self) -> &'static [&'static str] {
+        &[]
     }
     /// Gives each entry to `sink` as it is read, and returns a summary of
     /// what was read: counts, for a report that cannot show every entry.
@@ -336,6 +344,9 @@ static PARSERS: &[&dyn Parser] = &[
     &srum::APP_TIMELINE,
     &srum::VFU,
     &ie_history::IeHistory,
+    &onedrive::OneDriveLogs,
+    &remote_access::TeamViewer,
+    &remote_access::AnyDesk,
     &user_access_logging::UserAccessLogging,
     &windows_search_index::WindowsSearchIndex,
     &srum::PROCESSOR_TIME,

@@ -1034,16 +1034,27 @@ fn run_ntfs(
     };
     // A database's log (the file named as it is with `-wal` after) is read
     // with its database, not as a source of its own.
+    // So is a file the parser says it reads beside each source (the key a
+    // folder of logs is to be read with).
+    let beside: &[&str] = parser.map_or(&[], |parser| parser.beside());
     let is_log = |path: &Path| {
         path.to_string_lossy()
             .to_ascii_lowercase()
             .ends_with("-wal")
+            || path.file_name().is_some_and(|name| {
+                beside
+                    .iter()
+                    .any(|wanted| name.to_string_lossy().eq_ignore_ascii_case(wanted))
+            })
     };
     let logs: Vec<PathBuf> = if ordinary_files {
         found.iter().filter(|path| is_log(path)).cloned().collect()
     } else {
         Vec::new()
     };
+    // Each is recorded as a source once, however many sources it is read
+    // beside.
+    let mut recorded: Vec<PathBuf> = Vec::new();
     for path in found {
         if logs.contains(&path) {
             continue;
@@ -1190,9 +1201,25 @@ fn run_ntfs(
                 // The log beside a database, where there is one: copied,
                 // hashed and kept as the database was, and given to the
                 // parser with it. It is held until the parse is over.
-                let mut log_held = None;
-                let log_path = PathBuf::from(format!("{original_path}-wal"));
-                if logs.contains(&log_path) {
+                let mut log_held = Vec::new();
+                let mut wanted = vec![PathBuf::from(format!("{original_path}-wal"))];
+                if let Some(folder) = path.parent() {
+                    wanted.extend(beside.iter().map(|name| folder.join(name)));
+                }
+                for log_path in wanted {
+                    // Named as the folder's listing names it.
+                    let Some(log_path) = logs
+                        .iter()
+                        .find(|known| {
+                            known
+                                .to_string_lossy()
+                                .eq_ignore_ascii_case(&log_path.to_string_lossy())
+                        })
+                        .cloned()
+                    else {
+                        continue;
+                    };
+                    let first_time = !recorded.contains(&log_path);
                     let log_name = log_path.display().to_string();
                     let copied = open_source(&log_path).and_then(|(reader, from_volume)| {
                         Snapshot::take(reader, snapshot::MEMORY_LIMIT, host.work_dir)
@@ -1201,16 +1228,19 @@ fn run_ntfs(
                     match copied {
                         Ok((log_taken, from_volume)) => {
                             let mut kept = None;
-                            if collect_source {
+                            if collect_source && first_time {
                                 let entry = mirror(&log_name);
                                 zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
                                 log_taken.write_to(&mut *zip)?;
                                 kept = Some(entry);
                             }
-                            log.line(format!(
-                                "{log_name}: {} bytes read, SHA-256 {}; read with its database",
-                                log_taken.size, log_taken.sha256
-                            ));
+                            if first_time {
+                                log.line(format!(
+                                    "{log_name}: {} bytes read, SHA-256 {}; read with the \
+                                     source beside it",
+                                    log_taken.size, log_taken.sha256
+                                ));
+                            }
                             sources.push(SourceFile {
                                 original_path: log_name.clone(),
                                 content: match &log_taken.held {
@@ -1224,21 +1254,24 @@ fn run_ntfs(
                                 size: Some(log_taken.size),
                                 user_sid: None,
                             });
-                            outcome.source_files.push(SourceRecord {
-                                original_path: log_name,
-                                size: log_taken.size,
-                                sha256: log_taken.sha256.clone(),
-                                modified: None,
-                                created: None,
-                                accessed: None,
-                                changed: None,
-                                user_sid: None,
-                                read_from_volume: from_volume,
-                                starts_at: None,
-                                preserved: kept.is_some(),
-                                package_path: kept,
-                            });
-                            log_held = Some(log_taken);
+                            if first_time {
+                                recorded.push(log_path.clone());
+                                outcome.source_files.push(SourceRecord {
+                                    original_path: log_name,
+                                    size: log_taken.size,
+                                    sha256: log_taken.sha256.clone(),
+                                    modified: None,
+                                    created: None,
+                                    accessed: None,
+                                    changed: None,
+                                    user_sid: None,
+                                    read_from_volume: from_volume,
+                                    starts_at: None,
+                                    preserved: kept.is_some(),
+                                    package_path: kept,
+                                });
+                            }
+                            log_held.push(log_taken);
                         }
                         Err(e) => outcome
                             .messages

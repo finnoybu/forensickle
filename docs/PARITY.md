@@ -144,6 +144,9 @@ difference is a difference in parsing.
 | `windows_search_index` | SIDR's published results for its two sample databases | every property | Equal on every value SIDR reports from the SQLite sample (839 items, 21,659 values) and the ESE sample (1,182 items, 8,572 values). Not yet compared on a live machine |
 | `user_access_logging` | SumECmd and Velociraptor, not yet run | n/a | Not compared: only Windows Server keeps these databases. Checked by eye on a sample server database |
 | `ie_history` | none found | n/a | Not compared: no reference tool at hand and no sample. Tested on databases the tests build |
+| `onedrive_logs` | odl.py (Yogesh Khatri), every line, on each folder of logs | 4 of 4 | Every line matched (2026-12-02): 2,224,896 of 2,224,896, with time, code file and function equal on all. Text equal on 97.1%; the rest is text Forensickle reports and odl.py does not (62,930 lines) or bytes odl.py takes for text (1,700 lines) |
+| `teamviewer` | Velociraptor, Windows.Applications.TeamViewer.Incoming | 8 of 8 | At parity on real output (2026-12-02): the one incoming connection on the test machine, every compared value equal. Outgoing connections and the running log have no reference |
+| `anydesk` | none found | n/a | Not compared. Checked by eye on a real connection: the list, the log's 1,469 lines, and the address the connection came from |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -507,6 +510,54 @@ The artifacts that record what a user did in Explorer (`bam`,
 - Not yet read: eight items of one kind on the test machine (type 0x79, a
   "frequent places" view), the contents of archives other than zip, and
   phones and cameras. Each is reported by its type number, in its place.
+
+Remote-control programs (`teamviewer`, `anydesk`):
+
+- Each keeps a short list of connections and a long running log; every
+  line of each is an entry, told apart by `record`.
+- **TeamViewer**: connections made to the machine, each user's connections
+  made from it, and the log. The lists are in UTC. The log is in local
+  time and says how far that is from UTC each time TeamViewer starts; the
+  times are put on UTC by that, and the local text is kept beside them. A
+  log that never says is not guessed at.
+- **AnyDesk**: each connection with how it was let in (accepted by
+  someone at the machine, a password, a token, or refused), and the log.
+  Where a log line names the other side, the address a connection came
+  from, or the machine's own address as AnyDesk's servers saw it, that is
+  given a field of its own: the list has no addresses, and the log is
+  where they are.
+- Each entry carries the times of the file it came from, since a list
+  written to once says by its own times when the connection ended.
+- Read from a real incoming connection to each. Not seen on real data: a
+  TeamViewer connection made from the machine, an AnyDesk file transfer
+  (whose lines are reported whole), and AnyDesk installed as a service,
+  which keeps a second log under ProgramData.
+
+OneDrive's logs (`onedrive_logs`):
+
+- One entry for each line of each log, in every folder of logs OneDrive
+  keeps: about 2.2 million on the test machine, from nine months, read in
+  23 seconds. They are written to the package a line at a time.
+- **Names are put back.** OneDrive encrypts the names of files and folders
+  in its logs with a key it keeps beside them, one for each folder. The
+  key is collected with the logs and the names decrypted: 442,508 of them
+  on the test machine. Logs from before 2022, which swap names for words
+  from a list, are read with the list; none were on the test machine to
+  compare.
+- **Text is found by its length.** A line's values are stored with no
+  account of what kind each is. Forensickle takes for text what a length
+  says is four or more ordinary characters, or two or three letters and
+  digits. odl.py takes any run of four or more plain characters, which
+  misses short values (the `GET` of a request, the `120` of a setting)
+  unless what follows happens to be printable, and takes some bytes of
+  numbers for text. Where the two differ on the test machine it is those
+  two things; the comparison lists both.
+- Not reported: values of one character, which cannot be told from a
+  number, and numbers stored as bytes.
+- The comparison has its own script, `parity/run_odl.py`: the logs are too
+  many to hold at once, so they are compared a log at a time.
+- Not yet: OneDrive's settings folder, whose databases list every synced
+  file. It is collected with the logs and not parsed.
 
 The ESE databases (`srum` and the eleven other `srum_` artifacts,
 `windows_search_index`, `user_access_logging`, `ie_history`):

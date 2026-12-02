@@ -2,7 +2,7 @@
   "artifact_id": "teamviewer",
   "display_name": "TeamViewer",
   "category": "Remote Access & Lateral Movement",
-  "description": "TeamViewer log files recording remote session connections, partner IDs, and timestamps.",
+  "description": "TeamViewer remote control: the list of connections made to this machine, each user's list of connections made from it, and TeamViewer's running log.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,10 +10,13 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%APPDATA%\\TeamViewer\\Connections_incoming.txt",
-        "%APPDATA%\\TeamViewer\\TeamViewer*_Logfile.log",
         "%PROGRAMFILES%\\TeamViewer\\Connections_incoming.txt",
-        "%PROGRAMFILES(X86)%\\TeamViewer\\Connections_incoming.txt"
+        "%PROGRAMFILES%\\TeamViewer\\*.log",
+        "%PROGRAMFILES(X86)%\\TeamViewer\\Connections_incoming.txt",
+        "%PROGRAMFILES(X86)%\\TeamViewer\\*.log",
+        "%APPDATA%\\TeamViewer\\Connections.txt",
+        "%APPDATA%\\TeamViewer\\*.log",
+        "%LOCALAPPDATA%\\TeamViewer\\Logs\\**\\*"
       ],
       "module": "teamviewer",
       "source_type": "file"

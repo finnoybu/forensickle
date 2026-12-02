@@ -153,7 +153,7 @@ fn application(app_id: &str) -> Option<String> {
 
 /// Bytes from the text that stands for them, four characters to three
 /// bytes. `None` if the text is not that.
-fn base64(text: &str) -> Option<Vec<u8>> {
+pub(crate) fn base64(text: &str) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(text.len() * 3 / 4);
     let (mut bits, mut held) = (0u32, 0u32);
     for c in text.bytes().filter(|c| !c.is_ascii_whitespace()) {

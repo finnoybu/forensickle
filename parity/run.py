@@ -91,7 +91,9 @@ def main() -> int:
         # Captured as bytes: a shell redirect would re-encode the output.
         with theirs.open("wb") as sink:
             ran = subprocess.run(
-                [str(args.velociraptor), "artifacts", "collect", source, "--format=json"],
+                # A mapping may give the artifact parameters ("args").
+                [str(args.velociraptor), "artifacts", "collect", source, "--format=json",
+                 *harness.load_mapping(artifact, "velociraptor").get("args", [])],
                 stdout=sink, stderr=subprocess.PIPE,
             )
         try:

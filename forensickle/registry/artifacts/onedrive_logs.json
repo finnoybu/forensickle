@@ -2,16 +2,16 @@
   "artifact_id": "onedrive_logs",
   "display_name": "OneDrive Logs",
   "category": "Cloud & Third-Party Applications",
-  "description": "Microsoft OneDrive sync logs and metadata tracking cloud file synchronization and sharing activity.",
-  "can_parse": false,
+  "description": "Microsoft OneDrive's own logs of what its sync program did: files uploaded, downloaded, renamed and deleted, with the names OneDrive hides in them put back. Its settings folder is collected with them.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 600,
   "platforms": {
     "windows": {
       "source_paths": [
-        "%LOCALAPPDATA%\\Microsoft\\OneDrive\\logs\\*",
-        "%USERPROFILE%\\AppData\\Local\\Microsoft\\OneDrive\\settings\\*"
+        "%LOCALAPPDATA%\\Microsoft\\OneDrive\\logs\\**\\*",
+        "%LOCALAPPDATA%\\Microsoft\\OneDrive\\settings\\**\\*"
       ],
       "module": "onedrive_logs",
       "source_type": "file"

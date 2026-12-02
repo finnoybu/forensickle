@@ -1,0 +1,45 @@
+{
+  "artifact_id": "teamviewer",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Applications.TeamViewer.Incoming",
+      "args": [
+        "--args",
+        "FileGlob=C:\\Program Files*\\TeamViewer\\Connections_incoming.txt"
+      ],
+      "notes": "Velociraptor reads the list of connections made to this machine, and looks for it where 32-bit TeamViewer keeps it unless told otherwise; it is told to look in both places. Forensickle also reads each user's list of connections made from the machine and TeamViewer's running log, which are left out of the comparison.",
+      "key": [
+        "TeamViewerID",
+        "StartTime"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "record": "^incoming$"
+      },
+      "fields": {
+        "TeamViewerID": "remote_id",
+        "SourceHost": "remote_name",
+        "StartTime": "start_time",
+        "EndTime": "end_time",
+        "User": "local_user",
+        "ConnectionType": "connection_type",
+        "ConnectionID": "session_id",
+        "OSPath": "source"
+      },
+      "compare": {
+        "TeamViewerID": "stripped",
+        "SourceHost": "stripped",
+        "StartTime": "time_seconds",
+        "EndTime": "time_seconds",
+        "User": "stripped",
+        "ConnectionType": "stripped",
+        "ConnectionID": "guid",
+        "OSPath": "volume_path"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}

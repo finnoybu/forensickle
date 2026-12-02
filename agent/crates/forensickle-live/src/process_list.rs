@@ -377,7 +377,17 @@ mod tests {
             .expect("the test process is in the process list");
 
         let exe = std::env::current_exe().unwrap();
-        assert_eq!(own["path"], exe.display().to_string());
+        // Windows reports the path as the volume has it; the test may have
+        // been started from a prompt that wrote the drive letter otherwise.
+        let reported = own["path"].as_str().unwrap_or_default();
+        if cfg!(windows) {
+            assert!(
+                reported.eq_ignore_ascii_case(&exe.display().to_string()),
+                "{reported}"
+            );
+        } else {
+            assert_eq!(reported, exe.display().to_string());
+        }
         assert_eq!(
             own["sha256"],
             forensickle_core::hash::hash_file(&exe).unwrap().0

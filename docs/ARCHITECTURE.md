@@ -456,7 +456,7 @@ how many were passed over. A path on a network share is never looked up.
 
 ## What does not exist yet
 
-- **Parsers.** 61 of 85 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 64 of 85 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
   and which were not. The rest report `parser_not_ported`
   or `collector_not_ported`.
