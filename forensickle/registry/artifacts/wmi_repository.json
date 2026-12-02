@@ -1,0 +1,26 @@
+{
+  "artifact_id": "wmi_repository",
+  "display_name": "WMI Repository",
+  "category": "Persistence & Autostart",
+  "description": "The files WMI keeps everything in, collected whole and not parsed. Traces of a subscription that has been deleted can remain in them, where tools made for the purpose can find them.",
+  "can_parse": false,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\wbem\\Repository\\OBJECTS.DATA",
+        "%SYSTEMROOT%\\System32\\wbem\\Repository\\INDEX.BTR",
+        "%SYSTEMROOT%\\System32\\wbem\\Repository\\MAPPING*.MAP",
+        "%SYSTEMROOT%\\System32\\wbem\\Repository\\FS\\*"
+      ],
+      "module": "wmi_repository",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution"
+  ]
+}

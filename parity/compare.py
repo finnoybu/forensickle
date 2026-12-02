@@ -419,6 +419,8 @@ COMPARATORS = {
         str(v).strip().casefold()),
     # A time with no zone, to the second, however the two are separated.
     "local_seconds": lambda v: str(v).strip().replace("T", " ")[:19],
+    # A name one tool writes as words and another runs together.
+    "squashed": lambda v: "".join(str(v).casefold().split()),
     # Text, from a source that writes <none> where there is nothing.
     "none_word": lambda v: None if str(v).strip().casefold() == "<none>" else str(v).strip(),
     # A SHA-1, from a tool that writes a sentence where there is none.

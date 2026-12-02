@@ -1,0 +1,74 @@
+{
+  "artifact_id": "bits_jobs",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Forensics.BITS",
+      "notes": [
+        "Velociraptor's job rows are compared with Forensickle's. Both search the whole database for job records, so both report earlier copies of a job and jobs since removed; a record is matched by its job, its state, when it was last changed and its error count.",
+        "Velociraptor's file rows come from a second query of the same artifact and are not compared here.",
+        "The list of a job's files and its notify flags are reported by both and not compared.",
+        "Velociraptor gives times to the second. For a job that has had an error it reads the times from the wrong place (on the test machine, a year past 5000); Forensickle reads them from where they are, so that record does not match and falls within the allowance."
+      ],
+      "key": [
+        "JobId",
+        "State",
+        "ModificationTime",
+        "ErrorCount"
+      ],
+      "record_tolerance": 0.02,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "record": "^job$"
+      },
+      "include_theirs": {
+        "_Source": "Jobs$"
+      },
+      "fields": {
+        "JobId": "job_id",
+        "State": "state",
+        "ModificationTime": "modified",
+        "ErrorCount": "error_count",
+        "InJobsTable": "job_exists",
+        "JobName": "name",
+        "Description": "description",
+        "Type": "type",
+        "Priority": "priority",
+        "NotifyCommand": "notify_command",
+        "NotifyArguments": "notify_arguments",
+        "OwnerSID": "owner_sid",
+        "CreationTime": "created",
+        "ExpirationTime": "expires",
+        "TransientErrorCount": "transient_error_count",
+        "RetryDelay": "retry_delay",
+        "NoProgressTimeout": "no_progress_timeout"
+      },
+      "compare": {
+        "JobId": "guid",
+        "State": "squashed",
+        "ModificationTime": "time_seconds",
+        "ErrorCount": "number",
+        "InJobsTable": "flag",
+        "JobName": "stripped",
+        "Description": "stripped",
+        "Type": "squashed",
+        "Priority": "squashed",
+        "NotifyCommand": "stripped",
+        "NotifyArguments": "stripped",
+        "OwnerSID": "text",
+        "CreationTime": "time_seconds",
+        "ExpirationTime": "time_seconds",
+        "TransientErrorCount": "number",
+        "RetryDelay": "number",
+        "NoProgressTimeout": "number"
+      },
+      "ignore": [
+        "_Source",
+        "NotifyFlags",
+        "FileIds",
+        "FileIdsInFilesTable",
+        "Owner",
+        "OSPath"
+      ]
+    }
+  }
+}

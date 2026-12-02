@@ -158,6 +158,9 @@ difference is a difference in parsing.
 | `handles` | Velociraptor, Windows.System.Handles (files, sections, keys) | 6 of 6 | **At parity** (2026-12-02): 26,955 of the reference's 27,017 handles matched, names equal on all but 2 of 23,375 (both pipes that gave no name in time); the rest opened or closed between the two runs. Forensickle listed 2,583 more of those three kinds |
 | `net_sessions` | Velociraptor, given this project's one-line query of Windows' SMB management class | 3 of 3 | **At parity** (2026-12-02), on one session made from the machine to itself. Open files not compared, and none were open |
 | `wifi_history` | RECmd, KnownNetworks plugin, for the networks in the hive | 9 of 9 | **At parity** (2026-12-02): 2 networks, every value |
+| `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
+| `wmi_repository` | none | n/a | Collected, not parsed |
+| `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -663,6 +666,47 @@ Networks (`wifi_history`):
   have no reference.
 - A profile for a network the machine itself offered (a hotspot) is read
   the same way and marked `AP`.
+
+WMI subscriptions (`wmi_persistence`, `wmi_repository`):
+
+- Read through WMI itself, in every namespace under `ROOT`, where the
+  reference tools look in one or two.
+- One entry for each binding, with its filter's question and its
+  consumer's command or script on the same row, and one for each filter,
+  consumer and timer, bound or not.
+- **A subscription that has been deleted is not reported.** Traces of one
+  can remain in the repository's files. `wmi_repository` collects those
+  files whole for a tool made to search them; Forensickle does not read
+  them.
+- A machine whose WMI service is not running or is damaged reports
+  nothing, and says why.
+
+BITS jobs (`bits_jobs`):
+
+- Each job and each file in the service's database, with the command a
+  job runs when done, its owner, its state and its times.
+- The database is searched whole as well as read through its tables, so
+  earlier copies of a job and jobs since removed are reported where they
+  are still in the file. `in_table` says which records are the current
+  rows, and `job_exists` whether the job a record is of is still there,
+  which is what the reference reports.
+- A file is tied to its job only while both are in the tables: a file
+  found by searching carries nothing that says whose it was.
+- A record that lies across two pages of the database and is no longer in
+  a table may be found cut short, with its later values empty.
+- **A job that has had an error is read differently from the reference.**
+  On the test machine the one such job's times lay 21 bytes on for the
+  error, where the reference allows 25 and so reported the year 5089.
+  That is one job on one machine: a job with two or more errors has not
+  been seen, and for it whichever length puts a time where the job's
+  creation time belongs is taken.
+- What the service keeps about the error itself (what looks like its
+  error code) is not reported.
+- The layout of these records is not published. It is as worked out by
+  others (Mandiant's BitsParser, ANSSI's bits_parser), and the times read
+  are the three whose place is established: created, changed, expires.
+- The older `qmgr0.dat` and `qmgr1.dat` (before Windows 10) are searched
+  the same way, on files the tests build and not on a real one.
 
 Error reports (`wer_dumps`):
 

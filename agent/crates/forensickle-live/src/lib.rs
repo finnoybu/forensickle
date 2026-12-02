@@ -45,6 +45,9 @@ mod win_sign;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_volumes;
+#[cfg(windows)]
+mod win_wmi_events;
+mod wmi_persistence;
 
 /// What the service manager reports about one service or driver.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -146,6 +149,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &shadow_copies::ShadowCopies,
     &net_sessions::NetSessions,
     &handles::Handles,
+    &wmi_persistence::WmiPersistence,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

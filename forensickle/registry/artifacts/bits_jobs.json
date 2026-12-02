@@ -2,7 +2,7 @@
   "artifact_id": "bits_jobs",
   "display_name": "BITS Jobs",
   "category": "Persistence & Autostart",
-  "description": "Windows Background Intelligent Transfer Service jobs used for file transfers and potential persistence.",
+  "description": "What the Background Intelligent Transfer Service has been asked to download or upload: each job with the command it runs when done, its owner and its times, and each file with its address and where it was put. Earlier copies and removed jobs still in the database are found too.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,11 +10,12 @@
   "platforms": {
     "windows": {
       "source_paths": [
+        "%ALLUSERSPROFILE%\\Microsoft\\Network\\Downloader\\qmgr.db",
         "%ALLUSERSPROFILE%\\Microsoft\\Network\\Downloader\\qmgr0.dat",
         "%ALLUSERSPROFILE%\\Microsoft\\Network\\Downloader\\qmgr1.dat"
       ],
       "module": "bits_jobs",
-      "source_type": "live_data"
+      "source_type": "ese_database"
     }
   },
   "investigative_tags": [

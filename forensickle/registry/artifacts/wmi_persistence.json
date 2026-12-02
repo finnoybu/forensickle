@@ -2,18 +2,16 @@
   "artifact_id": "wmi_persistence",
   "display_name": "WMI Persistence",
   "category": "Persistence & Autostart",
-  "description": "Windows WMI event subscriptions used for persistent code execution via filter-consumer bindings.",
+  "description": "Permanent WMI event subscriptions: the filters, consumers and bindings that make Windows run a command or a script by itself when something happens, in every WMI namespace.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
     "windows": {
-      "source_paths": [
-        "%SYSTEMROOT%\\System32\\wbem\\Repository\\OBJECTS.DATA"
-      ],
+      "source_paths": [],
       "module": "wmi_persistence",
-      "source_type": "file"
+      "source_type": "live_data"
     }
   },
   "investigative_tags": [

@@ -16,6 +16,7 @@ use serde_json::Value;
 
 mod amcache;
 mod bam;
+mod bits;
 mod browser;
 mod cfb;
 mod cloud_sync;
@@ -332,6 +333,7 @@ static PARSERS: &[&dyn Parser] = &[
     &amcache::DRIVER_BINARIES,
     &amcache::DRIVER_PACKAGES,
     &bam::Bam,
+    &bits::BitsJobs,
     &evtx::EventLogs,
     &explorer::TypedPaths,
     &explorer::WordWheelQuery,

@@ -1,0 +1,54 @@
+{
+  "artifact_id": "wmi_persistence",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Persistence.PermanentWMIEvents",
+      "notes": [
+        "Velociraptor reports each binding with the filter and consumer it joins, in the two namespaces it looks in unless told otherwise. Forensickle's bindings in those two namespaces are compared with them.",
+        "Forensickle also looks in every other namespace, and lists filters, consumers and timers that nothing is bound to, which are left out.",
+        "Velociraptor gives every property of the filter and the consumer in a column each; Forensickle carries the same under properties, and the ones compared here are those it gives a field of their own."
+      ],
+      "key": [
+        "FilterDetails.Name",
+        "ConsumerDetails.Name"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "record": "^binding$",
+        "namespace": "^root\\\\(subscription|default)$"
+      },
+      "ignore_inside": [
+        "FilterDetails",
+        "ConsumerDetails"
+      ],
+      "fields": {
+        "FilterDetails.Name": "filter",
+        "ConsumerDetails.Name": "consumer",
+        "Namespace": "namespace",
+        "FilterDetails.Query": "query",
+        "FilterDetails.QueryLanguage": "query_language",
+        "FilterDetails.EventNamespace": "event_namespace",
+        "ConsumerDetails.CommandLineTemplate": "command_line",
+        "ConsumerDetails.ExecutablePath": "executable_path",
+        "ConsumerDetails.ScriptText": "script_text",
+        "ConsumerDetails.ScriptFileName": "script_file"
+      },
+      "compare": {
+        "FilterDetails.Name": "text",
+        "ConsumerDetails.Name": "text",
+        "Namespace": "path",
+        "FilterDetails.Query": "stripped",
+        "FilterDetails.QueryLanguage": "text",
+        "FilterDetails.EventNamespace": "path",
+        "ConsumerDetails.CommandLineTemplate": "stripped",
+        "ConsumerDetails.ExecutablePath": "stripped",
+        "ConsumerDetails.ScriptText": "stripped",
+        "ConsumerDetails.ScriptFileName": "stripped"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}
