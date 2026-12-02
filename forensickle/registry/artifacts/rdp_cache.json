@@ -2,15 +2,16 @@
   "artifact_id": "rdp_cache",
   "display_name": "RDP Bitmap Cache",
   "category": "Remote Access & Lateral Movement",
-  "description": "Windows Remote Desktop Protocol bitmap cache files containing screen fragments from RDP sessions.",
-  "can_parse": false,
+  "description": "The Remote Desktop client's bitmap cache: the tiles of what was on the screen of machines this user connected to. Each tile is described; the cache file holds the pictures.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 600,
   "platforms": {
     "windows": {
       "source_paths": [
-        "%LOCALAPPDATA%\\Microsoft\\Terminal Server Client\\Cache\\*"
+        "%LOCALAPPDATA%\\Microsoft\\Terminal Server Client\\Cache\\*.bin",
+        "%LOCALAPPDATA%\\Microsoft\\Terminal Server Client\\Cache\\*.bmc"
       ],
       "module": "rdp_cache",
       "source_type": "file"

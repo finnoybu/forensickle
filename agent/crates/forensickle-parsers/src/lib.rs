@@ -18,6 +18,7 @@ mod amcache;
 mod bam;
 mod browser;
 mod cfb;
+mod cloud_sync;
 mod ese;
 mod evtx;
 mod explorer;
@@ -32,6 +33,7 @@ mod mru;
 mod onedrive;
 mod prefetch;
 mod psreadline;
+mod rdp_cache;
 mod recycle_bin;
 mod remote_access;
 mod run_keys;
@@ -347,6 +349,9 @@ static PARSERS: &[&dyn Parser] = &[
     &onedrive::OneDriveLogs,
     &remote_access::TeamViewer,
     &remote_access::AnyDesk,
+    &cloud_sync::OneDriveFiles,
+    &cloud_sync::GoogleDrive,
+    &rdp_cache::RdpCache,
     &user_access_logging::UserAccessLogging,
     &windows_search_index::WindowsSearchIndex,
     &srum::PROCESSOR_TIME,

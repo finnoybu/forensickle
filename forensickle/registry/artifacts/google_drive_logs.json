@@ -2,16 +2,17 @@
   "artifact_id": "google_drive_logs",
   "display_name": "Google Drive Logs",
   "category": "Cloud & Third-Party Applications",
-  "description": "Google Drive for Desktop sync logs and metadata tracking cloud file operations.",
-  "can_parse": false,
+  "description": "Google Drive for desktop: every file and folder each account's drive holds as this machine knows it, with what was deleted or downloaded here, and the program's own log.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 600,
   "platforms": {
     "windows": {
       "source_paths": [
-        "%LOCALAPPDATA%\\Google\\DriveFS\\Logs\\*",
-        "%LOCALAPPDATA%\\Google\\DriveFS\\*\\content_cache\\*"
+        "%LOCALAPPDATA%\\Google\\DriveFS\\Logs\\**\\*",
+        "%LOCALAPPDATA%\\Google\\DriveFS\\*",
+        "%LOCALAPPDATA%\\Google\\DriveFS\\*\\*"
       ],
       "module": "google_drive_logs",
       "source_type": "file"

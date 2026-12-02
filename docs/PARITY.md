@@ -147,6 +147,10 @@ difference is a difference in parsing.
 | `onedrive_logs` | odl.py (Yogesh Khatri), every line, on each folder of logs | 4 of 4 | Every line matched (2026-12-02): 2,224,896 of 2,224,896, with time, code file and function equal on all. Text equal on 97.1%; the rest is text Forensickle reports and odl.py does not (62,930 lines) or bytes odl.py takes for text (1,700 lines) |
 | `teamviewer` | Velociraptor, Windows.Applications.TeamViewer.Incoming | 8 of 8 | At parity on real output (2026-12-02): the one incoming connection on the test machine, every compared value equal. Outgoing connections and the running log have no reference |
 | `anydesk` | none found | n/a | Not compared. Checked by eye on a real connection: the list, the log's 1,469 lines, and the address the connection came from |
+| `onedrive_files` | SQLite's own reading of the same database | every value reported | Equal (2026-12-02): 7 files, 4 folders, 2 libraries and 3,042 operations, every value and every path. No forensic tool was run against it |
+| `google_drive_logs` | SQLite's own reading of the same two databases | every value reported | Equal (2026-12-02): 50 items, every value, property and path. The 652 log lines were checked by eye. No forensic tool was run against it |
+| `rdp_cache` | none run | n/a | Not compared. On a real cache, 1,255 tiles were walked and the last one ended on the file's last byte |
+| `logmein`, `dropbox_metadata` | none | n/a | Collected, not parsed: neither program could be installed to make files to test a parser against |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -556,8 +560,50 @@ OneDrive's logs (`onedrive_logs`):
   number, and numbers stored as bytes.
 - The comparison has its own script, `parity/run_odl.py`: the logs are too
   many to hold at once, so they are compared a log at a time.
-- Not yet: OneDrive's settings folder, whose databases list every synced
-  file. It is collected with the logs and not parsed.
+- Logs are also looked for where OneDrive kept them before Windows 10,
+  under `Microsoft\Windows\OneDrive` and `Microsoft\Windows\SkyDrive`.
+
+Cloud storage (`onedrive_files`, `google_drive_logs`):
+
+- **OneDrive** keeps a database of everything it syncs. From it come each
+  file and folder with its full path on the machine, its size, when it
+  last changed, who created and last changed it, whether it is shared,
+  and whether it was deleted here or on the server; each library with its
+  web address and local folder; how often and when a file kept online was
+  downloaded; and OneDrive's own record of recent operations with their
+  result codes.
+- **Google Drive** keeps two databases, one for files streamed from the
+  cloud and one for folders mirrored to it. From them come each item with
+  its path, type, size and times, whether it is owned, shared, starred or
+  in the bin, when it arrived on this machine, whether it was deleted
+  here, and where a downloaded file came from. Each line of Drive's
+  running log is an entry too.
+- Both databases are copied while in use, with the changes not yet written
+  into them, and read from the copy.
+- Both were checked against SQLite's own reading of the same files, value
+  by value. That shows the files are read correctly. It does not show the
+  meaning given to each column is right: that comes from published
+  research and from the files on one test machine with one account each.
+- Not reported: the contents of files Google Drive keeps in its cache, and
+  rows deleted from either database.
+- `dropbox_metadata` and `logmein` are collected and not parsed. Dropbox
+  no longer has a free plan and LogMeIn no longer offers the product, so
+  there were no files to write a parser against, and none was written
+  from descriptions alone.
+
+Remote Desktop's picture cache (`rdp_cache`):
+
+- When a user connects out to another machine by Remote Desktop, Windows
+  keeps small squares of what was on the screen. Each is an entry: where
+  it is in the file, its size, its key, and whether it is blank.
+- The pictures themselves are not drawn. The cache files are kept in the
+  package when the profile asks for sources, and can be put together with
+  tools made for it.
+- The files' own times say when the user last connected out, which the
+  event logs do not always keep.
+- Read from a real connection in the current format (`.bin`). The older
+  format (`.bmc`) is read from files the tests build, and not from a real
+  one.
 
 The ESE databases (`srum` and the eleven other `srum_` artifacts,
 `windows_search_index`, `user_access_logging`, `ie_history`):

@@ -11,6 +11,8 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Microsoft\\OneDrive\\logs\\**\\*",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\OneDrive\\logs\\**\\*",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\SkyDrive\\logs\\**\\*",
         "%LOCALAPPDATA%\\Microsoft\\OneDrive\\settings\\**\\*"
       ],
       "module": "onedrive_logs",
