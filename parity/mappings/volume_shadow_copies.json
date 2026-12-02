@@ -1,0 +1,87 @@
+{
+  "artifact_id": "volume_shadow_copies",
+  "references": {
+    "velociraptor": {
+      "source": "Forensickle.Parity.ShadowCopies",
+      "definitions": "parity/definitions",
+      "notes": "Velociraptor ships no artifact that lists shadow copies, so it is given this project's own one-line query of the same WMI class Forensickle reads. That checks what Forensickle makes of each value (times, identifiers, the number of the device) against what WMI gave, and that no copy is missed; it is not a second opinion on what copies exist. Forensickle also reports each volume's drive letter and the space set aside for copies, which are left out.",
+      "key": [
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "record": "^shadow copy$"
+      },
+      "fields": {
+        "ID": "id",
+        "InstallDate": "created",
+        "DeviceObject": "device",
+        "VolumeName": "volume",
+        "SetID": "set_id",
+        "Count": "count",
+        "ProviderID": "provider_id",
+        "State": "state",
+        "OriginatingMachine": "originating_machine",
+        "ServiceMachine": "service_machine",
+        "Persistent": "persistent",
+        "ClientAccessible": "client_accessible",
+        "NoAutoRelease": "no_auto_release",
+        "NoWriters": "no_writers",
+        "Transportable": "transportable",
+        "NotSurfaced": "not_surfaced",
+        "HardwareAssisted": "hardware_assisted",
+        "Differential": "differential",
+        "Plex": "plex",
+        "Imported": "imported",
+        "ExposedRemotely": "exposed_remotely",
+        "ExposedLocally": "exposed_locally",
+        "ExposedName": "exposed_name",
+        "ExposedPath": "exposed_path"
+      },
+      "compare": {
+        "ID": "guid",
+        "InstallDate": "wmi_time",
+        "DeviceObject": "stripped",
+        "VolumeName": "stripped",
+        "SetID": "guid",
+        "Count": "number",
+        "ProviderID": "guid",
+        "State": "number",
+        "OriginatingMachine": "stripped",
+        "ServiceMachine": "stripped",
+        "Persistent": "flag",
+        "ClientAccessible": "flag",
+        "NoAutoRelease": "flag",
+        "NoWriters": "flag",
+        "Transportable": "flag",
+        "NotSurfaced": "flag",
+        "HardwareAssisted": "flag",
+        "Differential": "flag",
+        "Plex": "flag",
+        "Imported": "flag",
+        "ExposedRemotely": "flag",
+        "ExposedLocally": "flag",
+        "ExposedName": "stripped",
+        "ExposedPath": "stripped"
+      },
+      "ignore": [
+        "_Source",
+        "Caption",
+        "Description",
+        "Name",
+        "Status",
+        "__CLASS",
+        "__DERIVATION",
+        "__DYNASTY",
+        "__GENUS",
+        "__NAMESPACE",
+        "__PATH",
+        "__PROPERTY_COUNT",
+        "__RELPATH",
+        "__SERVER",
+        "__SUPERCLASS"
+      ]
+    }
+  }
+}

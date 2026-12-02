@@ -34,6 +34,7 @@ mod onedrive;
 mod prefetch;
 mod psreadline;
 mod rdp_cache;
+mod recentfilecache;
 mod recycle_bin;
 mod remote_access;
 mod run_keys;
@@ -51,6 +52,7 @@ mod usb;
 mod user_access_logging;
 mod userassist;
 mod usn;
+mod wer;
 mod windows_search_index;
 mod xpress;
 mod zone_identifier;
@@ -352,7 +354,9 @@ static PARSERS: &[&dyn Parser] = &[
     &cloud_sync::OneDriveFiles,
     &cloud_sync::GoogleDrive,
     &rdp_cache::RdpCache,
+    &recentfilecache::RecentFileCache,
     &user_access_logging::UserAccessLogging,
+    &wer::WerDumps,
     &windows_search_index::WindowsSearchIndex,
     &srum::PROCESSOR_TIME,
     &srum::SIZE_IN_BYTES,

@@ -1,18 +1,23 @@
 {
   "artifact_id": "wer_dumps",
-  "display_name": "Windows Error Reporting Dumps",
+  "display_name": "Windows Error Reporting",
   "category": "Execution Evidence",
-  "description": "Windows Error Reporting crash dumps and report files recording application faults and system errors.",
-  "can_parse": false,
+  "description": "Windows Error Reporting: the report written when a program crashed or hung, naming the program, where it failed and what it had loaded, with the crash dumps kept beside them.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 600,
   "platforms": {
     "windows": {
       "source_paths": [
+        "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportArchive\\**\\*",
+        "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportQueue\\**\\*",
+        "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\Temp\\*",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportArchive\\**\\*",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportQueue\\**\\*",
         "%LOCALAPPDATA%\\CrashDumps\\*",
-        "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportArchive\\*",
-        "%PROGRAMDATA%\\Microsoft\\Windows\\WER\\ReportQueue\\*"
+        "%SYSTEMROOT%\\System32\\config\\systemprofile\\AppData\\Local\\CrashDumps\\*",
+        "%SYSTEMROOT%\\Minidump\\*"
       ],
       "module": "wer_dumps",
       "source_type": "file"

@@ -88,12 +88,23 @@ def main() -> int:
     for artifact, source in artifacts.items():
         print(f"Collecting {source} with Velociraptor...")
         theirs = out / f"{artifact}.velociraptor.json"
+        mapping = harness.load_mapping(artifact, "velociraptor")
+        # An artifact Velociraptor does not ship with is read from a folder
+        # of definitions the mapping names, relative to the repository.
+        extra = []
+        if mapping.get("definitions"):
+            folder = ROOT / mapping["definitions"]
+            if not any(folder.glob("*.yaml")):
+                results[artifact] = (f"NOT COMPARED: {source} is not built into Velociraptor, and "
+                                     f"{mapping['definitions']} holds no definition of it")
+                continue
+            extra = ["--definitions", str(folder)]
         # Captured as bytes: a shell redirect would re-encode the output.
         with theirs.open("wb") as sink:
             ran = subprocess.run(
                 # A mapping may give the artifact parameters ("args").
-                [str(args.velociraptor), "artifacts", "collect", source, "--format=json",
-                 *harness.load_mapping(artifact, "velociraptor").get("args", [])],
+                [str(args.velociraptor), *extra, "artifacts", "collect", source, "--format=json",
+                 *mapping.get("args", [])],
                 stdout=sink, stderr=subprocess.PIPE,
             )
         try:

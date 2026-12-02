@@ -2,16 +2,14 @@
   "artifact_id": "volume_shadow_copies",
   "display_name": "Volume Shadow Copies",
   "category": "File System & Disk",
-  "description": "Windows Volume Shadow Copy Service snapshots providing point-in-time recovery of files and volumes.",
-  "can_parse": false,
+  "description": "The volume shadow copies Windows is keeping: each earlier state of a volume, when it was made and the device it can be read through, and the space set aside for them.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
-  "timeout": 900,
+  "timeout": 120,
   "platforms": {
     "windows": {
-      "source_paths": [
-        "%SYSTEMROOT%\\System32\\config\\RegBack\\*"
-      ],
+      "source_paths": [],
       "module": "volume_shadow_copies",
       "source_type": "live_data"
     }

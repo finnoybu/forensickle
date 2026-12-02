@@ -268,6 +268,21 @@ pub fn probe(_path: &std::path::Path) -> io::Result<String> {
 /// allocated, the file's length, and how much of that has been initialized.
 /// `Err` says why the record did not give them.
 pub fn data_sizes(record: &[u8]) -> Result<(u64, u64, u64), &'static str> {
+    let u64_at = |r: &[u8], at: usize| -> Option<u64> {
+        Some(u64::from_le_bytes(r.get(at..at + 8)?.try_into().ok()?))
+    };
+    let (fixed, at) = contents_of(record)?;
+    Ok((
+        u64_at(&fixed, at + 0x28).ok_or("ran off the record")?,
+        u64_at(&fixed, at + 0x30).ok_or("ran off the record")?,
+        u64_at(&fixed, at + 0x38).ok_or("ran off the record")?,
+    ))
+}
+
+/// A file record with its sector ends put right, and where in it the
+/// attribute describing the file's contents (the unnamed $DATA, from its
+/// first cluster) begins.
+fn contents_of(record: &[u8]) -> Result<(Vec<u8>, usize), &'static str> {
     let u16_at = |at: usize| -> Option<usize> {
         Some(u16::from_le_bytes(record.get(at..at + 2)?.try_into().ok()?) as usize)
     };
@@ -315,11 +330,7 @@ pub fn data_sizes(record: &[u8]) -> Result<(u64, u64, u64), &'static str> {
                 return Err("the contents are held inside the record");
             }
             if u64_at(&fixed, at + 0x10) == Some(0) {
-                return Ok((
-                    u64_at(&fixed, at + 0x28).ok_or("ran off the record")?,
-                    u64_at(&fixed, at + 0x30).ok_or("ran off the record")?,
-                    u64_at(&fixed, at + 0x38).ok_or("ran off the record")?,
-                ));
+                return Ok((fixed, at));
             }
         }
         at += length;
@@ -329,6 +340,125 @@ pub fn data_sizes(record: &[u8]) -> Result<(u64, u64, u64), &'static str> {
     } else {
         "the record describes no contents"
     })
+}
+
+/// Where a file's contents lie on the volume, from its own record: for the
+/// files NTFS keeps for itself and lets no one open, which cannot be asked
+/// about the ordinary way.
+///
+/// The record lists runs one after another: a byte giving the sizes of the
+/// two numbers that follow, the run's length in clusters, and where it
+/// starts relative to the run before (absent for a sparse run).
+pub fn data_runs(record: &[u8]) -> Result<Vec<Run>, &'static str> {
+    let (fixed, at) = contents_of(record)?;
+    let word = |from: usize| -> Option<u64> {
+        Some(u64::from_le_bytes(
+            fixed.get(from..from + 8)?.try_into().ok()?,
+        ))
+    };
+    let length = u32::from_le_bytes(
+        fixed
+            .get(at + 4..at + 8)
+            .ok_or("ran off the record")?
+            .try_into()
+            .expect("4 bytes"),
+    ) as usize;
+    let last = word(at + 0x18).ok_or("ran off the record")?;
+    let start = u16::from_le_bytes(
+        fixed
+            .get(at + 0x20..at + 0x22)
+            .ok_or("ran off the record")?
+            .try_into()
+            .expect("2 bytes"),
+    ) as usize;
+    let list = fixed
+        .get(at + start..at + length)
+        .ok_or("ran off the record")?;
+    let mut runs = Vec::new();
+    let (mut vcn, mut lcn) = (0u64, 0i64);
+    let mut rest = list;
+    while let Some((&sizes, after)) = rest.split_first() {
+        if sizes == 0 {
+            break;
+        }
+        let (count_size, place_size) = ((sizes & 0x0F) as usize, (sizes >> 4) as usize);
+        if count_size == 0 || count_size > 8 || place_size > 8 {
+            return Err("the list of where the contents lie is not well formed");
+        }
+        let numbers = after
+            .get(..count_size + place_size)
+            .ok_or("the list of where the contents lie is cut short")?;
+        let mut clusters = [0u8; 8];
+        clusters[..count_size].copy_from_slice(&numbers[..count_size]);
+        let clusters = u64::from_le_bytes(clusters);
+        let place = (place_size > 0).then(|| {
+            let bytes = &numbers[count_size..];
+            // Signed: a run may lie before the one it follows.
+            let mut wide = if bytes[place_size - 1] & 0x80 != 0 {
+                [0xFFu8; 8]
+            } else {
+                [0u8; 8]
+            };
+            wide[..place_size].copy_from_slice(bytes);
+            i64::from_le_bytes(wide)
+        });
+        let at_cluster = match place {
+            Some(step) => {
+                lcn = lcn
+                    .checked_add(step)
+                    .filter(|l| *l >= 0)
+                    .ok_or("a run of the contents lies before the start of the volume")?;
+                Some(lcn as u64)
+            }
+            None => None,
+        };
+        if clusters == 0 {
+            return Err("the list of where the contents lie has an empty run");
+        }
+        runs.push(Run {
+            vcn,
+            clusters,
+            lcn: at_cluster,
+        });
+        vcn = vcn
+            .checked_add(clusters)
+            .ok_or("the list of where the contents lie is not well formed")?;
+        rest = &after[count_size + place_size..];
+    }
+    // The record says which cluster of the file its list ends at. A list
+    // that stops short of it continues in another record.
+    if vcn != last.wrapping_add(1) {
+        return Err("the contents are described in more than one record");
+    }
+    Ok(runs)
+}
+
+/// The record number of a file NTFS keeps for itself at the root of a
+/// volume, which Windows lets no one open: `C:\$LogFile` is record 2 of
+/// every NTFS volume.
+pub fn system_file(path: &std::path::Path) -> Option<u64> {
+    let text = path.to_string_lossy();
+    let mut parts = text.rsplitn(2, ['\\', '/']);
+    let (name, root) = (parts.next()?, parts.next()?);
+    let root = root.trim_start_matches(r"\\?\");
+    if !(root.len() == 2 && root.ends_with(':')) {
+        return None;
+    }
+    [
+        ("$MFT", 0),
+        ("$MFTMirr", 1),
+        ("$LogFile", 2),
+        ("$Volume", 3),
+        ("$AttrDef", 4),
+        ("$Bitmap", 6),
+        ("$Boot", 7),
+        ("$BadClus", 8),
+        ("$Secure", 9),
+        ("$UpCase", 10),
+    ]
+    .iter()
+    .find(|(known, _)| name.eq_ignore_ascii_case(known))
+    .map(|(_, number)| *number)
 }
 
 /// Opens `path` for reading from its volume.
@@ -704,9 +834,62 @@ mod win {
         .join("\n"))
     }
 
+    fn cluster_size(volume: &Owned) -> io::Result<u64> {
+        // SAFETY: `data` is a live local passed with its size.
+        unsafe {
+            let mut data: NTFS_VOLUME_DATA_BUFFER = std::mem::zeroed();
+            let mut returned = 0u32;
+            if DeviceIoControl(
+                volume.0,
+                FSCTL_GET_NTFS_VOLUME_DATA,
+                null(),
+                0,
+                (&mut data as *mut NTFS_VOLUME_DATA_BUFFER).cast(),
+                std::mem::size_of::<NTFS_VOLUME_DATA_BUFFER>() as u32,
+                &mut returned,
+                null_mut(),
+            ) == 0
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    format!(
+                        "the file is not on an NTFS volume ({})",
+                        io::Error::last_os_error()
+                    ),
+                ));
+            }
+            Ok(data.BytesPerCluster as u64)
+        }
+    }
+
+    /// One of the files NTFS keeps for itself, which cannot be opened even
+    /// for its attributes: where it lies is read from its own record,
+    /// which the volume gives by number.
+    fn open_system(name: &str, number: u64) -> io::Result<RawFile<Volume>> {
+        let volume = open_handle(&volume_of(name)?, GENERIC_READ)?;
+        let record = file_record(&volume, number).map_err(io::Error::other)?;
+        let (_, size, initialized) = super::data_sizes(&record).map_err(io::Error::other)?;
+        let runs = super::data_runs(&record).map_err(io::Error::other)?;
+        let cluster_size = cluster_size(&volume)?;
+        RawFile::new(Volume(volume), runs, cluster_size, size, initialized)
+    }
+
     pub fn open(path: &Path) -> io::Result<RawFile<impl ReadAt>> {
         let name = path.to_string_lossy();
-        let file = open_handle(&name, FILE_READ_ATTRIBUTES)?;
+        let file = match open_handle(&name, FILE_READ_ATTRIBUTES) {
+            Ok(file) => file,
+            Err(refused) => {
+                return match super::system_file(path) {
+                    Some(number) => open_system(&name, number).map_err(|e| {
+                        io::Error::new(
+                            e.kind(),
+                            format!("{refused}; and by its record on the volume: {e}"),
+                        )
+                    }),
+                    None => Err(refused),
+                }
+            }
+        };
 
         // SAFETY: each structure is a live local passed with its size.
         let (attributes, size, reference) = unsafe {
@@ -753,31 +936,7 @@ mod win {
         }
 
         let volume = open_handle(&volume_of(&name)?, GENERIC_READ)?;
-        // SAFETY: `data` is a live local passed with its size.
-        let cluster_size = unsafe {
-            let mut data: NTFS_VOLUME_DATA_BUFFER = std::mem::zeroed();
-            let mut returned = 0u32;
-            if DeviceIoControl(
-                volume.0,
-                FSCTL_GET_NTFS_VOLUME_DATA,
-                null(),
-                0,
-                (&mut data as *mut NTFS_VOLUME_DATA_BUFFER).cast(),
-                std::mem::size_of::<NTFS_VOLUME_DATA_BUFFER>() as u32,
-                &mut returned,
-                null_mut(),
-            ) == 0
-            {
-                return Err(io::Error::new(
-                    io::ErrorKind::Unsupported,
-                    format!(
-                        "the file is not on an NTFS volume ({})",
-                        io::Error::last_os_error()
-                    ),
-                ));
-            }
-            data.BytesPerCluster as u64
-        };
+        let cluster_size = cluster_size(&volume)?;
 
         let valid = valid_length(&file, &volume, reference, size).unwrap_or(size);
         RawFile::new(Volume(volume), runs, cluster_size, size, valid)
@@ -906,6 +1065,81 @@ mod tests {
             Ok((131_072, 0x1122_3344_5566_7788, 110_592))
         );
         assert_eq!(data_sizes(b"BAAD"), Err("not a file record"));
+    }
+
+    /// A record whose contents are in three runs: one forward, one sparse,
+    /// one that lies before the first.
+    fn record_with_runs(list: &[u8], last_vcn: u64) -> Vec<u8> {
+        let mut record = vec![0u8; 1024];
+        record[..4].copy_from_slice(b"FILE");
+        record[4..6].copy_from_slice(&0x30u16.to_le_bytes());
+        record[6..8].copy_from_slice(&1u16.to_le_bytes());
+        record[0x14..0x16].copy_from_slice(&0x38u16.to_le_bytes());
+        let data = 0x38;
+        let length = (0x40 + list.len() + 7) & !7;
+        record[data..data + 4].copy_from_slice(&0x80u32.to_le_bytes());
+        record[data + 4..data + 8].copy_from_slice(&(length as u32).to_le_bytes());
+        record[data + 8] = 1;
+        record[data + 0x18..data + 0x20].copy_from_slice(&last_vcn.to_le_bytes());
+        record[data + 0x20..data + 0x22].copy_from_slice(&0x40u16.to_le_bytes());
+        record[data + 0x28..data + 0x30].copy_from_slice(&((last_vcn + 1) * 4096).to_le_bytes());
+        record[data + 0x30..data + 0x38].copy_from_slice(&((last_vcn + 1) * 4096).to_le_bytes());
+        record[data + 0x38..data + 0x40].copy_from_slice(&((last_vcn + 1) * 4096).to_le_bytes());
+        record[data + 0x40..data + 0x40 + list.len()].copy_from_slice(list);
+        record[data + length..data + length + 4].copy_from_slice(&0xFFFF_FFFFu32.to_le_bytes());
+        record
+    }
+
+    #[test]
+    fn a_file_record_says_where_the_contents_lie() {
+        // 0x4000 clusters at 0x0C0000; 16 sparse; 32 at 0x0C0000 - 0x100.
+        let list = [
+            0x32, 0x00, 0x40, 0x00, 0x00, 0x0C, // length 2 bytes, place 3 bytes
+            0x01, 0x10, // length only: sparse
+            0x21, 0x20, 0x00, 0xFF, // place -0x100
+            0x00,
+        ];
+        let record = record_with_runs(&list, 0x4000 + 16 + 32 - 1);
+        assert_eq!(
+            data_runs(&record),
+            Ok(vec![
+                Run {
+                    vcn: 0,
+                    clusters: 0x4000,
+                    lcn: Some(0x0C_0000)
+                },
+                Run {
+                    vcn: 0x4000,
+                    clusters: 16,
+                    lcn: None
+                },
+                Run {
+                    vcn: 0x4010,
+                    clusters: 32,
+                    lcn: Some(0x0C_0000 - 0x100)
+                },
+            ])
+        );
+        // A list that stops before the file does continues elsewhere.
+        assert_eq!(
+            data_runs(&record_with_runs(&list, 0x8000)),
+            Err("the contents are described in more than one record")
+        );
+        // A run before the start of the volume, and a list cut short.
+        assert!(data_runs(&record_with_runs(&[0x11, 0x08, 0x80, 0x00], 7)).is_err());
+        assert!(data_runs(&record_with_runs(&[0x38, 0x01], 0)).is_err());
+        assert_eq!(data_runs(b"BAAD"), Err("not a file record"));
+    }
+
+    #[test]
+    fn the_files_ntfs_keeps_for_itself_are_known_by_number() {
+        use std::path::Path;
+        assert_eq!(system_file(Path::new(r"C:\$LogFile")), Some(2));
+        assert_eq!(system_file(Path::new(r"d:\$mft")), Some(0));
+        assert_eq!(system_file(Path::new(r"\\?\E:\$Boot")), Some(7));
+        assert_eq!(system_file(Path::new(r"C:\Users\$LogFile")), None);
+        assert_eq!(system_file(Path::new(r"C:\$Extend\$UsnJrnl")), None);
+        assert_eq!(system_file(Path::new(r"C:\pagefile.sys")), None);
     }
 
     const CLUSTER: u64 = 4096;

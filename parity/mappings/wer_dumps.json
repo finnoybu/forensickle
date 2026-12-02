@@ -1,0 +1,55 @@
+{
+  "artifact_id": "wer_dumps",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.WindowsErrorReporting",
+      "definitions": "var/tools/velociraptor-exchange",
+      "notes": [
+        "This artifact is from Velociraptor's artifact exchange (by Zach Stanford) and does not come with Velociraptor: its definition is expected in var/tools/velociraptor-exchange.",
+        "Its report rows are compared with Forensickle's. It gives every line of a report in one column, by the line's own name; Forensickle carries the same lines under signature, dynamic_signature, loaded_modules and other, which are not compared line for line.",
+        "It splits a line at its last equals sign and Forensickle at its first, so a value with an equals sign in it would differ.",
+        "Its rows from a report's metadata file and process list are left out, as are the dumps and other files Forensickle lists."
+      ],
+      "key": [
+        "ReportFileName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "record": "^report$"
+      },
+      "include_theirs": {
+        "_Source": "AppCrashReport"
+      },
+      "ignore_inside": [
+        "Report"
+      ],
+      "fields": {
+        "ReportFileName": "source",
+        "timestamp": "event_time",
+        "Report.EventType": "event_type",
+        "Report.FriendlyEventName": "friendly_event_name",
+        "Report.AppName": "app_name",
+        "Report.AppPath": "app_path",
+        "Report.ApplicationIdentity": "application_identity",
+        "SHA1": "sha1",
+        "Report.OriginalFilename": "original_filename"
+      },
+      "compare": {
+        "ReportFileName": "volume_path",
+        "timestamp": "time_seconds",
+        "Report.EventType": "stripped",
+        "Report.FriendlyEventName": "stripped",
+        "Report.AppName": "stripped",
+        "Report.AppPath": "stripped",
+        "Report.ApplicationIdentity": "stripped",
+        "SHA1": "sha1_or_none",
+        "Report.OriginalFilename": "stripped"
+      },
+      "ignore": [
+        "_Source",
+        "Report"
+      ]
+    }
+  }
+}

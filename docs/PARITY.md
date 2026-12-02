@@ -151,6 +151,10 @@ difference is a difference in parsing.
 | `google_drive_logs` | SQLite's own reading of the same two databases | every value reported | Equal (2026-12-02): 50 items, every value, property and path. The 652 log lines were checked by eye. No forensic tool was run against it |
 | `rdp_cache` | none run | n/a | Not compared. On a real cache, 1,255 tiles were walked and the last one ended on the file's last byte |
 | `logmein`, `dropbox_metadata` | none | n/a | Collected, not parsed: neither program could be installed to make files to test a parser against |
+| `wer_dumps` | Velociraptor, Windows.System.WindowsErrorReporting (artifact exchange), report rows | 9 of 9 | **At parity** (2026-12-02): 467 reports, every value, 380 with a SHA-1. Times compared to the second, which is all the reference keeps |
+| `recentfilecache` | RecentFileCacheParser's two sample files and the paths its own tests expect of them | every path | Equal: 6 of 6 and 2 of 2 paths, in order. Not run on a live machine: only Windows 7 and 8.0 keep the file |
+| `volume_shadow_copies` | Velociraptor, given this project's one-line query of the same WMI class | 24 of 24 | **At parity** (2026-12-02): 7 copies, every value. Checks what is made of each value, not which copies exist |
+| `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -604,6 +608,59 @@ Remote Desktop's picture cache (`rdp_cache`):
 - Read from a real connection in the current format (`.bin`). The older
   format (`.bmc`) is read from files the tests build, and not from a real
   one.
+
+Error reports (`wer_dumps`):
+
+- One entry for each file Windows Error Reporting keeps: a report, the
+  metadata beside a queued report, a memory dump, or anything else.
+- **A report** gives the program, the file it ran from, when it failed,
+  the library it failed in with the exception code, every library it had
+  loaded, and the SHA-1 Windows recorded for the program where it did.
+  Every other line of the report is kept under `other`, by its own name.
+- **Metadata** gives the process, its parent, and the chain above it.
+- **Dumps** are described by their first bytes (kind, and for a minidump
+  when it was written) and not read into. They are kept in the package
+  when the profile asks for sources, and can be large.
+- Looked for under `ProgramData` and each user's profile (`ReportArchive`,
+  `ReportQueue`, `Temp`), in each user's and the system account's
+  `CrashDumps`, and in `Windows\Minidump`. `MEMORY.DMP`, a full dump of
+  the machine's memory, is not collected.
+- The names of a crash's values (`Fault Module Name`, `Exception Code`)
+  are taken as Windows writes them in English. On a system in another
+  language, if they differ, they are still under `signature` and the
+  fields named for them are empty.
+- Compared with Velociraptor on reports only. The metadata and dumps have
+  no reference.
+- On the test machine every metadata file was for a kernel event, which
+  names no process. The process and its parents are read from files the
+  tests build, and not yet from a real one.
+
+`RecentFileCache.bcf` (`recentfilecache`):
+
+- Each path in the file is an entry, in the file's order. The file is
+  kept only by Windows 7, Server 2008 R2 and Windows 8.0.
+- Read equal to RecentFileCacheParser on the two sample files that come
+  with it. Not reported: whether the file's checksum is right.
+
+Shadow copies (`volume_shadow_copies`):
+
+- Lists the shadow copies the machine has: when each was made, the device
+  it can be read through, the volume and drive it is a copy of, what made
+  it, and its state. One more entry for each volume says how much space
+  is set aside for copies and how much is used.
+- **Nothing is read out of them.** Collecting earlier versions of hives
+  and logs from each copy is not done.
+- Read through WMI. The comparison asks Velociraptor for the same WMI
+  class, so it checks how each value is reported and that no copy is
+  dropped; it is not an independent count of the copies.
+
+The NTFS log (`ntfs_logfile`):
+
+- `$LogFile` is collected whole from the system drive and not parsed.
+- Windows lets no one open this file, even to ask where it is. Where it
+  lies on the volume is read from its own record in the file table, and
+  its contents from there.
+- For the same reason the file's own times are not recorded with it.
 
 The ESE databases (`srum` and the eleven other `srum_` artifacts,
 `windows_search_index`, `user_access_logging`, `ie_history`):

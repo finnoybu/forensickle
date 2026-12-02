@@ -14,6 +14,7 @@ mod exe;
 mod network_connections;
 mod process_list;
 mod processes;
+mod shadow_copies;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win;
@@ -28,6 +29,8 @@ mod win_net;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_services;
+#[cfg(windows)]
+mod win_shadow;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_sign;
@@ -132,6 +135,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &network_connections::NetworkConnections,
     &dns_cache::DnsCache,
     &arp_cache::ArpCache,
+    &shadow_copies::ShadowCopies,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

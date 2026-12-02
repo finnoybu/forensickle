@@ -46,6 +46,18 @@ def epoch_ms(value) -> int:
     return int(moment.timestamp()) * 1000 + millis
 
 
+def wmi_time(value) -> int:
+    """UTC epoch milliseconds from `20240301010000.500000+060`, or from a
+    time written any other way."""
+    text = str(value).strip()
+    match = re.fullmatch(r"(\d{14})\.(\d{3})\d*([+-]\d+)?", text)
+    if not match:
+        return epoch_ms(value)
+    moment = datetime.strptime(match.group(1), "%Y%m%d%H%M%S").replace(tzinfo=timezone.utc)
+    ahead = int(match.group(3) or 0)
+    return int(moment.timestamp()) * 1000 + int(match.group(2)) - ahead * 60_000
+
+
 _US_DATE = re.compile(r"^(\d\d)-(\d\d)-(\d{4})$")
 
 
@@ -405,6 +417,11 @@ COMPARATORS = {
     # Yes and no as words; anything else (a tool's "NA") says nothing.
     "yes_no": lambda v: {"yes": True, "true": True, "1": True, "no": False, "false": False, "0": False}.get(
         str(v).strip().casefold()),
+    # A SHA-1, from a tool that writes a sentence where there is none.
+    "sha1_or_none": lambda v: (str(v).strip().casefold()
+                               if re.fullmatch(r"[0-9a-fA-F]{40}", str(v).strip()) else None),
+    # WMI's own way of writing a time: local time, then minutes ahead of UTC.
+    "wmi_time": wmi_time,
     # For a tool that only reports whole seconds.
     "time_seconds": lambda v: epoch_ms(v) // 1000,
     # TCP states, which some tools abbreviate.
@@ -784,7 +801,10 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
     unmapped = {c for row in theirs for c in row if c not in known}
     # Where a mapping reaches inside a nested column (`TokenInfo.SID`), every
     # key of that column has to be accounted for, not just the ones listed.
-    nested = {top_level(f) for f in fields if "." in f}
+    # A column that holds whatever its source held (every line of a
+    # report, by name) cannot be listed ahead of time: `ignore_inside`
+    # names such columns.
+    nested = {top_level(f) for f in fields if "." in f} - set(ref.get("ignore_inside", []))
     for row in theirs:
         for column in nested:
             if isinstance(row.get(column), dict):

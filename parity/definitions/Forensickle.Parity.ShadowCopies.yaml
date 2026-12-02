@@ -1,0 +1,9 @@
+name: Forensickle.Parity.ShadowCopies
+description: |
+  Every shadow copy as WMI reports it, with nothing added or taken away.
+  Used to check Forensickle's volume_shadow_copies artifact; it is this
+  project's own and is not part of Velociraptor.
+type: CLIENT
+sources:
+  - query: |
+      SELECT * FROM wmi(query="SELECT * FROM Win32_ShadowCopy", namespace="ROOT/CIMV2")
