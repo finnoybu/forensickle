@@ -96,6 +96,8 @@ TOOLS = {
     # beside it, for the names of accounts and Wi-Fi networks.
     # {source:<ending>} is the collected file whose path ends that way.
     "SrumECmd.exe": {"reads": "\\srudb.dat", "arguments": ["-r", "{source:\\config\\software}"]},
+    "RECmd wifi_history": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\software",
+                           "arguments": ["--bn", "{root}\\parity\\recmd\\wifi_history.reb"]},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }

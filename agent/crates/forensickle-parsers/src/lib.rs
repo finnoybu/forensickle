@@ -53,6 +53,7 @@ mod user_access_logging;
 mod userassist;
 mod usn;
 mod wer;
+mod wifi_history;
 mod windows_search_index;
 mod xpress;
 mod zone_identifier;
@@ -357,6 +358,7 @@ static PARSERS: &[&dyn Parser] = &[
     &recentfilecache::RecentFileCache,
     &user_access_logging::UserAccessLogging,
     &wer::WerDumps,
+    &wifi_history::WifiHistory,
     &windows_search_index::WindowsSearchIndex,
     &srum::PROCESSOR_TIME,
     &srum::SIZE_IN_BYTES,

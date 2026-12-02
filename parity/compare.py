@@ -417,6 +417,10 @@ COMPARATORS = {
     # Yes and no as words; anything else (a tool's "NA") says nothing.
     "yes_no": lambda v: {"yes": True, "true": True, "1": True, "no": False, "false": False, "0": False}.get(
         str(v).strip().casefold()),
+    # A time with no zone, to the second, however the two are separated.
+    "local_seconds": lambda v: str(v).strip().replace("T", " ")[:19],
+    # Text, from a source that writes <none> where there is nothing.
+    "none_word": lambda v: None if str(v).strip().casefold() == "<none>" else str(v).strip(),
     # A SHA-1, from a tool that writes a sentence where there is none.
     "sha1_or_none": lambda v: (str(v).strip().casefold()
                                if re.fullmatch(r"[0-9a-fA-F]{40}", str(v).strip()) else None),

@@ -1,0 +1,10 @@
+name: Forensickle.Parity.SmbSessions
+description: |
+  Every SMB session to this machine as Windows' SMB management class
+  reports it, with nothing added or taken away. Used to check Forensickle's
+  net_sessions artifact, which asks the Server service a different way; it
+  is this project's own and is not part of Velociraptor.
+type: CLIENT
+sources:
+  - query: |
+      SELECT * FROM wmi(query="SELECT * FROM MSFT_SmbSession", namespace="ROOT/Microsoft/Windows/SMB")

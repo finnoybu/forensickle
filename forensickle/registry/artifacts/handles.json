@@ -2,7 +2,7 @@
   "artifact_id": "handles",
   "display_name": "Windows Handles",
   "category": "Authentication & Access",
-  "description": "Windows process handle table showing open handles to files, registry keys, mutexes, and other objects.",
+  "description": "Every handle every process has open at the moment of collection: the files, registry keys, pipes, mutexes and other processes each one is holding, by name where they have one.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

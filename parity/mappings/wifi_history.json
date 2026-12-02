@@ -1,0 +1,48 @@
+{
+  "artifact_id": "wifi_history",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its KnownNetworks plugin, run on the SOFTWARE hive Forensickle collected",
+      "tool": "RECmd wifi_history",
+      "csv": "*/*KnownNetworks*.csv",
+      "key": [
+        "ProfileGUID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "record": "^network$"
+      },
+      "fields": {
+        "ProfileGUID": "profile_guid",
+        "NetworkName": "name",
+        "NameType": "kind",
+        "FirstConnectLOCAL": "first_connected_local",
+        "LastConnectedLOCAL": "last_connected_local",
+        "DNSSuffix": "dns_suffix",
+        "GatewayMacAddress": "gateway_mac",
+        "Managed": "managed",
+        "FirstNetwork": "first_network"
+      },
+      "compare": {
+        "ProfileGUID": "guid",
+        "NetworkName": "stripped",
+        "NameType": "text",
+        "FirstConnectLOCAL": "local_seconds",
+        "LastConnectedLOCAL": "local_seconds",
+        "DNSSuffix": "none_word",
+        "GatewayMacAddress": "mac",
+        "Managed": "flag",
+        "FirstNetwork": "stripped"
+      },
+      "ignore": [
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "notes": [
+        "Only the networks from the hive are compared. The saved Wi-Fi profile files have no reference.",
+        "Where a network handed out no DNS suffix the hive holds the word <none>, which RECmd reports and Forensickle leaves empty."
+      ]
+    }
+  }
+}

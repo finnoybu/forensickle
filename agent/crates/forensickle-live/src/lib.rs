@@ -11,6 +11,8 @@ use serde_json::Value;
 mod arp_cache;
 mod dns_cache;
 mod exe;
+mod handles;
+mod net_sessions;
 mod network_connections;
 mod process_list;
 mod processes;
@@ -25,10 +27,16 @@ mod win_arp;
 mod win_dns;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
+mod win_handles;
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod win_net;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_services;
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_sessions;
 #[cfg(windows)]
 mod win_shadow;
 #[cfg(any(windows, forensickle_typecheck))]
@@ -136,6 +144,8 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &dns_cache::DnsCache,
     &arp_cache::ArpCache,
     &shadow_copies::ShadowCopies,
+    &net_sessions::NetSessions,
+    &handles::Handles,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

@@ -25,10 +25,13 @@ wmi = { version = "0.17", default-features = false }
 # type-checked without a Windows toolchain. It cannot be linked or run.
 [target.'cfg(any(windows, forensickle_typecheck))'.dependencies]
 windows-sys = { version = "0.61", features = [
+    "Wdk_Foundation",
+    "Wdk_System_SystemInformation",
     "Wdk_System_Threading",
     "Win32_Foundation",
     "Win32_NetworkManagement_IpHelper",
     "Win32_NetworkManagement_Ndis",
+    "Win32_NetworkManagement_NetManagement",
     "Win32_Networking_WinSock",
     "Win32_Security",
     "Win32_Security_Authorization",

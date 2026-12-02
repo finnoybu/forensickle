@@ -151,7 +151,7 @@ fn blank(source: &SourceFile, record: &str) -> Map<String, Value> {
 }
 
 /// Windows writes these files as UTF-16; anything else is taken as UTF-8.
-fn text_of(data: &[u8]) -> String {
+pub(crate) fn text_of(data: &[u8]) -> String {
     let wide = |data: &[u8]| {
         let units: Vec<u16> = data
             .chunks_exact(2)

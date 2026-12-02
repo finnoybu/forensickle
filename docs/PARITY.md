@@ -155,6 +155,9 @@ difference is a difference in parsing.
 | `recentfilecache` | RecentFileCacheParser's two sample files and the paths its own tests expect of them | every path | Equal: 6 of 6 and 2 of 2 paths, in order. Not run on a live machine: only Windows 7 and 8.0 keep the file |
 | `volume_shadow_copies` | Velociraptor, given this project's one-line query of the same WMI class | 24 of 24 | **At parity** (2026-12-02): 7 copies, every value. Checks what is made of each value, not which copies exist |
 | `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
+| `handles` | Velociraptor, Windows.System.Handles (files, sections, keys) | 6 of 6 | **At parity** (2026-12-02): 26,955 of the reference's 27,017 handles matched, names equal on all but 2 of 23,375 (both pipes that gave no name in time); the rest opened or closed between the two runs. Forensickle listed 2,583 more of those three kinds |
+| `net_sessions` | Velociraptor, given this project's one-line query of Windows' SMB management class | 3 of 3 | **At parity** (2026-12-02), on one session made from the machine to itself. Open files not compared, and none were open |
+| `wifi_history` | RECmd, KnownNetworks plugin, for the networks in the hive | 9 of 9 | **At parity** (2026-12-02): 2 networks, every value |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -608,6 +611,58 @@ Remote Desktop's picture cache (`rdp_cache`):
 - Read from a real connection in the current format (`.bin`). The older
   format (`.bmc`) is read from files the tests build, and not from a real
   one.
+
+Open handles (`handles`):
+
+- One entry for every handle of every process: the kind of object, its
+  name where it has one, and for a handle to a process or thread, which
+  process it is to. A file on a drive is also given as a drive path.
+- To learn what a handle is to, it is copied into the collector for a
+  moment and the copy asked. Nothing about the object or its owner is
+  changed. The collector's own handles are left out.
+- A process Windows protects does not allow that. Its handles are listed
+  with their kind and no name, and say so.
+- A file that is a pipe someone is waiting on never says its name. Each
+  file is given a short time to answer and is listed without a name if it
+  does not.
+- Some kinds of handle cannot be copied at all (most are the kernel's
+  own bookkeeping for event tracing). They are listed by kind, with no
+  name.
+- On the test machine: 183,282 handles in about 12 seconds, 55 files
+  that gave no name in time.
+- This is the moment of collection and nothing else. Compared with
+  Velociraptor on files, sections and registry keys, with an allowance for
+  the handles opened and closed between the two tools running.
+
+Sessions (`net_sessions`):
+
+- Each connection to this machine's shares: the machine and account it
+  comes from, how long it has been connected and idle, and how many files
+  it has open. Each file open over the network is an entry too.
+- When a session began and was last active are counted back from the time
+  of collection, to the second.
+- Connections this machine has made to others are not here.
+- Checked on one session, with nothing open. Open files are read from
+  values the tests build, and not yet from a real one.
+
+Networks (`wifi_history`):
+
+- From the SOFTWARE hive: every network Windows keeps a profile of, of
+  any kind, with when it was first and last connected and the hardware
+  address of the gateway there.
+- **Those two times are in the machine's local time as it was then**, and
+  the hive does not say which zone that was. They are reported as written
+  and named `_local`; they are not UTC like every other time.
+- From the files Windows keeps for each wireless adapter: each saved
+  Wi-Fi network, how it is secured, and whether it is joined without
+  asking. The file's times say when it was saved.
+- The saved key is never reported. The profile files, which hold it
+  encrypted for the machine, are kept in the package when the profile
+  asks for sources.
+- Compared with RECmd on the networks from the hive. The profile files
+  have no reference.
+- A profile for a network the machine itself offered (a hotspot) is read
+  the same way and marked `AP`.
 
 Error reports (`wer_dumps`):
 

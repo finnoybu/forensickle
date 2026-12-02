@@ -136,6 +136,23 @@ pub(crate) fn wide_to_string(buffer: &[u16]) -> String {
     String::from_utf16_lossy(&buffer[..end])
 }
 
+/// The text a NUL-terminated wide string points at, or nothing for a null
+/// pointer or an empty string.
+///
+/// # Safety
+/// `text` must be null or point at a NUL-terminated string that is live.
+pub(crate) unsafe fn wide_ptr_to_string(text: *const u16) -> Option<String> {
+    if text.is_null() {
+        return None;
+    }
+    let mut length = 0usize;
+    while *text.add(length) != 0 {
+        length += 1;
+    }
+    let found = String::from_utf16_lossy(std::slice::from_raw_parts(text, length));
+    (!found.is_empty()).then_some(found)
+}
+
 fn filetime(time: &FILETIME) -> u64 {
     (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
 }

@@ -1,0 +1,59 @@
+{
+  "artifact_id": "handles",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.Handles",
+      "args": [
+        "--args",
+        "Files=Y",
+        "--args",
+        "Key=Y"
+      ],
+      "notes": [
+        "Velociraptor is asked for the handles to files, sections and registry keys, which is what its artifact offers. Forensickle lists every kind; only those three are compared.",
+        "Handles are opened and closed all the time and the two tools run one after the other, so some handles are in one list and not the other, and a number can have been given to something else in between. The tolerances allow for that."
+      ],
+      "key": [
+        "ProcPid",
+        "Handle"
+      ],
+      "record_tolerance": 0.15,
+      "value_tolerance": 0.05,
+      "include_ours": {
+        "type": "^(File|Section|Key)$"
+      },
+      "exclude_theirs": {
+        "ProcName": [
+          "velociraptor-v0.77.4-windows-amd64.exe",
+          "forensickle-agent.exe"
+        ]
+      },
+      "exclude_ours": {
+        "process_name": [
+          "velociraptor-v0.77.4-windows-amd64.exe",
+          "forensickle-agent.exe"
+        ]
+      },
+      "fields": {
+        "ProcPid": "pid",
+        "Handle": "handle",
+        "ProcName": "process_name",
+        "Exe": "process_path",
+        "Type": "type",
+        "Name": "name"
+      },
+      "compare": {
+        "ProcPid": "number",
+        "Handle": "number",
+        "ProcName": "stripped",
+        "Exe": "path",
+        "Type": "text",
+        "Name": "text"
+      },
+      "ignore": [
+        "_Source",
+        "AccessMaskPerms"
+      ]
+    }
+  }
+}

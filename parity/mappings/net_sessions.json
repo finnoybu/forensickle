@@ -1,0 +1,52 @@
+{
+  "artifact_id": "net_sessions",
+  "references": {
+    "velociraptor": {
+      "source": "Forensickle.Parity.SmbSessions",
+      "definitions": "parity/definitions",
+      "notes": [
+        "Velociraptor ships no artifact that lists sessions, so it is given this project's own one-line query of Windows' SMB management class (what Get-SmbSession reads). Forensickle asks the Server service instead (what net session reads), so the two are different routes to the same list.",
+        "How long a session has existed and been idle changes between the two runs and is not compared. Open files are not compared."
+      ],
+      "key": [
+        "ClientComputerName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "record": "^session$"
+      },
+      "fields": {
+        "ClientComputerName": "client",
+        "ClientUserName": "username",
+        "NumOpens": "opens"
+      },
+      "compare": {
+        "ClientComputerName": "text",
+        "ClientUserName": "account",
+        "NumOpens": "number"
+      },
+      "ignore": [
+        "_Source",
+        "SecondsExists",
+        "SecondsIdle",
+        "SessionId",
+        "Dialect",
+        "TransportName",
+        "ScopeName",
+        "ClusterNodeName",
+        "__CLASS",
+        "__DERIVATION",
+        "__DYNASTY",
+        "__GENUS",
+        "__NAMESPACE",
+        "__PATH",
+        "__PROPERTY_COUNT",
+        "__RELPATH",
+        "__SERVER",
+        "__SUPERCLASS",
+        "SmbInstance"
+      ]
+    }
+  }
+}

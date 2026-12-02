@@ -2,7 +2,7 @@
   "artifact_id": "net_sessions",
   "display_name": "Net Sessions",
   "category": "Network & Connections",
-  "description": "Windows network sessions showing active SMB connections from remote machines to this system.",
+  "description": "Who is connected to this machine's file shares at the moment of collection: each session with the machine and account it comes from and how long it has been connected, and each file open over the network.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

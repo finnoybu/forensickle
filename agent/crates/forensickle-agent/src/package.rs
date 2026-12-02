@@ -2006,7 +2006,8 @@ mod tests {
             .unwrap()
         };
         let registry =
-            Registry::from_definitions(vec![live("process_list"), live("handles")]).unwrap();
+            Registry::from_definitions(vec![live("process_list"), live("no_collector_yet")])
+                .unwrap();
         let setting = |parse| ArtifactSetting {
             parse,
             collect: Collect::Upload,
@@ -2016,7 +2017,7 @@ mod tests {
             name: "live".into(),
             artifacts: [
                 ("process_list".to_string(), setting(true)),
-                ("handles".to_string(), setting(true)),
+                ("no_collector_yet".to_string(), setting(true)),
             ]
             .into_iter()
             .collect(),
@@ -2045,7 +2046,7 @@ mod tests {
             .any(|e| e["pid"] == me));
 
         assert_eq!(
-            run.manifest.artifacts["handles"].status,
+            run.manifest.artifacts["no_collector_yet"].status,
             "collector_not_ported"
         );
         assert_eq!(
