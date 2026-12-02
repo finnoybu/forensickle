@@ -2,7 +2,7 @@
   "artifact_id": "edge_history",
   "display_name": "Edge History",
   "category": "Browser & Web Activity",
-  "description": "Microsoft Edge browsing history including URLs, titles, visit counts, and timestamps.",
+  "description": "Microsoft Edge history for every browser profile: each visit to a page with how the user got there, searches typed into the address bar, and downloads with where the file came from and where it was saved.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,7 +10,8 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\History"
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\History",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\History-wal"
       ],
       "module": "edge_history",
       "source_type": "sqlite_database"

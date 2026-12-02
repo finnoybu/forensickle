@@ -1,0 +1,43 @@
+{
+  "artifact_id": "opera_history",
+  "display_name": "Opera History",
+  "category": "Browser & Web Activity",
+  "description": "Opera and Opera GX browser history for every browser profile: each visit to a page with how the user got there, searches typed into the address bar, and downloads with where the file came from and where it was saved.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%APPDATA%\\Opera Software\\Opera*\\History",
+        "%APPDATA%\\Opera Software\\Opera*\\History-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\History",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\History-wal"
+      ],
+      "module": "opera_history",
+      "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/com.operasoftware.Opera*/History",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/History"
+      ],
+      "module": "opera_history",
+      "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.config/opera*/History",
+        "~/.config/opera*/*/History"
+      ],
+      "module": "opera_history",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity",
+    "file_download"
+  ]
+}

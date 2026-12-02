@@ -36,6 +36,8 @@ const TRIAGE: &[&str] = &[
 const STANDARD_EXTRA: &[&str] = &[
     "chrome_history",
     "edge_history",
+    "brave_history",
+    "opera_history",
     "firefox_history",
     "ie_history",
     "userassist",

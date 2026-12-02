@@ -462,3 +462,16 @@ def test_shortcut_values_compare_however_each_tool_writes_them():
     assert c["link_id_path"]("\\\\server\\share\\a") == "\\\\server\\share\\a"
     assert c["volume_path"]("\\\\.\\C:\\Users\\a\\x.md") == c["volume_path"]("c:\\users\\a\\x.md")
     assert c["no_nul"]("https://example.org/\0") == c["no_nul"]("https://example.org/")
+
+
+def test_browser_and_timeline_values_compare_however_each_tool_writes_them():
+    c = harness.COMPARATORS
+    assert c["firefox_visit_type"]("TRANSITION_REDIRECT_PERMANENT") == c["firefox_visit_type"]("redirect_permanent")
+    assert c["after_known_folder"]("ProgramFilesX64\\Notepad++\\notepad++.exe") == \
+        c["after_known_folder"]("{6D809377-6AF0-444B-8957-A3773F02200E}\\Notepad++\\notepad++.exe")
+    assert c["after_known_folder"]("C:\\Windows\\notepad.exe") == "c:\\windows\\notepad.exe"
+    assert c["after_known_folder"]("Microsoft.WindowsTerminal_8wekyb3d8bbwe!App") == "microsoft.windowsterminal_8wekyb3d8bbwe!app"
+    assert c["timeline_display"]("notes.txt (Notepad++)") == c["timeline_display"]("notes.txt")
+    assert harness.normalise("(Binary data)", "timeline_payload") is None
+    assert harness.normalise("(binary, 3 bytes)", "timeline_payload") is None
+    assert c["squashed"]("Content May Be Malicious") == c["squashed"]("content_may_be_malicious")

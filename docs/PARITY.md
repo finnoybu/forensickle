@@ -126,6 +126,12 @@ difference is a difference in parsing.
 | `recycle_bin` | RBCmd | 4 of 4 | At parity: 42 of 42 records, every compared value equal |
 | `startup_folders` | Velociraptor, Windows.Sys.StartupItems | 5 of 5 | At parity: 3 of 3 files |
 | `zone_identifier` | Velociraptor, Windows.Analysis.EvidenceOfDownload | 9 of 9 | At parity: 1,023 of 1,023 streams, every compared value equal |
+| `chrome_history` | SQLECmd, visits, downloads and searches | 12, 21 and 7 | At parity on all three: 21,840 visits, 7,958 downloads, 526 searches |
+| `edge_history` | SQLECmd, the same three maps | 12, 21 and 7 | At parity on all three: 532, 21 and 24 |
+| `brave_history` | SQLECmd, the same three maps | 12, 21 and 7 | At parity on all three: 220, 2 and 45 |
+| `opera_history` | SQLECmd, the same three maps | 12, 21 and 7 | At parity on all three: 89, 4 and 11 |
+| `firefox_history` | SQLECmd, visits and downloads | 14 and 6 | At parity on visits (73); no downloads on the test machine to compare |
+| `windows_timeline` | WxTCmd, activities and pending changes | 22 and 22 | At parity on activities (14); no pending changes on the test machine to compare |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -489,6 +495,44 @@ The artifacts that record what a user did in Explorer (`bam`,
 - Not yet read: eight items of one kind on the test machine (type 0x79, a
   "frequent places" view), the contents of archives other than zip, and
   phones and cameras. Each is reported by its type number, in its place.
+
+The browser and timeline databases (`chrome_history`, `edge_history`,
+`brave_history`, `opera_history`, `firefox_history`, `windows_timeline`):
+
+- **One reader for all of them.** Each is a SQLite database, read by the
+  agent's own reader. A program that has its database open keeps its newest
+  changes in a log beside it (`-wal`); the log is collected with the
+  database and read with it, so what is reported is the database as the
+  program itself would see it. On the test machine one activity database
+  had such a log, and its rows matched WxTCmd's.
+- **Chrome, Edge, Brave and Opera** are the same program underneath and
+  keep the same database, read by the same code. One artifact each, with
+  three kinds of record told apart by `record`: visits, downloads and
+  searches. SQLECmd has a map for each kind, and each is compared with its
+  own. Beyond SQLECmd's columns: how the user got to each page and what the
+  browser noted about it (typed, a link, a redirect and of which kind), the
+  page a visit came from, the hash the browser took of a download, and the
+  extension that started one.
+- **Firefox** keeps a download as notes against the page downloaded from.
+  SQLECmd writes a row for each note; Forensickle reports the download
+  once, with where the file went as a path and how the download ended.
+- **Windows Timeline**: every activity, with the program picked out of the
+  names Windows stores for it, what the program said the activity was, and
+  the text among what was copied to the clipboard, decoded.
+- **Downloads are looked up on the machine**: whether the file is still at
+  the path the browser saved it to, its size, times and hashes (no hashes
+  for a file over 256 MiB).
+- A browser that is running holds its database open. The agent reads it
+  anyway, from the volume where Windows refuses, as it does a registry
+  hive.
+- Firefox's downloads and Timeline's pending changes had no rows on the
+  test machine, so those two tables are read by code that is tested but has
+  not been compared on real data.
+- Not yet: rows deleted and not yet overwritten, and the older copies of
+  pages a log still holds. The reference tools do not read these either.
+- Not yet: other things these databases hold (Firefox's bookmarks and form
+  history, Chromium's logins, cookies and autofill, which are in files of
+  their own), and other Chromium browsers such as Vivaldi.
 
 The shortcut family (`lnk_files`, `jumplist`, `recycle_bin`,
 `zone_identifier`, `startup_folders`):

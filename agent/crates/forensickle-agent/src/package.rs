@@ -267,7 +267,7 @@ impl Shared {
             if resolve(def, *setting, RunMode::Standalone).is_noop()
                 || !matches!(
                     config.source_type,
-                    SourceType::File | SourceType::RegistryHive
+                    SourceType::File | SourceType::RegistryHive | SourceType::SqliteDatabase
                 )
             {
                 continue;
@@ -617,10 +617,12 @@ fn run_artifact(
         );
     }
     // A registry hive is a file. What is special about it is that Windows
-    // keeps it locked, which reading from the volume gets past.
+    // keeps it locked, which reading from the volume gets past. A SQLite
+    // database is a file too, held open by the program that owns it, and
+    // collected with the log of changes beside it.
     if !matches!(
         config.source_type,
-        SourceType::File | SourceType::RegistryHive
+        SourceType::File | SourceType::RegistryHive | SourceType::SqliteDatabase
     ) {
         outcome.status = "collector_not_ported";
         let kind = serde_json::to_value(config.source_type).unwrap_or_default();

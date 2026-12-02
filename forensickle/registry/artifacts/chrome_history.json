@@ -2,7 +2,7 @@
   "artifact_id": "chrome_history",
   "display_name": "Chrome History",
   "category": "Browser & Web Activity",
-  "description": "Google Chrome browsing history including URLs, titles, visit counts, and timestamps.",
+  "description": "Google Chrome history for every browser profile: each visit to a page with how the user got there, searches typed into the address bar, and downloads with where the file came from and where it was saved.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,7 +10,8 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\History"
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\History",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\History-wal"
       ],
       "module": "chrome_history",
       "source_type": "sqlite_database"

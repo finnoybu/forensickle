@@ -1,0 +1,157 @@
+{
+  "artifact_id": "windows_timeline",
+  "references": {
+    "zimmerman_activity": {
+      "source": "WxTCmd (Eric Zimmerman), run on each activity database Forensickle collected: the activities",
+      "tool": "WxTCmd.exe",
+      "csv": "*_Activity.csv",
+      "key": [
+        "CollectedFrom",
+        "Id"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "table": [
+          "operation",
+          "None"
+        ]
+      },
+      "fields": {
+        "CollectedFrom": "source",
+        "Id": "id",
+        "ActivityTypeOrg": "activity_type",
+        "Executable": "application",
+        "DisplayText": "display_text",
+        "Payload": "payload",
+        "ClipboardPayload": "clipboard_payload",
+        "StartTime": "start_time",
+        "EndTime": "end_time",
+        "LastModifiedTime": "last_modified_time",
+        "ExpirationTime": "expiration_time",
+        "PlatformDeviceId": "platform_device_id",
+        "DevicePlatform": "device_platform",
+        "TimeZone": "time_zone",
+        "AppActivityId": "app_activity_id",
+        "ClipboardText": "clipboard_text",
+        "LastModifiedOnClient": "last_modified_on_client",
+        "OriginalLastModifiedOnClient": "original_last_modified_on_client",
+        "CreatedInCloud": "created_in_cloud",
+        "IsLocalOnly": "is_local_only",
+        "ETag": "etag",
+        "PackageIdHash": "package_id_hash"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "Id": "guid",
+        "ActivityTypeOrg": "number",
+        "Executable": "after_known_folder",
+        "DisplayText": "timeline_display",
+        "Payload": "timeline_payload",
+        "ClipboardPayload": "exact",
+        "StartTime": "time_seconds",
+        "EndTime": "time_seconds",
+        "LastModifiedTime": "time_seconds",
+        "ExpirationTime": "time_seconds",
+        "PlatformDeviceId": "exact",
+        "DevicePlatform": "exact",
+        "TimeZone": "exact",
+        "AppActivityId": "exact",
+        "ClipboardText": "exact",
+        "LastModifiedOnClient": "time_seconds",
+        "OriginalLastModifiedOnClient": "time_seconds",
+        "CreatedInCloud": "time_seconds",
+        "IsLocalOnly": "flag",
+        "ETag": "number",
+        "PackageIdHash": "exact"
+      },
+      "ignore": [
+        "ActivityType",
+        "ContentInfo",
+        "Duration"
+      ],
+      "notes": [
+        "WxTCmd names the Windows folder a program's path starts with; Forensickle gives the identifier the database stores, so the program is compared from after it.",
+        "WxTCmd joins what a program called an activity with the program's own name, and the description with the location, into DisplayText and ContentInfo. Forensickle reports the four separately (display_text, app_display_name, description, content_uri); the first is compared and ContentInfo is not.",
+        "ActivityType is WxTCmd's word for the number in ActivityTypeOrg, and Duration is the end time less the start time."
+      ]
+    },
+    "zimmerman_operations": {
+      "source": "WxTCmd (Eric Zimmerman), run on each activity database Forensickle collected: the changes not yet applied",
+      "tool": "WxTCmd.exe",
+      "csv": "*_ActivityOperations.csv",
+      "key": [
+        "CollectedFrom",
+        "Id",
+        "OperationOrder"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "table": [
+          "activity",
+          "None"
+        ]
+      },
+      "fields": {
+        "CollectedFrom": "source",
+        "Id": "id",
+        "ActivityTypeOrg": "activity_type",
+        "Executable": "application",
+        "DisplayText": "display_text",
+        "Payload": "payload",
+        "ClipboardPayload": "clipboard_payload",
+        "StartTime": "start_time",
+        "EndTime": "end_time",
+        "LastModifiedTime": "last_modified_time",
+        "ExpirationTime": "expiration_time",
+        "PlatformDeviceId": "platform_device_id",
+        "DevicePlatform": "device_platform",
+        "TimeZone": "time_zone",
+        "AppActivityId": "app_activity_id",
+        "ClipboardText": "clipboard_text",
+        "LastModifiedTimeOnClient": "last_modified_on_client",
+        "CreatedTime": "created_time",
+        "OperationExpirationTime": "operation_expiration_time",
+        "OperationOrder": "operation_order",
+        "AppId": "app_id",
+        "OperationType": "operation_type"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "Id": "guid",
+        "ActivityTypeOrg": "number",
+        "Executable": "after_known_folder",
+        "DisplayText": "timeline_display",
+        "Payload": "timeline_payload",
+        "ClipboardPayload": "exact",
+        "StartTime": "time_seconds",
+        "EndTime": "time_seconds",
+        "LastModifiedTime": "time_seconds",
+        "ExpirationTime": "time_seconds",
+        "PlatformDeviceId": "exact",
+        "DevicePlatform": "exact",
+        "TimeZone": "exact",
+        "AppActivityId": "exact",
+        "ClipboardText": "exact",
+        "LastModifiedTimeOnClient": "time_seconds",
+        "CreatedTime": "time_seconds",
+        "OperationExpirationTime": "time_seconds",
+        "OperationOrder": "number",
+        "AppId": "exact",
+        "OperationType": "number"
+      },
+      "ignore": [
+        "ActivityType",
+        "ContentInfo",
+        "Duration",
+        "Description"
+      ],
+      "notes": [
+        "WxTCmd names the Windows folder a program's path starts with; Forensickle gives the identifier the database stores, so the program is compared from after it.",
+        "WxTCmd joins what a program called an activity with the program's own name, and the description with the location, into DisplayText and ContentInfo. Forensickle reports the four separately (display_text, app_display_name, description, content_uri); the first is compared and ContentInfo is not.",
+        "ActivityType is WxTCmd's word for the number in ActivityTypeOrg, and Duration is the end time less the start time."
+      ]
+    }
+  }
+}

@@ -16,6 +16,7 @@ use serde_json::Value;
 
 mod amcache;
 mod bam;
+mod browser;
 mod cfb;
 mod evtx;
 mod explorer;
@@ -35,8 +36,10 @@ mod services;
 mod shellbags;
 mod shellitem;
 mod shimcache;
+mod sqlite;
 mod startup_folders;
 mod text;
+mod timeline;
 mod usb;
 mod userassist;
 mod usn;
@@ -314,6 +317,12 @@ static PARSERS: &[&dyn Parser] = &[
     &evtx::EventLogs,
     &explorer::TypedPaths,
     &explorer::WordWheelQuery,
+    &browser::Chromium("chrome_history"),
+    &browser::Chromium("edge_history"),
+    &browser::Chromium("brave_history"),
+    &browser::Chromium("opera_history"),
+    &browser::Firefox,
+    &timeline::Timeline,
     &lnk::LnkFiles,
     &jumplist::JumpLists,
     &recycle_bin::RecycleBin,

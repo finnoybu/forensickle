@@ -2,7 +2,7 @@
   "artifact_id": "windows_timeline",
   "display_name": "Windows Timeline",
   "category": "Execution Evidence",
-  "description": "Windows Activity History database tracking user activities, application usage, and file interactions.",
+  "description": "Windows Activity History for every account: programs brought to the front and for how long, files and pages opened in programs that report them, and text copied to the clipboard.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,7 +10,8 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%LOCALAPPDATA%\\ConnectedDevicesPlatform\\*\\ActivitiesCache.db"
+        "%LOCALAPPDATA%\\ConnectedDevicesPlatform\\*\\ActivitiesCache.db",
+        "%LOCALAPPDATA%\\ConnectedDevicesPlatform\\*\\ActivitiesCache.db-wal"
       ],
       "module": "windows_timeline",
       "source_type": "sqlite_database"

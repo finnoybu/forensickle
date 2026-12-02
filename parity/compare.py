@@ -466,6 +466,17 @@ COMPARATORS = {
     "link_blocks": name_set(LINK_BLOCKS),
     "link_drive_type": link_drive_type,
     "show_window": show_window,
+    # Firefox's kinds of visit, with or without the browser's own prefix.
+    "firefox_visit_type": lambda v: str(v).strip().casefold().removeprefix("transition_"),
+    # A program's path, where one tool names the Windows folder it starts
+    # with and the other gives that folder's identifier.
+    "after_known_folder": lambda v: (lambda t: t.split("\\", 1)[1] if "\\" in t and t[1:3] != ":\\" else t)(
+        str(v).strip().casefold()),
+    # What a program called an activity; WxTCmd adds the program's name
+    # in brackets after it.
+    "timeline_display": lambda v: re.sub(r"\s*\([^()]*\)$", "", str(v).strip()),
+    # A description that is not text: each tool says so in its own words.
+    "timeline_payload": lambda v: None if str(v).casefold().startswith("(binary") else str(v).strip(),
     # Text from a stream some programs end with a terminator, which one
     # tool keeps and the other drops.
     "no_nul": lambda v: str(v).replace("\0", "").strip(),
@@ -828,6 +839,9 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
     if broken:
         reasons.append(f"{len(broken)} mapping(s) point at a field Forensickle does not emit")
     records = result["records"]
+    # Once the rows only one tool looks for are set aside, neither may have
+    # any left: that is nothing to compare, not a difference.
+    result["nothing_to_compare"] = records is None and not ours and not theirs
     if records is None:
         reasons.append("records and values not compared (no reference data or no key)")
     else:

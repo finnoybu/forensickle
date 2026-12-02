@@ -87,6 +87,11 @@ TOOLS = {
     "JLECmd.exe": {"reads": [".automaticdestinations-ms", ".customdestinations-ms"], "arguments": [],
                    "folder": "sources"},
     "RBCmd.exe": {"reads": "", "arguments": [], "folder": "sources"},
+    # SQLECmd finds the databases it has a map for under a folder, and says
+    # in each row which file it came from.
+    "SQLECmd\\SQLECmd.exe": {"reads": ["\\history", "\\places.sqlite"], "arguments": [], "folder": "sources"},
+    # WxTCmd reads one account's activity database.
+    "WxTCmd.exe": {"reads": "\\activitiescache.db", "arguments": [], "tag_source": True},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }
@@ -288,6 +293,9 @@ def main() -> int:
             report = harness.compare(artifact, ref, ours, theirs)
         except (harness.BadInput, OSError, json.JSONDecodeError) as error:
             results[label] = f"NOT COMPARED: {error}"
+            continue
+        if report.get("nothing_to_compare"):
+            results[label] = "NOTHING TO COMPARE: neither tool found a record of this kind"
             continue
         (out / f"{label}.report.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
         (out / f"{label}.report.txt").write_text(harness.render(report), encoding="utf-8")

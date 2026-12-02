@@ -1,0 +1,103 @@
+{
+  "artifact_id": "firefox_history",
+  "references": {
+    "zimmerman_visits": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Firefox history, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*Firefox_History*.csv",
+      "key": [
+        "SourceFile",
+        "VisitID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "record": [
+          "download",
+          "None"
+        ]
+      },
+      "fields": {
+        "SourceFile": "source",
+        "VisitID": "visit_id",
+        "FromVisitID": "from_visit",
+        "VisitDate": "visit_time",
+        "LastVisitDate": "last_visit_time",
+        "VisitCount": "visit_count",
+        "URL": "url",
+        "Title": "title",
+        "Description": "description",
+        "VisitType": "visit_type",
+        "Hidden": "hidden",
+        "Typed": "typed",
+        "Frecency": "frecency",
+        "PreviewImageURL": "preview_image_url"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "VisitID": "number",
+        "FromVisitID": "nonzero",
+        "VisitDate": "time_seconds",
+        "LastVisitDate": "time_seconds",
+        "VisitCount": "number",
+        "URL": "exact",
+        "Title": "exact",
+        "Description": "exact",
+        "VisitType": "firefox_visit_type",
+        "Hidden": "yes_no",
+        "Typed": "yes_no",
+        "Frecency": "number",
+        "PreviewImageURL": "exact"
+      },
+      "notes": [
+        "SQLECmd is run on the copies Forensickle kept, with the log of changes beside each.",
+        "Forensickle also reports the page a visit came from."
+      ]
+    },
+    "zimmerman_downloads": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for the downloads Firefox notes in its history database, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*Firefox_Downloads-PlacesDB*.csv",
+      "key": [
+        "SourceFile",
+        "PlaceID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "record": [
+          "visit",
+          "None"
+        ]
+      },
+      "exclude_theirs": {
+        "Type": [
+          "Filename",
+          "Metadata"
+        ]
+      },
+      "fields": {
+        "SourceFile": "source",
+        "PlaceID": "place_id",
+        "URL": "url",
+        "Content": "file_uri",
+        "DateAdded": "date_added",
+        "LastModified": "last_modified"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "PlaceID": "number",
+        "URL": "exact",
+        "Content": "exact",
+        "DateAdded": "time_seconds",
+        "LastModified": "time_seconds"
+      },
+      "ignore": [
+        "Type"
+      ],
+      "notes": [
+        "Firefox keeps a download as notes against the page downloaded from: where the file went, and how it ended. SQLECmd writes a row for each note; Forensickle reports the download once, with what the second note says as download_state, download_end_time and download_size. The row for where the file went is the one compared."
+      ]
+    }
+  }
+}

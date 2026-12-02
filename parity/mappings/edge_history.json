@@ -1,0 +1,179 @@
+{
+  "artifact_id": "edge_history",
+  "references": {
+    "zimmerman_visits": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Chromium history visits, run on the Edge databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*ChromiumBrowser_HistoryVisits*.csv",
+      "key": [
+        "SourceFile",
+        "ID",
+        "VisitID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "SourceFile": "\\\\Microsoft\\\\Edge\\\\"
+      },
+      "exclude_ours": {
+        "record": [
+          "download",
+          "search",
+          "None"
+        ]
+      },
+      "fields": {
+        "SourceFile": "source",
+        "ID": "url_id",
+        "VisitID": "visit_id",
+        "VisitTime (UTC)": "visit_time",
+        "LastVisitedTime (UTC)": "last_visit_time",
+        "URLTitle": "title",
+        "URL": "url",
+        "VisitCount": "visit_count",
+        "TypedCount": "typed_count",
+        "Hidden": "hidden",
+        "FromVisitID": "from_visit",
+        "VisitDurationInSeconds": "visit_duration"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "ID": "number",
+        "VisitID": "number",
+        "VisitTime (UTC)": "time_seconds_or_unset",
+        "LastVisitedTime (UTC)": "time_seconds_or_unset",
+        "URLTitle": "exact",
+        "URL": "exact",
+        "VisitCount": "number",
+        "TypedCount": "number",
+        "Hidden": "yes_no",
+        "FromVisitID": "nonzero",
+        "VisitDurationInSeconds": "number"
+      },
+      "notes": [
+        "SQLECmd reads every Chromium browser's database with the same maps; only the rows from this browser's are compared.",
+        "SQLECmd is run on the copies Forensickle kept, with the log of changes beside each.",
+        "Forensickle also reports how the user got to each page (the transition and what the browser noted about it) and the page a visit came from."
+      ]
+    },
+    "zimmerman_downloads": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Chromium downloads, run on the Edge databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*ChromiumBrowser_Downloads*.csv",
+      "key": [
+        "SourceFile",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "SourceFile": "\\\\Microsoft\\\\Edge\\\\"
+      },
+      "exclude_ours": {
+        "record": [
+          "visit",
+          "search",
+          "None"
+        ]
+      },
+      "explode_ours": "url_chain",
+      "fields": {
+        "SourceFile": "source",
+        "ID": "download_id",
+        "GUID": "guid",
+        "CurrentPath": "current_path",
+        "TargetPath": "target_path",
+        "OriginalMIMEType": "original_mime_type",
+        "ReceivedBytes": "received_bytes",
+        "TotalBytes": "total_bytes",
+        "StartTime": "start_time",
+        "EndTime": "end_time",
+        "Opened": "opened",
+        "LastAccessTime": "last_access_time",
+        "LastModified": "last_modified",
+        "State": "state",
+        "DangerType": "danger_type",
+        "InterruptReason": "interrupt_reason",
+        "ReferrerURL": "referrer",
+        "SiteURL": "site_url",
+        "TabURL": "tab_url",
+        "TabReferrerURL": "tab_referrer_url",
+        "DownloadURL": "url_chain"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "ID": "number",
+        "GUID": "text",
+        "CurrentPath": "exact",
+        "TargetPath": "exact",
+        "OriginalMIMEType": "exact",
+        "ReceivedBytes": "number",
+        "TotalBytes": "number",
+        "StartTime": "time_seconds_or_unset",
+        "EndTime": "time_seconds_or_unset",
+        "Opened": "skip",
+        "LastAccessTime": "time_seconds_or_unset",
+        "LastModified": "exact",
+        "State": "squashed",
+        "DangerType": "squashed",
+        "InterruptReason": "squashed",
+        "ReferrerURL": "exact",
+        "SiteURL": "exact",
+        "TabURL": "exact",
+        "TabReferrerURL": "exact",
+        "DownloadURL": "exact"
+      },
+      "notes": [
+        "SQLECmd reads every Chromium browser's database with the same maps; only the rows from this browser's are compared.",
+        "SQLECmd is run on the copies Forensickle kept, with the log of changes beside each.",
+        "SQLECmd writes a row for each address on the way to a download; Forensickle reports the download once with the addresses in order as url_chain, which is compared an address at a time.",
+        "The browser stores whether a download was opened as yes or no; SQLECmd's map writes it as a date, so it is not compared.",
+        "Forensickle also reports the hash the browser took of the file, the extension that started a download, and the file at the target path now."
+      ]
+    },
+    "zimmerman_searches": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Chromium keyword searches, run on the Edge databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*ChromiumBrowser_KeywordSearches*.csv",
+      "key": [
+        "SourceFile",
+        "URLID",
+        "KeywordSearchTerm"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "SourceFile": "\\\\Microsoft\\\\Edge\\\\"
+      },
+      "exclude_ours": {
+        "record": [
+          "visit",
+          "download",
+          "None"
+        ]
+      },
+      "fields": {
+        "SourceFile": "source",
+        "KeywordID": "keyword_id",
+        "URLID": "url_id",
+        "LastVisitTime": "last_visit_time",
+        "KeywordSearchTerm": "term",
+        "Title": "title",
+        "URL": "url"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "KeywordID": "number",
+        "URLID": "number",
+        "LastVisitTime": "time_seconds_or_unset",
+        "KeywordSearchTerm": "exact",
+        "Title": "exact",
+        "URL": "exact"
+      },
+      "notes": [
+        "SQLECmd reads every Chromium browser's database with the same maps; only the rows from this browser's are compared.",
+        "SQLECmd is run on the copies Forensickle kept, with the log of changes beside each."
+      ]
+    }
+  }
+}
