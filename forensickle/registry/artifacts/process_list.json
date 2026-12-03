@@ -1,7 +1,7 @@
 {
   "artifact_id": "process_list",
   "display_name": "Process List",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
   "description": "Live snapshot of running processes including PIDs, parent PIDs, command lines, and resource usage.",
   "can_parse": true,
   "can_retain": true,

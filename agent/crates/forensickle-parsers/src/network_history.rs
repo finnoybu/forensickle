@@ -66,7 +66,7 @@ use crate::lnk::bytes_of;
 use crate::wer::text_of;
 use crate::{ParseError, Parser, SourceFile};
 
-pub struct WifiHistory;
+pub struct NetworkHistory;
 
 const FIELDS: [&str; 31] = [
     "source",
@@ -342,9 +342,9 @@ fn profile(source: &SourceFile) -> Result<Map<String, Value>, ParseError> {
     Ok(entry)
 }
 
-impl Parser for WifiHistory {
+impl Parser for NetworkHistory {
     fn artifact_id(&self) -> &'static str {
-        "wifi_history"
+        "network_history"
     }
 
     fn platforms(&self) -> &'static [Platform] {
@@ -503,8 +503,8 @@ mod tests {
 
     #[test]
     fn every_network_in_the_hive_is_an_entry_with_its_signature() {
-        let entries = WifiHistory.parse(&[software()]).unwrap();
-        crate::assert_declared_fields("wifi_history", &FIELDS, &entries);
+        let entries = NetworkHistory.parse(&[software()]).unwrap();
+        crate::assert_declared_fields("network_history", &FIELDS, &entries);
         assert_eq!(entries.len(), 2);
         let wifi = &entries[0];
         assert_eq!(wifi["record"], "network");
@@ -540,8 +540,8 @@ mod tests {
     fn a_saved_wifi_network_says_how_it_is_secured_and_never_its_key() {
         let mut source = SourceFile::from_bytes(FILE, PROFILE.as_bytes().to_vec());
         source.created = Some(1_709_251_200_000);
-        let entries = WifiHistory.parse(&[source]).unwrap();
-        crate::assert_declared_fields("wifi_history", &FIELDS, &entries);
+        let entries = NetworkHistory.parse(&[source]).unwrap();
+        crate::assert_declared_fields("network_history", &FIELDS, &entries);
         let profile = &entries[0];
         assert_eq!(profile["record"], "wifi profile");
         assert_eq!(profile["name"], "Cafe Guest");
@@ -573,7 +573,7 @@ mod tests {
 	<SSIDConfig><SSID><hex>4445534B544F502031323334</hex><name>DESKTOP 1234</name></SSID></SSIDConfig>
 	<MSM><security><authEncryption><authentication>WPA2PSK</authentication><encryption>AES</encryption></authEncryption></security></MSM>
 </WLANAPProfile>"#;
-        let entries = WifiHistory
+        let entries = NetworkHistory
             .parse(&[SourceFile::from_bytes(FILE, hotspot.as_bytes().to_vec())])
             .unwrap();
         assert_eq!(entries[0]["error"], Value::Null);
@@ -587,15 +587,15 @@ mod tests {
         let not_xml = SourceFile::from_bytes(FILE, b"<WLANProfile".to_vec());
         let other = SourceFile::from_bytes(FILE, b"<Task/>".to_vec());
         let junk = SourceFile::from_bytes(r"C:\Windows\System32\config\SOFTWARE", vec![7u8; 9000]);
-        let entries = WifiHistory.parse(&[not_xml, other, junk]).unwrap();
-        crate::assert_declared_fields("wifi_history", &FIELDS, &entries);
+        let entries = NetworkHistory.parse(&[not_xml, other, junk]).unwrap();
+        crate::assert_declared_fields("network_history", &FIELDS, &entries);
         assert_eq!(entries.len(), 3);
         for entry in &entries {
             assert!(entry["error"].is_string(), "{entry}");
         }
         for end in (0..PROFILE.len()).step_by(41) {
             let cut = SourceFile::from_bytes(FILE, PROFILE.as_bytes()[..end].to_vec());
-            assert_eq!(WifiHistory.parse(&[cut]).unwrap().len(), 1);
+            assert_eq!(NetworkHistory.parse(&[cut]).unwrap().len(), 1);
         }
         assert_eq!(local_time(&[0xFF; 16]), None);
         assert_eq!(local_time(&[1, 2, 3]), None);

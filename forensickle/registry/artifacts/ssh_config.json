@@ -1,7 +1,7 @@
 {
   "artifact_id": "ssh_config",
   "display_name": "SSH Configuration",
-  "category": "Authentication & Access",
+  "category": "Remote Access",
   "description": "SSH client and server configuration files defining connection parameters and security settings.",
   "can_parse": true,
   "can_retain": true,

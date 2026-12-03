@@ -1,7 +1,7 @@
 {
   "artifact_id": "typed_paths",
   "display_name": "Typed Paths",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "Windows Explorer typed paths from the address bar recorded in the user registry.",
   "can_parse": true,
   "can_retain": true,

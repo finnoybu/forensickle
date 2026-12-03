@@ -1,7 +1,8 @@
 {
   "artifact_id": "amcache_device_containers",
   "display_name": "Amcache Device Containers",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "Amcache",
   "description": "From the Windows Amcache hive: the physical devices Windows has seen, one per device however many functions it has.",
   "can_parse": true,
   "can_retain": true,

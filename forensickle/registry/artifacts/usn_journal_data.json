@@ -1,7 +1,7 @@
 {
   "artifact_id": "usn_journal_data",
   "display_name": "USN Journal (Data Drives)",
-  "category": "File System & Disk",
+  "category": "File System",
   "description": "What was done to files on each drive other than the one Windows is on, from each volume's change journal: each create, write, rename, delete and change of attributes or permissions, with when it happened and which file, including files that are gone.",
   "can_parse": true,
   "can_retain": true,

@@ -1,7 +1,8 @@
 {
   "artifact_id": "srum_processor_time",
   "display_name": "SRUM Processor Time",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "SRUM",
   "description": "Windows SRUM: the processor time each program used, as Windows 11 records it.",
   "can_parse": true,
   "can_retain": true,

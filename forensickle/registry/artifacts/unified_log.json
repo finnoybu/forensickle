@@ -1,7 +1,7 @@
 {
   "artifact_id": "unified_log",
   "display_name": "Unified Log",
-  "category": "Logs & Audit Trail",
+  "category": "Logs",
   "description": "macOS Unified Logging system capturing os_log messages from all processes and subsystems.",
   "can_parse": true,
   "can_retain": true,

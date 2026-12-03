@@ -1,7 +1,8 @@
 {
   "artifact_id": "amcache_driver_binaries",
   "display_name": "Amcache Driver Binaries",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "Amcache",
   "description": "From the Windows Amcache hive: the driver files Windows has inventoried; the key name is the path of each.",
   "can_parse": true,
   "can_retain": true,

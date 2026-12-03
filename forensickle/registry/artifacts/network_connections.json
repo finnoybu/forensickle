@@ -1,7 +1,7 @@
 {
   "artifact_id": "network_connections",
   "display_name": "Network Connections",
-  "category": "Network & Connections",
+  "category": "Network",
   "description": "Live snapshot of active network connections including local and remote addresses, ports, and owning processes.",
   "can_parse": true,
   "can_retain": true,

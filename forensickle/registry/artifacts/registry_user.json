@@ -1,9 +1,9 @@
 {
   "artifact_id": "registry_user",
   "display_name": "Registry Hives (User)",
-  "category": "System Configuration",
+  "category": "System and Software",
   "description": "Windows per-user registry hives (NTUSER.DAT, UsrClass.dat) containing user preferences and activity.",
-  "can_parse": true,
+  "can_parse": false,
   "can_retain": true,
   "parse_location": "server",
   "timeout": 600,

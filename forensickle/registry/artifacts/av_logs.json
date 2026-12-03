@@ -1,7 +1,7 @@
 {
   "artifact_id": "av_logs",
   "display_name": "Antivirus Logs",
-  "category": "Cloud & Third-Party Applications",
+  "category": "Logs",
   "description": "Multi-vendor antivirus log files recording scan results, detections, and quarantine actions.",
   "can_parse": false,
   "can_retain": true,

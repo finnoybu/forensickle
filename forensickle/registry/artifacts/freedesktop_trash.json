@@ -1,7 +1,7 @@
 {
   "artifact_id": "freedesktop_trash",
   "display_name": "FreeDesktop Trash",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "Linux FreeDesktop.org trash directory metadata tracking deleted file original paths and deletion timestamps.",
   "can_parse": true,
   "can_retain": true,

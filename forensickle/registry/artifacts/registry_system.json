@@ -1,9 +1,9 @@
 {
   "artifact_id": "registry_system",
   "display_name": "Registry Hives (System)",
-  "category": "System Configuration",
+  "category": "System and Software",
   "description": "Windows system registry hives (SAM, SYSTEM, SOFTWARE, SECURITY) containing OS and security configuration.",
-  "can_parse": true,
+  "can_parse": false,
   "can_retain": true,
   "parse_location": "server",
   "timeout": 600,

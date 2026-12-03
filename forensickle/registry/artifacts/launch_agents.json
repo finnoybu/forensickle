@@ -1,7 +1,7 @@
 {
   "artifact_id": "launch_agents",
   "display_name": "Launch Agents",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "macOS LaunchAgent plist files that run programs on user login.",
   "can_parse": true,
   "can_retain": true,

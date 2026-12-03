@@ -1,7 +1,7 @@
 {
   "artifact_id": "login_records",
   "display_name": "Login Records",
-  "category": "Authentication & Access",
+  "category": "Logs",
   "description": "Linux utmp, wtmp, and btmp binary records tracking user logins, logouts, and failed attempts.",
   "can_parse": true,
   "can_retain": true,

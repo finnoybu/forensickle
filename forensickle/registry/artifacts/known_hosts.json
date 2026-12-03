@@ -1,7 +1,7 @@
 {
   "artifact_id": "known_hosts",
   "display_name": "Known Hosts",
-  "category": "Authentication & Access",
+  "category": "Remote Access",
   "description": "SSH known_hosts files recording previously connected remote server fingerprints.",
   "can_parse": true,
   "can_retain": true,

@@ -1,7 +1,8 @@
 {
   "artifact_id": "srum_network_bytes",
   "display_name": "SRUM Adapter Traffic",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "SRUM",
   "description": "Windows SRUM: bytes in and out of each network adapter, hour by hour, as Windows 11 records it.",
   "can_parse": true,
   "can_retain": true,

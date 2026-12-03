@@ -1,7 +1,7 @@
 {
   "artifact_id": "startup_folders",
   "display_name": "Startup Folders",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Everything in the Startup folders, each user's and the one all users share: what Windows opens at sign-in because it was put there, with each shortcut's target and the file it runs.",
   "can_parse": true,
   "can_retain": true,

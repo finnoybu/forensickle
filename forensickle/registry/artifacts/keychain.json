@@ -1,7 +1,7 @@
 {
   "artifact_id": "keychain",
   "display_name": "macOS Keychain",
-  "category": "Authentication & Access",
+  "category": "System and Software",
   "description": "macOS Keychain database files storing credentials, certificates, and secure notes.",
   "can_parse": false,
   "can_retain": true,

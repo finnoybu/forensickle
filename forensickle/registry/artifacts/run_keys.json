@@ -1,7 +1,7 @@
 {
   "artifact_id": "run_keys",
   "display_name": "Autostart Registry Keys",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Programs Windows starts by itself at startup or sign-in: the Run keys and their relatives, Active Setup and the session manager's boot programs, from the SOFTWARE and SYSTEM hives and the hive of every user and built-in account, with whether each is switched on.",
   "can_parse": true,
   "can_retain": true,

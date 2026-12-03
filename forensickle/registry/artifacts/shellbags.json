@@ -1,7 +1,7 @@
 {
   "artifact_id": "shellbags",
   "display_name": "Shellbags",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "Windows Shellbag registry entries recording folder access, view preferences, and directory traversal.",
   "can_parse": true,
   "can_retain": true,

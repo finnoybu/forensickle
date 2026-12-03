@@ -1,7 +1,7 @@
 {
   "artifact_id": "mru_lists",
   "display_name": "MRU Lists",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "Windows Most Recently Used lists tracking recently opened files, saved files, and run commands.",
   "can_parse": true,
   "can_retain": true,

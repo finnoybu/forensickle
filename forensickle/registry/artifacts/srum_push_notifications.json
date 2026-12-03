@@ -1,7 +1,8 @@
 {
   "artifact_id": "srum_push_notifications",
   "display_name": "SRUM Push Notifications",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "SRUM",
   "description": "Windows SRUM: notifications delivered to each app, with their size and the network they came over.",
   "can_parse": true,
   "can_retain": true,

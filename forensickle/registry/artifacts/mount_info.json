@@ -1,7 +1,7 @@
 {
   "artifact_id": "mount_info",
   "display_name": "Mount Information",
-  "category": "System Configuration",
+  "category": "System and Software",
   "description": "Linux mounted file systems, mount options, and fstab configuration for persistent mounts.",
   "can_parse": true,
   "can_retain": true,

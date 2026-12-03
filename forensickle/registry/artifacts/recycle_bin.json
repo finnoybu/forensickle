@@ -1,7 +1,7 @@
 {
   "artifact_id": "recycle_bin",
   "display_name": "Recycle Bin",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "Windows Recycle Bin records ($I files) on every drive: what was deleted, from where, when and by which account, and whether its content ($R) is still in the bin.",
   "can_parse": true,
   "can_retain": true,

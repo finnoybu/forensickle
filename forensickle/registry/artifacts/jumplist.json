@@ -1,7 +1,7 @@
 {
   "artifact_id": "jumplist",
   "display_name": "Jump Lists",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "Windows Jump List files: for each application and user, the files opened with it, in order of use, with how often and when, and the shortcut Windows keeps for each.",
   "can_parse": true,
   "can_retain": true,

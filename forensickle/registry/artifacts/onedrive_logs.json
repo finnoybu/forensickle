@@ -1,7 +1,7 @@
 {
   "artifact_id": "onedrive_logs",
   "display_name": "OneDrive Logs",
-  "category": "Cloud & Third-Party Applications",
+  "category": "Cloud Storage",
   "description": "Microsoft OneDrive's own logs of what its sync program did: files uploaded, downloaded, renamed and deleted, with the names OneDrive hides in them put back. Its settings folder is collected with them.",
   "can_parse": true,
   "can_retain": true,

@@ -1,7 +1,7 @@
 {
   "artifact_id": "initd_scripts",
   "display_name": "Init.d Scripts",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Linux SysV init scripts that run services during system startup and shutdown.",
   "can_parse": true,
   "can_retain": true,

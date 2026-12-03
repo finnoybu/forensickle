@@ -1,7 +1,7 @@
 {
   "artifact_id": "volume_shadow_copies",
   "display_name": "Volume Shadow Copies",
-  "category": "File System & Disk",
+  "category": "File System",
   "description": "The volume shadow copies Windows is keeping: each earlier state of a volume, when it was made and the device it can be read through, and the space set aside for them.",
   "can_parse": true,
   "can_retain": true,

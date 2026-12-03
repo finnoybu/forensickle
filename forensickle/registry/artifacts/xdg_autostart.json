@@ -1,7 +1,7 @@
 {
   "artifact_id": "xdg_autostart",
   "display_name": "XDG Autostart",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Linux XDG autostart desktop entries that launch applications on graphical session login.",
   "can_parse": true,
   "can_retain": true,

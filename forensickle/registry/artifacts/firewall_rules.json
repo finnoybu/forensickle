@@ -1,7 +1,7 @@
 {
   "artifact_id": "firewall_rules",
   "display_name": "Firewall Rules",
-  "category": "Network & Connections",
+  "category": "Network",
   "description": "Linux iptables and nftables firewall rules defining network traffic filtering policies.",
   "can_parse": true,
   "can_retain": true,

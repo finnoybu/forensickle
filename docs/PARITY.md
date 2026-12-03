@@ -155,9 +155,11 @@ difference is a difference in parsing.
 | `recentfilecache` | RecentFileCacheParser's two sample files and the paths its own tests expect of them | every path | Equal: 6 of 6 and 2 of 2 paths, in order. Not run on a live machine: only Windows 7 and 8.0 keep the file |
 | `volume_shadow_copies` | Velociraptor, given this project's one-line query of the same WMI class | 24 of 24 | **At parity** (2026-12-02): 7 copies, every value. Checks what is made of each value, not which copies exist |
 | `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
+| `registry_system` | none | n/a | Collected, not parsed: the machine's hives as files, with their logs, for a tool of the examiner's choosing. What Forensickle reads from them is reported by the artifacts above |
+| `registry_user` | none | n/a | Collected, not parsed: each user's hives as files, with their logs |
 | `handles` | Velociraptor, Windows.System.Handles (files, sections, keys) | 6 of 6 | **At parity** (2026-12-02): 26,955 of the reference's 27,017 handles matched, names equal on all but 2 of 23,375 (both pipes that gave no name in time); the rest opened or closed between the two runs. Forensickle listed 2,583 more of those three kinds |
 | `net_sessions` | Velociraptor, given this project's one-line query of Windows' SMB management class | 3 of 3 | **At parity** (2026-12-02), on one session made from the machine to itself. Open files not compared, and none were open |
-| `wifi_history` | RECmd, KnownNetworks plugin, for the networks in the hive | 9 of 9 | **At parity** (2026-12-02): 2 networks, every value |
+| `network_history` | RECmd, KnownNetworks plugin, for the networks in the hive | 9 of 9 | **At parity** (2026-12-02): 2 networks, every value |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
@@ -654,7 +656,7 @@ Sessions (`net_sessions`):
 - Checked on one session, with nothing open. Open files are read from
   values the tests build, and not yet from a real one.
 
-Networks (`wifi_history`):
+Networks (`network_history`):
 
 - From the SOFTWARE hive: every network Windows keeps a profile of, of
   any kind, with when it was first and last connected and the hardware

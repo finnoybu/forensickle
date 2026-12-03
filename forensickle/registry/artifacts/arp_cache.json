@@ -1,7 +1,7 @@
 {
   "artifact_id": "arp_cache",
   "display_name": "ARP Cache",
-  "category": "Network & Connections",
+  "category": "Network",
   "description": "Windows ARP table cache mapping IP addresses to MAC addresses on the local network.",
   "can_parse": true,
   "can_retain": true,

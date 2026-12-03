@@ -1,7 +1,7 @@
 {
   "artifact_id": "word_wheel_query",
   "display_name": "WordWheelQuery",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "Windows Explorer search terms entered in the search bar stored in the user registry.",
   "can_parse": true,
   "can_retain": true,

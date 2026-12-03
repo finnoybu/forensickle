@@ -1,7 +1,7 @@
 {
   "artifact_id": "recent_items",
   "display_name": "Recent Items",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "macOS recent items tracking recently opened documents, applications, and servers.",
   "can_parse": true,
   "can_retain": true,

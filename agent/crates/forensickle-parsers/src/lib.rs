@@ -33,6 +33,7 @@ mod jumplist;
 mod lnk;
 mod mft;
 mod mru;
+mod network_history;
 mod onedrive;
 mod prefetch;
 mod psreadline;
@@ -57,7 +58,6 @@ mod userassist;
 mod usn;
 mod w3c;
 mod wer;
-mod wifi_history;
 mod windows_search_index;
 mod xpress;
 mod zone_identifier;
@@ -367,7 +367,7 @@ static PARSERS: &[&dyn Parser] = &[
     &w3c::IisLogs,
     &w3c::FirewallLog,
     &wer::WerDumps,
-    &wifi_history::WifiHistory,
+    &network_history::NetworkHistory,
     &windows_search_index::WindowsSearchIndex,
     &srum::PROCESSOR_TIME,
     &srum::SIZE_IN_BYTES,

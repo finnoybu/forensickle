@@ -10,7 +10,7 @@ use std::fs::File;
 use std::io::{BufReader, Read};
 use std::path::Path;
 
-use forensickle_core::{hash, time, Registry};
+use forensickle_core::{hash, time, Platform, Registry};
 use serde_json::{json, Value};
 
 const TEMPLATE: &str = include_str!("viewer.html");
@@ -54,6 +54,10 @@ pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
 
     // What the page needs to know about each artifact that is not in the
     // package: its name, what it is, and the order its fields are declared in.
+    let platform = manifest["identity"]["os"]
+        .as_str()
+        .and_then(|os| os.parse::<Platform>().ok())
+        .unwrap_or_else(Platform::current);
     let mut catalog = BTreeMap::new();
     if let Some(artifacts) = manifest.get("artifacts").and_then(Value::as_object) {
         for artifact_id in artifacts.keys() {
@@ -62,6 +66,8 @@ pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
                 Some(def) => json!({
                     "display_name": def.display_name,
                     "category": def.category,
+                    "family": def.family,
+                    "live": def.is_live(platform),
                     "description": def.description,
                     "fields": fields,
                 }),
@@ -91,6 +97,7 @@ pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
         "manifest": manifest,
         "results": results,
         "catalog": catalog,
+        "groups": forensickle_core::GROUPS,
     }))
 }
 

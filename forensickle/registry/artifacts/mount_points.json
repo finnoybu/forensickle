@@ -1,7 +1,7 @@
 {
   "artifact_id": "mount_points",
   "display_name": "Mount Points",
-  "category": "System Configuration",
+  "category": "External Devices",
   "description": "The volumes, drive letters and network shares each user has had mounted, from MountPoints2 in every user's NTUSER.DAT. It is what ties a removable device or a share to an account.",
   "can_parse": true,
   "can_retain": true,

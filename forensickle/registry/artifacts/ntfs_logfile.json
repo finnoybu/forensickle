@@ -1,7 +1,7 @@
 {
   "artifact_id": "ntfs_logfile",
   "display_name": "NTFS LogFile",
-  "category": "File System & Disk",
+  "category": "File System",
   "description": "NTFS transaction log file recording file system metadata changes for crash recovery.",
   "can_parse": false,
   "can_retain": true,

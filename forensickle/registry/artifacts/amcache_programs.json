@@ -1,7 +1,8 @@
 {
   "artifact_id": "amcache_programs",
   "display_name": "Amcache Programs",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "Amcache",
   "description": "From the Windows Amcache hive: the programs Windows has inventoried: installed applications and store apps.",
   "can_parse": true,
   "can_retain": true,

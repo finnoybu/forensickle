@@ -1,7 +1,7 @@
 {
   "artifact_id": "event_logs",
   "display_name": "Windows Event Logs",
-  "category": "Logs & Audit Trail",
+  "category": "Logs",
   "description": "Windows EVTX event log files recording security, system, application, and other audit events.",
   "can_parse": true,
   "can_retain": true,

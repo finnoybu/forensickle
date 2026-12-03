@@ -1,7 +1,7 @@
 {
   "artifact_id": "psreadline",
   "display_name": "PowerShell ReadLine History",
-  "category": "User Activity",
+  "category": "Program Execution",
   "description": "PowerShell PSReadLine console history recording commands executed in PowerShell sessions.",
   "can_parse": true,
   "can_retain": true,

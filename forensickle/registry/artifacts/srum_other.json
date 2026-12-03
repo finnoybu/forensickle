@@ -1,7 +1,8 @@
 {
   "artifact_id": "srum_other",
   "display_name": "SRUM Other Providers",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "SRUM",
   "description": "Windows SRUM: every row of any provider's table that has no artifact of its own, with its columns written out.",
   "can_parse": true,
   "can_retain": true,

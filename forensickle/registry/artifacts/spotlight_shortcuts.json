@@ -1,7 +1,7 @@
 {
   "artifact_id": "spotlight_shortcuts",
   "display_name": "Spotlight Shortcuts",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "macOS Spotlight search shortcuts and top hits recording frequently searched and launched items.",
   "can_parse": true,
   "can_retain": true,

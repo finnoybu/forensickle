@@ -1,7 +1,7 @@
 {
   "artifact_id": "usb_device_history",
   "display_name": "USB Storage Devices",
-  "category": "System Configuration",
+  "category": "External Devices",
   "description": "Every USB storage device that has been attached, from the SYSTEM hive: its vendor, product and serial number, when it was first and last connected, and the volumes and drive letters it was given. The SOFTWARE hive adds the name each was shown under and each user's hive adds who had it mounted. Includes devices whose record has been deleted.",
   "can_parse": true,
   "can_retain": true,

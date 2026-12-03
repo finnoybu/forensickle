@@ -1,7 +1,7 @@
 {
   "artifact_id": "google_drive_logs",
   "display_name": "Google Drive Logs",
-  "category": "Cloud & Third-Party Applications",
+  "category": "Cloud Storage",
   "description": "Google Drive for desktop: every file and folder each account's drive holds as this machine knows it, with what was deleted or downloaded here, and the program's own log.",
   "can_parse": true,
   "can_retain": true,

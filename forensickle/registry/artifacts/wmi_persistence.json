@@ -1,7 +1,7 @@
 {
   "artifact_id": "wmi_persistence",
   "display_name": "WMI Persistence",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Permanent WMI event subscriptions: the filters, consumers and bindings that make Windows run a command or a script by itself when something happens, in every WMI namespace.",
   "can_parse": true,
   "can_retain": true,

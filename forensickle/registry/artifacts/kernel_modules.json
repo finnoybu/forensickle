@@ -1,7 +1,7 @@
 {
   "artifact_id": "kernel_modules",
   "display_name": "Kernel Modules",
-  "category": "System Configuration",
+  "category": "System and Software",
   "description": "Linux loaded kernel modules and module configuration files that extend kernel functionality.",
   "can_parse": true,
   "can_retain": true,

@@ -85,11 +85,42 @@ pub struct PlatformConfig {
     pub source_type: SourceType,
 }
 
+/// The groups artifacts are listed under, in the order they are shown:
+/// what ran, what was opened, what the disk recorded, then where the
+/// machine reached and was reached from, what stays on it, and its own
+/// account of itself.
+pub const GROUPS: [&str; 11] = [
+    "Program Execution",
+    "File and Folder Activity",
+    "File System",
+    "Web Activity",
+    "Cloud Storage",
+    "Remote Access",
+    "Network",
+    "External Devices",
+    "Persistence",
+    "System and Software",
+    "Logs",
+];
+
+/// Where a group comes in [`GROUPS`]. One that is not there comes last.
+pub fn group_order(group: &str) -> usize {
+    GROUPS
+        .iter()
+        .position(|known| *known == group)
+        .unwrap_or(GROUPS.len())
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ArtifactDefinition {
     pub artifact_id: String,
     pub display_name: String,
+    /// The group it is listed under: one of [`GROUPS`].
     pub category: String,
+    /// What it is one part of, for artifacts read from the same source:
+    /// the Amcache hive, the SRUM database.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub family: Option<String>,
     #[serde(default)]
     pub description: String,
     #[serde(default)]
@@ -123,6 +154,13 @@ fn default_source_type() -> SourceType {
 impl ArtifactDefinition {
     pub fn supports(&self, platform: Platform) -> bool {
         self.platforms.contains_key(&platform)
+    }
+
+    /// Whether, on this platform, it is read from the running system and
+    /// not from files: what it reports is the moment of collection.
+    pub fn is_live(&self, platform: Platform) -> bool {
+        self.platform(platform)
+            .is_some_and(|config| config.source_type == SourceType::LiveData)
     }
 
     pub fn platform(&self, platform: Platform) -> Option<&PlatformConfig> {
@@ -225,7 +263,29 @@ mod tests {
                 "{} has no platform",
                 def.artifact_id
             );
+            assert!(
+                GROUPS.contains(&def.category.as_str()),
+                "{} is in a group that is not one of the known ones: {}",
+                def.artifact_id,
+                def.category
+            );
         }
+        // Every group has something in it.
+        for group in GROUPS {
+            assert!(reg.iter().any(|def| def.category == group), "{group}");
+        }
+        assert_eq!(group_order("Program Execution"), 0);
+        assert_eq!(group_order("Something else"), GROUPS.len());
+    }
+
+    #[test]
+    fn live_artifacts_and_families_are_known() {
+        let reg = Registry::embedded().unwrap();
+        assert!(reg.get("process_list").unwrap().is_live(Platform::Windows));
+        assert!(!reg.get("prefetch").unwrap().is_live(Platform::Windows));
+        assert!(!reg.get("prefetch").unwrap().is_live(Platform::Linux));
+        assert_eq!(reg.get("srum_vfu").unwrap().family.as_deref(), Some("SRUM"));
+        assert_eq!(reg.get("prefetch").unwrap().family, None);
     }
 
     #[test]

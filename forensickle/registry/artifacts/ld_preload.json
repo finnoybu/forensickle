@@ -1,7 +1,7 @@
 {
   "artifact_id": "ld_preload",
   "display_name": "LD_PRELOAD Configuration",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Linux LD_PRELOAD and ld.so.preload configurations used to inject shared libraries into processes.",
   "can_parse": true,
   "can_retain": true,

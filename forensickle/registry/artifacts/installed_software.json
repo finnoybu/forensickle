@@ -1,7 +1,7 @@
 {
   "artifact_id": "installed_software",
   "display_name": "Installed Software",
-  "category": "System Configuration",
+  "category": "System and Software",
   "description": "Programs registered with Windows as installed, for the whole machine and for each user, from the Uninstall keys of the SOFTWARE hive and every user's hive, with programs that were uninstalled where their keys can still be recovered.",
   "can_parse": true,
   "can_retain": true,

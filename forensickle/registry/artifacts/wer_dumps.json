@@ -1,7 +1,7 @@
 {
   "artifact_id": "wer_dumps",
   "display_name": "Windows Error Reporting",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
   "description": "Windows Error Reporting: the report written when a program crashed or hung, naming the program, where it failed and what it had loaded, with the crash dumps kept beside them.",
   "can_parse": true,
   "can_retain": true,

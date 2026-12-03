@@ -1,7 +1,8 @@
 {
   "artifact_id": "srum",
   "display_name": "SRUM Application Resource Usage",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "SRUM",
   "description": "Windows SRUM (System Resource Usage Monitor): what each program used, hour by hour and per account, for about a month: processor cycles, time in the foreground, bytes read and written.",
   "can_parse": true,
   "can_retain": true,

@@ -1,7 +1,7 @@
 {
   "artifact_id": "shimcache",
   "display_name": "ShimCache",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
   "description": "Application Compatibility Cache recording executables that have been run or present on the system.",
   "can_parse": true,
   "can_retain": true,

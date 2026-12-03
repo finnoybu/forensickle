@@ -1,7 +1,7 @@
 {
   "artifact_id": "hosts_file",
   "display_name": "Hosts File",
-  "category": "Network & Connections",
+  "category": "Network",
   "description": "System hosts file containing static hostname-to-IP mappings that override DNS resolution.",
   "can_parse": true,
   "can_retain": true,

@@ -1,7 +1,7 @@
 {
   "artifact_id": "launch_daemons",
   "display_name": "Launch Daemons",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "macOS LaunchDaemon plist files that run system-wide background services at boot.",
   "can_parse": true,
   "can_retain": true,

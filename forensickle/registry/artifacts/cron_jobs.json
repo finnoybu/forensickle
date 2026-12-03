@@ -1,7 +1,7 @@
 {
   "artifact_id": "cron_jobs",
   "display_name": "Cron Jobs",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Cron job configurations scheduling recurring command execution for users and the system.",
   "can_parse": true,
   "can_retain": true,

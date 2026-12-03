@@ -1,7 +1,8 @@
 {
   "artifact_id": "srum_total_used",
   "display_name": "SRUM Volume Usage",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "SRUM",
   "description": "Windows SRUM: how much of each volume was in use, hour by hour, as Windows 11 records it.",
   "can_parse": true,
   "can_retain": true,

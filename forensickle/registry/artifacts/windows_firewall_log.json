@@ -1,7 +1,7 @@
 {
   "artifact_id": "windows_firewall_log",
   "display_name": "Windows Firewall Log",
-  "category": "Network & Connections",
+  "category": "Logs",
   "description": "The Windows firewall's log of connections it dropped or allowed, where logging has been turned on.",
   "can_parse": true,
   "can_retain": true,

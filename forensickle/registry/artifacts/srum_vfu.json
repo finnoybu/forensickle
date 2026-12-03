@@ -1,7 +1,8 @@
 {
   "artifact_id": "srum_vfu",
   "display_name": "SRUM VFU Provider",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "SRUM",
   "description": "Windows SRUM: an undocumented provider that records a start and an end time for a program under an account.",
   "can_parse": true,
   "can_retain": true,

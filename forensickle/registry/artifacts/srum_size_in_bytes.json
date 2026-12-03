@@ -1,7 +1,8 @@
 {
   "artifact_id": "srum_size_in_bytes",
   "display_name": "SRUM Sizes",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "SRUM",
   "description": "Windows SRUM: the size of each thing Windows 11 measures over time, volumes among them.",
   "can_parse": true,
   "can_retain": true,

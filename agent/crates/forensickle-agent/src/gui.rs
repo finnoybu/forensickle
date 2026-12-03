@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use eframe::egui::{
     self, Align, Color32, CornerRadius, FontFamily, FontId, Layout, Margin, RichText, Stroke,
@@ -103,6 +104,10 @@ enum Tab {
 struct Row {
     id: String,
     name: String,
+    /// What it is one part of, where others in its group are parts too.
+    family: Option<String>,
+    /// Read from the running system, not from files.
+    live: bool,
     can_parse: bool,
     can_retain: bool,
 }
@@ -134,6 +139,30 @@ struct Running {
     current: String,
     done: usize,
     total: usize,
+    /// When the collection began, UTC epoch milliseconds, and on the clock
+    /// elapsed time is measured by.
+    started_ms: i64,
+    began: Instant,
+    /// When the artifact being worked on was begun.
+    current_began: Instant,
+}
+
+/// A length of time as a person says it: `45 s`, `3 min 05 s`, `1 h 12 min`.
+fn span(time: Duration) -> String {
+    let seconds = time.as_secs();
+    match seconds {
+        0..=59 => format!("{seconds} s"),
+        60..=3599 => format!("{} min {:02} s", seconds / 60, seconds % 60),
+        _ => format!("{} h {:02} min", seconds / 3600, seconds % 3600 / 60),
+    }
+}
+
+/// How much longer a collection may take, from how long the artifacts
+/// finished so far took. Artifacts differ widely (a file table against a
+/// hosts file), so it is a rough figure, and none is given until a few
+/// are done.
+fn remaining(elapsed: Duration, done: usize, total: usize) -> Option<Duration> {
+    (done >= 3 && done < total).then(|| elapsed.mul_f64((total - done) as f64 / done as f64))
 }
 
 struct Images {
@@ -163,6 +192,8 @@ struct App {
     running: Option<Running>,
     finished: Vec<Done>,
     outcome: Option<Result<Ended, String>>,
+    /// How long the last collection took.
+    took: Option<Duration>,
 }
 
 /// Opens the window and stays until it is closed.
@@ -395,12 +426,29 @@ impl App {
                 .push(Row {
                     id: def.artifact_id.clone(),
                     name: def.display_name.clone(),
+                    family: def.family.clone(),
+                    live: def.is_live(platform),
                     can_parse: def.can_parse,
                     can_retain: def.can_retain,
                 });
         }
-        for rows in categories.values_mut() {
-            rows.sort_by(|a, b| a.name.cmp(&b.name));
+        let mut categories: Vec<(String, Vec<Row>)> = categories.into_iter().collect();
+        categories.sort_by_key(|(name, _)| forensickle_core::group_order(name));
+        for (_, rows) in &mut categories {
+            // A family of one is no family.
+            let families: Vec<Option<String>> = rows.iter().map(|r| r.family.clone()).collect();
+            for row in rows.iter_mut() {
+                if families.iter().filter(|f| **f == row.family).count() < 2 {
+                    row.family = None;
+                }
+            }
+            // The parts of a family are kept together, under its name.
+            rows.sort_by_cached_key(|row| {
+                (
+                    row.family.clone().unwrap_or_else(|| row.name.clone()),
+                    row.name.clone(),
+                )
+            });
         }
 
         // Identifying the machine takes a moment, so it is done off to the
@@ -425,13 +473,14 @@ impl App {
             output_dir,
             choice: None,
             profile_name: "custom".to_string(),
-            categories: categories.into_iter().collect(),
+            categories,
             boxes,
             machine: None,
             machine_events,
             running: None,
             finished: Vec::new(),
             outcome: None,
+            took: None,
         }
     }
 
@@ -541,7 +590,11 @@ impl App {
             current: "Preparing...".to_string(),
             done: 0,
             total: 0,
+            started_ms: forensickle_core::time::epoch_ms_now(),
+            began: Instant::now(),
+            current_began: Instant::now(),
         });
+        self.took = None;
         self.page = Page::Progress;
     }
 
@@ -561,6 +614,7 @@ impl App {
                         .get(&id)
                         .map_or(id.clone(), |def| def.display_name.clone());
                     running.current = format!("Processing: {name}");
+                    running.current_began = Instant::now();
                     running.done = index - 1;
                     running.total = total;
                 }
@@ -570,6 +624,7 @@ impl App {
                     self.finished.push(done);
                 }
                 Event::Ended(result) => {
+                    self.took = Some(running.began.elapsed());
                     self.outcome = Some(result);
                     self.running = None;
                     self.page = Page::Complete;
@@ -1191,11 +1246,36 @@ impl App {
                                         }
                                     });
                                 });
+                                let mut shown: Option<&str> = None;
                                 for row in rows {
+                                    let family = row.family.as_deref();
+                                    if let Some(name) = family.filter(|_| family != shown) {
+                                        ui.horizontal(|ui| {
+                                            ui.add_space(PAD_SMALL);
+                                            ui.label(RichText::new(name).color(p.muted));
+                                        });
+                                    }
+                                    shown = family;
                                     let boxes = self.boxes.entry(row.id.clone()).or_default();
                                     ui.horizontal(|ui| {
                                         ui.add_space(PAD_SMALL);
-                                        ui.label(&row.name);
+                                        // Inside a family its name is not said again.
+                                        let name = match family {
+                                            Some(of) => {
+                                                ui.add_space(PAD_SMALL * 2.0);
+                                                row.name
+                                                    .strip_prefix(of)
+                                                    .map_or(row.name.as_str(), str::trim_start)
+                                            }
+                                            None => row.name.as_str(),
+                                        };
+                                        ui.label(name);
+                                        if row.live {
+                                            ui.label(RichText::new("live").small().color(p.muted))
+                                                .on_hover_text(
+                                                    "Read from the running system at the moment of collection",
+                                                );
+                                        }
                                         ui.with_layout(
                                             Layout::right_to_left(Align::Center),
                                             |ui| {
@@ -1285,6 +1365,13 @@ impl App {
                     } else {
                         running.current.as_str()
                     };
+                    let on_this = running.current_began.elapsed();
+                    // Said only once an artifact has taken long enough to wonder.
+                    let current = if on_this.as_secs() >= 5 && !cancelling && running.total > 0 {
+                        format!("{current} ({})", span(on_this))
+                    } else {
+                        current.to_string()
+                    };
                     ui.label(RichText::new(current).color(p.muted));
                     ui.add_space(PAD_INNER);
                     ui.add(
@@ -1298,6 +1385,18 @@ impl App {
                     ui.label(
                         RichText::new(format!("{} / {}", running.done, running.total)).small(),
                     );
+                    ui.add_space(PAD_SMALL);
+                    let elapsed = running.began.elapsed();
+                    let started = forensickle_core::time::utc_iso(running.started_ms);
+                    let mut timer = format!(
+                        "Started {} UTC  |  Elapsed {}",
+                        started.get(11..19).unwrap_or(&started),
+                        span(elapsed)
+                    );
+                    if let Some(left) = remaining(elapsed, running.done, running.total) {
+                        timer.push_str(&format!("  |  About {} left", span(left)));
+                    }
+                    ui.label(RichText::new(timer).small().color(p.muted));
                     ui.add_space(PAD_INNER);
                 });
                 let lines: Vec<(Color32, String)> = self
@@ -1395,6 +1494,9 @@ impl App {
                         count(&["error"]),
                     ));
                     ui.label(format!("Total entries: {}", thousands(entries)));
+                    if let Some(took) = self.took {
+                        ui.label(format!("Time taken: {}", span(took)));
+                    }
                     if let Some(package) = &package {
                         ui.label(
                             RichText::new(format!("Package: {}", package.display()))
@@ -1523,6 +1625,19 @@ fn thousands(number: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn times_are_said_as_a_person_would_and_an_estimate_waits_for_evidence() {
+        assert_eq!(span(Duration::from_secs(45)), "45 s");
+        assert_eq!(span(Duration::from_secs(185)), "3 min 05 s");
+        assert_eq!(span(Duration::from_secs(4320)), "1 h 12 min");
+        let minute = Duration::from_secs(60);
+        // Too few finished to go by, and nothing left to wait for.
+        assert_eq!(remaining(minute, 2, 10), None);
+        assert_eq!(remaining(minute, 10, 10), None);
+        // Three done in a minute, nine to go.
+        assert_eq!(remaining(minute, 3, 12), Some(Duration::from_secs(180)));
+    }
 
     #[test]
     fn numbers_are_grouped_in_threes() {

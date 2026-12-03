@@ -1,7 +1,7 @@
 {
   "artifact_id": "safari_history",
   "display_name": "Safari History",
-  "category": "Browser & Web Activity",
+  "category": "Web Activity",
   "description": "Apple Safari browsing history including URLs, titles, and visit timestamps.",
   "can_parse": true,
   "can_retain": true,

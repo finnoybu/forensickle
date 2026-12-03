@@ -1,7 +1,7 @@
 {
   "artifact_id": "iis_logs",
   "display_name": "IIS Logs",
-  "category": "Cloud & Third-Party Applications",
+  "category": "Logs",
   "description": "The web server's logs: each request a site was sent, where it came from and how it was answered, and the requests that never reached a site.",
   "can_parse": true,
   "can_retain": true,

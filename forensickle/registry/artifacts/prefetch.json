@@ -1,7 +1,7 @@
 {
   "artifact_id": "prefetch",
   "display_name": "Prefetch",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
   "description": "Programs that ran, from the prefetch files Windows keeps: when each last ran and up to seven runs before, how many times, and the files and folders it loaded. A file stays after its program is deleted.",
   "can_parse": true,
   "can_retain": true,

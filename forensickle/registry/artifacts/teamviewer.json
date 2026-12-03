@@ -1,7 +1,7 @@
 {
   "artifact_id": "teamviewer",
   "display_name": "TeamViewer",
-  "category": "Remote Access & Lateral Movement",
+  "category": "Remote Access",
   "description": "TeamViewer remote control: the list of connections made to this machine, each user's list of connections made from it, and TeamViewer's running log.",
   "can_parse": true,
   "can_retain": true,

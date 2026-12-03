@@ -1,7 +1,7 @@
 {
   "artifact_id": "defender_logs",
   "display_name": "Windows Defender Logs",
-  "category": "Logs & Audit Trail",
+  "category": "Logs",
   "description": "Microsoft Defender's own logs: every line of the engine's running log, which records what it scanned, detected and blocked, and a listing of the file kept for each detection.",
   "can_parse": true,
   "can_retain": true,

@@ -1,7 +1,7 @@
 {
   "artifact_id": "usb_devices",
   "display_name": "USB Devices",
-  "category": "System Configuration",
+  "category": "External Devices",
   "description": "Every USB device of any kind that has been attached (phones, cameras, keyboards as well as storage), from the SYSTEM hive, with when each was first and last connected.",
   "can_parse": true,
   "can_retain": true,

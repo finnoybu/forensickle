@@ -1,7 +1,7 @@
 {
   "artifact_id": "installed_apps",
   "display_name": "Installed Applications",
-  "category": "System Configuration",
+  "category": "System and Software",
   "description": "macOS installed applications from /Applications and system installer receipts.",
   "can_parse": true,
   "can_retain": true,

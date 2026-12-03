@@ -1,7 +1,7 @@
 {
   "artifact_id": "dns_config",
   "display_name": "DNS Configuration",
-  "category": "Network & Connections",
+  "category": "Network",
   "description": "Linux DNS resolver configuration files defining nameservers and search domains.",
   "can_parse": true,
   "can_retain": true,

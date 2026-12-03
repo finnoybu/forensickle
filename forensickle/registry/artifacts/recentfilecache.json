@@ -1,7 +1,7 @@
 {
   "artifact_id": "recentfilecache",
   "display_name": "RecentFileCache",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
   "description": "Windows RecentFileCache.bcf recording recently executed programs tracked by the Application Experience service.",
   "can_parse": true,
   "can_retain": true,

@@ -1,7 +1,7 @@
 {
   "artifact_id": "shell_history",
   "display_name": "Shell History",
-  "category": "User Activity",
+  "category": "Program Execution",
   "description": "Bash, Zsh, and other shell command history files recording user-executed commands.",
   "can_parse": true,
   "can_retain": true,

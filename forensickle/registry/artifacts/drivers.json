@@ -1,7 +1,7 @@
 {
   "artifact_id": "drivers",
   "display_name": "Loaded Drivers",
-  "category": "System Configuration",
+  "category": "System and Software",
   "description": "The drivers and other modules the kernel has loaded at the moment of collection, from the kernel's own list, each with its file hashed and its signature checked.",
   "can_parse": true,
   "can_retain": true,

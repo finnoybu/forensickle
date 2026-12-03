@@ -1,7 +1,7 @@
 {
   "artifact_id": "login_items",
   "display_name": "Login Items",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "macOS login items that automatically launch applications when a user logs in.",
   "can_parse": true,
   "can_retain": true,

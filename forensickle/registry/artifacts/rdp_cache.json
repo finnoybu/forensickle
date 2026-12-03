@@ -1,7 +1,7 @@
 {
   "artifact_id": "rdp_cache",
   "display_name": "RDP Bitmap Cache",
-  "category": "Remote Access & Lateral Movement",
+  "category": "Remote Access",
   "description": "The Remote Desktop client's bitmap cache: the tiles of what was on the screen of machines this user connected to. Each tile is described; the cache file holds the pictures.",
   "can_parse": true,
   "can_retain": true,

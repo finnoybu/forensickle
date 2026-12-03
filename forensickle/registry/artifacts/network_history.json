@@ -1,7 +1,7 @@
 {
-  "artifact_id": "wifi_history",
+  "artifact_id": "network_history",
   "display_name": "Network History",
-  "category": "Network & Connections",
+  "category": "Network",
   "description": "The networks this machine has joined: every network Windows keeps a profile of with when it was first and last connected and the gateway there, and each saved Wi-Fi network with how it is secured.",
   "can_parse": true,
   "can_retain": true,
@@ -15,7 +15,7 @@
         "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
         "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
       ],
-      "module": "wifi_history",
+      "module": "network_history",
       "source_type": "registry_hive"
     },
     "macos": {
@@ -23,14 +23,14 @@
         "/Library/Preferences/com.apple.wifi.known-networks.plist",
         "/Library/Preferences/SystemConfiguration/com.apple.airport.preferences.plist"
       ],
-      "module": "wifi_history",
+      "module": "network_history",
       "source_type": "live_data"
     },
     "linux": {
       "source_paths": [
         "/etc/NetworkManager/system-connections/*"
       ],
-      "module": "wifi_history",
+      "module": "network_history",
       "source_type": "live_data"
     }
   },

@@ -1,7 +1,7 @@
 {
   "artifact_id": "auth_log",
   "display_name": "Auth Log",
-  "category": "Logs & Audit Trail",
+  "category": "Logs",
   "description": "Linux authentication log recording login attempts, sudo usage, and PAM authentication events.",
   "can_parse": true,
   "can_retain": true,

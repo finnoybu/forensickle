@@ -23,7 +23,9 @@ pub mod vmgen;
 pub use envelope::{ResultEnvelope, SourceRecord, ENVELOPE_SCHEMA_VERSION};
 pub use identity::{History, Identity};
 pub use plan::{ArtifactSetting, Collect, ParseOn, Profile, ResolvedTask, RunMode};
-pub use registry::{ArtifactDefinition, ParseLocation, Platform, Registry, SourceType};
+pub use registry::{
+    group_order, ArtifactDefinition, ParseLocation, Platform, Registry, SourceType, GROUPS,
+};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

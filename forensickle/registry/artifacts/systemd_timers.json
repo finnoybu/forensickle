@@ -1,7 +1,7 @@
 {
   "artifact_id": "systemd_timers",
   "display_name": "Systemd Timers",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Linux systemd timer unit files that schedule periodic or calendar-based task execution.",
   "can_parse": true,
   "can_retain": true,

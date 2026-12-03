@@ -1,7 +1,7 @@
 {
   "artifact_id": "scheduled_tasks",
   "display_name": "Scheduled Tasks",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Windows Task Scheduler XML definitions including triggers, actions, and execution history.",
   "can_parse": true,
   "can_retain": true,

@@ -1,7 +1,7 @@
 {
   "artifact_id": "portable_devices",
   "display_name": "Portable Devices",
-  "category": "System Configuration",
+  "category": "External Devices",
   "description": "Devices Windows has shown as portable devices or removable drives, with the name it showed for each, from the SOFTWARE hive.",
   "can_parse": true,
   "can_retain": true,

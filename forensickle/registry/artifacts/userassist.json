@@ -1,7 +1,7 @@
 {
   "artifact_id": "userassist",
   "display_name": "UserAssist",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
   "description": "Programs each user started through Windows Explorer, with how many times and when last, from UserAssist in every user's NTUSER.DAT. The machine's SOFTWARE hive is read to say whose each hive is.",
   "can_parse": true,
   "can_retain": true,

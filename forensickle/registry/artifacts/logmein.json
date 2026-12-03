@@ -1,7 +1,7 @@
 {
   "artifact_id": "logmein",
   "display_name": "LogMeIn",
-  "category": "Remote Access & Lateral Movement",
+  "category": "Remote Access",
   "description": "LogMeIn remote access log files recording connection events and session activity.",
   "can_parse": false,
   "can_retain": true,

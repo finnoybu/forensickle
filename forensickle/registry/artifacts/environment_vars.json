@@ -1,7 +1,7 @@
 {
   "artifact_id": "environment_vars",
   "display_name": "Environment Variables",
-  "category": "System Configuration",
+  "category": "System and Software",
   "description": "Environment variables as the registry holds them: the machine's and each user's, which decide where programs are looked for and can make a program load code it was not written to.",
   "can_parse": true,
   "can_retain": true,

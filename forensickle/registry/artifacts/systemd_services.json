@@ -1,7 +1,7 @@
 {
   "artifact_id": "systemd_services",
   "display_name": "Systemd Services",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Linux systemd service unit files defining daemons and their startup configurations.",
   "can_parse": true,
   "can_retain": true,

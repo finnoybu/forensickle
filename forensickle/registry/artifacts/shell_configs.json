@@ -1,7 +1,7 @@
 {
   "artifact_id": "shell_configs",
   "display_name": "Shell Configuration Files",
-  "category": "User Activity",
+  "category": "Persistence",
   "description": "Linux shell configuration files including .bashrc, .profile, and .zshrc that may contain persistent commands.",
   "can_parse": true,
   "can_retain": true,

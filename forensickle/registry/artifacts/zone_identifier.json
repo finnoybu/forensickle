@@ -1,7 +1,7 @@
 {
   "artifact_id": "zone_identifier",
   "display_name": "Zone Identifier (Mark of the Web)",
-  "category": "Browser & Web Activity",
+  "category": "Web Activity",
   "description": "Zone.Identifier streams (Mark of the Web) on the files in each user's Downloads and Desktop folders and in every drive's recycle bin: the zone a file came from, the address it was downloaded from and the page that linked to it.",
   "can_parse": true,
   "can_retain": true,

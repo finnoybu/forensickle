@@ -1,7 +1,7 @@
 {
   "artifact_id": "systemd_journal",
   "display_name": "Systemd Journal",
-  "category": "Logs & Audit Trail",
+  "category": "Logs",
   "description": "Linux systemd journal binary logs capturing structured system and service messages.",
   "can_parse": true,
   "can_retain": true,

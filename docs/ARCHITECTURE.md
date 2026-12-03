@@ -289,6 +289,13 @@ Agent (`forensickle-agent`):
 
 - `list`: every artifact for a platform, where it parses by default, and
   whether it has been ported to Rust.
+  Artifacts are listed in eleven groups, in this order: Program Execution,
+  File and Folder Activity, File System, Web Activity, Cloud Storage,
+  Remote Access, Network, External Devices, Persistence, System and
+  Software, Logs. The order is the registry's (`GROUPS`), and the report
+  and the window follow it. Artifacts read from one source (the Amcache
+  hive, the SRUM database) are shown together as a family, and one read
+  from the running system is marked `live`.
 - `profile <name>`: print a built-in profile as an editable config file.
 - `collect --profile <name|file> --output <dir>`: standalone collection into a
   package. `--report` also writes the HTML report.
@@ -458,8 +465,9 @@ how many were passed over. A path on a network share is never looked up.
 
 - **Parsers.** 80 of 87 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
-  and which were not. The rest report `parser_not_ported`
-  or `collector_not_ported`.
+  and which were not. The other 7 are collected and not parsed: the
+  registry hives as files, and sources no reference tool reads or no
+  product was installed to test against.
 - **Collection methods.** Plain files, locked files (see "Locked files"),
   the NTFS file table and change journal, event logs, SQLite databases
   (each with the log of changes beside it), ESE databases (brought up to date from

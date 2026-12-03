@@ -212,6 +212,45 @@ impl Written {
         self.entries.get(&self.key(entry))
     }
 
+    /// A path in the package nothing has been written to yet, for a file
+    /// from `mirrored`: that path itself, or one to the side of it where an
+    /// earlier reading of the file is already there.
+    fn free(&self, mirrored: &str, artifact_id: &str) -> String {
+        if self.get(mirrored).is_none() {
+            return mirrored.to_string();
+        }
+        let aside = format!(
+            "sources_reread/{artifact_id}/{}",
+            mirrored.strip_prefix("sources/").unwrap_or(mirrored)
+        );
+        let mut entry = aside.clone();
+        let mut number = 2;
+        while self.get(&entry).is_some() {
+            entry = format!("{aside}.{number}");
+            number += 1;
+        }
+        entry
+    }
+
+    /// Where a reading of a file belongs: where the package already holds
+    /// the same bytes (`Err`), or a free path to write it to (`Ok`).
+    fn place(&self, mirrored: &str, artifact_id: &str, sha256: &str) -> Result<String, String> {
+        let aside = self.free(mirrored, artifact_id);
+        let held = |entry: &str| {
+            self.get(entry)
+                .filter(|(_, held, _)| held == sha256)
+                .map(|(first, _, _)| first.clone())
+        };
+        let aside_base = format!(
+            "sources_reread/{artifact_id}/{}",
+            mirrored.strip_prefix("sources/").unwrap_or(mirrored)
+        );
+        match held(mirrored).or_else(|| held(&aside_base)) {
+            Some(first) => Err(first),
+            None => Ok(aside),
+        }
+    }
+
     fn add(&mut self, entry: &str, sha256: &str, size: u64) {
         self.entries
             .entry(self.key(entry))
@@ -601,6 +640,7 @@ fn run_artifact(
             collect_source,
             host,
             log,
+            written,
             outcome,
             false,
         );
@@ -621,6 +661,7 @@ fn run_artifact(
             collect_source,
             host,
             log,
+            written,
             outcome,
             true,
         );
@@ -703,13 +744,7 @@ fn run_artifact(
         // to one side first, and kept only if this read differs from that one.
         let mirrored = mirror(&original_path);
         let earlier = written.get(&mirrored).cloned();
-        let entry = collect_source.then(|| match &earlier {
-            Some(_) => format!(
-                "sources_reread/{artifact_id}/{}",
-                &mirrored["sources/".len()..]
-            ),
-            None => mirrored.clone(),
-        });
+        let entry = collect_source.then(|| written.free(&mirrored, artifact_id));
         let hashed = if is_shared {
             // Read once for every artifact that uses it: taken by the first
             // to get here and handed to the rest.
@@ -902,18 +937,11 @@ fn run_artifact(
             let mirrored = mirror(&copied.original_path);
             let mut package_path = None;
             if collect_source {
-                match written.get(&mirrored) {
-                    Some((first, sha256, _)) if *sha256 == copied.sha256 => {
-                        package_path = Some(first.clone());
+                match written.place(&mirrored, artifact_id, &copied.sha256) {
+                    Err(first) => {
+                        package_path = Some(first);
                     }
-                    earlier => {
-                        let entry = match earlier {
-                            Some(_) => format!(
-                                "sources_reread/{artifact_id}/{}",
-                                &mirrored["sources/".len()..]
-                            ),
-                            None => mirrored.clone(),
-                        };
+                    Ok(entry) => {
                         zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
                         io::copy(&mut File::open(&copied.local)?, &mut *zip)?;
                         written.add(&entry, &copied.sha256, copied.size);
@@ -1004,6 +1032,7 @@ fn run_ntfs(
     collect_source: bool,
     host: &Host,
     log: &mut Log,
+    written: &mut Written,
     mut outcome: Outcome,
     ordinary_files: bool,
 ) -> io::Result<Outcome> {
@@ -1132,7 +1161,7 @@ fn run_ntfs(
             // it goes straight into the package, or is only hashed.
             None => {
                 let read = if collect_source {
-                    let entry = mirror(&original_path);
+                    let entry = written.free(&mirror(&original_path), artifact_id);
                     zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
                     package_path = Some(entry);
                     hash::copy_and_hash(reader, &mut *zip)
@@ -1140,7 +1169,12 @@ fn run_ntfs(
                     hash::hash_reader(reader)
                 };
                 match read {
-                    Ok(read) => read,
+                    Ok(read) => {
+                        if let Some(entry) = &package_path {
+                            written.add(entry, &read.0, read.1);
+                        }
+                        read
+                    }
                     Err(e) => {
                         if package_path.is_some() {
                             zip.abort_file().map_err(zip_err)?;
@@ -1175,14 +1209,26 @@ fn run_ntfs(
                 ));
                 if collect_source {
                     let began = std::time::Instant::now();
-                    let entry = mirror(&original_path);
-                    zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
-                    taken.write_to(&mut *zip)?;
-                    log.line(format!(
-                        "{original_path}: kept in the package as {entry}, {:.1} s",
-                        seconds(began)
-                    ));
-                    package_path = Some(entry);
+                    // Another artifact may have kept this file already.
+                    match written.place(&mirror(&original_path), artifact_id, &taken.sha256) {
+                        Err(first) => {
+                            log.line(format!(
+                                "{original_path}: already in the package as {first}, with \
+                                 the same contents"
+                            ));
+                            package_path = Some(first);
+                        }
+                        Ok(entry) => {
+                            zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
+                            taken.write_to(&mut *zip)?;
+                            written.add(&entry, &taken.sha256, taken.size);
+                            log.line(format!(
+                                "{original_path}: kept in the package as {entry}, {:.1} s",
+                                seconds(began)
+                            ));
+                            package_path = Some(entry);
+                        }
+                    }
                 }
                 let source = SourceFile {
                     original_path: original_path.clone(),
@@ -1229,10 +1275,20 @@ fn run_ntfs(
                         Ok((log_taken, from_volume)) => {
                             let mut kept = None;
                             if collect_source && first_time {
-                                let entry = mirror(&log_name);
-                                zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
-                                log_taken.write_to(&mut *zip)?;
-                                kept = Some(entry);
+                                match written.place(
+                                    &mirror(&log_name),
+                                    artifact_id,
+                                    &log_taken.sha256,
+                                ) {
+                                    Err(first) => kept = Some(first),
+                                    Ok(entry) => {
+                                        zip.start_file(entry.as_str(), options())
+                                            .map_err(zip_err)?;
+                                        log_taken.write_to(&mut *zip)?;
+                                        written.add(&entry, &log_taken.sha256, log_taken.size);
+                                        kept = Some(entry);
+                                    }
+                                }
                             }
                             if first_time {
                                 log.line(format!(
@@ -1800,6 +1856,25 @@ mod tests {
         assert!(Written::new(Platform::Linux)
             .get("sources/etc/hosts")
             .is_none());
+    }
+
+    #[test]
+    fn no_two_readings_are_given_the_same_place_in_the_package() {
+        let mut written = Written::new(Platform::Windows);
+        let file = "sources/C/Logs/a.log";
+        // Nothing there yet: it goes where it was on the endpoint.
+        assert_eq!(written.place(file, "one", "aa"), Ok(file.to_string()));
+        written.add(file, "aa", 1);
+        // The same bytes again, from any artifact, are already kept.
+        assert_eq!(written.place(file, "two", "aa"), Err(file.to_string()));
+        // Different bytes go to one side, under the artifact that read them.
+        let aside = "sources_reread/two/C/Logs/a.log";
+        assert_eq!(written.place(file, "two", "bb"), Ok(aside.to_string()));
+        written.add(aside, "bb", 1);
+        assert_eq!(written.place(file, "two", "bb"), Err(aside.to_string()));
+        // And a third reading by the same artifact still gets its own.
+        assert_eq!(written.place(file, "two", "cc"), Ok(format!("{aside}.2")));
+        assert_eq!(written.free(file, "two"), format!("{aside}.2"));
     }
 
     #[test]

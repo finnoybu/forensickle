@@ -1,7 +1,7 @@
 {
   "artifact_id": "onedrive_files",
   "display_name": "OneDrive Synced Files",
-  "category": "Cloud & Third-Party Applications",
+  "category": "Cloud Storage",
   "description": "OneDrive's own record of every file and folder it syncs for each account: names, where they are on this machine, sizes, dates, what was deleted here or in the cloud, when cloud-only files were brought down, the libraries synced and the requests made of the service.",
   "can_parse": true,
   "can_retain": true,

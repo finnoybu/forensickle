@@ -1,7 +1,7 @@
 {
   "artifact_id": "installed_packages",
   "display_name": "Installed Packages",
-  "category": "System Configuration",
+  "category": "System and Software",
   "description": "Linux installed software packages from dpkg, rpm, and other package managers.",
   "can_parse": true,
   "can_retain": true,

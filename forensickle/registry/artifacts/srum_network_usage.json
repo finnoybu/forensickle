@@ -1,7 +1,8 @@
 {
   "artifact_id": "srum_network_usage",
   "display_name": "SRUM Network Usage",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "SRUM",
   "description": "Windows SRUM: bytes sent and received by each program on each network interface, hour by hour and per account.",
   "can_parse": true,
   "can_retain": true,

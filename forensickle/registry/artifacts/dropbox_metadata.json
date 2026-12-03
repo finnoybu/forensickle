@@ -1,7 +1,7 @@
 {
   "artifact_id": "dropbox_metadata",
   "display_name": "Dropbox Metadata",
-  "category": "Cloud & Third-Party Applications",
+  "category": "Cloud Storage",
   "description": "Dropbox client databases and logs tracking synced files, deleted items, and sharing metadata.",
   "can_parse": false,
   "can_retain": true,

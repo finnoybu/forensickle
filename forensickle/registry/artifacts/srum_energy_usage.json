@@ -1,7 +1,8 @@
 {
   "artifact_id": "srum_energy_usage",
   "display_name": "SRUM Energy Usage",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
+  "family": "SRUM",
   "description": "Windows SRUM: the battery's charge and capacity over time, which shows when a portable machine was on and whether it was plugged in.",
   "can_parse": true,
   "can_retain": true,

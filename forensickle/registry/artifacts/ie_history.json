@@ -1,7 +1,7 @@
 {
   "artifact_id": "ie_history",
   "display_name": "Internet Explorer History",
-  "category": "Browser & Web Activity",
+  "category": "Web Activity",
   "description": "Internet Explorer browsing history from WebCacheV01.dat including URLs and timestamps.",
   "can_parse": true,
   "can_retain": true,

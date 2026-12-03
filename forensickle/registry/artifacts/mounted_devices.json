@@ -1,7 +1,7 @@
 {
   "artifact_id": "mounted_devices",
   "display_name": "Mounted Devices",
-  "category": "System Configuration",
+  "category": "External Devices",
   "description": "Which volume was given which drive letter, from MountedDevices in the SYSTEM hive.",
   "can_parse": true,
   "can_retain": true,

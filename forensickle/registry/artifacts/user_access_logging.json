@@ -1,7 +1,7 @@
 {
   "artifact_id": "user_access_logging",
   "display_name": "User Access Logging",
-  "category": "Authentication & Access",
+  "category": "Remote Access",
   "description": "Windows Server User Access Logging database tracking client access to server roles and services.",
   "can_parse": true,
   "can_retain": true,

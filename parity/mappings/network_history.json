@@ -1,9 +1,9 @@
 {
-  "artifact_id": "wifi_history",
+  "artifact_id": "network_history",
   "references": {
     "zimmerman": {
       "source": "RECmd (Eric Zimmerman) with its KnownNetworks plugin, run on the SOFTWARE hive Forensickle collected",
-      "tool": "RECmd wifi_history",
+      "tool": "RECmd network_history",
       "csv": "*/*KnownNetworks*.csv",
       "key": [
         "ProfileGUID"

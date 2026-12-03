@@ -1,7 +1,7 @@
 {
   "artifact_id": "bam",
   "display_name": "Background Activity Moderator",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
   "description": "Windows BAM registry key recording executable paths and last execution timestamps.",
   "can_parse": true,
   "can_retain": true,

@@ -1,7 +1,7 @@
 {
   "artifact_id": "pam_config",
   "display_name": "PAM Configuration",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "Linux Pluggable Authentication Module configuration files controlling authentication behavior.",
   "can_parse": true,
   "can_retain": true,

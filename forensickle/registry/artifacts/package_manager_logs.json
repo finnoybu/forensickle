@@ -1,7 +1,7 @@
 {
   "artifact_id": "package_manager_logs",
   "display_name": "Package Manager Logs",
-  "category": "Logs & Audit Trail",
+  "category": "Logs",
   "description": "Linux package manager logs recording software install, update, and removal operations.",
   "can_parse": true,
   "can_retain": true,

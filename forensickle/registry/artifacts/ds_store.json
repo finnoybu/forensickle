@@ -1,7 +1,7 @@
 {
   "artifact_id": "ds_store",
   "display_name": ".DS_Store Files",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "macOS .DS_Store files recording Finder folder view settings, icon positions, and directory contents.",
   "can_parse": true,
   "can_retain": true,

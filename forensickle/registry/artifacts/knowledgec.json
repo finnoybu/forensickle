@@ -1,7 +1,7 @@
 {
   "artifact_id": "knowledgec",
   "display_name": "KnowledgeC",
-  "category": "Execution Evidence",
+  "category": "Program Execution",
   "description": "macOS KnowledgeC database tracking application usage, device activity, and user interactions.",
   "can_parse": true,
   "can_retain": true,

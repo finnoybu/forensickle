@@ -1,7 +1,7 @@
 {
   "artifact_id": "syslog",
   "display_name": "Syslog",
-  "category": "Logs & Audit Trail",
+  "category": "Logs",
   "description": "Linux syslog files recording kernel messages, daemon output, and general system events.",
   "can_parse": true,
   "can_retain": true,

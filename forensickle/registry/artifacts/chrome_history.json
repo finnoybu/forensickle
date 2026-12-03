@@ -1,7 +1,7 @@
 {
   "artifact_id": "chrome_history",
   "display_name": "Chrome History",
-  "category": "Browser & Web Activity",
+  "category": "Web Activity",
   "description": "Google Chrome history for every browser profile: each visit to a page with how the user got there, searches typed into the address bar, and downloads with where the file came from and where it was saved.",
   "can_parse": true,
   "can_retain": true,

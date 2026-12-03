@@ -1,7 +1,7 @@
 {
   "artifact_id": "firefox_history",
   "display_name": "Firefox History",
-  "category": "Browser & Web Activity",
+  "category": "Web Activity",
   "description": "Mozilla Firefox history for every browser profile: each visit to a page with how the user got there, and downloads with where the file was saved.",
   "can_parse": true,
   "can_retain": true,

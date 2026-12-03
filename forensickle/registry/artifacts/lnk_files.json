@@ -1,7 +1,7 @@
 {
   "artifact_id": "lnk_files",
   "display_name": "LNK Files",
-  "category": "User Activity",
+  "category": "File and Folder Activity",
   "description": "Windows shortcut (LNK) files from each user's Recent folders, desktop, Start menu and taskbar: the target's path, times and size when the shortcut was written, the volume and machine it was on, and the file at that path now.",
   "can_parse": true,
   "can_retain": true,

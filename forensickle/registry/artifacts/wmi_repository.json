@@ -1,7 +1,7 @@
 {
   "artifact_id": "wmi_repository",
   "display_name": "WMI Repository",
-  "category": "Persistence & Autostart",
+  "category": "Persistence",
   "description": "The files WMI keeps everything in, collected whole and not parsed. Traces of a subscription that has been deleted can remain in them, where tools made for the purpose can find them.",
   "can_parse": false,
   "can_retain": true,

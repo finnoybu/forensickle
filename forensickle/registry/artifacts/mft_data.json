@@ -1,7 +1,7 @@
 {
   "artifact_id": "mft_data",
   "display_name": "MFT (Data Drives)",
-  "category": "File System & Disk",
+  "category": "File System",
   "description": "Every file and folder on each drive other than the one Windows is on, deleted ones still in the table included, from each volume's Master File Table.",
   "can_parse": true,
   "can_retain": true,

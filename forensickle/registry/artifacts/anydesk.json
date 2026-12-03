@@ -1,7 +1,7 @@
 {
   "artifact_id": "anydesk",
   "display_name": "AnyDesk",
-  "category": "Remote Access & Lateral Movement",
+  "category": "Remote Access",
   "description": "AnyDesk remote control: the list of connections to and from this machine with how each was let in, file transfers, and AnyDesk's running log, which has the addresses connections came from.",
   "can_parse": true,
   "can_retain": true,

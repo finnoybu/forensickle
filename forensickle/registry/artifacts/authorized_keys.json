@@ -1,7 +1,7 @@
 {
   "artifact_id": "authorized_keys",
   "display_name": "Authorized Keys",
-  "category": "Authentication & Access",
+  "category": "Remote Access",
   "description": "SSH authorized_keys files listing public keys permitted for remote authentication.",
   "can_parse": true,
   "can_retain": true,
