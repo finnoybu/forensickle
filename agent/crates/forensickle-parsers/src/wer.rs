@@ -176,7 +176,7 @@ fn windows_time(text: &str) -> Option<i64> {
 }
 
 /// `2024-03-01T00:00:00Z` to UTC epoch milliseconds.
-fn iso_time(text: &str) -> Option<i64> {
+pub(crate) fn iso_time(text: &str) -> Option<i64> {
     let text = text.trim().trim_end_matches('Z');
     let (date, time) = text.split_once('T')?;
     let mut date = date.split('-').map(|p| p.parse::<i64>().ok());
@@ -184,7 +184,15 @@ fn iso_time(text: &str) -> Option<i64> {
     let mut time = time.split(':');
     let hour: i64 = time.next()?.parse().ok()?;
     let minute: i64 = time.next()?.parse().ok()?;
-    let seconds: f64 = time.next().unwrap_or("0").parse().ok()?;
+    // Whole seconds and thousandths, each read as written: a fraction
+    // read as a decimal number comes out a millisecond short for some.
+    let seconds = time.next().unwrap_or("0");
+    let (whole, fraction) = seconds.split_once('.').unwrap_or((seconds, ""));
+    let whole: i64 = whole.parse().ok()?;
+    if !fraction.bytes().all(|b| b.is_ascii_digit()) || !(0..=60).contains(&whole) {
+        return None;
+    }
+    let millis: i64 = format!("{fraction:0<3}")[..3].parse().ok()?;
     if !(1..=12).contains(&month) || !(1..=31).contains(&day) || hour > 23 || minute > 59 {
         return None;
     }
@@ -194,7 +202,7 @@ fn iso_time(text: &str) -> Option<i64> {
     let of_era = y.rem_euclid(400);
     let of_year = (153 * ((month + 9) % 12) + 2) / 5 + day - 1;
     let days = era * 146_097 + of_era * 365 + of_era / 4 - of_era / 100 + of_year - 719_468;
-    Some(((days * 24 + hour) * 60 + minute) * 60_000 + (seconds * 1000.0) as i64)
+    Some((((days * 24 + hour) * 60 + minute) * 60 + whole) * 1000 + millis)
 }
 
 /// `Sig[3].Name` as `("Sig", 3, "Name")`; `LoadedModule[0]` as

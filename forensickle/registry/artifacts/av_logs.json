@@ -15,7 +15,16 @@
         "%PROGRAMDATA%\\ESET\\*\\Logs\\*",
         "%PROGRAMDATA%\\Trend Micro\\*\\Log\\*",
         "%PROGRAMDATA%\\Sophos\\*\\Logs\\*",
-        "%PROGRAMDATA%\\Kaspersky Lab\\*\\Report\\*"
+        "%PROGRAMDATA%\\Kaspersky Lab\\*\\Report\\*",
+        "%PROGRAMDATA%\\Malwarebytes\\Malwarebytes Anti-Malware\\Logs\\*",
+        "%PROGRAMDATA%\\Malwarebytes\\MBAMService\\LOGS\\*",
+        "%PROGRAMDATA%\\Malwarebytes\\MBAMService\\ScanResults\\*",
+        "%PROGRAMDATA%\\McAfee\\MCLOGS\\**\\*",
+        "%PROGRAMDATA%\\AVG\\Antivirus\\log\\*",
+        "%PROGRAMDATA%\\AVG\\Antivirus\\report\\*",
+        "%PROGRAMDATA%\\Avast Software\\Avast\\log\\*",
+        "%PROGRAMDATA%\\Avast Software\\Avast\\report\\*",
+        "%PROGRAMDATA%\\Trend Micro\\AMSP\\report\\**\\*"
       ],
       "module": "av_logs",
       "source_type": "file"

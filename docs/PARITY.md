@@ -161,6 +161,10 @@ difference is a difference in parsing.
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
+| `defender_logs` | Velociraptor, Windows.Forensics.MPLog, its line rows | 10 of 10 | **At parity** (2026-12-02): all 6,832 lines of a known kind matched, kinds and times equal on every one. 28 differ where the reference misreads an empty program name. No detection was in the log, so threat names and hashes in lines were not compared. The detection file was checked against its own bytes, not a tool |
+| `iis_logs` | none run | n/a | Not compared. Checked against a plain reading of the collected files (2026-12-02): 17 lines in two logs, every value equal |
+| `windows_firewall_log` | none found | n/a | Not compared, and not yet run on a log with anything in it: the test machine's held only its heading |
+| `av_logs` | none | n/a | Collected, not parsed: there are many products, each with its own formats, and none was installed to test against |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -707,6 +711,52 @@ BITS jobs (`bits_jobs`):
   are the three whose place is established: created, changed, expires.
 - The older `qmgr0.dat` and `qmgr1.dat` (before Windows 10) are searched
   the same way, on files the tests build and not on a real one.
+
+Defender's logs (`defender_logs`):
+
+- Every line of the engine's running log (`MPLog`) is an entry, with its
+  time. Twelve kinds of line whose layout is known have their parts set
+  out: what made the engine scan and the file it spent longest on,
+  detections, memory scans, blocked files, exclusions, and lookups.
+  Every other line is kept as text.
+- A line is taken to be of a kind by a mark in it, in a fixed order, as
+  the reference does. A line that has the mark and does not fit the
+  layout is given the kind and no parts.
+- Three kinds of block that run over many lines are not put together:
+  their lines are reported one by one.
+- The file Defender keeps for each detection is read: the threat, what
+  it was detected on, that file's hashes and size, when it was first
+  seen, and the account and program involved.
+- **That file's layout is not published, and no tool was run against
+  it.** It was worked out from one detection on the test machine,
+  alongside what others have written about it. A detection on something
+  other than a file, or on several things, has been read only from files
+  the tests build. Every value in the file is also reported in the order
+  it stands in, and the times in it are given without saying which is
+  which.
+- These logs are large. The whole of each file is read at once.
+
+Web server logs (`iis_logs`):
+
+- Each request in each site's log is an entry, read by the list of
+  columns that stands above it in the file, which can change part way
+  through. A column with no field of its own is kept by name.
+- The logs of the HTTP service beneath IIS (`HTTPERR`) are read the same
+  way.
+- Times are UTC, as these logs always are. Text the client sent is left
+  as IIS wrote it, with `+` for a space.
+- Only the W3C format is read, which is what IIS writes unless told
+  otherwise. A site set to the older IIS or NCSA formats has its logs
+  collected and reported as not readable.
+- A site whose logs were moved from the usual folder is not found.
+
+Firewall log (`windows_firewall_log`):
+
+- Each connection the firewall logged is an entry. The firewall logs
+  nothing unless logging has been turned on, which it is not by default.
+- **Its times are the machine's local time** and the log does not say
+  which zone. They are reported as written, in a field named
+  `time_local`, and are not UTC.
 
 Error reports (`wer_dumps`):
 

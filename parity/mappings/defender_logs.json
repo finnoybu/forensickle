@@ -1,0 +1,59 @@
+{
+  "artifact_id": "defender_logs",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Forensics.MPLog",
+      "notes": [
+        "Velociraptor returns the lines of the engine's log that are of a kind it knows. Forensickle reports every line; its lines of a known kind are compared with those.",
+        "A line is matched by its file and its text, and what is compared is the kind it is taken to be, its time, and the parts both tools draw out of it.",
+        "The log is being written while the two tools run, so one may have lines the other does not: the allowance is for that.",
+        "Velociraptor's second query, which reads three kinds of many-line block, is not compared: Forensickle reports those lines one by one.",
+        "Where a line names no program (the system process is written with an empty name), Velociraptor's pattern takes the text that follows as the name. Forensickle reports no name. Those lines are the allowance on values."
+      ],
+      "key": [
+        "OSPath",
+        "Line"
+      ],
+      "record_tolerance": 0.02,
+      "value_tolerance": 0.01,
+      "include_ours": {
+        "record": "^log line$",
+        "type": "^(?!other$)"
+      },
+      "include_theirs": {
+        "_Source": "Lines$"
+      },
+      "ignore_inside": [
+        "Details"
+      ],
+      "fields": {
+        "OSPath": "source",
+        "Line": "text",
+        "Timestamp": "timestamp",
+        "Type": "type",
+        "SHA1": "sha1",
+        "SHA256": "sha256",
+        "Details.ThreatName": "threat",
+        "Details.Pid": "pid",
+        "Details.ProcessImageName": "process",
+        "Details.Path": "path"
+      },
+      "compare": {
+        "OSPath": "path",
+        "Line": "stripped",
+        "Timestamp": "time",
+        "Type": "squashed",
+        "SHA1": "text",
+        "SHA256": "text",
+        "Details.ThreatName": "stripped",
+        "Details.Pid": "number",
+        "Details.ProcessImageName": "stripped",
+        "Details.Path": "stripped"
+      },
+      "ignore": [
+        "_Source",
+        "Details"
+      ]
+    }
+  }
+}

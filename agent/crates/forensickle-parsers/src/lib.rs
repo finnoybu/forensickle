@@ -20,6 +20,7 @@ mod bits;
 mod browser;
 mod cfb;
 mod cloud_sync;
+mod defender;
 mod ese;
 mod evtx;
 mod explorer;
@@ -53,6 +54,7 @@ mod usb;
 mod user_access_logging;
 mod userassist;
 mod usn;
+mod w3c;
 mod wer;
 mod wifi_history;
 mod windows_search_index;
@@ -359,6 +361,9 @@ static PARSERS: &[&dyn Parser] = &[
     &rdp_cache::RdpCache,
     &recentfilecache::RecentFileCache,
     &user_access_logging::UserAccessLogging,
+    &defender::DefenderLogs,
+    &w3c::IisLogs,
+    &w3c::FirewallLog,
     &wer::WerDumps,
     &wifi_history::WifiHistory,
     &windows_search_index::WindowsSearchIndex,

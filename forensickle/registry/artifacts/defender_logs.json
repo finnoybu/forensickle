@@ -2,16 +2,16 @@
   "artifact_id": "defender_logs",
   "display_name": "Windows Defender Logs",
   "category": "Logs & Audit Trail",
-  "description": "Windows Defender scan results, detection history, and quarantined threat metadata.",
-  "can_parse": false,
+  "description": "Microsoft Defender's own logs: every line of the engine's running log, which records what it scanned, detected and blocked, and a listing of the file kept for each detection.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 600,
   "platforms": {
     "windows": {
       "source_paths": [
-        "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Scans\\History\\Service\\DetectionHistory\\*\\*",
-        "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Support\\MPLog-*"
+        "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Support\\MPLog-*.log",
+        "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Scans\\History\\Service\\DetectionHistory\\*\\*"
       ],
       "module": "defender_logs",
       "source_type": "file"

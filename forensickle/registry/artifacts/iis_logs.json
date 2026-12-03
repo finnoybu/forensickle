@@ -2,16 +2,18 @@
   "artifact_id": "iis_logs",
   "display_name": "IIS Logs",
   "category": "Cloud & Third-Party Applications",
-  "description": "Microsoft IIS web server access logs recording HTTP requests, client IPs, and response codes.",
-  "can_parse": false,
+  "description": "The web server's logs: each request a site was sent, where it came from and how it was answered, and the requests that never reached a site.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 600,
   "platforms": {
     "windows": {
       "source_paths": [
-        "%SYSTEMDRIVE%\\inetpub\\logs\\LogFiles\\*\\*.log",
-        "%SYSTEMROOT%\\System32\\LogFiles\\W3SVC*\\*.log"
+        "%SYSTEMDRIVE%\\inetpub\\logs\\LogFiles\\**\\*.log",
+        "%SYSTEMROOT%\\System32\\LogFiles\\W3SVC*\\*.log",
+        "%SYSTEMROOT%\\System32\\LogFiles\\HTTPERR\\*.log",
+        "%SYSTEMDRIVE%\\Resources\\directory\\*.*.DiagnosticStore\\LogFiles\\Web\\W3SVC*\\*.log"
       ],
       "module": "iis_logs",
       "source_type": "file"
