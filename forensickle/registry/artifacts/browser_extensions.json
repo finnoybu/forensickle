@@ -1,0 +1,44 @@
+{
+  "artifact_id": "browser_extensions",
+  "display_name": "Browser Extensions",
+  "category": "Web Activity",
+  "description": "Extensions installed in Chrome, Edge, Brave, Opera and Firefox, for every browser profile: what each may do and on which sites, when and how it was installed, and whether it is switched on.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Secure Preferences",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Preferences",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Extensions\\*\\*\\manifest.json",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Extensions\\*\\*\\_locales\\en*\\messages.json",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Secure Preferences",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Preferences",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Extensions\\*\\*\\manifest.json",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Extensions\\*\\*\\_locales\\en*\\messages.json",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Secure Preferences",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Preferences",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Extensions\\*\\*\\manifest.json",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Extensions\\*\\*\\_locales\\en*\\messages.json",
+        "%APPDATA%\\Opera Software\\Opera*\\Secure Preferences",
+        "%APPDATA%\\Opera Software\\Opera*\\Preferences",
+        "%APPDATA%\\Opera Software\\Opera*\\Extensions\\*\\*\\manifest.json",
+        "%APPDATA%\\Opera Software\\Opera*\\Extensions\\*\\*\\_locales\\en*\\messages.json",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Secure Preferences",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Preferences",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Extensions\\*\\*\\manifest.json",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Extensions\\*\\*\\_locales\\en*\\messages.json",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\extensions.json"
+      ],
+      "module": "browser_extensions",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "persistence",
+    "configuration"
+  ]
+}

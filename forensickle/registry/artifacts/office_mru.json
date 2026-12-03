@@ -1,0 +1,28 @@
+{
+  "artifact_id": "office_mru",
+  "display_name": "Office Recent Documents",
+  "category": "File and Folder Activity",
+  "description": "Documents and folders each user opened in Microsoft Office, with when each was last opened, and where in each Word document the user was when it was closed.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "office_mru",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_access"
+  ]
+}

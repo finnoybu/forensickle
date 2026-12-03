@@ -1,0 +1,29 @@
+{
+  "artifact_id": "rdp_connections",
+  "display_name": "RDP Connections",
+  "category": "Remote Access",
+  "description": "Machines each user connected to with the remote desktop client: the last ten in order, and every machine a user name was kept for.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "rdp_connections",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "lateral_movement",
+    "user_activity",
+    "network_activity"
+  ]
+}

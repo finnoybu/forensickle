@@ -1,0 +1,69 @@
+{
+  "artifact_id": "task_cache",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its plugin for the task cache, run on the SOFTWARE hive Forensickle collected",
+      "tool": "RECmd task_cache",
+      "csv": "*/*_TaskCache__*.csv",
+      "key": [
+        "KeyName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "in_tasks": [
+          "False"
+        ]
+      },
+      "fields": {
+        "KeyName": "task_id",
+        "Path": "path",
+        "CreatedOn": "created",
+        "LastStart": "last_run",
+        "LastStop": "last_completed",
+        "TaskState": "task_state",
+        "LastActionResult": "last_result",
+        "Source": "task_source",
+        "Description": "description",
+        "Author": "author",
+        "SecurityDescriptor": "security_descriptor",
+        "Command": "command",
+        "Arguments": "arguments",
+        "Version": "actions_version",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "task_id"
+      },
+      "compare": {
+        "KeyName": "guid",
+        "Path": "exact",
+        "CreatedOn": "time",
+        "LastStart": "time",
+        "LastStop": "time",
+        "TaskState": "number",
+        "LastActionResult": "u32",
+        "Source": "exact",
+        "Description": "exact",
+        "Author": "exact",
+        "SecurityDescriptor": "exact",
+        "Command": "exact",
+        "Arguments": "exact",
+        "Version": "number",
+        "BatchKeyPath": "skip",
+        "BatchValueName": "skip"
+      },
+      "ignore": [],
+      "notes": [
+        "RECmd reads each task's key under Tasks. Forensickle also says whether the task is shown in the tree the scheduler's tools walk, and reports a task the tree names that Tasks does not have; those are not compared.",
+        "RECmd gives the program a task runs. Forensickle gives every action, and the handler a task calls where it runs no program.",
+        "For a task whose actions RECmd cannot read it gives an error in place of the program. Forensickle reads them, and that value is not compared.",
+        "RECmd gives a task's last result as a signed number, Forensickle as the unsigned number Windows documents. They are compared as the same 32 bits."
+      ],
+      "rewrite_theirs": {
+        "Command": [
+          "^Error parsing Actions binary$",
+          ""
+        ]
+      }
+    }
+  }
+}

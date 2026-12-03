@@ -1,0 +1,69 @@
+{
+  "artifact_id": "firewall_rules",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its plugin for firewall rules, run on the SYSTEM hive Forensickle collected",
+      "tool": "RECmd firewall_rules",
+      "csv": "*/*_FirewallRules__*.csv",
+      "key": [
+        "BatchKeyPath",
+        "Name",
+        "App",
+        "Dir",
+        "Action",
+        "Active",
+        "Protocol",
+        "LPort",
+        "RPort",
+        "Desc"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "record": [
+          "profile_setting"
+        ],
+        "store": [
+          "service_static",
+          "service_configurable",
+          "hyper_v",
+          "group_policy"
+        ]
+      },
+      "fallback_ours": {
+        "Protocol": "protocol"
+      },
+      "fields": {
+        "BatchKeyPath": "key_path",
+        "Name": "name",
+        "App": "program",
+        "Dir": "direction",
+        "Action": "action",
+        "Active": "active",
+        "Protocol": "protocol_name",
+        "LPort": "local_ports",
+        "RPort": "remote_ports",
+        "Desc": "description",
+        "BatchValueName": "value_name"
+      },
+      "compare": {
+        "BatchKeyPath": "key_path",
+        "Name": "exact",
+        "App": "exact",
+        "Dir": "text",
+        "Action": "text",
+        "Active": "flag",
+        "Protocol": "text",
+        "LPort": "comma_list",
+        "RPort": "comma_list",
+        "Desc": "exact",
+        "BatchValueName": "skip"
+      },
+      "ignore": [],
+      "notes": [
+        "RECmd's rows do not carry the rule's ID, so a rule is matched by everything RECmd reports of it: every column is part of the key, and a rule that matches is equal in all of them.",
+        "RECmd reads the rules made on the machine, those for packaged apps and those set by device management. Forensickle also reads the rules that hold Windows services to what they need, rules set by policy, and each profile's settings; those are not compared."
+      ]
+    }
+  }
+}

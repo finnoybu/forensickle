@@ -41,7 +41,7 @@
 use std::collections::HashMap;
 
 use forensickle_core::Platform;
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 
 use crate::amcache::{hive_state, load_hives};
 use crate::hive::{self, Hive};
@@ -58,6 +58,20 @@ pub(crate) struct UserHive<'a> {
 }
 
 impl UserHive<'_> {
+    /// The fields every entry from a user's hive begins with, and the
+    /// rest of an artifact's fields empty.
+    pub(crate) fn entry(&self, fields: &[&str]) -> Map<String, Value> {
+        let mut entry = Map::new();
+        for field in fields {
+            entry.insert(field.to_string(), Value::Null);
+        }
+        entry.insert("source".into(), json!(self.source.original_path));
+        entry.insert("hive_state".into(), json!(hive_state(&self.hive)));
+        entry.insert("user".into(), json!(self.place.user));
+        entry.insert("user_sid".into(), json!(self.sid));
+        entry
+    }
+
     pub(crate) fn malformed(&self, e: hive::HiveError) -> ParseError {
         ParseError::Malformed(format!("{}: {e}", self.source.original_path))
     }

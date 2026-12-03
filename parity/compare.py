@@ -455,6 +455,23 @@ COMPARATORS = {
         str(v).strip().casefold()),
     # A time with no zone, to the second, however the two are separated.
     "local_seconds": lambda v: str(v).strip().replace("T", " ")[:19],
+    # The same, to the minute.
+    "local_minutes": lambda v: str(v).strip().replace("T", " ")[:16],
+    # What the user allowed an Office document, as each tool words it.
+    "trust_action": lambda v: {"enable editing": "editing_enabled", "enable content/macros": "macros_enabled"}.get(
+        str(v).strip().casefold(), str(v).strip().casefold()),
+    # A list one tool gives as a list and another with commas between.
+    "comma_list": lambda v: ",".join(map(str, v)) if isinstance(v, list) else str(v).replace(" ", ""),
+    # A 32-bit number one tool gives signed and another unsigned.
+    "u32": lambda v: int(float(v)) % (1 << 32),
+    # An extension's version: one tool gives the folder it is in, which
+    # has a count after the version.
+    "extension_version": lambda v: re.sub(r"_\d+$", "", str(v).strip()),
+    # An extension's author: text, or an address inside an object.
+    "extension_author": lambda v: (v.get("email") if isinstance(v, dict)
+                                   else (m.group(1) if (m := re.search(r"'email': '([^']*)'", str(v))) else str(v))),
+    # A cookie's priority, as the browser's number or its name.
+    "cookie_priority": lambda v: {"0": "low", "1": "medium", "2": "high"}.get(str(v).strip(), str(v).strip().casefold()),
     # A name one tool writes as words and another runs together.
     "squashed": lambda v: "".join(str(v).casefold().split()),
     # Text, from a source that writes <none> where there is nothing.

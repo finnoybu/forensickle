@@ -1,0 +1,29 @@
+{
+  "artifact_id": "office_trusted_documents",
+  "display_name": "Office Trusted Documents",
+  "category": "File and Folder Activity",
+  "description": "Office documents each user pressed Enable Editing or Enable Content for, with when, and the folders whose documents Office trusts without asking.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "office_trusted_documents",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_access",
+    "execution"
+  ]
+}

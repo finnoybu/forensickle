@@ -1,0 +1,87 @@
+{
+  "artifact_id": "browser_autofill",
+  "references": {
+    "zimmerman_chromium": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Chromium form entries, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*ChromiumBrowser_AutofillEntries*.csv",
+      "key": [
+        "SourceFile",
+        "Name",
+        "Value"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "browser": [
+          "firefox"
+        ]
+      },
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "Name": "field_name",
+        "Value": "value",
+        "ValueLowercase": "value",
+        "DateCreated": "first_used",
+        "LastUsed": "last_used",
+        "Count": "times_used"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "Name": "exact",
+        "Value": "exact",
+        "ValueLowercase": "skip",
+        "DateCreated": "time_seconds",
+        "LastUsed": "time_seconds",
+        "Count": "number"
+      },
+      "notes": [
+        "SQLECmd is run on the copies Forensickle kept."
+      ]
+    },
+    "zimmerman_firefox": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Firefox form history, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*Firefox_FormHistory*.csv",
+      "key": [
+        "SourceFile",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "browser": [
+          "chrome",
+          "edge",
+          "brave",
+          "opera"
+        ]
+      },
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "ID": "entry_id",
+        "FieldName": "field_name",
+        "Value": "value",
+        "TimesUsed": "times_used",
+        "First Used": "first_used",
+        "Last Used": "last_used",
+        "GUID": "guid"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "ID": "number",
+        "FieldName": "exact",
+        "Value": "exact",
+        "TimesUsed": "number",
+        "First Used": "time_seconds",
+        "Last Used": "time_seconds",
+        "GUID": "exact"
+      },
+      "notes": [
+        "SQLECmd is run on the copies Forensickle kept, with the log of changes beside each."
+      ]
+    }
+  }
+}

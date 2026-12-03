@@ -122,7 +122,7 @@ difference is a difference in parsing.
 | `bam` | RECmd, BamDam plugin | 5 of 5 | At parity: 80 of 80 records, every compared value equal |
 | `typed_paths` | RECmd, TypedPaths key | 5 of 5 | At parity: 26 of 26 records, every compared value equal |
 | `word_wheel_query` | RECmd, WordWheelQuery plugin | 6 of 6 | At parity: 201 of 201 records, every compared value equal |
-| `mru_lists` | RECmd: RunMRU, RecentDocs, OpenSavePidlMRU and LastVisitedPidlMRU plugins | every column of each | At parity on all four: 1, 628, 300 and 18 records, every compared value equal |
+| `mru_lists` | RECmd: RunMRU, RecentDocs, OpenSavePidlMRU, LastVisitedPidlMRU and CIDSizeMRU plugins | every column of each | At parity on all five (2026-12-03): 1, 630, 307, 20 and 26 records, every compared value equal |
 | `shellbags` | SBECmd | 17 of 17 | At parity: 1,933 of 1,933 folders compared; 89 named by identifier set aside |
 | `lnk_files` | LECmd | 31 of 31 | At parity: 588 of 588 shortcuts, every compared value equal |
 | `jumplist` | JLECmd, automatic and custom lists | 37 of 37 and 24 of 24 | At parity on both: 5,691 and 193 entries; three record numbers on an exFAT drive differ |
@@ -159,6 +159,16 @@ difference is a difference in parsing.
 | `volume_shadow_copies` | Velociraptor, given this project's one-line query of the same WMI class | 24 of 24 | **At parity** (2026-12-02): 7 copies, every value. Checks what is made of each value, not which copies exist |
 | `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
 | `system_info` | RECmd, with this project's batch file for the values the facts are read from | 6 of 6 | **At parity** (2026-12-03): 24 of 24 values, every time, type and content equal. The time zone values were not compared: the reference answers that key through a plugin of its own |
+| `task_cache` | RECmd, its plugin for the task cache | 16 of 16 | **At parity** (2026-12-03): 302 of 302 tasks, every value equal. RECmd could not read one task's actions; Forensickle reads them. 37 entries are tasks only the tree names, which RECmd does not report |
+| `firewall_rules` | RECmd, its plugin for firewall rules | 11 of 11 | **At parity** (2026-12-03): 1,134 of 1,134 rules. RECmd's rows carry no rule ID, so a rule is matched on every column it reports. Profile settings and three stores of rules RECmd does not read are not compared |
+| `rdp_connections` | RECmd, its plugin for the remote desktop client | 7 of 7 | **At parity** (2026-12-03): 1 of 1 machine, every value equal. The test machine has one |
+| `typed_urls` | RECmd, its plugin for typed URLs | 6 of 6 | **At parity** (2026-12-03): 4 of 4 addresses. None has a time kept for it on the test machine, so times were not compared |
+| `office_mru` | RECmd, its plugin for Office's recent documents | 7 of 7 | **At parity** (2026-12-03): 222 of 222 entries, every value equal, with 198 last-opened and 16 last-closed times. RECmd writes each entry of an account's list twice; its repeats are counted once. Templates and reading locations are not compared |
+| `office_trusted_documents` | RECmd, its plugin for Office's trusted documents | 7 of 7 | **At parity** (2026-12-03): 24 of 24 documents, every value equal. Trusted folders are not compared |
+| `archiver_history` | RECmd has plugins for 7-Zip and WinRAR | n/a | Not compared: none of the three archivers is installed on the test machine. Tested on made-up data only |
+| `browser_cookies` | SQLECmd, its maps for Chromium and Firefox cookies | 13 of 13 and 10 of 10 | **At parity** (2026-12-03) on both: 8,427 of 8,427 Chromium cookies and 248 of 248 Firefox cookies, every value equal |
+| `browser_autofill` | SQLECmd, its maps for Chromium and Firefox form entries | 8 of 8 (Firefox) | **At parity** (2026-12-03) for Firefox: 7 of 7. Chromium not compared: SQLECmd's map does not recognise the current database and returned nothing; Forensickle read 398 entries |
+| `browser_extensions` | Velociraptor (`Windows.Applications.Chrome.Extensions`) | 10 of 10 | **At parity** (2026-12-03): 16 of 16 extensions of Chrome, Edge and Brave, every value equal. Opera's and Firefox's, and what each profile's settings say, are not compared |
 | `local_accounts` | RECmd, its plugin for the accounts in the SAM hive | 28 of 28 | **At parity** (2026-12-03): 8 of 8 accounts, every value equal: names, times, counts, flags, groups and what is kept for resetting a password |
 | `registry_system` | RECmd, with this project's batch file for every key of a hive | 6 of 6 | **At parity** (2026-12-03): 911,847 of 911,855 keys and values matched, every key's time equal and 99.9% of values. The 8 not matched are values taken off a key, which the reference lists as present and Forensickle marks deleted. Device properties and what either tool recovers of deleted keys are set aside |
 | `registry_user` | RECmd, with this project's batch file for every key of a hive | 6 of 6 | **At parity** (2026-12-03): 93,058 of 93,062 keys and values matched, every key's time and type equal and 99.8% of values. The values that differ are text the reference gives past its end, and values larger than 4 KiB |
@@ -517,7 +527,7 @@ The artifacts that record what a user did in Explorer (`bam`,
 - **`bam`**: the program is given as stored, by volume, and again with the
   drive letter that volume has on this machine, and the file is looked up
   and hashed. Every control set is read, and `dam` beside `bam`.
-- **`mru_lists`** is four lists in one artifact; RECmd writes a table for
+- **`mru_lists`** is five lists in one artifact; RECmd writes a table for
   each, and each is compared with its own. An entry of the Open and Save
   lists is stored as the steps to a file, each a copy of what the file
   system said of it then, so those entries carry the file's size, its
@@ -1266,3 +1276,91 @@ beside the artifacts that read particular keys and say what they mean.
 - **Not compared**: the time zone values, which the reference reads
   through a plugin of its own, and what an earlier Windows left, which the
   test machine does not have.
+
+### Scheduled tasks in the registry (`task_cache`)
+
+- **Read from the SOFTWARE hive**, where the Task Scheduler keeps every
+  task beside its file. A task whose file was deleted is still here, and
+  still runs.
+- **Whether a task is shown** is reported: a task with no key in the tree
+  the scheduler's tools walk, or whose key there has lost its security
+  descriptor, is hidden from them. A key in the tree that names a task
+  the cache does not have is an entry too.
+- **Every action** a task takes is given, in order: each program with its
+  arguments, and each handler by its class ID. What cannot be read of a
+  task's actions is said, not dropped.
+- **Not read**: what starts a task. The task's file has it, and
+  `scheduled_tasks` reads that.
+
+### Firewall rules (`firewall_rules`)
+
+- **Every store of rules** in every control set: rules made on the
+  machine, rules for packaged apps, rules that hold Windows services to
+  what they need, rules set by device management and by policy.
+- **Ports and addresses** are those under the rule format's plain names.
+  Ranges and keywords that later versions of the format name differently
+  are listed with the rule's other parts.
+- **A rule is taken apart and kept whole**: its action, direction,
+  protocol, ports, addresses, program and service are fields, every other
+  part is listed, and the rule as stored is beside them.
+- **Each profile's settings** are entries of their own: whether the
+  firewall is on, and whether and where it logs.
+- **Names that point into a Windows file** (`@FirewallAPI.dll,-28502`)
+  are given as stored. They are not looked up.
+
+### Remote desktop connections (`rdp_connections`)
+
+- **A machine is one entry**, from the list of the last ten and from the
+  key kept for each machine ever connected to. A machine that has dropped
+  off the list, or was removed from it, is still reported from its key.
+- **The time is a key's**: when a user name was last kept for the
+  machine. The registry has no time for each connection; the event logs
+  do.
+
+### Typed URLs (`typed_urls`)
+
+- **The time kept for each address** is read from the key beside the
+  list, where Windows has one.
+
+### Office documents (`office_mru`, `office_trusted_documents`)
+
+- **Every version and program** of Office in the hive is read, and the
+  lists kept for a signed-in account as well as those kept for none.
+- **When a Word document was closed** is reported twice: as the time of
+  day Word wrote down, which has no zone and is given as text, and as
+  when Word last wrote the document's reading location, in UTC.
+- **A trusted document says what was allowed**: editing, or content,
+  which lets its macros run.
+- **Trusted folders** are reported beside trusted documents. Office sets
+  up a few of its own; they are not told apart from one that was added.
+
+### Archivers (`archiver_history`)
+
+- **7-Zip, WinRAR and WinZip**, from the lists each keeps in the user's
+  hive.
+- **Not yet seen on real output**: none of the three is installed on the
+  test machine. 7-Zip's and WinRAR's lists follow their published
+  layouts; WinZip's are read as numbered values under the keys it is
+  known to use.
+
+### Browser cookies, form entries and extensions
+
+- **One artifact for each, across browsers**: `browser_cookies`,
+  `browser_autofill` and `browser_extensions` read Chrome, Edge, Brave,
+  Opera and Firefox, and each entry says which.
+- **Cookie values the browser encrypts are left encrypted.** The Chromium
+  browsers seal them with a key tied to the user's Windows account;
+  Forensickle reports that a value is there and its size. Firefox stores
+  values in the clear, and they are reported.
+- **Saved addresses and payment cards are not read.**
+- **An extension is its folder and what the profile says of it**: what it
+  may do comes from its own manifest; when and how it was installed, and
+  whether it is on, from the profile's settings. An extension the settings
+  name that has no folder in the profile (part of the browser, or loaded
+  from a folder elsewhere) is an entry from the settings alone.
+- **Opera's extensions** are read from their folders. On the test machine
+  the profile's settings did not name them, so when and how each was
+  installed is not reported for Opera; where Opera keeps that has not
+  been looked into.
+- **An extension's name in its own language file** is looked up in its
+  default language where that is English, and left as stored otherwise.

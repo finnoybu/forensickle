@@ -1,0 +1,28 @@
+{
+  "artifact_id": "typed_urls",
+  "display_name": "Typed URLs",
+  "category": "Web Activity",
+  "description": "Addresses each user typed into Internet Explorer's address bar, with the time the registry keeps for each.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "typed_urls",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity"
+  ]
+}

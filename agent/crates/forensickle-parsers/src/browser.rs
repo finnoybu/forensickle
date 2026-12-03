@@ -142,14 +142,14 @@ const DOWNLOAD_LOOKUP: [OnDisk; 1] = [OnDisk {
 }];
 
 /// Chrome's and Edge's times: microseconds since 1601. Zero is no time.
-fn chromium_time(value: Option<i64>) -> Option<i64> {
+pub(crate) fn chromium_time(value: Option<i64>) -> Option<i64> {
     value
         .filter(|micros| *micros > 0)
         .map(|micros| micros / 1000 - 11_644_473_600_000)
 }
 
 /// Firefox's times: microseconds since 1970.
-fn firefox_time(value: Option<i64>) -> Option<i64> {
+pub(crate) fn firefox_time(value: Option<i64>) -> Option<i64> {
     value
         .filter(|micros| *micros > 0)
         .map(|micros| micros / 1000)

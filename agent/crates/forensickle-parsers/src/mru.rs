@@ -1,7 +1,7 @@
 //! What each user lately ran, opened and saved, from the "most recently
 //! used" lists Explorer keeps in the user's hive.
 //!
-//! Four lists, each kept for the user's convenience and each a record of
+//! Five lists, each kept for the user's convenience and each a record of
 //! something done by hand:
 //!
 //!   run           what was typed into the Run box (Win+R)
@@ -14,6 +14,10 @@
 //!                 the file table as they were then
 //!   last_visited  for each program that showed an Open or Save dialog,
 //!                 the folder it was last used in
+//!   dialog_size   each program that showed an Open or Save dialog, from
+//!                 where Explorer keeps the size the dialog was left at
+//!                 (`CIDSizeMRU`). A program is here from the first time
+//!                 it showed one, whatever was or was not chosen in it
 //!
 //! Each list is a key of numbered (or lettered) values with a value beside
 //! them giving the order they were last used in.
@@ -21,7 +25,7 @@
 //! Fields:
 //!   source, hive_state   the hive, and whether its logs had to be replayed
 //!   user, user_sid       whose hive it is
-//!   list                 which of the four
+//!   list                 which of the five
 //!   key_path             the key, from the hive's root
 //!   key_last_write       when the key was last written
 //!   value_name           the value, as stored
@@ -32,7 +36,7 @@
 //!                        key is for; `*` is every kind, `Folder` folders
 //!   name                 the command typed (run), the file or folder
 //!                        (recent_docs, open_save), or the program
-//!                        (last_visited)
+//!                        (last_visited, dialog_size)
 //!   path                 the full path, where the entry stores the steps
 //!                        to it (open_save, last_visited)
 //!   shortcut             for recent_docs, the shortcut in the user's
@@ -149,6 +153,10 @@ impl Parser for MruLists {
             if let Some(key) = open(&path)? {
                 list(&user, &key, &path, "last_visited", None, &mut entries)?;
             }
+            let path = format!(r"{EXPLORER}\ComDlg32\CIDSizeMRU");
+            if let Some(key) = open(&path)? {
+                list(&user, &key, &path, "dialog_size", None, &mut entries)?;
+            }
         }
         Ok(entries)
     }
@@ -204,6 +212,11 @@ fn read(kind: &str, value: &hive::Value) -> Read {
                 ..Read::default()
             }
         }
+        // The program, then the size and place of its dialog.
+        "dialog_size" => Read {
+            name: Some(wide_text(&value.data).0),
+            ..Read::default()
+        },
         // The program, then the steps to the folder.
         _ => {
             let (name, rest) = wide_text(&value.data);
@@ -352,7 +365,15 @@ mod tests {
             b.value("MRUListEx", order(&[0])),
         ];
         let visited = b.key("LastVisitedPidlMRU", MARCH, &visited, &[]);
-        let dialogs = b.key("ComDlg32", 0, &[], &[open_save, visited]);
+        let mut sized = wide("7zFM.exe");
+        sized.resize(0x208, 0);
+        sized.extend([0x20, 3, 0, 0, 0x58, 2, 0, 0]);
+        let sized = [
+            b.value("0", Data::Raw(3, sized)),
+            b.value("MRUListEx", order(&[0])),
+        ];
+        let sized = b.key("CIDSizeMRU", MARCH, &sized, &[]);
+        let dialogs = b.key("ComDlg32", 0, &[], &[open_save, visited, sized]);
 
         let explorer = b.key("Explorer", 0, &[], &[run, docs, dialogs]);
         let software = EXPLORER
@@ -410,5 +431,13 @@ mod tests {
         assert_eq!(visited[0]["name"], "7zFM.exe");
         assert_eq!(visited[0]["path"], r"E:\exfil");
         assert_eq!(visited[0]["user"], "analyst");
+
+        // The program is all that is taken from where its dialog's size
+        // is kept.
+        let sized = of("dialog_size");
+        assert_eq!(sized.len(), 1);
+        assert_eq!(sized[0]["name"], "7zFM.exe");
+        assert_eq!(sized[0]["path"], Value::Null);
+        assert_eq!(sized[0]["last_used"], MARCH_MS);
     }
 }

@@ -16,7 +16,8 @@
         "list": [
           "recent_docs",
           "open_save",
-          "last_visited"
+          "last_visited",
+          "dialog_size"
         ]
       },
       "fields": {
@@ -58,7 +59,8 @@
         "list": [
           "run",
           "open_save",
-          "last_visited"
+          "last_visited",
+          "dialog_size"
         ]
       },
       "fields": {
@@ -108,7 +110,8 @@
         "list": [
           "run",
           "recent_docs",
-          "last_visited"
+          "last_visited",
+          "dialog_size"
         ]
       },
       "fields": {
@@ -156,7 +159,8 @@
         "list": [
           "run",
           "recent_docs",
-          "open_save"
+          "open_save",
+          "dialog_size"
         ]
       },
       "fields": {
@@ -187,6 +191,47 @@
         "Forensickle reports the four lists as one artifact; RECmd writes a table for each, and each is compared with the entries of its own list.",
         "RECmd starts a path on a drive with This PC, and names a desktop folder by its identifier's name (CLSID_ThisPCDocumentsRegFolder for Documents). A path is compared from the drive or server on, or from after the desktop folder.",
         "Details is RECmd's description of the last step in words; the same facts are in Forensickle's item_ and mft_ fields."
+      ]
+    },
+    "zimmerman_dialog_size": {
+      "source": "RECmd (Eric Zimmerman) with its plugin for this list, run on each user's hive Forensickle collected",
+      "tool": "RECmd mru_lists",
+      "csv": "*/*_CIDSizeMRU__*.csv",
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "list": [
+          "run",
+          "recent_docs",
+          "open_save",
+          "last_visited"
+        ]
+      },
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "value_name",
+        "MRUPosition": "mru_position",
+        "OpenedOn": "last_used",
+        "Executable": "name"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "exact",
+        "MRUPosition": "number",
+        "OpenedOn": "time",
+        "Executable": "exact"
+      },
+      "ignore": [],
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "Forensickle reports the five lists as one artifact; RECmd writes a table for each, and each is compared with the entries of its own list."
       ]
     }
   }

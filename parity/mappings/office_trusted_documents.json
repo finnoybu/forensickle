@@ -1,0 +1,45 @@
+{
+  "artifact_id": "office_trusted_documents",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its plugin for this key, run on each hive Forensickle collected",
+      "tool": "RECmd office_trusted_documents",
+      "csv": "*/*_TrustedDocuments__*.csv",
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "record": [
+          "location"
+        ]
+      },
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "value_name",
+        "FileName": "path",
+        "Timestamp": "trusted_at",
+        "EventType": "action",
+        "Username": "user"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "exact",
+        "FileName": "exact",
+        "Timestamp": "time_seconds_or_unset",
+        "EventType": "trust_action",
+        "Username": "text"
+      },
+      "ignore": [],
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd reads the documents trusted in Office 2013 and later, for five of its programs. Forensickle reads every version and program, and also the folders Office trusts; those are not compared."
+      ]
+    }
+  }
+}

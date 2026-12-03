@@ -1,0 +1,26 @@
+{
+  "artifact_id": "task_cache",
+  "display_name": "Scheduled Tasks (Registry)",
+  "category": "Persistence",
+  "description": "Scheduled tasks as the registry has them: what each runs, when it was made and last ran, and whether it is shown to the Task Scheduler's own tools. Finds tasks whose file was deleted and tasks hidden from the scheduler.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "task_cache",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution",
+    "anti_forensics"
+  ]
+}

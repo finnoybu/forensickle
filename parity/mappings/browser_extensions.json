@@ -1,0 +1,53 @@
+{
+  "artifact_id": "browser_extensions",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Applications.Chrome.Extensions",
+      "notes": [
+        "Velociraptor reads the folders of the extensions of Chrome, Edge and Brave. Forensickle reads those of Opera and Firefox too, and what each profile's settings say of an extension: when and how it was installed and whether it is on. Only extensions of those three browsers that have a folder are compared.",
+        "Velociraptor runs on the live machine; Forensickle's entries are from the files it collected moments before."
+      ],
+      "key": [
+        "Path"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "browser": "^(chrome|edge|brave)$",
+        "has_manifest": "^True$"
+      },
+      "fields": {
+        "Path": "extension_path",
+        "Identifier": "extension_id",
+        "Version": "version",
+        "User": "username",
+        "Name": "name",
+        "Description": "description",
+        "Author": "author",
+        "ManifestVersion": "manifest_version",
+        "HostPermissions": "host_permissions",
+        "Permissions": "permissions"
+      },
+      "compare": {
+        "Path": "path",
+        "Identifier": "exact",
+        "Version": "extension_version",
+        "User": "account",
+        "Name": "exact",
+        "Description": "exact",
+        "Author": "extension_author",
+        "ManifestVersion": "number",
+        "HostPermissions": "joined",
+        "Permissions": "joined"
+      },
+      "ignore": [
+        "Uid",
+        "Persistent",
+        "Scopes",
+        "Key",
+        "_Source",
+        "ContentScriptMatches"
+      ]
+    }
+  }
+}

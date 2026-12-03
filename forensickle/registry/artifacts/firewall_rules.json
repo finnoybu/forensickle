@@ -2,12 +2,24 @@
   "artifact_id": "firewall_rules",
   "display_name": "Firewall Rules",
   "category": "Network",
-  "description": "Linux iptables and nftables firewall rules defining network traffic filtering policies.",
+  "description": "Firewall rules. On Windows, every rule the registry holds, with the program, ports and addresses it is for, and each profile's settings: whether the firewall is on and whether it logs. On Linux, iptables and nftables rules.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 120,
   "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "firewall_rules",
+      "source_type": "registry_hive"
+    },
     "linux": {
       "source_paths": [
         "/etc/iptables/rules.v4",

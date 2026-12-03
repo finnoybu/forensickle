@@ -1,0 +1,34 @@
+{
+  "artifact_id": "browser_autofill",
+  "display_name": "Browser Autofill",
+  "category": "Web Activity",
+  "description": "What each user typed into forms in Chrome, Edge, Brave, Opera and Firefox and the browser kept to offer again: names, addresses, searches on a site, with when each was first and last used.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Web Data",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Web Data-wal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Web Data",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Web Data-wal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Web Data",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Web Data-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\Web Data",
+        "%APPDATA%\\Opera Software\\Opera*\\Web Data-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Web Data",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Web Data-wal",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\formhistory.sqlite",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\formhistory.sqlite-wal"
+      ],
+      "module": "browser_autofill",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity"
+  ]
+}

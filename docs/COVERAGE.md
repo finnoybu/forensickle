@@ -28,9 +28,9 @@ Each item is one of:
 | | Covered | Raw only | Not covered | Out of scope |
 |---|---|---|---|---|
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
-| RECmd plugins (70) | 25 | 43 | 2 | n/a |
-| SQLECmd maps for Windows (73) | 11 | 0 | 62 | n/a |
-| Velociraptor Windows artifacts (205) | 53 | 25 | 37 | 90 |
+| RECmd plugins (70) | 37 | 31 | 2 | n/a |
+| SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
+| Velociraptor Windows artifacts (205) | 59 | 21 | 35 | 90 |
 
 A tool or artifact is counted as covered where Forensickle reads its main
 source, and the table for it says what part is not read.
@@ -38,10 +38,8 @@ source, and the table for it says what part is not read.
 The gaps that matter most, in the order they are planned:
 
 1. **Interpreting registry keys that are raw only.** Network interfaces
-   and settings, the list of profiles, connections made
-   by remote desktop, PuTTY and WinSCP, recent and trusted Office
-   documents, typed URLs, mapped drives, the history 7-Zip and WinRAR
-   keep, the registry's own record of scheduled tasks, firewall rules.
+   and settings, the list of profiles, connections made with PuTTY and
+   WinSCP, mapped drives.
 2. **Naming events.** Forensickle reports every event of every log, at
    parity with EvtxECmd on the events themselves. EvtxECmd also has 477
    maps that say what an event is and pull out its important values, and
@@ -52,29 +50,28 @@ The gaps that matter most, in the order they are planned:
    (`$SDS`) and the boot sector (`$Boot`).
 4. **Smaller sources:** the certutil download cache, Windows 11 Notepad's
    unsaved tabs, the servicing log (CBS), PowerShell's module cache and
-   profile scripts, what browsers keep besides history (cookies,
-   extensions, autofill), thumbnail and icon caches, shim databases.
+   profile scripts, browsers' bookmarks and saved addresses, thumbnail
+   and icon caches, shim databases.
 5. **More of the running system:** network interfaces, the modules each
    process has loaded, shares, certificate stores, the audit policy.
 
 Not planned, and undecided: capturing memory.
 
-### To be added
+### Added since the first count
 
-Decided 2026-12-03. Each is raw only or not covered above, and is to
-become an artifact of its own or part of one, after local accounts:
+Added 2026-12-03, each of which was raw only or not covered before:
 
-- CIDSizeMRU
-- the registry's record of scheduled tasks (TaskCache)
-- firewall rules
-- connections made by remote desktop
-- Office's recent documents, and its trusted documents
-- typed URLs
-- what 7-Zip keeps of the archives and folders it was used on
-- what WinRAR keeps of the same
-- what WinZip keeps of the same, if it keeps anything of use: not yet
-  looked into
-- browsers' cookies, autofill and extensions
+- `mru_lists` now reads CIDSizeMRU, as its `dialog_size` list
+- `task_cache`: the registry's record of scheduled tasks
+- `firewall_rules`: the firewall's rules and each profile's settings
+- `rdp_connections`: connections made by remote desktop
+- `office_mru` and `office_trusted_documents`
+- `typed_urls`
+- `archiver_history`: what 7-Zip, WinRAR and WinZip keep of the archives
+  and folders they were used on. None of the reference tools reads
+  WinZip's lists
+- `browser_cookies`, `browser_autofill` and `browser_extensions`, for
+  Chrome, Edge, Brave, Opera and Firefox
 
 ## Eric Zimmerman's tools
 
@@ -112,7 +109,7 @@ artifact for the key, the key's values are still in `registry_system` or
 
 | Plugin | Status |
 |---|---|
-| 7-ZipCopyHistory, 7-ZipFolderHistory, 7-ZipHistory, 7-ZipPathHistory | Raw only |
+| 7-ZipCopyHistory, 7-ZipFolderHistory, 7-ZipHistory, 7-ZipPathHistory | Covered: `archiver_history` |
 | Adobe, Adobe.TrustManger-Websites | Raw only |
 | Amcache-InventoryApplication | Covered: `amcache_programs` |
 | Amcache-InventoryApplicationFile | Covered: `amcache` |
@@ -128,14 +125,14 @@ artifact for the key, the key's values are still in `registry_system` or
 | Ares | Raw only |
 | BamDam | Covered: `bam` |
 | BluetoothServicesBthPort | Raw only |
-| CIDSizeMRU | Raw only |
+| CIDSizeMRU | Covered: `mru_lists` |
 | DHCPNetworkHint | Raw only |
 | DeviceClasses | Raw only |
 | DsrmAdminLogonBehaviour | Raw only |
 | ETW | Raw only |
 | FeatureUsage | Raw only |
 | FileExts | Raw only |
-| FirewallRules | Raw only |
+| FirewallRules | Covered: `firewall_rules` |
 | FirstFolder | Raw only |
 | IconLayouts | Raw only |
 | JumplistData | Raw only |
@@ -143,7 +140,7 @@ artifact for the key, the key's values are still in `registry_system` or
 | LastVisitedMRU, LastVisitedPidlMRU | Covered: `mru_lists` |
 | MountedDevices | Covered: `mounted_devices` |
 | NetworkAdapters, NetworkSettings, NetworkSetup2 | Raw only |
-| OfficeMRU | Raw only |
+| OfficeMRU | Covered: `office_mru` |
 | OpenSaveMRU, OpenSavePidlMRU | Covered: `mru_lists` |
 | Products | Raw only |
 | ProfileList | Raw only. Several artifacts read it to say whose a hive is; none reports it |
@@ -156,18 +153,18 @@ artifact for the key, the key's values are still in `registry_system` or
 | SCSI, SWD | Raw only |
 | Services | Covered: `services` |
 | SyscacheObjectTable | Not covered: the Syscache hive is not collected |
-| TaskCache | Raw only. `scheduled_tasks` reads the tasks' files, not the registry's record of them |
+| TaskCache | Covered: `task_cache` |
 | TaskFlowShellActivities | Raw only |
 | Taskband | Raw only |
-| TerminalServerClient | Raw only |
+| TerminalServerClient | Covered: `rdp_connections` |
 | TimeZoneInformation | Covered: `system_info` |
-| TrustedDocuments | Raw only |
-| TypedURLs | Raw only |
+| TrustedDocuments | Covered: `office_trusted_documents` |
+| TypedURLs | Covered: `typed_urls` |
 | USB, USBSTOR | Covered: `usb_devices` |
 | Uninstall | Covered: `installed_software` |
 | UserAssist | Covered: `userassist` |
 | VolumeInfoCache | Raw only |
-| WinRAR | Raw only |
+| WinRAR | Covered: `archiver_history` |
 | WindowsApp | Raw only |
 | WindowsPortableDevices | Covered: `portable_devices` |
 | WordWheelQuery | Covered: `word_wheel_query` |
@@ -185,10 +182,12 @@ for phones, 5 are test files and 2 are a guide and a template. That leaves
 | Maps | Status |
 |---|---|
 | ChromiumBrowser: HistoryVisits, Downloads, KeywordSearches | Covered: `chrome_history`, `edge_history`, `brave_history`, `opera_history` |
-| ChromiumBrowser: AutofillEntries, AutofillProfiles, Cookies, Favicons, MaskedCreditCards, MediaHistoryPlayback, MediaHistoryPlaybackSession, NetworkActionPredictor, OmniboxShortcuts, TopSites | Not covered |
+| ChromiumBrowser: AutofillEntries, Cookies | Covered: `browser_autofill`, `browser_cookies` |
+| ChromiumBrowser: AutofillProfiles, Favicons, MaskedCreditCards, MediaHistoryPlayback, MediaHistoryPlaybackSession, NetworkActionPredictor, OmniboxShortcuts, TopSites | Not covered |
 | EdgeBrowser: NavigationHistory, Collections, HistoryScreenshots | Not covered |
 | Firefox: History, HistoryLegacy, Downloads-Downloads, Downloads-Places | Covered: `firefox_history` |
-| Firefox: Bookmarks, Cookies, Favicons, FormHistory | Not covered |
+| Firefox: Cookies, FormHistory | Covered: `browser_cookies`, `browser_autofill` |
+| Firefox: Bookmarks, Favicons | Not covered |
 | ActivitiesCache | Covered: `windows_timeline` |
 | Search_Index_Windows_db, Search_Index_Windows_gather_db | Covered: `windows_search_index` |
 | GoogleDrive: Changes, CloudGraphDB, SnapshotDB, SyncConfigDB, metadata_sqlite_db | Covered for the current client's two databases: `google_drive_logs`. The older client's databases (Changes, CloudGraphDB, SnapshotDB, SyncConfigDB) are not read |
@@ -245,23 +244,23 @@ listed at the end, by group, as out of scope.
 | Registry.AppCompatCache | Covered: `shimcache` |
 | Registry.BackupRestore | Raw only |
 | Registry.EnableUnsafeClientMailRules | Raw only |
-| Registry.EnabledMacro | Raw only |
+| Registry.EnabledMacro | Covered: `office_trusted_documents` |
 | Registry.MountPoints2 | Covered: `mount_points` |
 | Registry.NTUser | Covered: `registry_user` |
 | Registry.NTUser.Upload | Covered: `registry_user` keeps the hives |
 | Registry.PortProxy | Raw only |
 | Registry.PuttyHostKeys | Raw only |
-| Registry.RDP | Raw only |
+| Registry.RDP | Covered: `rdp_connections` |
 | Registry.RecentDocs | Covered: `mru_lists` |
 | Registry.Sysinternals.Eulacheck | Raw only |
-| Registry.TaskCache | Raw only |
+| Registry.TaskCache | Covered: `task_cache` |
 | Registry.UserAssist | Covered: `userassist` |
 | Registry.WDigest | Raw only |
 | Timeline.Registry.RunMRU | Covered: `mru_lists` |
 | Persistence.Debug | Raw only |
 | Persistence.Wow64cpu | Raw only |
 | Sys.AppcompatShims | Raw only |
-| Sys.FirewallRules | Raw only |
+| Sys.FirewallRules | Covered: `firewall_rules` |
 | Sys.PhysicalMemoryRanges | Raw only |
 | EventLogs.Modifications | Raw only |
 
@@ -320,7 +319,8 @@ listed at the end, by group, as out of scope.
 |---|---|
 | Applications.Chrome.History, Applications.Edge.History | Covered: `chrome_history`, `edge_history`, `brave_history`, `opera_history` |
 | Applications.Firefox.History, Applications.Firefox.Downloads | Covered: `firefox_history` |
-| Applications.Chrome.Cookies, Applications.Chrome.Extensions, Applications.Edge.Favicons | Not covered |
+| Applications.Chrome.Cookies, Applications.Chrome.Extensions | Covered: `browser_cookies`, `browser_extensions` |
+| Applications.Edge.Favicons | Not covered |
 | Applications.TeamViewer.Incoming | Covered: `teamviewer` |
 | Applications.IISLogs | Covered: `iis_logs` |
 | Applications.ChocolateyPackages, Applications.WinGet, Applications.MegaSync | Not covered |

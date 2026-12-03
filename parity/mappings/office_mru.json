@@ -1,0 +1,49 @@
+{
+  "artifact_id": "office_mru",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its plugin for this key, run on each hive Forensickle collected",
+      "tool": "RECmd office_mru",
+      "csv": "*/*_OfficeMRU__*.csv",
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "list": [
+          "templates",
+          "reading_locations"
+        ]
+      },
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "value_name",
+        "ValueName": "value_name",
+        "FileName": "path",
+        "LastOpened": "last_opened",
+        "LastClosed": "closed"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "exact",
+        "ValueName": "exact",
+        "FileName": "exact",
+        "LastOpened": "time",
+        "LastClosed": "time"
+      },
+      "ignore": [],
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd reads the lists of files and of places. Forensickle also reads the list of templates and, as entries of their own, where each Word document was left; those are not compared.",
+        "RECmd's time for when a document was closed is when Word last wrote where the reader was in it. Forensickle reports that, and beside it the time of day Word itself wrote down.",
+        "RECmd writes each entry of a list kept for an account twice. Its rows that say the same thing are counted once."
+      ],
+      "distinct_theirs": true
+    }
+  }
+}

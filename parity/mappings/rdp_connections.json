@@ -1,0 +1,39 @@
+{
+  "artifact_id": "rdp_connections",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its plugin for this key, run on each hive Forensickle collected",
+      "tool": "RECmd rdp_connections",
+      "csv": "*/*_TerminalServerClient__*.csv",
+      "key": [
+        "CollectedFrom",
+        "HostName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "HostName": "host",
+        "Username": "username_hint",
+        "MRUPosition": "mru_position",
+        "LastModified": "server_last_write",
+        "BatchValueName": "value_name"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "HostName": "text",
+        "Username": "exact",
+        "MRUPosition": "number",
+        "LastModified": "time",
+        "BatchValueName": "skip"
+      },
+      "ignore": [],
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "Forensickle also reports the certificate kept for a machine, when the list of the last ten was written, and which local devices the user agreed to share."
+      ]
+    }
+  }
+}

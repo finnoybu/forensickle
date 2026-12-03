@@ -1,0 +1,29 @@
+{
+  "artifact_id": "archiver_history",
+  "display_name": "Archiver History",
+  "category": "File and Folder Activity",
+  "description": "Archives and folders each user opened, made or unpacked with 7-Zip, WinRAR or WinZip, from the lists those programs keep.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "archiver_history",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_access",
+    "data_exfiltration"
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "artifact_id": "browser_cookies",
+  "references": {
+    "zimmerman_chromium": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Chromium cookies, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*ChromiumBrowser_Cookies*.csv",
+      "key": [
+        "SourceFile",
+        "HostKey",
+        "Name",
+        "Path",
+        "CreationUTC"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "browser": [
+          "firefox"
+        ]
+      },
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "HostKey": "host",
+        "Name": "name",
+        "Path": "path",
+        "CreationUTC": "created",
+        "ExpiresUTC": "expires",
+        "LastAccessUTC": "last_accessed",
+        "IsSecure": "secure",
+        "IsHttpOnly": "http_only",
+        "HasExpiration": "has_expires",
+        "IsPersistent": "persistent",
+        "Priority": "priority",
+        "SourcePort": "source_port"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "HostKey": "exact",
+        "Name": "exact",
+        "Path": "exact",
+        "CreationUTC": "time_seconds",
+        "ExpiresUTC": "time_seconds_or_unset",
+        "LastAccessUTC": "time_seconds_or_unset",
+        "IsSecure": "yes_no",
+        "IsHttpOnly": "yes_no",
+        "HasExpiration": "yes_no",
+        "IsPersistent": "yes_no",
+        "Priority": "cookie_priority",
+        "SourcePort": "number"
+      },
+      "notes": [
+        "SQLECmd is run on the copies Forensickle kept. It gives times to the second.",
+        "Forensickle also reports whether a value is stored encrypted and its size, when a cookie was last updated, its same-site setting, how the page that set it was reached, and the site it is held apart for."
+      ]
+    },
+    "zimmerman_firefox": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Firefox cookies, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*Firefox_Cookies*.csv",
+      "key": [
+        "SourceFile",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "browser": [
+          "chrome",
+          "edge",
+          "brave",
+          "opera"
+        ]
+      },
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "ID": "cookie_id",
+        "Host": "host",
+        "Name": "name",
+        "Value": "value",
+        "Creation Time": "created",
+        "Last Accessed Time": "last_accessed",
+        "Expiration": "expires",
+        "IsSecure": "secure",
+        "IsHTTPOnly": "http_only"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "ID": "number",
+        "Host": "exact",
+        "Name": "exact",
+        "Value": "exact",
+        "Creation Time": "time_seconds",
+        "Last Accessed Time": "time_seconds",
+        "Expiration": "time_seconds",
+        "IsSecure": "yes_no",
+        "IsHTTPOnly": "yes_no"
+      },
+      "notes": [
+        "SQLECmd is run on the copies Forensickle kept, with the log of changes beside each. It gives times to the second."
+      ]
+    }
+  }
+}

@@ -19,6 +19,7 @@ mod amcache;
 mod bam;
 mod bits;
 mod browser;
+mod browser_data;
 mod cfb;
 mod cloud_sync;
 mod defender;
@@ -26,6 +27,7 @@ mod environment;
 mod ese;
 mod evtx;
 mod explorer;
+mod firewall;
 pub mod hive;
 mod hosts_file;
 mod ie_history;
@@ -36,6 +38,7 @@ mod machine;
 mod mft;
 mod mru;
 mod network_history;
+mod office;
 mod onedrive;
 mod prefetch;
 mod psreadline;
@@ -53,10 +56,12 @@ mod shimcache;
 mod sqlite;
 mod srum;
 mod startup_folders;
+mod task_cache;
 mod text;
 mod timeline;
 mod usb;
 mod user_access_logging;
+mod user_history;
 mod userassist;
 mod usn;
 mod w3c;
@@ -348,6 +353,9 @@ static PARSERS: &[&dyn Parser] = &[
     &browser::Chromium("brave_history"),
     &browser::Chromium("opera_history"),
     &browser::Firefox,
+    &browser_data::BrowserCookies,
+    &browser_data::BrowserAutofill,
+    &browser_data::BrowserExtensions,
     &timeline::Timeline,
     &srum::APP_RESOURCE_USAGE,
     &srum::NETWORK_USAGE,
@@ -383,6 +391,11 @@ static PARSERS: &[&dyn Parser] = &[
     &startup_folders::StartupFolders,
     &zone_identifier::ZoneIdentifier,
     &mru::MruLists,
+    &office::OfficeMru,
+    &office::OfficeTrusted,
+    &user_history::TypedUrls,
+    &user_history::RdpConnections,
+    &user_history::ArchiverHistory,
     &shellbags::Shellbags,
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
@@ -392,6 +405,8 @@ static PARSERS: &[&dyn Parser] = &[
     &registry::RegistryUser,
     &run_keys::RunKeys,
     &scheduled_tasks::ScheduledTasks,
+    &task_cache::TaskCache,
+    &firewall::FirewallRules,
     &services::Services,
     &shimcache::Shimcache,
     &usb::UsbStorage,

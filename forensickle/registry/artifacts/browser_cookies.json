@@ -1,0 +1,44 @@
+{
+  "artifact_id": "browser_cookies",
+  "display_name": "Browser Cookies",
+  "category": "Web Activity",
+  "description": "Cookies kept by Chrome, Edge, Brave, Opera and Firefox, for every browser profile: the site each is for, and when it was made, last used and due to expire. Shows sites visited after the history was cleared. Values the browser stores encrypted are left encrypted.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Network\\Cookies",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Network\\Cookies-wal",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Cookies",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Cookies-wal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Network\\Cookies",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Network\\Cookies-wal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Cookies",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Cookies-wal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Network\\Cookies",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Network\\Cookies-wal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Cookies",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Cookies-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\Network\\Cookies",
+        "%APPDATA%\\Opera Software\\Opera*\\Network\\Cookies-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\Cookies",
+        "%APPDATA%\\Opera Software\\Opera*\\Cookies-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Network\\Cookies",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Network\\Cookies-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Cookies",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Cookies-wal",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cookies.sqlite",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cookies.sqlite-wal"
+      ],
+      "module": "browser_cookies",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity"
+  ]
+}

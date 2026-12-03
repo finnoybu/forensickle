@@ -89,7 +89,9 @@ TOOLS = {
     "RBCmd.exe": {"reads": "", "arguments": [], "folder": "sources"},
     # SQLECmd finds the databases it has a map for under a folder, and says
     # in each row which file it came from.
-    "SQLECmd\\SQLECmd.exe": {"reads": ["\\history", "\\places.sqlite"], "arguments": [], "folder": "sources"},
+    "SQLECmd\\SQLECmd.exe": {"reads": ["\\history", "\\places.sqlite", "\\cookies", "\\cookies.sqlite",
+                                       "\\web data", "\\formhistory.sqlite"],
+                             "arguments": [], "folder": "sources"},
     # WxTCmd reads one account's activity database.
     "WxTCmd.exe": {"reads": "\\activitiescache.db", "arguments": [], "tag_source": True},
     # SrumECmd reads one database, and with -r the SOFTWARE hive collected
@@ -108,6 +110,18 @@ TOOLS = {
                              "arguments": ["--bn", "{root}\\parity\\recmd\\local_accounts.reb"]},
     "RECmd system_info": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\system", "\\config\\software"],
                           "arguments": ["--bn", "{root}\\parity\\recmd\\system_info.reb"]},
+    "RECmd typed_urls": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\typed_urls.reb"], "tag_source": True},
+    "RECmd rdp_connections": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\rdp_connections.reb"], "tag_source": True},
+    "RECmd office_mru": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\office_mru.reb"], "tag_source": True},
+    "RECmd office_trusted_documents": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\office_trusted_documents.reb"], "tag_source": True},
+    "RECmd task_cache": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\software",
+        "arguments": ["--bn", "{root}\\parity\\recmd\\task_cache.reb"]},
+    "RECmd firewall_rules": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\system",
+        "arguments": ["--bn", "{root}\\parity\\recmd\\firewall_rules.reb"]},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }

@@ -31,3 +31,10 @@ Keys:
         KeyPath: Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\LastVisitedPidlMRU
         Recursive: false
         Comment: ""
+    -
+        Description: Recently used
+        HiveType: NTUSER
+        Category: User activity
+        KeyPath: Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\CIDSizeMRU
+        Recursive: false
+        Comment: ""
