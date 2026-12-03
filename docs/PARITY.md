@@ -155,8 +155,8 @@ difference is a difference in parsing.
 | `recentfilecache` | RecentFileCacheParser's two sample files and the paths its own tests expect of them | every path | Equal: 6 of 6 and 2 of 2 paths, in order. Not run on a live machine: only Windows 7 and 8.0 keep the file |
 | `volume_shadow_copies` | Velociraptor, given this project's one-line query of the same WMI class | 24 of 24 | **At parity** (2026-12-02): 7 copies, every value. Checks what is made of each value, not which copies exist |
 | `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
-| `registry_system` | none | n/a | Collected, not parsed: the machine's hives as files, with their logs, for a tool of the examiner's choosing. What Forensickle reads from them is reported by the artifacts above |
-| `registry_user` | none | n/a | Collected, not parsed: each user's hives as files, with their logs |
+| `registry_system` | RECmd, with this project's batch file for every key of a hive | 6 of 6 | **At parity** (2026-12-03): 911,847 of 911,855 keys and values matched, every key's time equal and 99.9% of values. The 8 not matched are values taken off a key, which the reference lists as present and Forensickle marks deleted. Device properties and what either tool recovers of deleted keys are set aside |
+| `registry_user` | RECmd, with this project's batch file for every key of a hive | 6 of 6 | **At parity** (2026-12-03): 93,058 of 93,062 keys and values matched, every key's time and type equal and 99.8% of values. The values that differ are text the reference gives past its end, and values larger than 4 KiB |
 | `handles` | Velociraptor, Windows.System.Handles (files, sections, keys) | 6 of 6 | **At parity** (2026-12-02): 26,955 of the reference's 27,017 handles matched, names equal on all but 2 of 23,375 (both pipes that gave no name in time); the rest opened or closed between the two runs. Forensickle listed 2,583 more of those three kinds |
 | `net_sessions` | Velociraptor, given this project's one-line query of Windows' SMB management class | 3 of 3 | **At parity** (2026-12-02), on one session made from the machine to itself. Open files not compared, and none were open |
 | `network_history` | RECmd, KnownNetworks plugin, for the networks in the hive | 9 of 9 | **At parity** (2026-12-02): 2 networks, every value |
@@ -1202,3 +1202,28 @@ matched records.
   address, host name, and comment equal. The test machine's hosts file
   holds only comments, so three lines were added for the run, including one
   naming two hosts and one with a comment. A small sample.
+
+### The whole registry (`registry_system`, `registry_user`)
+
+Every key and every value of the machine's hives and of each account's,
+beside the artifacts that read particular keys and say what they mean.
+
+- **A key with no values** has an entry of its own, so every key is there
+  with the time it was last written.
+- **Deleted keys and values** are reported and marked `deleted`: keys found
+  in space the hive no longer uses, and values taken off a key whose record
+  is still reachable. What is read through either may have been written
+  over.
+- **A value larger than 4 KiB** is given as its first 4 KiB, with its size
+  and the SHA-256 of all of it. All of it is in the hive, which is kept.
+- **A device's properties** are kept with types of their own, which are not
+  the registry's. They are read as what they are: text, lists, numbers,
+  times, identifiers. The reference tool reads them as the registry types
+  with the same numbers, which they are not.
+- **A type with a marker in its upper half**, as Windows sets in the store
+  of driver packages, is read as the type it marks, and `value_type_raw`
+  gives the number as the hive has it.
+- **A hive caught mid-write** is read with its transaction logs, and each
+  entry says whether they were needed and whether they were all there.
+- **A hive that cannot be read** is an entry that says why. The others are
+  still read.

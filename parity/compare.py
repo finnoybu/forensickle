@@ -226,6 +226,38 @@ def evtx_keywords(value) -> int:
 _ISO_TIME = re.compile(r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d(?:\.\d+)?)Z?")
 
 
+_REG_TYPES = {"regnone": "0", "regresourcelist": "8", "regfullresourcedescriptor": "9",
+              "regfullresourcedescription": "9", "regresourcerequirementslist": "10",
+              "regfiletime": "16"}
+_DASHED_HEX = re.compile(r"(?:[0-9A-Fa-f]{2}-)+[0-9A-Fa-f]{2}")
+
+
+def reg_type(value):
+    """A registry type as REG_EXPAND_SZ, as RegExpandSz, or by number for
+    the ones only one of the tools has a name for. RECmd's RegUnknown says
+    nothing that can be compared."""
+    name = str(value).strip().casefold().replace("_", "")
+    if name == "regunknown":
+        return None
+    # A device's properties are kept with a type whose upper half is set
+    # (0xFFFF0011); RECmd gives the lower half.
+    if name.isdigit():
+        return str(int(name) & 0xFFFF)
+    return _REG_TYPES.get(name, name)
+
+
+def reg_data(value):
+    text = str(value).strip()
+    if text == "(Binary data)":
+        return None
+    if _DASHED_HEX.fullmatch(text):
+        return text.replace("-", "").casefold()
+    # A single byte has no dash to tell it by, and the tools differ in case.
+    if re.fullmatch(r"[0-9A-Fa-f]{2}", text):
+        return text.casefold()
+    return text
+
+
 def evtx_payload(value):
     """An event's own values, in a form two tools' layouts can be compared
     in: every letter and digit of every value, sorted. The tools name and
@@ -577,7 +609,14 @@ COMPARATORS = {
     # A key's path, with or without the name of the hive's root key.
     "key_path": lambda v: re.sub(r"^root\\", "", str(v).strip().casefold()),
     # A value's type, as REG_EXPAND_SZ or as RegExpandSz.
-    "reg_type": lambda v: str(v).strip().casefold().replace("_", ""),
+    "reg_type": lambda v: reg_type(v),
+    # A value's name. RECmd writes a key's unnamed value as "(default)".
+    "reg_name": lambda v: None if str(v) == "(default)" else v,
+    # A value's data in a list of every value: as `reg_value`, and bytes
+    # written as lower-case hex or as upper-case pairs with dashes between.
+    "reg_data": lambda v: reg_data(v),
+    # RECmd's True and False, or a JSON true and false.
+    "flag": lambda v: str(v).strip().casefold() in ("true", "1"),
     # A value's data. RECmd's batch output does not show binary data, so
     # there is nothing to compare where it writes that it is binary.
     "reg_value": lambda v: None if str(v).strip() == "(Binary data)" else str(v).strip(),
@@ -762,6 +801,15 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
     fallbacks: dict[str, str] = ref.get("fallback_ours", {})
     record_tolerance = ref.get("record_tolerance", 0.0)
     value_tolerance = ref.get("value_tolerance", 0.0)
+    # Where the reference writes a field with something Forensickle leaves
+    # out (the name of a hive's top key at the start of every key's path):
+    # {"field": [pattern, replacement]} rewrites the reference's.
+    for field, (pattern, replacement) in ref.get("rewrite_theirs", {}).items():
+        rewrite = re.compile(pattern)
+        theirs = [
+            {**row, field: rewrite.sub(replacement, str(row[field]))} if row.get(field) else row
+            for row in theirs
+        ]
     # Records the reference tool creates by running: its own processes.
     # {"field": [values]} drops reference rows where the field has a value.
     excluded = 0

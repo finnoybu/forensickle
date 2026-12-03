@@ -1,9 +1,9 @@
 {
   "artifact_id": "registry_system",
-  "display_name": "Registry Hives (System)",
+  "display_name": "Registry (System)",
   "category": "System and Software",
-  "description": "Windows system registry hives (SAM, SYSTEM, SOFTWARE, SECURITY) containing OS and security configuration.",
-  "can_parse": false,
+  "description": "Everything in the machine's registry hives (SYSTEM, SOFTWARE, SAM, SECURITY and DEFAULT), key by key and value by value, with when each key was last written.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "server",
   "timeout": 600,
@@ -21,7 +21,10 @@
         "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
         "%SYSTEMROOT%\\System32\\config\\SECURITY",
         "%SYSTEMROOT%\\System32\\config\\SECURITY.LOG1",
-        "%SYSTEMROOT%\\System32\\config\\SECURITY.LOG2"
+        "%SYSTEMROOT%\\System32\\config\\SECURITY.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\DEFAULT",
+        "%SYSTEMROOT%\\System32\\config\\DEFAULT.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\DEFAULT.LOG2"
       ],
       "module": "registry_system",
       "source_type": "registry_hive"

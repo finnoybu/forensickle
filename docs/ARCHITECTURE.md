@@ -495,10 +495,10 @@ how many were passed over. A path on a network share is never looked up.
 
 ## What does not exist yet
 
-- **Parsers.** 80 of 87 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 82 of 87 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
-  and which were not. The other 7 are collected and not parsed: the
-  registry hives as files, and sources no reference tool reads or no
+  and which were not. The other 5 are collected and not parsed:
+  sources no reference tool reads or no
   product was installed to test against.
 - **Collection methods.** Plain files, locked files (see "Locked files"),
   the NTFS file table and change journal, event logs, SQLite databases

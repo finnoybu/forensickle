@@ -1710,6 +1710,32 @@ fn run_artifact(
                     outcome.status = "parser_not_ported";
                 }
             }
+            // More entries than should be held at once (a whole registry):
+            // they go into the package as they are read, one to a line.
+            Some(parser) if parser.streamed() => {
+                let began = std::time::Instant::now();
+                match write_streamed(zip, artifact_id, identity, parser, &readable, &outcome)? {
+                    Err(e) => {
+                        outcome.messages.push(format!("parse failed: {e}"));
+                        if !collect_source {
+                            outcome.status = "error";
+                        }
+                    }
+                    Ok((result_path, count)) => {
+                        log.line(format!(
+                            "{artifact_id}: {count} entries written in {:.1} s",
+                            began.elapsed().as_secs_f64()
+                        ));
+                        outcome.entries = Some(count as usize);
+                        outcome.result_path = Some(result_path);
+                        outcome.status = if collect_source {
+                            "parsed_and_collected"
+                        } else {
+                            "parsed"
+                        };
+                    }
+                }
+            }
             Some(parser) => match parser.parse(&readable) {
                 Err(e) => {
                     outcome.messages.push(format!("parse failed: {e}"));
@@ -2499,6 +2525,83 @@ fn write_result(
     Ok(())
 }
 
+/// Parses sources already read, writing the entries to the package as the
+/// parser hands them over: one file of lines, and a result that names it.
+/// Gives back the result's path and how many entries there are, or why the
+/// parse failed; only a package that cannot be written to is an error.
+fn write_streamed(
+    zip: &mut Zip,
+    artifact_id: &str,
+    identity: &Identity,
+    parser: &dyn forensickle_parsers::Parser,
+    sources: &[SourceFile],
+    outcome: &Outcome,
+) -> io::Result<Result<(String, u64), String>> {
+    let part = format!("results/{artifact_id}.1.jsonl");
+    zip.start_file(part.as_str(), options()).map_err(zip_err)?;
+    let mut count = 0u64;
+    let mut failed: Option<io::Error> = None;
+    let mut pending: Vec<u8> = Vec::with_capacity(PENDING + 64 * 1024);
+    let parsed = parser.parse_each(sources, &mut |entry| {
+        let put = serde_json::to_writer(&mut pending, &entry)
+            .map_err(io::Error::other)
+            .and_then(|()| {
+                pending.push(b'\n');
+                if pending.len() < PENDING {
+                    return Ok(());
+                }
+                let done = zip.write_all(&pending);
+                pending.clear();
+                done
+            });
+        match put {
+            Ok(()) => {
+                count += 1;
+                Ok(())
+            }
+            Err(e) => {
+                let reason = e.to_string();
+                failed = Some(e);
+                Err(forensickle_parsers::ParseError::Malformed(reason))
+            }
+        }
+    });
+    if let Some(e) = failed {
+        return Err(e);
+    }
+    let summary = match parsed {
+        Ok(summary) => summary,
+        Err(e) => {
+            // No half a result is left in the package.
+            zip.abort_file().map_err(zip_err)?;
+            return Ok(Err(e.to_string()));
+        }
+    };
+    let mut parts = Vec::new();
+    if count == 0 {
+        zip.abort_file().map_err(zip_err)?;
+    } else {
+        zip.write_all(&pending)?;
+        parts.push(part);
+    }
+    let result_path = format!("results/{artifact_id}.json");
+    let mut envelope = ResultEnvelope::new(
+        artifact_id,
+        identity,
+        ParseOn::Endpoint,
+        time::epoch_ms_now(),
+        outcome.source_files.clone(),
+        Vec::new(),
+    );
+    envelope.entries_files = parts;
+    envelope.entry_count = Some(count);
+    envelope.summary = summary;
+    zip.start_file(result_path.as_str(), options())
+        .map_err(zip_err)?;
+    serde_json::to_writer_pretty(&mut *zip, &envelope).map_err(io::Error::other)?;
+    Ok(Ok((result_path, count)))
+}
+
 /// Live state has no source file: it is read from the running system and
 /// exists only as its parsed result.
 fn run_live(
@@ -2975,6 +3078,111 @@ mod tests {
             );
         }
         assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
+    }
+
+    /// Gives an entry for each line of each source, or fails on a source
+    /// that says to.
+    struct Lines;
+
+    impl forensickle_parsers::Parser for Lines {
+        fn artifact_id(&self) -> &'static str {
+            "lines"
+        }
+        fn platforms(&self) -> &'static [Platform] {
+            &[Platform::Windows, Platform::Linux, Platform::Macos]
+        }
+        fn fields(&self) -> &'static [&'static str] {
+            &["line"]
+        }
+        fn parse(&self, _: &[SourceFile]) -> Result<Vec<Value>, forensickle_parsers::ParseError> {
+            unreachable!("entries are asked for one at a time")
+        }
+        fn streamed(&self) -> bool {
+            true
+        }
+        fn parse_each(
+            &self,
+            sources: &[SourceFile],
+            sink: &mut dyn FnMut(Value) -> Result<(), forensickle_parsers::ParseError>,
+        ) -> Result<Value, forensickle_parsers::ParseError> {
+            let mut lines = 0;
+            for source in sources {
+                let mut text = String::new();
+                io::Read::read_to_string(&mut source.open().unwrap(), &mut text).unwrap();
+                for line in text.lines() {
+                    if line == "fail" {
+                        return Err(forensickle_parsers::ParseError::Malformed("told to".into()));
+                    }
+                    sink(serde_json::json!({ "line": line }))?;
+                    lines += 1;
+                }
+            }
+            Ok(serde_json::json!({ "lines": lines }))
+        }
+    }
+
+    #[test]
+    fn sources_already_read_can_be_parsed_an_entry_at_a_time() {
+        let fx = fixture("streamed");
+        let path = fx.dir.join("streamed.zip");
+        let outcome = Outcome {
+            status: "collected",
+            parse_on: ParseOn::Endpoint,
+            entries: None,
+            result_path: None,
+            source_files: Vec::new(),
+            messages: Vec::new(),
+            duration_ms: 0,
+        };
+        let source = |text: &str| SourceFile::from_bytes("a", text.as_bytes().to_vec());
+        let mut zip = ZipWriter::new(BufWriter::new(File::create(&path).unwrap()));
+        let mut run = |id: &str, sources: &[SourceFile]| {
+            write_streamed(&mut zip, id, &fx.identity, &Lines, sources, &outcome).unwrap()
+        };
+        let many = "one\ntwo\nthree\n".repeat(200_000);
+        assert_eq!(
+            run("some", &[source("one\ntwo\n"), source("three\n")]),
+            Ok(("results/some.json".to_string(), 3))
+        );
+        assert_eq!(run("many", &[source(&many)]).unwrap().1, 600_000);
+        assert_eq!(run("none", &[source("")]).unwrap().1, 0);
+        assert_eq!(
+            run("bad", &[source("one\nfail\n")]),
+            Err("told to".to_string())
+        );
+        zip.finish().unwrap().flush().unwrap();
+
+        let names = entry_names(&path);
+        let envelope = |id: &str| -> Value {
+            serde_json::from_slice(&read_entry(&path, &format!("results/{id}.json"))).unwrap()
+        };
+        assert_eq!(
+            read_entry(&path, "results/some.1.jsonl")
+                .iter()
+                .filter(|b| **b == b'\n')
+                .count(),
+            3
+        );
+        assert_eq!(
+            envelope("some")["entries_files"],
+            serde_json::json!(["results/some.1.jsonl"])
+        );
+        assert_eq!(envelope("some")["entry_count"], 3);
+        assert_eq!(envelope("some")["summary"]["lines"], 3);
+        // Larger than is gathered before it is handed to the package.
+        let lines = read_entry(&path, "results/many.1.jsonl");
+        assert_eq!(lines.iter().filter(|b| **b == b'\n').count(), 600_000);
+        assert!(lines.ends_with(b"{\"line\":\"three\"}\n"));
+        // Nothing parsed is a result with no file of entries; a parse that
+        // failed leaves nothing at all.
+        assert_eq!(envelope("none")["entry_count"], 0);
+        assert!(envelope("none")["entries_files"].is_null());
+        assert!(
+            !names
+                .iter()
+                .any(|name| name.contains("none.1") || name.contains("bad")),
+            "{names:?}"
+        );
     }
 
     #[test]

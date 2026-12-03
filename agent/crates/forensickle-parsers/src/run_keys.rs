@@ -399,6 +399,9 @@ pub(crate) fn type_name(kind: u32) -> String {
         5 => "REG_DWORD_BIG_ENDIAN".into(),
         6 => "REG_LINK".into(),
         7 => "REG_MULTI_SZ".into(),
+        8 => "REG_RESOURCE_LIST".into(),
+        9 => "REG_FULL_RESOURCE_DESCRIPTOR".into(),
+        10 => "REG_RESOURCE_REQUIREMENTS_LIST".into(),
         11 => "REG_QWORD".into(),
         other => format!("{other}"),
     }

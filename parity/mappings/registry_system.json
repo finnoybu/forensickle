@@ -1,0 +1,82 @@
+{
+  "artifact_id": "registry_system",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each hive Forensickle collected with a batch file that asks for every key under the top of the hive",
+      "tool": "RECmd registry_system",
+      "csv": "*_RECmd_Batch_registry_system_Output.csv",
+      "key": [
+        "HivePath",
+        "KeyPath",
+        "ValueName"
+      ],
+      "record_tolerance": 0.002,
+      "value_tolerance": 0.01,
+      "fields": {
+        "HivePath": "source",
+        "KeyPath": "key_path",
+        "ValueName": "name",
+        "ValueType": "value_type",
+        "ValueData": "value",
+        "LastWriteTimestamp": "key_last_write"
+      },
+      "compare": {
+        "HivePath": "hive_file",
+        "KeyPath": "path",
+        "ValueName": "reg_name",
+        "ValueType": "reg_type",
+        "ValueData": "reg_data",
+        "LastWriteTimestamp": "time"
+      },
+      "ignore": [
+        "HiveType",
+        "Description",
+        "Category",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "PluginDetailFile"
+      ],
+      "notes": [
+        "RECmd is run once on each hive Forensickle collected: SYSTEM, SOFTWARE, SAM and SECURITY.",
+        "The batch file asks for every key under the top of the hive and everything beneath each. Values of the top key itself are not asked for.",
+        "A value larger than 4 KiB is given by Forensickle as its first 4 KiB with its size and hash; the reference gives all of it. Those differ, and the allowance for differing values is for them.",
+        "RECmd does not treat the DEFAULT hive as one of the kinds a batch file can name, so Forensickle's entries from it are not compared.",
+        "Both tools have a line for a key with no values. RECmd writes a key's unnamed value as (default).",
+        "Where RECmd has a plugin for a key it writes the plugin's reading and not the values. Those lines are set aside, and Forensickle's values under such keys have nothing to be compared with.",
+        "RECmd's batch output does not show binary data.",
+        "RECmd begins every key's path with the name of the hive's top key (ROOT, or the account's SID and _Classes). Forensickle begins below it, so that name is taken off the reference's paths.",
+        "What either tool recovers of deleted keys and values is set aside: each finds what it finds in space a hive no longer uses, and what it finds may have been written over. RECmd lists a value taken off a key that is still there as any other value; Forensickle marks it deleted, so the reference has a few lines Forensickle's side of the comparison does not.",
+        "A device's properties (the keys under Properties, by the property's identifier and number) are set aside on both sides. Their types are not the registry's: RECmd reads the lower half of the type as a registry type, which it is not, and gives the 4 bytes before the data as part of it. Forensickle reads them as the property types they are.",
+        "In the store of driver packages Windows sets a marker in the upper half of a value's type. Both tools read the data by the lower half; Forensickle gives the whole number as well."
+      ],
+      "exclude_theirs": {
+        "ValueType": [
+          "(plugin)"
+        ],
+        "Deleted": [
+          "True"
+        ]
+      },
+      "exclude_ours": {
+        "deleted": [
+          "True"
+        ]
+      },
+      "rewrite_theirs": {
+        "KeyPath": [
+          "^[^\\\\]+(\\\\|$)",
+          ""
+        ]
+      },
+      "include_theirs": {
+        "KeyPath": "^(?!.*\\\\Properties\\\\\\{[0-9a-f-]{36}\\}\\\\[0-9a-f]{4,8}(\\\\[0-9a-f]{8})?$)"
+      },
+      "include_ours": {
+        "key_path": "^(?!.*\\\\Properties\\\\\\{[0-9a-f-]{36}\\}\\\\[0-9a-f]{4,8}(\\\\[0-9a-f]{8})?$)"
+      }
+    }
+  }
+}

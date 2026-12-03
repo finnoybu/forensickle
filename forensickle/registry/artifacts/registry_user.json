@@ -1,9 +1,9 @@
 {
   "artifact_id": "registry_user",
-  "display_name": "Registry Hives (User)",
+  "display_name": "Registry (User)",
   "category": "System and Software",
-  "description": "Windows per-user registry hives (NTUSER.DAT, UsrClass.dat) containing user preferences and activity.",
-  "can_parse": false,
+  "description": "Everything in each account's registry hives (NTUSER.DAT and UsrClass.dat), key by key and value by value, with when each key was last written.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "server",
   "timeout": 600,
@@ -15,7 +15,13 @@
         "%USERPROFILE%\\NTUSER.DAT.LOG2",
         "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat",
         "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat.LOG1",
-        "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat.LOG2"
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat.LOG2",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\NTUSER.DAT",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\NTUSER.DAT.LOG1",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\ServiceProfiles\\NetworkService\\NTUSER.DAT",
+        "%SYSTEMROOT%\\ServiceProfiles\\NetworkService\\NTUSER.DAT.LOG1",
+        "%SYSTEMROOT%\\ServiceProfiles\\NetworkService\\NTUSER.DAT.LOG2"
       ],
       "module": "registry_user",
       "source_type": "registry_hive"

@@ -100,6 +100,10 @@ TOOLS = {
                            "arguments": ["--bn", "{root}\\parity\\recmd\\network_history.reb"]},
     "RECmd environment_vars": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\system", "\\config\\default", "\\ntuser.dat"],
                                "arguments": ["--bn", "{root}\\parity\\recmd\\environment_vars.reb"]},
+    "RECmd registry_system": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\system", "\\config\\software", "\\config\\sam", "\\config\\security"],
+                              "arguments": ["--bn", "{root}\\parity\\recmd\\registry_system.reb"]},
+    "RECmd registry_user": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat", "\\usrclass.dat"],
+                            "arguments": ["--bn", "{root}\\parity\\recmd\\registry_user.reb"]},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }

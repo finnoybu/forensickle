@@ -40,6 +40,7 @@ mod psreadline;
 mod rdp_cache;
 mod recentfilecache;
 mod recycle_bin;
+mod registry;
 mod remote_access;
 mod run_keys;
 mod scheduled_tasks;
@@ -383,6 +384,8 @@ static PARSERS: &[&dyn Parser] = &[
     &shellbags::Shellbags,
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
+    &registry::RegistrySystem,
+    &registry::RegistryUser,
     &run_keys::RunKeys,
     &scheduled_tasks::ScheduledTasks,
     &services::Services,
