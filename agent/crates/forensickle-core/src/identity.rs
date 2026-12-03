@@ -124,11 +124,7 @@ impl Identity {
             } else {
                 Some(true)
             },
-            hardware_model: [machine.vendor.trim(), machine.model.trim()]
-                .into_iter()
-                .filter(|part| !part.is_empty())
-                .collect::<Vec<_>>()
-                .join(" "),
+            hardware_model: hardware(&machine),
             hostname: hostname(),
             os: platform.as_str().to_string(),
             os_version: os_version(platform),
@@ -158,6 +154,54 @@ struct Machine {
     generation: String,
     vendor: String,
     model: String,
+    /// The maker and name of the main board, where the firmware gives them.
+    board_vendor: String,
+    board: String,
+}
+
+/// What a firmware says where its maker left a field as it came: nothing
+/// about this machine.
+fn is_placeholder(text: &str) -> bool {
+    let text = text.trim().to_ascii_lowercase();
+    text.is_empty()
+        || [
+            "system product name",
+            "system manufacturer",
+            "system version",
+            "to be filled by o.e.m.",
+            "default string",
+            "not specified",
+            "not applicable",
+            "o.e.m.",
+            "oem",
+            "none",
+            "unknown",
+            "all series",
+        ]
+        .contains(&text.as_str())
+}
+
+/// The machine's maker and model, as far as the firmware names them. A
+/// machine put together from parts has no model of its own: its firmware
+/// still says "System Product Name". Its main board does have a name, and
+/// that is given instead, as what it is.
+fn hardware(machine: &Machine) -> String {
+    let named = |text: &str| (!is_placeholder(text)).then(|| text.trim().to_string());
+    let join =
+        |parts: [Option<String>; 2]| parts.into_iter().flatten().collect::<Vec<_>>().join(" ");
+    match named(&machine.model) {
+        Some(model) => join([named(&machine.vendor), Some(model)]),
+        None => match named(&machine.board) {
+            Some(board) => {
+                let maker = named(&machine.board_vendor).or_else(|| named(&machine.vendor));
+                format!(
+                    "{} (main board; the machine has no model name)",
+                    join([maker, Some(board)])
+                )
+            }
+            None => named(&machine.vendor).unwrap_or_default(),
+        },
+    }
 }
 
 impl Machine {
@@ -268,6 +312,9 @@ const WINDOWS_MACHINE_SCRIPT: &str = "$ErrorActionPreference='SilentlyContinue';
     $c = Get-CimInstance Win32_ComputerSystem; \
     'vendor=' + $c.Manufacturer; \
     'model=' + $c.Model; \
+    $b = Get-CimInstance Win32_BaseBoard; \
+    'boardvendor=' + $b.Manufacturer; \
+    'board=' + $b.Product; \
     'tpm=' + (Get-TpmEndorsementKeyInfo -HashAlgorithm sha256).PublicKeyHash; \
     $o = Get-CimInstance Win32_OperatingSystem; \
     if ($o) { 'boot=' + ([DateTimeOffset]$o.LastBootUpTime).ToUnixTimeMilliseconds() }; \
@@ -302,6 +349,8 @@ fn machine(platform: Platform) -> (Machine, History) {
                 generation: String::new(),
                 vendor: read_trimmed("/sys/class/dmi/id/sys_vendor").unwrap_or_default(),
                 model: read_trimmed("/sys/class/dmi/id/product_name").unwrap_or_default(),
+                board_vendor: read_trimmed("/sys/class/dmi/id/board_vendor").unwrap_or_default(),
+                board: read_trimmed("/sys/class/dmi/id/board_name").unwrap_or_default(),
             },
             History {
                 current_boot: std::fs::read_to_string("/proc/stat")
@@ -330,6 +379,7 @@ fn machine(platform: Platform) -> (Machine, History) {
                 model: run("sysctl", &["-n", "hw.model"])
                     .map(|m| m.trim().to_string())
                     .unwrap_or_default(),
+                ..Machine::default()
             },
             History {
                 current_boot: run("sysctl", &["-n", "kern.boottime"])
@@ -382,6 +432,8 @@ fn parse_key_values(text: &str) -> (Machine, History) {
         generation: String::new(),
         vendor: value("vendor="),
         model: value("model="),
+        board_vendor: value("boardvendor="),
+        board: value("board="),
     };
     let boots = text
         .lines()
@@ -504,6 +556,49 @@ mod tests {
             generation: generation.into(),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn a_machine_built_from_parts_is_named_for_its_main_board() {
+        let of = |vendor: &str, model: &str, board_vendor: &str, board: &str| {
+            hardware(&Machine {
+                vendor: vendor.into(),
+                model: model.into(),
+                board_vendor: board_vendor.into(),
+                board: board.into(),
+                ..Machine::default()
+            })
+        };
+        // A machine with a model of its own is named by it.
+        assert_eq!(
+            of("Dell Inc.", "XPS 15 9520", "Dell Inc.", "0RH4N5"),
+            "Dell Inc. XPS 15 9520"
+        );
+        // One whose firmware was left as it came is named by its board.
+        assert_eq!(
+            of(
+                "ASUS",
+                "System Product Name",
+                "ASUSTeK COMPUTER INC.",
+                "PRIME X570-P"
+            ),
+            "ASUSTeK COMPUTER INC. PRIME X570-P (main board; the machine has no model name)"
+        );
+        assert_eq!(
+            of(
+                "System manufacturer",
+                "To Be Filled By O.E.M.",
+                "",
+                "B450M Pro4"
+            ),
+            "B450M Pro4 (main board; the machine has no model name)"
+        );
+        // Nothing named anywhere: the maker if there is one, or nothing.
+        assert_eq!(
+            of("ASUS", "System Product Name", "", "Default string"),
+            "ASUS"
+        );
+        assert_eq!(of("", "", "", ""), "");
     }
 
     #[test]
