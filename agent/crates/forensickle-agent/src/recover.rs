@@ -167,10 +167,14 @@ impl Recovery {
                     // the folder's path, which must mean the same there.
                     let work_dir =
                         std::path::absolute(work_dir).unwrap_or_else(|_| work_dir.to_path_buf());
+                    // Numbered across the whole process: two lanes of a
+                    // collection each have a recovery of their own.
+                    static NEXT: std::sync::atomic::AtomicU32 =
+                        std::sync::atomic::AtomicU32::new(0);
                     let made = work_dir.join(format!(
                         "forensickle_ese_{}_{}",
                         std::process::id(),
-                        self.folders.len()
+                        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
                     ));
                     self.folders.push(made.clone());
                     let one = recover_folder(&tool, &folder, &databases, &made, open);

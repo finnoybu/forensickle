@@ -158,11 +158,15 @@ fn span(time: Duration) -> String {
 }
 
 /// How much longer a collection may take, from how long the artifacts
-/// finished so far took. Artifacts differ widely (a file table against a
-/// hosts file), so it is a rough figure, and none is given until a few
-/// are done.
-fn remaining(elapsed: Duration, done: usize, total: usize) -> Option<Duration> {
-    (done >= 3 && done < total).then(|| elapsed.mul_f64((total - done) as f64 / done as f64))
+/// finished so far took: the time each has cost, for each that has not been
+/// started. Artifacts differ widely (a file table against a hosts file),
+/// so it is a rough figure, and none is given until a few are done. None is
+/// given either once everything left is already being worked on: how long
+/// those will take cannot be told from the ones that are done, and the
+/// last of them is as a rule the longest.
+fn remaining(elapsed: Duration, done: usize, total: usize, active: usize) -> Option<Duration> {
+    let waiting = total.saturating_sub(done + active);
+    (done >= 3 && waiting > 0).then(|| elapsed.mul_f64(waiting as f64 / done as f64))
 }
 
 struct Images {
@@ -1397,8 +1401,11 @@ impl App {
                         started.get(11..19).unwrap_or(&started),
                         span(elapsed)
                     );
-                    if let Some(left) = remaining(elapsed, running.done, running.total) {
+                    let active = running.active.len();
+                    if let Some(left) = remaining(elapsed, running.done, running.total, active) {
                         timer.push_str(&format!("  |  About {} left", span(left)));
+                    } else if running.done >= 3 && active > 0 {
+                        timer.push_str(&format!("  |  Finishing the last {active}"));
                     }
                     ui.label(RichText::new(timer).small().color(p.muted));
                     ui.add_space(PAD_INNER);
@@ -1637,10 +1644,12 @@ mod tests {
         assert_eq!(span(Duration::from_secs(4320)), "1 h 12 min");
         let minute = Duration::from_secs(60);
         // Too few finished to go by, and nothing left to wait for.
-        assert_eq!(remaining(minute, 2, 10), None);
-        assert_eq!(remaining(minute, 10, 10), None);
-        // Three done in a minute, nine to go.
-        assert_eq!(remaining(minute, 3, 12), Some(Duration::from_secs(180)));
+        assert_eq!(remaining(minute, 2, 10, 1), None);
+        assert_eq!(remaining(minute, 10, 10, 0), None);
+        // Three done in a minute, two being worked on, seven not begun.
+        assert_eq!(remaining(minute, 3, 12, 2), Some(Duration::from_secs(140)));
+        // Everything left is already being worked on: nothing to go by.
+        assert_eq!(remaining(minute, 86, 87, 1), None);
     }
 
     #[test]

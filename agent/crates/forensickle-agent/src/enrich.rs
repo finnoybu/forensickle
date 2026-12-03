@@ -524,16 +524,33 @@ fn is_drive_path(path: &str) -> bool {
 // execution records all point at what ran), and a file is read and hashed
 // once for all of them: they then agree, and the reading is not repeated.
 //
-// Kept for the thread a collection runs on, so that two collections in one
-// process (as in the tests) do not share it.
+// A collection has one, shared by every thread that works on it; each such
+// thread is told which (`join_collection`). So two collections in one
+// process (as in the tests) do not share what they found.
+#[derive(Clone, Default)]
+pub struct Looked(std::sync::Arc<std::sync::Mutex<HashMap<String, Option<Found>>>>);
+
 thread_local! {
-    static LOOKED: std::cell::RefCell<Option<HashMap<String, Option<Found>>>> =
-        const { std::cell::RefCell::new(None) };
+    static LOOKED: std::cell::RefCell<Option<Looked>> = const { std::cell::RefCell::new(None) };
 }
 
-/// Forgets what earlier collections found. Called when one starts.
-pub fn start_collection() {
-    LOOKED.with(|looked| *looked.borrow_mut() = Some(HashMap::new()));
+/// Forgets what earlier collections found. Called when one starts, on the
+/// thread that starts it; what it gives back is handed to any other thread
+/// that works on the same collection.
+pub fn start_collection() -> Looked {
+    let looked = Looked::default();
+    join_collection(looked.clone());
+    looked
+}
+
+/// Has this thread look files up for the collection `looked` belongs to.
+pub fn join_collection(looked: Looked) {
+    LOOKED.with(|mine| *mine.borrow_mut() = Some(looked));
+}
+
+/// What this thread's collection has found so far, if it is in one.
+fn looked() -> Option<Looked> {
+    LOOKED.with(|mine| mine.borrow().clone())
 }
 
 /// How many files are read at once. Hashing is the work, and a disk that
@@ -555,8 +572,14 @@ fn look_all<'a>(
     }
     let mut out = HashMap::new();
     let mut fresh: Vec<(String, &Path)> = Vec::new();
-    LOOKED.with(|looked| {
-        let known = looked.borrow();
+    let collection = looked();
+    {
+        let known = collection.as_ref().map(|looked| {
+            looked
+                .0
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+        });
         for (key, path) in wanted {
             match known.as_ref().and_then(|known| known.get(&key)) {
                 // A file an earlier lookup found too large to hash is read
@@ -572,7 +595,7 @@ fn look_all<'a>(
                 None => fresh.push((key, path)),
             }
         }
-    });
+    }
     let next = std::sync::atomic::AtomicUsize::new(0);
     let workers = std::thread::available_parallelism()
         .map_or(1, |n| n.get())
@@ -598,15 +621,19 @@ fn look_all<'a>(
             .flat_map(|handle| handle.join().unwrap_or_default())
             .collect()
     });
-    LOOKED.with(|looked| {
-        let mut known = looked.borrow_mut();
-        for (key, found) in read {
-            if let Some(known) = known.as_mut() {
-                known.insert(key.clone(), found.clone());
-            }
-            out.insert(key, found);
-        }
+    let mut known = collection.as_ref().map(|looked| {
+        looked
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     });
+    for (key, found) in read {
+        if let Some(known) = known.as_mut() {
+            known.insert(key.clone(), found.clone());
+        }
+        out.insert(key, found);
+    }
+    drop(known);
     out
 }
 

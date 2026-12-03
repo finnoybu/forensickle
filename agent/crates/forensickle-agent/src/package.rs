@@ -5,14 +5,13 @@
 //! the endpoint's disk and the only file created is the package itself, at
 //! the location the operator chose.
 //!
-//! The tables NTFS keeps of a whole drive (`$MFT`, the journals) are the
-//! exception. They take longer than everything else together and share no
-//! source with anything, so they are worked on at the same time as the
-//! rest, in a lane of their own that writes beside the package; what it
-//! wrote is moved into the package, compressed as it is, when both lanes
-//! are done, and the files beside it are removed. Within that lane a table
-//! is kept while it is parsed, and its entries are compressed as the
-//! parser hands them over.
+//! The work is shared between several lanes that go forward at the same
+//! time (see `collect_on`). One writes the package; the others write beside
+//! it, and what they wrote is moved into the package, compressed as it is,
+//! when all are done, and the files beside it are removed. The tables NTFS
+//! keeps of a whole drive (`$MFT`, the journals) have lanes of their own,
+//! in which a table is kept while it is parsed and its entries are
+//! compressed as the parser hands them over.
 //!
 //! Layout:
 //!   manifest.json             identity, boot history, profile, and the outcome
@@ -197,11 +196,28 @@ fn mirror(original_path: &str) -> String {
 struct Written {
     ignore_case: bool,
     entries: HashMap<String, (String, String, u64)>,
+    /// The lane this is, and the package paths every lane of the collection
+    /// has taken, each with the lane that took it. Lanes are given work
+    /// that shares no source, so that they never want the same path; if a
+    /// file turns up that was not foreseen, the second lane to reach it
+    /// keeps its reading to one side and never writes over the first's.
+    lane: usize,
+    claims: Claims,
 }
 
+/// Package paths taken, by any lane, with the lane that took each.
+type Claims = std::sync::Arc<std::sync::Mutex<HashMap<String, usize>>>;
+
 impl Written {
+    #[cfg(test)]
     fn new(platform: Platform) -> Self {
+        Written::for_lane(platform, 0, Claims::default())
+    }
+
+    fn for_lane(platform: Platform, lane: usize, claims: Claims) -> Self {
         Written {
+            lane,
+            claims,
             // Windows paths differ in case from one source to the next and
             // would land on one another when the package is extracted there.
             ignore_case: platform == Platform::Windows,
@@ -225,7 +241,17 @@ impl Written {
     /// from `mirrored`: that path itself, or one to the side of it where an
     /// earlier reading of the file is already there.
     fn free(&self, mirrored: &str, artifact_id: &str) -> String {
-        if self.get(mirrored).is_none() {
+        // Free here, and not taken by another lane. Taking it is done in
+        // the same breath as finding it free.
+        let mut claims = self
+            .claims
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut mine = |entry: &str| {
+            self.get(entry).is_none()
+                && *claims.entry(self.key(entry)).or_insert(self.lane) == self.lane
+        };
+        if mine(mirrored) {
             return mirrored.to_string();
         }
         let aside = format!(
@@ -234,7 +260,7 @@ impl Written {
         );
         let mut entry = aside.clone();
         let mut number = 2;
-        while self.get(&entry).is_some() {
+        while !mine(&entry) {
             entry = format!("{aside}.{number}");
             number += 1;
         }
@@ -299,8 +325,39 @@ struct Shared {
 impl Shared {
     /// Works out which sources are named more than once by the artifacts
     /// this profile will run.
+    #[cfg(test)]
     fn plan(registry: &Registry, profile: &Profile, platform: Platform) -> Self {
+        Shared::of(&sources_named(registry, profile, platform), platform)
+    }
+
+    /// From what each artifact names (see `sources_named`).
+    fn of(named: &[(String, Vec<String>)], platform: Platform) -> Self {
         let mut shared = Shared {
+            ignore_case: platform == Platform::Windows,
+            uses: HashMap::new(),
+            held: HashMap::new(),
+        };
+        for (_, sources) in named {
+            for source in sources {
+                *shared.uses.entry(source.clone()).or_default() += 1;
+            }
+        }
+        shared.uses.retain(|_, uses| *uses > 1);
+        shared
+    }
+}
+
+/// The sources each artifact this profile will run names, as they are on
+/// this machine now: every pattern written out. Paths are in lower case
+/// where the platform does not tell case apart.
+fn sources_named(
+    registry: &Registry,
+    profile: &Profile,
+    platform: Platform,
+) -> Vec<(String, Vec<String>)> {
+    let mut named = Vec::new();
+    {
+        let shared = Shared {
             ignore_case: platform == Platform::Windows,
             uses: HashMap::new(),
             held: HashMap::new(),
@@ -323,15 +380,67 @@ impl Shared {
             {
                 continue;
             }
-            for path in paths::expand_all(&on_every_drive(&config.source_paths)).paths {
-                let key = shared.key(&path.display().to_string());
-                *shared.uses.entry(key).or_default() += 1;
+            let sources = paths::expand_all(&on_every_drive(&config.source_paths))
+                .paths
+                .iter()
+                .map(|path| shared.key(&path.display().to_string()))
+                .collect();
+            named.push((artifact_id.clone(), sources));
+        }
+    }
+    named
+}
+
+/// Sorts artifacts into groups that share no source with one another.
+/// Two artifacts that name the same file are in the same group, and so is
+/// anything that shares a file with either. A group is worked through by
+/// one lane, in order, so each shared file is still read once and kept
+/// once; different groups can be worked on at the same time. The largest
+/// groups come first.
+fn groups_sharing_nothing<'a>(
+    wanted: &[(&'a String, ArtifactSetting)],
+    named: &[(String, Vec<String>)],
+) -> Vec<Vec<(&'a String, ArtifactSetting)>> {
+    // Each artifact starts as a group of its own; naming a source another
+    // names joins the two groups.
+    let mut group: Vec<usize> = (0..wanted.len()).collect();
+    fn head(group: &mut [usize], mut at: usize) -> usize {
+        while group[at] != at {
+            group[at] = group[group[at]];
+            at = group[at];
+        }
+        at
+    }
+    let mut first_to_name: HashMap<&str, usize> = HashMap::new();
+    for (index, (id, _)) in wanted.iter().enumerate() {
+        let Some((_, sources)) = named.iter().find(|(named, _)| named == *id) else {
+            continue;
+        };
+        for source in sources {
+            match first_to_name.get(source.as_str()) {
+                Some(&other) => {
+                    let (a, b) = (head(&mut group, index), head(&mut group, other));
+                    group[a.max(b)] = a.min(b);
+                }
+                None => {
+                    first_to_name.insert(source, index);
+                }
             }
         }
-        shared.uses.retain(|_, uses| *uses > 1);
-        shared
     }
+    let mut groups: BTreeMap<usize, Vec<(&String, ArtifactSetting)>> = BTreeMap::new();
+    for (index, item) in wanted.iter().enumerate() {
+        groups
+            .entry(head(&mut group, index))
+            .or_default()
+            .push(*item);
+    }
+    let mut groups: Vec<_> = groups.into_values().collect();
+    groups.sort_by_key(|group| std::cmp::Reverse(group.len()));
+    groups
+}
 
+impl Shared {
     fn key(&self, path: &str) -> String {
         if self.ignore_case {
             path.to_lowercase()
@@ -405,6 +514,25 @@ pub fn collect_watched(
     watch: &mut dyn FnMut(Progress),
     cancel: &std::sync::atomic::AtomicBool,
 ) -> io::Result<Run> {
+    let cores = std::thread::available_parallelism().map_or(1, |cores| cores.get());
+    collect_on(
+        registry, profile, identity, history, output_dir, watch, cancel, cores,
+    )
+}
+
+/// As `collect_watched`, on a machine with `cores` processors: how many
+/// lanes the work is shared between follows from it (see `lanes_for`).
+#[allow(clippy::too_many_arguments)]
+fn collect_on(
+    registry: &Registry,
+    profile: &Profile,
+    identity: &Identity,
+    history: History,
+    output_dir: &Path,
+    watch: &mut dyn FnMut(Progress),
+    cancel: &std::sync::atomic::AtomicBool,
+    cores: usize,
+) -> io::Result<Run> {
     let platform = Platform::current();
     let started = time::epoch_ms_now();
     let collection_id = forensickle_core::guid::new_guid(started).map_err(io::Error::other)?;
@@ -459,63 +587,104 @@ pub fn collect_watched(
         .map(|(id, setting)| (id, *setting))
         .collect();
     let total = wanted.len();
-    // Two lanes, worked at the same time. The tables NTFS keeps of a whole
-    // drive take longer than everything else together and share no source
-    // with anything, so they have a lane of their own; the rest go one
-    // after another as they always have, because they do share sources.
-    let (tables, others): (Vec<_>, Vec<_>) = wanted.into_iter().partition(|(id, _)| {
+    // Several lanes, worked at the same time. The tables NTFS keeps of a
+    // whole drive take longer than everything else together and share no
+    // source with anything, so they have lanes of their own. The rest are
+    // sorted into groups that share no source with one another, and each
+    // lane takes the next group and works through it in order: a file two
+    // artifacts name is still read once and kept once.
+    let named = sources_named(registry, profile, platform);
+    let (mut tables, others): (Vec<_>, Vec<_>) = wanted.into_iter().partition(|(id, _)| {
         registry
             .get(id)
             .and_then(|def| def.platform(platform))
             .is_some_and(|config| config.source_type == SourceType::NtfsArtifact)
     });
-    // The tables' lane writes beside the package, and what it wrote is
-    // moved into the package, as it is, when both lanes are done: entries
-    // in one file and, written at the same time as they are parsed, the
-    // tables themselves in another.
-    let beside = |what: &str| output_dir.join(format!("{file_name}.{what}.partial"));
-    let (entries_path, kept_path) = (beside("tables"), beside("tables-kept"));
-    let mut tables_zips = if tables.is_empty() {
-        None
-    } else {
-        let open = |path: &Path| File::create(path).map(|f| ZipWriter::new(BufWriter::new(f)));
-        Some((open(&entries_path)?, open(&kept_path)?))
-    };
+    // The tables of every drive before those of one: they are the longest.
+    tables.sort_by_key(|(id, _)| {
+        !registry
+            .get(id)
+            .and_then(|def| def.platform(platform))
+            .is_some_and(|config| {
+                config
+                    .source_paths
+                    .iter()
+                    .any(|path| path.to_ascii_uppercase().contains("%ALLDRIVES%"))
+            })
+    });
+    let others = groups_sharing_nothing(&others, &named);
+    let tables: Vec<Vec<_>> = tables.into_iter().map(|table| vec![table]).collect();
+    let (table_lanes, other_lanes) = lanes_for(cores, tables.len(), others.len());
+    log.line(format!(
+        "{} lane(s) for the file tables and {} for the {} group(s) of other artifacts that \
+         share no source",
+        table_lanes,
+        other_lanes,
+        others.len()
+    ));
+    let (tables, others) = (
+        std::sync::Mutex::new(std::collections::VecDeque::from(tables)),
+        std::sync::Mutex::new(std::collections::VecDeque::from(others)),
+    );
+    // One lane writes the package itself. Each of the others writes beside
+    // it, and what it wrote is moved into the package, as it is, when all
+    // are done. A lane for the tables writes two files: entries in one
+    // and, written at the same time as they are parsed, the tables
+    // themselves in the other.
+    let beside = |what: String| output_dir.join(format!("{file_name}.{what}.partial"));
+    let mut sides: Vec<(PathBuf, Zip)> = Vec::new();
+    let mut names: Vec<String> = (1..other_lanes).map(|n| format!("lane-{n}")).collect();
+    for n in 0..table_lanes {
+        names.extend([format!("tables-{n}"), format!("tables-{n}-kept")]);
+    }
+    for name in names {
+        let path = beside(name);
+        match File::create(&path) {
+            Ok(file) => sides.push((path, ZipWriter::new(BufWriter::new(file)))),
+            Err(e) => {
+                for (made, writer) in sides.drain(..) {
+                    drop(writer);
+                    let _ = std::fs::remove_file(made);
+                }
+                return Err(e);
+            }
+        }
+    }
+    let side_paths: Vec<PathBuf> = sides.iter().map(|(path, _)| path.clone()).collect();
     let stop = std::sync::atomic::AtomicBool::new(false);
+    let common = Common {
+        registry,
+        host: &host,
+        cancel,
+        stop: &stop,
+        named: &named,
+        claims: Claims::default(),
+        looked: crate::enrich::start_collection(),
+    };
     let mut artifacts = BTreeMap::new();
     let ran = std::thread::scope(|scope| {
         let (tell, told) = std::sync::mpsc::channel::<Told>();
-        let (stop, host) = (&stop, &host);
-        let tables_lane = tables_zips.as_mut().map(|(entries, kept)| {
-            let (tell, tables) = (tell.clone(), &tables);
-            scope.spawn(move || {
-                let done = run_lane(
-                    tables,
-                    entries,
-                    Some(kept),
-                    registry,
-                    profile,
-                    host,
-                    cancel,
-                    stop,
-                    tell,
-                );
-                if done.is_err() {
-                    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-                }
-                done
-            })
-        });
-        let (zip, others) = (&mut zip, &others);
-        let others_lane = scope.spawn(move || {
-            let done = run_lane(
-                others, zip, None, registry, profile, host, cancel, stop, tell,
+        let (common, tables, others) = (&common, &tables, &others);
+        let mut lanes = Vec::new();
+        let mut side = sides.iter_mut().map(|(_, zip)| zip);
+        let mut package = Some(&mut zip);
+        for lane in 0..other_lanes {
+            let zip = package
+                .take()
+                .or_else(|| side.next())
+                .expect("a file for each lane");
+            let tell = tell.clone();
+            lanes.push(scope.spawn(move || run_lane(lane, others, zip, None, common, tell)));
+        }
+        for lane in 0..table_lanes {
+            let (zip, kept) = (side.next(), side.next());
+            let zip = zip.expect("a file for each lane");
+            let tell = tell.clone();
+            lanes.push(
+                scope.spawn(move || run_lane(other_lanes + lane, tables, zip, kept, common, tell)),
             );
-            if done.is_err() {
-                stop.store(true, std::sync::atomic::Ordering::Relaxed);
-            }
-            done
-        });
+        }
+        drop(tell);
         // Whoever is watching hears of each start and finish as it happens.
         let mut done = 0;
         for message in told {
@@ -539,33 +708,32 @@ pub fn collect_watched(
                 }
             }
         }
-        let join = |lane: std::thread::ScopedJoinHandle<io::Result<(Log, bool)>>| {
-            lane.join().unwrap_or_else(|_| {
-                Err(io::Error::other(
-                    "a part of the collection stopped unexpectedly",
-                ))
+        lanes
+            .into_iter()
+            .map(|lane| {
+                lane.join().unwrap_or_else(|_| {
+                    Err(io::Error::other(
+                        "a part of the collection stopped unexpectedly",
+                    ))
+                })
             })
-        };
-        let others = join(others_lane);
-        let tables = tables_lane.map(join);
-        (others, tables)
+            .collect::<Vec<_>>()
     });
     // Whatever happened, nothing is left beside the package.
     let tidy = || {
-        let _ = std::fs::remove_file(&entries_path);
-        let _ = std::fs::remove_file(&kept_path);
+        for path in &side_paths {
+            let _ = std::fs::remove_file(path);
+        }
     };
     let mut cancelled = false;
-    let mut lanes = vec![ran.0];
-    lanes.extend(ran.1);
-    for lane in lanes {
+    for lane in ran {
         match lane {
             Ok((lines, stopped)) => {
                 log.0.extend(lines.0);
                 cancelled |= stopped;
             }
             Err(e) => {
-                drop(tables_zips);
+                drop(sides);
                 tidy();
                 return Err(e);
             }
@@ -574,29 +742,34 @@ pub fn collect_watched(
     // The log is in the order things happened, whichever lane they
     // happened in. Its lines begin with the time, so sorting them sorts
     // that; lines of the same millisecond keep the order they were in.
-    log.0[2..].sort_by(|a, b| a.get(..24).cmp(&b.get(..24)));
-    if let Some((entries, kept)) = tables_zips.take() {
+    log.0.sort_by(|a, b| a.get(..24).cmp(&b.get(..24)));
+    if !sides.is_empty() {
         let began = std::time::Instant::now();
         let moved = (|| -> io::Result<u64> {
             let mut bytes = 0;
-            for (writer, path) in [(entries, &entries_path), (kept, &kept_path)] {
+            for (path, writer) in sides {
                 let mut inner = writer.finish().map_err(zip_err)?;
                 inner.flush()?;
                 drop(inner);
-                bytes += std::fs::metadata(path)?.len();
-                let archive =
-                    zip::ZipArchive::new(io::BufReader::new(File::open(path)?)).map_err(zip_err)?;
+                bytes += std::fs::metadata(&path)?.len();
+                let archive = zip::ZipArchive::new(io::BufReader::new(File::open(&path)?))
+                    .map_err(zip_err)?;
                 zip.merge_archive(archive).map_err(zip_err)?;
+                // Let go of as it is moved, so that the most ever beside
+                // the package is what the lanes wrote.
+                let _ = std::fs::remove_file(&path);
             }
             Ok(bytes)
         })();
         tidy();
         log.line(format!(
-            "the file tables' lane: {} bytes moved into the package as they were written, in {:.1} s",
+            "{} bytes written beside the package by the other lanes moved into it as they were \
+             written, in {:.1} s",
             moved?,
             began.elapsed().as_secs_f64()
         ));
     }
+
     let manifest = Manifest {
         manifest_version: MANIFEST_VERSION,
         collection_id,
@@ -640,32 +813,91 @@ enum Told {
     Finished(String, Box<Outcome>),
 }
 
-/// Works through `wanted` in order, writing to `zip`. Gives back its log
-/// and whether it was stopped before the end. `kept` is a second package
-/// that sources may be put in while they are being parsed (see `run_ntfs`).
-#[allow(clippy::too_many_arguments)]
+/// What every lane of a collection is given.
+struct Common<'a> {
+    registry: &'a Registry,
+    host: &'a Host<'a>,
+    /// Set by whoever asked for the collection, to stop it.
+    cancel: &'a std::sync::atomic::AtomicBool,
+    /// Set by a lane that could not write, to stop the others.
+    stop: &'a std::sync::atomic::AtomicBool,
+    /// The sources each artifact names (see `sources_named`).
+    named: &'a [(String, Vec<String>)],
+    claims: Claims,
+    looked: crate::enrich::Looked,
+}
+
+/// A group of artifacts one lane works through, in order.
+type Group<'a> = Vec<(&'a String, ArtifactSetting)>;
+
+/// How many lanes work on the file tables and how many on the rest, on a
+/// machine with this many processors. A lane for the tables keeps three
+/// busy (keeping a table, parsing it, compressing what was parsed) and any
+/// other lane one or two, so a small machine has one of each and a large
+/// one two and three. Never more lanes than there is work for.
+fn lanes_for(cores: usize, tables: usize, other_groups: usize) -> (usize, usize) {
+    let (for_tables, for_others) = match cores {
+        0..=3 => (1, 1),
+        4..=7 => (1, 2),
+        _ => (2, 3),
+    };
+    (for_tables.min(tables), for_others.min(other_groups).max(1))
+}
+
+/// Takes groups from `work` until there are none, working through each in
+/// order and writing to `zip`. Gives back its log and whether it was
+/// stopped before the end. `kept` is a second package that sources may be
+/// put in while they are being parsed (see `run_ntfs`).
 fn run_lane(
-    wanted: &[(&String, ArtifactSetting)],
+    lane: usize,
+    work: &std::sync::Mutex<std::collections::VecDeque<Group>>,
+    zip: &mut Zip,
+    kept: Option<&mut Zip>,
+    common: &Common,
+    tell: std::sync::mpsc::Sender<Told>,
+) -> io::Result<(Log, bool)> {
+    let done = run_groups(lane, work, zip, kept, common, tell);
+    if done.is_err() {
+        common
+            .stop
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+    }
+    done
+}
+
+fn run_groups(
+    lane: usize,
+    work: &std::sync::Mutex<std::collections::VecDeque<Group>>,
     zip: &mut Zip,
     mut kept: Option<&mut Zip>,
-    registry: &Registry,
-    profile: &Profile,
-    host: &Host,
-    cancel: &std::sync::atomic::AtomicBool,
-    stop: &std::sync::atomic::AtomicBool,
+    common: &Common,
     tell: std::sync::mpsc::Sender<Told>,
 ) -> io::Result<(Log, bool)> {
     use std::sync::atomic::Ordering::Relaxed;
+    let Common {
+        registry,
+        host,
+        cancel,
+        stop,
+        ..
+    } = *common;
     let platform = host.platform;
-    // A file several artifacts name is looked up once in a collection.
-    crate::enrich::start_collection();
+    // A file several artifacts name is looked up once in a collection,
+    // whichever lane comes to it first.
+    crate::enrich::join_collection(common.looked.clone());
     let mut state = State {
-        written: Written::new(platform),
-        shared: Shared::plan(registry, profile, platform),
+        written: Written::for_lane(platform, lane, common.claims.clone()),
+        shared: Shared::of(common.named, platform),
         log: Log::default(),
         recovery: crate::recover::Recovery::new(),
     };
     let mut stopped = false;
+    let next = || {
+        work.lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .pop_front()
+    };
+    let wanted = std::iter::from_fn(next).flatten();
     for (artifact_id, setting) in wanted {
         let artifact_id: &str = artifact_id;
         // Asked to stop, or the other lane could not write the package.
@@ -690,7 +922,7 @@ fn run_lane(
                 duration_ms: 0,
             },
             Some((def, config)) => {
-                let task = resolve(def, *setting, RunMode::Standalone);
+                let task = resolve(def, setting, RunMode::Standalone);
                 run_artifact(
                     zip,
                     kept.as_deref_mut(),
@@ -2080,6 +2312,181 @@ mod tests {
     }
 
     #[test]
+    fn artifacts_that_share_a_source_are_worked_on_by_one_lane() {
+        let ids: Vec<String> = ["bam", "hosts", "run_keys", "services", "srum", "srum_vfu"]
+            .iter()
+            .map(|id| id.to_string())
+            .collect();
+        let setting = ArtifactSetting {
+            parse: true,
+            collect: Collect::None,
+            parse_location: None,
+        };
+        let wanted: Vec<(&String, ArtifactSetting)> = ids.iter().map(|id| (id, setting)).collect();
+        let names = |files: &[&str]| files.iter().map(|file| file.to_string()).collect();
+        let named: Vec<(String, Vec<String>)> = vec![
+            ("bam".into(), names(&["system"])),
+            ("hosts".into(), names(&["hosts"])),
+            // Shares one hive with `bam` and another with `services`.
+            ("run_keys".into(), names(&["software", "ntuser"])),
+            ("services".into(), names(&["system", "software"])),
+            ("srum".into(), names(&["srudb"])),
+            ("srum_vfu".into(), names(&["srudb"])),
+        ];
+        let groups: Vec<Vec<&str>> = groups_sharing_nothing(&wanted, &named)
+            .iter()
+            .map(|group| group.iter().map(|(id, _)| id.as_str()).collect())
+            .collect();
+        // The largest first, each in the order the profile has it.
+        assert_eq!(
+            groups,
+            [
+                vec!["bam", "run_keys", "services"],
+                vec!["srum", "srum_vfu"],
+                vec!["hosts"]
+            ]
+        );
+        // An artifact nothing is known of is a group of its own.
+        let alone = groups_sharing_nothing(&wanted[..2], &[]);
+        assert_eq!(alone.len(), 2);
+    }
+
+    #[test]
+    fn many_lanes_leave_one_package_with_every_source_once_and_as_it_was_read() {
+        let fx = fixture("many");
+        let table = small_file_table();
+        std::fs::write(fx.dir.join("mft"), &table).unwrap();
+        std::fs::write(fx.dir.join("mft2"), &table[..1024]).unwrap();
+        let definition =
+            |id: &str, file: &str, kind: &str| -> forensickle_core::ArtifactDefinition {
+                serde_json::from_value(serde_json::json!({
+                    "artifact_id": id, "display_name": id, "category": "Test",
+                    "can_parse": false, "can_retain": true, "parse_location": "client",
+                    "platforms": { Platform::current().as_str(): {
+                        "source_paths": [format!("{}/{file}", fx.dir.display())],
+                        "source_type": kind } }
+                }))
+                .unwrap()
+            };
+        // Eight ordinary artifacts, two of them naming one file, and two
+        // file tables.
+        let mut definitions = vec![
+            definition("mft_data", "mft2", "ntfs_artifact"),
+            definition("mft_system", "mft", "ntfs_artifact"),
+        ];
+        let mut contents = BTreeMap::new();
+        for n in 0..8 {
+            let file = if n == 7 {
+                "f6".to_string()
+            } else {
+                format!("f{n}")
+            };
+            let bytes = format!("what file {file} holds\n").repeat(n.min(6) + 1);
+            std::fs::write(fx.dir.join(&file), &bytes).unwrap();
+            definitions.push(definition(&format!("a{n}"), &file, "file"));
+            contents.insert(format!("a{n}"), bytes.into_bytes());
+        }
+        contents.insert("mft_data".into(), table[..1024].to_vec());
+        contents.insert("mft_system".into(), table.clone());
+        let registry = Registry::from_definitions(definitions).unwrap();
+        let profile = Profile {
+            name: "many".into(),
+            artifacts: contents
+                .keys()
+                .map(|id| {
+                    let setting = ArtifactSetting {
+                        parse: false,
+                        collect: Collect::Upload,
+                        parse_location: None,
+                    };
+                    (id.clone(), setting)
+                })
+                .collect(),
+        };
+        let out = fx.dir.join("out");
+        let never = std::sync::atomic::AtomicBool::new(false);
+        let run = collect_on(
+            &registry,
+            &profile,
+            &fx.identity,
+            History::default(),
+            &out,
+            &mut |_| {},
+            &never,
+            16,
+        )
+        .unwrap();
+        let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
+        assert!(
+            log.contains("2 lane(s) for the file tables and 3 for the 7 group(s)"),
+            "{log}"
+        );
+        assert_eq!(run.manifest.artifacts.len(), 10);
+        let mut kept = Vec::new();
+        for (id, bytes) in &contents {
+            let source = &run.manifest.artifacts[id].source_files[0];
+            let path = source.package_path.clone().unwrap();
+            assert_eq!(&read_entry(&run.package_path, &path), bytes, "{id}");
+            assert_eq!(
+                source.sha256,
+                hash::hash_reader(&bytes[..]).unwrap().0,
+                "{id}"
+            );
+            kept.push(path);
+        }
+        // The file two artifacts name is in the package once, and both
+        // say where; nothing is in it twice, and nothing was put aside.
+        assert_eq!(
+            run.manifest.artifacts["a6"].source_files[0].package_path,
+            run.manifest.artifacts["a7"].source_files[0].package_path
+        );
+        let names = entry_names(&run.package_path);
+        let mut unique = names.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(names.len(), unique.len(), "{names:?}");
+        assert!(
+            !names.iter().any(|name| name.starts_with("sources_reread/")),
+            "{names:?}"
+        );
+        assert_eq!(
+            names
+                .iter()
+                .filter(|name| name.starts_with("sources/"))
+                .count(),
+            9
+        );
+        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn a_small_machine_has_fewer_lanes_and_no_lane_is_without_work() {
+        assert_eq!(lanes_for(2, 5, 40), (1, 1));
+        assert_eq!(lanes_for(4, 5, 40), (1, 2));
+        assert_eq!(lanes_for(16, 5, 40), (2, 3));
+        assert_eq!(lanes_for(16, 1, 2), (1, 2));
+        // No file tables asked for; and nothing else asked for.
+        assert_eq!(lanes_for(16, 0, 40), (0, 3));
+        assert_eq!(lanes_for(16, 3, 0), (2, 1));
+    }
+
+    #[test]
+    fn a_path_one_lane_has_taken_is_not_given_to_another() {
+        let claims = Claims::default();
+        let first = Written::for_lane(Platform::Windows, 0, claims.clone());
+        let second = Written::for_lane(Platform::Windows, 1, claims);
+        let file = "sources/C/Logs/a.log";
+        assert_eq!(first.free(file, "one"), file);
+        // Asked again by the lane that has it, it is still that lane's.
+        assert_eq!(first.free(file, "one"), file);
+        // Another lane is sent to one side, whatever the case of the name.
+        assert_eq!(
+            second.free("sources/C/LOGS/a.log", "two"),
+            "sources_reread/two/C/LOGS/a.log"
+        );
+    }
+
+    #[test]
     fn no_two_readings_are_given_the_same_place_in_the_package() {
         let mut written = Written::new(Platform::Windows);
         let file = "sources/C/Logs/a.log";
@@ -2421,7 +2828,7 @@ mod tests {
         let times: Vec<&str> = log.lines().map(|line| &line[..24]).collect();
         assert!(times.windows(2).all(|pair| pair[0] <= pair[1]), "{log}");
         assert!(log.contains("hosts_file: finished") && log.contains("mft_system: finished"));
-        assert!(log.contains("moved into the package"), "{log}");
+        assert!(log.contains("moved into it as they were written"), "{log}");
         assert!(log.trim_end().ends_with("collection finished"), "{log}");
     }
 

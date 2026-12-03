@@ -213,17 +213,25 @@ Sources are streamed from the endpoint into the package and hashed in the same
 pass. Nothing is staged on the endpoint, and the package is written under a
 `.partial` name until it is complete.
 
-Two lanes are worked at the same time. The tables NTFS keeps of a whole
+Several lanes are worked at the same time. The tables NTFS keeps of a whole
 drive (`$MFT`, the change journal, `$LogFile`) take longer than every other
-artifact together and share no source with any of them, so they have a lane
-of their own. Everything else goes one artifact after another in the other
-lane, because those artifacts do share sources and each is read once. The
-tables' lane writes two files beside the package, also under `.partial`
-names: one for parsed entries and one for the tables themselves, so that a
-table is kept while it is being parsed. When both lanes are done, what those
-files hold is moved into the package as it was compressed, and they are
-removed. For as long as the run lasts they take up, beside the package, the
-compressed size of the tables and their entries. `collection.log` is one
+artifact together and share no source with any of them, so they have lanes
+of their own. The other artifacts are sorted into groups that share no
+source with one another: two artifacts that name the same file are in one
+group, with anything that shares a file with either. A lane takes the next
+group and works through it in order, so a shared file is still read once
+and kept once, while different groups go forward side by side. How many
+lanes there are follows from the processors the machine has: one for the
+tables and one for the rest on a small machine, two and three on one with
+eight or more.
+
+One lane writes the package itself. Each of the others writes a file beside
+it, also under a `.partial` name, and a lane for the tables writes two (one
+for parsed entries and one for the tables themselves, so that a table is
+kept while it is being parsed). When all lanes are done, what those files
+hold is moved into the package as it was compressed, and they are removed.
+For as long as the run lasts they take up, beside the package, the
+compressed size of what those lanes collected. `collection.log` is one
 account in the order things happened, whichever lane they happened in.
 
 A source too large to hold in memory while it is parsed is the exception. A
