@@ -43,6 +43,7 @@ mod office;
 mod onedrive;
 mod prefetch;
 mod psreadline;
+mod quarantine;
 mod rdp_cache;
 mod recentfilecache;
 mod recycle_bin;
@@ -376,6 +377,7 @@ static PARSERS: &[&dyn Parser] = &[
     &recentfilecache::RecentFileCache,
     &user_access_logging::UserAccessLogging,
     &defender::DefenderLogs,
+    &quarantine::DefenderQuarantine,
     &environment::EnvironmentVars,
     &w3c::IisLogs,
     &w3c::FirewallLog,

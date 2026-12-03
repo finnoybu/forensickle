@@ -34,8 +34,8 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 | Area | State |
 | --- | --- |
-| Artifact definitions | 142 defined across Windows, macOS and Linux |
-| Windows artifacts parsed on the endpoint | 95 of 100, listed by group below |
+| Artifact definitions | 143 defined across Windows, macOS and Linux |
+| Windows artifacts parsed on the endpoint | 96 of 101, listed by group below |
 | macOS and Linux artifacts parsed | Process list, network connections and the hosts file. The rest are collected and not yet parsed |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor or both. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md) |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables and the whole registry, takes under two minutes |
@@ -58,7 +58,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 | External Devices | USB devices, USB storage, mounted devices, portable devices, mount points |
 | Persistence | Autostart registry keys, services and drivers, scheduled tasks from their files and from the registry, startup folders, shim databases, BITS jobs, WMI |
 | System and Software | System information, local accounts, installed software, environment variables, loaded drivers, handles, the whole registry of the machine and of each user |
-| Logs | Windows event logs, Defender logs, IIS logs, the firewall log |
+| Logs | Windows event logs, Defender logs and quarantine, IIS logs, the firewall log |
 
 ## Getting Started
 

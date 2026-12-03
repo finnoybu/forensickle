@@ -77,6 +77,34 @@ Added 2026-12-03, each of which was raw only or not covered before:
   own
 - `shim_databases`: custom shim databases, read themselves and joined
   to the registry's record of them
+- `defender_quarantine`: what Defender removed and still holds
+
+### To come back to
+
+Noted 2026-12-03, from going through what investigators commonly ask
+for. None is started, and none is decided:
+
+1. **One timeline across artifacts.** Every source an investigator
+   usually combines is collected (event logs, browser activity, file
+   system times, execution evidence, Defender), and each is reported on
+   its own. Nothing puts them in one order.
+2. **Browsers' saved logins and sessions**: the sites and user names of
+   saved passwords, never the passwords, and open and lately closed tabs.
+3. **Outlook data files**: at the least, each OST and PST with its
+   account, size and times. Reading the mail inside is a separate
+   question.
+4. **Teams**: what the client keeps on the machine, once that has been
+   looked into.
+5. **Other antivirus vendors' logs**, which are collected and not parsed.
+6. **VPN clients' logs**, and **browsers' caches**.
+
+Not for the collector: Microsoft 365 audit logs, Azure sign-in logs, and
+SharePoint and Exchange records. They are often the most useful sources
+in a modern incident, and they are read from the customer's tenant with
+an administrator's account, not from an endpoint. That would be a
+companion to the collector, and is undecided.
+
+Parked: records of AI tools.
 
 ## Eric Zimmerman's tools
 

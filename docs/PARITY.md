@@ -159,6 +159,7 @@ difference is a difference in parsing.
 | `volume_shadow_copies` | Velociraptor, given this project's one-line query of the same WMI class | 24 of 24 | **At parity** (2026-12-02): 7 copies, every value. Checks what is made of each value, not which copies exist |
 | `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
 | `system_info` | RECmd, with this project's batch file for the values the facts are read from | 6 of 6 | **At parity** (2026-12-03): 24 of 24 values, every time, type and content equal. The time zone values were not compared: the reference answers that key through a plugin of its own |
+| `defender_quarantine` | none run here. Checked against Defender's own account (`Get-MpThreatDetection`) and the published hash of the test file | n/a | Checked (2026-12-03): one detection of two files, each with the path, threat, threat ID and time Defender itself reports, and a SHA-256 of the removed file equal to the EICAR test file's published hash |
 | `shim_databases` | Velociraptor (`Windows.Sys.AppcompatShims`) | 6 of 6 | **At parity** (2026-12-03): 6 of 6 programs, every value equal: the database each is recorded against, its path, description and type, and when it was installed. Velociraptor reads the registry's record only; what a database holds has nothing to be compared with |
 | `task_cache` | RECmd, its plugin for the task cache | 16 of 16 | **At parity** (2026-12-03): 302 of 302 tasks, every value equal. RECmd could not read one task's actions; Forensickle reads them. 37 entries are tasks only the tree names, which RECmd does not report |
 | `firewall_rules` | RECmd, its plugin for firewall rules | 11 of 11 | **At parity** (2026-12-03): 1,134 of 1,134 rules. RECmd's rows carry no rule ID, so a rule is matched on every column it reports. Profile settings and three stores of rules RECmd does not read are not compared |
@@ -1427,3 +1428,32 @@ beside the artifacts that read particular keys and say what they mean.
   made-up data only.
 - **Not read**: what a database asks of the registry before it applies
   to a program, and the text of the message a blocked program shows.
+
+### Defender quarantine (`defender_quarantine`)
+
+- **Read from the quarantine itself**: the record of each detection, and
+  for each file it removed, the file as Defender kept it. It is still
+  there after the user clears the protection history, until Defender
+  purges it.
+- **Unscrambled with Defender's own key**, which is the same on every
+  machine and has been published by several forensic tools. The layout of
+  the files was first set out by others (Fox-IT's and NCC Group's
+  "Reverse, Reveal, Recover", and Nikola Knezevic's defender-dump); the
+  code that reads them is this project's own.
+- **What was removed is described, not extracted.** An entry gives the
+  removed file's size, its SHA-256, the account that owned it and, where
+  it had one, its note of where it was downloaded from. Its contents are
+  not written to the results. Where sources are kept, the quarantine's
+  files go into the package as they are, still scrambled.
+- **The record checks itself**: each of its two parts carries a checksum,
+  and an entry says whether both match.
+- **Contents with no record** are reported: the record of the detection
+  has gone and what it removed is still there.
+- **Checked on one real detection**, of two copies of the EICAR test
+  file: paths, threat name, threat ID and time as Defender reports them,
+  and a SHA-256 equal to that file's published hash. A file with a
+  download note, a detection of something other than a file, and
+  contents with no record are tested on made-up data only.
+- **No reference tool was run.** Neither Velociraptor as shipped nor
+  Zimmerman's tools read the quarantine; Velociraptor has a contributed
+  artifact for it, which was not run.

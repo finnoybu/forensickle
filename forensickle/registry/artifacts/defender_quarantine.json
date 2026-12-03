@@ -1,0 +1,26 @@
+{
+  "artifact_id": "defender_quarantine",
+  "display_name": "Defender Quarantine",
+  "category": "Logs",
+  "description": "What Microsoft Defender removed and still holds: each file with the threat it was taken for, where it was, when it was removed, and the size, hash and owner of the file itself. It outlasts the user clearing the protection history. The removed file's contents are described, not extracted.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Quarantine\\Entries\\*",
+        "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Quarantine\\ResourceData\\*\\*",
+        "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Quarantine\\Resources\\*\\*"
+      ],
+      "module": "defender_quarantine",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "anti_forensics",
+    "file_download"
+  ]
+}
