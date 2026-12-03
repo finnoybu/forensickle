@@ -17,6 +17,7 @@ pub mod profiles;
 pub mod rawread;
 pub mod registry;
 pub mod snapshot;
+pub mod space;
 pub mod time;
 pub mod vmgen;
 

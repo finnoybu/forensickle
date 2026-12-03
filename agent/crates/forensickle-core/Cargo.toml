@@ -15,6 +15,9 @@ md-5.workspace = true
 thiserror.workspace = true
 getrandom = "0.3"
 
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 # `forensickle_typecheck` lets the Windows registry code be type-checked on other
 # systems: RUSTFLAGS="--cfg forensickle_typecheck" cargo check
 [target.'cfg(any(windows, forensickle_typecheck))'.dependencies]

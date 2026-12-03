@@ -37,6 +37,7 @@ use forensickle_core::plan::{resolve, ArtifactSetting, ParseOn, Profile, RunMode
 use forensickle_core::profiles::Profiles;
 use forensickle_core::registry::{PlatformConfig, SourceType};
 use forensickle_core::snapshot::{self, Snapshot};
+use forensickle_core::space::{self, Guarded};
 use forensickle_core::{
     hash, paths, time, History, Identity, Platform, Registry, ResultEnvelope, SourceRecord,
 };
@@ -118,7 +119,16 @@ pub struct Run {
     pub manifest: Manifest,
 }
 
-type Zip = ZipWriter<BufWriter<File>>;
+type Zip = ZipWriter<Guarded<BufWriter<File>>>;
+
+/// A file of the package, in `folder`: writing to it stops before it
+/// takes the last of the drive's room.
+fn package_file(path: &Path, folder: &Path) -> io::Result<Zip> {
+    Ok(ZipWriter::new(Guarded::new(
+        BufWriter::new(File::create(path)?),
+        folder,
+    )))
+}
 
 fn zip_err(e: zip::result::ZipError) -> io::Error {
     io::Error::other(e)
@@ -520,10 +530,59 @@ pub fn collect_watched(
     )
 }
 
+/// Whether a collection stopped because the drive it writes to was down
+/// to what is always left free on it.
+fn out_of_room(error: &io::Error) -> bool {
+    error.kind() == io::ErrorKind::StorageFull || error.to_string().contains("is always left free")
+}
+
 /// As `collect_watched`, on a machine with `cores` processors: how many
 /// lanes the work is shared between follows from it (see `lanes_for`).
+///
+/// A collection is not started on a drive already down to its reserve,
+/// and one stopped for want of room takes its unfinished files with it:
+/// they are what is using the room.
 #[allow(clippy::too_many_arguments)]
 fn collect_on(
+    registry: &Registry,
+    profile: &Profile,
+    identity: &Identity,
+    history: History,
+    output_dir: &Path,
+    watch: &mut dyn FnMut(Progress),
+    cancel: &std::sync::atomic::AtomicBool,
+    cores: usize,
+) -> io::Result<Run> {
+    std::fs::create_dir_all(output_dir)?;
+    space::check(output_dir)?;
+    let listed = |folder: &Path| -> Vec<PathBuf> {
+        std::fs::read_dir(folder)
+            .map(|entries| entries.flatten().map(|entry| entry.path()).collect())
+            .unwrap_or_default()
+    };
+    let before = listed(output_dir);
+    let run = collect_run(
+        registry, profile, identity, history, output_dir, watch, cancel, cores,
+    );
+    if run.as_ref().is_err_and(out_of_room) {
+        let working = format!(".forensickle-{}-", std::process::id());
+        for path in listed(output_dir) {
+            let name = path
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let unfinished = name.ends_with(".partial")
+                || (name.starts_with(&working) && name.ends_with(".tmp"));
+            if unfinished && !before.contains(&path) {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
+    run
+}
+
+#[allow(clippy::too_many_arguments)]
+fn collect_run(
     registry: &Registry,
     profile: &Profile,
     identity: &Identity,
@@ -547,7 +606,7 @@ fn collect_on(
     // Written under a temporary name so an interrupted run can never be
     // mistaken for a complete package.
     let partial_path = output_dir.join(format!("{file_name}.partial"));
-    let mut zip = ZipWriter::new(BufWriter::new(File::create(&partial_path)?));
+    let mut zip = package_file(&partial_path, output_dir)?;
 
     let profiles = Profiles::load();
     let host = Host {
@@ -574,6 +633,13 @@ fn collect_on(
         },
         output_dir.display()
     ));
+    if let Some(free) = space::free(output_dir) {
+        log.line(format!(
+            "{} free on the drive written to; {} of it is always left free",
+            space::size(free),
+            space::size(space::RESERVE)
+        ));
+    }
     // What will actually run: an artifact asked for nothing is passed over.
     let wanted: Vec<(&String, ArtifactSetting)> = profile
         .artifacts
@@ -669,8 +735,8 @@ fn collect_on(
     }
     for name in names {
         let path = beside(name);
-        match File::create(&path) {
-            Ok(file) => sides.push((path, ZipWriter::new(BufWriter::new(file)))),
+        match package_file(&path, output_dir) {
+            Ok(writer) => sides.push((path, writer)),
             Err(e) => {
                 for (made, writer) in sides.drain(..) {
                     drop(writer);
@@ -893,7 +959,7 @@ fn collect_on(
 
     let mut inner = zip.finish().map_err(zip_err)?;
     inner.flush()?;
-    inner.get_ref().sync_all()?;
+    inner.get_ref().get_ref().sync_all()?;
     drop(inner);
     std::fs::rename(&partial_path, &package_path)?;
     Ok(Run {
@@ -2083,7 +2149,23 @@ fn ntfs_piece(
                 let read = std::thread::scope(|scope| -> io::Result<(String, u64)> {
                     let zip = whole;
                     let mut keeping = None;
-                    if collect_source {
+                    // Kept only where that leaves the drive its reserve:
+                    // the working copy is on it already, and a table can
+                    // be as large again.
+                    let room = !collect_source || space::room_for(host.work_dir, taken.size);
+                    if !room {
+                        let said = format!(
+                            "{original_path}: read and parsed, and not kept in the package: \
+                             keeping its {} would leave the drive {} is on with less than {} \
+                             free",
+                            space::size(taken.size),
+                            host.work_dir.display(),
+                            space::size(space::RESERVE)
+                        );
+                        log.line(said.clone());
+                        outcome.messages.push(said);
+                    }
+                    if collect_source && room {
                         let began = std::time::Instant::now();
                         // Another artifact may have kept this file already.
                         match written.place(&mirror(&original_path), artifact_id, &taken.sha256) {
@@ -3135,7 +3217,7 @@ mod tests {
             duration_ms: 0,
         };
         let source = |text: &str| SourceFile::from_bytes("a", text.as_bytes().to_vec());
-        let mut zip = ZipWriter::new(BufWriter::new(File::create(&path).unwrap()));
+        let mut zip = package_file(&path, &fx.dir).unwrap();
         let mut run = |id: &str, sources: &[SourceFile]| {
             write_streamed(&mut zip, id, &fx.identity, &Lines, sources, &outcome).unwrap()
         };
@@ -3437,7 +3519,7 @@ mod tests {
         let fx = fixture("large");
         let (side_path, whole_path) = (fx.dir.join("side.zip"), fx.dir.join("whole.zip"));
         let size: u64 = (1 << 32) + 12_345;
-        let mut side = ZipWriter::new(BufWriter::new(File::create(&side_path).unwrap()));
+        let mut side = package_file(&side_path, &std::env::temp_dir()).unwrap();
         side.start_file("sources/E/$MFT", options()).unwrap();
         let block = vec![7u8; 1 << 20];
         let mut left = size;
@@ -3448,7 +3530,7 @@ mod tests {
         }
         side.finish().unwrap().flush().unwrap();
 
-        let mut whole = ZipWriter::new(BufWriter::new(File::create(&whole_path).unwrap()));
+        let mut whole = package_file(&whole_path, &std::env::temp_dir()).unwrap();
         whole.start_file("first", options()).unwrap();
         whole.write_all(b"before").unwrap();
         let archive =

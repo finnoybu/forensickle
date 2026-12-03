@@ -23,7 +23,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 ## Design Principles
 
-- **Small footprint.** The agent stores nothing on the endpoint. The only file it writes is the package, in the location you choose.
+- **Small footprint.** The agent stores nothing on the endpoint. The only file it writes is the package, in the location you choose. It always leaves 1 GiB free on the drive it writes to, and stops before it would take the last of a drive's room.
 - **Read once.** Each source file is read a single time. The hash, the preserved copy and the parsed results all come from the same bytes.
 - **No dependence on Windows to read its own files.** Registry hives are parsed directly, with their transaction logs replayed, so the same parser runs on the endpoint or on a server.
 - **Locked files included.** Files the operating system holds open, such as registry hives, are read directly from the volume.

@@ -954,6 +954,7 @@ name = "forensickle-core"
 version = "0.3.0"
 dependencies = [
  "getrandom 0.3.4",
+ "libc",
  "md-5",
  "serde",
  "serde_json",

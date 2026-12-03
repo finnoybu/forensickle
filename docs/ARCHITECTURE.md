@@ -441,6 +441,29 @@ locked file be parsed.
 A snapshot is not atomic. A file can still change while it is being read,
 as with any live collection.
 
+## Room on the drive written to
+
+A collection writes to one folder: the package, and while it runs the
+working copy of any source too large to hold in memory. On a drive that is
+nearly full that could take the last of its room, which harms the machine
+being examined. So 1 GiB is always left free on the drive written to:
+
+- A collection is not started on a drive that already has less than that.
+- A large table is kept in the package only where keeping it leaves the
+  reserve. Where it would not, the table is still read and parsed, and the
+  log and the artifact's messages say it was not kept.
+- As a working copy or a file of the package is written, the room left is
+  looked at again every 64 MiB. Lanes write side by side and none knows
+  what the others are about to write, so a look before writing is not
+  enough. A working copy that would cross the reserve is stopped and
+  removed, and that source is reported as not read. A file of the package
+  that would cross it stops the collection, which removes its unfinished
+  files: they are what is using the room.
+- The log's opening lines say how much was free at the start.
+
+Not yet run on a drive that is in fact nearly full: the checks are tested
+each on its own, with a reserve set above what the test drive has.
+
 ## Looking files up on the endpoint
 
 Some artifacts name a file and say little or nothing about its contents.

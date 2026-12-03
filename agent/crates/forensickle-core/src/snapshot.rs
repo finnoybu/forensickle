@@ -44,11 +44,20 @@ pub struct Snapshot {
 
 impl Snapshot {
     /// Reads `reader` to its end, once.
-    pub fn take<R: Read>(
+    pub fn take<R: Read>(reader: R, memory_limit: u64, spill_dir: &Path) -> io::Result<Snapshot> {
+        Snapshot::take_leaving(reader, memory_limit, spill_dir, crate::space::RESERVE)
+    }
+
+    /// The same, leaving `floor` bytes free on the drive a copy too large
+    /// for memory is written to: the copy stops, and is removed, once the
+    /// drive is down to that.
+    pub fn take_leaving<R: Read>(
         mut reader: R,
         memory_limit: u64,
         spill_dir: &Path,
+        floor: u64,
     ) -> io::Result<Snapshot> {
+        let mut watch = crate::space::Watch::new(floor);
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let mut hasher = Sha256::new();
         let mut memory: Vec<u8> = Vec::new();
@@ -71,13 +80,17 @@ impl Snapshot {
                         std::process::id(),
                         NEXT.fetch_add(1, Ordering::Relaxed)
                     ));
+                    watch.wrote(spill_dir, memory.len() as u64)?;
                     let mut file = File::create(&path)?;
                     file.write_all(&memory)?;
                     memory = Vec::new();
                     spill = Some((path, file));
                 }
                 match &mut spill {
-                    Some((_, file)) => file.write_all(&chunk[..n])?,
+                    Some((_, file)) => {
+                        watch.wrote(spill_dir, n as u64)?;
+                        file.write_all(&chunk[..n])?
+                    }
                     None => memory.extend_from_slice(&chunk[..n]),
                 }
             }
@@ -216,5 +229,25 @@ mod tests {
         assert!(Snapshot::take(Fails(200_000), 50_000, &dir).is_err());
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_copy_that_would_take_the_last_of_the_drive_is_stopped_and_removed() {
+        let dir = work_dir("full");
+        // Too large for memory, on a drive that is never left this full.
+        let stopped = Snapshot::take_leaving(Changing(7, 100_000), 1_000, &dir, u64::MAX);
+        let Err(error) = stopped else {
+            panic!("the copy is refused");
+        };
+        assert_eq!(error.kind(), io::ErrorKind::StorageFull);
+        assert_eq!(
+            std::fs::read_dir(&dir).unwrap().count(),
+            0,
+            "no half copy is left behind"
+        );
+        // One that fits in memory writes nothing, so nothing stops it.
+        let small = Snapshot::take_leaving(Changing(7, 500), 1_000, &dir, u64::MAX).unwrap();
+        assert_eq!(small.size, 500);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
