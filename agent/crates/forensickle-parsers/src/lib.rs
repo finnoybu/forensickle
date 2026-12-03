@@ -21,6 +21,7 @@ mod browser;
 mod cfb;
 mod cloud_sync;
 mod defender;
+mod environment;
 mod ese;
 mod evtx;
 mod explorer;
@@ -362,6 +363,7 @@ static PARSERS: &[&dyn Parser] = &[
     &recentfilecache::RecentFileCache,
     &user_access_logging::UserAccessLogging,
     &defender::DefenderLogs,
+    &environment::EnvironmentVars,
     &w3c::IisLogs,
     &w3c::FirewallLog,
     &wer::WerDumps,

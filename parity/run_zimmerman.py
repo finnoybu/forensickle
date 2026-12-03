@@ -98,6 +98,8 @@ TOOLS = {
     "SrumECmd.exe": {"reads": "\\srudb.dat", "arguments": ["-r", "{source:\\config\\software}"]},
     "RECmd wifi_history": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\software",
                            "arguments": ["--bn", "{root}\\parity\\recmd\\wifi_history.reb"]},
+    "RECmd environment_vars": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\system", "\\config\\default", "\\ntuser.dat"],
+                               "arguments": ["--bn", "{root}\\parity\\recmd\\environment_vars.reb"]},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }

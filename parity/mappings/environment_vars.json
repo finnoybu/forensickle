@@ -1,0 +1,49 @@
+{
+  "artifact_id": "environment_vars",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each hive Forensickle collected with this project's batch file for the environment keys",
+      "tool": "RECmd environment_vars",
+      "csv": "*_RECmd_Batch_environment_vars_Output.csv",
+      "key": [
+        "HivePath",
+        "KeyPath",
+        "ValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "HivePath": "source",
+        "KeyPath": "key_path",
+        "ValueName": "name",
+        "ValueType": "value_type",
+        "ValueData": "value",
+        "LastWriteTimestamp": "key_last_write"
+      },
+      "compare": {
+        "HivePath": "hive_file",
+        "KeyPath": "key_path",
+        "ValueName": "exact",
+        "ValueType": "reg_type",
+        "ValueData": "reg_value",
+        "LastWriteTimestamp": "time"
+      },
+      "ignore": [
+        "HiveType",
+        "Description",
+        "Category",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "PluginDetailFile"
+      ],
+      "notes": [
+        "RECmd is run once on each hive Forensickle collected: SYSTEM, and the hive of every user and built-in account.",
+        "RECmd reads every slot in a key's list of values, so a variable that has been removed and whose record is still in the hive is in its output like any other. Forensickle reports it too, and marks it as deleted.",
+        "RECmd does not treat the DEFAULT hive as a user's, so the batch file's keys are not looked for in it. Forensickle's entries from that hive have nothing to be compared with."
+      ]
+    }
+  }
+}

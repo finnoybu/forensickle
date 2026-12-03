@@ -389,7 +389,7 @@ fn approval(data: &[u8]) -> (Option<bool>, Option<i64>) {
     )
 }
 
-fn type_name(kind: u32) -> String {
+pub(crate) fn type_name(kind: u32) -> String {
     match kind {
         0 => "REG_NONE".into(),
         1 => "REG_SZ".into(),
@@ -406,7 +406,7 @@ fn type_name(kind: u32) -> String {
 
 /// A value as text: text as it is, a list joined by spaces, a number in
 /// decimal, anything else as hex. The second part is true for text.
-fn shown(value: &hive::Value) -> (String, bool) {
+pub(crate) fn shown(value: &hive::Value) -> (String, bool) {
     if let Some(text) = value.string() {
         return (text, true);
     }

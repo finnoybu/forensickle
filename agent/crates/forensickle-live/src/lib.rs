@@ -10,6 +10,7 @@ use serde_json::Value;
 
 mod arp_cache;
 mod dns_cache;
+mod drivers;
 mod exe;
 mod handles;
 mod net_sessions;
@@ -25,6 +26,9 @@ mod win;
 mod win_arp;
 #[cfg(windows)]
 mod win_dns;
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_drivers;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_handles;
@@ -150,6 +154,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &net_sessions::NetSessions,
     &handles::Handles,
     &wmi_persistence::WmiPersistence,
+    &drivers::Drivers,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

@@ -1,20 +1,17 @@
 {
   "artifact_id": "drivers",
-  "display_name": "Windows Drivers",
+  "display_name": "Loaded Drivers",
   "category": "System Configuration",
-  "description": "Windows installed drivers including file paths, versions, and signing status.",
+  "description": "The drivers and other modules the kernel has loaded at the moment of collection, from the kernel's own list, each with its file hashed and its signature checked.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
     "windows": {
-      "source_paths": [
-        "%SYSTEMROOT%\\System32\\drivers\\*",
-        "%SYSTEMROOT%\\inf\\*.inf"
-      ],
+      "source_paths": [],
       "module": "drivers",
-      "source_type": "file"
+      "source_type": "live_data"
     }
   },
   "investigative_tags": [

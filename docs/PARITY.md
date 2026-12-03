@@ -165,6 +165,8 @@ difference is a difference in parsing.
 | `iis_logs` | none run | n/a | Not compared. Checked against a plain reading of the collected files (2026-12-02): 17 lines in two logs, every value equal |
 | `windows_firewall_log` | none found | n/a | Not compared, and not yet run on a log with anything in it: the test machine's held only its heading |
 | `av_logs` | none | n/a | Collected, not parsed: there are many products, each with its own formats, and none was installed to test against |
+| `drivers` | Velociraptor, Windows.Sys.Drivers, its running drivers | 14 of 14 | **At parity** (2026-12-02): 198 of 201 running drivers matched, hashes and trust equal on every one. Two drivers signed twice differ in which signer is named: Windows gives the one it prefers, the reference the first in the file. The 3 not matched are services that share a file with one that was: every running driver's file is in the kernel's list |
+| `environment_vars` | RECmd, with this project's batch file for the environment keys | 6 of 6 | **At parity** (2026-12-02): all 45 variables matched, every value, type and time equal, among them a removed variable the reference lists as present and Forensickle marks deleted. The reference does not look in the DEFAULT hive |
 | `run_keys` | RECmd, with this project's batch file, on each hive | 6 of 6 | At parity on real output (2026-11-30), every compared value equal |
 | `userassist` | RECmd, UserAssist plugin, on each user's hive | 8 of 8 | At parity on real output (2026-11-30): 297 of 297 records, every compared value equal |
 
@@ -757,6 +759,29 @@ Firewall log (`windows_firewall_log`):
 - **Its times are the machine's local time** and the log does not say
   which zone. They are reported as written, in a field named
   `time_local`, and are not UTC.
+
+Loaded drivers (`drivers`):
+
+- What the kernel has loaded at the moment of collection, from the
+  kernel's own list: each driver, the kernel itself and the libraries it
+  loads. Which drivers are set to load is in `services`.
+- Each file is hashed and its signature checked **as it is on disk at
+  collection**, which is the file that was loaded only if it has not been
+  replaced since.
+- A driver that hides itself from the kernel's list is not found this
+  way. Finding one takes a look at memory, which is not done.
+
+Environment variables (`environment_vars`):
+
+- The machine's variables from every control set of the SYSTEM hive, and
+  each user's from their own hive, with what Windows set for their
+  session.
+- Values are as stored: a reference to another variable is not followed.
+- **A variable that has been removed** is reported, marked `deleted`,
+  while its record is still in the hive. What it was set to is read from
+  space the hive no longer keeps, and may have been written over.
+- This is what a new program is given. What a running program has made
+  of its own copy is not shown.
 
 Error reports (`wer_dumps`):
 

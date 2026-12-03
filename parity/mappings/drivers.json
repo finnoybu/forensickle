@@ -1,0 +1,91 @@
+{
+  "artifact_id": "drivers",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Sys.Drivers",
+      "notes": [
+        "Velociraptor lists the drivers registered as services, with whether each is running, and hashes and checks the signature of each one's file. Forensickle lists what the kernel has loaded. The reference's running drivers are compared with Forensickle's by their file: each should be in the kernel's list, with the same hashes and the same signer.",
+        "Forensickle also lists what is loaded and is no service: the kernel itself and the libraries it loads. Those are left out.",
+        "A system file can be listed in several catalogs; signer details are compared only where both tools read the same one.",
+        "A driver signed more than once has more than one signer to report. Windows gives the signature it prefers and Velociraptor the first in the file, so on such a driver the two can name different signers. Both are right; the allowance for differing values covers them."
+      ],
+      "key": [
+        "PathName"
+      ],
+      "record_tolerance": 0.02,
+      "value_tolerance": 0.02,
+      "include_theirs": {
+        "_Source": "RunningDrivers$",
+        "State": "^Running$"
+      },
+      "fields": {
+        "PathName": "path",
+        "Hashes.MD5": "md5",
+        "Hashes.SHA1": "sha1",
+        "Hashes.SHA256": "sha256",
+        "Authenticode.Filename": "path",
+        "Authenticode.ProgramName": "signature_program_name",
+        "Authenticode.PublisherLink": "signature_publisher_link",
+        "Authenticode.MoreInfoLink": "signature_more_info_link",
+        "Authenticode.SerialNumber": "signer_serial",
+        "Authenticode.IssuerName": "signer_issuer",
+        "Authenticode.SubjectName": "signer_subject",
+        "Authenticode.Timestamp": "signature_timestamp",
+        "Authenticode.Trusted": "signature_status",
+        "Authenticode._ExtraInfo.Catalog": "signature_catalog"
+      },
+      "compare": {
+        "PathName": "kernel_path",
+        "Authenticode.Filename": "path",
+        "Authenticode.Timestamp": "time",
+        "Authenticode.IssuerName": "x500",
+        "Authenticode.SubjectName": "x500",
+        "Authenticode.SerialNumber": "serial",
+        "Authenticode._ExtraInfo.Catalog": "skip"
+      },
+      "ignore": [
+        "AcceptPause",
+        "AcceptStop",
+        "Caption",
+        "CreationClassName",
+        "Description",
+        "DesktopInteract",
+        "DisplayName",
+        "ErrorControl",
+        "ExitCode",
+        "InstallDate",
+        "Name",
+        "ServiceSpecificExitCode",
+        "ServiceType",
+        "Started",
+        "StartMode",
+        "StartName",
+        "State",
+        "Status",
+        "SystemCreationClassName",
+        "SystemName",
+        "TagId",
+        "__CLASS",
+        "__DERIVATION",
+        "__DYNASTY",
+        "__GENUS",
+        "__NAMESPACE",
+        "__PATH",
+        "__PROPERTY_COUNT",
+        "__RELPATH",
+        "__SERVER",
+        "__SUPERCLASS",
+        "_Source"
+      ],
+      "when_same": {
+        "Authenticode.SerialNumber": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.IssuerName": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.SubjectName": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.ProgramName": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.MoreInfoLink": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.PublisherLink": "Authenticode._ExtraInfo.Catalog",
+        "Authenticode.Timestamp": "Authenticode._ExtraInfo.Catalog"
+      }
+    }
+  }
+}

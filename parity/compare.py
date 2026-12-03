@@ -397,6 +397,10 @@ COMPARATORS = {
     "number": lambda v: float(v),
     # Paths differ in case and slash direction between tools, not in meaning.
     "path": lambda v: str(v).strip().replace("/", "\\").rstrip("\\").casefold(),
+    # A file's path, from a source that may write it the way the kernel
+    # does, with \??\ in front.
+    "kernel_path": lambda v: (str(v).strip().removeprefix("\\??\\").replace("/", "\\")
+                              .rstrip("\\").casefold()),
     # DOMAIN\user and user name the same account.
     "account": lambda v: str(v).strip().split("\\")[-1].casefold(),
     # A certificate serial number is a number: leading zeros do not change it.

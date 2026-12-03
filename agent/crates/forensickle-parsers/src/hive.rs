@@ -539,6 +539,41 @@ impl<'h> Key<'h> {
             .collect()
     }
 
+    /// Values taken off this key whose records are still in the hive.
+    ///
+    /// Removing a value lowers the key's count and frees the value's cell;
+    /// the key's list of values keeps its size, so a slot past the count can
+    /// still point at the record that was removed. A value is reported from
+    /// such a slot only when its cell is free and still reads as a value.
+    /// The data it points to is free space as well and may have been reused.
+    pub fn values_removed(&self) -> Vec<Value> {
+        let count = (u32_at(self.cell, 36).unwrap_or(0) as usize).min(4096);
+        let Ok(list) = self.hive.cell(u32_at(self.cell, 40).unwrap_or(u32::MAX)) else {
+            return Vec::new();
+        };
+        let kept: Vec<u32> = (0..count).filter_map(|i| u32_at(list, i * 4)).collect();
+        let mut seen = Vec::new();
+        (count..(list.len() / 4).min(4096))
+            .filter_map(|index| {
+                let offset = u32_at(list, index * 4)?;
+                if kept.contains(&offset) || seen.contains(&offset) {
+                    return None;
+                }
+                seen.push(offset);
+                // A free cell has its size stored as it is, not negated.
+                let free = (u32_at(&self.hive.bins, offset as usize)? as i32) > 0;
+                let value = self.value(offset).ok()?;
+                let named = !value.name.is_empty()
+                    && value.name.len() <= 512
+                    && !value
+                        .name
+                        .chars()
+                        .any(|c| c.is_control() || c == '\u{fffd}');
+                (free && named && value.kind <= 11).then_some(value)
+            })
+            .collect()
+    }
+
     /// When the key was last written, UTC epoch milliseconds.
     pub fn last_write(&self) -> i64 {
         filetime_ms(u64_at(self.cell, 4).unwrap_or(0))
@@ -827,6 +862,16 @@ pub mod build {
             self.bins[at..at + 4].copy_from_slice(&size.abs().to_le_bytes());
         }
 
+        /// Takes the last value off a key as Windows does: the count goes
+        /// down by one and the value's cell is freed, and the key's list of
+        /// values is left as it was.
+        pub fn remove_last_value(&mut self, key: u32, value: u32) {
+            let at = key as usize + 4 + 36;
+            let count = u32::from_le_bytes(self.bins[at..at + 4].try_into().unwrap());
+            self.bins[at..at + 4].copy_from_slice(&(count - 1).to_le_bytes());
+            self.free(value);
+        }
+
         /// Adds a key holding the given values and subkeys.
         pub fn key(&mut self, name: &str, written: u64, values: &[u32], subkeys: &[u32]) -> u32 {
             let value_list = if values.is_empty() {
@@ -923,6 +968,30 @@ pub mod build {
 mod tests {
     use super::build::{Builder, Data};
     use super::*;
+
+    #[test]
+    fn a_value_taken_off_a_key_is_still_found_through_its_list() {
+        let mut b = Builder::new();
+        let kept = b.value("TEMP", Data::Text("C:\\Temp"));
+        let gone = b.value("Staging", Data::Text("C:\\Staging"));
+        let key = b.key("Environment", WRITTEN, &[kept, gone], &[]);
+        b.remove_last_value(key, gone);
+        let root = b.key("ROOT", 0, &[], &[key]);
+        let hive = Hive::load(b.finish(root, 1, 1), &[]).unwrap();
+        let key = hive.open("Environment").unwrap().unwrap();
+
+        let values = key.values().unwrap();
+        assert_eq!(values.len(), 1);
+        assert_eq!(values[0].name, "TEMP");
+        let removed = key.values_removed();
+        assert_eq!(removed.len(), 1);
+        assert_eq!(removed[0].name, "Staging");
+        assert_eq!(removed[0].string().unwrap(), "C:\\Staging");
+
+        // A key that has lost nothing has nothing to report, whatever is
+        // left over in the unused end of its list.
+        assert!(hive.root().unwrap().values_removed().is_empty());
+    }
 
     /// 2026-01-02 03:04:05.678 UTC.
     const WRITTEN: u64 = 134_117_966_456_780_000;
