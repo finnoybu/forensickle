@@ -25,6 +25,7 @@ mod cloud_sync;
 mod defender;
 mod environment;
 mod ese;
+mod event_labels;
 mod evtx;
 mod explorer;
 mod firewall;

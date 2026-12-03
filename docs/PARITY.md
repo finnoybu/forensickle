@@ -116,7 +116,7 @@ difference is a difference in parsing.
 | `mft_data` | MFTECmd | 35 of 35 | At parity on three data drives (7,173,524 rows): 896,702 of 896,702 sampled rows, every compared value equal |
 | `usn_journal_system` | MFTECmd | 12 of 12 | At parity: 363,974 of 363,974 records, every compared value equal |
 | `usn_journal_data` | MFTECmd | 12 of 12 | At parity: 270,094 of 270,094 records, every compared value equal |
-| `event_logs` | EvtxECmd | 15 of 15 | At parity: 510,531 of 510,531 events in 270 logs, every compared value equal; 807 more recovered |
+| `event_logs` | EvtxECmd | 15 of 15 | At parity: 510,531 of 510,531 events in 270 logs, every compared value equal; 807 more recovered. Labels (2026-12-03): every one of the 13,559 sampled events EvtxECmd has a map for has a Forensickle definition too |
 | `scheduled_tasks` | Velociraptor, Windows.System.TaskScheduler | 18 of 18 | At parity: 288 of 288 tasks, every compared value equal |
 | `arp_cache` | Velociraptor, Windows.Network.ArpCache | 6 of 6 | At parity: 217 of 217 neighbours, every compared value equal |
 | `bam` | RECmd, BamDam plugin | 5 of 5 | At parity: 80 of 80 records, every compared value equal |
@@ -1364,3 +1364,41 @@ beside the artifacts that read particular keys and say what they mean.
   been looked into.
 - **An extension's name in its own language file** is looked up in its
   default language where that is English, and left as stored otherwise.
+
+### True-or-false values in events (`event_logs`)
+
+- **True where any of the four bytes is set.** An event stores such a
+  value as four bytes. Group Policy's event 5126 has been seen to store
+  `00 00 01 00`: EvtxECmd reads the first byte and says False; Windows
+  itself, asked with `wevtutil`, says true, and so does Forensickle. On
+  the test machine 2 of 61,863 compared payloads differ for this reason,
+  and the comparison allows one in ten thousand for it.
+
+### What an event is (`event_logs`)
+
+- **Definitions of Forensickle's own** say what 300 events are and which
+  of their values say who did it, to whom, from where and with what. They
+  are in `forensickle/registry/events/windows.json`, one for each event by
+  channel, provider and event ID, and fill seven fields of an entry:
+  `label`, `activity`, `subject_account`, `target_account`, `remote_host`,
+  `program` and `summary`.
+- **Nothing is taken from an event to fill them.** Every value stays in
+  `data` under its own name, and an event with no definition is reported
+  exactly as before, with the seven fields empty.
+- **Chosen by what an investigator reaches for first**: logons and failed
+  logons, accounts and groups, processes, services, scheduled tasks,
+  remote desktop, PowerShell, Defender, the firewall, cleared logs, WMI,
+  BITS, devices and networks.
+- **Checked against real events.** `parity/check_event_labels.py` reads a
+  package and says which values a definition names that no event of its
+  kind had. On the test machine 192 of the 300 definitions have an event
+  to be checked against; the other 108 are of events that machine never
+  logged (it is in no domain, and has no auditing of processes or file
+  access turned on), and are written from the events' published layouts.
+- **Compared with EvtxECmd for coverage, not wording**: of the events it
+  has a map for, how many Forensickle has a definition for. The two word
+  their descriptions differently and set out values their own way, so
+  nothing else of the two is compared.
+  On the test machine, comparing one event in eight: 13,559 of 13,559.
+  That is of the events that machine logged. EvtxECmd has maps for events
+  it never logged, and Forensickle has no definition for many of those.

@@ -1,0 +1,2493 @@
+{
+ "about": "What an event is, and which of its values say who, from where and with what. One definition for each event, by channel, provider and event ID. A value is named in braces; {Name|map} puts a stored code in words; {Name[0]} is one of an older event's unnamed values; {Name~Key} is the text after Key= inside a value. {A,B} is A, or B where the event has no A. Parts of a summary are separated by '; ' and a part whose values are all empty is left out.",
+ "maps": {
+  "logon_type": {
+   "0": "system",
+   "2": "interactive",
+   "3": "network",
+   "4": "batch",
+   "5": "service",
+   "7": "unlock",
+   "8": "network, password in the clear",
+   "9": "new credentials",
+   "10": "remote desktop",
+   "11": "cached credentials",
+   "12": "remote desktop, cached credentials",
+   "13": "unlock, cached credentials"
+  },
+  "ntstatus": {
+   "0x0": "success",
+   "0xc0000064": "no such account",
+   "0xc000006a": "wrong password",
+   "0xc000006d": "bad user name or password",
+   "0xc000006e": "account restriction",
+   "0xc000006f": "outside the account's logon hours",
+   "0xc0000070": "not allowed from this workstation",
+   "0xc0000071": "password expired",
+   "0xc0000072": "account disabled",
+   "0xc000015b": "logon type not granted to the account",
+   "0xc0000133": "clocks too far apart",
+   "0xc000005e": "no logon server available",
+   "0xc0000193": "account expired",
+   "0xc0000224": "password must be changed",
+   "0xc0000234": "account locked out",
+   "0xc0000413": "blocked by an authentication firewall"
+  },
+  "service_start": {
+   "0": "at boot",
+   "1": "by the system",
+   "2": "automatic",
+   "3": "on demand",
+   "4": "disabled"
+  },
+  "yes_no": {
+   "%%1842": "yes",
+   "%%1843": "no"
+  },
+  "fw_direction": {
+   "1": "in",
+   "2": "out"
+  },
+  "fw_action": {
+   "2": "block",
+   "3": "allow"
+  }
+ },
+ "events": [
+  {
+   "channel": "Security",
+   "id": 4624,
+   "label": "Logon",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "remote_host": "{WorkstationName} ({IpAddress})",
+   "program": "{ProcessName}",
+   "summary": "type {LogonType} ({LogonType|logon_type}); logon ID {TargetLogonId}; {AuthenticationPackageName}; elevated {ElevatedToken|yes_no}"
+  },
+  {
+   "channel": "Security",
+   "id": 4625,
+   "label": "Logon failed",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "remote_host": "{WorkstationName} ({IpAddress})",
+   "program": "{ProcessName}",
+   "summary": "type {LogonType} ({LogonType|logon_type}); {SubStatus|ntstatus}; status {Status}"
+  },
+  {
+   "channel": "Security",
+   "id": 4634,
+   "label": "Logoff",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "type {LogonType} ({LogonType|logon_type}); logon ID {TargetLogonId}"
+  },
+  {
+   "channel": "Security",
+   "id": 4647,
+   "label": "Logoff started by the user",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "logon ID {TargetLogonId}"
+  },
+  {
+   "channel": "Security",
+   "id": 4648,
+   "label": "Logon with credentials given outright",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "remote_host": "{TargetServerName} ({IpAddress})",
+   "program": "{ProcessName}",
+   "summary": "to {TargetInfo}"
+  },
+  {
+   "channel": "Security",
+   "id": 4672,
+   "label": "Logon with administrator privileges",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{PrivilegeList}"
+  },
+  {
+   "channel": "Security",
+   "id": 4776,
+   "label": "Credentials checked (NTLM)",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetUserName}",
+   "remote_host": "{Workstation}",
+   "summary": "{Status|ntstatus}; {PackageName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4768,
+   "label": "Kerberos ticket-granting ticket requested",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "remote_host": "{IpAddress}",
+   "summary": "status {Status}; encryption {TicketEncryptionType}"
+  },
+  {
+   "channel": "Security",
+   "id": 4769,
+   "label": "Kerberos service ticket requested",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "remote_host": "{IpAddress}",
+   "summary": "service {ServiceName}; status {Status}; encryption {TicketEncryptionType}"
+  },
+  {
+   "channel": "Security",
+   "id": 4771,
+   "label": "Kerberos pre-authentication failed",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetUserName}",
+   "remote_host": "{IpAddress}",
+   "summary": "status {Status}"
+  },
+  {
+   "channel": "Security",
+   "id": 4778,
+   "label": "Session reconnected",
+   "activity": "remote_desktop",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{AccountDomain}\\{AccountName}",
+   "remote_host": "{ClientName} ({ClientAddress})",
+   "summary": "session {SessionName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4779,
+   "label": "Session disconnected",
+   "activity": "remote_desktop",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{AccountDomain}\\{AccountName}",
+   "remote_host": "{ClientName} ({ClientAddress})",
+   "summary": "session {SessionName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4800,
+   "label": "Workstation locked",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "session {SessionId}"
+  },
+  {
+   "channel": "Security",
+   "id": 4801,
+   "label": "Workstation unlocked",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "session {SessionId}"
+  },
+  {
+   "channel": "Security",
+   "id": 4802,
+   "label": "Screen saver started",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4803,
+   "label": "Screen saver dismissed",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4964,
+   "label": "Logon by a member of a special group",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "{SidList}"
+  },
+  {
+   "channel": "Security",
+   "id": 4720,
+   "label": "Account created",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4722,
+   "label": "Account enabled",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4723,
+   "label": "Password change attempted",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4724,
+   "label": "Password reset attempted",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4725,
+   "label": "Account disabled",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4726,
+   "label": "Account deleted",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4738,
+   "label": "Account changed",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4740,
+   "label": "Account locked out",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetUserName}",
+   "remote_host": "{TargetDomainName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4767,
+   "label": "Account unlocked",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4781,
+   "label": "Account renamed",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{NewTargetUserName}",
+   "summary": "was {OldTargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4798,
+   "label": "An account's group membership was listed",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "program": "{CallerProcessName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4799,
+   "label": "A group's members were listed",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "program": "{CallerProcessName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4797,
+   "label": "An account was checked for a blank password",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "remote_host": "{Workstation}"
+  },
+  {
+   "channel": "Security",
+   "id": 4727,
+   "label": "Global group created",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4730,
+   "label": "Global group deleted",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4731,
+   "label": "Local group created",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4734,
+   "label": "Local group deleted",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4735,
+   "label": "Local group changed",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4737,
+   "label": "Global group changed",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4754,
+   "label": "Universal group created",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4758,
+   "label": "Universal group deleted",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4728,
+   "label": "Member added to a global group",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "member {MemberSid}; {MemberName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4732,
+   "label": "Member added to a local group",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "member {MemberSid}; {MemberName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4756,
+   "label": "Member added to a universal group",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "member {MemberSid}; {MemberName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4729,
+   "label": "Member removed from a global group",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "member {MemberSid}; {MemberName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4733,
+   "label": "Member removed from a local group",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "member {MemberSid}; {MemberName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4757,
+   "label": "Member removed from a universal group",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "member {MemberSid}; {MemberName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4704,
+   "label": "User right given",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetSid}",
+   "summary": "{PrivilegeList}"
+  },
+  {
+   "channel": "Security",
+   "id": 4705,
+   "label": "User right taken away",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetSid}",
+   "summary": "{PrivilegeList}"
+  },
+  {
+   "channel": "Security",
+   "id": 4688,
+   "label": "Process started",
+   "activity": "process",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "program": "{NewProcessName}",
+   "summary": "{CommandLine}; parent {ParentProcessName}; PID {NewProcessId}; parent PID {ProcessId}"
+  },
+  {
+   "channel": "Security",
+   "id": 4689,
+   "label": "Process ended",
+   "activity": "process",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "PID {ProcessId}; exit status {Status}"
+  },
+  {
+   "channel": "Security",
+   "id": 4697,
+   "label": "Service installed",
+   "activity": "service",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ServiceFileName}",
+   "summary": "{ServiceName}; start {ServiceStartType|service_start}; runs as {ServiceAccount}"
+  },
+  {
+   "channel": "Security",
+   "id": 4698,
+   "label": "Scheduled task created",
+   "activity": "scheduled_task",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4699,
+   "label": "Scheduled task deleted",
+   "activity": "scheduled_task",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4700,
+   "label": "Scheduled task enabled",
+   "activity": "scheduled_task",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4701,
+   "label": "Scheduled task disabled",
+   "activity": "scheduled_task",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4702,
+   "label": "Scheduled task changed",
+   "activity": "scheduled_task",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Security",
+   "id": 1102,
+   "label": "Security log cleared",
+   "activity": "log_cleared",
+   "provider": "Microsoft-Windows-Eventlog",
+   "subject": "{LogFileCleared/SubjectDomainName}\\{LogFileCleared/SubjectUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 1100,
+   "label": "Event logging service shut down",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Eventlog"
+  },
+  {
+   "channel": "Security",
+   "id": 4616,
+   "label": "System time changed",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "from {PreviousTime}; to {NewTime}"
+  },
+  {
+   "channel": "Security",
+   "id": 4719,
+   "label": "Audit policy changed",
+   "activity": "policy",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "category {CategoryId}; subcategory {SubcategoryId}; {AuditPolicyChanges}"
+  },
+  {
+   "channel": "Security",
+   "id": 4608,
+   "label": "Windows starting",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Security-Auditing"
+  },
+  {
+   "channel": "Security",
+   "id": 4609,
+   "label": "Windows shutting down",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Security-Auditing"
+  },
+  {
+   "channel": "Security",
+   "id": 4946,
+   "label": "Firewall rule added",
+   "activity": "firewall",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "summary": "{RuleName}; profile {ProfileChanged}"
+  },
+  {
+   "channel": "Security",
+   "id": 4947,
+   "label": "Firewall rule changed",
+   "activity": "firewall",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "summary": "{RuleName}; profile {ProfileChanged}"
+  },
+  {
+   "channel": "Security",
+   "id": 4948,
+   "label": "Firewall rule deleted",
+   "activity": "firewall",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "summary": "{RuleName}; profile {ProfileChanged}"
+  },
+  {
+   "channel": "Security",
+   "id": 4950,
+   "label": "Firewall setting changed",
+   "activity": "firewall",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "summary": "{SettingType}; {SettingValue}; profile {ProfileChanged}"
+  },
+  {
+   "channel": "Security",
+   "id": 4656,
+   "label": "Handle to an object requested",
+   "activity": "object_access",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{ObjectType}; {ObjectName}; access {AccessMask}"
+  },
+  {
+   "channel": "Security",
+   "id": 4663,
+   "label": "Object accessed",
+   "activity": "object_access",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{ObjectType}; {ObjectName}; access {AccessMask}"
+  },
+  {
+   "channel": "Security",
+   "id": 4660,
+   "label": "Object deleted",
+   "activity": "object_access",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "handle {HandleId}"
+  },
+  {
+   "channel": "Security",
+   "id": 4657,
+   "label": "Registry value changed",
+   "activity": "object_access",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{ObjectName}; value {ObjectValueName}; new {NewValue}"
+  },
+  {
+   "channel": "Security",
+   "id": 4670,
+   "label": "Permissions on an object changed",
+   "activity": "object_access",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{ObjectType}; {ObjectName}"
+  },
+  {
+   "channel": "Security",
+   "id": 5140,
+   "label": "Network share accessed",
+   "activity": "share",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "remote_host": "{IpAddress}",
+   "summary": "{ShareName}; {ShareLocalPath}"
+  },
+  {
+   "channel": "Security",
+   "id": 5142,
+   "label": "Network share added",
+   "activity": "share",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{ShareName}; {ShareLocalPath}"
+  },
+  {
+   "channel": "Security",
+   "id": 5144,
+   "label": "Network share deleted",
+   "activity": "share",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{ShareName}; {ShareLocalPath}"
+  },
+  {
+   "channel": "Security",
+   "id": 5145,
+   "label": "File on a network share checked for access",
+   "activity": "share",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "remote_host": "{IpAddress}",
+   "summary": "{ShareName}; {RelativeTargetName}; access {AccessMask}"
+  },
+  {
+   "channel": "Security",
+   "id": 5156,
+   "label": "Connection allowed by the firewall",
+   "activity": "network",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "remote_host": "{DestAddress}",
+   "program": "{Application}",
+   "summary": "{Direction}; {SourceAddress}:{SourcePort} to {DestAddress}:{DestPort}; protocol {Protocol}"
+  },
+  {
+   "channel": "Security",
+   "id": 5157,
+   "label": "Connection blocked by the firewall",
+   "activity": "network",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "remote_host": "{DestAddress}",
+   "program": "{Application}",
+   "summary": "{Direction}; {SourceAddress}:{SourcePort} to {DestAddress}:{DestPort}; protocol {Protocol}"
+  },
+  {
+   "channel": "Security",
+   "id": 5158,
+   "label": "Bind to a local port allowed",
+   "activity": "network",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "program": "{Application}",
+   "summary": "{SourceAddress}:{SourcePort}; protocol {Protocol}"
+  },
+  {
+   "channel": "Security",
+   "id": 6416,
+   "label": "New external device recognized",
+   "activity": "device",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{DeviceDescription}; {ClassName}; {DeviceId}"
+  },
+  {
+   "channel": "Security",
+   "id": 5379,
+   "label": "Stored credentials read",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{TargetName}; process {ClientProcessId}"
+  },
+  {
+   "channel": "Security",
+   "id": 5382,
+   "label": "Vault credentials read",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{Resource}; {Identity}"
+  },
+  {
+   "channel": "Security",
+   "id": 5058,
+   "label": "Key file operation",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{Operation}; {KeyName}; {ProviderName}"
+  },
+  {
+   "channel": "Security",
+   "id": 5061,
+   "label": "Cryptographic operation",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{Operation}; {KeyName}; {ProviderName}"
+  },
+  {
+   "channel": "System",
+   "id": 7045,
+   "label": "Service installed",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "program": "{ImagePath}",
+   "summary": "{ServiceName}; {ServiceType}; {StartType}; runs as {AccountName}"
+  },
+  {
+   "channel": "System",
+   "id": 7040,
+   "label": "Service start type changed",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param1}; from {param2}; to {param3}"
+  },
+  {
+   "channel": "System",
+   "id": 7036,
+   "label": "Service changed state",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param1}; {param2}"
+  },
+  {
+   "channel": "System",
+   "id": 7034,
+   "label": "Service ended unexpectedly",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param1}; times {param2}"
+  },
+  {
+   "channel": "System",
+   "id": 7031,
+   "label": "Service ended unexpectedly, with a recovery action",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param1}; times {param2}; action {param5}"
+  },
+  {
+   "channel": "System",
+   "id": 7000,
+   "label": "Service failed to start",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param1}; {param2}"
+  },
+  {
+   "channel": "System",
+   "id": 7009,
+   "label": "Service did not answer in time",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param2}; waited {param1} ms"
+  },
+  {
+   "channel": "System",
+   "id": 7023,
+   "label": "Service ended with an error",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param1}; {param2}"
+  },
+  {
+   "channel": "System",
+   "id": 7024,
+   "label": "Service ended with its own error",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param1}; {param2}"
+  },
+  {
+   "channel": "System",
+   "id": 7026,
+   "label": "Boot or system drivers failed to load",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param1}"
+  },
+  {
+   "channel": "System",
+   "id": 7030,
+   "label": "Service set to interact with the desktop",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param1}"
+  },
+  {
+   "channel": "System",
+   "id": 104,
+   "label": "Event log cleared",
+   "activity": "log_cleared",
+   "provider": "Microsoft-Windows-Eventlog",
+   "subject": "{LogFileCleared/SubjectDomainName}\\{LogFileCleared/SubjectUserName}",
+   "summary": "{LogFileCleared/Channel}; backup {LogFileCleared/BackupPath}"
+  },
+  {
+   "channel": "System",
+   "id": 6005,
+   "label": "Event log service started (the machine started)",
+   "activity": "system",
+   "provider": "EventLog"
+  },
+  {
+   "channel": "System",
+   "id": 6006,
+   "label": "Event log service stopped (the machine shut down)",
+   "activity": "system",
+   "provider": "EventLog"
+  },
+  {
+   "channel": "System",
+   "id": 6008,
+   "label": "Previous shutdown was unexpected",
+   "activity": "system",
+   "provider": "EventLog",
+   "summary": "at {Data[0]} on {Data[1]}"
+  },
+  {
+   "channel": "System",
+   "id": 6009,
+   "label": "Windows version at startup",
+   "activity": "system",
+   "provider": "EventLog",
+   "summary": "{Data[0]}; build {Data[1]}; {Data[2]}; {Data[3]}"
+  },
+  {
+   "channel": "System",
+   "id": 6013,
+   "label": "System uptime",
+   "activity": "system",
+   "provider": "EventLog"
+  },
+  {
+   "channel": "System",
+   "id": 1074,
+   "label": "Shutdown or restart requested",
+   "activity": "system",
+   "provider": "User32",
+   "subject": "{param7}",
+   "remote_host": "{param2}",
+   "program": "{param1}",
+   "summary": "{param5}; reason {param3}; {param6}"
+  },
+  {
+   "channel": "System",
+   "id": 1076,
+   "label": "Reason given for the last unexpected shutdown",
+   "activity": "system",
+   "provider": "User32",
+   "subject": "{param6}",
+   "summary": "{param1}; {param5}"
+  },
+  {
+   "channel": "System",
+   "id": 12,
+   "label": "Windows started",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-General",
+   "summary": "at {StartTime}; version {MajorVersion}.{MinorVersion}.{BuildVersion}"
+  },
+  {
+   "channel": "System",
+   "id": 13,
+   "label": "Windows shut down",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-General",
+   "summary": "at {StopTime}"
+  },
+  {
+   "channel": "System",
+   "id": 1,
+   "label": "System time changed",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-General",
+   "program": "{ProcessName}",
+   "summary": "from {OldTime}; to {NewTime}; reason {Reason}"
+  },
+  {
+   "channel": "System",
+   "id": 22,
+   "label": "Time zone offset changed",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-General",
+   "summary": "from {OldBias}; to {NewBias}"
+  },
+  {
+   "channel": "System",
+   "id": 41,
+   "label": "Restarted without shutting down cleanly",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-Power",
+   "summary": "bugcheck {BugcheckCode}"
+  },
+  {
+   "channel": "System",
+   "id": 42,
+   "label": "Going to sleep",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-Power",
+   "summary": "state {TargetState}; reason {Reason}"
+  },
+  {
+   "channel": "System",
+   "id": 107,
+   "label": "Resumed from sleep",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-Power"
+  },
+  {
+   "channel": "System",
+   "id": 109,
+   "label": "Kernel started a shutdown",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-Power",
+   "summary": "action {ShutdownActionType}; reason {ShutdownReason}"
+  },
+  {
+   "channel": "System",
+   "id": 1,
+   "label": "Woke from sleep",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Power-Troubleshooter",
+   "summary": "slept {SleepTime}; woke {WakeTime}; {WakeSourceText}"
+  },
+  {
+   "channel": "System",
+   "id": 7001,
+   "label": "User logon notification",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Winlogon",
+   "target": "{UserSid}",
+   "summary": "session {TSId}"
+  },
+  {
+   "channel": "System",
+   "id": 7002,
+   "label": "User logoff notification",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Winlogon",
+   "target": "{UserSid}",
+   "summary": "session {TSId}"
+  },
+  {
+   "channel": "System",
+   "id": 19,
+   "label": "Update installed",
+   "activity": "update",
+   "provider": "Microsoft-Windows-WindowsUpdateClient",
+   "summary": "{updateTitle}"
+  },
+  {
+   "channel": "System",
+   "id": 20,
+   "label": "Update failed to install",
+   "activity": "update",
+   "provider": "Microsoft-Windows-WindowsUpdateClient",
+   "summary": "{updateTitle}; error {errorCode}"
+  },
+  {
+   "channel": "System",
+   "id": 43,
+   "label": "Update installation started",
+   "activity": "update",
+   "provider": "Microsoft-Windows-WindowsUpdateClient",
+   "summary": "{updateTitle}"
+  },
+  {
+   "channel": "System",
+   "id": 44,
+   "label": "Update download started",
+   "activity": "update",
+   "provider": "Microsoft-Windows-WindowsUpdateClient",
+   "summary": "{updateTitle}"
+  },
+  {
+   "channel": "System",
+   "id": 20003,
+   "label": "Driver service added for a device",
+   "activity": "device",
+   "provider": "Microsoft-Windows-UserPnp",
+   "program": "{AddServiceID/DriverFileName}",
+   "summary": "{AddServiceID/ServiceName}; {AddServiceID/DeviceInstanceID}"
+  },
+  {
+   "channel": "System",
+   "id": 98,
+   "label": "Volume mounted",
+   "activity": "device",
+   "provider": "Microsoft-Windows-Ntfs",
+   "summary": "{DriveName}; {DeviceName}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+   "id": 21,
+   "label": "Remote desktop session logon",
+   "activity": "remote_desktop",
+   "target": "{User}",
+   "remote_host": "{Address}",
+   "summary": "session {SessionID}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+   "id": 22,
+   "label": "Remote desktop session shell started",
+   "activity": "remote_desktop",
+   "target": "{User}",
+   "remote_host": "{Address}",
+   "summary": "session {SessionID}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+   "id": 23,
+   "label": "Remote desktop session logoff",
+   "activity": "remote_desktop",
+   "target": "{User}",
+   "summary": "session {SessionID}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+   "id": 24,
+   "label": "Remote desktop session disconnected",
+   "activity": "remote_desktop",
+   "target": "{User}",
+   "remote_host": "{Address}",
+   "summary": "session {SessionID}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+   "id": 25,
+   "label": "Remote desktop session reconnected",
+   "activity": "remote_desktop",
+   "target": "{User}",
+   "remote_host": "{Address}",
+   "summary": "session {SessionID}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+   "id": 39,
+   "label": "Session disconnected by another session",
+   "activity": "remote_desktop",
+   "summary": "session {TargetSession}; by session {Source}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+   "id": 40,
+   "label": "Session disconnected",
+   "activity": "remote_desktop",
+   "summary": "session {Session}; reason {Reason}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational",
+   "id": 1149,
+   "label": "Remote desktop: user authenticated over the network",
+   "activity": "remote_desktop",
+   "target": "{Param2}\\{Param1}",
+   "remote_host": "{Param3}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational",
+   "id": 261,
+   "label": "Remote desktop listener received a connection",
+   "activity": "remote_desktop",
+   "summary": "{listenerName}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-RDPClient/Operational",
+   "id": 1024,
+   "label": "Remote desktop client connecting to a machine",
+   "activity": "remote_desktop",
+   "remote_host": "{Value}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-RDPClient/Operational",
+   "id": 1025,
+   "label": "Remote desktop client connected",
+   "activity": "remote_desktop"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-RDPClient/Operational",
+   "id": 1026,
+   "label": "Remote desktop client disconnected",
+   "activity": "remote_desktop",
+   "summary": "reason {Value}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-RDPClient/Operational",
+   "id": 1027,
+   "label": "Remote desktop client connected to a domain",
+   "activity": "remote_desktop",
+   "summary": "{DomainName}; session {SessionId}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-RDPClient/Operational",
+   "id": 1029,
+   "label": "Remote desktop client: hash of the user name used",
+   "activity": "remote_desktop",
+   "summary": "{TraceMessage}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-RDPClient/Operational",
+   "id": 1102,
+   "label": "Remote desktop client started a connection",
+   "activity": "remote_desktop",
+   "remote_host": "{Value}"
+  },
+  {
+   "channel": "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational",
+   "id": 131,
+   "label": "Remote desktop: connection accepted",
+   "activity": "remote_desktop",
+   "remote_host": "{ClientIP}",
+   "summary": "{ConnType}"
+  },
+  {
+   "channel": "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational",
+   "id": 140,
+   "label": "Remote desktop: connection failed, bad user name or password",
+   "activity": "remote_desktop",
+   "remote_host": "{IPString}"
+  },
+  {
+   "channel": "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational",
+   "id": 98,
+   "label": "Remote desktop: TCP connection established",
+   "activity": "remote_desktop"
+  },
+  {
+   "channel": "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational",
+   "id": 102,
+   "label": "Remote desktop: connection ended",
+   "activity": "remote_desktop"
+  },
+  {
+   "channel": "Microsoft-Windows-PowerShell/Operational",
+   "id": 4104,
+   "label": "PowerShell script block",
+   "activity": "powershell",
+   "program": "{Path}",
+   "summary": "{ScriptBlockText}; part {MessageNumber} of {MessageTotal}"
+  },
+  {
+   "channel": "Microsoft-Windows-PowerShell/Operational",
+   "id": 4103,
+   "label": "PowerShell command run",
+   "activity": "powershell",
+   "summary": "{Payload}"
+  },
+  {
+   "channel": "Microsoft-Windows-PowerShell/Operational",
+   "id": 4100,
+   "label": "PowerShell error",
+   "activity": "powershell",
+   "summary": "{Payload}"
+  },
+  {
+   "channel": "Microsoft-Windows-PowerShell/Operational",
+   "id": 40961,
+   "label": "PowerShell console starting",
+   "activity": "powershell"
+  },
+  {
+   "channel": "Microsoft-Windows-PowerShell/Operational",
+   "id": 40962,
+   "label": "PowerShell console ready",
+   "activity": "powershell"
+  },
+  {
+   "channel": "Microsoft-Windows-PowerShell/Operational",
+   "id": 53504,
+   "label": "PowerShell session listening",
+   "activity": "powershell",
+   "summary": "process {param1}; {param2}"
+  },
+  {
+   "channel": "Windows PowerShell",
+   "id": 400,
+   "label": "PowerShell engine started",
+   "activity": "powershell",
+   "program": "{Data[2]~HostApplication}",
+   "summary": "host {Data[2]~HostName}; version {Data[2]~EngineVersion}"
+  },
+  {
+   "channel": "Windows PowerShell",
+   "id": 403,
+   "label": "PowerShell engine stopped",
+   "activity": "powershell",
+   "program": "{Data[2]~HostApplication}"
+  },
+  {
+   "channel": "Windows PowerShell",
+   "id": 600,
+   "label": "PowerShell provider started",
+   "activity": "powershell",
+   "program": "{Data[2]~HostApplication}",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Windows PowerShell",
+   "id": 800,
+   "label": "PowerShell pipeline run",
+   "activity": "powershell",
+   "program": "{Data[1]~HostApplication}",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1116,
+   "label": "Defender detected malware",
+   "activity": "antivirus",
+   "target": "{Detection User}",
+   "program": "{Process Name}",
+   "summary": "{Threat Name}; {Severity Name}; {Category Name}; {Path}; action {Action Name}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1117,
+   "label": "Defender acted on malware",
+   "activity": "antivirus",
+   "target": "{Detection User}",
+   "program": "{Process Name}",
+   "summary": "{Threat Name}; {Severity Name}; {Category Name}; {Path}; action {Action Name}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1118,
+   "label": "Defender failed to act on malware",
+   "activity": "antivirus",
+   "target": "{Detection User}",
+   "program": "{Process Name}",
+   "summary": "{Threat Name}; {Severity Name}; {Category Name}; {Path}; action {Action Name}; {Error Description}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1119,
+   "label": "Defender failed to act on malware, critically",
+   "activity": "antivirus",
+   "target": "{Detection User}",
+   "program": "{Process Name}",
+   "summary": "{Threat Name}; {Severity Name}; {Category Name}; {Path}; action {Action Name}; {Error Description}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1006,
+   "label": "Defender found malware",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Threat Name}; {Severity Name}; {Path}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1007,
+   "label": "Defender acted on malware",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Threat Name}; {Severity Name}; {Path}; action {Action}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1009,
+   "label": "Item restored from quarantine",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Threat Name}; {Path}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1011,
+   "label": "Item deleted from quarantine",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Threat Name}; {Path}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1013,
+   "label": "Defender history deleted",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "older than {Timestamp}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1015,
+   "label": "Defender detected suspicious behavior",
+   "activity": "antivirus",
+   "target": "{Detection User}",
+   "program": "{Process Name}",
+   "summary": "{Threat Name}; {Path}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1000,
+   "label": "Defender scan started",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Scan Type}; {Scan Parameters}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1001,
+   "label": "Defender scan finished",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Scan Type}; {Scan Parameters}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1002,
+   "label": "Defender scan stopped before it finished",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Scan Type}; {Stop Reason}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 2000,
+   "label": "Defender definitions updated",
+   "activity": "antivirus",
+   "summary": "{Current security intelligence Version}; was {Previous security intelligence Version}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 2001,
+   "label": "Defender definitions failed to update",
+   "activity": "antivirus",
+   "summary": "{Error Description}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 2050,
+   "label": "Defender sent a file for analysis",
+   "activity": "antivirus",
+   "summary": "{Filename}; SHA-256 {Sha256}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 5000,
+   "label": "Defender real-time protection turned on",
+   "activity": "antivirus"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 5001,
+   "label": "Defender real-time protection turned off",
+   "activity": "antivirus"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 5004,
+   "label": "Defender real-time protection setting changed",
+   "activity": "antivirus",
+   "summary": "{Feature Name}; {Configuration}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 5007,
+   "label": "Defender setting changed",
+   "activity": "antivirus",
+   "summary": "new {New Value}; old {Old Value}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 5010,
+   "label": "Defender scanning for spyware turned off",
+   "activity": "antivirus"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 5012,
+   "label": "Defender scanning for viruses turned off",
+   "activity": "antivirus"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 5013,
+   "label": "Tamper protection blocked a change to Defender",
+   "activity": "antivirus",
+   "summary": "{Value}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2004,
+   "label": "Firewall rule added",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "{RuleName}; {ApplicationPath}; {Direction|fw_direction}; {Action|fw_action}; local ports {LocalPorts}; remote ports {RemotePorts}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2097,
+   "label": "Firewall rule added",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "{RuleName}; {ApplicationPath}; {Direction|fw_direction}; {Action|fw_action}; local ports {LocalPorts}; remote ports {RemotePorts}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2071,
+   "label": "Firewall rule added",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "{RuleName}; {ApplicationPath}; {Direction|fw_direction}; {Action|fw_action}; local ports {LocalPorts}; remote ports {RemotePorts}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2005,
+   "label": "Firewall rule changed",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "{RuleName}; {ApplicationPath}; {Direction|fw_direction}; {Action|fw_action}; local ports {LocalPorts}; remote ports {RemotePorts}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2099,
+   "label": "Firewall rule changed",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "{RuleName}; {ApplicationPath}; {Direction|fw_direction}; {Action|fw_action}; local ports {LocalPorts}; remote ports {RemotePorts}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2073,
+   "label": "Firewall rule changed",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "{RuleName}; {ApplicationPath}; {Direction|fw_direction}; {Action|fw_action}; local ports {LocalPorts}; remote ports {RemotePorts}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2006,
+   "label": "Firewall rule deleted",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "{RuleName}; {RuleId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2052,
+   "label": "Firewall rule deleted",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "{RuleName}; {RuleId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2003,
+   "label": "Firewall profile setting changed",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "profile {Profiles}; setting {SettingType}; value {SettingValueString}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2002,
+   "label": "Firewall setting changed",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "setting {SettingType}; value {SettingValueString}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2010,
+   "label": "Network profile changed on an interface",
+   "activity": "firewall",
+   "summary": "{InterfaceName}; from {OldProfile}; to {NewProfile}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2032,
+   "label": "Firewall reset to its defaults",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2033,
+   "label": "All firewall rules deleted",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2059,
+   "label": "All firewall rules of a store deleted",
+   "activity": "firewall",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 106,
+   "label": "Scheduled task registered",
+   "activity": "scheduled_task",
+   "subject": "{UserContext}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 140,
+   "label": "Scheduled task updated",
+   "activity": "scheduled_task",
+   "subject": "{UserName}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 141,
+   "label": "Scheduled task deleted",
+   "activity": "scheduled_task",
+   "subject": "{UserName}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 142,
+   "label": "Scheduled task disabled",
+   "activity": "scheduled_task",
+   "subject": "{UserName}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 100,
+   "label": "Scheduled task started",
+   "activity": "scheduled_task",
+   "subject": "{UserContext}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 102,
+   "label": "Scheduled task finished",
+   "activity": "scheduled_task",
+   "subject": "{UserContext}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 110,
+   "label": "Scheduled task started by a user",
+   "activity": "scheduled_task",
+   "subject": "{UserContext}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 129,
+   "label": "Scheduled task started a process",
+   "activity": "scheduled_task",
+   "program": "{Path}",
+   "summary": "{TaskName}; PID {ProcessID}"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 200,
+   "label": "Scheduled task action started",
+   "activity": "scheduled_task",
+   "program": "{ActionName}",
+   "summary": "{TaskName}"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 201,
+   "label": "Scheduled task action finished",
+   "activity": "scheduled_task",
+   "program": "{ActionName}",
+   "summary": "{TaskName}; result {ResultCode}"
+  },
+  {
+   "channel": "Microsoft-Windows-WMI-Activity/Operational",
+   "id": 5861,
+   "label": "WMI permanent event subscription bound",
+   "activity": "wmi",
+   "summary": "{Namespace}; filter {ESS}; consumer {CONSUMER}; {PossibleCause}"
+  },
+  {
+   "channel": "Microsoft-Windows-WMI-Activity/Operational",
+   "id": 5860,
+   "label": "WMI temporary event subscription started",
+   "activity": "wmi",
+   "subject": "{User}",
+   "remote_host": "{ClientMachine}",
+   "summary": "{NamespaceName}; {Query}; process {Processid}"
+  },
+  {
+   "channel": "Microsoft-Windows-WMI-Activity/Operational",
+   "id": 5859,
+   "label": "WMI event filter started",
+   "activity": "wmi",
+   "subject": "{User}",
+   "summary": "{NamespaceName}; {Query}; provider {Provider}"
+  },
+  {
+   "channel": "Microsoft-Windows-WMI-Activity/Operational",
+   "id": 5857,
+   "label": "WMI provider loaded",
+   "activity": "wmi",
+   "program": "{ProviderPath}",
+   "summary": "{ProviderName}; host process {HostProcess}; PID {ProcessID}"
+  },
+  {
+   "channel": "Microsoft-Windows-WMI-Activity/Operational",
+   "id": 5858,
+   "label": "WMI operation failed",
+   "activity": "wmi",
+   "subject": "{User}",
+   "remote_host": "{ClientMachine}",
+   "summary": "{Operation}; result {ResultCode}; process {ClientProcessId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Bits-Client/Operational",
+   "id": 3,
+   "label": "BITS job created",
+   "activity": "bits",
+   "subject": "{jobOwner}",
+   "program": "{processPath}",
+   "summary": "{jobTitle}; job {jobId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Bits-Client/Operational",
+   "id": 4,
+   "label": "BITS job finished transferring",
+   "activity": "bits",
+   "subject": "{jobOwner}",
+   "summary": "{jobTitle}; files {fileCount}; bytes {bytesTransferred}"
+  },
+  {
+   "channel": "Microsoft-Windows-Bits-Client/Operational",
+   "id": 59,
+   "label": "BITS transfer started",
+   "activity": "bits",
+   "summary": "{name}; {url}; bytes {bytesTotal}"
+  },
+  {
+   "channel": "Microsoft-Windows-Bits-Client/Operational",
+   "id": 60,
+   "label": "BITS transfer stopped",
+   "activity": "bits",
+   "summary": "{name}; {url}; result {hr}; bytes {bytesTransferred}"
+  },
+  {
+   "channel": "Microsoft-Windows-Bits-Client/Operational",
+   "id": 16403,
+   "label": "BITS job given a file to transfer",
+   "activity": "bits",
+   "subject": "{User}",
+   "summary": "{jobTitle}; from {RemoteName}; to {LocalName}"
+  },
+  {
+   "channel": "Microsoft-Windows-WinRM/Operational",
+   "id": 6,
+   "label": "WinRM session being created",
+   "activity": "winrm",
+   "remote_host": "{connection}"
+  },
+  {
+   "channel": "Microsoft-Windows-WinRM/Operational",
+   "id": 91,
+   "label": "WinRM request received",
+   "activity": "winrm",
+   "summary": "{resourceUri}"
+  },
+  {
+   "channel": "Microsoft-Windows-WinRM/Operational",
+   "id": 161,
+   "label": "WinRM authentication failed",
+   "activity": "winrm",
+   "summary": "{authFailureMessage}"
+  },
+  {
+   "channel": "Microsoft-Windows-Partition/Diagnostic",
+   "id": 1006,
+   "label": "Disk connected or its partitions read",
+   "activity": "device",
+   "summary": "{Manufacturer}; {Model}; serial {SerialNumber}; bytes {Capacity}"
+  },
+  {
+   "channel": "Microsoft-Windows-Kernel-PnP/Configuration",
+   "id": 400,
+   "label": "Device configured",
+   "activity": "device",
+   "summary": "{DeviceInstanceId}; driver {DriverName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Kernel-PnP/Configuration",
+   "id": 410,
+   "label": "Device started",
+   "activity": "device",
+   "summary": "{DeviceInstanceId}; driver {DriverName}; service {ServiceName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Kernel-PnP/Configuration",
+   "id": 420,
+   "label": "Device deleted",
+   "activity": "device",
+   "summary": "{DeviceInstanceId}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 8001,
+   "label": "Wi-Fi connected",
+   "activity": "network",
+   "summary": "{SSID}; profile {ProfileName}; {AuthenticationAlgorithm}; {InterfaceDescription}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 8002,
+   "label": "Wi-Fi connection failed",
+   "activity": "network",
+   "summary": "{SSID}; {FailureReason}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 8003,
+   "label": "Wi-Fi disconnected",
+   "activity": "network",
+   "summary": "{SSID}; {Reason}"
+  },
+  {
+   "channel": "Microsoft-Windows-NetworkProfile/Operational",
+   "id": 10000,
+   "label": "Network connected",
+   "activity": "network",
+   "summary": "{Name}; {Description}; category {Category}"
+  },
+  {
+   "channel": "Microsoft-Windows-NetworkProfile/Operational",
+   "id": 10001,
+   "label": "Network disconnected",
+   "activity": "network",
+   "summary": "{Name}; {Description}"
+  },
+  {
+   "channel": "Microsoft-Windows-User Profile Service/Operational",
+   "id": 1,
+   "label": "User profile service: logon notification",
+   "activity": "logon",
+   "summary": "session {Session}"
+  },
+  {
+   "channel": "Microsoft-Windows-User Profile Service/Operational",
+   "id": 2,
+   "label": "User profile service: logon finished",
+   "activity": "logon",
+   "summary": "session {Session}"
+  },
+  {
+   "channel": "Microsoft-Windows-User Profile Service/Operational",
+   "id": 3,
+   "label": "User profile service: logoff notification",
+   "activity": "logon",
+   "summary": "session {Session}"
+  },
+  {
+   "channel": "Microsoft-Windows-User Profile Service/Operational",
+   "id": 4,
+   "label": "User profile service: logoff finished",
+   "activity": "logon",
+   "summary": "session {Session}"
+  },
+  {
+   "channel": "Microsoft-Windows-User Profile Service/Operational",
+   "id": 5,
+   "label": "User's registry file loaded",
+   "activity": "logon",
+   "summary": "{File}; at {Key}"
+  },
+  {
+   "channel": "Microsoft-Windows-User Profile Service/Operational",
+   "id": 67,
+   "label": "User profile loaded",
+   "activity": "logon",
+   "summary": "{LocalPath}; logon type {LogonType}; profile type {ProfileType}"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9707,
+   "label": "Autostart command started at logon",
+   "activity": "autostart",
+   "program": "{Command}"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9708,
+   "label": "Autostart command finished",
+   "activity": "autostart",
+   "program": "{Command}",
+   "summary": "PID {PID}"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 28115,
+   "label": "Shortcut added for an application",
+   "activity": "program",
+   "summary": "{Name}; {AppID}"
+  },
+  {
+   "channel": "Application",
+   "id": 1033,
+   "label": "Program installed or changed by Windows Installer",
+   "activity": "program",
+   "provider": "MsiInstaller",
+   "summary": "{Data[0]}; version {Data[1]}; by {Data[4]}; status {Data[3]}"
+  },
+  {
+   "channel": "Application",
+   "id": 1034,
+   "label": "Program removed by Windows Installer",
+   "activity": "program",
+   "provider": "MsiInstaller",
+   "summary": "{Data[0]}; version {Data[1]}; by {Data[4]}; status {Data[3]}"
+  },
+  {
+   "channel": "Application",
+   "id": 11707,
+   "label": "Windows Installer finished an installation",
+   "activity": "program",
+   "provider": "MsiInstaller",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 11724,
+   "label": "Windows Installer finished a removal",
+   "activity": "program",
+   "provider": "MsiInstaller",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 1000,
+   "label": "Program crashed",
+   "activity": "program",
+   "provider": "Application Error",
+   "program": "{AppPath,Data[10]}",
+   "summary": "{AppName,Data[0]}; module {ModuleName,Data[3]}; exception {ExceptionCode,Data[6]}"
+  },
+  {
+   "channel": "Application",
+   "id": 1002,
+   "label": "Program stopped responding",
+   "activity": "program",
+   "provider": "Application Hang",
+   "program": "{ExeFileName,Data[5]}",
+   "summary": "{AppName,Data[0]}; version {AppVersion,Data[1]}; {HangType}"
+  },
+  {
+   "channel": "PowerShellCore/Operational",
+   "id": 4104,
+   "label": "PowerShell script block",
+   "activity": "powershell",
+   "program": "{Path}",
+   "summary": "{ScriptBlockText}; part {MessageNumber} of {MessageTotal}"
+  },
+  {
+   "channel": "PowerShellCore/Operational",
+   "id": 4103,
+   "label": "PowerShell command run",
+   "activity": "powershell",
+   "summary": "{Payload}"
+  },
+  {
+   "channel": "PowerShellCore/Operational",
+   "id": 4100,
+   "label": "PowerShell error",
+   "activity": "powershell",
+   "summary": "{Payload}"
+  },
+  {
+   "channel": "PowerShellCore/Operational",
+   "id": 40961,
+   "label": "PowerShell console starting",
+   "activity": "powershell"
+  },
+  {
+   "channel": "PowerShellCore/Operational",
+   "id": 40962,
+   "label": "PowerShell console ready",
+   "activity": "powershell"
+  },
+  {
+   "channel": "PowerShellCore/Operational",
+   "id": 53504,
+   "label": "PowerShell session listening",
+   "activity": "powershell",
+   "summary": "process {param1}; {param2}"
+  },
+  {
+   "channel": "Microsoft-Windows-Ntfs/Operational",
+   "id": 4,
+   "label": "Volume mounted",
+   "activity": "device",
+   "summary": "{VolumeName,DeviceName}; {VendorId} {ProductId}; serial {DeviceSerialNumber}; boot volume {IsBootVolume}"
+  },
+  {
+   "channel": "Microsoft-Windows-Ntfs/Operational",
+   "id": 9,
+   "label": "Volume's map of free space read",
+   "activity": "device",
+   "summary": "{DeviceName}; {VendorId} {ProductId}; serial {DeviceSerialNumber}"
+  },
+  {
+   "channel": "Microsoft-Windows-Ntfs/Operational",
+   "id": 10,
+   "label": "Volume's layout measured",
+   "activity": "device",
+   "summary": "{DeviceName}; {VendorId} {ProductId}; serial {DeviceSerialNumber}"
+  },
+  {
+   "channel": "Microsoft-Windows-Ntfs/Operational",
+   "id": 142,
+   "label": "Volume's free space summarized",
+   "activity": "device",
+   "summary": "{VolumeName,VolumeGuid}; free {AvailabeSpaceMinStr} to {AvailabeSpaceMaxStr}; boot volume {IsBootVolume}"
+  },
+  {
+   "channel": "Application",
+   "id": 1001,
+   "label": "Problem reported to Windows Error Reporting",
+   "activity": "program",
+   "provider": "Windows Error Reporting",
+   "summary": "{EventName,Data[2]}; {P1,Data[5]}; version {P2,Data[6]}; {P4,Data[8]}; {P7,Data[11]}; {AttachedFiles}"
+  },
+  {
+   "channel": "Microsoft-Windows-Storage-Storport/Operational",
+   "id": 505,
+   "label": "Disk performance summary",
+   "activity": "device",
+   "summary": "serial {SerialNumber}; {VendorId} {ProductId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Storage-Storport/Operational",
+   "id": 504,
+   "label": "Disk error summary",
+   "activity": "device",
+   "summary": "serial {SerialNumber}; {VendorId} {ProductId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Storage-ClassPnP/Operational",
+   "id": 507,
+   "label": "Disk command failed",
+   "activity": "device",
+   "summary": "{Vendor} {Model}; serial {SerialNumber}; disk {DeviceNumber}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1150,
+   "label": "Defender healthy",
+   "activity": "antivirus",
+   "summary": "platform {Platform version}; engine {Engine version}; definitions {Security intelligence version}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1151,
+   "label": "Defender health report",
+   "activity": "antivirus",
+   "summary": "engine {Engine version}; definitions {AV security intelligence version}"
+  },
+  {
+   "channel": "OAlerts",
+   "id": 300,
+   "label": "Office showed the user a message",
+   "activity": "program",
+   "summary": "{Data[0]}; {Data[1]}"
+  },
+  {
+   "channel": "Microsoft-Windows-Application-Experience/Program-Telemetry",
+   "id": 500,
+   "label": "Compatibility fix applied to a program",
+   "activity": "program",
+   "program": "{ExePath}",
+   "summary": "{FixName}; PID {ProcessId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Application-Experience/Program-Telemetry",
+   "id": 505,
+   "label": "Compatibility fix applied to a program",
+   "activity": "program",
+   "program": "{ExePath}",
+   "summary": "{FixName}; PID {ProcessId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Application-Experience/Program-Compatibility-Assistant",
+   "id": 17,
+   "label": "Program run, noted by the compatibility assistant",
+   "activity": "program",
+   "program": "{ExePath}",
+   "summary": "{ResolverName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Winlogon/Operational",
+   "id": 811,
+   "label": "Logon subscriber notified",
+   "activity": "logon",
+   "summary": "{SubscriberName}; event {Event}"
+  },
+  {
+   "channel": "Microsoft-Windows-Winlogon/Operational",
+   "id": 812,
+   "label": "Logon subscriber finished",
+   "activity": "logon",
+   "summary": "{SubscriberName}; event {Event}"
+  },
+  {
+   "channel": "Microsoft-Windows-Dhcp-Client/Admin",
+   "id": 50067,
+   "label": "Network name received by the DHCP client",
+   "activity": "network",
+   "summary": "{NetworkHintString}; adapter {HWAddress}"
+  },
+  {
+   "channel": "Microsoft-Windows-DeviceSetupManager/Admin",
+   "id": 112,
+   "label": "Device set up",
+   "activity": "device",
+   "summary": "{Prop_DeviceName}; container {Prop_ContainerId}"
+  },
+  {
+   "channel": "Microsoft-Windows-DeviceSetupManager/Admin",
+   "id": 100,
+   "label": "Device setup service starting",
+   "activity": "device"
+  },
+  {
+   "channel": "Microsoft-Windows-DeviceSetupManager/Admin",
+   "id": 101,
+   "label": "Device setup service stopping",
+   "activity": "device"
+  },
+  {
+   "channel": "Microsoft-Windows-StorageSpaces-Driver/Operational",
+   "id": 207,
+   "label": "Disk seen by Storage Spaces",
+   "activity": "device",
+   "summary": "{DriveManufacturer} {DriveModel}; serial {DriveSerial}; disk {DeviceNumber}"
+  },
+  {
+   "channel": "Microsoft-Windows-Storsvc/Diagnostic",
+   "id": 1001,
+   "label": "Disk seen by the storage service",
+   "activity": "device",
+   "summary": "{VendorId} {ProductId}; serial {SerialNumber}; bytes {Size}; {FileSystem}; disk {DiskNumber}"
+  },
+  {
+   "channel": "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational",
+   "id": 72,
+   "label": "Remote desktop: interface method called",
+   "activity": "remote_desktop",
+   "summary": "{MethodName}"
+  },
+  {
+   "channel": "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational",
+   "id": 104,
+   "label": "Remote desktop: client's time zone",
+   "activity": "remote_desktop",
+   "summary": "{TimezoneBiasHour} hours from UTC"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-RDPClient/Operational",
+   "id": 1103,
+   "label": "Remote desktop client: second transport connected",
+   "activity": "remote_desktop"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-RDPClient/Operational",
+   "id": 1105,
+   "label": "Remote desktop client: second transport disconnected",
+   "activity": "remote_desktop"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+   "id": 41,
+   "label": "Session arbitration started",
+   "activity": "remote_desktop",
+   "target": "{User}",
+   "summary": "session {SessionID}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-LocalSessionManager/Operational",
+   "id": 42,
+   "label": "Session arbitration finished",
+   "activity": "remote_desktop",
+   "target": "{User}",
+   "summary": "session {SessionID}"
+  },
+  {
+   "channel": "System",
+   "id": 35,
+   "label": "Clock being set from a time source",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Time-Service",
+   "remote_host": "{TimeSource}"
+  },
+  {
+   "channel": "System",
+   "id": 37,
+   "label": "Clock in step with a time source",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Time-Service",
+   "remote_host": "{TimeSource}"
+  },
+  {
+   "channel": "System",
+   "id": 158,
+   "label": "Time provider in use",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Time-Service",
+   "summary": "{TimeProvider}"
+  },
+  {
+   "channel": "Microsoft-Windows-PrintService/Operational",
+   "id": 307,
+   "label": "Document printed",
+   "activity": "printing",
+   "target": "{Param3}",
+   "remote_host": "{Param4}",
+   "summary": "{Param2}; printer {Param5}; port {Param6}; bytes {Param7}; pages {Param8}"
+  },
+  {
+   "channel": "Microsoft-Windows-PrintService/Operational",
+   "id": 316,
+   "label": "Printer driver added",
+   "activity": "printing",
+   "summary": "{Param1}; {Param2}; {Param3}"
+  },
+  {
+   "channel": "Application",
+   "id": 15,
+   "label": "Security Center: a product changed state",
+   "activity": "antivirus",
+   "provider": "SecurityCenter",
+   "summary": "{Data[0]}; {Data[1]}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 8000,
+   "label": "Wi-Fi connection started",
+   "activity": "network",
+   "summary": "{SSID}; profile {ProfileName}; {InterfaceDescription}"
+  },
+  {
+   "channel": "Microsoft-Windows-Diagnostics-Performance/Operational",
+   "id": 100,
+   "label": "Windows started: how long it took",
+   "activity": "system",
+   "summary": "finished at {BootEndTime}; {BootTime} ms"
+  },
+  {
+   "channel": "Microsoft-Windows-Diagnostics-Performance/Operational",
+   "id": 101,
+   "label": "Program slowed the start of Windows",
+   "activity": "system",
+   "program": "{Path}",
+   "summary": "{FriendlyName,Name}; {TotalTime} ms"
+  },
+  {
+   "channel": "Microsoft-Windows-Diagnostics-Performance/Operational",
+   "id": 200,
+   "label": "Windows shut down: how long it took",
+   "activity": "system",
+   "summary": "started at {ShutdownStartTime}; {ShutdownTime} ms"
+  },
+  {
+   "channel": "Microsoft-Windows-Hyper-V-Worker-Admin",
+   "id": 18500,
+   "label": "Virtual machine started",
+   "activity": "virtual_machine",
+   "summary": "{VmName}; {VmId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Hyper-V-Worker-Admin",
+   "id": 18502,
+   "label": "Virtual machine turned off",
+   "activity": "virtual_machine",
+   "summary": "{VmName}; {VmId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Hyper-V-Worker-Admin",
+   "id": 18508,
+   "label": "Virtual machine shut down",
+   "activity": "virtual_machine",
+   "summary": "{VmName}; {VmId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9705,
+   "label": "Autostart key being read at logon",
+   "activity": "autostart",
+   "summary": "{KeyName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9706,
+   "label": "Autostart key read",
+   "activity": "autostart",
+   "summary": "{KeyName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9703,
+   "label": "Run-once commands started",
+   "activity": "autostart"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9704,
+   "label": "Run-once commands finished",
+   "activity": "autostart"
+  },
+  {
+   "channel": "Application",
+   "id": 1040,
+   "label": "Windows Installer started an installation",
+   "activity": "program",
+   "provider": "MsiInstaller",
+   "program": "{Data[0]}",
+   "summary": "client process {Data[1]}"
+  },
+  {
+   "channel": "Application",
+   "id": 1042,
+   "label": "Windows Installer ended an installation",
+   "activity": "program",
+   "provider": "MsiInstaller",
+   "program": "{Data[0]}",
+   "summary": "client process {Data[1]}"
+  },
+  {
+   "channel": "Microsoft-Windows-Kernel-PnP/Configuration",
+   "id": 430,
+   "label": "Device needs further installation",
+   "activity": "device",
+   "summary": "{DeviceInstanceId}"
+  },
+  {
+   "channel": "Microsoft-Windows-UniversalTelemetryClient/Operational",
+   "id": 55,
+   "label": "Internet connectivity changed",
+   "activity": "network",
+   "summary": "state {State}"
+  },
+  {
+   "channel": "Application",
+   "id": 8194,
+   "label": "Restore point created",
+   "activity": "system",
+   "provider": "System Restore",
+   "summary": "{Data[1]}; {Data[0]}"
+  },
+  {
+   "channel": "System",
+   "id": 10000,
+   "label": "Driver installation started for a device",
+   "activity": "device",
+   "provider": "Microsoft-Windows-DriverFrameworks-UserMode",
+   "summary": "{DeviceId}"
+  },
+  {
+   "channel": "Microsoft-Windows-WinINet-Config/ProxyConfigChanged",
+   "id": 5600,
+   "label": "Proxy settings changed",
+   "activity": "network",
+   "summary": "proxy {pwszProxy}; bypass {pwszProxyBypass}; script {pwszAutoConfigUrl}; detect {fAutoDetect}"
+  },
+  {
+   "channel": "Microsoft-Windows-VHDMP-Operational",
+   "id": 1,
+   "label": "Virtual disk attached",
+   "activity": "device",
+   "summary": "{VhdFileName}; disk {VhdDiskNumber}"
+  },
+  {
+   "channel": "Microsoft-Windows-VHDMP-Operational",
+   "id": 2,
+   "label": "Virtual disk detached",
+   "activity": "device",
+   "summary": "{VhdFileName}; disk {VhdDiskNumber}"
+  },
+  {
+   "channel": "Microsoft-Windows-VHDMP-Operational",
+   "id": 50,
+   "label": "Virtual disk being created",
+   "activity": "device",
+   "summary": "{VhdFileName,TargetVhdFileName}"
+  },
+  {
+   "channel": "Microsoft-Windows-VHDMP-Operational",
+   "id": 51,
+   "label": "Virtual disk created",
+   "activity": "device",
+   "summary": "{VhdFileName}; status {Status}"
+  },
+  {
+   "channel": "Microsoft-Windows-WPD-MTPClassDriver/Operational",
+   "id": 1005,
+   "label": "Phone or media device connected",
+   "activity": "device",
+   "summary": "{Manufacturer} {Model}; {Version}"
+  },
+  {
+   "channel": "Application",
+   "id": 326,
+   "label": "Database attached by the database engine",
+   "activity": "program",
+   "provider": "ESENT",
+   "summary": "{Data[0]}; {Data[4]}"
+  },
+  {
+   "channel": "Microsoft-Windows-WER-Diag/Operational",
+   "id": 4,
+   "label": "Program crashed as it started",
+   "activity": "program",
+   "summary": "{ModuleName}; PID {ProcessId}"
+  },
+  {
+   "channel": "Security",
+   "id": 4717,
+   "label": "Right to log on given to an account",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetSid}",
+   "summary": "{AccessGranted}"
+  },
+  {
+   "channel": "Security",
+   "id": 4718,
+   "label": "Right to log on taken from an account",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetSid}",
+   "summary": "{AccessRemoved}"
+  },
+  {
+   "channel": "Security",
+   "id": 4696,
+   "label": "Primary token given to a process",
+   "activity": "process",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "program": "{TargetProcessName}",
+   "summary": "by {ProcessName}"
+  },
+  {
+   "channel": "System",
+   "id": 26,
+   "label": "Message box shown by the system",
+   "activity": "program",
+   "provider": "Application Popup",
+   "summary": "{Caption}; {Message}"
+  },
+  {
+   "channel": "Application",
+   "id": 10001,
+   "label": "Program holding up shutdown",
+   "activity": "program",
+   "provider": "Winsrv",
+   "summary": "{Data[0]}"
+  }
+ ]
+}

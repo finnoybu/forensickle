@@ -40,11 +40,12 @@ The gaps that matter most, in the order they are planned:
 1. **Interpreting registry keys that are raw only.** Network interfaces
    and settings, the list of profiles, connections made with PuTTY and
    WinSCP, mapped drives.
-2. **Naming events.** Forensickle reports every event of every log, at
-   parity with EvtxECmd on the events themselves. EvtxECmd also has 477
-   maps that say what an event is and pull out its important values, and
-   Velociraptor has artifacts for particular events (logons over remote
-   desktop, PowerShell script blocks, cleared logs).
+2. **Naming more events.** Forensickle reports every event of every log,
+   at parity with EvtxECmd on the events themselves, and has definitions
+   of its own for 300 events that say what each is and which of its values
+   say who, from where and with what. EvtxECmd has 477 maps; the events it
+   has one for that Forensickle has no definition for are still reported,
+   with every value, and without a description.
 3. **Files NTFS keeps besides the file table:** directory indexes (`$I30`),
    which remember files that have been deleted, the security descriptors
    (`$SDS`) and the boot sector (`$Boot`).
@@ -72,6 +73,8 @@ Added 2026-12-03, each of which was raw only or not covered before:
   WinZip's lists
 - `browser_cookies`, `browser_autofill` and `browser_extensions`, for
   Chrome, Edge, Brave, Opera and Firefox
+- `event_logs` now says what 300 events are, from definitions of its
+  own
 
 ## Eric Zimmerman's tools
 
@@ -79,7 +82,7 @@ Added 2026-12-03, each of which was raw only or not covered before:
 |---|---|---|
 | AmcacheParser | `Amcache.hve` | Covered: `amcache` and its six inventories |
 | AppCompatCacheParser | the shim cache | Covered: `shimcache` |
-| EvtxECmd | event logs | Covered for the events: `event_logs`. Its 477 maps, which name events and pull out their values, are raw only |
+| EvtxECmd | event logs | Covered for the events: `event_logs`. Of its 477 maps, which name events and pull out their values, Forensickle has definitions of its own for 300 events; the rest are raw only |
 | JLECmd | jump lists | Covered: `jumplist` |
 | LECmd | shortcut files | Covered: `lnk_files` |
 | MFTECmd | `$MFT`, `$J`, `$LogFile`, `$Boot`, `$SDS`, `$I30` | Covered for `$MFT` (`mft_system`, `mft_data`) and `$J` (`usn_journal_system`, `usn_journal_data`). `$LogFile` is collected and not parsed (`ntfs_logfile`). `$Boot`, `$SDS` and `$I30` are not covered |

@@ -470,6 +470,8 @@ COMPARATORS = {
     # An extension's author: text, or an address inside an object.
     "extension_author": lambda v: (v.get("email") if isinstance(v, dict)
                                    else (m.group(1) if (m := re.search(r"'email': '([^']*)'", str(v))) else str(v))),
+    # Whether there is a description at all, whatever it says.
+    "labelled": lambda v: True if str(v).strip() else None,
     # A cookie's priority, as the browser's number or its name.
     "cookie_priority": lambda v: {"0": "low", "1": "medium", "2": "high"}.get(str(v).strip(), str(v).strip().casefold()),
     # A name one tool writes as words and another runs together.

@@ -71,6 +71,11 @@
 //!                       carries one; `rendering_info` is everything that
 //!                       came with it (the level, task and keywords in
 //!                       words)
+//!   label, activity, subject_account, target_account, remote_host,
+//!   program, summary    what the event is, in words, and which of its
+//!                       values say who, from where and with what, for an
+//!                       event there is a definition for (see
+//!                       `event_labels`). Empty for one there is not
 //!   error               set where the record could not be read; the fields
 //!                       that could be are still given
 
@@ -81,18 +86,26 @@ use std::rc::Rc;
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 
+use crate::event_labels::Labels;
 use crate::hive::filetime_ms;
 use crate::{ParseError, Parser, SourceFile};
 
 pub struct EventLogs;
 
-const FIELDS: [&str; 31] = [
+const FIELDS: [&str; 38] = [
     "source",
     "record_id",
     "record_number",
     "timestamp",
     "written",
     "event_id",
+    "label",
+    "activity",
+    "subject_account",
+    "target_account",
+    "remote_host",
+    "program",
+    "summary",
     "version",
     "qualifiers",
     "level",
@@ -159,6 +172,7 @@ impl Parser for EventLogs {
         sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
     ) -> Result<Value, ParseError> {
         let mut totals = Totals::default();
+        let labels = Labels::built_in();
         for source in sources {
             let io = |e: std::io::Error| ParseError::Io {
                 path: source.original_path.clone(),
@@ -190,12 +204,21 @@ impl Parser for EventLogs {
                 if &block[..8] == b"ElfChnk\0" {
                     totals.chunks += 1;
                     let mut chunk = Chunk::new(&block);
-                    each_record(&mut chunk, number, &source.original_path, &mut |entry| {
-                        totals.events += 1;
-                        totals.unreadable += u64::from(!entry["error"].is_null());
-                        totals.recovered += u64::from(entry["recovered"] == true);
-                        sink(entry)
-                    })?;
+                    each_record(
+                        &mut chunk,
+                        number,
+                        &source.original_path,
+                        &mut |mut entry| {
+                            if let Value::Object(fields) = &mut entry {
+                                labels.apply(fields);
+                            }
+                            totals.labelled += u64::from(!entry["label"].is_null());
+                            totals.events += 1;
+                            totals.unreadable += u64::from(!entry["error"].is_null());
+                            totals.recovered += u64::from(entry["recovered"] == true);
+                            sink(entry)
+                        },
+                    )?;
                 } else if block[..got].iter().any(|&b| b != 0) {
                     totals.damaged_chunks += 1;
                 }
@@ -209,6 +232,7 @@ impl Parser for EventLogs {
             "logs": totals.logs,
             "chunks": totals.chunks,
             "events": totals.events,
+            "events_labelled": totals.labelled,
             "events_not_read_whole": totals.unreadable,
             "recovered_events": totals.recovered,
             "damaged_chunks": totals.damaged_chunks,
@@ -221,6 +245,7 @@ struct Totals {
     logs: u64,
     chunks: u64,
     events: u64,
+    labelled: u64,
     unreadable: u64,
     recovered: u64,
     damaged_chunks: u64,

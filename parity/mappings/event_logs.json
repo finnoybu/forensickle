@@ -16,7 +16,7 @@
         "RecordNumber"
       ],
       "record_tolerance": 0.0,
-      "value_tolerance": 0.0,
+      "value_tolerance": 0.0001,
       "fields": {
         "SourceFile": "source",
         "ChunkNumber": "chunk",
@@ -73,12 +73,82 @@
         "EvtxECmd writes 0 for a process or thread the event does not give; Forensickle leaves it empty. A 0 from EvtxECmd is not compared.",
         "A log is matched by its file name: EvtxECmd reports where the collected copy was extracted to, Forensickle where the log was on the machine.",
         "A log of fixed size starts over at its oldest chunk when it is full. Forensickle also reads the older events the new ones have not yet covered and marks them recovered; EvtxECmd does not report them, so they are set aside from the comparison.",
-        "EvtxECmd names levels 8 and 16 Success and Failure; they are compared as the number."
+        "EvtxECmd names levels 8 and 16 Success and Failure; they are compared as the number.",
+        "A true-or-false value is stored as four bytes, and is true where any of them is set. EvtxECmd reads only the first: for a value stored as 00 00 01 00 (seen in Group Policy's event 5126) it says False where Windows itself, asked with wevtutil, says true, as Forensickle does. Those payloads differ, and one in ten thousand is allowed for them."
       ],
       "exclude_ours": {
         "recovered": [
           "true"
         ]
+      }
+    },
+    "zimmerman_labels": {
+      "source": "EvtxECmd (Eric Zimmerman) and its maps, run on the event logs Forensickle collected: which of the events it has a map for Forensickle has a definition for",
+      "tool": "EvtxeCmd\\EvtxECmd.exe",
+      "csv": "*EvtxECmd_Output.csv",
+      "sample": {
+        "theirs": "RecordNumber",
+        "ours": "record_number",
+        "one_in": 8
+      },
+      "key": [
+        "SourceFile",
+        "ChunkNumber",
+        "RecordNumber"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 1.0,
+      "fields": {
+        "SourceFile": "source",
+        "ChunkNumber": "chunk",
+        "RecordNumber": "record_number",
+        "EventId": "event_id",
+        "Channel": "channel",
+        "MapDescription": "label"
+      },
+      "compare": {
+        "SourceFile": "file_name",
+        "ChunkNumber": "number",
+        "RecordNumber": "number",
+        "EventId": "number",
+        "Channel": "exact",
+        "MapDescription": "labelled"
+      },
+      "ignore": [
+        "EventRecordId",
+        "TimeCreated",
+        "Level",
+        "Provider",
+        "ProcessId",
+        "ThreadId",
+        "Computer",
+        "UserId",
+        "Keywords",
+        "Payload",
+        "UserName",
+        "RemoteHost",
+        "PayloadData1",
+        "PayloadData2",
+        "PayloadData3",
+        "PayloadData4",
+        "PayloadData5",
+        "PayloadData6",
+        "ExecutableInfo",
+        "HiddenRecord",
+        "ExtraDataOffset",
+        "RenderingInfo"
+      ],
+      "notes": [
+        "Only the events EvtxECmd has a map for are compared, and only whether Forensickle has a definition for the same event: the two word their descriptions differently, and each sets out an event's values its own way.",
+        "The figure for MapDescription is the share of the events EvtxECmd describes that Forensickle describes too. It is a measure of coverage, not a pass or a fail: EvtxECmd has 477 maps, Forensickle 300 definitions, and each covers events the other does not."
+      ],
+      "exclude_ours": {
+        "recovered": [
+          "true"
+        ]
+      },
+      "include_theirs": {
+        "MapDescription": "."
       }
     }
   }
