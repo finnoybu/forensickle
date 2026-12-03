@@ -1,0 +1,389 @@
+# Coverage against the reference tools
+
+`docs/PARITY.md` says how well Forensickle reads each artifact it has. This
+says what the reference tools read that Forensickle does not: every tool in
+Eric Zimmerman's suite and every Windows artifact Velociraptor ships with,
+one by one.
+
+Inventoried 2026-12-03 against the copies used for the parity runs: the
+Zimmerman tools as downloaded then (RECmd 2026.11.0), and Velociraptor
+v0.77.4 (205 Windows artifact definitions).
+
+Each item is one of:
+
+- **Covered.** Forensickle has an artifact that reads the same source and
+  reports the same things. The artifact is named.
+- **Raw only.** The data is in a Forensickle result, but as it is stored
+  and not interpreted: a registry key that `registry_system` or
+  `registry_user` lists value by value, or an event that `event_logs`
+  reports with no account of what that event means. It can be searched
+  for. It is not set out as the reference tool sets it out.
+- **Not covered.** Forensickle does not read it.
+- **Out of scope.** Not something a forensic collector does: watching an
+  endpoint over time, hunting for a pattern, changing the endpoint, or
+  running another vendor's tool.
+
+## Summary
+
+| | Covered | Raw only | Not covered | Out of scope |
+|---|---|---|---|---|
+| Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
+| RECmd plugins (70) | 23 | 45 | 2 | n/a |
+| SQLECmd maps for Windows (73) | 11 | 0 | 62 | n/a |
+| Velociraptor Windows artifacts (205) | 49 | 29 | 37 | 90 |
+
+A tool or artifact is counted as covered where Forensickle reads its main
+source, and the table for it says what part is not read.
+
+The gaps that matter most, in the order they are planned:
+
+1. **Interpreting registry keys that are raw only.** Local accounts and
+   groups (SAM), the machine's name, time zone, version and install date,
+   network interfaces and settings, the list of profiles, connections made
+   by remote desktop, PuTTY and WinSCP, recent and trusted Office
+   documents, typed URLs, mapped drives, the history 7-Zip and WinRAR
+   keep, the registry's own record of scheduled tasks, firewall rules.
+2. **Naming events.** Forensickle reports every event of every log, at
+   parity with EvtxECmd on the events themselves. EvtxECmd also has 477
+   maps that say what an event is and pull out its important values, and
+   Velociraptor has artifacts for particular events (logons over remote
+   desktop, PowerShell script blocks, cleared logs).
+3. **Files NTFS keeps besides the file table:** directory indexes (`$I30`),
+   which remember files that have been deleted, the security descriptors
+   (`$SDS`) and the boot sector (`$Boot`).
+4. **Smaller sources:** the certutil download cache, Windows 11 Notepad's
+   unsaved tabs, the servicing log (CBS), PowerShell's module cache and
+   profile scripts, what browsers keep besides history (cookies,
+   extensions, autofill), thumbnail and icon caches, shim databases.
+5. **More of the running system:** network interfaces, the modules each
+   process has loaded, shares, certificate stores, the audit policy.
+
+Not planned, and undecided: capturing memory.
+
+### To be added
+
+Decided 2026-12-03. Each is raw only or not covered above, and is to
+become an artifact of its own or part of one, after local accounts:
+
+- CIDSizeMRU
+- the registry's record of scheduled tasks (TaskCache)
+- firewall rules
+- connections made by remote desktop
+- Office's recent documents, and its trusted documents
+- typed URLs
+- what 7-Zip keeps of the archives and folders it was used on
+- what WinRAR keeps of the same
+- what WinZip keeps of the same, if it keeps anything of use: not yet
+  looked into
+- browsers' cookies, autofill and extensions
+
+## Eric Zimmerman's tools
+
+| Tool | Reads | Status |
+|---|---|---|
+| AmcacheParser | `Amcache.hve` | Covered: `amcache` and its six inventories |
+| AppCompatCacheParser | the shim cache | Covered: `shimcache` |
+| EvtxECmd | event logs | Covered for the events: `event_logs`. Its 477 maps, which name events and pull out their values, are raw only |
+| JLECmd | jump lists | Covered: `jumplist` |
+| LECmd | shortcut files | Covered: `lnk_files` |
+| MFTECmd | `$MFT`, `$J`, `$LogFile`, `$Boot`, `$SDS`, `$I30` | Covered for `$MFT` (`mft_system`, `mft_data`) and `$J` (`usn_journal_system`, `usn_journal_data`). `$LogFile` is collected and not parsed (`ntfs_logfile`). `$Boot`, `$SDS` and `$I30` are not covered |
+| PECmd | prefetch files | Covered: `prefetch` |
+| RBCmd | the recycle bin | Covered: `recycle_bin` |
+| RecentFileCacheParser | `RecentFileCache.bcf` | Covered: `recentfilecache` |
+| RECmd | registry hives | Covered for every key and value: `registry_system`, `registry_user`. Its plugins are listed below |
+| SBECmd | shellbags | Covered: `shellbags` |
+| SQLECmd | SQLite databases, by map | Its maps are listed below |
+| SrumECmd | `SRUDB.dat` | Covered: `srum` and its eleven tables |
+| SumECmd | User Access Logging | Covered: `user_access_logging` |
+| WxTCmd | the Windows timeline | Covered: `windows_timeline` |
+| bstrings | strings in any file | Not covered |
+| VSCMount | mounts shadow copies, to read files out of them | Not covered. `volume_shadow_copies` lists the copies a machine has; nothing is read out of them |
+| rla | replays a hive's transaction logs | Covered: every registry artifact does this as it reads |
+
+Hasher, TimeApp, iisGeolocate, XWFIM and the Explorer programs (Timeline,
+Registry, ShellBags, JumpList, MFT, SDB and EZViewer) are viewers and
+helpers and read no evidence of their own. SDB Explorer opens shim
+databases, which Forensickle does not read.
+
+### RECmd plugins
+
+A plugin sets out one key as what it means. Where Forensickle has no
+artifact for the key, the key's values are still in `registry_system` or
+`registry_user`, as stored.
+
+| Plugin | Status |
+|---|---|
+| 7-ZipCopyHistory, 7-ZipFolderHistory, 7-ZipHistory, 7-ZipPathHistory | Raw only |
+| Adobe, Adobe.TrustManger-Websites | Raw only |
+| Amcache-InventoryApplication | Covered: `amcache_programs` |
+| Amcache-InventoryApplicationFile | Covered: `amcache` |
+| Amcache-InventoryApplicationShortcut | Covered: `amcache_shortcuts` |
+| Amcache-InventoryDeviceContainer | Covered: `amcache_device_containers` |
+| Amcache-InventoryDevicePnp | Covered: `amcache_device_pnps` |
+| Amcache-InventoryDriverBinary | Covered: `amcache_driver_binaries` |
+| Amcache-Mare | Not covered |
+| AppCompatCache | Covered: `shimcache` |
+| AppCompatFlags, AppCompatFlags2 | Raw only |
+| AppPaths | Raw only |
+| ApplicationSettingsContainer | Raw only |
+| Ares | Raw only |
+| BamDam | Covered: `bam` |
+| BluetoothServicesBthPort | Raw only |
+| CIDSizeMRU | Raw only |
+| DHCPNetworkHint | Raw only |
+| DeviceClasses | Raw only |
+| DsrmAdminLogonBehaviour | Raw only |
+| ETW | Raw only |
+| FeatureUsage | Raw only |
+| FileExts | Raw only |
+| FirewallRules | Raw only |
+| FirstFolder | Raw only |
+| IconLayouts | Raw only |
+| JumplistData | Raw only |
+| KnownNetworks | Covered: `network_history` |
+| LastVisitedMRU, LastVisitedPidlMRU | Covered: `mru_lists` |
+| MountedDevices | Covered: `mounted_devices` |
+| NetworkAdapters, NetworkSettings, NetworkSetup2 | Raw only |
+| OfficeMRU | Raw only |
+| OpenSaveMRU, OpenSavePidlMRU | Covered: `mru_lists` |
+| Products | Raw only |
+| ProfileList | Raw only. Several artifacts read it to say whose a hive is; none reports it |
+| RADAR | Raw only |
+| RecentApps | Raw only |
+| RecentDocs | Covered: `mru_lists` |
+| RunMRU | Covered: `mru_lists` |
+| SAM, SAMBuiltin | Raw only |
+| SCSI, SWD | Raw only |
+| Services | Covered: `services` |
+| SyscacheObjectTable | Not covered: the Syscache hive is not collected |
+| TaskCache | Raw only. `scheduled_tasks` reads the tasks' files, not the registry's record of them |
+| TaskFlowShellActivities | Raw only |
+| Taskband | Raw only |
+| TerminalServerClient | Raw only |
+| TimeZoneInformation | Raw only |
+| TrustedDocuments | Raw only |
+| TypedURLs | Raw only |
+| USB, USBSTOR | Covered: `usb_devices` |
+| Uninstall | Covered: `installed_software` |
+| UserAssist | Covered: `userassist` |
+| VolumeInfoCache | Raw only |
+| WinRAR | Raw only |
+| WindowsApp | Raw only |
+| WindowsPortableDevices | Covered: `portable_devices` |
+| WordWheelQuery | Covered: `word_wheel_query` |
+
+Forensickle reads some keys RECmd has no plugin for: autostart keys
+(`run_keys`), paths typed into Explorer (`typed_paths`), each user's mount
+points (`mount_points`), environment variables (`environment_vars`).
+
+### SQLECmd maps
+
+A map reads one table of one program's database. The suite has 95: 15 are
+for phones, 5 are test files and 2 are a guide and a template. That leaves
+73 for Windows.
+
+| Maps | Status |
+|---|---|
+| ChromiumBrowser: HistoryVisits, Downloads, KeywordSearches | Covered: `chrome_history`, `edge_history`, `brave_history`, `opera_history` |
+| ChromiumBrowser: AutofillEntries, AutofillProfiles, Cookies, Favicons, MaskedCreditCards, MediaHistoryPlayback, MediaHistoryPlaybackSession, NetworkActionPredictor, OmniboxShortcuts, TopSites | Not covered |
+| EdgeBrowser: NavigationHistory, Collections, HistoryScreenshots | Not covered |
+| Firefox: History, HistoryLegacy, Downloads-Downloads, Downloads-Places | Covered: `firefox_history` |
+| Firefox: Bookmarks, Cookies, Favicons, FormHistory | Not covered |
+| ActivitiesCache | Covered: `windows_timeline` |
+| Search_Index_Windows_db, Search_Index_Windows_gather_db | Covered: `windows_search_index` |
+| GoogleDrive: Changes, CloudGraphDB, SnapshotDB, SyncConfigDB, metadata_sqlite_db | Covered for the current client's two databases: `google_drive_logs`. The older client's databases (Changes, CloudGraphDB, SnapshotDB, SyncConfigDB) are not read |
+| Dropbox (11 maps) | Not covered. `dropbox_metadata` collects the files and parses nothing |
+| WPNDatabase: Notifications, WNSPushChannel | Not covered. SRUM's record of notifications is (`srum_push_notifications`) |
+| EventTranscriptDB (2 maps) | Not covered |
+| WindowsUpdate_StoreDB | Not covered |
+| MicrosoftStickyNotes, SimpleStickyNotes | Not covered |
+| YourPhone (5 maps) | Not covered |
+| Photos | Not covered |
+| Bitdefender (4 maps), Cylance, Ivanti, Nessus | Not covered |
+| 4KVideoDownloader, FastStoneImageViewer, FileZilla_Queue, Idrive, Msty, Notion, RemoteDesktopManager, TeraCopy (2 maps), pCloud | Not covered |
+
+## Velociraptor
+
+Velociraptor is a collector, a monitor and a response tool at once, and
+half its Windows artifacts are of the second and third kinds. Those are
+listed at the end, by group, as out of scope.
+
+### Forensics
+
+| Artifact | Status |
+|---|---|
+| Forensics.Amcache | Covered: `amcache` |
+| Forensics.BITS | Covered: `bits_jobs` |
+| Forensics.Bam | Covered: `bam` |
+| Forensics.BitLocker | Not covered |
+| Forensics.CBS | Not covered |
+| Forensics.CertUtil | Not covered |
+| Forensics.JumpLists | Covered: `jumplist` |
+| Forensics.Lnk | Covered: `lnk_files` |
+| Forensics.MPLog | Covered: `defender_logs` |
+| Forensics.NotepadParser | Not covered |
+| Forensics.PartitionTable | Not covered |
+| Forensics.Prefetch | Covered: `prefetch` |
+| Forensics.Pst | Not covered |
+| Forensics.RDPCache | Covered for the tiles' places and sizes: `rdp_cache`. The pictures are not put back together |
+| Forensics.Recall | Not covered |
+| Forensics.RecentApps | Raw only |
+| Forensics.RecycleBin | Covered: `recycle_bin` |
+| Forensics.SAM, Forensics.SAM.Enriched | Raw only |
+| Forensics.SRUM | Covered: `srum` |
+| Forensics.Shellbags | Covered: `shellbags` |
+| Forensics.Timeline | Covered: `windows_timeline` |
+| Forensics.UEFI | Not covered |
+| Forensics.UserAccessLogs | Covered: `user_access_logging` |
+| Forensics.Usn | Covered: `usn_journal_system`, `usn_journal_data` |
+| Forensics.BulkExtractor, Forensics.FilenameSearch, Forensics.LocalHashes.Usn, Forensics.SolarwindsSunburst | Out of scope |
+
+### Registry
+
+| Artifact | Status |
+|---|---|
+| Registry.AppCompatCache | Covered: `shimcache` |
+| Registry.BackupRestore | Raw only |
+| Registry.EnableUnsafeClientMailRules | Raw only |
+| Registry.EnabledMacro | Raw only |
+| Registry.MountPoints2 | Covered: `mount_points` |
+| Registry.NTUser | Covered: `registry_user` |
+| Registry.NTUser.Upload | Covered: `registry_user` keeps the hives |
+| Registry.PortProxy | Raw only |
+| Registry.PuttyHostKeys | Raw only |
+| Registry.RDP | Raw only |
+| Registry.RecentDocs | Covered: `mru_lists` |
+| Registry.Sysinternals.Eulacheck | Raw only |
+| Registry.TaskCache | Raw only |
+| Registry.UserAssist | Covered: `userassist` |
+| Registry.WDigest | Raw only |
+| Timeline.Registry.RunMRU | Covered: `mru_lists` |
+| Persistence.Debug | Raw only |
+| Persistence.Wow64cpu | Raw only |
+| Sys.AppcompatShims | Raw only |
+| Sys.FirewallRules | Raw only |
+| Sys.PhysicalMemoryRanges | Raw only |
+| EventLogs.Modifications | Raw only |
+
+### NTFS and files
+
+| Artifact | Status |
+|---|---|
+| NTFS.MFT, Timeline.MFT | Covered: `mft_system`, `mft_data` |
+| NTFS.ADSHunter, Analysis.EvidenceOfDownload | Covered for where a file came from: `zone_identifier`. `mft_system` and `mft_data` list every stream of every file |
+| NTFS.ExtendedAttributes | Not covered |
+| NTFS.I30 | Not covered |
+| NTFS.Recover | Not covered |
+| Triage.SDS | Not covered |
+| Carving.Evtx | Covered within a log: `event_logs` recovers events left from before a log wrapped. Not across a disk |
+| Carving.USN | Not covered |
+| Search.VSS | Not covered |
+
+### The running system
+
+| Artifact | Status |
+|---|---|
+| System.Pslist | Covered: `process_list` |
+| System.Handles | Covered: `handles` |
+| System.DNSCache | Covered: `dns_cache` |
+| System.HostsFile | Covered: `hosts_file` |
+| System.Services | Covered: `services` |
+| System.TaskScheduler | Covered: `scheduled_tasks` |
+| System.Powershell.PSReadline | Covered: `psreadline` |
+| System.Powershell.ModuleAnalysisCache | Not covered |
+| System.DLLs | Not covered |
+| System.Threads, System.VAD | Not covered |
+| System.Shares | Not covered |
+| System.AuditPolicy | Not covered |
+| System.DomainRole | Not covered |
+| System.LocalAdmins | Raw only: the groups' members are in the SAM hive |
+| System.RootCAStore, Sys.CertificateAuthorities | Not covered |
+| System.CatFiles | Not covered |
+| Sys.Drivers | Covered: `drivers` |
+| Sys.Programs | Covered: `installed_software` |
+| Sys.StartupItems | Covered: `run_keys`, `startup_folders` |
+| Sys.Users | Raw only: the list of profiles |
+| Sys.AllUsers | Raw only for local accounts. Domain accounts are not looked up |
+| Sys.DiskInfo | Not covered |
+| Sys.Interfaces | Not covered |
+| Network.ArpCache | Covered: `arp_cache` |
+| Network.Netstat, Network.NetstatEnriched, Network.ListeningPorts | Covered: `network_connections` |
+| Persistence.PermanentWMIEvents | Covered: `wmi_persistence` |
+| Persistence.PowershellProfile | Not covered |
+| Memory.ProcessInfo | Covered in part: `process_list` gives each process's command line and working details. Its environment is not read |
+| Memory.Acquisition | Not covered |
+| ETW.ViewSessions, ETW.DotNetRundown | Not covered |
+
+### Programs
+
+| Artifact | Status |
+|---|---|
+| Applications.Chrome.History, Applications.Edge.History | Covered: `chrome_history`, `edge_history`, `brave_history`, `opera_history` |
+| Applications.Firefox.History, Applications.Firefox.Downloads | Covered: `firefox_history` |
+| Applications.Chrome.Cookies, Applications.Chrome.Extensions, Applications.Edge.Favicons | Not covered |
+| Applications.TeamViewer.Incoming | Covered: `teamviewer` |
+| Applications.IISLogs | Covered: `iis_logs` |
+| Applications.ChocolateyPackages, Applications.WinGet, Applications.MegaSync | Not covered |
+| Applications.OfficeMacros | Not covered |
+
+### Event logs
+
+`event_logs` reports every event of every log, so the events these read
+are all in its result. What they add is picking out the ones that matter
+and saying what each means.
+
+| Artifact | Status |
+|---|---|
+| EventLogs.Evtx | Covered: `event_logs` |
+| EventLogs.AlternateLogon, EventLogs.ExplicitLogon | Raw only |
+| EventLogs.Cleared | Raw only |
+| EventLogs.DHCP | Raw only |
+| EventLogs.PowershellModule, EventLogs.PowershellScriptblock | Raw only |
+| EventLogs.RDPAuth | Raw only |
+| EventLogs.ScheduledTasks | Raw only |
+| EventLogs.Kerberoasting, EventLogs.ServiceCreationComspec, EventLogs.Symantec, EventLogs.Telerik, EventLogs.EvtxHunter, Sigma.EventLogs | Out of scope |
+
+### Out of scope
+
+90 artifacts: the 10 marked so in the tables above, and these 80.
+
+- **Watching an endpoint over time.** Every client event artifact:
+  `Events.EventLogModifications`, `Events.Kerberoasting`, `Events.Mutants`,
+  `Events.ProcessCreation`, `Events.ServiceCreation`,
+  `Events.TrackProcesses`, `Events.TrackProcessesBasic`,
+  `Events.TrackProcessesETW`, `Events.Trackaccount`, `ETW.DNS`,
+  `ETW.DNSQueriesServer`, `ETW.ETWSessions`, `ETW.EdgeURLs`,
+  `ETW.KernelFile`, `ETW.KernelNetwork`, `ETW.KernelProcess`,
+  `ETW.Registry`, `ETW.WMIProcessCreate`, `Detection.ProcessCreation`,
+  `Detection.PsexecService`, `Detection.PsexecService.Kill`,
+  `Detection.Registry`, `Detection.Service.Upload`,
+  `Detection.Thumbdrives.List`, `Detection.Thumbdrives.OfficeKeywords`,
+  `Detection.Thumbdrives.OfficeMacros`, `Detection.Usn`,
+  `Detection.WMIProcessCreation`, `Remediation.QuarantineMonitor`,
+  `Sysinternals.SysmonLogForward`.
+- **Hunting for a pattern, an indicator or a known attack.**
+  `Attack.ParentProcess`, `Attack.Prefetch`, `Attack.UnexpectedImagePath`,
+  `Carving.CobaltStrike`, `Detection.Amcache`, `Detection.BinaryHunter`,
+  `Detection.BinaryRename`, `Detection.EnvironmentVariables`,
+  `Detection.ForwardedImports`, `Detection.Impersonation`,
+  `Detection.Mutants`, `Detection.TemplateInjection`,
+  `Detection.Yara.Device`, `Detection.Yara.NTFS`,
+  `Detection.Yara.PhysicalMemory`, `Detection.Yara.Process`,
+  `Detection.Yara.UEFI`, `Detection.YaraX.Glob`, `Packs.LateralMovement`,
+  `Packs.Persistence`, `Persistence.PowershellRegistry`,
+  `Search.FileFinder`, `Search.SMBFileFinder`, `Search.WSLFileFinder`,
+  `Search.Yara`, `System.CriticalServices`, `System.SVCHost`,
+  `System.Signers`, `System.UntrustedBinaries`, and `Timeline.Prefetch`,
+  which is `Forensics.Prefetch` set out again.
+- **Changing the endpoint, or running a command on it.**
+  `Remediation.Quarantine`, `Remediation.ScheduledTasks`,
+  `Remediation.Sinkhole`, `System.CmdShell`, `System.PowerShell`,
+  `System.VBScript`, `System.WMIQuery`, `Network.PacketCapture`.
+- **Running another tool.** `ActiveDirectory.SharpHound`,
+  `Applications.NirsoftBrowserViewer`, `Applications.SBECmd`,
+  `Memory.Intezer`, `OSQuery.Generic`, `Sysinternals.Autoruns`,
+  `Sysinternals.SysmonInstall`.
+- **Taking memory out of a process.** `Memory.PEDump`,
+  `Memory.ProcessDump`.
+- **Working on a collection already made.** `Collectors.Remapping`, and
+  two that do the same for packages made by another collector.

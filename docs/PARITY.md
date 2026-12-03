@@ -4,6 +4,9 @@ Forensickle's collected data must be on par with Eric Zimmerman's tools and
 Velociraptor. This document says what that means,
 how it is checked, and where each ported artifact stands.
 
+It is about the artifacts Forensickle has. What the reference tools read
+that Forensickle does not is in `docs/COVERAGE.md`.
+
 ## What "on par" means
 
 An artifact is at parity when all three hold on the same machine at the same
