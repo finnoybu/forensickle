@@ -1,0 +1,67 @@
+{
+  "artifact_id": "system_info",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on the SYSTEM and SOFTWARE hives Forensickle collected with this project's batch file for the values the facts are read from",
+      "tool": "RECmd system_info",
+      "csv": "*_RECmd_Batch_system_info_Output.csv",
+      "key": [
+        "HivePath",
+        "KeyPath",
+        "ValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "HivePath": "source",
+        "KeyPath": "key_path",
+        "ValueName": "value_name",
+        "ValueType": "value_type",
+        "ValueData": "raw",
+        "LastWriteTimestamp": "key_last_write"
+      },
+      "compare": {
+        "HivePath": "hive_file",
+        "KeyPath": "path",
+        "ValueName": "exact",
+        "ValueType": "reg_type",
+        "ValueData": "reg_data",
+        "LastWriteTimestamp": "time"
+      },
+      "fallback_ours": {
+        "ValueData": "value"
+      },
+      "rewrite_theirs": {
+        "KeyPath": [
+          "^[^\\\\]+(\\\\|$)",
+          ""
+        ]
+      },
+      "exclude_theirs": {
+        "ValueType": [
+          "(plugin)"
+        ]
+      },
+      "include_ours": {
+        "value_name": "."
+      },
+      "ignore": [
+        "HiveType",
+        "Description",
+        "Category",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "PluginDetailFile"
+      ],
+      "notes": [
+        "RECmd is asked for each value a fact is read from, in each control set, as the registry has it. What is compared is where each fact was read and what was read there; what Forensickle makes of it (a time, an offset, a setting in words) is not something the reference says.",
+        "A fact put together from several values has no value to compare and is set aside.",
+        "Where RECmd has a plugin for a key it writes the plugin's reading and not the values; those lines are set aside.",
+        "What an earlier Windows left under Setup is not asked for: the keys' names differ from machine to machine."
+      ]
+    }
+  }
+}

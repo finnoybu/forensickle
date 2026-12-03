@@ -106,6 +106,8 @@ TOOLS = {
                             "arguments": ["--bn", "{root}\\parity\\recmd\\registry_user.reb"]},
     "RECmd local_accounts": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\sam",
                              "arguments": ["--bn", "{root}\\parity\\recmd\\local_accounts.reb"]},
+    "RECmd system_info": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\system", "\\config\\software"],
+                          "arguments": ["--bn", "{root}\\parity\\recmd\\system_info.reb"]},
     "RECmd run_keys": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\config\\system", "\\config\\default", "\\ntuser.dat"],
                        "arguments": ["--bn", "{root}\\parity\\recmd\\run_keys.reb"]},
 }

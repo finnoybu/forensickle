@@ -158,6 +158,7 @@ difference is a difference in parsing.
 | `recentfilecache` | RecentFileCacheParser's two sample files and the paths its own tests expect of them | every path | Equal: 6 of 6 and 2 of 2 paths, in order. Not run on a live machine: only Windows 7 and 8.0 keep the file |
 | `volume_shadow_copies` | Velociraptor, given this project's one-line query of the same WMI class | 24 of 24 | **At parity** (2026-12-02): 7 copies, every value. Checks what is made of each value, not which copies exist |
 | `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
+| `system_info` | RECmd, with this project's batch file for the values the facts are read from | 6 of 6 | **At parity** (2026-12-03): 24 of 24 values, every time, type and content equal. The time zone values were not compared: the reference answers that key through a plugin of its own |
 | `local_accounts` | RECmd, its plugin for the accounts in the SAM hive | 28 of 28 | **At parity** (2026-12-03): 8 of 8 accounts, every value equal: names, times, counts, flags, groups and what is kept for resetting a password |
 | `registry_system` | RECmd, with this project's batch file for every key of a hive | 6 of 6 | **At parity** (2026-12-03): 911,847 of 911,855 keys and values matched, every key's time equal and 99.9% of values. The 8 not matched are values taken off a key, which the reference lists as present and Forensickle marks deleted. Device properties and what either tool recovers of deleted keys are set aside |
 | `registry_user` | RECmd, with this project's batch file for every key of a hive | 6 of 6 | **At parity** (2026-12-03): 93,058 of 93,062 keys and values matched, every key's time and type equal and 99.8% of values. The values that differ are text the reference gives past its end, and values larger than 4 KiB |
@@ -1246,3 +1247,22 @@ beside the artifacts that read particular keys and say what they mean.
 - **Counts of sign-ins** are Windows's own, and it does not count every
   kind: an account signed in with a Microsoft account or a PIN can show
   none.
+
+### What the machine says of itself (`system_info`)
+
+- **A fact is said as a person would say it**, and what the registry has is
+  kept beside it: a time in UTC from seconds or from eight bytes, an offset
+  from UTC from a number of minutes, a setting in words.
+- **Windows 11 is called Windows 11.** It still calls itself Windows 10 in
+  the value that names it; a build of 22000 or later is named for what it
+  is in the fact that gives name, version and build together. The value as
+  the hive has it is a fact of its own.
+- **Every control set** is read, and each fact says which it is from and
+  whether that is the one in use.
+- **What an earlier Windows left** when this one was installed over it is
+  reported, with the key that says when.
+- **A value that is there and empty is a fact**: a machine in no domain
+  has a `Domain` with nothing in it, and that is reported.
+- **Not compared**: the time zone values, which the reference reads
+  through a plugin of its own, and what an earlier Windows left, which the
+  test machine does not have.

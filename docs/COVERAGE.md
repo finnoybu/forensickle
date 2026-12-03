@@ -5,8 +5,8 @@ says what the reference tools read that Forensickle does not: every tool in
 Eric Zimmerman's suite and every Windows artifact Velociraptor ships with,
 one by one.
 
-Inventoried 2026-12-03, and kept up as artifacts are added, against the copies used for the parity runs: the
-Zimmerman tools as downloaded then (RECmd 2026.11.0), and Velociraptor
+Inventoried 2026-12-03, and kept up as artifacts are added, against the
+copies used for the parity runs: the Zimmerman tools as downloaded then (RECmd 2026.11.0), and Velociraptor
 v0.77.4 (205 Windows artifact definitions).
 
 Each item is one of:
@@ -28,7 +28,7 @@ Each item is one of:
 | | Covered | Raw only | Not covered | Out of scope |
 |---|---|---|---|---|
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
-| RECmd plugins (70) | 24 | 44 | 2 | n/a |
+| RECmd plugins (70) | 25 | 43 | 2 | n/a |
 | SQLECmd maps for Windows (73) | 11 | 0 | 62 | n/a |
 | Velociraptor Windows artifacts (205) | 53 | 25 | 37 | 90 |
 
@@ -37,8 +37,8 @@ source, and the table for it says what part is not read.
 
 The gaps that matter most, in the order they are planned:
 
-1. **Interpreting registry keys that are raw only.** The machine's name, time zone, version and install date,
-   network interfaces and settings, the list of profiles, connections made
+1. **Interpreting registry keys that are raw only.** Network interfaces
+   and settings, the list of profiles, connections made
    by remote desktop, PuTTY and WinSCP, recent and trusted Office
    documents, typed URLs, mapped drives, the history 7-Zip and WinRAR
    keep, the registry's own record of scheduled tasks, firewall rules.
@@ -160,7 +160,7 @@ artifact for the key, the key's values are still in `registry_system` or
 | TaskFlowShellActivities | Raw only |
 | Taskband | Raw only |
 | TerminalServerClient | Raw only |
-| TimeZoneInformation | Raw only |
+| TimeZoneInformation | Covered: `system_info` |
 | TrustedDocuments | Raw only |
 | TypedURLs | Raw only |
 | USB, USBSTOR | Covered: `usb_devices` |

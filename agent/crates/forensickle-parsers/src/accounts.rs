@@ -400,7 +400,7 @@ mod tests {
             value[*entry + 4..*entry + 8].copy_from_slice(&(bytes.len() as u32).to_le_bytes());
             value.extend_from_slice(bytes);
             // Each piece starts on a multiple of four.
-            while value.len() % 4 != 0 {
+            while !value.len().is_multiple_of(4) {
                 value.push(0);
             }
         }

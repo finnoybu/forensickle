@@ -2,7 +2,7 @@
   "artifact_id": "system_info",
   "display_name": "System Information",
   "category": "System and Software",
-  "description": "Linux system information including hostname, kernel version, OS release, and hardware details.",
+  "description": "What the machine says of itself: its name, its operating system and when it was installed, its time zone, and when it was last shut down.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -18,6 +18,18 @@
       ],
       "module": "system_info",
       "source_type": "live_data"
+    },
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "system_info",
+      "source_type": "registry_hive"
     }
   },
   "investigative_tags": [

@@ -32,6 +32,7 @@ mod ie_history;
 mod installed_software;
 mod jumplist;
 mod lnk;
+mod machine;
 mod mft;
 mod mru;
 mod network_history;
@@ -386,6 +387,7 @@ static PARSERS: &[&dyn Parser] = &[
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
     &accounts::LocalAccounts,
+    &machine::MachineInfo,
     &registry::RegistrySystem,
     &registry::RegistryUser,
     &run_keys::RunKeys,
