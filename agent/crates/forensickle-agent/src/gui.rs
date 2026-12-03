@@ -136,15 +136,15 @@ struct Ended {
 struct Running {
     events: Receiver<Event>,
     cancel: Arc<AtomicBool>,
-    current: String,
+    /// What is being worked on now: its id, its name and when it was begun.
+    /// More than one, when the file tables are read beside the rest.
+    active: Vec<(String, String, Instant)>,
     done: usize,
     total: usize,
     /// When the collection began, UTC epoch milliseconds, and on the clock
     /// elapsed time is measured by.
     started_ms: i64,
     began: Instant,
-    /// When the artifact being worked on was begun.
-    current_began: Instant,
 }
 
 /// A length of time as a person says it: `45 s`, `3 min 05 s`, `1 h 12 min`.
@@ -587,12 +587,11 @@ impl App {
         self.running = Some(Running {
             events,
             cancel,
-            current: "Preparing...".to_string(),
+            active: Vec::new(),
             done: 0,
             total: 0,
             started_ms: forensickle_core::time::epoch_ms_now(),
             began: Instant::now(),
-            current_began: Instant::now(),
         });
         self.took = None;
         self.page = Page::Progress;
@@ -613,14 +612,14 @@ impl App {
                         .registry
                         .get(&id)
                         .map_or(id.clone(), |def| def.display_name.clone());
-                    running.current = format!("Processing: {name}");
-                    running.current_began = Instant::now();
-                    running.done = index - 1;
+                    running.active.push((id, name, Instant::now()));
+                    running.done = index.saturating_sub(1).max(running.done);
                     running.total = total;
                 }
                 Event::Finished(done, index, total) => {
                     running.done = index;
                     running.total = total;
+                    running.active.retain(|(id, ..)| *id != done.id);
                     self.finished.push(done);
                 }
                 Event::Ended(result) => {
@@ -1361,16 +1360,21 @@ impl App {
                     ui.heading("Collecting...");
                     ui.add_space(PAD_INNER);
                     let current = if cancelling {
-                        "Cancelling after the current artifact..."
+                        "Cancelling after the current artifact...".to_string()
+                    } else if running.active.is_empty() {
+                        "Preparing...".to_string()
                     } else {
-                        running.current.as_str()
-                    };
-                    let on_this = running.current_began.elapsed();
-                    // Said only once an artifact has taken long enough to wonder.
-                    let current = if on_this.as_secs() >= 5 && !cancelling && running.total > 0 {
-                        format!("{current} ({})", span(on_this))
-                    } else {
-                        current.to_string()
+                        // Each with how long it has taken, once that is
+                        // long enough to wonder.
+                        let each: Vec<String> = running
+                            .active
+                            .iter()
+                            .map(|(_, name, began)| match began.elapsed() {
+                                time if time.as_secs() >= 5 => format!("{name} ({})", span(time)),
+                                _ => name.clone(),
+                            })
+                            .collect();
+                        format!("Processing: {}", each.join(", "))
                     };
                     ui.label(RichText::new(current).color(p.muted));
                     ui.add_space(PAD_INNER);

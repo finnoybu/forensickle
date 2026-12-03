@@ -213,6 +213,19 @@ Sources are streamed from the endpoint into the package and hashed in the same
 pass. Nothing is staged on the endpoint, and the package is written under a
 `.partial` name until it is complete.
 
+Two lanes are worked at the same time. The tables NTFS keeps of a whole
+drive (`$MFT`, the change journal, `$LogFile`) take longer than every other
+artifact together and share no source with any of them, so they have a lane
+of their own. Everything else goes one artifact after another in the other
+lane, because those artifacts do share sources and each is read once. The
+tables' lane writes two files beside the package, also under `.partial`
+names: one for parsed entries and one for the tables themselves, so that a
+table is kept while it is being parsed. When both lanes are done, what those
+files hold is moved into the package as it was compressed, and they are
+removed. For as long as the run lasts they take up, beside the package, the
+compressed size of the tables and their entries. `collection.log` is one
+account in the order things happened, whichever lane they happened in.
+
 A source too large to hold in memory while it is parsed is the exception. A
 volume's file table is one to several gigabytes and changes all the time, so
 it is read once into a working copy in the folder the package is being

@@ -5,6 +5,15 @@
 //! the endpoint's disk and the only file created is the package itself, at
 //! the location the operator chose.
 //!
+//! The tables NTFS keeps of a whole drive (`$MFT`, the journals) are the
+//! exception. They take longer than everything else together and share no
+//! source with anything, so they are worked on at the same time as the
+//! rest, in a lane of their own that writes beside the package; what it
+//! wrote is moved into the package, compressed as it is, when both lanes
+//! are done, and the files beside it are removed. Within that lane a table
+//! is kept while it is parsed, and its entries are compressed as the
+//! parser hands them over.
+//!
 //! Layout:
 //!   manifest.json             identity, boot history, profile, and the outcome
 //!                             per artifact
@@ -25,7 +34,7 @@ use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use forensickle_core::plan::{resolve, ParseOn, Profile, RunMode};
+use forensickle_core::plan::{resolve, ArtifactSetting, ParseOn, Profile, RunMode};
 use forensickle_core::profiles::Profiles;
 use forensickle_core::registry::{PlatformConfig, SourceType};
 use forensickle_core::snapshot::{self, Snapshot};
@@ -398,8 +407,6 @@ pub fn collect_watched(
 ) -> io::Result<Run> {
     let platform = Platform::current();
     let started = time::epoch_ms_now();
-    // A file several artifacts name is looked up once in a collection.
-    crate::enrich::start_collection();
     let collection_id = forensickle_core::guid::new_guid(started).map_err(io::Error::other)?;
     std::fs::create_dir_all(output_dir)?;
 
@@ -421,19 +428,14 @@ pub fn collect_watched(
         profiles: &profiles,
         work_dir: output_dir,
     };
-    let mut state = State {
-        written: Written::new(platform),
-        shared: Shared::plan(registry, profile, platform),
-        log: Log::default(),
-        recovery: crate::recover::Recovery::new(),
-    };
-    state.log.line(format!(
+    let mut log = Log::default();
+    log.line(format!(
         "Forensickle agent {} on {} ({}), collection {collection_id}",
         env!("CARGO_PKG_VERSION"),
         identity.hostname,
         platform.as_str()
     ));
-    state.log.line(format!(
+    log.line(format!(
         "profile '{}', {} artifact(s); {}; writing to {}",
         profile.name,
         profile.artifacts.len(),
@@ -444,9 +446,8 @@ pub fn collect_watched(
         },
         output_dir.display()
     ));
-    let mut artifacts = BTreeMap::new();
     // What will actually run: an artifact asked for nothing is passed over.
-    let total = profile
+    let wanted: Vec<(&String, ArtifactSetting)> = profile
         .artifacts
         .iter()
         .filter(|(id, setting)| {
@@ -455,27 +456,224 @@ pub fn collect_watched(
                 .filter(|def| def.platform(platform).is_some())
                 .is_none_or(|def| !resolve(def, **setting, RunMode::Standalone).is_noop())
         })
-        .count();
-    let mut index = 0;
+        .map(|(id, setting)| (id, *setting))
+        .collect();
+    let total = wanted.len();
+    // Two lanes, worked at the same time. The tables NTFS keeps of a whole
+    // drive take longer than everything else together and share no source
+    // with anything, so they have a lane of their own; the rest go one
+    // after another as they always have, because they do share sources.
+    let (tables, others): (Vec<_>, Vec<_>) = wanted.into_iter().partition(|(id, _)| {
+        registry
+            .get(id)
+            .and_then(|def| def.platform(platform))
+            .is_some_and(|config| config.source_type == SourceType::NtfsArtifact)
+    });
+    // The tables' lane writes beside the package, and what it wrote is
+    // moved into the package, as it is, when both lanes are done: entries
+    // in one file and, written at the same time as they are parsed, the
+    // tables themselves in another.
+    let beside = |what: &str| output_dir.join(format!("{file_name}.{what}.partial"));
+    let (entries_path, kept_path) = (beside("tables"), beside("tables-kept"));
+    let mut tables_zips = if tables.is_empty() {
+        None
+    } else {
+        let open = |path: &Path| File::create(path).map(|f| ZipWriter::new(BufWriter::new(f)));
+        Some((open(&entries_path)?, open(&kept_path)?))
+    };
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let mut artifacts = BTreeMap::new();
+    let ran = std::thread::scope(|scope| {
+        let (tell, told) = std::sync::mpsc::channel::<Told>();
+        let (stop, host) = (&stop, &host);
+        let tables_lane = tables_zips.as_mut().map(|(entries, kept)| {
+            let (tell, tables) = (tell.clone(), &tables);
+            scope.spawn(move || {
+                let done = run_lane(
+                    tables,
+                    entries,
+                    Some(kept),
+                    registry,
+                    profile,
+                    host,
+                    cancel,
+                    stop,
+                    tell,
+                );
+                if done.is_err() {
+                    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+                done
+            })
+        });
+        let (zip, others) = (&mut zip, &others);
+        let others_lane = scope.spawn(move || {
+            let done = run_lane(
+                others, zip, None, registry, profile, host, cancel, stop, tell,
+            );
+            if done.is_err() {
+                stop.store(true, std::sync::atomic::Ordering::Relaxed);
+            }
+            done
+        });
+        // Whoever is watching hears of each start and finish as it happens.
+        let mut done = 0;
+        for message in told {
+            match message {
+                Told::Starting(artifact) => {
+                    watch(Progress::Starting {
+                        artifact: &artifact,
+                        index: (done + 1).min(total).max(1),
+                        total,
+                    });
+                }
+                Told::Finished(artifact, outcome) => {
+                    done += 1;
+                    watch(Progress::Finished {
+                        artifact: &artifact,
+                        outcome: &outcome,
+                        index: done,
+                        total,
+                    });
+                    artifacts.insert(artifact, *outcome);
+                }
+            }
+        }
+        let join = |lane: std::thread::ScopedJoinHandle<io::Result<(Log, bool)>>| {
+            lane.join().unwrap_or_else(|_| {
+                Err(io::Error::other(
+                    "a part of the collection stopped unexpectedly",
+                ))
+            })
+        };
+        let others = join(others_lane);
+        let tables = tables_lane.map(join);
+        (others, tables)
+    });
+    // Whatever happened, nothing is left beside the package.
+    let tidy = || {
+        let _ = std::fs::remove_file(&entries_path);
+        let _ = std::fs::remove_file(&kept_path);
+    };
     let mut cancelled = false;
-    for (artifact_id, setting) in &profile.artifacts {
-        if cancel.load(std::sync::atomic::Ordering::Relaxed) {
-            cancelled = true;
+    let mut lanes = vec![ran.0];
+    lanes.extend(ran.1);
+    for lane in lanes {
+        match lane {
+            Ok((lines, stopped)) => {
+                log.0.extend(lines.0);
+                cancelled |= stopped;
+            }
+            Err(e) => {
+                drop(tables_zips);
+                tidy();
+                return Err(e);
+            }
+        }
+    }
+    // The log is in the order things happened, whichever lane they
+    // happened in. Its lines begin with the time, so sorting them sorts
+    // that; lines of the same millisecond keep the order they were in.
+    log.0[2..].sort_by(|a, b| a.get(..24).cmp(&b.get(..24)));
+    if let Some((entries, kept)) = tables_zips.take() {
+        let began = std::time::Instant::now();
+        let moved = (|| -> io::Result<u64> {
+            let mut bytes = 0;
+            for (writer, path) in [(entries, &entries_path), (kept, &kept_path)] {
+                let mut inner = writer.finish().map_err(zip_err)?;
+                inner.flush()?;
+                drop(inner);
+                bytes += std::fs::metadata(path)?.len();
+                let archive =
+                    zip::ZipArchive::new(io::BufReader::new(File::open(path)?)).map_err(zip_err)?;
+                zip.merge_archive(archive).map_err(zip_err)?;
+            }
+            Ok(bytes)
+        })();
+        tidy();
+        log.line(format!(
+            "the file tables' lane: {} bytes moved into the package as they were written, in {:.1} s",
+            moved?,
+            began.elapsed().as_secs_f64()
+        ));
+    }
+    let manifest = Manifest {
+        manifest_version: MANIFEST_VERSION,
+        collection_id,
+        agent_version: env!("CARGO_PKG_VERSION"),
+        mode: "standalone",
+        identity: identity.clone(),
+        history,
+        elevated: forensickle_core::privilege::is_elevated(),
+        profile_name: profile.name.clone(),
+        started,
+        finished: time::epoch_ms_now(),
+        cancelled,
+        log: LOG_NAME,
+        artifacts,
+    };
+    log.line(if cancelled {
+        "collection stopped before every artifact was collected"
+    } else {
+        "collection finished"
+    });
+    zip.start_file(LOG_NAME, options()).map_err(zip_err)?;
+    zip.write_all(log.text().as_bytes())?;
+    zip.start_file("manifest.json", options())
+        .map_err(zip_err)?;
+    serde_json::to_writer_pretty(&mut zip, &manifest).map_err(io::Error::other)?;
+
+    let mut inner = zip.finish().map_err(zip_err)?;
+    inner.flush()?;
+    inner.get_ref().sync_all()?;
+    drop(inner);
+    std::fs::rename(&partial_path, &package_path)?;
+    Ok(Run {
+        package_path,
+        manifest,
+    })
+}
+
+/// What a lane says to whoever is watching the collection.
+enum Told {
+    Starting(String),
+    Finished(String, Box<Outcome>),
+}
+
+/// Works through `wanted` in order, writing to `zip`. Gives back its log
+/// and whether it was stopped before the end. `kept` is a second package
+/// that sources may be put in while they are being parsed (see `run_ntfs`).
+#[allow(clippy::too_many_arguments)]
+fn run_lane(
+    wanted: &[(&String, ArtifactSetting)],
+    zip: &mut Zip,
+    mut kept: Option<&mut Zip>,
+    registry: &Registry,
+    profile: &Profile,
+    host: &Host,
+    cancel: &std::sync::atomic::AtomicBool,
+    stop: &std::sync::atomic::AtomicBool,
+    tell: std::sync::mpsc::Sender<Told>,
+) -> io::Result<(Log, bool)> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let platform = host.platform;
+    // A file several artifacts name is looked up once in a collection.
+    crate::enrich::start_collection();
+    let mut state = State {
+        written: Written::new(platform),
+        shared: Shared::plan(registry, profile, platform),
+        log: Log::default(),
+        recovery: crate::recover::Recovery::new(),
+    };
+    let mut stopped = false;
+    for (artifact_id, setting) in wanted {
+        let artifact_id: &str = artifact_id;
+        // Asked to stop, or the other lane could not write the package.
+        if cancel.load(Relaxed) || stop.load(Relaxed) {
+            stopped = cancel.load(Relaxed);
             break;
         }
-        if registry
-            .get(artifact_id)
-            .and_then(|def| Some((def, def.platform(platform)?)))
-            .is_some_and(|(def, _)| resolve(def, *setting, RunMode::Standalone).is_noop())
-        {
-            continue;
-        }
-        index += 1;
-        watch(Progress::Starting {
-            artifact: artifact_id,
-            index,
-            total,
-        });
+        let _ = tell.send(Told::Starting(artifact_id.to_string()));
         let t0 = time::epoch_ms_now();
         state.log.line(format!("{artifact_id}: started"));
         let mut outcome = match registry
@@ -493,16 +691,14 @@ pub fn collect_watched(
             },
             Some((def, config)) => {
                 let task = resolve(def, *setting, RunMode::Standalone);
-                if task.is_noop() {
-                    continue;
-                }
                 run_artifact(
-                    &mut zip,
+                    zip,
+                    kept.as_deref_mut(),
                     artifact_id,
                     config,
                     task.parse_on,
                     task.collect_source,
-                    &host,
+                    host,
                     &mut state,
                 )?
             }
@@ -537,50 +733,9 @@ pub fn collect_watched(
             },
             outcome.duration_ms as f64 / 1000.0
         ));
-        watch(Progress::Finished {
-            artifact: artifact_id,
-            outcome: &outcome,
-            index,
-            total,
-        });
-        artifacts.insert(artifact_id.clone(), outcome);
+        let _ = tell.send(Told::Finished(artifact_id.to_string(), Box::new(outcome)));
     }
-
-    let manifest = Manifest {
-        manifest_version: MANIFEST_VERSION,
-        collection_id,
-        agent_version: env!("CARGO_PKG_VERSION"),
-        mode: "standalone",
-        identity: identity.clone(),
-        history,
-        elevated: forensickle_core::privilege::is_elevated(),
-        profile_name: profile.name.clone(),
-        started,
-        finished: time::epoch_ms_now(),
-        cancelled,
-        log: LOG_NAME,
-        artifacts,
-    };
-    state.log.line(if cancelled {
-        "collection stopped before every artifact was collected"
-    } else {
-        "collection finished"
-    });
-    zip.start_file(LOG_NAME, options()).map_err(zip_err)?;
-    zip.write_all(state.log.text().as_bytes())?;
-    zip.start_file("manifest.json", options())
-        .map_err(zip_err)?;
-    serde_json::to_writer_pretty(&mut zip, &manifest).map_err(io::Error::other)?;
-
-    let mut inner = zip.finish().map_err(zip_err)?;
-    inner.flush()?;
-    inner.get_ref().sync_all()?;
-    drop(inner);
-    std::fs::rename(&partial_path, &package_path)?;
-    Ok(Run {
-        package_path,
-        manifest,
-    })
+    Ok((state.log, stopped))
 }
 
 /// What every artifact needs to know about the machine it runs on.
@@ -597,8 +752,10 @@ struct Host<'a> {
 /// Runs one artifact. Only a failure to write the package itself is returned
 /// as an error; anything wrong with the artifact is recorded in its outcome
 /// so one unreadable source never stops the rest of the collection.
+#[allow(clippy::too_many_arguments)]
 fn run_artifact(
     zip: &mut Zip,
+    kept: Option<&mut Zip>,
     artifact_id: &str,
     config: &PlatformConfig,
     parse_on: ParseOn,
@@ -634,6 +791,7 @@ fn run_artifact(
     if config.source_type == SourceType::NtfsArtifact {
         return run_ntfs(
             zip,
+            kept,
             artifact_id,
             config,
             parse_on,
@@ -655,6 +813,7 @@ fn run_artifact(
     {
         return run_ntfs(
             zip,
+            None,
             artifact_id,
             config,
             parse_on,
@@ -1026,6 +1185,7 @@ fn run_artifact(
 #[allow(clippy::too_many_arguments)]
 fn run_ntfs(
     zip: &mut Zip,
+    mut kept: Option<&mut Zip>,
     artifact_id: &str,
     config: &PlatformConfig,
     parse_on: ParseOn,
@@ -1207,206 +1367,264 @@ fn run_ntfs(
                         None => "held in memory".to_string(),
                     }
                 ));
-                if collect_source {
-                    let began = std::time::Instant::now();
-                    // Another artifact may have kept this file already.
-                    match written.place(&mirror(&original_path), artifact_id, &taken.sha256) {
-                        Err(first) => {
-                            log.line(format!(
-                                "{original_path}: already in the package as {first}, with \
+                // From here the work is shared out. Keeping a source,
+                // parsing it and compressing what was parsed each take
+                // about as long as the others on a large table, and none
+                // waits on another: so the source is kept (where there is
+                // a second package to keep it in) while it is parsed, and
+                // the entries are compressed as they are handed over.
+                let side = kept.as_deref_mut();
+                let whole: &mut Zip = &mut *zip;
+                let taken = &taken;
+                let stopped = || io::Error::other("a part of the collection stopped unexpectedly");
+                let read = std::thread::scope(|scope| -> io::Result<(String, u64)> {
+                    let zip = whole;
+                    let mut keeping = None;
+                    if collect_source {
+                        let began = std::time::Instant::now();
+                        // Another artifact may have kept this file already.
+                        match written.place(&mirror(&original_path), artifact_id, &taken.sha256) {
+                            Err(first) => {
+                                log.line(format!(
+                                    "{original_path}: already in the package as {first}, with \
                                  the same contents"
-                            ));
-                            package_path = Some(first);
-                        }
-                        Ok(entry) => {
-                            zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
-                            taken.write_to(&mut *zip)?;
-                            written.add(&entry, &taken.sha256, taken.size);
-                            log.line(format!(
-                                "{original_path}: kept in the package as {entry}, {:.1} s",
-                                seconds(began)
-                            ));
-                            package_path = Some(entry);
-                        }
-                    }
-                }
-                let source = SourceFile {
-                    original_path: original_path.clone(),
-                    content: match &taken.held {
-                        snapshot::Held::Memory(bytes) => Content::Bytes(bytes.clone()),
-                        snapshot::Held::Spilled(file) => Content::File(file.clone()),
-                    },
-                    created: times.created,
-                    modified: times.modified,
-                    accessed: times.accessed,
-                    changed: times.changed,
-                    size: Some(taken.size),
-                    user_sid: None,
-                };
-                let mut sources = vec![source];
-                // The log beside a database, where there is one: copied,
-                // hashed and kept as the database was, and given to the
-                // parser with it. It is held until the parse is over.
-                let mut log_held = Vec::new();
-                let mut wanted = vec![PathBuf::from(format!("{original_path}-wal"))];
-                if let Some(folder) = path.parent() {
-                    wanted.extend(beside.iter().map(|name| folder.join(name)));
-                }
-                for log_path in wanted {
-                    // Named as the folder's listing names it.
-                    let Some(log_path) = logs
-                        .iter()
-                        .find(|known| {
-                            known
-                                .to_string_lossy()
-                                .eq_ignore_ascii_case(&log_path.to_string_lossy())
-                        })
-                        .cloned()
-                    else {
-                        continue;
-                    };
-                    let first_time = !recorded.contains(&log_path);
-                    let log_name = log_path.display().to_string();
-                    let copied = open_source(&log_path).and_then(|(reader, from_volume)| {
-                        Snapshot::take(reader, snapshot::MEMORY_LIMIT, host.work_dir)
-                            .map(|taken| (taken, from_volume))
-                    });
-                    match copied {
-                        Ok((log_taken, from_volume)) => {
-                            let mut kept = None;
-                            if collect_source && first_time {
-                                match written.place(
-                                    &mirror(&log_name),
-                                    artifact_id,
-                                    &log_taken.sha256,
-                                ) {
-                                    Err(first) => kept = Some(first),
-                                    Ok(entry) => {
+                                ));
+                                package_path = Some(first);
+                            }
+                            Ok(entry) => {
+                                written.add(&entry, &taken.sha256, taken.size);
+                                match side {
+                                    Some(side) => {
+                                        let name = entry.clone();
+                                        let keeper = scope.spawn(move || -> io::Result<()> {
+                                            side.start_file(name.as_str(), options())
+                                                .map_err(zip_err)?;
+                                            taken.write_to(&mut *side)
+                                        });
+                                        keeping = Some((keeper, entry.clone(), began));
+                                    }
+                                    None => {
                                         zip.start_file(entry.as_str(), options())
                                             .map_err(zip_err)?;
-                                        log_taken.write_to(&mut *zip)?;
-                                        written.add(&entry, &log_taken.sha256, log_taken.size);
-                                        kept = Some(entry);
+                                        taken.write_to(&mut *zip)?;
+                                        log.line(format!(
+                                        "{original_path}: kept in the package as {entry}, {:.1} s",
+                                        seconds(began)
+                                    ));
                                     }
                                 }
+                                package_path = Some(entry);
                             }
-                            if first_time {
-                                log.line(format!(
-                                    "{log_name}: {} bytes read, SHA-256 {}; read with the \
+                        }
+                    }
+                    let source = SourceFile {
+                        original_path: original_path.clone(),
+                        content: match &taken.held {
+                            snapshot::Held::Memory(bytes) => Content::Bytes(bytes.clone()),
+                            snapshot::Held::Spilled(file) => Content::File(file.clone()),
+                        },
+                        created: times.created,
+                        modified: times.modified,
+                        accessed: times.accessed,
+                        changed: times.changed,
+                        size: Some(taken.size),
+                        user_sid: None,
+                    };
+                    let mut sources = vec![source];
+                    // The log beside a database, where there is one: copied,
+                    // hashed and kept as the database was, and given to the
+                    // parser with it. It is held until the parse is over.
+                    let mut log_held = Vec::new();
+                    let mut wanted = vec![PathBuf::from(format!("{original_path}-wal"))];
+                    if let Some(folder) = path.parent() {
+                        wanted.extend(beside.iter().map(|name| folder.join(name)));
+                    }
+                    for log_path in wanted {
+                        // Named as the folder's listing names it.
+                        let Some(log_path) = logs
+                            .iter()
+                            .find(|known| {
+                                known
+                                    .to_string_lossy()
+                                    .eq_ignore_ascii_case(&log_path.to_string_lossy())
+                            })
+                            .cloned()
+                        else {
+                            continue;
+                        };
+                        let first_time = !recorded.contains(&log_path);
+                        let log_name = log_path.display().to_string();
+                        let copied = open_source(&log_path).and_then(|(reader, from_volume)| {
+                            Snapshot::take(reader, snapshot::MEMORY_LIMIT, host.work_dir)
+                                .map(|taken| (taken, from_volume))
+                        });
+                        match copied {
+                            Ok((log_taken, from_volume)) => {
+                                let mut kept = None;
+                                if collect_source && first_time {
+                                    match written.place(
+                                        &mirror(&log_name),
+                                        artifact_id,
+                                        &log_taken.sha256,
+                                    ) {
+                                        Err(first) => kept = Some(first),
+                                        Ok(entry) => {
+                                            zip.start_file(entry.as_str(), options())
+                                                .map_err(zip_err)?;
+                                            log_taken.write_to(&mut *zip)?;
+                                            written.add(&entry, &log_taken.sha256, log_taken.size);
+                                            kept = Some(entry);
+                                        }
+                                    }
+                                }
+                                if first_time {
+                                    log.line(format!(
+                                        "{log_name}: {} bytes read, SHA-256 {}; read with the \
                                      source beside it",
-                                    log_taken.size, log_taken.sha256
-                                ));
-                            }
-                            sources.push(SourceFile {
-                                original_path: log_name.clone(),
-                                content: match &log_taken.held {
-                                    snapshot::Held::Memory(bytes) => Content::Bytes(bytes.clone()),
-                                    snapshot::Held::Spilled(file) => Content::File(file.clone()),
-                                },
-                                created: None,
-                                modified: None,
-                                accessed: None,
-                                changed: None,
-                                size: Some(log_taken.size),
-                                user_sid: None,
-                            });
-                            if first_time {
-                                recorded.push(log_path.clone());
-                                outcome.source_files.push(SourceRecord {
-                                    original_path: log_name,
-                                    size: log_taken.size,
-                                    sha256: log_taken.sha256.clone(),
-                                    modified: None,
+                                        log_taken.size, log_taken.sha256
+                                    ));
+                                }
+                                sources.push(SourceFile {
+                                    original_path: log_name.clone(),
+                                    content: match &log_taken.held {
+                                        snapshot::Held::Memory(bytes) => {
+                                            Content::Bytes(bytes.clone())
+                                        }
+                                        snapshot::Held::Spilled(file) => {
+                                            Content::File(file.clone())
+                                        }
+                                    },
                                     created: None,
+                                    modified: None,
                                     accessed: None,
                                     changed: None,
+                                    size: Some(log_taken.size),
                                     user_sid: None,
-                                    read_from_volume: from_volume,
-                                    starts_at: None,
-                                    preserved: kept.is_some(),
-                                    package_path: kept,
                                 });
+                                if first_time {
+                                    recorded.push(log_path.clone());
+                                    outcome.source_files.push(SourceRecord {
+                                        original_path: log_name,
+                                        size: log_taken.size,
+                                        sha256: log_taken.sha256.clone(),
+                                        modified: None,
+                                        created: None,
+                                        accessed: None,
+                                        changed: None,
+                                        user_sid: None,
+                                        read_from_volume: from_volume,
+                                        starts_at: None,
+                                        preserved: kept.is_some(),
+                                        package_path: kept,
+                                    });
+                                }
+                                log_held.push(log_taken);
                             }
-                            log_held.push(log_taken);
+                            Err(e) => outcome
+                                .messages
+                                .push(format!("cannot read {log_name}: {e}")),
                         }
-                        Err(e) => outcome
-                            .messages
-                            .push(format!("cannot read {log_name}: {e}")),
                     }
-                }
-                let part = format!("results/{artifact_id}.{}.jsonl", parts.len() + 1);
-                zip.start_file(part.as_str(), options()).map_err(zip_err)?;
-                let began = std::time::Instant::now();
-                let mut writing = std::time::Duration::ZERO;
-                let mut written = 0u64;
-                let mut failed: Option<io::Error> = None;
-                // Entries are gathered a megabyte at a time: handed over
-                // piece by piece as they are put into words, each small
-                // piece costs more to compress than it holds.
-                let mut pending: Vec<u8> = Vec::with_capacity(PENDING + 64 * 1024);
-                let result = parser.parse_each(&sources, &mut |entry| {
-                    let put = serde_json::to_writer(&mut pending, &entry)
-                        .map_err(io::Error::other)
-                        .and_then(|()| {
-                            pending.push(b'\n');
-                            if pending.len() < PENDING {
-                                return Ok(());
+                    let part = format!("results/{artifact_id}.{}.jsonl", parts.len() + 1);
+                    zip.start_file(part.as_str(), options()).map_err(zip_err)?;
+                    let began = std::time::Instant::now();
+                    // What is parsed goes a piece at a time to a thread that
+                    // compresses it into the package; a few pieces may wait.
+                    let (pieces, incoming) = std::sync::mpsc::sync_channel::<Vec<u8>>(4);
+                    let writer = scope.spawn(move || {
+                        let mut spent = std::time::Duration::ZERO;
+                        let mut wrote = Ok(());
+                        // After a failure the rest is taken and dropped, so
+                        // the parser is never left waiting to hand over.
+                        for piece in incoming {
+                            if wrote.is_ok() {
+                                let write_began = std::time::Instant::now();
+                                wrote = zip.write_all(&piece);
+                                spent += write_began.elapsed();
                             }
-                            let write_began = std::time::Instant::now();
-                            let done = zip.write_all(&pending);
-                            writing += write_began.elapsed();
-                            pending.clear();
-                            done
-                        });
-                    match put {
-                        Ok(()) => {
-                            written += 1;
-                            Ok(())
+                        }
+                        (zip, wrote, spent)
+                    });
+                    let mut written = 0u64;
+                    let mut failed: Option<io::Error> = None;
+                    // Entries are gathered a megabyte at a time: handed over
+                    // piece by piece as they are put into words, each small
+                    // piece costs more to compress than it holds.
+                    let mut pending: Vec<u8> = Vec::with_capacity(PENDING + 64 * 1024);
+                    let result = parser.parse_each(&sources, &mut |entry| {
+                        let put = serde_json::to_writer(&mut pending, &entry)
+                            .map_err(io::Error::other)
+                            .and_then(|()| {
+                                pending.push(b'\n');
+                                if pending.len() < PENDING {
+                                    return Ok(());
+                                }
+                                let full = std::mem::replace(
+                                    &mut pending,
+                                    Vec::with_capacity(PENDING + 64 * 1024),
+                                );
+                                pieces.send(full).map_err(|_| stopped())
+                            });
+                        match put {
+                            Ok(()) => {
+                                written += 1;
+                                Ok(())
+                            }
+                            Err(e) => {
+                                let reason = e.to_string();
+                                failed = Some(e);
+                                Err(forensickle_parsers::ParseError::Malformed(reason))
+                            }
+                        }
+                    });
+                    drop(pieces);
+                    let (zip, wrote, writing) = writer.join().map_err(|_| stopped())?;
+                    // A package that cannot be written to ends the run.
+                    wrote?;
+                    if let Some(e) = failed {
+                        return Err(e);
+                    }
+                    match result {
+                        // A source with nothing in it (most event logs on a
+                        // machine have never been written to) gets no file of
+                        // entries.
+                        Ok(counts) if written == 0 => {
+                            parsed_any = true;
+                            zip.abort_file().map_err(zip_err)?;
+                            log.line(format!("{original_path}: no entries"));
+                            add_counts(&mut summary, counts);
+                        }
+                        Ok(counts) => {
+                            parsed_any = true;
+                            zip.write_all(&pending)?;
+                            log.line(format!(
+                                "{original_path}: {written} entries written to {part} in {:.1} s, \
+                             of which {:.1} s compressing them into the package",
+                                seconds(began),
+                                writing.as_secs_f64()
+                            ));
+                            parts.push(part);
+                            count += written;
+                            add_counts(&mut summary, counts);
                         }
                         Err(e) => {
-                            let reason = e.to_string();
-                            failed = Some(e);
-                            Err(forensickle_parsers::ParseError::Malformed(reason))
+                            // No half a result is left in the package.
+                            zip.abort_file().map_err(zip_err)?;
+                            outcome
+                                .messages
+                                .push(format!("{original_path}: parse failed: {e}"));
                         }
                     }
-                });
-                // A package that cannot be written to ends the run.
-                if let Some(e) = failed {
-                    return Err(e);
-                }
-                match result {
-                    // A source with nothing in it (most event logs on a
-                    // machine have never been written to) gets no file of
-                    // entries.
-                    Ok(counts) if written == 0 => {
-                        parsed_any = true;
-                        zip.abort_file().map_err(zip_err)?;
-                        log.line(format!("{original_path}: no entries"));
-                        add_counts(&mut summary, counts);
-                    }
-                    Ok(counts) => {
-                        parsed_any = true;
-                        zip.write_all(&pending)?;
+                    drop(log_held);
+                    if let Some((keeper, entry, began)) = keeping {
+                        keeper.join().map_err(|_| stopped())??;
                         log.line(format!(
-                            "{original_path}: {written} entries written to {part} in {:.1} s, \
-                             of which {:.1} s compressing them into the package",
-                            seconds(began),
-                            writing.as_secs_f64()
+                            "{original_path}: kept as {entry}, {:.1} s, while it was parsed",
+                            seconds(began)
                         ));
-                        parts.push(part);
-                        count += written;
-                        add_counts(&mut summary, counts);
                     }
-                    Err(e) => {
-                        // No half a result is left in the package.
-                        zip.abort_file().map_err(zip_err)?;
-                        outcome
-                            .messages
-                            .push(format!("{original_path}: parse failed: {e}"));
-                    }
-                }
-                drop(log_held);
-                let read = (taken.sha256.clone(), taken.size);
+                    Ok((taken.sha256.clone(), taken.size))
+                })?;
                 if let Some(file) = taken.spilled_to() {
                     log.line(format!("{}: working copy removed", file.display()));
                 }
@@ -1751,7 +1969,10 @@ mod tests {
 
     fn entry_names(path: &Path) -> Vec<String> {
         let archive = zip::ZipArchive::new(File::open(path).unwrap()).unwrap();
-        let mut names: Vec<String> = archive.file_names().map(String::from).collect();
+        let mut names: Vec<String> = archive
+            .file_names()
+            .map(|name| name.unwrap().into_owned())
+            .collect();
         names.sort();
         names
     }
@@ -2068,6 +2289,140 @@ mod tests {
             assert_eq!(envelope["source_files"][0]["sha256"], sha256);
             assert!(outcome.messages.is_empty(), "{:?}", outcome.messages);
         }
+    }
+
+    /// A table can be larger than 4 GiB, and a zip records such a size
+    /// apart from the others. Moving an entry from one package to another
+    /// has to carry that across; a library that did not once left the
+    /// package saying the table was 4 GiB less one byte. Slow, so it is
+    /// run when asked for: `cargo test --release -- --ignored larger`.
+    #[test]
+    #[ignore]
+    fn an_entry_larger_than_four_gigabytes_keeps_its_size_when_moved() {
+        let fx = fixture("large");
+        let (side_path, whole_path) = (fx.dir.join("side.zip"), fx.dir.join("whole.zip"));
+        let size: u64 = (1 << 32) + 12_345;
+        let mut side = ZipWriter::new(BufWriter::new(File::create(&side_path).unwrap()));
+        side.start_file("sources/E/$MFT", options()).unwrap();
+        let block = vec![7u8; 1 << 20];
+        let mut left = size;
+        while left > 0 {
+            let now = left.min(block.len() as u64) as usize;
+            side.write_all(&block[..now]).unwrap();
+            left -= now as u64;
+        }
+        side.finish().unwrap().flush().unwrap();
+
+        let mut whole = ZipWriter::new(BufWriter::new(File::create(&whole_path).unwrap()));
+        whole.start_file("first", options()).unwrap();
+        whole.write_all(b"before").unwrap();
+        let archive =
+            zip::ZipArchive::new(io::BufReader::new(File::open(&side_path).unwrap())).unwrap();
+        whole.merge_archive(archive).unwrap();
+        whole.start_file("last", options()).unwrap();
+        whole.write_all(b"after").unwrap();
+        whole.finish().unwrap().flush().unwrap();
+
+        let mut archive =
+            zip::ZipArchive::new(io::BufReader::new(File::open(&whole_path).unwrap())).unwrap();
+        let mut entry = archive.by_name("sources/E/$MFT").unwrap();
+        assert_eq!(entry.size(), size);
+        // Read to its end: the reader checks what it read against the
+        // checksum the entry carries.
+        assert_eq!(io::copy(&mut entry, &mut io::sink()).unwrap(), size);
+        drop(entry);
+        assert_eq!(read_entry(&whole_path, "first"), b"before");
+        assert_eq!(read_entry(&whole_path, "last"), b"after");
+        println!("{}", whole_path.display());
+    }
+
+    #[test]
+    fn the_file_tables_are_worked_on_beside_the_rest_and_end_up_in_one_package() {
+        let fx = fixture("lanes");
+        let table = small_file_table();
+        std::fs::write(fx.dir.join("mft"), &table).unwrap();
+        std::fs::write(fx.dir.join("hosts"), "10.0.0.5 files.example\n").unwrap();
+        let definition =
+            |id: &str, file: &str, kind: &str| -> forensickle_core::ArtifactDefinition {
+                serde_json::from_value(serde_json::json!({
+                    "artifact_id": id, "display_name": id, "category": "Test",
+                    "can_parse": true, "can_retain": true, "parse_location": "client",
+                    "platforms": { Platform::current().as_str(): {
+                        "source_paths": [format!("{}/{file}", fx.dir.display())],
+                        "source_type": kind } }
+                }))
+                .unwrap()
+            };
+        let registry = Registry::from_definitions(vec![
+            definition("hosts_file", "hosts", "file"),
+            definition("mft_system", "mft", "ntfs_artifact"),
+        ])
+        .unwrap();
+        let setting = ArtifactSetting {
+            parse: true,
+            collect: Collect::Upload,
+            parse_location: None,
+        };
+        let profile = Profile {
+            name: "lanes".into(),
+            artifacts: [("hosts_file", setting), ("mft_system", setting)]
+                .into_iter()
+                .map(|(id, setting)| (id.to_string(), setting))
+                .collect(),
+        };
+        let out = fx.dir.join("out");
+        let mut heard = Vec::new();
+        let never = std::sync::atomic::AtomicBool::new(false);
+        let run = collect_watched(
+            &registry,
+            &profile,
+            &fx.identity,
+            History::default(),
+            &out,
+            &mut |progress| {
+                heard.push(match progress {
+                    Progress::Starting { index, total, .. } => ("start", index, total),
+                    Progress::Finished { index, total, .. } => ("finish", index, total),
+                })
+            },
+            &never,
+        )
+        .unwrap();
+        // Both are in the one package, each with its source kept, and
+        // nothing is left beside it.
+        assert_eq!(run.manifest.artifacts.len(), 2);
+        for (id, bytes) in [
+            ("hosts_file", &b"10.0.0.5 files.example\n"[..]),
+            ("mft_system", &table[..]),
+        ] {
+            let kept = run.manifest.artifacts[id].source_files[0]
+                .package_path
+                .clone()
+                .unwrap();
+            assert_eq!(read_entry(&run.package_path, &kept), bytes, "{id}");
+        }
+        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
+        // Whoever watched heard two starts and two finishes, counted to 2.
+        assert_eq!(
+            heard.iter().filter(|(what, ..)| *what == "start").count(),
+            2
+        );
+        let finishes: Vec<usize> = heard
+            .iter()
+            .filter(|(what, ..)| *what == "finish")
+            .map(|(_, index, _)| *index)
+            .collect();
+        assert_eq!(finishes, [1, 2]);
+        assert!(heard
+            .iter()
+            .all(|(_, index, total)| *total == 2 && (1..=2).contains(index)));
+        // The log is one account, in the order things happened.
+        let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
+        let times: Vec<&str> = log.lines().map(|line| &line[..24]).collect();
+        assert!(times.windows(2).all(|pair| pair[0] <= pair[1]), "{log}");
+        assert!(log.contains("hosts_file: finished") && log.contains("mft_system: finished"));
+        assert!(log.contains("moved into the package"), "{log}");
+        assert!(log.trim_end().ends_with("collection finished"), "{log}");
     }
 
     #[test]

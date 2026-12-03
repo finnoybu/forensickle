@@ -46,7 +46,8 @@ use forensickle_parsers::SourceFile;
 #[derive(Clone)]
 pub struct LogFile {
     pub original_path: String,
-    /// The copy, which is removed with the folder it is in.
+    /// The copy, as it was read and untouched by the recovery. It is
+    /// removed with the folder it is in.
     pub local: PathBuf,
     pub sha256: String,
     pub size: u64,
@@ -273,9 +274,15 @@ fn recover_folder(
     let mut logs: Vec<&PathBuf> = listed.iter().filter(|path| is_log(path)).collect();
     logs.sort();
     for path in logs {
-        let local = made.join(path.file_name().unwrap_or_default());
+        // Two copies: the recovery writes to the logs it is given, and what
+        // is kept as evidence is the log as it was read, with the hash it
+        // had then. That one is put where the engine does not look.
+        let name = path.file_name().unwrap_or_default();
+        let local = made.join("as_read").join(name);
         let copied = open(path).and_then(|(from, from_volume)| {
+            std::fs::create_dir_all(made.join("as_read"))?;
             let (sha256, size) = hash::copy_and_hash(from, File::create(&local)?)?;
+            std::fs::copy(&local, made.join(name))?;
             Ok((sha256, size, from_volume))
         });
         match copied {
@@ -420,7 +427,7 @@ mod tests {
     }
 
     /// Marks the database as up to date, and notes what it was asked.
-    const MENDS: &str = "echo \"$@\" > asked; ls > had; printf '\\003' | dd of=SRUDB.dat bs=1 seek=52 conv=notrunc 2>/dev/null";
+    const MENDS: &str = "echo \"$@\" > asked; ls > had; echo written >> SRU.log; printf '\\003' | dd of=SRUDB.dat bs=1 seek=52 conv=notrunc 2>/dev/null";
 
     #[test]
     fn a_dirty_database_is_recovered_in_a_folder_of_its_own_from_its_logs() {
@@ -452,6 +459,14 @@ mod tests {
             assert_eq!(
                 newest.sha256,
                 hash::copy_and_hash(&b"newest"[..], io::sink()).unwrap().0
+            );
+            // The engine wrote to the log it was given. What is kept is the
+            // log as it was read, which is what the hash is of.
+            assert_eq!(std::fs::read(&newest.local).unwrap(), b"newest");
+            let given = newest.local.parent().unwrap().parent().unwrap();
+            assert_eq!(
+                std::fs::read(given.join("SRU.log")).unwrap(),
+                b"newestwritten\n"
             );
             assert_eq!((done.log.len(), done.messages.len()), (1, 1));
             let folder = local.parent().unwrap();

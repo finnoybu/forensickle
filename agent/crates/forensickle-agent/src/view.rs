@@ -40,7 +40,10 @@ pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
     }
 
     let mut results = BTreeMap::new();
-    let names: Vec<String> = archive.file_names().map(str::to_string).collect();
+    let names: Vec<String> = archive
+        .file_names()
+        .filter_map(|name| name.ok().map(|name| name.into_owned()))
+        .collect();
     for name in names {
         let Some(artifact_id) = name
             .strip_prefix("results/")
@@ -108,9 +111,9 @@ pub fn has_large(path: &Path) -> bool {
         .ok()
         .and_then(|file| zip::ZipArchive::new(BufReader::new(file)).ok())
         .is_some_and(|archive| {
-            archive
-                .file_names()
-                .any(|name| name.starts_with("results/") && name.ends_with(".jsonl"))
+            archive.file_names().any(|name| {
+                name.is_ok_and(|name| name.starts_with("results/") && name.ends_with(".jsonl"))
+            })
         })
 }
 
