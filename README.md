@@ -11,7 +11,7 @@ It is built for people who need forensic data without a forensics department: so
 
 Forensickle is a forensics tool only. It does not monitor endpoints, block threats, or replace an EDR or XDR product.
 
-> **Status: early development.** The collector runs and produces verified packages today, but only a few artifacts are parsed so far, and the server side is a prototype. Expect things to change.
+> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. macOS and Linux have their artifacts defined and only a few parsed, and the server side is a prototype. Expect things to change.
 
 ## How It Works
 
@@ -34,12 +34,31 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 | Area | State |
 | --- | --- |
-| Artifact definitions | 116 defined across Windows, macOS and Linux |
-| Artifacts parsed on the endpoint | Process list, network connections, DNS cache, PowerShell history, hosts file, Amcache (files, programs, shortcuts, devices, drivers), Shimcache, services and drivers, USB devices, mounted devices, portable devices, mount points, autostart registry keys, UserAssist, installed software, Prefetch, the Master File Table |
+| Artifact definitions | 141 defined across Windows, macOS and Linux |
+| Windows artifacts parsed on the endpoint | 94 of 99, listed by group below |
+| macOS and Linux artifacts parsed | Process list, network connections and the hosts file. The rest are collected and not yet parsed |
+| Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor or both. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md) |
+| Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables and the whole registry, takes under two minutes |
 | Source file collection | Working, including locked files on Windows (NTFS) |
 | Offline HTML report | Working |
 | Tenant server | Prototype (package verification and storage) |
 | Managed agent, registration server | Planned |
+
+### Windows artifacts by group
+
+| Group | Artifacts |
+| --- | --- |
+| Program Execution | Prefetch, Amcache (files, programs, shortcuts, devices, drivers), Shimcache, UserAssist, Background Activity Moderator, SRUM (application, network and energy use), Windows Timeline, RecentFileCache, PowerShell history, error reports, the process list |
+| File and Folder Activity | LNK files, jump lists, shellbags, recently used lists, typed paths, Explorer searches, Office recent and trusted documents, archiver history, the Recycle Bin, the Windows Search index |
+| File System | The Master File Table and the change journal of every drive, shadow copies |
+| Web Activity | History of Chrome, Edge, Brave, Opera, Firefox and Internet Explorer, browser cookies, form entries and extensions, typed URLs, Mark of the Web |
+| Cloud Storage | OneDrive logs and synced files, Google Drive |
+| Remote Access | Remote desktop connections and bitmap cache, TeamViewer, AnyDesk, User Access Logging |
+| Network | Network connections, DNS cache, ARP cache, sessions, network history, firewall rules, the hosts file |
+| External Devices | USB devices, USB storage, mounted devices, portable devices, mount points |
+| Persistence | Autostart registry keys, services and drivers, scheduled tasks from their files and from the registry, startup folders, BITS jobs, WMI |
+| System and Software | System information, local accounts, installed software, environment variables, loaded drivers, handles, the whole registry of the machine and of each user |
+| Logs | Windows event logs, Defender logs, IIS logs, the firewall log |
 
 ## Getting Started
 
@@ -88,7 +107,7 @@ python demo/demo.py
 | `server/tenant/` | Prototype tenant server |
 | `parity/` | Tools that compare Forensickle's results against other forensic tools |
 | `demo/` | End-to-end demonstration |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md) and [parity](docs/PARITY.md) notes |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [parity](docs/PARITY.md) and [coverage](docs/COVERAGE.md) notes |
 
 The repository also still holds the original Python prototype (`app.py`, `gui/` and the script folders under `forensickle/`). It is being replaced by the Rust agent and is kept only as a reference while artifacts are ported.
 
