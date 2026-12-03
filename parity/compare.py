@@ -615,6 +615,11 @@ COMPARATORS = {
     # A value's data in a list of every value: as `reg_value`, and bytes
     # written as lower-case hex or as upper-case pairs with dashes between.
     "reg_data": lambda v: reg_data(v),
+    # Names in a list, or written out with commas between, in any order.
+    "name_list": lambda v: tuple(sorted(
+        str(name).strip().casefold()
+        for name in (v if isinstance(v, list) else str(v).split(","))
+        if str(name).strip())) or None,
     # RECmd's True and False, or a JSON true and false.
     "flag": lambda v: str(v).strip().casefold() in ("true", "1"),
     # A value's data. RECmd's batch output does not show binary data, so
@@ -652,7 +657,7 @@ def load_mapping(artifact: str, reference: str) -> dict:
         raise BadInput(f"'{artifact}' has no mapping for '{reference}' (it has: {', '.join(refs) or 'none'})")
     ref = dict(refs[reference])
     for mode in ref.get("compare", {}).values():
-        if mode not in COMPARATORS:
+        if mode not in COMPARATORS and not mode.startswith("has_flag:"):
             raise BadInput(f"unknown compare mode '{mode}' in {path.name}")
     return ref
 
@@ -781,6 +786,12 @@ def top_level(field: str) -> str:
 
 
 def normalise(value, mode: str):
+    # A flag one tool gives a column of its own and the other names in a
+    # list of those that are set: `has_flag:<name>`.
+    if mode.startswith("has_flag:"):
+        if isinstance(value, list):
+            return mode.split(":", 1)[1] in value
+        return str(value).strip().casefold() in ("true", "1")
     if value in EMPTY:
         return 0.0 if mode == "port" else None
     try:

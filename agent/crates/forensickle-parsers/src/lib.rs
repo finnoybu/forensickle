@@ -14,6 +14,7 @@ use std::sync::Arc;
 use forensickle_core::Platform;
 use serde_json::Value;
 
+mod accounts;
 mod amcache;
 mod bam;
 mod bits;
@@ -384,6 +385,7 @@ static PARSERS: &[&dyn Parser] = &[
     &shellbags::Shellbags,
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
+    &accounts::LocalAccounts,
     &registry::RegistrySystem,
     &registry::RegistryUser,
     &run_keys::RunKeys,

@@ -158,6 +158,7 @@ difference is a difference in parsing.
 | `recentfilecache` | RecentFileCacheParser's two sample files and the paths its own tests expect of them | every path | Equal: 6 of 6 and 2 of 2 paths, in order. Not run on a live machine: only Windows 7 and 8.0 keep the file |
 | `volume_shadow_copies` | Velociraptor, given this project's one-line query of the same WMI class | 24 of 24 | **At parity** (2026-12-02): 7 copies, every value. Checks what is made of each value, not which copies exist |
 | `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
+| `local_accounts` | RECmd, its plugin for the accounts in the SAM hive | 28 of 28 | **At parity** (2026-12-03): 8 of 8 accounts, every value equal: names, times, counts, flags, groups and what is kept for resetting a password |
 | `registry_system` | RECmd, with this project's batch file for every key of a hive | 6 of 6 | **At parity** (2026-12-03): 911,847 of 911,855 keys and values matched, every key's time equal and 99.9% of values. The 8 not matched are values taken off a key, which the reference lists as present and Forensickle marks deleted. Device properties and what either tool recovers of deleted keys are set aside |
 | `registry_user` | RECmd, with this project's batch file for every key of a hive | 6 of 6 | **At parity** (2026-12-03): 93,058 of 93,062 keys and values matched, every key's time and type equal and 99.8% of values. The values that differ are text the reference gives past its end, and values larger than 4 KiB |
 | `handles` | Velociraptor, Windows.System.Handles (files, sections, keys) | 6 of 6 | **At parity** (2026-12-02): 26,955 of the reference's 27,017 handles matched, names equal on all but 2 of 23,375 (both pipes that gave no name in time); the rest opened or closed between the two runs. Forensickle listed 2,583 more of those three kinds |
@@ -1230,3 +1231,18 @@ beside the artifacts that read particular keys and say what they mean.
   entry says whether they were needed and whether they were all there.
 - **A hive that cannot be read** is an entry that says why. The others are
   still read.
+
+### Local accounts (`local_accounts`)
+
+- **Whether a password is stored** is said for each kind of hash, by the
+  length of what the hive keeps: an account with no password has the
+  heading of a hash and nothing after it. The hashes are not reported.
+- **The account's SID** is given, from the machine's own at the end of the
+  domain's record and the account's number.
+- **Groups** are those of the machine: the ones Windows comes with and any
+  made on it. A domain's groups are not in the hive.
+- **When an account was made** is when the key of its name was written,
+  which Windows writes once.
+- **Counts of sign-ins** are Windows's own, and it does not count every
+  kind: an account signed in with a Microsoft account or a PIN can show
+  none.

@@ -1,0 +1,25 @@
+{
+  "artifact_id": "local_accounts",
+  "display_name": "Local Accounts",
+  "category": "System and Software",
+  "description": "The machine's own accounts, from the SAM hive: each account's name, number and SID, when it was made and last used, its flags and the groups it is in.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SAM",
+        "%SYSTEMROOT%\\System32\\config\\SAM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SAM.LOG2"
+      ],
+      "module": "local_accounts",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "account_activity",
+    "configuration"
+  ]
+}

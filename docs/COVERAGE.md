@@ -5,7 +5,7 @@ says what the reference tools read that Forensickle does not: every tool in
 Eric Zimmerman's suite and every Windows artifact Velociraptor ships with,
 one by one.
 
-Inventoried 2026-12-03 against the copies used for the parity runs: the
+Inventoried 2026-12-03, and kept up as artifacts are added, against the copies used for the parity runs: the
 Zimmerman tools as downloaded then (RECmd 2026.11.0), and Velociraptor
 v0.77.4 (205 Windows artifact definitions).
 
@@ -28,17 +28,16 @@ Each item is one of:
 | | Covered | Raw only | Not covered | Out of scope |
 |---|---|---|---|---|
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
-| RECmd plugins (70) | 23 | 45 | 2 | n/a |
+| RECmd plugins (70) | 24 | 44 | 2 | n/a |
 | SQLECmd maps for Windows (73) | 11 | 0 | 62 | n/a |
-| Velociraptor Windows artifacts (205) | 49 | 29 | 37 | 90 |
+| Velociraptor Windows artifacts (205) | 53 | 25 | 37 | 90 |
 
 A tool or artifact is counted as covered where Forensickle reads its main
 source, and the table for it says what part is not read.
 
 The gaps that matter most, in the order they are planned:
 
-1. **Interpreting registry keys that are raw only.** Local accounts and
-   groups (SAM), the machine's name, time zone, version and install date,
+1. **Interpreting registry keys that are raw only.** The machine's name, time zone, version and install date,
    network interfaces and settings, the list of profiles, connections made
    by remote desktop, PuTTY and WinSCP, recent and trusted Office
    documents, typed URLs, mapped drives, the history 7-Zip and WinRAR
@@ -152,7 +151,8 @@ artifact for the key, the key's values are still in `registry_system` or
 | RecentApps | Raw only |
 | RecentDocs | Covered: `mru_lists` |
 | RunMRU | Covered: `mru_lists` |
-| SAM, SAMBuiltin | Raw only |
+| SAM | Covered: `local_accounts` |
+| SAMBuiltin | Raw only. `local_accounts` names the groups each account is in; a group is not listed with its members |
 | SCSI, SWD | Raw only |
 | Services | Covered: `services` |
 | SyscacheObjectTable | Not covered: the Syscache hive is not collected |
@@ -229,7 +229,7 @@ listed at the end, by group, as out of scope.
 | Forensics.Recall | Not covered |
 | Forensics.RecentApps | Raw only |
 | Forensics.RecycleBin | Covered: `recycle_bin` |
-| Forensics.SAM, Forensics.SAM.Enriched | Raw only |
+| Forensics.SAM, Forensics.SAM.Enriched | Covered: `local_accounts` |
 | Forensics.SRUM | Covered: `srum` |
 | Forensics.Shellbags | Covered: `shellbags` |
 | Forensics.Timeline | Covered: `windows_timeline` |
@@ -296,14 +296,14 @@ listed at the end, by group, as out of scope.
 | System.Shares | Not covered |
 | System.AuditPolicy | Not covered |
 | System.DomainRole | Not covered |
-| System.LocalAdmins | Raw only: the groups' members are in the SAM hive |
+| System.LocalAdmins | Covered for the machine's own accounts: `local_accounts` names each account's groups. Accounts of a domain in a local group are not listed |
 | System.RootCAStore, Sys.CertificateAuthorities | Not covered |
 | System.CatFiles | Not covered |
 | Sys.Drivers | Covered: `drivers` |
 | Sys.Programs | Covered: `installed_software` |
 | Sys.StartupItems | Covered: `run_keys`, `startup_folders` |
 | Sys.Users | Raw only: the list of profiles |
-| Sys.AllUsers | Raw only for local accounts. Domain accounts are not looked up |
+| Sys.AllUsers | Covered for local accounts: `local_accounts`. Domain accounts are not looked up |
 | Sys.DiskInfo | Not covered |
 | Sys.Interfaces | Not covered |
 | Network.ArpCache | Covered: `arp_cache` |

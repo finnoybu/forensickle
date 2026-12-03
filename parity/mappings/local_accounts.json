@@ -1,0 +1,76 @@
+{
+  "artifact_id": "local_accounts",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), its plugin for the accounts in the SAM hive, run on the hive Forensickle collected",
+      "tool": "RECmd local_accounts",
+      "csv": "*/*_UserAccounts__SAM.csv",
+      "key": [
+        "UserId"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "UserId": "rid",
+        "InvalidLoginCount": "failed_logon_count",
+        "TotalLoginCount": "logon_count",
+        "CreatedOn": "created",
+        "LastLoginTime": "last_logon",
+        "LastPasswordChange": "last_password_change",
+        "LastIncorrectPassword": "last_failed_logon",
+        "ExpiresOn": "expires",
+        "UserName": "username",
+        "FullName": "full_name",
+        "PasswordHint": "password_hint",
+        "Groups": "groups",
+        "Comment": "comment",
+        "UserComment": "user_comment",
+        "HomeDirectory": "home_directory",
+        "InternetUserName": "internet_user_name",
+        "ResetData": "reset_data",
+        "AccountDisabled": "disabled",
+        "PasswordNotRequired": "password_not_required",
+        "PasswordDoesNotExpire": "password_never_expires",
+        "AutoLocked": "locked_out",
+        "HomeDirectoryRequired": "flags",
+        "TempDuplicateAccount": "flags",
+        "NormalUserAccount": "flags",
+        "MnsLogonAccount": "flags",
+        "InterdomainTrustAccount": "flags",
+        "WorkstationTrustAccount": "flags",
+        "ServerTrustAccount": "flags"
+      },
+      "compare": {
+        "UserId": "number",
+        "InvalidLoginCount": "number",
+        "TotalLoginCount": "number",
+        "CreatedOn": "time",
+        "LastLoginTime": "time",
+        "LastPasswordChange": "time",
+        "LastIncorrectPassword": "time",
+        "ExpiresOn": "time",
+        "Groups": "name_list",
+        "AccountDisabled": "flag",
+        "PasswordNotRequired": "flag",
+        "PasswordDoesNotExpire": "flag",
+        "AutoLocked": "flag",
+        "HomeDirectoryRequired": "has_flag:home_directory_required",
+        "TempDuplicateAccount": "has_flag:temporary_duplicate_account",
+        "NormalUserAccount": "has_flag:normal_account",
+        "MnsLogonAccount": "has_flag:mns_logon_account",
+        "InterdomainTrustAccount": "has_flag:interdomain_trust_account",
+        "WorkstationTrustAccount": "has_flag:workstation_trust_account",
+        "ServerTrustAccount": "has_flag:server_trust_account"
+      },
+      "ignore": [
+        "ValidUserId",
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "notes": [
+        "RECmd gives each account flag a column of its own. Forensickle lists the flags that are set, and has a field of its own for the four asked after most.",
+        "RECmd does not say whether a password hash is stored, give the account's SID, or give the name, surname, drive, script and profile the hive has for it."
+      ]
+    }
+  }
+}
