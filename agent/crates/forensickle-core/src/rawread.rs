@@ -462,6 +462,46 @@ pub fn system_file(path: &std::path::Path) -> Option<u64> {
 }
 
 /// Opens `path` for reading from its volume.
+/// The physical disks a volume lies on, and whether reading from them
+/// costs a seek (a spinning disk) or not (a solid-state one).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Disks {
+    /// Windows' numbers for the disks, in order, with none twice. More
+    /// than one for a volume that spans disks.
+    pub numbers: Vec<u32>,
+    /// `None` where the disk does not say.
+    pub seeks: Option<bool>,
+}
+
+/// The disks the volume `path` is on lies on. `None` where that cannot be
+/// learned: not on Windows, or a volume with no disk of its own (a network
+/// share, a virtual drive).
+#[cfg(windows)]
+pub fn disks_under(path: &std::path::Path) -> Option<Disks> {
+    win::disks_under(path)
+}
+
+#[cfg(not(windows))]
+pub fn disks_under(_path: &std::path::Path) -> Option<Disks> {
+    None
+}
+
+/// Reads the disk numbers out of what Windows gives for a volume's extents:
+/// a count, then for each extent the disk's number, where on it the extent
+/// starts and how long it is.
+pub fn parse_disk_extents(buf: &[u8]) -> Vec<u32> {
+    let count = buf
+        .get(..4)
+        .map_or(0, |b| u32::from_le_bytes(b.try_into().unwrap())) as usize;
+    let mut numbers: Vec<u32> = (0..count.min(1024))
+        .filter_map(|index| buf.get(8 + index * 24..12 + index * 24))
+        .map(|b| u32::from_le_bytes(b.try_into().unwrap()))
+        .collect();
+    numbers.sort_unstable();
+    numbers.dedup();
+    numbers
+}
+
 #[cfg(windows)]
 pub fn open(path: &std::path::Path) -> io::Result<Box<dyn Read>> {
     win::open(path).map(|file| Box::new(file) as Box<dyn Read>)
@@ -506,11 +546,14 @@ mod win {
         GetVolumeNameForVolumeMountPointW, GetVolumePathNameW, ReadFile, SetFilePointerEx,
         BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_COMPRESSED, FILE_ATTRIBUTE_ENCRYPTED,
         FILE_BEGIN, FILE_FLAG_BACKUP_SEMANTICS, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE,
-        FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_STANDARD_INFO, OPEN_EXISTING,
+        FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_STANDARD_INFO,
+        IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, OPEN_EXISTING,
     };
     use windows_sys::Win32::System::Ioctl::{
+        PropertyStandardQuery, StorageDeviceSeekPenaltyProperty, DEVICE_SEEK_PENALTY_DESCRIPTOR,
         FSCTL_GET_NTFS_FILE_RECORD, FSCTL_GET_NTFS_VOLUME_DATA, FSCTL_GET_RETRIEVAL_POINTERS,
-        FSCTL_QUERY_FILE_REGIONS, NTFS_VOLUME_DATA_BUFFER,
+        FSCTL_QUERY_FILE_REGIONS, IOCTL_STORAGE_QUERY_PROPERTY, NTFS_VOLUME_DATA_BUFFER,
+        STORAGE_PROPERTY_QUERY,
     };
     use windows_sys::Win32::System::IO::DeviceIoControl;
 
@@ -583,6 +626,54 @@ mod win {
             }
         }
         Ok(from_wide(&volume).trim_end_matches('\\').to_string())
+    }
+
+    /// See `super::disks_under`.
+    pub fn disks_under(path: &Path) -> Option<super::Disks> {
+        let name = volume_of(&path.to_string_lossy()).ok()?;
+        // Asking a volume about itself needs no right to read it.
+        let volume = open_handle(&name, 0).ok()?;
+        let mut extents = [0u8; 8 + 24 * 64];
+        let mut returned = 0u32;
+        // SAFETY: the buffers are live locals passed with their sizes.
+        let numbers = unsafe {
+            if DeviceIoControl(
+                volume.0,
+                IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS,
+                null(),
+                0,
+                extents.as_mut_ptr().cast(),
+                extents.len() as u32,
+                &mut returned,
+                null_mut(),
+            ) == 0
+            {
+                return None;
+            }
+            super::parse_disk_extents(&extents[..(returned as usize).min(extents.len())])
+        };
+        if numbers.is_empty() {
+            return None;
+        }
+        // SAFETY: as above; both structures are plain data.
+        let seeks = unsafe {
+            let mut query: STORAGE_PROPERTY_QUERY = std::mem::zeroed();
+            query.PropertyId = StorageDeviceSeekPenaltyProperty;
+            query.QueryType = PropertyStandardQuery;
+            let mut answer: DEVICE_SEEK_PENALTY_DESCRIPTOR = std::mem::zeroed();
+            let ok = DeviceIoControl(
+                volume.0,
+                IOCTL_STORAGE_QUERY_PROPERTY,
+                (&query as *const STORAGE_PROPERTY_QUERY).cast(),
+                std::mem::size_of::<STORAGE_PROPERTY_QUERY>() as u32,
+                (&mut answer as *mut DEVICE_SEEK_PENALTY_DESCRIPTOR).cast(),
+                std::mem::size_of::<DEVICE_SEEK_PENALTY_DESCRIPTOR>() as u32,
+                &mut returned,
+                null_mut(),
+            );
+            (ok != 0).then_some(answer.IncursSeekPenalty)
+        };
+        Some(super::Disks { numbers, seeks })
     }
 
     struct Volume(Owned);
@@ -949,6 +1040,13 @@ mod win {
 
         /// A file anyone can open, read both ways: the bytes must be the same.
         #[test]
+        fn the_drive_windows_is_on_lies_on_a_disk() {
+            let root = std::env::var("SystemRoot").unwrap();
+            let disks = super::super::disks_under(Path::new(&root)).unwrap();
+            assert!(!disks.numbers.is_empty());
+        }
+
+        #[test]
         fn an_ordinary_file_reads_the_same_from_the_volume() {
             if crate::privilege::is_elevated() != Some(true) {
                 eprintln!("not elevated: a volume cannot be opened, skipping");
@@ -1034,6 +1132,26 @@ mod tests {
 
     /// A file record with one attribute before the unnamed $DATA, and the
     /// sector-end bytes swapped out as NTFS stores them.
+    #[test]
+    fn the_disks_under_a_volume_are_read_from_its_extents() {
+        let extent = |disk: u32| {
+            let mut bytes = disk.to_le_bytes().to_vec();
+            bytes.extend([0u8; 20]);
+            bytes
+        };
+        // A volume on disk 2, and one spanning disks 3 and 1 with two
+        // stretches on disk 3.
+        let mut one = vec![1, 0, 0, 0, 0, 0, 0, 0];
+        one.extend(extent(2));
+        assert_eq!(parse_disk_extents(&one), [2]);
+        let mut spanning = vec![3, 0, 0, 0, 0, 0, 0, 0];
+        spanning.extend([extent(3), extent(1), extent(3)].concat());
+        assert_eq!(parse_disk_extents(&spanning), [1, 3]);
+        // Cut short, or saying more than it holds: what is there, no panic.
+        assert_eq!(parse_disk_extents(&spanning[..20]), [3]);
+        assert!(parse_disk_extents(&[]).is_empty());
+    }
+
     #[test]
     fn a_file_record_gives_the_initialized_size() {
         let mut record = vec![0u8; 1024];

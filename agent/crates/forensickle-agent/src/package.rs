@@ -594,38 +594,68 @@ fn collect_on(
     // lane takes the next group and works through it in order: a file two
     // artifacts name is still read once and kept once.
     let named = sources_named(registry, profile, platform);
-    let (mut tables, others): (Vec<_>, Vec<_>) = wanted.into_iter().partition(|(id, _)| {
+    let (tables, others): (Vec<_>, Vec<_>) = wanted.into_iter().partition(|(id, _)| {
         registry
             .get(id)
             .and_then(|def| def.platform(platform))
             .is_some_and(|config| config.source_type == SourceType::NtfsArtifact)
     });
-    // The tables of every drive before those of one: they are the longest.
-    tables.sort_by_key(|(id, _)| {
-        !registry
-            .get(id)
-            .and_then(|def| def.platform(platform))
-            .is_some_and(|config| {
-                config
-                    .source_paths
-                    .iter()
-                    .any(|path| path.to_ascii_uppercase().contains("%ALLDRIVES%"))
-            })
-    });
     let others = groups_sharing_nothing(&others, &named);
-    let tables: Vec<Vec<_>> = tables.into_iter().map(|table| vec![table]).collect();
-    let (table_lanes, other_lanes) = lanes_for(cores, tables.len(), others.len());
+    // The file tables are shared out a drive at a time, and put back
+    // together as the artifacts they are. Each drive's table is read from
+    // the disk the drive is on, so two on one disk are not read at once
+    // unless the disk is one that does not mind.
+    let mut table_work = Tables {
+        waiting: Vec::new(),
+        busy: HashMap::new(),
+        tables: Vec::new(),
+    };
+    for (id, setting) in &tables {
+        let Some((def, config)) = registry
+            .get(id)
+            .and_then(|def| Some((def, def.platform(platform)?)))
+        else {
+            continue;
+        };
+        let task = resolve(def, *setting, RunMode::Standalone);
+        let mut notes = Vec::new();
+        let paths = ntfs_paths(&config.source_paths, &mut notes);
+        for (index, path) in paths.iter().enumerate() {
+            let (disk, at_once, said) = disk_of(path);
+            log.line(format!("{}: {said}", path.display()));
+            table_work.waiting.push(Unit {
+                table: table_work.tables.len(),
+                number: index + 1,
+                path: path.clone(),
+                disk,
+                at_once,
+            });
+        }
+        table_work.tables.push(Table {
+            id,
+            config,
+            parse_on: task.parse_on,
+            collect_source: task.collect_source,
+            left: paths.len(),
+            done: Vec::new(),
+            began: None,
+            notes,
+        });
+    }
+    let (table_lanes, other_lanes) = lanes_for(cores, table_work.waiting.len(), others.len());
     log.line(format!(
-        "{} lane(s) for the file tables and {} for the {} group(s) of other artifacts that \
-         share no source",
+        "{} lane(s) for the {} file table(s) and {} for the {} group(s) of other artifacts \
+         that share no source",
         table_lanes,
+        table_work.waiting.len(),
         other_lanes,
         others.len()
     ));
-    let (tables, others) = (
-        std::sync::Mutex::new(std::collections::VecDeque::from(tables)),
-        std::sync::Mutex::new(std::collections::VecDeque::from(others)),
-    );
+    let tables = TableWork {
+        state: std::sync::Mutex::new(table_work),
+        turn: std::sync::Condvar::new(),
+    };
+    let others = std::sync::Mutex::new(std::collections::VecDeque::from(others));
     // One lane writes the package itself. Each of the others writes beside
     // it, and what it wrote is moved into the package, as it is, when all
     // are done. A lane for the tables writes two files: entries in one
@@ -680,9 +710,9 @@ fn collect_on(
             let (zip, kept) = (side.next(), side.next());
             let zip = zip.expect("a file for each lane");
             let tell = tell.clone();
-            lanes.push(
-                scope.spawn(move || run_lane(other_lanes + lane, tables, zip, kept, common, tell)),
-            );
+            lanes.push(scope.spawn(move || {
+                run_table_lane(other_lanes + lane, tables, zip, kept, common, tell)
+            }));
         }
         drop(tell);
         // Whoever is watching hears of each start and finish as it happens.
@@ -736,6 +766,71 @@ fn collect_on(
                 drop(sides);
                 tidy();
                 return Err(e);
+            }
+        }
+    }
+    // A table artifact none of whose drives was read (it names none), or
+    // not all of them (the collection was stopped), is put together from
+    // what there is.
+    {
+        let mut state = tables
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        for table in &mut state.tables {
+            if artifacts.contains_key(table.id) || (table.began.is_none() && table.left > 0) {
+                continue;
+            }
+            let mut pieces = std::mem::take(&mut table.done);
+            if pieces.is_empty() {
+                let nothing = Outcome {
+                    status: "no_sources",
+                    parse_on: table.parse_on,
+                    entries: None,
+                    result_path: None,
+                    source_files: Vec::new(),
+                    messages: Vec::new(),
+                    duration_ms: 0,
+                };
+                pieces.push((
+                    0,
+                    Piece {
+                        outcome: nothing,
+                        parts: Vec::new(),
+                        count: 0,
+                        summary: serde_json::Value::Null,
+                        parsed_any: false,
+                    },
+                ));
+            }
+            let mut notes = std::mem::take(&mut table.notes);
+            if table.left > 0 {
+                notes.push(format!(
+                    "the collection was stopped before {} of its sources had been read",
+                    table.left
+                ));
+            }
+            let began = table.began.unwrap_or_else(time::epoch_ms_now);
+            let made = table_outcome(
+                &mut zip,
+                table.id,
+                &host,
+                table.collect_source,
+                pieces,
+                notes,
+                began,
+            );
+            match made {
+                Ok(outcome) => {
+                    log_outcome(&mut log, table.id, &outcome);
+                    artifacts.insert(table.id.clone(), outcome);
+                }
+                Err(e) => {
+                    drop(state);
+                    drop(sides);
+                    tidy();
+                    return Err(e);
+                }
             }
         }
     }
@@ -813,6 +908,267 @@ enum Told {
     Finished(String, Box<Outcome>),
 }
 
+/// Says in the log what an artifact came to: each source, each note, and
+/// the outcome.
+fn log_outcome(log: &mut Log, artifact_id: &str, outcome: &Outcome) {
+    for source in &outcome.source_files {
+        log.line(format!(
+            "{artifact_id}: source {} ({} bytes, SHA-256 {}){}{}",
+            source.original_path,
+            source.size,
+            source.sha256,
+            if source.read_from_volume {
+                ", read from the volume"
+            } else {
+                ""
+            },
+            match &source.package_path {
+                Some(kept) => format!(", kept as {kept}"),
+                None => ", not kept".to_string(),
+            }
+        ));
+    }
+    for message in &outcome.messages {
+        log.line(format!("{artifact_id}: note: {message}"));
+    }
+    log.line(format!(
+        "{artifact_id}: finished, {}{} in {:.1} s",
+        outcome.status,
+        match outcome.entries {
+            Some(entries) => format!(", {entries} entries"),
+            None => String::new(),
+        },
+        outcome.duration_ms as f64 / 1000.0
+    ));
+}
+
+/// One table of one drive: the unit the file tables are shared out in.
+struct Unit {
+    /// Which of the collection's table artifacts it is part of.
+    table: usize,
+    /// The number of its file of entries: its place among the artifact's
+    /// sources, so that a drive has the same number on every run.
+    number: usize,
+    path: PathBuf,
+    /// The physical disk it is read from, as far as that is known, and how
+    /// many tables may be read from that disk at once.
+    disk: String,
+    at_once: usize,
+}
+
+/// A table artifact being put together from its drives.
+struct Table<'a> {
+    id: &'a String,
+    config: &'a PlatformConfig,
+    parse_on: ParseOn,
+    collect_source: bool,
+    /// Drives not yet finished.
+    left: usize,
+    done: Vec<(usize, Piece)>,
+    /// When its first drive was begun.
+    began: Option<i64>,
+    /// What was found out while its sources were listed.
+    notes: Vec<String>,
+}
+
+struct Tables<'a> {
+    waiting: Vec<Unit>,
+    /// How many tables are being read from each disk now.
+    busy: HashMap<String, usize>,
+    tables: Vec<Table<'a>>,
+}
+
+/// The file tables' work, and a bell for a lane waiting on a disk.
+struct TableWork<'a> {
+    state: std::sync::Mutex<Tables<'a>>,
+    turn: std::sync::Condvar,
+}
+
+/// The disk a table is read from, named so that two tables on one disk
+/// have the same name, and how many may be read from it at once: one from
+/// a disk that seeks (two readers there only get in each other's way), two
+/// from one that does not. Where the disk cannot be learned, the volume
+/// stands for it and is read one table at a time.
+fn disk_of(path: &Path) -> (String, usize, String) {
+    match forensickle_core::rawread::disks_under(path) {
+        Some(disks) => {
+            let numbers: Vec<String> = disks.numbers.iter().map(u32::to_string).collect();
+            let name = format!("disk {}", numbers.join("+"));
+            let (at_once, kind) = match disks.seeks {
+                Some(false) => (
+                    2,
+                    "which does not seek, so two tables are read from it at once",
+                ),
+                Some(true) => (1, "which seeks, so one table is read from it at a time"),
+                None => (
+                    1,
+                    "which does not say whether it seeks, so one table is read from it at a time",
+                ),
+            };
+            let said = format!("on {name}, {kind}");
+            (name, at_once, said)
+        }
+        None => {
+            let volume = match path.components().next() {
+                Some(std::path::Component::Prefix(prefix)) => {
+                    prefix.as_os_str().to_string_lossy().to_uppercase()
+                }
+                _ => path.display().to_string(),
+            };
+            let said = "on a disk that could not be learned, so one table is read from the volume at a time".to_string();
+            (volume, 1, said)
+        }
+    }
+}
+
+/// Takes tables from `work` until there are none it may start, writing
+/// each drive's to `zip` (and the table itself to `kept` while it is
+/// parsed). The lane that finishes an artifact's last drive puts the
+/// artifact together.
+fn run_table_lane(
+    lane: usize,
+    work: &TableWork,
+    zip: &mut Zip,
+    kept: Option<&mut Zip>,
+    common: &Common,
+    tell: std::sync::mpsc::Sender<Told>,
+) -> io::Result<(Log, bool)> {
+    let done = run_tables(lane, work, zip, kept, common, tell);
+    if done.is_err() {
+        common
+            .stop
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        work.turn.notify_all();
+    }
+    done
+}
+
+fn run_tables(
+    lane: usize,
+    work: &TableWork,
+    zip: &mut Zip,
+    mut kept: Option<&mut Zip>,
+    common: &Common,
+    tell: std::sync::mpsc::Sender<Told>,
+) -> io::Result<(Log, bool)> {
+    use std::sync::atomic::Ordering::Relaxed;
+    let host = common.host;
+    let mut log = Log::default();
+    let mut written = Written::for_lane(host.platform, lane, common.claims.clone());
+    let lock = || {
+        work.state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    };
+    loop {
+        // The next table whose disk is free. If all that are left are on
+        // disks in use, wait for one of those to be let go.
+        let taken = {
+            let mut state = lock();
+            loop {
+                if common.cancel.load(Relaxed) || common.stop.load(Relaxed) {
+                    return Ok((log, common.cancel.load(Relaxed)));
+                }
+                let free = state.waiting.iter().position(|unit| {
+                    state.busy.get(&unit.disk).copied().unwrap_or(0) < unit.at_once
+                });
+                if let Some(at) = free {
+                    let unit = state.waiting.remove(at);
+                    *state.busy.entry(unit.disk.clone()).or_default() += 1;
+                    let table = &mut state.tables[unit.table];
+                    let first = table.began.is_none();
+                    table.began.get_or_insert_with(time::epoch_ms_now);
+                    let task = (table.id, table.config, table.parse_on, table.collect_source);
+                    break Some((unit, first, task));
+                }
+                if state.waiting.is_empty() {
+                    break None;
+                }
+                state = work
+                    .turn
+                    .wait_timeout(state, std::time::Duration::from_millis(250))
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .0;
+            }
+        };
+        let Some((unit, first, (id, config, parse_on, collect_source))) = taken else {
+            return Ok((log, false));
+        };
+        if first {
+            let _ = tell.send(Told::Starting(id.to_string()));
+            log.line(format!("{id}: started"));
+        }
+        let fresh = Outcome {
+            status: "no_sources",
+            parse_on,
+            entries: None,
+            result_path: None,
+            source_files: Vec::new(),
+            messages: Vec::new(),
+            duration_ms: 0,
+        };
+        let piece = ntfs_piece(
+            zip,
+            kept.as_deref_mut(),
+            id,
+            config,
+            parse_on,
+            collect_source,
+            host,
+            &mut log,
+            &mut written,
+            fresh,
+            false,
+            Some((unit.path.clone(), unit.number)),
+        );
+        // The disk is let go whatever came of it.
+        let whole = {
+            let mut state = lock();
+            if let Some(busy) = state.busy.get_mut(&unit.disk) {
+                *busy = busy.saturating_sub(1);
+            }
+            work.turn.notify_all();
+            let table = &mut state.tables[unit.table];
+            table.done.push((unit.number, piece?));
+            table.left -= 1;
+            (table.left == 0).then(|| {
+                (
+                    std::mem::take(&mut table.done),
+                    std::mem::take(&mut table.notes),
+                    table.began.unwrap_or_else(time::epoch_ms_now),
+                )
+            })
+        };
+        if let Some((pieces, notes, began)) = whole {
+            let outcome = table_outcome(zip, id, host, collect_source, pieces, notes, began)?;
+            log_outcome(&mut log, id, &outcome);
+            let _ = tell.send(Told::Finished(id.to_string(), Box::new(outcome)));
+        }
+    }
+}
+
+/// One table artifact from its drives' pieces, in the order of the drives.
+fn table_outcome(
+    zip: &mut Zip,
+    id: &str,
+    host: &Host,
+    collect_source: bool,
+    mut pieces: Vec<(usize, Piece)>,
+    notes: Vec<String>,
+    began: i64,
+) -> io::Result<Outcome> {
+    pieces.sort_by_key(|(number, _)| *number);
+    let pieces = pieces.into_iter().map(|(_, piece)| piece).collect();
+    let mut outcome = ntfs_finish(zip, id, host, collect_source, pieces)?;
+    // What was found out while the sources were listed comes first.
+    outcome.messages.splice(0..0, notes);
+    if outcome.source_files.is_empty() && !outcome.messages.is_empty() {
+        outcome.status = "error";
+    }
+    outcome.duration_ms = time::epoch_ms_now() - began;
+    Ok(outcome)
+}
+
 /// What every lane of a collection is given.
 struct Common<'a> {
     registry: &'a Registry,
@@ -833,13 +1189,15 @@ type Group<'a> = Vec<(&'a String, ArtifactSetting)>;
 /// How many lanes work on the file tables and how many on the rest, on a
 /// machine with this many processors. A lane for the tables keeps three
 /// busy (keeping a table, parsing it, compressing what was parsed) and any
-/// other lane one or two, so a small machine has one of each and a large
-/// one two and three. Never more lanes than there is work for.
+/// other lane one or two: so one lane for the tables for every four
+/// processors, up to four, and one, two or three for the rest. Never more
+/// lanes than there is work for.
 fn lanes_for(cores: usize, tables: usize, other_groups: usize) -> (usize, usize) {
-    let (for_tables, for_others) = match cores {
-        0..=3 => (1, 1),
-        4..=7 => (1, 2),
-        _ => (2, 3),
+    let for_tables = (cores / 4).clamp(1, 4);
+    let for_others = match cores {
+        0..=3 => 1,
+        4..=7 => 2,
+        _ => 3,
     };
     (for_tables.min(tables), for_others.min(other_groups).max(1))
 }
@@ -936,35 +1294,7 @@ fn run_groups(
             }
         };
         outcome.duration_ms = time::epoch_ms_now() - t0;
-        for source in &outcome.source_files {
-            state.log.line(format!(
-                "{artifact_id}: source {} ({} bytes, SHA-256 {}){}{}",
-                source.original_path,
-                source.size,
-                source.sha256,
-                if source.read_from_volume {
-                    ", read from the volume"
-                } else {
-                    ""
-                },
-                match &source.package_path {
-                    Some(kept) => format!(", kept as {kept}"),
-                    None => ", not kept".to_string(),
-                }
-            ));
-        }
-        for message in &outcome.messages {
-            state.log.line(format!("{artifact_id}: note: {message}"));
-        }
-        state.log.line(format!(
-            "{artifact_id}: finished, {}{} in {:.1} s",
-            outcome.status,
-            match outcome.entries {
-                Some(entries) => format!(", {entries} entries"),
-                None => String::new(),
-            },
-            outcome.duration_ms as f64 / 1000.0
-        ));
+        log_outcome(&mut state.log, artifact_id, &outcome);
         let _ = tell.send(Told::Finished(artifact_id.to_string(), Box::new(outcome)));
     }
     Ok((state.log, stopped))
@@ -1417,6 +1747,118 @@ fn run_artifact(
 #[allow(clippy::too_many_arguments)]
 fn run_ntfs(
     zip: &mut Zip,
+    kept: Option<&mut Zip>,
+    artifact_id: &str,
+    config: &PlatformConfig,
+    parse_on: ParseOn,
+    collect_source: bool,
+    host: &Host,
+    log: &mut Log,
+    written: &mut Written,
+    outcome: Outcome,
+    ordinary_files: bool,
+) -> io::Result<Outcome> {
+    let piece = ntfs_piece(
+        zip,
+        kept,
+        artifact_id,
+        config,
+        parse_on,
+        collect_source,
+        host,
+        log,
+        written,
+        outcome,
+        ordinary_files,
+        None,
+    )?;
+    ntfs_finish(zip, artifact_id, host, collect_source, vec![piece])
+}
+
+/// What working through some of an artifact's sources came to: all of
+/// them, or the one table of one drive.
+struct Piece {
+    outcome: Outcome,
+    /// The files of entries written, in order.
+    parts: Vec<String>,
+    count: u64,
+    summary: serde_json::Value,
+    /// Set once a source has been parsed, entries or none.
+    parsed_any: bool,
+}
+
+/// Puts the pieces of one artifact together, in the order given, and
+/// writes its result: one artifact, however its sources were shared out.
+fn ntfs_finish(
+    zip: &mut Zip,
+    artifact_id: &str,
+    host: &Host,
+    collect_source: bool,
+    pieces: Vec<Piece>,
+) -> io::Result<Outcome> {
+    let mut pieces = pieces.into_iter();
+    let Some(Piece {
+        mut outcome,
+        mut parts,
+        mut count,
+        mut summary,
+        mut parsed_any,
+    }) = pieces.next()
+    else {
+        return Err(io::Error::other("an artifact with nothing done for it"));
+    };
+    for piece in pieces {
+        outcome.source_files.extend(piece.outcome.source_files);
+        for message in piece.outcome.messages {
+            // What is said of the artifact as a whole is said once.
+            if !outcome.messages.contains(&message) {
+                outcome.messages.push(message);
+            }
+        }
+        parts.extend(piece.parts);
+        count += piece.count;
+        add_counts(&mut summary, piece.summary);
+        parsed_any |= piece.parsed_any;
+    }
+    if outcome.source_files.is_empty() {
+        if !outcome.messages.is_empty() {
+            outcome.status = "error";
+        }
+        return Ok(outcome);
+    }
+    outcome.status = "collected";
+    if parsed_any {
+        let result_path = format!("results/{artifact_id}.json");
+        let mut envelope = ResultEnvelope::new(
+            artifact_id,
+            host.identity,
+            ParseOn::Endpoint,
+            time::epoch_ms_now(),
+            outcome.source_files.clone(),
+            Vec::new(),
+        );
+        envelope.entries_files = parts;
+        envelope.entry_count = Some(count);
+        envelope.summary = summary;
+        zip.start_file(result_path.as_str(), options())
+            .map_err(zip_err)?;
+        serde_json::to_writer_pretty(&mut *zip, &envelope).map_err(io::Error::other)?;
+        outcome.entries = Some(count as usize);
+        outcome.result_path = Some(result_path);
+        outcome.status = if collect_source {
+            "parsed_and_collected"
+        } else {
+            "parsed"
+        };
+    }
+    Ok(outcome)
+}
+
+/// Works through an artifact's sources, or (`only`) the one given, whose
+/// file of entries is given that number.
+#[allow(clippy::too_many_arguments)]
+fn ntfs_piece(
+    zip: &mut Zip,
     mut kept: Option<&mut Zip>,
     artifact_id: &str,
     config: &PlatformConfig,
@@ -1427,7 +1869,8 @@ fn run_ntfs(
     written: &mut Written,
     mut outcome: Outcome,
     ordinary_files: bool,
-) -> io::Result<Outcome> {
+    only: Option<(PathBuf, usize)>,
+) -> io::Result<Piece> {
     let parser = (parse_on == ParseOn::Endpoint)
         .then(|| forensickle_parsers::lookup(artifact_id, host.platform))
         .flatten();
@@ -1442,7 +1885,9 @@ fn run_ntfs(
     let mut parsed_any = false;
     let mut count = 0u64;
     let mut summary = serde_json::Value::Null;
-    let found = if ordinary_files {
+    let found = if let Some((path, _)) = &only {
+        vec![path.clone()]
+    } else if ordinary_files {
         let expansion = paths::expand_all(&on_every_drive(&config.source_paths));
         outcome.messages.extend(expansion.unresolved);
         expansion
@@ -1757,7 +2202,8 @@ fn run_ntfs(
                                 .push(format!("cannot read {log_name}: {e}")),
                         }
                     }
-                    let part = format!("results/{artifact_id}.{}.jsonl", parts.len() + 1);
+                    let number = only.as_ref().map_or(parts.len() + 1, |(_, number)| *number);
+                    let part = format!("results/{artifact_id}.{number}.jsonl");
                     zip.start_file(part.as_str(), options()).map_err(zip_err)?;
                     let began = std::time::Instant::now();
                     // What is parsed goes a piece at a time to a thread that
@@ -1879,38 +2325,13 @@ fn run_ntfs(
         });
     }
 
-    if outcome.source_files.is_empty() {
-        if !outcome.messages.is_empty() {
-            outcome.status = "error";
-        }
-        return Ok(outcome);
-    }
-    outcome.status = "collected";
-    if parsed_any {
-        let result_path = format!("results/{artifact_id}.json");
-        let mut envelope = ResultEnvelope::new(
-            artifact_id,
-            host.identity,
-            ParseOn::Endpoint,
-            time::epoch_ms_now(),
-            outcome.source_files.clone(),
-            Vec::new(),
-        );
-        envelope.entries_files = parts;
-        envelope.entry_count = Some(count);
-        envelope.summary = summary;
-        zip.start_file(result_path.as_str(), options())
-            .map_err(zip_err)?;
-        serde_json::to_writer_pretty(&mut *zip, &envelope).map_err(io::Error::other)?;
-        outcome.entries = Some(count as usize);
-        outcome.result_path = Some(result_path);
-        outcome.status = if collect_source {
-            "parsed_and_collected"
-        } else {
-            "parsed"
-        };
-    }
-    Ok(outcome)
+    Ok(Piece {
+        outcome,
+        parts,
+        count,
+        summary,
+        parsed_any,
+    })
 }
 
 /// Adds one table's counts to the counts so far.
@@ -2418,7 +2839,7 @@ mod tests {
         .unwrap();
         let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
         assert!(
-            log.contains("2 lane(s) for the file tables and 3 for the 7 group(s)"),
+            log.contains("2 lane(s) for the 2 file table(s) and 3 for the 7 group(s)"),
             "{log}"
         );
         assert_eq!(run.manifest.artifacts.len(), 10);
@@ -2460,14 +2881,113 @@ mod tests {
     }
 
     #[test]
+    fn the_tables_of_several_drives_are_one_artifact_in_the_order_of_the_drives() {
+        let fx = fixture("drives");
+        let table = small_file_table();
+        // Three "drives", the middle one with no table to read.
+        let names = ["d-mft", "e-mft", "f-mft"];
+        std::fs::write(fx.dir.join("d-mft"), &table).unwrap();
+        std::fs::write(fx.dir.join("f-mft"), &table[..2048]).unwrap();
+        let paths: Vec<String> = names
+            .iter()
+            .map(|name| format!("{}/{name}", fx.dir.display()))
+            .collect();
+        let registry =
+            Registry::from_definitions(vec![serde_json::from_value(serde_json::json!({
+                "artifact_id": "mft_data", "display_name": "MFT", "category": "Test",
+                "can_parse": true, "can_retain": true, "parse_location": "client",
+                "platforms": { Platform::current().as_str(): {
+                    "source_paths": paths, "source_type": "ntfs_artifact" } }
+            }))
+            .unwrap()])
+            .unwrap();
+        let profile = Profile {
+            name: "drives".into(),
+            artifacts: [(
+                "mft_data".to_string(),
+                ArtifactSetting {
+                    parse: true,
+                    collect: Collect::Upload,
+                    parse_location: None,
+                },
+            )]
+            .into_iter()
+            .collect(),
+        };
+        let out = fx.dir.join("out");
+        let never = std::sync::atomic::AtomicBool::new(false);
+        let mut heard = Vec::new();
+        let run = collect_on(
+            &registry,
+            &profile,
+            &fx.identity,
+            History::default(),
+            &out,
+            &mut |progress| {
+                heard.push(match progress {
+                    Progress::Starting { .. } => "start",
+                    Progress::Finished { .. } => "finish",
+                })
+            },
+            &never,
+            16,
+        )
+        .unwrap();
+        let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
+        assert!(log.contains("3 lane(s) for the 3 file table(s)"), "{log}");
+        // One artifact, begun once and finished once, whatever lane read
+        // which drive; its sources in the order of the drives.
+        assert_eq!(heard, ["start", "finish"]);
+        assert_eq!(run.manifest.artifacts.len(), 1);
+        let outcome = &run.manifest.artifacts["mft_data"];
+        let read: Vec<&str> = outcome
+            .source_files
+            .iter()
+            .map(|source| source.original_path.rsplit('/').next().unwrap())
+            .collect();
+        assert_eq!(read, ["d-mft", "f-mft"]);
+        // The drive with no table is said once, and so is anything said
+        // of the artifact as a whole, however many drives said it.
+        let said = |what: &str| outcome.messages.iter().filter(|m| m.contains(what)).count();
+        assert_eq!(said("e-mft"), 1, "{:?}", outcome.messages);
+        assert_eq!(
+            outcome.messages.len(),
+            if cfg!(windows) { 1 } else { 2 },
+            "{:?}",
+            outcome.messages
+        );
+        assert_eq!(log.matches("mft_data: started").count(), 1, "{log}");
+        assert_eq!(log.matches("mft_data: finished").count(), 1, "{log}");
+        for source in &outcome.source_files {
+            let kept = source.package_path.as_ref().unwrap();
+            let (sha256, _) = hash::hash_reader(&read_entry(&run.package_path, kept)[..]).unwrap();
+            assert_eq!(sha256, source.sha256);
+        }
+        // Where the tables are parsed (on Windows), each drive's entries
+        // are in the file numbered for the drive: 1 and 3, with no 2.
+        if cfg!(windows) {
+            let envelope: Value =
+                serde_json::from_slice(&read_entry(&run.package_path, "results/mft_data.json"))
+                    .unwrap();
+            assert_eq!(
+                envelope["entries_files"],
+                serde_json::json!(["results/mft_data.1.jsonl", "results/mft_data.3.jsonl"])
+            );
+        }
+        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
+    }
+
+    #[test]
     fn a_small_machine_has_fewer_lanes_and_no_lane_is_without_work() {
         assert_eq!(lanes_for(2, 5, 40), (1, 1));
         assert_eq!(lanes_for(4, 5, 40), (1, 2));
-        assert_eq!(lanes_for(16, 5, 40), (2, 3));
+        assert_eq!(lanes_for(8, 5, 40), (2, 3));
+        assert_eq!(lanes_for(16, 5, 40), (4, 3));
+        assert_eq!(lanes_for(64, 30, 40), (4, 3));
         assert_eq!(lanes_for(16, 1, 2), (1, 2));
         // No file tables asked for; and nothing else asked for.
         assert_eq!(lanes_for(16, 0, 40), (0, 3));
-        assert_eq!(lanes_for(16, 3, 0), (2, 1));
+        assert_eq!(lanes_for(16, 3, 0), (3, 1));
     }
 
     #[test]

@@ -222,8 +222,19 @@ group, with anything that shares a file with either. A lane takes the next
 group and works through it in order, so a shared file is still read once
 and kept once, while different groups go forward side by side. How many
 lanes there are follows from the processors the machine has: one for the
-tables and one for the rest on a small machine, two and three on one with
-eight or more.
+tables and one for the rest on a small machine, up to four and three on a
+large one.
+
+The tables are shared out a drive at a time, by the physical disk each
+drive is on. Two tables on one disk that seeks (a spinning one) are read one
+after the other, because two readers there only get in each other's way; a
+disk that does not seek serves two at once; tables on different disks are
+read side by side. Where Windows cannot say what disk a volume is on, that
+volume's tables are read one at a time. What the drives' tables come to is
+still one artifact: `mft_data` has one outcome and one result, with a file
+of entries for each drive, numbered by the drive's place among the
+artifact's sources so that a drive has the same number on every run. Its
+time is from the first drive begun to the last finished.
 
 One lane writes the package itself. Each of the others writes a file beside
 it, also under a `.partial` name, and a lane for the tables writes two (one
