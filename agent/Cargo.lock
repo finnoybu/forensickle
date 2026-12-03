@@ -934,7 +934,7 @@ checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
 
 [[package]]
 name = "forensickle-agent"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "clap",
  "eframe",
@@ -951,7 +951,7 @@ dependencies = [
 
 [[package]]
 name = "forensickle-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "getrandom 0.3.4",
  "md-5",
@@ -965,7 +965,7 @@ dependencies = [
 
 [[package]]
 name = "forensickle-live"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "forensickle-core",
  "forensickle-parsers",
@@ -979,7 +979,7 @@ dependencies = [
 
 [[package]]
 name = "forensickle-parsers"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aes",
  "flate2",
