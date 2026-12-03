@@ -30,7 +30,7 @@ Each item is one of:
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
 | RECmd plugins (70) | 37 | 31 | 2 | n/a |
 | SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
-| Velociraptor Windows artifacts (205) | 59 | 21 | 35 | 90 |
+| Velociraptor Windows artifacts (205) | 60 | 20 | 35 | 90 |
 
 A tool or artifact is counted as covered where Forensickle reads its main
 source, and the table for it says what part is not read.
@@ -52,7 +52,7 @@ The gaps that matter most, in the order they are planned:
 4. **Smaller sources:** the certutil download cache, Windows 11 Notepad's
    unsaved tabs, the servicing log (CBS), PowerShell's module cache and
    profile scripts, browsers' bookmarks and saved addresses, thumbnail
-   and icon caches, shim databases.
+   and icon caches.
 5. **More of the running system:** network interfaces, the modules each
    process has loaded, shares, certificate stores, the audit policy.
 
@@ -75,6 +75,8 @@ Added 2026-12-03, each of which was raw only or not covered before:
   Chrome, Edge, Brave, Opera and Firefox
 - `event_logs` now says what 300 events are, from definitions of its
   own
+- `shim_databases`: custom shim databases, read themselves and joined
+  to the registry's record of them
 
 ## Eric Zimmerman's tools
 
@@ -262,7 +264,7 @@ listed at the end, by group, as out of scope.
 | Timeline.Registry.RunMRU | Covered: `mru_lists` |
 | Persistence.Debug | Raw only |
 | Persistence.Wow64cpu | Raw only |
-| Sys.AppcompatShims | Raw only |
+| Sys.AppcompatShims | Covered: `shim_databases` |
 | Sys.FirewallRules | Covered: `firewall_rules` |
 | Sys.PhysicalMemoryRanges | Raw only |
 | EventLogs.Modifications | Raw only |

@@ -53,6 +53,7 @@ mod scheduled_tasks;
 mod services;
 mod shellbags;
 mod shellitem;
+mod shim_databases;
 mod shimcache;
 mod sqlite;
 mod srum;
@@ -410,6 +411,7 @@ static PARSERS: &[&dyn Parser] = &[
     &firewall::FirewallRules,
     &services::Services,
     &shimcache::Shimcache,
+    &shim_databases::ShimDatabases,
     &usb::UsbStorage,
     &userassist::UserAssist,
     &usb::UsbDevices,

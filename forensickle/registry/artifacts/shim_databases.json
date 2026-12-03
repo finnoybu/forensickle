@@ -1,0 +1,29 @@
+{
+  "artifact_id": "shim_databases",
+  "display_name": "Shim Databases",
+  "category": "Persistence",
+  "description": "Custom shim databases: which programs each changes the behavior of when they start, which fixes each gets (a library loaded into it, another program run in its place), and when the database was installed. Windows' own database is not read.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\AppPatch\\CustomSDB\\*.sdb",
+        "%SYSTEMROOT%\\AppPatch\\Custom\\*.sdb",
+        "%SYSTEMROOT%\\AppPatch\\Custom\\Custom64\\*.sdb",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "shim_databases",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution",
+    "anti_forensics"
+  ]
+}

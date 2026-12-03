@@ -470,6 +470,10 @@ COMPARATORS = {
     # An extension's author: text, or an address inside an object.
     "extension_author": lambda v: (v.get("email") if isinstance(v, dict)
                                    else (m.group(1) if (m := re.search(r"'email': '([^']*)'", str(v))) else str(v))),
+    # A time one tool gives in milliseconds and another in seconds with a
+    # fraction: both in milliseconds.
+    "unix_time": lambda v: (int(float(v) * 1000) if isinstance(v, (int, float, str))
+                            and str(v).replace(".", "", 1).isdigit() and float(v) < 1e11 else epoch_ms(v)),
     # Whether there is a description at all, whatever it says.
     "labelled": lambda v: True if str(v).strip() else None,
     # A cookie's priority, as the browser's number or its name.

@@ -1,0 +1,40 @@
+{
+  "artifact_id": "shim_databases",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Sys.AppcompatShims",
+      "notes": [
+        "Velociraptor reads the registry's record of installed databases: which program names each is recorded against, where its file is, and when it was installed. It does not read the databases themselves. Forensickle's entries for the programs a database is for are compared with it; what a database holds (the fixes, what a file must match, whether a program is blocked) has nothing to be compared with.",
+        "Velociraptor runs on the live machine; Forensickle's entries are from the files it collected moments before."
+      ],
+      "key": [
+        "Executable",
+        "SdbGUID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "record": "^program$"
+      },
+      "fields": {
+        "Executable": "name",
+        "SdbGUID": "database_id",
+        "DatabasePath": "registered_path",
+        "DatabaseInstallTimeStamp": "install_time",
+        "DatabaseDescription": "registered_description",
+        "DatabaseType": "database_type"
+      },
+      "compare": {
+        "Executable": "text",
+        "SdbGUID": "guid",
+        "DatabasePath": "path",
+        "DatabaseInstallTimeStamp": "unix_time",
+        "DatabaseDescription": "exact",
+        "DatabaseType": "number"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}

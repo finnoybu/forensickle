@@ -159,6 +159,7 @@ difference is a difference in parsing.
 | `volume_shadow_copies` | Velociraptor, given this project's one-line query of the same WMI class | 24 of 24 | **At parity** (2026-12-02): 7 copies, every value. Checks what is made of each value, not which copies exist |
 | `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
 | `system_info` | RECmd, with this project's batch file for the values the facts are read from | 6 of 6 | **At parity** (2026-12-03): 24 of 24 values, every time, type and content equal. The time zone values were not compared: the reference answers that key through a plugin of its own |
+| `shim_databases` | Velociraptor (`Windows.Sys.AppcompatShims`) | 6 of 6 | **At parity** (2026-12-03): 6 of 6 programs, every value equal: the database each is recorded against, its path, description and type, and when it was installed. Velociraptor reads the registry's record only; what a database holds has nothing to be compared with |
 | `task_cache` | RECmd, its plugin for the task cache | 16 of 16 | **At parity** (2026-12-03): 302 of 302 tasks, every value equal. RECmd could not read one task's actions; Forensickle reads them. 37 entries are tasks only the tree names, which RECmd does not report |
 | `firewall_rules` | RECmd, its plugin for firewall rules | 11 of 11 | **At parity** (2026-12-03): 1,134 of 1,134 rules. RECmd's rows carry no rule ID, so a rule is matched on every column it reports. Profile settings and three stores of rules RECmd does not read are not compared |
 | `rdp_connections` | RECmd, its plugin for the remote desktop client | 7 of 7 | **At parity** (2026-12-03): 1 of 1 machine, every value equal. The test machine has one |
@@ -1402,3 +1403,27 @@ beside the artifacts that read particular keys and say what they mean.
   On the test machine, comparing one event in eight: 13,559 of 13,559.
   That is of the events that machine logged. EvtxECmd has maps for events
   it never logged, and Forensickle has no definition for many of those.
+
+### Shim databases (`shim_databases`)
+
+- **The databases themselves are read**, not only the registry's record
+  of them: which programs each is for, which fixes each program gets and
+  with what command line, what a file must match to be taken for the
+  program, and whether the program is blocked.
+- **Custom databases only.** Windows' own database, which holds tens of
+  thousands of programs, is not read.
+- **Joined to the registry**: when each database was installed, where the
+  registry says its file is, and when it was recorded against each
+  program's name. A database the registry records whose file was not
+  found is reported as that.
+- **The time a database says it was made is given as it says it.** Two
+  databases made on the test machine with Microsoft's Compatibility
+  Administrator both carry 22 April 2021; when a database was installed
+  is in the registry, and is the time to go by.
+- **Tested on three real databases**: two made for the purpose, and one
+  Windows itself had installed, which blocks three programs and defines a
+  fix of its own. A fix given a command line (a library to load, a
+  program to run instead) and a patch of a program's memory are tested on
+  made-up data only.
+- **Not read**: what a database asks of the registry before it applies
+  to a program, and the text of the message a blocked program shows.
