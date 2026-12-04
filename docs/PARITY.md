@@ -160,6 +160,7 @@ difference is a difference in parsing.
 | `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
 | `system_info` | RECmd, with this project's batch file for the values the facts are read from | 6 of 6 | **At parity** (2026-12-03): 24 of 24 values, every time, type and content equal. The time zone values were not compared: the reference answers that key through a plugin of its own |
 | `defender_quarantine` | none run here. Checked against Defender's own account (`Get-MpThreatDetection`) and the published hash of the test file | n/a | Checked (2026-12-03): one detection of two files, each with the path, threat, threat ID and time Defender itself reports, and a SHA-256 of the removed file equal to the EICAR test file's published hash |
+| `thumbnail_cache`, `icon_cache` | none run here. Checked against a separate reading of the same files | n/a | Checked (2026-12-03): 37,364 records in copies of the cache files were read a second way, and every one is in the results with the same identifier, width, height, size and SHA-256. `IconCache.db` was walked to its last byte, 281 paths in three lists |
 | `shim_databases` | Velociraptor (`Windows.Sys.AppcompatShims`) | 6 of 6 | **At parity** (2026-12-03): 6 of 6 programs, every value equal: the database each is recorded against, its path, description and type, and when it was installed. Velociraptor reads the registry's record only; what a database holds has nothing to be compared with |
 | `task_cache` | RECmd, its plugin for the task cache | 16 of 16 | **At parity** (2026-12-03): 302 of 302 tasks, every value equal. RECmd could not read one task's actions; Forensickle reads them. 37 entries are tasks only the tree names, which RECmd does not report |
 | `firewall_rules` | RECmd, its plugin for firewall rules | 11 of 11 | **At parity** (2026-12-03): 1,134 of 1,134 rules. RECmd's rows carry no rule ID, so a rule is matched on every column it reports. Profile settings and three stores of rules RECmd does not read are not compared |
@@ -1457,3 +1458,36 @@ beside the artifacts that read particular keys and say what they mean.
 - **No reference tool was run.** Neither Velociraptor as shipped nor
   Zimmerman's tools read the quarantine; Velociraptor has a contributed
   artifact for it, which was not run.
+
+### Thumbnail and icon caches (`thumbnail_cache`, `icon_cache`)
+
+- **Every record of every size's file is an entry**: the picture's
+  identifier, its width and height, how many bytes it is, whether it is
+  a bitmap, PNG or JPEG, and its SHA-256. The identifier is the one the
+  Windows Search index keeps against a file's path, which is how a
+  picture is tied to a name after the file has gone.
+- **The index is read with them.** An entry says whether the cache's
+  index still points at its record. One it does not point at is a
+  picture the cache replaced or let go of and has not yet written over.
+  An identifier the index has with no picture left is an entry too.
+- **`IconCache.db` is read for its paths**: the programs, libraries and
+  shortcuts Explorer drew an icon for, including ones on drives no
+  longer attached. Its layout from Windows 8 on is not published; the
+  outline for earlier versions is in Lee and others, "Structure and
+  application of IconCache.db files for digital forensics" (2014), and
+  the rest was worked out from one real file. The number kept with each
+  path is the icon's number where the path is a library; what it is for
+  a shortcut is not known, and it is reported as it is.
+- **Pictures are described, not extracted.** Where sources are kept the
+  cache files go into the package whole.
+- **The two checksums each record carries are reported and not
+  checked**: the way they are calculated was not found.
+- **Checked on one Windows 11 machine**: 24,514 thumbnails and 39,635
+  icon entries, none with an error. Copies of the files were read a
+  second way, by a short script that shares nothing with the parser,
+  and all 37,364 records in them agree. The layouts of Windows 7 and
+  earlier are tested on made-up data only, and an index older than the
+  current version is not read (the pictures still are).
+- **No reference tool was run.** Zimmerman's tools do not read these
+  caches. Velociraptor has a contributed artifact for them, which was
+  not run.

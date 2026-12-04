@@ -61,6 +61,7 @@ mod srum;
 mod startup_folders;
 mod task_cache;
 mod text;
+mod thumbcache;
 mod timeline;
 mod usb;
 mod user_access_logging;
@@ -378,6 +379,8 @@ static PARSERS: &[&dyn Parser] = &[
     &user_access_logging::UserAccessLogging,
     &defender::DefenderLogs,
     &quarantine::DefenderQuarantine,
+    &thumbcache::ThumbnailCache,
+    &thumbcache::IconCache,
     &environment::EnvironmentVars,
     &w3c::IisLogs,
     &w3c::FirewallLog,

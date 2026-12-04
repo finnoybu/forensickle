@@ -711,14 +711,18 @@ fn outline(ui: &mut egui::Ui, text: impl Into<egui::WidgetText>, size: Vec2) -> 
 }
 
 /// Where packages go unless the person chooses elsewhere: a Forensickle
-/// folder in their Documents. It is made when a collection is written, not
-/// before.
+/// folder in their Documents, wherever Windows has that folder (it can be
+/// moved off the profile's drive). It is made when a collection is
+/// written, not before.
 fn default_output_dir() -> PathBuf {
-    let home = std::env::var_os("USERPROFILE")
-        .or_else(|| std::env::var_os("HOME"))
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    home.join("Documents").join("Forensickle")
+    let documents = forensickle_core::profiles::documents().unwrap_or_else(|| {
+        std::env::var_os("USERPROFILE")
+            .or_else(|| std::env::var_os("HOME"))
+            .map(PathBuf::from)
+            .unwrap_or_default()
+            .join("Documents")
+    });
+    documents.join("Forensickle")
 }
 
 /// A tick box that is plainly on or off: filled green with a white tick

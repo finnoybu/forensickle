@@ -1,0 +1,24 @@
+{
+  "artifact_id": "thumbnail_cache",
+  "display_name": "Thumbnail Cache",
+  "category": "File and Folder Activity",
+  "description": "The small pictures Explorer drew of files' contents, kept after the files are deleted, moved or on a drive since unplugged. Each picture is listed with its identifier, size, kind and hash; the identifier is the one the Windows Search index keeps against a file's path. The pictures are described, not extracted.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer\\thumbcache_*.db"
+      ],
+      "module": "thumbnail_cache",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "file_knowledge",
+    "deleted_items",
+    "user_activity"
+  ]
+}

@@ -63,8 +63,19 @@ fn normalise(path: &str) -> String {
         .to_lowercase()
 }
 
+/// The folder Windows has as the running user's Documents. It is asked
+/// for and not built from the profile's path, because a user can move it
+/// to another drive. None where Windows cannot say, and off Windows.
+pub fn documents() -> Option<std::path::PathBuf> {
+    imp::documents()
+}
+
 #[cfg(not(windows))]
 mod imp {
+    pub fn documents() -> Option<std::path::PathBuf> {
+        None
+    }
+
     pub fn profile_list() -> Result<Vec<(String, String)>, String> {
         Ok(Vec::new())
     }
@@ -72,7 +83,7 @@ mod imp {
 
 #[cfg(windows)]
 mod imp {
-    pub use super::win::profile_list;
+    pub use super::win::{documents, profile_list};
 }
 
 #[cfg(any(windows, forensickle_typecheck))]
@@ -85,6 +96,34 @@ mod win {
         RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_LOCAL_MACHINE,
         KEY_READ, RRF_RT_REG_SZ,
     };
+
+    /// Asks the shell where the user's Documents folder is now.
+    pub fn documents() -> Option<std::path::PathBuf> {
+        use windows_sys::Win32::System::Com::CoTaskMemFree;
+        use windows_sys::Win32::UI::Shell::{FOLDERID_Documents, SHGetKnownFolderPath};
+
+        let mut found: *mut u16 = null_mut();
+        // SAFETY: `found` is a valid place for the pointer the call
+        // allocates; it is read up to its terminator and then freed with
+        // the allocator the call documents, whether or not it succeeded.
+        unsafe {
+            let result = SHGetKnownFolderPath(&FOLDERID_Documents, 0 as _, null_mut(), &mut found);
+            let path = if result >= 0 && !found.is_null() {
+                let mut length = 0;
+                while *found.add(length) != 0 {
+                    length += 1;
+                }
+                Some(String::from_utf16_lossy(std::slice::from_raw_parts(
+                    found, length,
+                )))
+            } else {
+                None
+            };
+            CoTaskMemFree(found.cast());
+            path.filter(|path| !path.is_empty())
+                .map(std::path::PathBuf::from)
+        }
+    }
 
     const PROFILE_LIST: &str = "SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\ProfileList";
 
@@ -205,6 +244,13 @@ mod tests {
             None
         );
         assert_eq!(Profiles::default().sid_for("C:\\Users\\jsmith\\x"), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_says_where_documents_is() {
+        let folder = documents().expect("the shell knows the folder");
+        assert!(folder.is_absolute());
     }
 
     #[cfg(windows)]

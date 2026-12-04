@@ -51,8 +51,7 @@ The gaps that matter most, in the order they are planned:
    (`$SDS`) and the boot sector (`$Boot`).
 4. **Smaller sources:** the certutil download cache, Windows 11 Notepad's
    unsaved tabs, the servicing log (CBS), PowerShell's module cache and
-   profile scripts, browsers' bookmarks and saved addresses, thumbnail
-   and icon caches.
+   profile scripts, browsers' bookmarks and saved addresses.
 5. **More of the running system:** network interfaces, the modules each
    process has loaded, shares, certificate stores, the audit policy.
 
@@ -78,6 +77,8 @@ Added 2026-12-03, each of which was raw only or not covered before:
 - `shim_databases`: custom shim databases, read themselves and joined
   to the registry's record of them
 - `defender_quarantine`: what Defender removed and still holds
+- `thumbnail_cache` and `icon_cache`: the pictures and icons Explorer
+  drew, and the paths it drew icons for
 
 ### To come back to
 

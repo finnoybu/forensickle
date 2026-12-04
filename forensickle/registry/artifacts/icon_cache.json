@@ -1,0 +1,25 @@
+{
+  "artifact_id": "icon_cache",
+  "display_name": "Icon Cache",
+  "category": "File and Folder Activity",
+  "description": "The icons Explorer drew, and the paths of the programs, libraries and shortcuts it drew them for. A program named here was on this machine, or on a drive attached to it, when the user looked at it. The icons are described, not extracted.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer\\iconcache_*.db",
+        "%LOCALAPPDATA%\\IconCache.db"
+      ],
+      "module": "icon_cache",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "file_knowledge",
+    "deleted_items",
+    "external_devices"
+  ]
+}
