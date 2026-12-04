@@ -532,8 +532,8 @@ how many were passed over. A path on a network share is never looked up.
 - **Registration server.** Not started.
 - **Tenant.** No database, no parse workers, no web interface, no user
   accounts. The bearer token is a placeholder for real agent authentication.
-- **Agent.** No per-artifact timeout enforcement, no free-space check, no
-  installer or service.
+- **Agent.** No per-artifact timeout enforcement, no installer or
+  service.
 - **Triage and standard profiles** for macOS and Linux. The lists are the
   Windows ones filtered by platform, which leaves very little.
 
@@ -589,13 +589,14 @@ Smaller things waiting their turn:
   can hand a single table to someone else.
 - A way to get a kept source file out of the report: a package can hold the
   sources its results were read from, but the report only lists them.
-- Labels for the events investigators use most (sign-ins and failures,
-  account changes, services installed, tasks created, remote desktop,
-  PowerShell, processes started, a log cleared): a description in words and
-  the user, remote host and program pulled out into columns of their own.
-  The values are all reported already, under the names the event gives
-  them; this is a layer for reading them at a glance. To be taken up once
-  the remaining Windows artifacts are ported.
+- The agent as one file that needs nothing installed: it is linked
+  against the Visual C++ runtime (`VCRUNTIME140.dll`), which a clean
+  Windows install or a server may not have. Linking the runtime into the
+  executable removes that.
+- A window that does not need OpenGL: the window is drawn with it, and a
+  machine with no graphics driver (some servers, bare virtual machines,
+  some Remote Desktop sessions) may not open it. The command line does
+  not need it. To be researched: another way of drawing, or a fallback.
 
 ## Open questions
 
