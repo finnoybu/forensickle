@@ -1459,6 +1459,39 @@ beside the artifacts that read particular keys and say what they mean.
   Zimmerman's tools read the quarantine; Velociraptor has a contributed
   artifact for it, which was not run.
 
+### Against Autopsy
+
+Autopsy 4.23.1 was given the source files of a `full` package as a
+folder of logical files, and its Recent Activity module run on them
+(2026-12-04, one Windows 11 machine). `parity/run_autopsy.py` reads the
+case database and the package and compares the areas where both report
+something, entry by entry.
+
+| Area | Autopsy | Forensickle | In both | Autopsy only | Forensickle only |
+|---|---|---|---|---|---|
+| USB devices, by instance | 42 | 42 | 42 | 0 | 0 |
+| Prefetch runs, by program and second | 1,613 | 1,613 | 1,613 | 0 | 0 |
+| BAM, by account and program | 120 | 120 | 120 | 0 | 0 |
+| Shellbags, by key | 2,024 | 2,045 | 2,024 | 0 | 21 |
+| Firefox visits, by address and second | 73 | 92 | 73 | 0 | 19 |
+| Installed programs, by name and version | 249 | 257 | 249 | 0 | 8 |
+
+- **Everything Autopsy reported in these areas is in the package.**
+- **BAM's last-run times**: 87 agree to the second and 33 are later in
+  the package, none earlier. The package's entries say the hive was read
+  with its transaction logs replayed; a hive read without them shows the
+  times as they last reached the hive file.
+- **The installed programs only Forensickle has** are mostly ones a user
+  installed for themselves, kept in that user's own hive.
+- **Autopsy hashed all 4,947 source files** and every SHA-256 is the one
+  the package's manifest records.
+- **Not compared.** Autopsy reported no Chrome, Edge, Brave or Opera
+  history from the folder, so those went uncompared, as did cookies
+  beyond Firefox's. Its Recent Documents and thumbnail output are not
+  matched yet. Why the 21 shellbag keys and 19 Firefox visits are missing
+  from Autopsy was not looked into.
+- **Entries are matched on what identifies them**, not on every field.
+
 ### Thumbnail and icon caches (`thumbnail_cache`, `icon_cache`)
 
 - **Every record of every size's file is an entry**: the picture's
