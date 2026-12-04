@@ -18,6 +18,7 @@ mod accounts;
 mod amcache;
 mod bam;
 mod bits;
+mod bookmarks;
 mod browser;
 mod browser_data;
 mod cfb;
@@ -386,6 +387,7 @@ static PARSERS: &[&dyn Parser] = &[
     &user_access_logging::UserAccessLogging,
     &defender::DefenderLogs,
     &quarantine::DefenderQuarantine,
+    &bookmarks::BrowserBookmarks,
     &thumbcache::ThumbnailCache,
     &thumbcache::IconCache,
     &environment::EnvironmentVars,

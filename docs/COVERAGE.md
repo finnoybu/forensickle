@@ -88,8 +88,8 @@ already parsed (added 2026-12-04):
 - `browser_bookmarks`, `browser_sessions`, `browser_favicons`,
   `browser_suggestions` and `browser_logins`: the bookmarks, session
   files, site pictures, address bar data and saved-login databases of
-  Chrome, Edge, Brave, Opera and Firefox. All are collected as they
-  are.
+  Chrome, Edge, Brave, Opera and Firefox. Bookmarks are parsed; the
+  others are collected as they are.
 - `dpapi_keys`: each user's DPAPI master keys.
 - `defender_support_logs`: Defender's detection, device control and
   scan-skip logs. Its binary trace files are not taken.

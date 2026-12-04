@@ -2,8 +2,8 @@
   "artifact_id": "browser_bookmarks",
   "display_name": "Browser Bookmarks",
   "category": "Web Activity",
-  "description": "The bookmarks files of Chrome, Edge, Brave, Opera and Firefox, with the backups each browser keeps. Collected as they are and not parsed.",
-  "can_parse": false,
+  "description": "The bookmarks of Chrome, Edge, Brave, Opera and Firefox, each with the folders it is in and when it was made, and the copies each browser keeps from before its last changes, where a bookmark removed since may still be.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 120,
@@ -20,7 +20,9 @@
         "%APPDATA%\\Opera Software\\Opera*\\Bookmarks.bak",
         "%APPDATA%\\Opera Software\\Opera*\\*\\Bookmarks",
         "%APPDATA%\\Opera Software\\Opera*\\*\\Bookmarks.bak",
-        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\bookmarkbackups\\*"
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\bookmarkbackups\\*",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\places.sqlite",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\places.sqlite-wal"
       ],
       "module": "browser_bookmarks",
       "source_type": "file"

@@ -95,7 +95,7 @@ use crate::sqlite::Database;
 use crate::{ParseError, Parser, SourceFile};
 
 /// Which browser a file belongs to, from where it is.
-fn browser_of(path: &str) -> Option<&'static str> {
+pub(crate) fn browser_of(path: &str) -> Option<&'static str> {
     let lower = path.to_ascii_lowercase().replace('/', "\\");
     [
         (r"\google\chrome", "chrome"),

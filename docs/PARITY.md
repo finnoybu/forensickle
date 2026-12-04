@@ -161,6 +161,7 @@ difference is a difference in parsing.
 | `system_info` | RECmd, with this project's batch file for the values the facts are read from | 6 of 6 | **At parity** (2026-12-03): 24 of 24 values, every time, type and content equal. The time zone values were not compared: the reference answers that key through a plugin of its own |
 | `defender_quarantine` | none run here. Checked against Defender's own account (`Get-MpThreatDetection`) and the published hash of the test file | n/a | Checked (2026-12-03): one detection of two files, each with the path, threat, threat ID and time Defender itself reports, and a SHA-256 of the removed file equal to the EICAR test file's published hash |
 | `thumbnail_cache`, `icon_cache` | none run here. Checked against a separate reading of the same files | n/a | Checked (2026-12-03): 37,364 records in copies of the cache files were read a second way, and every one is in the results with the same identifier, width, height, size and SHA-256. `IconCache.db` was walked to its last byte, 281 paths in three lists |
+| `browser_bookmarks` | none run here. Checked against a separate reading of the same files | n/a | See the entry below |
 | `shim_databases` | Velociraptor (`Windows.Sys.AppcompatShims`) | 6 of 6 | **At parity** (2026-12-03): 6 of 6 programs, every value equal: the database each is recorded against, its path, description and type, and when it was installed. Velociraptor reads the registry's record only; what a database holds has nothing to be compared with |
 | `task_cache` | RECmd, its plugin for the task cache | 16 of 16 | **At parity** (2026-12-03): 302 of 302 tasks, every value equal. RECmd could not read one task's actions; Forensickle reads them. 37 entries are tasks only the tree names, which RECmd does not report |
 | `firewall_rules` | RECmd, its plugin for firewall rules | 11 of 11 | **At parity** (2026-12-03): 1,134 of 1,134 rules. RECmd's rows carry no rule ID, so a rule is matched on every column it reports. Profile settings and three stores of rules RECmd does not read are not compared |
@@ -1458,6 +1459,20 @@ beside the artifacts that read particular keys and say what they mean.
 - **No reference tool was run.** Neither Velociraptor as shipped nor
   Zimmerman's tools read the quarantine; Velociraptor has a contributed
   artifact for it, which was not run.
+
+### Browser bookmarks (`browser_bookmarks`)
+
+- **Each bookmark and each folder is an entry**, with the folders it is
+  in, its place among them, and when it was made, from Chrome, Edge,
+  Brave, Opera and Firefox.
+- **The copies are read as well as the live files**: `Bookmarks.bak`,
+  and the compressed copies Firefox writes to `bookmarkbackups`. A
+  bookmark removed since may still be in a copy, and every entry says
+  whether it came from one.
+- **Firefox's own compression is undone by the parser** (`mozLz4`, one
+  LZ4 block), with nothing else needed on the endpoint.
+- **No reference tool was run.** Checked by reading the same files a
+  second way, with a short script that shares nothing with the parser.
 
 ### Against Autopsy
 
