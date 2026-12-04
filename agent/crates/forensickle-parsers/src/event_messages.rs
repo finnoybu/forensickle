@@ -68,6 +68,25 @@ pub fn templates(summary: &Value) -> HashMap<String, &Value> {
         .collect()
 }
 
+/// The template for an entry: the one for its kind, or where there is
+/// none, the one for its kind with no qualifiers. Some providers that
+/// describe their events in a manifest still write a qualifiers value of 0
+/// into each event, and the manifest's template, as the machine's catalog
+/// gives it, has none.
+pub fn template_for<'a>(
+    templates: &HashMap<String, &'a Value>,
+    entry: &Value,
+) -> Option<&'a Value> {
+    let kind = kind_of(entry)?;
+    if let Some(found) = templates.get(&kind) {
+        return Some(found);
+    }
+    let without = format!("{}|", kind.rsplit_once('|')?.0);
+    (without != kind)
+        .then(|| templates.get(&without).copied())
+        .flatten()
+}
+
 /// A value as it reads in a sentence.
 fn said(value: &Value) -> String {
     match value {
@@ -165,6 +184,23 @@ mod tests {
         assert_eq!(found[&kind_of(&entry).unwrap()]["message"], "x");
         assert_eq!(found[&kind_of(&old).unwrap()]["message"], "y");
         assert!(templates(&json!(null)).is_empty());
+    }
+
+    #[test]
+    fn an_event_with_qualifiers_finds_its_manifests_template_without_them() {
+        let summary = json!({"messages": [
+            {"provider": "Microsoft-Windows-DistributedCOM", "event_id": 10016, "version": 0, "message": "dcom", "names": []},
+            {"provider": "Viewer", "event_id": 1000, "qualifiers": 16384, "message": "classic", "names": []},
+        ]});
+        let found = templates(&summary);
+        let dcom = json!({"provider": "Microsoft-Windows-DistributedCOM", "event_id": 10016, "version": 0, "qualifiers": 0});
+        assert_eq!(template_for(&found, &dcom).unwrap()["message"], "dcom");
+        let exact = json!({"provider": "Viewer", "event_id": 1000, "qualifiers": 16384});
+        assert_eq!(template_for(&found, &exact).unwrap()["message"], "classic");
+        // Another kind's template is never taken.
+        let other = json!({"provider": "Viewer", "event_id": 1001, "qualifiers": 16384});
+        assert!(template_for(&found, &other).is_none());
+        assert!(template_for(&found, &json!({"event_id": 1})).is_none());
     }
 
     #[test]

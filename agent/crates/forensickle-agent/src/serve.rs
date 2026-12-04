@@ -205,14 +205,14 @@ fn index(
                     let mut entry: Value = serde_json::from_str(&line)
                         .map_err(|e| format!("{part} holds a line that is not an entry: {e}"))?;
                     if !templates.is_empty() && entry["message"].is_null() {
-                        let message = forensickle_parsers::event_messages::kind_of(&entry)
-                            .and_then(|kind| templates.get(&kind).copied())
-                            .and_then(|template| {
-                                forensickle_parsers::event_messages::render(
-                                    template,
-                                    &entry["data"],
-                                )
-                            });
+                        let message =
+                            forensickle_parsers::event_messages::template_for(&templates, &entry)
+                                .and_then(|template| {
+                                    forensickle_parsers::event_messages::render(
+                                        template,
+                                        &entry["data"],
+                                    )
+                                });
                         if let Some(message) = message {
                             entry["message"] = message.into();
                         }

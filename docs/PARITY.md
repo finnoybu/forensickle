@@ -1482,7 +1482,13 @@ beside the artifacts that read particular keys and say what they mean.
   whose result has no templates of its own. Older programs that keep a
   table of messages instead of describing their events cannot be listed
   this way, so their messages come only from the lookup made while
-  parsing on the machine.
+  parsing on the machine (102 of the 1,299 kinds on one machine).
+- **An event that carries qualifiers of 0 finds its manifest's template
+  without them.** Some providers that describe their events in a
+  manifest still write a qualifiers value into each event, while the
+  catalog keeps the manifest's template with none. Six kinds on one
+  machine (two of CAPI2's, four of DCOM's) were missed by the catalog for
+  this, and are found now; the templates are the same either way.
 - **Not filled in**: kinds whose provider is not installed or registers
   no message, and the codes some values hold for words kept elsewhere
   (`%%1842`), which are shown as they are. A package with neither

@@ -51,6 +51,11 @@
   "fw_action": {
    "2": "block",
    "3": "allow"
+  },
+  "boot_type": {
+   "0": "cold boot",
+   "1": "fast startup",
+   "2": "resume from hibernation"
   }
  },
  "events": [
@@ -2763,7 +2768,7 @@
    "label": "Boot type",
    "activity": "system",
    "provider": "Microsoft-Windows-Kernel-Boot",
-   "summary": "{BootType}"
+   "summary": "{BootType|boot_type}"
   },
   {
    "channel": "Microsoft-Windows-Crypto-NCrypt/KeyMgmt",
@@ -2806,6 +2811,388 @@
    "activity": "device",
    "provider": "Microsoft-Windows-VHDMP",
    "summary": "{VhdFileName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4904,
+   "label": "Security event source registered",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{AuditSourceName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4905,
+   "label": "Security event source unregistered",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{AuditSourceName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4826,
+   "label": "Boot configuration loaded",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "summary": "kernel debugging {KernelDebug|yes_no}; test signing {TestSigning|yes_no}; integrity checks off {DisableIntegrityChecks|yes_no}; {LoadOptions}"
+  },
+  {
+   "channel": "Security",
+   "id": 6420,
+   "label": "Device disabled",
+   "activity": "device",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{DeviceDescription}; {ClassName}; {DeviceId}"
+  },
+  {
+   "channel": "Security",
+   "id": 6422,
+   "label": "Device enabled",
+   "activity": "device",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{DeviceDescription}; {ClassName}; {DeviceId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Time-Service/Operational",
+   "id": 261,
+   "label": "Clock set by the time service",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Time-Service",
+   "summary": "to {NewTime}; was {OldTime}"
+  },
+  {
+   "channel": "System",
+   "id": 20,
+   "label": "Last shutdown and boot recorded",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-Boot",
+   "summary": "shutdown completed {LastShutdownGood}; boot completed {LastBootGood}"
+  },
+  {
+   "channel": "Microsoft-Windows-Kernel-Dump/Operational",
+   "id": 10,
+   "label": "Crash dumps turned off",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-Dump"
+  },
+  {
+   "channel": "Microsoft-Windows-Ntfs/Operational",
+   "id": 303,
+   "label": "NTFS volume dismounted",
+   "activity": "device",
+   "provider": "Microsoft-Windows-Ntfs",
+   "program": "{ProcessName}",
+   "summary": "{DismountReason}; {VolumeLabel}; {DeviceName}; {ProductId}; serial {DeviceSerialNumber}"
+  },
+  {
+   "channel": "System",
+   "id": 33,
+   "label": "Oldest shadow copy deleted to stay within its space",
+   "activity": "shadow_copy",
+   "provider": "Volsnap",
+   "summary": "volume {VolumeName}; {DeviceName}"
+  },
+  {
+   "channel": "System",
+   "id": 95,
+   "label": "Oldest shadow copy deleted so later ones could be",
+   "activity": "shadow_copy",
+   "provider": "Volsnap",
+   "summary": "volume {VolumeName}; {DeviceName}"
+  },
+  {
+   "channel": "Application",
+   "id": 8231,
+   "label": "Shadow copy creation started",
+   "activity": "shadow_copy",
+   "provider": "VSS",
+   "program": "{Data[1]}",
+   "summary": "snapshot set {Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 8216,
+   "label": "Restore point skipped, a recent one exists",
+   "activity": "shadow_copy",
+   "provider": "System Restore",
+   "program": "{Data[0]}",
+   "summary": "{Data[1]}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 11000,
+   "label": "Wireless network association started",
+   "activity": "network",
+   "provider": "Microsoft-Windows-WLAN-AutoConfig",
+   "summary": "{SSID}; {Adapter}; {LocalMac}; {Auth}; {Cipher}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 11001,
+   "label": "Wireless network association succeeded",
+   "activity": "network",
+   "provider": "Microsoft-Windows-WLAN-AutoConfig",
+   "summary": "{SSID}; {Adapter}; {LocalMac}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 11004,
+   "label": "Wireless network security stopped",
+   "activity": "network",
+   "provider": "Microsoft-Windows-WLAN-AutoConfig",
+   "summary": "{SSID}; {Adapter}; {LocalMac}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 11006,
+   "label": "Wireless network security failed",
+   "activity": "network",
+   "provider": "Microsoft-Windows-WLAN-AutoConfig",
+   "summary": "{SSID}; {Adapter}; {ReasonText}; peer {PeerMac}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 11010,
+   "label": "Wireless network security started",
+   "activity": "network",
+   "provider": "Microsoft-Windows-WLAN-AutoConfig",
+   "summary": "{SSID}; {Adapter}; {LocalMac}; {Auth}; {Cipher}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 8011,
+   "label": "Connecting to the last good wireless network",
+   "activity": "network",
+   "provider": "Microsoft-Windows-WLAN-AutoConfig",
+   "summary": "{SSID}; profile {ProfileName}; {InterfaceDescription}"
+  },
+  {
+   "channel": "Microsoft-Windows-SmbClient/Connectivity",
+   "id": 30800,
+   "label": "Share server name could not be resolved",
+   "activity": "share",
+   "provider": "Microsoft-Windows-SMBClient",
+   "remote_host": "{ServerName}",
+   "summary": "status {Status}"
+  },
+  {
+   "channel": "Microsoft-Windows-SmbClient/Connectivity",
+   "id": 30803,
+   "label": "Could not connect to a share server",
+   "activity": "share",
+   "provider": "Microsoft-Windows-SMBClient",
+   "remote_host": "{ServerName}",
+   "summary": "status {Status}; connection type {ConnectionType}"
+  },
+  {
+   "channel": "Microsoft-Windows-NTLM/Operational",
+   "id": 4020,
+   "label": "NTLM sign-in to another computer",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-NTLM",
+   "subject": "{DomainName}\\{Username}",
+   "remote_host": "{TargetMachine} ({TargetIP})",
+   "program": "{ProcessName}",
+   "summary": "{TargetService}; NTLM version {NtlmVersion}"
+  },
+  {
+   "channel": "Microsoft-Windows-NTLM/Operational",
+   "id": 4022,
+   "label": "Remote NTLM sign-in to this computer",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-NTLM",
+   "subject": "{DomainName}\\{Username}",
+   "remote_host": "{RemoteClientMachine} ({ClientIP})",
+   "program": "{ProcessName}",
+   "summary": "NTLM version {NtlmVersion}; {StatusMsg}"
+  },
+  {
+   "channel": "Microsoft-Windows-NTLM/Operational",
+   "id": 4023,
+   "label": "Remote NTLM sign-in to this computer",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-NTLM",
+   "subject": "{DomainName}\\{Username}",
+   "remote_host": "{RemoteClientMachine} ({ClientIP})",
+   "program": "{ProcessName}",
+   "summary": "NTLM version {NtlmVersion}; {StatusMsg}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppXDeploymentServer/Operational",
+   "id": 603,
+   "label": "App package deployment started",
+   "activity": "program",
+   "provider": "Microsoft-Windows-AppXDeployment-Server",
+   "program": "{CallingProcess}",
+   "summary": "{DeploymentOperation}; {Path}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppXDeploymentServer/Operational",
+   "id": 400,
+   "label": "App package deployed",
+   "activity": "program",
+   "provider": "Microsoft-Windows-AppXDeployment-Server",
+   "program": "{CallingProcess}",
+   "summary": "{DeploymentOperation}; {PackageFullName}; from {Path}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppXDeployment/Operational",
+   "id": 329,
+   "label": "User profile created",
+   "activity": "account",
+   "provider": "Microsoft-Windows-AppXDeployment",
+   "target": "{UserSid}",
+   "summary": "{ProfilePath}"
+  },
+  {
+   "channel": "Setup",
+   "id": 2,
+   "label": "Windows package changed state",
+   "activity": "update",
+   "provider": "Microsoft-Windows-Servicing",
+   "summary": "{CbsPackageChangeState/PackageIdentifier}; {CbsPackageChangeState/IntendedPackageStateTextized}; by {CbsPackageChangeState/Client}"
+  },
+  {
+   "channel": "Application",
+   "id": 1035,
+   "label": "Program reconfigured by Windows Installer",
+   "activity": "program",
+   "provider": "MsiInstaller",
+   "summary": "{Data[0]}; version {Data[1]}; by {Data[4]}; status {Data[3]}"
+  },
+  {
+   "channel": "Microsoft-Windows-Security-Mitigations/KernelMode",
+   "id": 12,
+   "label": "Program blocked from loading a file not signed by Microsoft",
+   "activity": "program",
+   "provider": "Microsoft-Windows-Security-Mitigations",
+   "program": "{ProcessPath}",
+   "summary": "{ImageName}; {ProcessCommandLine}"
+  },
+  {
+   "channel": "Application",
+   "id": 63,
+   "label": "WMI provider registered to run as LocalSystem",
+   "activity": "wmi",
+   "provider": "Microsoft-Windows-WMI",
+   "summary": "{Provider}; namespace {Namespace}"
+  },
+  {
+   "channel": "System",
+   "id": 219,
+   "label": "Driver failed to load",
+   "activity": "driver",
+   "provider": "Microsoft-Windows-Kernel-PnP",
+   "summary": "{DriverName}; {FailureName}; status {Status}"
+  },
+  {
+   "channel": "System",
+   "id": 10001,
+   "label": "User-mode driver service installed",
+   "activity": "driver",
+   "provider": "Microsoft-Windows-DriverFrameworks-UserMode",
+   "summary": "{ServiceName}"
+  },
+  {
+   "channel": "Microsoft-Windows-PrintService/Operational",
+   "id": 300,
+   "label": "Printer added",
+   "activity": "printing",
+   "provider": "Microsoft-Windows-PrintService",
+   "summary": "{PrinterCreated/Param1}"
+  },
+  {
+   "channel": "Microsoft-Windows-PrintService/Operational",
+   "id": 301,
+   "label": "Printer deleted",
+   "activity": "printing",
+   "provider": "Microsoft-Windows-PrintService",
+   "summary": "{PrinterDeleted/Param1}"
+  },
+  {
+   "channel": "Microsoft-Windows-PrintService/Operational",
+   "id": 317,
+   "label": "Printer driver deleted",
+   "activity": "printing",
+   "provider": "Microsoft-Windows-PrintService",
+   "summary": "{DriverDeleted/Param1}"
+  },
+  {
+   "channel": "Microsoft-Windows-PrintService/Operational",
+   "id": 310,
+   "label": "Print job deleted",
+   "activity": "printing",
+   "provider": "Microsoft-Windows-PrintService",
+   "subject": "{DocumentDeleted/Param3}",
+   "summary": "{DocumentDeleted/Param2}; job {DocumentDeleted/Param1}; {DocumentDeleted/Param4}"
+  },
+  {
+   "channel": "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational",
+   "id": 66,
+   "label": "Remote desktop connection given a session",
+   "activity": "remote_desktop",
+   "provider": "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS",
+   "summary": "{ConnectionName}; session {SessionID}"
+  },
+  {
+   "channel": "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational",
+   "id": 129,
+   "label": "Remote desktop listening",
+   "activity": "remote_desktop",
+   "provider": "Microsoft-Windows-RemoteDesktopServices-RdpCoreTS",
+   "summary": "{TransportProtocolName} port {Port}"
+  },
+  {
+   "channel": "Microsoft-Windows-RemoteAssistance/Operational",
+   "id": 31,
+   "label": "Remote Assistance started",
+   "activity": "remote_desktop",
+   "provider": "Microsoft-Windows-RemoteAssistance"
+  },
+  {
+   "channel": "Microsoft-Windows-RemoteAssistance/Operational",
+   "id": 32,
+   "label": "Remote Assistance ended",
+   "activity": "remote_desktop",
+   "provider": "Microsoft-Windows-RemoteAssistance"
+  },
+  {
+   "channel": "Microsoft-Windows-GroupPolicy/Operational",
+   "id": 4001,
+   "label": "Group Policy applied at user logon",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-GroupPolicy",
+   "target": "{PrincipalSamName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2082,
+   "label": "Firewall setting changed",
+   "activity": "firewall",
+   "provider": "Microsoft-Windows-Windows Firewall With Advanced Security",
+   "subject": "{ModifyingUser}",
+   "program": "{ModifyingApplication}",
+   "summary": "{Profiles}; {SettingType}; {SettingValueString}"
+  },
+  {
+   "channel": "Microsoft-Windows-UserPnp/DeviceInstall",
+   "id": 8021,
+   "label": "Device installation turned off",
+   "activity": "device",
+   "provider": "Microsoft-Windows-UserPnp"
+  },
+  {
+   "channel": "Microsoft-Windows-UserPnp/DeviceInstall",
+   "id": 8022,
+   "label": "Device installation turned on",
+   "activity": "device",
+   "provider": "Microsoft-Windows-UserPnp"
   }
  ]
 }
