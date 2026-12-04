@@ -325,10 +325,8 @@ fn recover_folder(
         "/o".to_string(),
     ];
     let began = std::time::Instant::now();
-    let ran = Command::new(tool)
-        .args(&arguments)
-        .current_dir(made)
-        .output();
+    let limit = time_allowed(log_bytes);
+    let ran = run_within(Command::new(tool).args(&arguments).current_dir(made), limit);
     let command = format!("{} {}", tool.display(), arguments.join(" "));
     let said = |output: &std::process::Output| {
         let text = format!(
@@ -339,6 +337,13 @@ fn recover_folder(
         text.split_whitespace().collect::<Vec<_>>().join(" ")
     };
     match ran {
+        Err(e) if e.kind() == std::io::ErrorKind::TimedOut => gave_up(
+            &mut out,
+            format!(
+                "`{command}` had not finished after {} s and was ended",
+                limit.as_secs()
+            ),
+        ),
         Err(e) => gave_up(&mut out, format!("`{command}` could not be run: {e}")),
         Ok(output) if !output.status.success() => {
             let code = output
@@ -390,6 +395,65 @@ fn recover_folder(
     out
 }
 
+/// How long the engine is given to replay `log_bytes` of logs: five minutes,
+/// and a minute more for every 64 MiB. It replays far faster than that; the
+/// limit is for an engine that has stopped answering, so that one database
+/// cannot hold up the whole collection.
+fn time_allowed(log_bytes: u64) -> std::time::Duration {
+    std::time::Duration::from_secs(300 + 60 * (log_bytes / (64 << 20)))
+}
+
+/// Runs a program and gathers what it says, ending it if it has not
+/// finished within `limit`. An ended program is a `TimedOut` error.
+fn run_within(
+    command: &mut Command,
+    limit: std::time::Duration,
+) -> std::io::Result<std::process::Output> {
+    use std::io::Read;
+    use std::process::Stdio;
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    // Read as it goes, so a program with much to say never waits on a full
+    // pipe.
+    fn gather(pipe: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
+        std::thread::spawn(move || {
+            let mut said = Vec::new();
+            if let Some(mut pipe) = pipe {
+                let _ = pipe.read_to_end(&mut said);
+            }
+            said
+        })
+    }
+    let stdout = gather(child.stdout.take());
+    let stderr = gather(child.stderr.take());
+    let began = std::time::Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if began.elapsed() >= limit {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                format!("ended after {} s", limit.as_secs()),
+            ));
+        }
+        // The program has a limit of its own; the work that runs it is not
+        // stuck while it waits (see `watch`).
+        crate::watch::keep_alive();
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    };
+    Ok(std::process::Output {
+        status,
+        stdout: stdout.join().unwrap_or_default(),
+        stderr: stderr.join().unwrap_or_default(),
+    })
+}
+
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
@@ -432,6 +496,28 @@ mod tests {
 
     /// Marks the database as up to date, and notes what it was asked.
     const MENDS: &str = "echo \"$@\" > asked; ls > had; echo written >> SRU.log; printf '\\003' | dd of=SRUDB.dat bs=1 seek=52 conv=notrunc 2>/dev/null";
+
+    #[test]
+    fn a_program_that_does_not_finish_in_time_is_ended() {
+        let began = std::time::Instant::now();
+        let ended = run_within(
+            Command::new("sleep").arg("30"),
+            std::time::Duration::from_millis(300),
+        )
+        .unwrap_err();
+        assert_eq!(ended.kind(), std::io::ErrorKind::TimedOut);
+        assert!(began.elapsed() < std::time::Duration::from_secs(5));
+        let done = run_within(
+            Command::new("sh").args(["-c", "echo said; echo also >&2"]),
+            std::time::Duration::from_secs(10),
+        )
+        .unwrap();
+        assert!(done.status.success());
+        assert_eq!(done.stdout, b"said\n");
+        assert_eq!(done.stderr, b"also\n");
+        assert_eq!(time_allowed(0).as_secs(), 300);
+        assert_eq!(time_allowed(640 << 20).as_secs(), 900);
+    }
 
     #[test]
     fn a_dirty_database_is_recovered_in_a_folder_of_its_own_from_its_logs() {

@@ -11,6 +11,7 @@ mod package;
 mod recover;
 mod serve;
 mod view;
+mod watch;
 
 /// `println!` that does not panic when stdout is closed early (`| head`).
 macro_rules! outln {
@@ -305,10 +306,15 @@ fn run(cli: Cli) -> Result<(), String> {
             );
             for (id, outcome) in &run.manifest.artifacts {
                 let entries = outcome.entries.map_or("-".to_string(), |n| n.to_string());
+                let status = if outcome.incomplete {
+                    format!("{} INCOMPLETE", outcome.status)
+                } else {
+                    outcome.status.to_string()
+                };
                 outln!(
                     "{:<26} {:<22} {:>8} {:>8}",
                     id,
-                    outcome.status,
+                    status,
                     entries,
                     outcome.source_files.len()
                 );

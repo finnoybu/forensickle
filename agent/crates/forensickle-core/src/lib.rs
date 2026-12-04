@@ -5,6 +5,7 @@
 //! (what an artifact is and where it lives) and `forensickle-parsers` (how to read it).
 
 pub mod build;
+pub mod cloud;
 pub mod elevate;
 pub mod envelope;
 pub mod filetimes;
@@ -20,6 +21,7 @@ pub mod registry;
 pub mod screen;
 pub mod snapshot;
 pub mod space;
+pub mod threads;
 pub mod time;
 pub mod vmgen;
 

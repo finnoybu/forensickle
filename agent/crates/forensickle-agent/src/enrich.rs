@@ -41,6 +41,9 @@ struct Found {
     /// True if the file was not hashed because it is larger than the
     /// lookup that found it allows.
     too_large: bool,
+    /// True if the file's contents are held by a cloud service and not on
+    /// the disk: it is described from its directory entry and not read.
+    cloud_only: bool,
 }
 
 /// Adds to parsed entries what only the endpoint can: the files they name
@@ -54,9 +57,20 @@ pub fn apply(entries: &mut [Value], endpoint: &Endpoint) -> Vec<String> {
             notes.extend(drive_paths(entries, endpoint.volume_paths, &volumes));
         }
     }
+    // Only this machine's own drives are looked on: a path on any other
+    // letter (a network drive, say) would reach another machine.
+    let local: Option<Vec<String>> = (!endpoint.files.is_empty())
+        .then(forensickle_live::volumes)
+        .flatten()
+        .map(|volumes| {
+            volumes
+                .into_iter()
+                .map(|v| v.letter.to_ascii_uppercase())
+                .collect()
+        });
     for spec in endpoint.files {
         let stores = spec.packages.then(Stores::here).flatten();
-        notes.extend(apply_with(entries, spec, stores.as_ref()));
+        notes.extend(apply_with(entries, spec, stores.as_ref(), local.as_deref()));
     }
     if !endpoint.texts.is_empty() {
         resolve_texts(entries, endpoint.texts, forensickle_live::indirect_text);
@@ -188,10 +202,19 @@ fn resolve_texts(
     }
 }
 
-fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> Vec<String> {
+/// `local` is the letters of this machine's own drives (`C:`); a path on
+/// any other is not looked for. `None` where they are not known: then every
+/// drive path is.
+fn apply_with(
+    entries: &mut [Value],
+    spec: &OnDisk,
+    stores: Option<&Stores>,
+    local: Option<&[String]>,
+) -> Vec<String> {
+    let mut elsewhere = 0u32;
     let field = |suffix: &str| format!("{}_{suffix}", spec.prefix);
     let mut packages: HashMap<String, Installed> = HashMap::new();
-    let (mut found_count, mut unreadable, mut too_large) = (0u32, 0u32, 0u32);
+    let (mut found_count, mut unreadable, mut too_large, mut cloud_only) = (0u32, 0u32, 0u32, 0u32);
     // First what each entry names, so that the files can be read together;
     // then what was found is written into the entries.
     let mut named: Vec<Option<(Option<PathBuf>, Option<Installed>)>> = Vec::new();
@@ -206,6 +229,11 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
         // An ordinary path on a drive, or a packaged app. Anything else
         // Windows wrote in the path's place is not a file to look for.
         let (target, package) = if is_drive_path(path) {
+            let letter = path[..2].to_ascii_uppercase();
+            if local.is_some_and(|local| !local.contains(&letter)) {
+                elsewhere += 1;
+                continue;
+            }
             (Some(PathBuf::from(path)), None)
         } else if let (Some(stores), Some(wanted)) = (stores, Wanted::of(entry)) {
             let installed = packages
@@ -222,7 +250,7 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
         *named.last_mut().unwrap() = Some((target, package));
     }
     let key = |target: &Path| target.display().to_string().to_lowercase();
-    let seen = look_all(
+    let (seen, stall) = look_all(
         named
             .iter()
             .flatten()
@@ -233,6 +261,14 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
         let Some((target, package)) = named else {
             continue;
         };
+        // Not in what was seen at all: the lookup was stopped before it got
+        // to this file, so nothing is said of it either way.
+        if target
+            .as_ref()
+            .is_some_and(|target| !seen.contains_key(&key(target)))
+        {
+            continue;
+        }
         let found = target
             .as_ref()
             .and_then(|target| seen.get(&key(target)).cloned().flatten());
@@ -256,7 +292,11 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
             Some(found) => {
                 found_count += 1;
                 too_large += found.too_large as u32;
-                unreadable += (found.hashes.is_none() && !found.folder && !found.too_large) as u32;
+                cloud_only += found.cloud_only as u32;
+                unreadable += (found.hashes.is_none()
+                    && !found.folder
+                    && !found.too_large
+                    && !found.cloud_only) as u32;
                 // What the cache recorded about a packaged app is not about
                 // its manifest, so there is nothing to compare.
                 let unchanged = if packaged {
@@ -278,7 +318,7 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
             }
         }
     }
-    let mut notes = Vec::new();
+    let mut notes: Vec<String> = stall.into_iter().collect();
     if !seen.is_empty() {
         notes.push(format!(
             "{} distinct paths in {} were looked up on this machine; a file{} was found at {}. The \
@@ -299,6 +339,22 @@ fn apply_with(entries: &mut [Value], spec: &OnDisk, stores: Option<&Stores>) -> 
         notes.push(format!(
             "{unreadable} of the {found_count} entries whose file was found could not have it \
              hashed (in use or access denied)"
+        ));
+    }
+    if elsewhere > 0 {
+        notes.push(format!(
+            "{elsewhere} entries name a file on a drive that is not one of this machine's own \
+             (a network drive, say). It was not looked for, so as not to reach another machine; \
+             their {}_found is empty",
+            spec.prefix
+        ));
+    }
+    if cloud_only > 0 {
+        notes.push(format!(
+            "{cloud_only} of the {found_count} entries whose file was found name a file whose \
+             contents are held by a cloud service and not on this disk. Its size and times are \
+             from its directory entry; it was not read or hashed, since reading it would have \
+             the service download it"
         ));
     }
     if let (Some(limit), true) = (spec.hash_limit, too_large > 0) {
@@ -560,10 +616,12 @@ const READERS: usize = 8;
 /// What is at each of `paths` now, by the path in lower case. Those not
 /// yet looked up in this collection are read, several at a time. A file
 /// larger than `hash_limit` is not hashed.
+/// What is at each path, by the path in lower case. A path missing from
+/// the map was not looked for (the lookup was stopped); the note says so.
 fn look_all<'a>(
     paths: impl Iterator<Item = &'a Path>,
     hash_limit: Option<u64>,
-) -> HashMap<String, Option<Found>> {
+) -> (HashMap<String, Option<Found>>, Option<String>) {
     let mut wanted: HashMap<String, &Path> = HashMap::new();
     for path in paths {
         wanted
@@ -596,31 +654,75 @@ fn look_all<'a>(
             }
         }
     }
-    let next = std::sync::atomic::AtomicUsize::new(0);
+    // Read on threads of their own: one blocked on a file that gives no
+    // more of itself is stopped after `STALL_LIMIT` with nothing more read
+    // (see `watch`), and what it had not got to is left not looked for.
+    let watch = crate::watch::Watch::start(
+        "looking up the files the entries name",
+        crate::package::stall_limit(),
+    );
+    let jobs: std::sync::Arc<Vec<(String, PathBuf)>> = std::sync::Arc::new(
+        fresh
+            .iter()
+            .map(|(key, path)| (key.clone(), path.to_path_buf()))
+            .collect(),
+    );
+    let next = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let (tell, told) = std::sync::mpsc::channel::<(String, Option<Found>)>();
     let workers = std::thread::available_parallelism()
         .map_or(1, |n| n.get())
         .clamp(1, READERS)
-        .min(fresh.len().max(1));
-    let read: Vec<(String, Option<Found>)> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..workers)
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut mine = Vec::new();
-                    loop {
-                        let at = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        let Some((key, path)) = fresh.get(at) else {
-                            return mine;
-                        };
-                        mine.push((key.clone(), look(path, hash_limit)));
+        .min(jobs.len().max(1));
+    for _ in 0..workers {
+        let (jobs, next, tell, watch) = (jobs.clone(), next.clone(), tell.clone(), watch.clone());
+        let started = std::thread::Builder::new()
+            .name("forensickle-lookup".into())
+            .spawn(move || {
+                watch.join_here();
+                loop {
+                    let at = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some((key, path)) = jobs.get(at) else {
+                        return;
+                    };
+                    if watch.stopped()
+                        || tell
+                            .send((key.clone(), look(path, hash_limit, &watch)))
+                            .is_err()
+                    {
+                        return;
                     }
-                })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .flat_map(|handle| handle.join().unwrap_or_default())
-            .collect()
+                    watch.moved();
+                }
+            });
+        if started.is_err() {
+            break;
+        }
+    }
+    drop(tell);
+    let mut read: Vec<(String, Option<Found>)> = Vec::new();
+    loop {
+        match told.recv_timeout(std::time::Duration::from_millis(250)) {
+            Ok(one) => read.push(one),
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                crate::watch::keep_alive();
+                if watch.stopped() {
+                    break;
+                }
+            }
+        }
+    }
+    let stall = watch.stopped().then(|| {
+        format!(
+            "{}; {} of {} files were not looked for, and those entries' lookup fields are \
+             empty",
+            watch.stall(),
+            jobs.len().saturating_sub(read.len()),
+            jobs.len()
+        )
     });
+    // A lookup cut short is not kept for the rest of the collection.
+    let collection = if stall.is_some() { None } else { collection };
     let mut known = collection.as_ref().map(|looked| {
         looked
             .0
@@ -634,17 +736,38 @@ fn look_all<'a>(
         out.insert(key, found);
     }
     drop(known);
-    out
+    (out, stall)
 }
 
 /// What is at `path` now, or `None` if nothing is there.
-fn look(path: &Path, hash_limit: Option<u64>) -> Option<Found> {
+fn look(
+    path: &Path,
+    hash_limit: Option<u64>,
+    watch: &std::sync::Arc<crate::watch::Watch>,
+) -> Option<Found> {
+    // A file a cloud service holds is described from its directory entry,
+    // without opening it (see `forensickle_core::cloud`).
+    if forensickle_core::cloud::is_cloud_only(path) {
+        let entry = forensickle_core::cloud::entry(path)?;
+        return Some(Found {
+            folder: false,
+            too_large: false,
+            cloud_only: true,
+            size: entry.size,
+            modified: entry.modified,
+            created: entry.created,
+            accessed: entry.accessed,
+            changed: None,
+            hashes: None,
+        });
+    }
     let metadata = std::fs::metadata(path).ok()?;
     let folder = metadata.is_dir();
     let too_large = !folder && hash_limit.is_some_and(|limit| metadata.len() > limit);
     Some(Found {
         folder,
         too_large,
+        cloud_only: false,
         size: metadata.len(),
         modified: metadata.modified().ok().map(time::epoch_ms),
         created: metadata.created().ok().map(time::epoch_ms),
@@ -652,7 +775,11 @@ fn look(path: &Path, hash_limit: Option<u64>) -> Option<Found> {
         changed: forensickle_core::filetimes::changed(path),
         // Found but not readable is still found.
         hashes: (!folder && !too_large)
-            .then(|| hash::hash_file_all(path).ok())
+            .then(|| {
+                forensickle_core::cloud::open(path)
+                    .and_then(|file| hash::hash_reader_all(watch.reader(file)))
+                    .ok()
+            })
             .flatten(),
     })
 }
@@ -730,6 +857,7 @@ mod tests {
             hashes: hash::hash_reader_all(&b"abc"[..]).ok(),
             folder: false,
             too_large: false,
+            cloud_only: false,
         };
         let entry = |value: Value| value.as_object().unwrap().clone();
         let sha1 = "A9993E364706816ABA3E25717850C26C9CD0D89D";
@@ -789,7 +917,7 @@ mod tests {
         let all = || files.iter().map(PathBuf::as_path).chain([gone.as_path()]);
 
         start_collection();
-        let first = look_all(all(), None);
+        let first = look_all(all(), None).0;
         assert_eq!(first.len(), 41);
         for (n, file) in files.iter().enumerate() {
             let found = first[&file.display().to_string().to_lowercase()]
@@ -804,11 +932,11 @@ mod tests {
         // Within a collection a file is not read again: what the first
         // artifact found is what the rest are given, even if it has gone.
         std::fs::remove_file(&files[3]).unwrap();
-        let again = look_all(all(), None);
+        let again = look_all(all(), None).0;
         assert!(again[&files[3].display().to_string().to_lowercase()].is_some());
         // A new collection looks afresh.
         start_collection();
-        let later = look_all(all(), None);
+        let later = look_all(all(), None).0;
         assert!(later[&files[3].display().to_string().to_lowercase()].is_none());
         assert!(later[&files[4].display().to_string().to_lowercase()].is_some());
         std::fs::remove_dir_all(&dir).unwrap();
@@ -827,7 +955,7 @@ mod tests {
         let key = |path: &Path| path.display().to_string().to_lowercase();
 
         start_collection();
-        let limited = look_all(all(), Some(1000));
+        let limited = look_all(all(), Some(1000)).0;
         let found = |path: &Path| limited[&key(path)].clone().unwrap();
         assert!(found(&small).hashes.is_some());
         assert!(found(&large).hashes.is_none());
@@ -839,9 +967,9 @@ mod tests {
 
         // A later lookup with no limit reads the large file after all, and
         // one with a limit is then given those hashes.
-        let whole = look_all(all(), None);
+        let whole = look_all(all(), None).0;
         assert!(whole[&key(&large)].as_ref().unwrap().hashes.is_some());
-        let after = look_all(all(), Some(1000));
+        let after = look_all(all(), Some(1000)).0;
         assert!(after[&key(&large)].as_ref().unwrap().hashes.is_some());
 
         // The low half of a size is all a shortcut records.
@@ -859,6 +987,21 @@ mod tests {
         // A folder's size is not compared.
         assert_eq!(unchanged(&entry, &SPEC, &found(&inner)), None);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_file_on_a_drive_not_this_machines_own_is_not_looked_for() {
+        // No file is touched: the drive is not among those given as local.
+        let mut entries = vec![blank(r"Z:\share\tool.exe"), blank(r"Q:\x.exe")];
+        let notes = apply_with(&mut entries, &SPEC, None, Some(&["C:".to_string()]));
+        assert!(entries[0]["on_disk_found"].is_null());
+        assert!(entries[1]["on_disk_found"].is_null());
+        assert!(
+            notes
+                .iter()
+                .any(|n| n.starts_with("2 entries name a file on a drive that is not")),
+            "{notes:?}"
+        );
     }
 
     #[test]
@@ -881,7 +1024,7 @@ mod tests {
             blank("a\tb"),
             blank(&format!(r"\\?\{present}")),
         ];
-        let notes = apply_with(&mut entries, &SPEC, None);
+        let notes = apply_with(&mut entries, &SPEC, None, None);
         assert_eq!(entries[4]["on_disk_sha1"], entries[0]["on_disk_sha1"]);
         assert_eq!(entries[0]["on_disk_found"], true);
         assert_eq!(entries[0]["on_disk_size"], 3);
@@ -976,7 +1119,7 @@ mod tests {
         let mut side = packaged("7.0.0.0", "x64");
         side["package_name"] = json!("Contoso.Side");
         let mut entries = vec![side];
-        apply_with(&mut entries, &SPEC, Some(&stores));
+        apply_with(&mut entries, &SPEC, Some(&stores), None);
         assert_eq!(
             entries[0]["package_install_path"],
             system
@@ -997,7 +1140,7 @@ mod tests {
             shell,
             stale_shell,
         ];
-        let notes = apply_with(&mut entries, &SPEC, Some(&stores));
+        let notes = apply_with(&mut entries, &SPEC, Some(&stores), None);
 
         let both = "Contoso.App_1.0.0.0_neutral__abc123; Contoso.App_2.0.0.0_x64__abc123";
         // Installed, under the architecture the cache recorded.
@@ -1042,7 +1185,7 @@ mod tests {
             ..Stores::at(apps, dir.join("none"))
         };
         let mut entries = vec![packaged("2.0.0.0", "x64")];
-        let notes = apply_with(&mut entries, &SPEC, Some(&unlisted));
+        let notes = apply_with(&mut entries, &SPEC, Some(&unlisted), None);
         assert_eq!(entries[0]["package_installed"], true);
         assert_eq!(entries[0]["package_installed_versions"], Value::Null);
         assert!(notes
@@ -1051,7 +1194,7 @@ mod tests {
 
         // Parsed away from the endpoint, nobody looks.
         let mut entries = vec![packaged("2.0.0.0", "x64")];
-        apply_with(&mut entries, &SPEC, None);
+        apply_with(&mut entries, &SPEC, None, None);
         assert_eq!(entries[0]["package_installed"], Value::Null);
         assert_eq!(entries[0]["on_disk_found"], Value::Null);
         std::fs::remove_dir_all(&dir).unwrap();
@@ -1075,7 +1218,7 @@ mod tests {
         };
         let mut entries = vec![json!({"host_program": file.display().to_string()})];
         if is_drive_path(entries[0]["host_program"].as_str().unwrap()) {
-            apply_with(&mut entries, &host, None);
+            apply_with(&mut entries, &host, None, None);
             assert_eq!(entries[0]["host_found"], true);
             assert_eq!(entries[0]["host_size"], 3);
             assert_eq!(entries[0]["on_disk_found"], Value::Null);

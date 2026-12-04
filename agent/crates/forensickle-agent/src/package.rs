@@ -122,6 +122,11 @@ pub struct Outcome {
     /// that could not be expanded, work that was skipped and why.
     pub messages: Vec<String>,
     pub duration_ms: i64,
+    /// True when some of the artifact's work was stopped because it had got
+    /// no further for `STALL_LIMIT` (see `watch`): what it gathered before
+    /// is kept, and its notes say what was stopped. Left out when false.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub incomplete: bool,
 }
 
 pub struct Run {
@@ -867,6 +872,7 @@ fn collect_run(
                     source_files: Vec::new(),
                     messages: Vec::new(),
                     duration_ms: 0,
+                    incomplete: false,
                 };
                 pieces.push((
                     0,
@@ -897,8 +903,8 @@ fn collect_run(
                 began,
             );
             match made {
-                Ok(outcome) => {
-                    log_outcome(&mut log, table.id, &outcome);
+                Ok(mut outcome) => {
+                    log_outcome(&mut log, table.id, &mut outcome);
                     artifacts.insert(table.id.clone(), outcome);
                 }
                 Err(e) => {
@@ -993,7 +999,15 @@ enum Told {
 
 /// Says in the log what an artifact came to: each source, each note, and
 /// the outcome.
-fn log_outcome(log: &mut Log, artifact_id: &str, outcome: &Outcome) {
+fn log_outcome(log: &mut Log, artifact_id: &str, outcome: &mut Outcome) {
+    // Work stopped anywhere in the artifact says so in its notes.
+    if outcome
+        .messages
+        .iter()
+        .any(|message| message.contains(crate::watch::STALL_MARK))
+    {
+        outcome.incomplete = true;
+    }
     for source in &outcome.source_files {
         log.line(format!(
             "{artifact_id}: source {} ({} bytes, SHA-256 {}){}{}",
@@ -1189,6 +1203,7 @@ fn run_tables(
             source_files: Vec::new(),
             messages: Vec::new(),
             duration_ms: 0,
+            incomplete: false,
         };
         let piece = ntfs_piece(
             zip,
@@ -1223,8 +1238,8 @@ fn run_tables(
             })
         };
         if let Some((pieces, notes, began)) = whole {
-            let outcome = table_outcome(zip, id, host, collect_source, pieces, notes, began)?;
-            log_outcome(&mut log, id, &outcome);
+            let mut outcome = table_outcome(zip, id, host, collect_source, pieces, notes, began)?;
+            log_outcome(&mut log, id, &mut outcome);
             let _ = tell.send(Told::Finished(id.to_string(), Box::new(outcome)));
         }
     }
@@ -1361,6 +1376,7 @@ fn run_groups(
                 source_files: Vec::new(),
                 messages: vec![format!("not a known artifact on {}", platform.as_str())],
                 duration_ms: 0,
+                incomplete: false,
             },
             Some((def, config)) => {
                 let task = resolve(def, setting, RunMode::Standalone);
@@ -1377,7 +1393,7 @@ fn run_groups(
             }
         };
         outcome.duration_ms = time::epoch_ms_now() - t0;
-        log_outcome(&mut state.log, artifact_id, &outcome);
+        log_outcome(&mut state.log, artifact_id, &mut outcome);
         let _ = tell.send(Told::Finished(artifact_id.to_string(), Box::new(outcome)));
     }
     Ok((state.log, stopped))
@@ -1428,11 +1444,18 @@ fn run_artifact(
         source_files: Vec::new(),
         messages: Vec::new(),
         duration_ms: 0,
+        incomplete: false,
     };
 
     if config.source_type == SourceType::LiveData {
         return run_live(zip, artifact_id, identity, platform, outcome);
     }
+    // Reading the sources: stopped if it gets no further (see `watch`).
+    let reading = crate::watch::Watch::start(
+        format!("reading the sources of {artifact_id}"),
+        stall_limit(),
+    );
+    let _current = crate::watch::set_current(&reading);
     if config.source_type == SourceType::NtfsArtifact {
         return run_ntfs(
             zip,
@@ -1503,6 +1526,18 @@ fn run_artifact(
     for path in &expansion.paths {
         // Skip directories a wildcard matched. A path whose metadata cannot
         // be read is kept: the read below fails and the failure is recorded.
+        // A file a cloud service holds is not opened at all, not even for
+        // its times: that alone can have some services fetch it.
+        if forensickle_core::cloud::is_cloud_only(path) {
+            let said = format!(
+                "cannot read {}: {}",
+                path.display(),
+                forensickle_core::cloud::NOT_READ
+            );
+            log.line(said.clone());
+            outcome.messages.push(said);
+            continue;
+        }
         if path.metadata().is_ok_and(|m| !m.is_file()) {
             continue;
         }
@@ -1549,81 +1584,119 @@ fn run_artifact(
         let mirrored = mirror(&original_path);
         let earlier = written.get(&mirrored).cloned();
         let entry = collect_source.then(|| written.free(&mirrored, artifact_id));
-        let hashed = if is_shared {
-            // Read once for every artifact that uses it: taken by the first
-            // to get here and handed to the rest.
-            let taken = match reused {
-                Some((taken, from_volume, _)) => {
-                    read_from_volume = from_volume;
-                    shared_reading = true;
-                    Ok(taken)
-                }
-                None => open_source(path).and_then(|(source, from_volume)| {
-                    read_from_volume = from_volume;
-                    let taken = Rc::new(Snapshot::take(source, snapshot::MEMORY_LIMIT, work_dir)?);
-                    shared.keep(
-                        &original_path,
-                        Reading {
-                            snapshot: taken.clone(),
-                            read_from_volume: from_volume,
-                            times: Times {
-                                modified,
-                                created,
-                                accessed,
-                                changed,
-                            },
-                        },
-                    );
-                    Ok(taken)
-                }),
-            };
-            shared.used(&original_path);
-            taken.and_then(|taken| {
-                match (&earlier, collect_source) {
-                    // The same reading is already in the package.
-                    (Some((first, sha256, _)), true) if *sha256 == taken.sha256 => {
-                        already_kept = Some(first.clone());
-                    }
-                    (_, true) => {
-                        let entry = entry.as_deref().unwrap_or(&mirrored);
-                        zip.start_file(entry, options()).map_err(zip_err)?;
-                        package_path = Some(entry.to_string());
-                        taken.write_to(&mut *zip)?;
-                    }
-                    _ => {}
-                }
-                let result = (taken.sha256.clone(), taken.size);
-                if parser.is_some() {
-                    snapshot = Some(taken);
-                }
-                Ok(result)
-            })
-        } else {
-            open_source(path).and_then(|(source, from_volume)| {
-                read_from_volume = from_volume;
-                if parser.is_some() {
-                    // Read once. The hash, the copy that is kept and the
-                    // parser all work from these same bytes.
-                    let taken = Snapshot::take(source, snapshot::MEMORY_LIMIT, work_dir)?;
-                    if let Some(entry) = &entry {
-                        zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
-                        package_path = Some(entry.clone());
-                        taken.write_to(&mut *zip)?;
-                    }
-                    let result = (taken.sha256.clone(), taken.size);
-                    snapshot = Some(Rc::new(taken));
-                    Ok(result)
-                } else if let Some(entry) = &entry {
-                    // Nothing will parse it here, so it goes straight into
-                    // the package in one pass and is never held.
-                    zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
-                    package_path = Some(entry.clone());
-                    hash::copy_and_hash(source, &mut *zip)
+        // A file another program has locked part of opens the ordinary way
+        // and then fails part-way through; it is then read again, whole,
+        // from the volume, as a file that cannot be opened at all is.
+        let hashed = (|| -> io::Result<(String, u64)> {
+            for attempt in 0..2 {
+                let opener: Opener = if attempt == 0 {
+                    open_source
                 } else {
-                    hash::hash_reader(source)
+                    open_source_from_volume
+                };
+                let tried: io::Result<(String, u64)> = {
+                    if is_shared {
+                        // Read once for every artifact that uses it: taken by the first
+                        // to get here and handed to the rest.
+                        let taken = match reused.clone() {
+                            Some((taken, from_volume, _)) => {
+                                read_from_volume = from_volume;
+                                shared_reading = true;
+                                Ok(taken)
+                            }
+                            None => opener(path).and_then(|(source, from_volume)| {
+                                read_from_volume = from_volume;
+                                let taken = Rc::new(Snapshot::take(
+                                    source,
+                                    snapshot::MEMORY_LIMIT,
+                                    work_dir,
+                                )?);
+                                shared.keep(
+                                    &original_path,
+                                    Reading {
+                                        snapshot: taken.clone(),
+                                        read_from_volume: from_volume,
+                                        times: Times {
+                                            modified,
+                                            created,
+                                            accessed,
+                                            changed,
+                                        },
+                                    },
+                                );
+                                Ok(taken)
+                            }),
+                        };
+                        shared.used(&original_path);
+                        taken.and_then(|taken| {
+                            match (&earlier, collect_source) {
+                                // The same reading is already in the package.
+                                (Some((first, sha256, _)), true) if *sha256 == taken.sha256 => {
+                                    already_kept = Some(first.clone());
+                                }
+                                (_, true) => {
+                                    let entry = entry.as_deref().unwrap_or(&mirrored);
+                                    zip.start_file(entry, options()).map_err(zip_err)?;
+                                    package_path = Some(entry.to_string());
+                                    taken.write_to(&mut *zip)?;
+                                }
+                                _ => {}
+                            }
+                            let result = (taken.sha256.clone(), taken.size);
+                            if parser.is_some() {
+                                snapshot = Some(taken);
+                            }
+                            Ok(result)
+                        })
+                    } else {
+                        opener(path).and_then(|(source, from_volume)| {
+                            read_from_volume = from_volume;
+                            if parser.is_some() {
+                                // Read once. The hash, the copy that is kept and the
+                                // parser all work from these same bytes.
+                                let taken =
+                                    Snapshot::take(source, snapshot::MEMORY_LIMIT, work_dir)?;
+                                if let Some(entry) = &entry {
+                                    zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
+                                    package_path = Some(entry.clone());
+                                    taken.write_to(&mut *zip)?;
+                                }
+                                let result = (taken.sha256.clone(), taken.size);
+                                snapshot = Some(Rc::new(taken));
+                                Ok(result)
+                            } else if let Some(entry) = &entry {
+                                // Nothing will parse it here, so it goes straight into
+                                // the package in one pass and is never held.
+                                zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
+                                package_path = Some(entry.clone());
+                                hash::copy_and_hash(source, &mut *zip)
+                            } else {
+                                hash::hash_reader(source)
+                            }
+                        })
+                    }
+                };
+                match tried {
+                    Err(e)
+                        if attempt == 0
+                            && forensickle_core::rawread::is_locked(&e)
+                            && !read_from_volume
+                            && reused.is_none() =>
+                    {
+                        // Nothing of the failed read is left in the package.
+                        if package_path.take().is_some() {
+                            zip.abort_file().map_err(zip_err)?;
+                        }
+                        log.line(format!(
+                            "{original_path}: another program has locked part of it ({e}), so \
+                             it is read again from the volume"
+                        ));
+                    }
+                    other => return other,
                 }
-            })
-        };
+            }
+            unreachable!("the second attempt always returns")
+        })();
         match hashed {
             Ok((sha256, size)) => {
                 if already_kept.is_some() {
@@ -1804,11 +1877,15 @@ fn run_artifact(
                             outcome.status = "error";
                         }
                     }
-                    Ok((result_path, count)) => {
+                    Ok((result_path, count, note)) => {
                         log.line(format!(
                             "{artifact_id}: {count} entries written in {:.1} s",
                             began.elapsed().as_secs_f64()
                         ));
+                        if let Some(note) = note {
+                            log.line(format!("{artifact_id}: {note}"));
+                            outcome.messages.push(note);
+                        }
                         outcome.entries = Some(count as usize);
                         outcome.result_path = Some(result_path);
                         outcome.status = if collect_source {
@@ -1819,9 +1896,9 @@ fn run_artifact(
                     }
                 }
             }
-            Some(parser) => match parser.parse(&readable) {
+            Some(parser) => match parse_watched(artifact_id, parser, &readable)? {
                 Err(e) => {
-                    outcome.messages.push(format!("parse failed: {e}"));
+                    outcome.messages.push(e);
                     if !collect_source {
                         outcome.status = "error";
                     }
@@ -1990,6 +2067,12 @@ fn ntfs_piece(
             .messages
             .push("no Rust parser for this artifact yet".to_string());
     }
+    // Reading the tables: stopped if it gets no further (see `watch`).
+    let reading = crate::watch::Watch::start(
+        format!("reading the sources of {artifact_id}"),
+        stall_limit(),
+    );
+    let _current = crate::watch::set_current(&reading);
     let seconds = |began: std::time::Instant| began.elapsed().as_secs_f64();
     let mut parts: Vec<String> = Vec::new();
     // Set once a source has been parsed, entries or none.
@@ -2351,44 +2434,68 @@ fn ntfs_piece(
                         (zip, wrote, spent)
                     });
                     let mut written = 0u64;
-                    let mut failed: Option<io::Error> = None;
                     // Entries are gathered a megabyte at a time: handed over
                     // piece by piece as they are put into words, each small
                     // piece costs more to compress than it holds.
                     let mut pending: Vec<u8> = Vec::with_capacity(PENDING + 64 * 1024);
-                    let result = parser.parse_each(&sources, &mut |entry| {
-                        let put = serde_json::to_writer(&mut pending, &entry)
-                            .map_err(io::Error::other)
-                            .and_then(|()| {
-                                pending.push(b'\n');
-                                if pending.len() < PENDING {
-                                    return Ok(());
-                                }
-                                let full = std::mem::replace(
-                                    &mut pending,
-                                    Vec::with_capacity(PENDING + 64 * 1024),
-                                );
-                                pieces.send(full).map_err(|_| stopped())
-                            });
-                        match put {
-                            Ok(()) => {
-                                written += 1;
-                                Ok(())
+                    // The parser runs on a thread of its own and hands its
+                    // entries over here; one that hands over nothing more
+                    // for `STALL_LIMIT` is stopped (see `watch`), and what
+                    // it gave before is kept.
+                    let parsing = crate::watch::Watch::start(
+                        format!("parsing {original_path}"),
+                        stall_limit(),
+                    );
+                    let owned = sources.clone();
+                    let ran = crate::watch::run_watched(
+                        &parsing,
+                        move |give: &mut dyn FnMut(
+                            serde_json::Value,
+                        ) -> Result<
+                            (),
+                            forensickle_parsers::ParseError,
+                        >| { parser.parse_each(&owned, give) },
+                        || {
+                            forensickle_parsers::ParseError::Malformed(
+                                "the parse was stopped".into(),
+                            )
+                        },
+                        &mut |entry| {
+                            serde_json::to_writer(&mut pending, &entry)
+                                .map_err(io::Error::other)?;
+                            pending.push(b'\n');
+                            written += 1;
+                            if pending.len() < PENDING {
+                                return Ok(());
                             }
-                            Err(e) => {
-                                let reason = e.to_string();
-                                failed = Some(e);
-                                Err(forensickle_parsers::ParseError::Malformed(reason))
-                            }
-                        }
-                    });
+                            let full = std::mem::replace(
+                                &mut pending,
+                                Vec::with_capacity(PENDING + 64 * 1024),
+                            );
+                            pieces.send(full).map_err(|_| stopped())
+                        },
+                    );
                     drop(pieces);
                     let (zip, wrote, writing) = writer.join().map_err(|_| stopped())?;
                     // A package that cannot be written to ends the run.
                     wrote?;
-                    if let Some(e) = failed {
-                        return Err(e);
-                    }
+                    let result = match ran? {
+                        crate::watch::Parsed::Done(result) => result,
+                        stopped_early => {
+                            let why = match stopped_early {
+                                crate::watch::Parsed::Stalled(e) => format!("parsing {e}"),
+                                _ => "parsing stopped unexpectedly (the parser failed)".to_string(),
+                            };
+                            let said = format!(
+                                "{original_path}: {why}; the {written} entries it gave before \
+                                 that are in {part}"
+                            );
+                            log.line(said.clone());
+                            outcome.messages.push(said);
+                            // What it gave is kept, and said to be all there is.
+                            Ok(serde_json::Value::Null)
+                        }
+                    };
                     match result {
                         // A source with nothing in it (most event logs on a
                         // machine have never been written to) gets no file of
@@ -2643,8 +2750,17 @@ fn ntfs_paths(patterns: &[String], messages: &mut Vec<String>) -> Vec<PathBuf> {
 /// The last value is how much of the file's start was passed over because
 /// it has no place on the volume: all but the end of a change journal.
 fn open_ntfs(path: &Path) -> io::Result<(Box<dyn io::Read>, bool, u64)> {
-    match File::open(path) {
+    // Each read counts towards the work's watch (see `watch`).
+    open_ntfs_plain(path)
+        .map(|(reader, from_volume, skipped)| (crate::watch::watched(reader), from_volume, skipped))
+}
+
+fn open_ntfs_plain(path: &Path) -> io::Result<(Box<dyn io::Read>, bool, u64)> {
+    match forensickle_core::cloud::open(path) {
         Ok(file) => Ok((Box::new(file), false, 0)),
+        // A file a cloud service holds is never read, from the volume either:
+        // what is there is not its contents.
+        Err(refused) if forensickle_core::cloud::refused(&refused) => Err(refused),
         Err(ordinary) => match forensickle_core::rawread::open_past_empty_start(path) {
             Ok((raw, skipped)) => Ok((raw, true, skipped)),
             Err(raw) if cfg!(windows) => Err(io::Error::new(
@@ -2657,9 +2773,29 @@ fn open_ntfs(path: &Path) -> io::Result<(Box<dyn io::Read>, bool, u64)> {
 }
 
 /// Opens a source for reading. A file the system holds locked is read from
-/// its volume instead; the second value says when that happened.
+/// its volume instead; the second value says when that happened. A file
+/// whose contents a cloud service holds is refused (see
+/// `forensickle_core::cloud`): reading it would have it downloaded.
 fn open_source(path: &Path) -> io::Result<(Box<dyn io::Read>, bool)> {
-    match File::open(path) {
+    // Each read counts towards the work's watch (see `watch`).
+    open_source_plain(path)
+        .map(|(reader, from_volume)| (crate::watch::watched(reader), from_volume))
+}
+
+/// A way of opening a source: the reader, and whether it reads the volume.
+type Opener = fn(&Path) -> io::Result<(Box<dyn io::Read>, bool)>;
+
+/// Opens a source to be read from its volume, whatever the file system
+/// would allow: for a file another program has locked part of.
+fn open_source_from_volume(path: &Path) -> io::Result<(Box<dyn io::Read>, bool)> {
+    if forensickle_core::cloud::is_cloud_only(path) {
+        return Err(io::Error::other(forensickle_core::cloud::CloudOnly));
+    }
+    forensickle_core::rawread::open(path).map(|raw| (crate::watch::watched(raw), true))
+}
+
+fn open_source_plain(path: &Path) -> io::Result<(Box<dyn io::Read>, bool)> {
+    match forensickle_core::cloud::open(path) {
         Ok(file) => Ok((Box::new(file), false)),
         Err(error) if forensickle_core::rawread::is_locked(&error) => {
             let raw = forensickle_core::rawread::open(path).map_err(|e| {
@@ -2700,6 +2836,10 @@ fn write_result(
     Ok(())
 }
 
+/// What `write_streamed` wrote: the result's path, how many entries, and a
+/// note when the parser was stopped before it finished.
+type Streamed = (String, u64, Option<String>);
+
 /// Parses sources already read, writing the entries to the package as the
 /// parser hands them over: one file of lines, and a result that names it.
 /// Gives back the result's path and how many entries there are, or why the
@@ -2708,49 +2848,58 @@ fn write_streamed(
     zip: &mut Zip,
     artifact_id: &str,
     identity: &Identity,
-    parser: &dyn forensickle_parsers::Parser,
+    parser: &'static dyn forensickle_parsers::Parser,
     sources: &[SourceFile],
     outcome: &Outcome,
-) -> io::Result<Result<(String, u64), String>> {
+) -> io::Result<Result<Streamed, String>> {
     let part = format!("results/{artifact_id}.1.jsonl");
     zip.start_file(part.as_str(), options()).map_err(zip_err)?;
     let mut count = 0u64;
-    let mut failed: Option<io::Error> = None;
     let mut pending: Vec<u8> = Vec::with_capacity(PENDING + 64 * 1024);
-    let parsed = parser.parse_each(sources, &mut |entry| {
-        let put = serde_json::to_writer(&mut pending, &entry)
-            .map_err(io::Error::other)
-            .and_then(|()| {
-                pending.push(b'\n');
-                if pending.len() < PENDING {
-                    return Ok(());
-                }
-                let done = zip.write_all(&pending);
+    // The parser runs on a thread of its own and hands its entries over
+    // here; one that hands over nothing more for `STALL_LIMIT` is stopped
+    // (see `watch`), and what it gave before is kept.
+    let parsing = crate::watch::Watch::start(format!("parsing {artifact_id}"), stall_limit());
+    let owned = sources.to_vec();
+    let ran = crate::watch::run_watched(
+        &parsing,
+        move |give: &mut dyn FnMut(
+            serde_json::Value,
+        ) -> Result<(), forensickle_parsers::ParseError>| {
+            parser.parse_each(&owned, give)
+        },
+        || forensickle_parsers::ParseError::Malformed("the parse was stopped".into()),
+        &mut |entry| {
+            serde_json::to_writer(&mut pending, &entry).map_err(io::Error::other)?;
+            pending.push(b'\n');
+            count += 1;
+            if pending.len() >= PENDING {
+                zip.write_all(&pending)?;
                 pending.clear();
-                done
-            });
-        match put {
-            Ok(()) => {
-                count += 1;
-                Ok(())
             }
-            Err(e) => {
-                let reason = e.to_string();
-                failed = Some(e);
-                Err(forensickle_parsers::ParseError::Malformed(reason))
-            }
-        }
-    });
-    if let Some(e) = failed {
-        return Err(e);
-    }
-    let mut summary = match parsed {
-        Ok(summary) => summary,
-        Err(e) => {
+            Ok(())
+        },
+    )?;
+    let (mut summary, note) = match ran {
+        crate::watch::Parsed::Done(Ok(summary)) => (summary, None),
+        crate::watch::Parsed::Done(Err(e)) => {
             // No half a result is left in the package.
             zip.abort_file().map_err(zip_err)?;
             return Ok(Err(e.to_string()));
         }
+        crate::watch::Parsed::Stalled(e) => (
+            serde_json::Value::Null,
+            Some(format!(
+                "parsing {e}; the {count} entries it gave before that are in the package"
+            )),
+        ),
+        crate::watch::Parsed::Failed => (
+            serde_json::Value::Null,
+            Some(format!(
+                "parsing stopped unexpectedly (the parser failed); the {count} entries it gave \
+                 before that are in the package"
+            )),
+        ),
     };
     let mut parts = Vec::new();
     if count == 0 {
@@ -2775,11 +2924,103 @@ fn write_streamed(
     zip.start_file(result_path.as_str(), options())
         .map_err(zip_err)?;
     serde_json::to_writer_pretty(&mut *zip, &envelope).map_err(io::Error::other)?;
-    Ok(Ok((result_path, count)))
+    Ok(Ok((result_path, count, note)))
+}
+
+/// How long a parser that gives all its entries at once (and so has no
+/// progress to count while it works) is given before it is stopped. The
+/// slowest such parse seen takes seconds; this is for one that has lost its
+/// way in a damaged file.
+pub const PARSE_LIMIT: std::time::Duration = std::time::Duration::from_secs(900);
+const _: () = assert!(PARSE_LIMIT.as_secs() == 3 * STALL_LIMIT.as_secs());
+
+/// Runs a parser that gives all its entries at once on a thread of its
+/// own, stopped after `PARSE_LIMIT` (see `watch`). The error is a note for
+/// the outcome.
+fn parse_watched(
+    artifact_id: &str,
+    parser: &'static dyn forensickle_parsers::Parser,
+    sources: &[SourceFile],
+) -> io::Result<Result<Vec<serde_json::Value>, String>> {
+    let parsing = crate::watch::Watch::start(format!("parsing {artifact_id}"), stall_limit() * 3);
+    let owned = sources.to_vec();
+    let ran = crate::watch::run_watched(
+        &parsing,
+        move |_: &mut dyn FnMut(()) -> Result<(), ()>| parser.parse(&owned),
+        || (),
+        &mut |()| Ok(()),
+    )?;
+    Ok(match ran {
+        crate::watch::Parsed::Done(Ok(entries)) => Ok(entries),
+        crate::watch::Parsed::Done(Err(e)) => Err(format!("parse failed: {e}")),
+        crate::watch::Parsed::Stalled(e) => {
+            Err(format!("parsing {e}; nothing it found is in the package"))
+        }
+        crate::watch::Parsed::Failed => Err(
+            "parsing stopped unexpectedly (the parser failed); nothing it found is in the package"
+                .to_string(),
+        ),
+    })
+}
+
+/// How long any part of a collection may go without getting anywhere
+/// before it is stopped: a call into the system that has not answered, a
+/// file that has given no more of itself, a parser that has handed over
+/// nothing more. Slow work that is getting somewhere is never stopped.
+pub const STALL_LIMIT: std::time::Duration = std::time::Duration::from_secs(300);
+
+#[cfg(test)]
+thread_local! {
+    /// A shorter limit for a test, on its own thread.
+    pub static TEST_STALL_LIMIT: std::cell::Cell<Option<std::time::Duration>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// `STALL_LIMIT`, or in a test the limit the test set.
+pub fn stall_limit() -> std::time::Duration {
+    #[cfg(test)]
+    if let Some(limit) = TEST_STALL_LIMIT.with(std::cell::Cell::get) {
+        return limit;
+    }
+    STALL_LIMIT
+}
+
+/// Why work run with `answer_within` gave nothing.
+#[derive(Debug, PartialEq, Eq)]
+enum Unanswered {
+    /// It had not finished within the time given, and was left to itself.
+    Late,
+    /// It stopped without an answer (it panicked).
+    Failed,
+}
+
+/// Runs `work` on a thread of its own and waits for it at most `limit`.
+/// Work that has not finished by then is left running and its answer, if
+/// it ever comes, is dropped: a call into the system cannot be taken back,
+/// but the collection does not wait on it.
+fn answer_within<T: Send + 'static>(
+    work: impl FnOnce() -> T + Send + 'static,
+    limit: std::time::Duration,
+) -> Result<T, Unanswered> {
+    let (tell, told) = std::sync::mpsc::channel();
+    let started = std::thread::Builder::new()
+        .name("forensickle-live".into())
+        .spawn(move || {
+            let _ = tell.send(work());
+        });
+    if started.is_err() {
+        return Err(Unanswered::Failed);
+    }
+    match told.recv_timeout(limit) {
+        Ok(answer) => Ok(answer),
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout) => Err(Unanswered::Late),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => Err(Unanswered::Failed),
+    }
 }
 
 /// Live state has no source file: it is read from the running system and
-/// exists only as its parsed result.
+/// exists only as its parsed result. A call that does not answer within
+/// `STALL_LIMIT` is left, and the artifact said to have failed.
 fn run_live(
     zip: &mut Zip,
     artifact_id: &str,
@@ -2801,12 +3042,26 @@ fn run_live(
                 .messages
                 .push("no Rust collector for this live artifact yet".to_string());
         }
-        Some(collector) => match collector.collect() {
-            Err(e) => {
+        Some(collector) => match answer_within(move || collector.collect(), STALL_LIMIT) {
+            Err(Unanswered::Late) => {
+                outcome.status = "error";
+                outcome.messages.push(format!(
+                    "the system had not answered after {} s, so this artifact was left; nothing \
+                     of it is in the package",
+                    STALL_LIMIT.as_secs()
+                ));
+            }
+            Err(Unanswered::Failed) => {
+                outcome.status = "error";
+                outcome.messages.push(
+                    "reading it stopped unexpectedly; nothing of it is in the package".into(),
+                );
+            }
+            Ok(Err(e)) => {
                 outcome.status = "error";
                 outcome.messages.push(e.to_string());
             }
-            Ok(entries) => {
+            Ok(Ok(entries)) => {
                 write_result(
                     zip,
                     artifact_id,
@@ -2833,6 +3088,24 @@ mod tests {
         dir: PathBuf,
         registry: Registry,
         identity: Identity,
+    }
+
+    #[test]
+    fn a_call_that_does_not_answer_is_left_and_said_to_be_late() {
+        let quick = answer_within(|| 7, std::time::Duration::from_secs(5));
+        assert_eq!(quick, Ok(7));
+        let began = std::time::Instant::now();
+        let slow = answer_within(
+            || std::thread::sleep(std::time::Duration::from_secs(30)),
+            std::time::Duration::from_millis(200),
+        );
+        assert_eq!(slow, Err(Unanswered::Late));
+        assert!(began.elapsed() < std::time::Duration::from_secs(5));
+        let broken = answer_within(
+            || -> u8 { panic!("a collector fell over") },
+            std::time::Duration::from_secs(5),
+        );
+        assert_eq!(broken, Err(Unanswered::Failed));
     }
 
     #[test]
@@ -3333,6 +3606,12 @@ mod tests {
                     if line == "fail" {
                         return Err(forensickle_parsers::ParseError::Malformed("told to".into()));
                     }
+                    // Lost its way: hands over nothing more, and never ends.
+                    if line == "hang" {
+                        loop {
+                            std::thread::sleep(std::time::Duration::from_millis(50));
+                        }
+                    }
                     sink(serde_json::json!({ "line": line }))?;
                     lines += 1;
                 }
@@ -3353,6 +3632,7 @@ mod tests {
             source_files: Vec::new(),
             messages: Vec::new(),
             duration_ms: 0,
+            incomplete: false,
         };
         let source = |text: &str| SourceFile::from_bytes("a", text.as_bytes().to_vec());
         let mut zip = package_file(&path, &fx.dir).unwrap();
@@ -3362,13 +3642,25 @@ mod tests {
         let many = "one\ntwo\nthree\n".repeat(200_000);
         assert_eq!(
             run("some", &[source("one\ntwo\n"), source("three\n")]),
-            Ok(("results/some.json".to_string(), 3))
+            Ok(("results/some.json".to_string(), 3, None))
         );
         assert_eq!(run("many", &[source(&many)]).unwrap().1, 600_000);
         assert_eq!(run("none", &[source("")]).unwrap().1, 0);
         assert_eq!(
             run("bad", &[source("one\nfail\n")]),
             Err("told to".to_string())
+        );
+        // A parser that gives two entries and then gets no further is
+        // stopped; the two are kept, and the note says what happened.
+        TEST_STALL_LIMIT.with(|limit| limit.set(Some(std::time::Duration::from_millis(400))));
+        let (result, count, note) = run("stuck", &[source("one\ntwo\nhang\nthree\n")]).unwrap();
+        TEST_STALL_LIMIT.with(|limit| limit.set(None));
+        assert_eq!((result.as_str(), count), ("results/stuck.json", 2));
+        let note = note.unwrap();
+        assert!(note.contains(crate::watch::STALL_MARK), "{note}");
+        assert!(
+            note.contains("the 2 entries it gave before that are in the package"),
+            "{note}"
         );
         zip.finish().unwrap().flush().unwrap();
 
@@ -3389,6 +3681,12 @@ mod tests {
         );
         assert_eq!(envelope("some")["entry_count"], 3);
         assert_eq!(envelope("some")["summary"]["lines"], 3);
+        // What the stopped parser gave is in the package, and only that.
+        assert_eq!(
+            read_entry(&path, "results/stuck.1.jsonl"),
+            b"{\"line\":\"one\"}\n{\"line\":\"two\"}\n"
+        );
+        assert_eq!(envelope("stuck")["entry_count"], 2);
         // Larger than is gathered before it is handed to the package.
         let lines = read_entry(&path, "results/many.1.jsonl");
         assert_eq!(lines.iter().filter(|b| **b == b'\n').count(), 600_000);
@@ -3857,6 +4155,52 @@ mod tests {
                 "results/process_list.json"
             ]
         );
+        std::fs::remove_dir_all(&fx.dir).unwrap();
+    }
+
+    /// A file another program has locked opens, and then fails when read.
+    /// It is read again from the volume, whole, and said to have been.
+    #[cfg(windows)]
+    #[test]
+    fn a_file_another_program_has_locked_is_read_from_the_volume() {
+        if forensickle_core::privilege::is_elevated() != Some(true) {
+            eprintln!("skipped: reading from the volume needs Administrator");
+            return;
+        }
+        let fx = fixture("locked");
+        let hosts = fx.dir.join("etc/hosts");
+        let holder = File::options().read(true).write(true).open(&hosts).unwrap();
+        holder.lock().unwrap();
+        // As another program sees it: it opens, and a read fails.
+        let mut buf = [0u8; 8];
+        let refused = io::Read::read(&mut File::open(&hosts).unwrap(), &mut buf).unwrap_err();
+        assert_eq!(refused.raw_os_error(), Some(33), "{refused}");
+
+        let run = collect(
+            &fx.registry,
+            &profile(Collect::Upload),
+            &fx.identity,
+            History::default(),
+            &fx.dir.join("out"),
+        )
+        .unwrap();
+        holder.unlock().unwrap();
+        drop(holder);
+
+        let outcome = &run.manifest.artifacts["hosts_file"];
+        assert_eq!(
+            outcome.status, "parsed_and_collected",
+            "{:?}",
+            outcome.messages
+        );
+        assert_eq!(outcome.entries, Some(2));
+        let record = &outcome.source_files[0];
+        assert!(record.read_from_volume);
+        let packaged = read_entry(&run.package_path, record.package_path.as_ref().unwrap());
+        assert_eq!(packaged, std::fs::read(&hosts).unwrap());
+        assert_eq!(hash::hash_reader(&packaged[..]).unwrap().0, record.sha256);
+        let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
+        assert!(log.contains("has locked part of it"), "{log}");
         std::fs::remove_dir_all(&fx.dir).unwrap();
     }
 

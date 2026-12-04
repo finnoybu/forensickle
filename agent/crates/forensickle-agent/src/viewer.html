@@ -275,7 +275,10 @@ const GRADE = {
   weak: 'This ID may not be unique to this machine. The device should be confirmed when this package is filed.',
   incomplete: 'An instance ID could not be calculated for this machine.',
 };
-const statusOf = o => STATUS[o && o.status] || [o && o.status || 'Unknown', 'idle'];
+// An artifact some of whose work was stopped for getting no further is
+// shown as incomplete, whatever it got: what it gathered is not all there is.
+const statusOf = o => o && o.incomplete ? [(STATUS[o.status] || [o.status])[0] + ', incomplete', 'bad']
+  : STATUS[o && o.status] || [o && o.status || 'Unknown', 'idle'];
 const pill = o => { const [label, kind] = statusOf(o); return `<span class="pill ${kind}">${esc(label)}</span>`; };
 
 /* ---------- navigation ---------- */
@@ -374,8 +377,13 @@ function showOverview() {
   if (manifest.elevated === false) {
     html += `<div class="banner warn"><strong>This collection is incomplete.</strong> The agent ran without administrator or root rights, so locked system files, other users' profiles, and the path, owner and hashes of most processes could not be read.</div>`;
   }
-  if (problems) {
-    html += `<div class="banner bad"><strong>${problems} artifact${problems > 1 ? 's' : ''} failed.</strong> See the notes on each one below.</div>`;
+  const stopped = ids.filter(id => outcomes[id].incomplete).length;
+  const failed = problems - stopped;
+  if (stopped) {
+    html += `<div class="banner bad"><strong>${stopped} artifact${stopped > 1 ? 's were' : ' was'} stopped before finishing.</strong> Part of the work got no further for some minutes (a file that gave no more of itself, or a parser that lost its way) and was stopped so the collection could go on. What was gathered before is in the package; the notes on each say what was stopped.</div>`;
+  }
+  if (failed) {
+    html += `<div class="banner bad"><strong>${failed} artifact${failed > 1 ? 's' : ''} failed.</strong> See the notes on each one below.</div>`;
   }
   html += `<div class="cards">
     <div class="card"><div class="v">${ids.length}</div><div class="l">Artifacts requested</div></div>

@@ -426,9 +426,13 @@ reads them from the disk underneath:
 3. Open the volume and read those clusters.
 
 A source is opened the ordinary way first and read from the volume only when
-that fails with a sharing violation. The source's record in the manifest then
-says `read_from_volume`. Nothing is written, and no driver or shadow copy is
-needed.
+that fails with a sharing violation. A file another program has locked part
+of (a byte-range lock: sync clients and remote-access tools keep such lock
+files) opens the ordinary way and then fails part-way through reading; what
+was written of it to the package is taken back, and it is read again, whole,
+from the volume. Either way the source's record in the manifest says
+`read_from_volume`, and the log says why. Nothing is written, and no driver or
+shadow copy is needed.
 
 What an investigator should know about a file read this way: it is what was
 on the disk at that moment. Changes Windows was still holding in memory are
@@ -436,9 +440,12 @@ not in it, and the file may have changed while it was read. A hive collected
 this way is like one from a machine that lost power, so each hive's
 transaction logs (`.LOG1`, `.LOG2`) are collected with it.
 
+A file small enough that NTFS keeps its contents inside its own record (up
+to about 700 bytes: lock files, small settings) has no clusters of its own;
+its contents are read from that record, which is on the volume too.
+
 Not handled, and refused with a message saying so: files NTFS has compressed
-or encrypted, files small enough to be stored inside their directory record,
-and volumes that are not NTFS.
+or encrypted, and volumes that are not NTFS.
 
 ## Reading once
 
@@ -527,7 +534,63 @@ are looked up the same way, with two differences: a folder at the path is
 reported as found (with no size or hashes), and a file larger than 256 MiB
 is found and described but not hashed, so that one disk image in a
 Downloads folder does not hold a collection up. The artifact's notes say
-how many were passed over. A path on a network share is never looked up.
+how many were passed over. A path on a network share is never looked up,
+and neither is a path on a drive letter that is not one of the machine's
+own fixed or removable drives (a mapped network drive): that would reach
+another machine. The notes count those too.
+
+## Files a cloud service holds
+
+OneDrive's Files On-Demand, and the same in Google Drive, Dropbox and
+others, leave a placeholder for each file that looks like any other: its
+name, size and times are on the disk, its contents are not. Reading one has
+Windows download it there and then. For an examination that would change the
+machine (the file is downloaded and kept, and the service records that it
+was), could wait on the network without end, and would give the hash of
+whatever arrived, not of anything that was on the disk.
+
+So the agent asks for a file's attributes from its directory entry first,
+which does not open it (`forensickle-core/src/cloud.rs`), and never reads a
+file marked as held elsewhere (offline, recall on open, recall on data
+access):
+
+- a source that is such a file is not collected, and the artifact's notes
+  say so and why;
+- a file an entry names is described from its directory entry (size and
+  times) and not hashed, and the notes count how many;
+- a folder whose listing a cloud service holds is not listed, and a
+  stream is not looked for on such a file. The notes say which.
+
+## Work that gets no further
+
+A collection must finish on any machine. A read from a failing disk, a call
+into the system that never answers, or a parser that has lost its way in a
+damaged file must not hold up the rest. Slow work that is getting somewhere
+is never stopped: a file table of millions of records takes as long as it
+takes. So work counts its progress, and a watchdog stops work whose count
+has not moved for the stall limit, 5 minutes (`forensickle-agent/src/watch.rs`):
+
+- **Reading a source** counts each read. A read the thread is blocked in is
+  cancelled (`CancelSynchronousIo`), so it fails at once.
+- **Parsing** runs on a thread of its own and counts each entry it hands
+  over. A parser that hands over nothing more is left to itself, and what
+  it gave before is kept. A parser that gives all its entries at once has
+  nothing to count while it works, and is given three times the limit.
+- **Looking files up** counts each file; files not yet got to when it is
+  stopped are left not looked for, not reported missing.
+- **A live collector** (processes, handles, network state) that has not
+  answered within the limit is left, and nothing of it is kept.
+- **`esentutl`**, which brings a database copied in use up to date, is
+  given five minutes and a minute more for every 64 MiB of logs, and is
+  ended if it has not finished. The database is then parsed as it was
+  copied.
+
+An artifact any of whose work was stopped is marked `incomplete` in the
+manifest, and its notes say what was stopped and how far it had got. The
+window, the command line and the report show it as incomplete, never as
+complete. A stopped thread may hold a working copy open, which is then
+left in the working folder. The registry's per-artifact `timeout` is not
+used by the agent.
 
 ## Known gaps in what is ported
 
@@ -565,7 +628,7 @@ how many were passed over. A path on a network share is never looked up.
 - **Registration server.** Not started.
 - **Tenant.** No database, no parse workers, no web interface, no user
   accounts. The bearer token is a placeholder for real agent authentication.
-- **Agent.** No per-artifact timeout enforcement, no installer or
+- **Agent.** No installer or
   service.
 - **Triage and standard profiles** for macOS and Linux. The lists are the
   Windows ones filtered by platform, which leaves very little.

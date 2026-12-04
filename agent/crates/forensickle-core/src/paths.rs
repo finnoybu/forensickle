@@ -145,6 +145,16 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
         walk(base, &[name], windows, &mut files);
         found.unresolved.extend(files.unresolved);
         for file in files.paths {
+            // A file a cloud service holds is not opened, for a stream or
+            // anything else (see `cloud`).
+            if crate::cloud::is_cloud_only(&file) {
+                found.unresolved.push(format!(
+                    "{}:{stream} not looked for: the file's {}",
+                    file.display(),
+                    crate::cloud::NOT_READ
+                ));
+                continue;
+            }
             let mut with_stream = file.into_os_string();
             with_stream.push(":");
             with_stream.push(stream);
@@ -169,6 +179,16 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
     } else {
         base
     };
+    // A folder a cloud service holds the listing of is not listed: that
+    // would have the service fetch it (see `cloud`).
+    if crate::cloud::is_cloud_only(dir) {
+        found.unresolved.push(format!(
+            "cannot list {}: the folder's listing is held by a cloud service and is not on \
+             this disk; it was not listed, since listing it would have the service fetch it",
+            dir.display()
+        ));
+        return;
+    }
     let entries = match std::fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,

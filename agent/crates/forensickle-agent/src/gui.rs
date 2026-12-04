@@ -191,6 +191,8 @@ struct Done {
     entries: Option<usize>,
     duration_ms: i64,
     notes: usize,
+    /// Some of its work was stopped because it had got no further.
+    incomplete: bool,
 }
 
 struct Ended {
@@ -627,6 +629,7 @@ impl App {
                             entries: outcome.entries,
                             duration_ms: outcome.duration_ms,
                             notes: outcome.messages.len(),
+                            incomplete: outcome.incomplete,
                         },
                         index,
                         total,
@@ -1589,10 +1592,14 @@ impl App {
                 let entries: usize = self.finished.iter().filter_map(|d| d.entries).sum();
                 ui.vertical_centered(|ui| {
                     ui.add_space(PAD_OUTER);
-                    let (title, colour) = match (&failure, cancelled) {
-                        (Some(_), _) => ("Collection Failed", ERROR),
-                        (None, true) => ("Collection Cancelled", ERROR),
-                        (None, false) => ("Collection Complete", SUCCESS),
+                    let incomplete = self.finished.iter().filter(|d| d.incomplete).count();
+                    let (title, colour) = match (&failure, cancelled, incomplete) {
+                        (Some(_), _, _) => ("Collection Failed", ERROR),
+                        (None, true, _) => ("Collection Cancelled", ERROR),
+                        (None, false, 0) => ("Collection Complete", SUCCESS),
+                        (None, false, _) => {
+                            ("Collection Finished, Some Artifacts Incomplete", WARNING)
+                        }
                     };
                     ui.label(bold(title, 18.0).color(colour));
                     ui.add_space(PAD_INNER);
@@ -1603,6 +1610,18 @@ impl App {
                         count(&["collected", "parsed_and_collected"]),
                         count(&["error"]),
                     ));
+                    if incomplete > 0 {
+                        ui.label(
+                            RichText::new(format!(
+                                "{incomplete} artifact{} stopped before finishing: part of the \
+                                 work got no further for {} minutes. What they gathered is kept; \
+                                 the report says what was stopped.",
+                                if incomplete == 1 { " was" } else { "s were" },
+                                crate::package::STALL_LIMIT.as_secs() / 60
+                            ))
+                            .color(WARNING),
+                        );
+                    }
                     ui.label(format!("Total entries: {}", thousands(entries)));
                     if let Some(took) = self.took {
                         ui.label(format!("Time taken: {}", span(took)));
@@ -1624,6 +1643,9 @@ impl App {
                     .iter()
                     .map(|done| {
                         let mut line = format!("{}: {}", done.id, status_text(done.status));
+                        if done.incomplete {
+                            line.push_str(", stopped before finishing");
+                        }
                         if let Some(entries) = done.entries {
                             line.push_str(&format!(" ({} entries)", thousands(entries)));
                         }
@@ -1634,7 +1656,12 @@ impl App {
                         if done.notes > 0 {
                             line.push_str(&format!(", {} note(s) in the report", done.notes));
                         }
-                        (status_colour(done.status, p), line)
+                        let colour = if done.incomplete {
+                            ERROR
+                        } else {
+                            status_colour(done.status, p)
+                        };
+                        (colour, line)
                     })
                     .collect();
                 egui::Frame::new()

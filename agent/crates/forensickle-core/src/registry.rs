@@ -129,7 +129,9 @@ pub struct ArtifactDefinition {
     pub can_retain: bool,
     #[serde(default = "default_parse_location")]
     pub parse_location: ParseLocation,
-    /// Seconds.
+    /// Seconds. Kept in the registry for the tenant to use; the agent does
+    /// not stop work on a fixed time, only work that has got no further for
+    /// its stall limit (see the agent's `watch`).
     #[serde(default = "default_timeout")]
     pub timeout: u64,
     #[serde(default)]

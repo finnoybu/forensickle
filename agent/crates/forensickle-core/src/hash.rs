@@ -45,8 +45,10 @@ pub fn hash_reader<R: Read>(reader: R) -> io::Result<(String, u64)> {
     copy_and_hash(reader, io::sink())
 }
 
+/// The SHA-256 of a file. A file whose contents a cloud service holds is
+/// not read (see `cloud`).
 pub fn hash_file(path: &Path) -> io::Result<(String, u64)> {
-    hash_reader(std::fs::File::open(path)?)
+    hash_reader(crate::cloud::open(path)?)
 }
 
 /// The three digests threat-intelligence sources are indexed by.
@@ -79,8 +81,10 @@ pub fn hash_reader_all<R: Read>(mut reader: R) -> io::Result<FileHashes> {
     })
 }
 
+/// MD5, SHA-1 and SHA-256 of a file. A file whose contents a cloud
+/// service holds is not read (see `cloud`).
 pub fn hash_file_all(path: &Path) -> io::Result<FileHashes> {
-    hash_reader_all(std::fs::File::open(path)?)
+    hash_reader_all(crate::cloud::open(path)?)
 }
 
 #[cfg(test)]

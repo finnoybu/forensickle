@@ -283,6 +283,47 @@ pub fn data_sizes(record: &[u8]) -> Result<(u64, u64, u64), &'static str> {
 /// attribute describing the file's contents (the unnamed $DATA, from its
 /// first cluster) begins.
 fn contents_of(record: &[u8]) -> Result<(Vec<u8>, usize), &'static str> {
+    let u64_at = |r: &[u8], at: usize| -> Option<u64> {
+        Some(u64::from_le_bytes(r.get(at..at + 8)?.try_into().ok()?))
+    };
+    match unnamed_data(record)? {
+        (_, _, false) => Err("the contents are held inside the record"),
+        (fixed, at, true) if u64_at(&fixed, at + 0x10) == Some(0) => Ok((fixed, at)),
+        _ => Err("the contents are described in another record (the file is heavily fragmented)"),
+    }
+}
+
+/// The contents of a file small enough that NTFS keeps them inside its own
+/// record instead of in clusters of their own: up to about 700 bytes.
+pub fn resident_data(record: &[u8]) -> Result<Vec<u8>, &'static str> {
+    let (fixed, at, non_resident) = unnamed_data(record)?;
+    if non_resident {
+        return Err("the contents are not held inside the record");
+    }
+    let length = u32::from_le_bytes(
+        fixed
+            .get(at + 0x10..at + 0x14)
+            .ok_or("ran off the record")?
+            .try_into()
+            .map_err(|_| "ran off the record")?,
+    ) as usize;
+    let offset = u16::from_le_bytes(
+        fixed
+            .get(at + 0x14..at + 0x16)
+            .ok_or("ran off the record")?
+            .try_into()
+            .map_err(|_| "ran off the record")?,
+    ) as usize;
+    fixed
+        .get(at + offset..at + offset + length)
+        .map(<[u8]>::to_vec)
+        .ok_or("the contents run past the record")
+}
+
+/// A file record with its sector ends put right, where in it the unnamed
+/// $DATA attribute (the first of it, for a non-resident one) begins, and
+/// whether its contents lie outside the record.
+fn unnamed_data(record: &[u8]) -> Result<(Vec<u8>, usize, bool), &'static str> {
     let u16_at = |at: usize| -> Option<usize> {
         Some(u16::from_le_bytes(record.get(at..at + 2)?.try_into().ok()?) as usize)
     };
@@ -296,16 +337,23 @@ fn contents_of(record: &[u8]) -> Result<(Vec<u8>, usize), &'static str> {
         return Err("not a file record");
     }
     // Put back the two bytes at the end of each sector that NTFS swaps out
-    // to detect a torn write.
+    // for a check value, to detect a torn write. Only where the check value
+    // is there: Windows gives a record it reads for the agent with the bytes
+    // already put back, and putting them back again would write stale bytes
+    // over the file's own.
     let mut fixed = record.to_vec();
     let (usa, count) = (
         u16_at(4).ok_or("short record")?,
         u16_at(6).ok_or("short record")?,
     );
+    let check = record.get(usa..usa + 2).map(|b| [b[0], b[1]]);
     for sector in 1..count {
         let (from, to) = (usa + sector * 2, sector * 512 - 2);
         if from + 2 > fixed.len() || to + 2 > fixed.len() {
             break;
+        }
+        if Some([fixed[to], fixed[to + 1]]) != check {
+            continue;
         }
         let saved = [fixed[from], fixed[from + 1]];
         fixed[to..to + 2].copy_from_slice(&saved);
@@ -324,14 +372,13 @@ fn contents_of(record: &[u8]) -> Result<(Vec<u8>, usize), &'static str> {
         let non_resident = fixed.get(at + 8).copied() == Some(1);
         let name_length = fixed.get(at + 9).copied().unwrap_or(0);
         listed_elsewhere |= kind == 0x20;
-        // The unnamed $DATA attribute, at its first cluster.
-        if kind == 0x80 && name_length == 0 {
-            if !non_resident {
-                return Err("the contents are held inside the record");
-            }
-            if u64_at(&fixed, at + 0x10) == Some(0) {
-                return Ok((fixed, at));
-            }
+        // The unnamed $DATA attribute: held in the record, or at its first
+        // cluster.
+        if kind == 0x80
+            && name_length == 0
+            && (!non_resident || u64_at(&fixed, at + 0x10) == Some(0))
+        {
+            return Ok((fixed, at, non_resident));
         }
         at += length;
     }
@@ -678,6 +725,28 @@ mod win {
 
     struct Volume(Owned);
 
+    /// Where a file read from its volume is read from: the volume, or for a
+    /// file small enough to be kept inside its record, that record.
+    enum Source {
+        Volume(Volume),
+        Record(Vec<u8>),
+    }
+
+    impl ReadAt for Source {
+        fn read_at(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
+            match self {
+                Source::Volume(volume) => volume.read_at(offset, buf),
+                Source::Record(bytes) => {
+                    buf.fill(0);
+                    let start = (offset as usize).min(bytes.len());
+                    let end = (start + buf.len()).min(bytes.len());
+                    buf[..end - start].copy_from_slice(&bytes[start..end]);
+                    Ok(())
+                }
+            }
+        }
+    }
+
     impl ReadAt for Volume {
         fn read_at(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
             let mut done = 0usize;
@@ -956,13 +1025,19 @@ mod win {
     /// One of the files NTFS keeps for itself, which cannot be opened even
     /// for its attributes: where it lies is read from its own record,
     /// which the volume gives by number.
-    fn open_system(name: &str, number: u64) -> io::Result<RawFile<Volume>> {
+    fn open_system(name: &str, number: u64) -> io::Result<RawFile<Source>> {
         let volume = open_handle(&volume_of(name)?, GENERIC_READ)?;
         let record = file_record(&volume, number).map_err(io::Error::other)?;
         let (_, size, initialized) = super::data_sizes(&record).map_err(io::Error::other)?;
         let runs = super::data_runs(&record).map_err(io::Error::other)?;
         let cluster_size = cluster_size(&volume)?;
-        RawFile::new(Volume(volume), runs, cluster_size, size, initialized)
+        RawFile::new(
+            Source::Volume(Volume(volume)),
+            runs,
+            cluster_size,
+            size,
+            initialized,
+        )
     }
 
     pub fn open(path: &Path) -> io::Result<RawFile<impl ReadAt>> {
@@ -1018,19 +1093,37 @@ mod win {
         }
 
         let runs = runs_of(&file)?;
+        let volume = open_handle(&volume_of(&name)?, GENERIC_READ)?;
         if runs.is_empty() && size > 0 {
-            return Err(io::Error::new(
-                io::ErrorKind::Unsupported,
-                "the file is small enough to be stored inside its directory record, which \
-                 reading from the volume does not handle yet",
-            ));
+            // Small enough that NTFS keeps the contents inside the file's own
+            // record: they are read from there.
+            let record = file_record(&volume, reference).map_err(io::Error::other)?;
+            let bytes = super::resident_data(&record).map_err(io::Error::other)?;
+            if bytes.len() as u64 != size {
+                return Err(io::Error::other(format!(
+                    "the file is {size} bytes but its record holds {} bytes of it",
+                    bytes.len()
+                )));
+            }
+            let cluster = size.next_power_of_two().max(512);
+            let whole = vec![super::Run {
+                vcn: 0,
+                clusters: 1,
+                lcn: Some(0),
+            }];
+            return RawFile::new(Source::Record(bytes), whole, cluster, size, size);
         }
 
-        let volume = open_handle(&volume_of(&name)?, GENERIC_READ)?;
         let cluster_size = cluster_size(&volume)?;
 
         let valid = valid_length(&file, &volume, reference, size).unwrap_or(size);
-        RawFile::new(Volume(volume), runs, cluster_size, size, valid)
+        RawFile::new(
+            Source::Volume(Volume(volume)),
+            runs,
+            cluster_size,
+            size,
+            valid,
+        )
     }
 
     #[cfg(all(test, windows))]
@@ -1059,6 +1152,34 @@ mod win {
             super::open(&path).unwrap().read_to_end(&mut raw).unwrap();
             assert_eq!(raw.len(), expected.len());
             assert!(raw == expected, "the bytes read from the volume differ");
+        }
+
+        /// A file of a few bytes, which NTFS keeps inside its own record,
+        /// reads the same from the volume. An empty one reads as nothing.
+        #[test]
+        fn a_small_file_kept_in_its_record_reads_the_same_from_the_volume() {
+            if crate::privilege::is_elevated() != Some(true) {
+                eprintln!("not elevated: a volume cannot be opened, skipping");
+                return;
+            }
+            let dir =
+                std::env::temp_dir().join(format!("forensickle-small-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            for (name, contents) in [
+                ("small.txt", &b"127.0.0.1 localhost\r\n"[..]),
+                ("empty.txt", &b""[..]),
+                ("odd.bin", &[0xA5u8; 333][..]),
+            ] {
+                let path = dir.join(name);
+                std::fs::write(&path, contents).unwrap();
+                let mut raw = Vec::new();
+                super::open(&path)
+                    .unwrap_or_else(|e| panic!("{name}: {e}"))
+                    .read_to_end(&mut raw)
+                    .unwrap();
+                assert_eq!(raw, contents, "{name}");
+            }
+            std::fs::remove_dir_all(&dir).unwrap();
         }
 
         /// The SYSTEM hive cannot be opened; it can be read from the volume,
@@ -1178,11 +1299,65 @@ mod tests {
             record[save..save + 2].copy_from_slice(&real);
             record[end..end + 2].copy_from_slice(&[0xAB, 0xCD]);
         }
+        record[0x30..0x32].copy_from_slice(&[0xAB, 0xCD]);
         assert_eq!(
             data_sizes(&record),
             Ok((131_072, 0x1122_3344_5566_7788, 110_592))
         );
         assert_eq!(data_sizes(b"BAAD"), Err("not a file record"));
+    }
+
+    #[test]
+    fn a_small_files_contents_are_read_from_inside_its_record() {
+        let mut record = vec![0u8; 1024];
+        record[..4].copy_from_slice(b"FILE");
+        record[4..6].copy_from_slice(&0x30u16.to_le_bytes());
+        record[6..8].copy_from_slice(&3u16.to_le_bytes());
+        record[0x14..0x16].copy_from_slice(&0x38u16.to_le_bytes());
+        // A named stream first, which is not the file's contents.
+        record[0x38..0x3C].copy_from_slice(&0x80u32.to_le_bytes());
+        record[0x3C..0x40].copy_from_slice(&0x188u32.to_le_bytes());
+        record[0x38 + 9] = 2;
+        // Then the unnamed $DATA, held in the record, straddling the end of
+        // the first sector so the swapped-out bytes must be put back.
+        let data = 0x1C0;
+        let contents: Vec<u8> = (0..100u8).collect();
+        record[data..data + 4].copy_from_slice(&0x80u32.to_le_bytes());
+        record[data + 4..data + 8].copy_from_slice(&0x80u32.to_le_bytes());
+        record[data + 0x10..data + 0x14].copy_from_slice(&100u32.to_le_bytes());
+        record[data + 0x14..data + 0x16].copy_from_slice(&0x18u16.to_le_bytes());
+        record[data + 0x18..data + 0x18 + 100].copy_from_slice(&contents);
+        record[data + 0x80..data + 0x84].copy_from_slice(&0xFFFF_FFFFu32.to_le_bytes());
+        for sector in 1..3usize {
+            let (save, end) = (0x30 + sector * 2, sector * 512 - 2);
+            let real = [record[end], record[end + 1]];
+            record[save..save + 2].copy_from_slice(&real);
+            record[end..end + 2].copy_from_slice(&[0xAB, 0xCD]);
+        }
+        record[0x30..0x32].copy_from_slice(&[0xAB, 0xCD]);
+        assert_eq!(resident_data(&record).unwrap(), contents);
+        // As Windows gives a record it reads: the bytes already put back,
+        // which must not be put back again over the contents.
+        let mut given = record.clone();
+        for sector in 1..3usize {
+            let (save, end) = (0x30 + sector * 2, sector * 512 - 2);
+            let real = [given[save], given[save + 1]];
+            given[end..end + 2].copy_from_slice(&real);
+            given[save..save + 2].copy_from_slice(&[0, 0]);
+        }
+        assert_eq!(resident_data(&given).unwrap(), contents);
+        assert_eq!(
+            data_sizes(&record),
+            Err("the contents are held inside the record")
+        );
+        // Contents said to run past the record are refused, never a panic.
+        let mut long = record.clone();
+        long[data + 0x10..data + 0x14].copy_from_slice(&5000u32.to_le_bytes());
+        assert_eq!(
+            resident_data(&long),
+            Err("the contents run past the record")
+        );
+        assert_eq!(resident_data(b"BAAD"), Err("not a file record"));
     }
 
     /// A record whose contents are in three runs: one forward, one sparse,
