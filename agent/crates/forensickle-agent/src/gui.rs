@@ -27,6 +27,22 @@ use crate::package::{self, Progress};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const WINDOW: [f32; 2] = [940.0, 680.0];
+/// The smallest the window is let go, at the size it is drawn for.
+const SMALLEST: [f32; 2] = [800.0, 600.0];
+/// How much of a screen the window may take: the rest is left for the
+/// taskbar, the window's own title bar and a little room around it.
+const OF_SCREEN: [f32; 2] = [0.94, 0.84];
+/// The window is never drawn smaller than this much of its usual size:
+/// below it the text is too small to read.
+const LEAST_SCALE: f32 = 0.6;
+
+/// How much smaller than usual the window has to be drawn to fit a screen
+/// of `screen` points: 1 where it fits as it is.
+fn scale_for(screen: [f32; 2]) -> f32 {
+    let across = screen[0] * OF_SCREEN[0] / WINDOW[0];
+    let down = screen[1] * OF_SCREEN[1] / WINDOW[1];
+    across.min(down).clamp(LEAST_SCALE, 1.0)
+}
 const PAD_OUTER: f32 = 24.0;
 const PAD_INNER: f32 = 12.0;
 const PAD_SMALL: f32 = 6.0;
@@ -185,6 +201,8 @@ struct App {
     page: Page,
     tab: Tab,
     elevated: Option<bool>,
+    /// True once the window has been made to fit the screen it opened on.
+    fitted: bool,
     output_dir: String,
     choice: Option<&'static str>,
     profile_name: String,
@@ -221,7 +239,7 @@ pub fn run(registry: Registry) -> Result<(), String> {
         viewport: egui::ViewportBuilder::default()
             .with_title(format!("Forensickle v{VERSION}"))
             .with_inner_size(WINDOW)
-            .with_min_inner_size([800.0, 600.0])
+            .with_min_inner_size(SMALLEST)
             .with_icon(egui::IconData {
                 rgba: icon.1,
                 width: icon.0[0] as u32,
@@ -474,6 +492,7 @@ impl App {
             page: Page::Start,
             tab: Tab::Collector,
             elevated,
+            fitted: false,
             output_dir,
             choice: None,
             profile_name: "custom".to_string(),
@@ -601,6 +620,45 @@ impl App {
         self.page = Page::Progress;
     }
 
+    /// Makes the window fit the screen it opened on, once: where the usual
+    /// size is more than the screen has room for, everything is drawn
+    /// smaller by the same amount and the window is sized and placed again.
+    fn fit(&mut self, ctx: &egui::Context) {
+        if self.fitted {
+            return;
+        }
+        let (screen, drawn, native) = ctx.input(|i| {
+            (
+                i.viewport().monitor_size,
+                i.pixels_per_point,
+                i.viewport().native_pixels_per_point,
+            )
+        });
+        // The screen's size is not always known on the first frame.
+        let Some(screen) = screen else {
+            return;
+        };
+        self.fitted = true;
+        // In points as the screen itself counts them, whatever this
+        // window is drawn at.
+        let native = native.filter(|n| *n > 0.0).unwrap_or(drawn);
+        let screen = [screen.x * drawn / native, screen.y * drawn / native];
+        let scale = scale_for(screen);
+        if scale >= 1.0 {
+            return;
+        }
+        ctx.set_zoom_factor(scale);
+        // Sizes are in points, which are now smaller.
+        ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(SMALLEST.into()));
+        ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(WINDOW.into()));
+        let left = (screen[0] / scale - WINDOW[0]) / 2.0;
+        let top = (screen[1] * OF_SCREEN[1] / scale - WINDOW[1]) / 2.0;
+        ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(
+            left.max(0.0),
+            top.max(0.0),
+        )));
+    }
+
     /// Takes in whatever the background threads have sent.
     fn receive(&mut self) {
         if let Ok(machine) = self.machine_events.try_recv() {
@@ -710,19 +768,44 @@ fn outline(ui: &mut egui::Ui, text: impl Into<egui::WidgetText>, size: Vec2) -> 
     .inner
 }
 
-/// Where packages go unless the person chooses elsewhere: a Forensickle
-/// folder in their Documents, wherever Windows has that folder (it can be
-/// moved off the profile's drive). It is made when a collection is
-/// written, not before.
+/// Where packages go unless the person chooses elsewhere: the folder the
+/// agent was started from. It is usually run from removable media brought
+/// to the machine, and writing there keeps the collection off the drives
+/// being examined. Where that folder cannot be found, a Forensickle folder
+/// in the person's Documents, wherever Windows has it.
 fn default_output_dir() -> PathBuf {
-    let documents = forensickle_core::profiles::documents().unwrap_or_else(|| {
-        std::env::var_os("USERPROFILE")
-            .or_else(|| std::env::var_os("HOME"))
-            .map(PathBuf::from)
-            .unwrap_or_default()
-            .join("Documents")
-    });
-    documents.join("Forensickle")
+    capital_drive(beside(std::env::current_exe().ok()).unwrap_or_else(|| {
+        forensickle_core::profiles::documents()
+            .unwrap_or_else(|| {
+                std::env::var_os("USERPROFILE")
+                    .or_else(|| std::env::var_os("HOME"))
+                    .map(PathBuf::from)
+                    .unwrap_or_default()
+                    .join("Documents")
+            })
+            .join("Forensickle")
+    }))
+}
+
+/// `path` with its drive letter as a capital, as Windows itself shows it:
+/// a program started as `d:\tools\agent.exe` is in `D:\tools`.
+fn capital_drive(path: PathBuf) -> PathBuf {
+    let Some(text) = path.to_str() else {
+        return path;
+    };
+    let bytes = text.as_bytes();
+    if bytes.len() >= 2 && bytes[0].is_ascii_lowercase() && bytes[1] == b':' {
+        let mut fixed = text.to_string();
+        fixed[..1].make_ascii_uppercase();
+        return PathBuf::from(fixed);
+    }
+    path
+}
+
+/// The folder a program at `program` is in, if it is in one.
+fn beside(program: Option<PathBuf>) -> Option<PathBuf> {
+    let folder = program?.parent()?.to_path_buf();
+    (!folder.as_os_str().is_empty()).then_some(folder)
 }
 
 /// A tick box that is plainly on or off: filled green with a white tick
@@ -801,6 +884,7 @@ fn log_box(ui: &mut egui::Ui, p: Palette, id: &str, lines: &[(Color32, String)],
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.fit(ui.ctx());
         self.receive();
         let p = self.palette(ui);
         egui::Frame::new().fill(p.window).show(ui, |ui| {
@@ -1654,6 +1738,47 @@ mod tests {
         assert_eq!(remaining(minute, 3, 12, 2), Some(Duration::from_secs(140)));
         // Everything left is already being worked on: nothing to go by.
         assert_eq!(remaining(minute, 86, 87, 1), None);
+    }
+
+    #[test]
+    fn the_window_is_drawn_smaller_on_a_screen_it_would_not_fit() {
+        // A large screen: as it is.
+        assert_eq!(scale_for([1920.0, 1080.0]), 1.0);
+        assert_eq!(scale_for([2560.0, 1440.0]), 1.0);
+        // A laptop at 1280 by 720 points: smaller, and fitting with room.
+        let small = scale_for([1280.0, 720.0]);
+        assert!(small < 1.0 && small > 0.8, "{small}");
+        assert!(WINDOW[1] * small <= 720.0 * OF_SCREEN[1] + 0.01);
+        // A narrow one is fitted by its width.
+        let narrow = scale_for([800.0, 1280.0]);
+        assert!(WINDOW[0] * narrow <= 800.0 * OF_SCREEN[0] + 0.01);
+        // And never so small it cannot be read.
+        assert_eq!(scale_for([320.0, 240.0]), LEAST_SCALE);
+    }
+
+    #[test]
+    fn packages_go_beside_the_agent_unless_it_cannot_be_said_where_that_is() {
+        let folder = std::env::temp_dir().join("carried");
+        assert_eq!(
+            beside(Some(folder.join("forensickle-agent.exe"))),
+            Some(folder)
+        );
+        assert_eq!(beside(Some(PathBuf::from("forensickle-agent.exe"))), None);
+        assert_eq!(beside(None), None);
+        assert_eq!(
+            capital_drive(PathBuf::from(r"d:\dev\tools")),
+            PathBuf::from(r"D:\dev\tools")
+        );
+        assert_eq!(
+            capital_drive(PathBuf::from(r"D:\dev\tools")),
+            PathBuf::from(r"D:\dev\tools")
+        );
+        assert_eq!(
+            capital_drive(PathBuf::from("/media/usb")),
+            PathBuf::from("/media/usb")
+        );
+        // The running test is a program in a folder.
+        assert!(default_output_dir().is_absolute());
     }
 
     #[test]

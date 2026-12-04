@@ -589,10 +589,6 @@ Smaller things waiting their turn:
   can hand a single table to someone else.
 - A way to get a kept source file out of the report: a package can hold the
   sources its results were read from, but the report only lists them.
-- The agent as one file that needs nothing installed: it is linked
-  against the Visual C++ runtime (`VCRUNTIME140.dll`), which a clean
-  Windows install or a server may not have. Linking the runtime into the
-  executable removes that.
 - A window that does not need OpenGL: the window is drawn with it, and a
   machine with no graphics driver (some servers, bare virtual machines,
   some Remote Desktop sessions) may not open it. The command line does

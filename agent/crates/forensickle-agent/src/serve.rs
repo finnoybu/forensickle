@@ -775,8 +775,9 @@ fn rows(served: &Served, asked: &BTreeMap<String, String>) -> Result<Value, Stri
             .query_row(
                 &format!("SELECT COUNT(*) FROM {}{wanted}", table.name),
                 params_from_iter(values.iter()),
-                |row| row.get(0),
+                |row| row.get::<_, i64>(0),
             )
+            .map(|rows| rows.max(0) as u64)
             .map_err(failed)
     };
     let (matched, out) = std::thread::scope(|scope| {

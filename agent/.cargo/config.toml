@@ -1,0 +1,5 @@
+# The Visual C++ runtime is linked into the executable, so the agent is
+# one file that runs on a Windows machine with nothing installed. Without
+# this it needs VCRUNTIME140.dll, which a clean install may not have.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

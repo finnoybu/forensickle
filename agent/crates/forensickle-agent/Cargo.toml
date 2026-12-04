@@ -20,7 +20,7 @@ zip = { version = "9", default-features = false, features = ["deflate"] }
 # The viewer keeps the entries of large artifacts in a database of its own
 # while a report is open, so that millions of rows can be searched and
 # sorted. SQLite is compiled in: nothing is installed.
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
 
 # The window. Built in by default; a headless build leaves it out with
 # `--no-default-features`.

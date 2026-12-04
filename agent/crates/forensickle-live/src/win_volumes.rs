@@ -34,6 +34,7 @@ pub fn volumes() -> Vec<Volume> {
                 continue;
             }
             let mut serial = 0u32;
+            let mut format = [0u16; 64];
             let known = GetVolumeInformationW(
                 root.as_ptr(),
                 null_mut(),
@@ -41,8 +42,8 @@ pub fn volumes() -> Vec<Volume> {
                 &mut serial,
                 null_mut(),
                 null_mut(),
-                null_mut(),
-                0,
+                format.as_mut_ptr(),
+                format.len() as u32,
             );
             if known == 0 {
                 continue;
@@ -60,6 +61,10 @@ pub fn volumes() -> Vec<Volume> {
                 letter,
                 serial,
                 device,
+                file_system: {
+                    let end = format.iter().position(|&c| c == 0).unwrap_or(0);
+                    String::from_utf16_lossy(&format[..end])
+                },
             });
         }
         SetThreadErrorMode(before, null_mut());
@@ -87,6 +92,7 @@ mod tests {
             "{}",
             system.device
         );
+        assert_eq!(system.file_system, "NTFS");
         // No two drives are the same volume.
         let mut devices: Vec<&str> = found.iter().map(|v| v.device.as_str()).collect();
         devices.sort_unstable();

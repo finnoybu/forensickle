@@ -1139,11 +1139,13 @@ mod tests {
                 letter: "C:".into(),
                 serial: 0x709f_9e16,
                 device: r"\Device\HarddiskVolume3".into(),
+                file_system: "NTFS".into(),
             },
             forensickle_live::Volume {
                 letter: "D:".into(),
                 serial: 0x8e25_7d6d,
                 device: r"\Device\HarddiskVolume30".into(),
+                file_system: "NTFS".into(),
             },
         ];
         let mut entries = vec![

@@ -113,6 +113,9 @@ pub struct Volume {
     pub serial: u32,
     /// The device Windows knows it as: `\Device\HarddiskVolume3`.
     pub device: String,
+    /// How the volume is formatted, as Windows names it: `NTFS`, `exFAT`,
+    /// `FAT32`. Empty where Windows did not say.
+    pub file_system: String,
 }
 
 /// The fixed and removable drives of this machine, each with its volume's

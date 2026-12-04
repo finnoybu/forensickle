@@ -2518,8 +2518,41 @@ fn on_every_drive(patterns: &[String]) -> Vec<String> {
     out
 }
 
+/// What `%OTHERDRIVES%` stands for among `volumes`: `rest` on each drive
+/// that is not `system` and is formatted as NTFS, and a note for each
+/// drive passed over.
+fn other_drives(
+    volumes: &[forensickle_live::Volume],
+    system: &str,
+    rest: &str,
+) -> (Vec<PathBuf>, Vec<String>) {
+    let mut paths = Vec::new();
+    let mut notes = Vec::new();
+    for volume in volumes {
+        if volume.letter.eq_ignore_ascii_case(system) {
+            continue;
+        }
+        if volume.file_system.eq_ignore_ascii_case("NTFS") {
+            paths.push(PathBuf::from(format!("{}{rest}", volume.letter)));
+        } else {
+            let format = if volume.file_system.is_empty() {
+                "in a way Windows does not name".to_string()
+            } else {
+                format!("as {}", volume.file_system)
+            };
+            notes.push(format!(
+                "{} is formatted {format}, not NTFS, so it has nothing for this artifact and was passed over",
+                volume.letter
+            ));
+        }
+    }
+    (paths, notes)
+}
+
 /// The paths an NTFS artifact names. `%OTHERDRIVES%` stands for every drive
-/// but the one Windows is on.
+/// but the one Windows is on that is formatted as NTFS; a drive formatted
+/// any other way has none of what these artifacts read, and is passed over
+/// with a note saying so.
 fn ntfs_paths(patterns: &[String], messages: &mut Vec<String>) -> Vec<PathBuf> {
     let system = std::env::var("SYSTEMDRIVE").unwrap_or_else(|_| "C:".to_string());
     let mut out = Vec::new();
@@ -2527,11 +2560,10 @@ fn ntfs_paths(patterns: &[String], messages: &mut Vec<String>) -> Vec<PathBuf> {
         let upper = pattern.to_ascii_uppercase();
         if let Some(at) = upper.find("%OTHERDRIVES%") {
             let rest = &pattern[at + "%OTHERDRIVES%".len()..];
-            for volume in forensickle_live::volumes().unwrap_or_default() {
-                if !volume.letter.eq_ignore_ascii_case(&system) {
-                    out.push(PathBuf::from(format!("{}{rest}", volume.letter)));
-                }
-            }
+            let volumes = forensickle_live::volumes().unwrap_or_default();
+            let (paths, notes) = other_drives(&volumes, &system, rest);
+            out.extend(paths);
+            messages.extend(notes);
             continue;
         }
         let env = |name: &str| std::env::var(name).ok();
@@ -2739,6 +2771,27 @@ mod tests {
         dir: PathBuf,
         registry: Registry,
         identity: Identity,
+    }
+
+    #[test]
+    fn only_other_drives_formatted_as_ntfs_are_read_for_their_tables() {
+        let volume = |letter: &str, format: &str| forensickle_live::Volume {
+            letter: letter.into(),
+            serial: 1,
+            device: String::new(),
+            file_system: format.into(),
+        };
+        let volumes = [
+            volume("C:", "NTFS"),
+            volume("D:", "exFAT"),
+            volume("E:", "NTFS"),
+            volume("F:", ""),
+        ];
+        let (paths, notes) = other_drives(&volumes, "c:", "\\$MFT");
+        assert_eq!(paths, vec![PathBuf::from("E:\\$MFT")]);
+        assert_eq!(notes.len(), 2);
+        assert!(notes[0].starts_with("D: is formatted as exFAT, not NTFS"));
+        assert!(notes[1].starts_with("F: is formatted in a way Windows does not name"));
     }
 
     /// A registry with one real artifact pointed at a file we control, one
