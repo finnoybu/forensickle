@@ -4,6 +4,15 @@
 //! tenant, no network and no Forensickle installed: the results, the page
 //! and its script are all inside the one file. The package is read and
 //! never changed.
+//!
+//! Every package also carries a report of its own, `report.html`, written
+//! by the agent beside the manifest (see `packed`). That page holds the
+//! manifest and the log, not the results: a browser does not let a page
+//! opened from disk read any other file, so it asks the reader to pick the
+//! package, and reads each artifact's entries out of it when they are
+//! wanted. The package is then the only copy of the results, and a page
+//! with every entry of a large machine in it, which no browser could open,
+//! is never made.
 
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -15,6 +24,9 @@ use serde_json::{json, Value};
 
 const TEMPLATE: &str = include_str!("viewer.html");
 const DATA_MARKER: &str = "/*__FORENSICKLE_DATA__*/null";
+
+/// The name of the report inside every package.
+pub const REPORT_NAME: &str = "report.html";
 
 /// Builds the report for the package at `path`.
 pub fn build(path: &Path, registry: &Registry) -> Result<String, String> {
@@ -55,30 +67,7 @@ pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
         results.insert(artifact_id.to_string(), result);
     }
 
-    // What the page needs to know about each artifact that is not in the
-    // package: its name, what it is, and the order its fields are declared in.
-    let platform = manifest["identity"]["os"]
-        .as_str()
-        .and_then(|os| os.parse::<Platform>().ok())
-        .unwrap_or_else(Platform::current);
-    let mut catalog = BTreeMap::new();
-    if let Some(artifacts) = manifest.get("artifacts").and_then(Value::as_object) {
-        for artifact_id in artifacts.keys() {
-            let fields = declared_fields(artifact_id);
-            let entry = match registry.get(artifact_id) {
-                Some(def) => json!({
-                    "display_name": def.display_name,
-                    "category": def.category,
-                    "family": def.family,
-                    "live": def.is_live(platform),
-                    "description": def.description,
-                    "fields": fields,
-                }),
-                None => json!({ "fields": fields }),
-            };
-            catalog.insert(artifact_id.clone(), entry);
-        }
-    }
+    let catalog = catalog(&manifest, registry);
 
     // The agent's own account of the run, where the package has one.
     let log = archive
@@ -102,6 +91,52 @@ pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
         "catalog": catalog,
         "groups": forensickle_core::GROUPS,
     }))
+}
+
+/// The report a package carries inside it, made from the package's
+/// manifest and log as they are written into it. It holds no results: the
+/// page reads them from the package when the reader picks it (see the
+/// module's notes), and it can say only what the package is called, not
+/// its hash, since that is not known until the page is inside it.
+pub fn packed(manifest: &Value, log: &str, package_name: &str, registry: &Registry) -> String {
+    render(&json!({
+        "generated": time::epoch_ms_now(),
+        "packed": true,
+        "log": log,
+        "package": { "name": package_name },
+        "manifest": manifest,
+        "results": {},
+        "catalog": catalog(manifest, registry),
+        "groups": forensickle_core::GROUPS,
+    }))
+}
+
+/// What the page needs to know about each artifact that is not in the
+/// package: its name, what it is, and the order its fields are declared in.
+fn catalog(manifest: &Value, registry: &Registry) -> BTreeMap<String, Value> {
+    let platform = manifest["identity"]["os"]
+        .as_str()
+        .and_then(|os| os.parse::<Platform>().ok())
+        .unwrap_or_else(Platform::current);
+    let mut catalog = BTreeMap::new();
+    if let Some(artifacts) = manifest.get("artifacts").and_then(Value::as_object) {
+        for artifact_id in artifacts.keys() {
+            let fields = declared_fields(artifact_id);
+            let entry = match registry.get(artifact_id) {
+                Some(def) => json!({
+                    "display_name": def.display_name,
+                    "category": def.category,
+                    "family": def.family,
+                    "live": def.is_live(platform),
+                    "description": def.description,
+                    "fields": fields,
+                }),
+                None => json!({ "fields": fields }),
+            };
+            catalog.insert(artifact_id.clone(), entry);
+        }
+    }
+    catalog
 }
 
 /// Whether a package holds an artifact with too many entries for a report
@@ -224,6 +259,33 @@ mod tests {
         for needle in ["http://", "https://", "src=", "@import", "url("] {
             assert!(!TEMPLATE.contains(needle), "the template contains {needle}");
         }
+    }
+
+    #[test]
+    fn the_report_in_a_package_holds_the_manifest_and_no_results() {
+        let registry = Registry::embedded().unwrap();
+        let manifest = json!({
+            "collection_id": "0000-test",
+            "identity": {"os": "windows", "hostname": "LAB-01"},
+            "artifacts": {"prefetch": {"status": "parsed", "entries": 3}},
+        });
+        let page = packed(&manifest, "a line\n", "forensickle_LAB-01.zip", &registry);
+        let start = page.find("const DATA = ").unwrap() + "const DATA = ".len();
+        let end = start + page[start..].find(";\n").unwrap();
+        let data: Value = serde_json::from_str(&page[start..end]).unwrap();
+        assert_eq!(data["packed"], true);
+        assert_eq!(data["manifest"], manifest);
+        assert_eq!(data["log"], "a line\n");
+        assert_eq!(data["package"], json!({"name": "forensickle_LAB-01.zip"}));
+        assert_eq!(data["results"], json!({}));
+        assert_eq!(data["catalog"]["prefetch"]["display_name"], "Prefetch");
+        assert!(
+            data["catalog"]["prefetch"]["fields"]
+                .as_array()
+                .unwrap()
+                .len()
+                > 3
+        );
     }
 
     #[test]

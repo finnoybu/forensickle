@@ -17,6 +17,10 @@
 //!   manifest.json             identity, boot history, profile, and the outcome
 //!                             per artifact
 //!   collection.log            what the agent did, step by step, with times
+//!   report.html               the report, made from the manifest and log; it
+//!                             reads the results from the package when the
+//!                             reader picks it (see `view::packed`). Not
+//!                             evidence: it is made from what is.
 //!   results/<artifact>.json   one result envelope per parsed artifact
 //!   results/<artifact>.<n>.jsonl  the entries of an artifact with too many
 //!                             to hold at once, one to a line, a file for
@@ -81,6 +85,9 @@ pub struct Manifest {
     pub cancelled: bool,
     /// Where in the package the agent's log of the run is.
     pub log: &'static str,
+    /// Where in the package its report is. The report is made from the
+    /// manifest, the log and the results, and is not itself evidence.
+    pub report: &'static str,
     pub artifacts: BTreeMap<String, Outcome>,
 }
 
@@ -948,6 +955,7 @@ fn collect_run(
         finished: time::epoch_ms_now(),
         cancelled,
         log: LOG_NAME,
+        report: crate::view::REPORT_NAME,
         artifacts,
     };
     log.line(if cancelled {
@@ -960,6 +968,11 @@ fn collect_run(
     zip.start_file("manifest.json", options())
         .map_err(zip_err)?;
     serde_json::to_writer_pretty(&mut zip, &manifest).map_err(io::Error::other)?;
+    // The report goes in last, as it is made from the manifest and the log.
+    let described = serde_json::to_value(&manifest).map_err(io::Error::other)?;
+    zip.start_file(crate::view::REPORT_NAME, options())
+        .map_err(zip_err)?;
+    zip.write_all(crate::view::packed(&described, &log.text(), &file_name, registry).as_bytes())?;
 
     let mut inner = zip.finish().map_err(zip_err)?;
     inner.flush()?;
@@ -3455,7 +3468,12 @@ mod tests {
 
         assert_eq!(
             entry_names(&run.package_path),
-            vec!["collection.log", "manifest.json", "results/hosts_file.json"]
+            vec![
+                "collection.log",
+                "manifest.json",
+                "report.html",
+                "results/hosts_file.json"
+            ]
         );
         assert_eq!(
             std::fs::read_dir(&out).unwrap().count(),
@@ -3485,6 +3503,15 @@ mod tests {
         let manifest: Value =
             serde_json::from_slice(&read_entry(&run.package_path, "manifest.json")).unwrap();
         assert_eq!(manifest["mode"], "standalone");
+        // The report inside is made from this manifest and says where it is.
+        assert_eq!(manifest["report"], "report.html");
+        let report = String::from_utf8(read_entry(&run.package_path, "report.html")).unwrap();
+        assert!(report.contains(r#""packed":true"#));
+        assert!(report.contains(manifest["collection_id"].as_str().unwrap()));
+        assert!(
+            !report.contains("c2.example.net"),
+            "no results are in the report"
+        );
         assert_eq!(
             manifest["artifacts"]["hosts_file"]["result_path"],
             "results/hosts_file.json"
@@ -3826,6 +3853,7 @@ mod tests {
             vec![
                 "collection.log",
                 "manifest.json",
+                "report.html",
                 "results/process_list.json"
             ]
         );

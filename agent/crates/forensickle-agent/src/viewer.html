@@ -58,6 +58,10 @@ h3 { color: var(--text-heading); font-size: 13px; font-weight: 600; margin: 22px
 .banner.warn { border-color: var(--warn); background: rgba(224,161,0,0.08); }
 .banner.bad { border-color: var(--bad); background: rgba(229,83,75,0.08); }
 .banner strong { color: var(--text-heading); }
+.banner.info { border-color: var(--accent-strong); background: rgba(0,168,85,0.07); }
+.banner .btn { margin-top: 8px; }
+#need-package { display: none; flex-shrink: 0; margin: 12px 0 0; }
+#need-package.on { display: block; }
 
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-top: 16px; }
 .card { background: var(--bg-surface); padding: 14px 16px; border-radius: 8px; border: 1px solid var(--border); }
@@ -178,6 +182,7 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
         </div>
       </div>
       <ul class="notes" id="a-notes"></ul>
+      <div id="need-package" class="banner info"></div>
       <div class="bar">
         <div class="tabs"><button class="tab" id="tab-entries" type="button"></button><button class="tab" id="tab-sources" type="button"></button></div>
         <span id="filters-summary" class="muted"></span>
@@ -210,6 +215,7 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
   <div id="columns-list"></div>
 </div>
 
+<input type="file" id="package-file" accept=".zip" hidden>
 <script>
 // Everything shown here came from an endpoint and may be hostile. Values are
 // only ever written with textContent or through esc(); nothing from the data
@@ -277,7 +283,9 @@ function buildNav() {
   $('side-when').textContent = manifest.started ? 'Collected ' + fmtTime(manifest.started).slice(0, 19) + ' UTC' : '';
   $('side-foot').textContent = DATA.served
     ? 'All times are UTC. This report is served by the Forensickle agent on this machine, and is available while the agent is running.'
-    : 'All times are UTC. This file is self-contained and works offline.';
+    : DATA.packed
+      ? 'All times are UTC. This report is inside the package it describes, and reads the entries from the package once it is opened here. It works offline.'
+      : 'All times are UTC. This file is self-contained and works offline.';
   const groups = {};
   Object.keys(outcomes).forEach(id => {
     const category = (catalog[id] && catalog[id].category) || 'Other';
@@ -405,12 +413,21 @@ function showOverview() {
     ${fact('Boots on record', boots.length ? `${boots.length}, from ${fmtTime(boots[0].time).slice(0, 19)} to ${fmtTime(boots[boots.length - 1].time).slice(0, 19)} UTC` : 'none read')}
     ${fact('Read from', (history.source || '').replace(/_/g, ' '))}
   </dl>`;
-  html += `<h3>Package</h3><dl class="facts">
+  if (DATA.packed) {
+    // A package cannot hold its own hash: the page is inside what is hashed.
+    html += `<h3>Package</h3><dl class="facts">
+    ${fact('File', DATA.package && DATA.package.name)}
+    ${fact('Size', pkg ? fmtBytes(pkg.file.size) : 'known once the package is opened here')}
+    ${fact('Report generated', DATA.generated ? fmtTime(DATA.generated) + ' UTC' : '')}
+  </dl><p class="muted" style="margin:8px 0 0;line-height:1.5">This report is inside the package, so it cannot record the package's own SHA-256. Use the hash taken when the package was received. The collection ID above is the same in this report and in the package's manifest.</p>`;
+  } else {
+    html += `<h3>Package</h3><dl class="facts">
     ${fact('File', DATA.package && DATA.package.name)}
     ${fact('SHA-256', DATA.package && DATA.package.sha256, true)}
     ${fact('Size', DATA.package && fmtBytes(DATA.package.size))}
     ${fact('Report generated', DATA.generated ? fmtTime(DATA.generated) + ' UTC' : '')}
   </dl>`;
+  }
   html += `<h3>Artifacts</h3><div class="table-wrap"><table><thead><tr><th>Artifact</th><th>Status</th><th class="num">Entries</th><th class="num">Sources</th><th class="num">Preserved</th><th class="num">Time taken</th><th>Notes</th></tr></thead><tbody>`;
   ids.sort((a, b) => title(a).localeCompare(title(b))).forEach(id => {
     const o = outcomes[id];
@@ -433,6 +450,7 @@ function showOverview() {
   }
   const view = $('overview');
   view.innerHTML = html;
+  if (DATA.packed && !pkg) view.insertBefore(askForPackage(), view.children[1] || null);
   view.querySelectorAll('tr[data-open]').forEach(row => row.addEventListener('click', () => showArtifact(row.dataset.open)));
   view.scrollTop = 0;
 }
@@ -517,14 +535,19 @@ function passes(value, f, col) {
   return { contains: v.includes(n), not_contains: !v.includes(n), equals: v === n, not_equals: v !== n,
            starts_with: v.startsWith(n), ends_with: v.endsWith(n) }[f.op];
 }
+/* Whether a row passes the column filters and the search. */
+function matcher(active, needle) {
+  return row => active.every(([col, f]) => passes(row[col], f, col)) &&
+    (!needle || columns.some(col => cellText(row[col], types[col], col).toLowerCase().includes(needle)));
+}
 function visibleRows() {
   const active = Object.entries(filters);
   const needle = searchText.trim().toLowerCase();
   let out = rows;
-  if (active.length || needle) {
-    out = rows.filter(row => active.every(([col, f]) => passes(row[col], f, col)) &&
-      (!needle || columns.some(col => cellText(row[col], types[col], col).toLowerCase().includes(needle))));
-  }
+  if (active.length || needle) out = rows.filter(matcher(active, needle));
+  return sortRows(out);
+}
+function sortRows(out) {
   if (sortCol !== null) {
     const col = sortCol, dir = sortAsc ? 1 : -1;
     out = [...out].sort((a, b) => {
@@ -565,9 +588,11 @@ function showArtifact(id) {
   }
   notes.style.display = notes.children.length ? '' : 'none';
   const entries = (results[id] && results[id].entries) || [];
-  $('tab-entries').textContent = `Entries (${(large ? large.entry_count || 0 : entries.length).toLocaleString()})`;
+  showPackageState(id);
+  const count = large ? large.entry_count || 0 : id in results || !DATA.packed ? entries.length : o.entries || 0;
+  $('tab-entries').textContent = `Entries (${count.toLocaleString()})`;
   $('tab-sources').textContent = `Source files (${(o.source_files || []).length})`;
-  showTab(entries.length || large || !(o.source_files || []).length ? 'entries' : 'sources');
+  showTab(entries.length || large || packageState(id) || !(o.source_files || []).length ? 'entries' : 'sources');
 }
 function showTab(which) {
   tab = which;
@@ -575,7 +600,13 @@ function showTab(which) {
   $('tab-entries').classList.toggle('on', which === 'entries');
   $('tab-sources').classList.toggle('on', which === 'sources');
   remote = null;
-  if (which === 'entries' && isLarge(current) && DATA.served) {
+  scan = null;
+  if (which === 'entries' && isLarge(current) && DATA.packed && pkg) {
+    // The entries are read from the package as they are wanted.
+    rows = [];
+    columns = (catalog[current] && catalog[current].fields) || [];
+    scan = { id: current, query: null };
+  } else if (which === 'entries' && isLarge(current) && DATA.served) {
     // The agent has the rows; the page knows only the fields and what
     // each holds.
     rows = [];
@@ -595,7 +626,7 @@ function showTab(which) {
     columns = ['original_path', 'size', 'sha256', 'modified', 'created', 'accessed', 'changed', 'user_sid', 'read_from_volume', 'starts_at', 'preserved', 'package_path']
       .filter(c => rows.some(r => r[c] !== null && r[c] !== undefined));
   }
-  types = remote ? remote.kinds : detectTypes(rows, columns);
+  types = remote ? remote.kinds : scan ? (scanTypes[current] || {}) : detectTypes(rows, columns);
   hidden = new Set(); filters = {}; searchText = ''; $('search').value = '';
   sortCol = null; sortAsc = true; page = 0; selected = null;
   $('detail').classList.remove('on');
@@ -607,6 +638,17 @@ function emptyMessage() {
   if (tab === 'sources') return 'No source files were examined for this artifact. Live data has no source file.';
   if (rows.length) return 'No rows match the search and filters.';
   if (remote) return remote.failed ? `The entries could not be read: ${remote.failed}` : 'No rows match the search and filters.';
+  if (scan) {
+    const q = scan.query;
+    if (scan.failed || (q && q.failed)) return `The entries could not be read from the package: ${scan.failed || q.failed}`;
+    if (q && q.sortBy !== null && !q.done) return 'Reading every entry to sort them...';
+    return q && q.done ? 'No rows match the search and filters.' : 'Reading the entries from the package...';
+  }
+  switch (packageState(current)) {
+    case 'pick': return 'The entries are read from the package. Open it with the button above.';
+    case 'loading': return 'Reading the entries from the package...';
+    case 'failed': return 'The entries could not be read from the package. See above.';
+  }
   const r = results[current];
   if (isLarge(current)) return `This artifact has ${(r.entry_count || 0).toLocaleString()} entries, more than a report saved as one file can hold. To see, search and sort every one of them, open the package with the agent: forensickle-agent view <package>. They are also in the package as ${r.entries_files.join(', ')}, one to a line.`;
   switch (o.status) {
@@ -628,6 +670,7 @@ function redraw() {
   else render();
 }
 function render() {
+  if (scan) { renderScan(); return; }
   if (!remote) {
     const data = visibleRows();
     const pages = Math.max(1, Math.ceil(data.length / PAGE));
@@ -851,7 +894,486 @@ function openColumns(anchor) {
   place($('columns-popup'), anchor);
 }
 
+
+/* ---------- the package, for the report inside it ---------- */
+// The report a package carries holds its manifest and log, not its
+// results. A page opened from disk may read no file but one the reader
+// picks, so the reader picks the package and each artifact is read out of
+// it when it is wanted. The file is read here, in this browser, and is
+// not sent anywhere.
+let pkg = null;            // { file, entries: Map of name to where it is }
+let pkgError = null;
+let scan = null;           // set while the rows shown are being read from the package
+const scanTypes = {};      // what each field of a large artifact holds, once read
+const reading = {}, readFailed = {};
+
+/* Where each file of a zip is, from the table of contents at its end.
+   Sizes and places past 4 GB are in the zip64 records. */
+async function zipIndex(file) {
+  const u16 = (v, at) => v.getUint16(at, true), u32 = (v, at) => v.getUint32(at, true);
+  const u64 = (v, at) => u32(v, at) + u32(v, at + 4) * 2 ** 32;
+  const tail = new DataView(await file.slice(Math.max(0, file.size - (22 + 65535 + 20))).arrayBuffer());
+  let end = -1;
+  for (let i = tail.byteLength - 22; i >= 0; i--) if (u32(tail, i) === 0x06054b50) { end = i; break; }
+  if (end < 0) throw new Error('it is not a zip file');
+  let count = u16(tail, end + 10), size = u32(tail, end + 12), start = u32(tail, end + 16);
+  if (end >= 20 && u32(tail, end - 20) === 0x07064b50) {
+    const at = u64(tail, end - 20 + 8);
+    const record = new DataView(await file.slice(at, at + 56).arrayBuffer());
+    if (record.byteLength < 56 || u32(record, 0) !== 0x06064b50) throw new Error('its table of contents cannot be found');
+    count = u64(record, 32); size = u64(record, 40); start = u64(record, 48);
+  }
+  const dir = new DataView(await file.slice(start, start + size).arrayBuffer());
+  const text = new TextDecoder();
+  const entries = new Map();
+  let p = 0;
+  for (let n = 0; n < count; n++) {
+    if (p + 46 > dir.byteLength || u32(dir, p) !== 0x02014b50) throw new Error('its table of contents is damaged');
+    const method = u16(dir, p + 10);
+    let packed = u32(dir, p + 20), unpacked = u32(dir, p + 24), offset = u32(dir, p + 42);
+    const nameLength = u16(dir, p + 28), extraLength = u16(dir, p + 30), commentLength = u16(dir, p + 32);
+    const name = text.decode(new Uint8Array(dir.buffer, dir.byteOffset + p + 46, nameLength));
+    let x = p + 46 + nameLength;
+    const extraEnd = x + extraLength;
+    while (x + 4 <= extraEnd) {
+      const id = u16(dir, x), length = u16(dir, x + 2);
+      if (id === 1) {
+        let q = x + 4;
+        if (unpacked === 0xffffffff) { unpacked = u64(dir, q); q += 8; }
+        if (packed === 0xffffffff) { packed = u64(dir, q); q += 8; }
+        if (offset === 0xffffffff) { offset = u64(dir, q); q += 8; }
+      }
+      x += 4 + length;
+    }
+    entries.set(name, { method, packed, unpacked, offset });
+    p += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+/* One file of a zip, unpacked as it is read. */
+async function zipStream(from, name) {
+  const at = from.entries.get(name);
+  if (!at) throw new Error(`${name} is not in the package`);
+  const head = new DataView(await from.file.slice(at.offset, at.offset + 30).arrayBuffer());
+  if (head.byteLength < 30 || head.getUint32(0, true) !== 0x04034b50) throw new Error(`${name} is not where the package says it is`);
+  const start = at.offset + 30 + head.getUint16(26, true) + head.getUint16(28, true);
+  const body = from.file.slice(start, start + at.packed).stream();
+  if (at.method === 0) return body;
+  if (at.method === 8) return body.pipeThrough(new DecompressionStream('deflate-raw'));
+  throw new Error(`${name} is packed in a way this page cannot read`);
+}
+const zipText = async (from, name) => new Response(await zipStream(from, name)).text();
+
+async function openPackage(file) {
+  pkgError = null;
+  try {
+    if (typeof DecompressionStream === 'undefined') throw new Error('this browser is too old to read it. Use a current Chrome, Edge, Firefox or Safari');
+    const opened = { file, entries: await zipIndex(file) };
+    if (!opened.entries.has('manifest.json')) throw new Error('it is not a Forensickle package');
+    const theirs = JSON.parse(await zipText(opened, 'manifest.json'));
+    if (theirs.collection_id !== manifest.collection_id) {
+      throw new Error(`it is another collection (${theirs.collection_id || 'no collection ID'}), not the one this report describes (${manifest.collection_id})`);
+    }
+    pkg = opened;
+  } catch (e) {
+    pkgError = `${file.name} could not be opened: ${e.message}.`;
+  }
+  if ($('artifact').classList.contains('on') && current) showArtifact(current); else showOverview();
+}
+function pickPackage() { $('package-file').click(); }
+
+/* The request to open the package, with what went wrong the last time. */
+function askForPackage() {
+  const box = document.createElement('div');
+  box.className = 'banner info';
+  const lead = document.createElement('strong');
+  lead.textContent = 'The entries are in the package. ';
+  const text = document.createElement('span');
+  text.textContent = `This report is inside the package it describes and holds no entries of its own. To see them, choose Open the package and pick ${DATA.package && DATA.package.name ? DATA.package.name : 'the package'}, or drop it on this page. The file is read in this browser and is not sent anywhere.`;
+  box.append(lead, text);
+  if (pkgError) {
+    const error = document.createElement('div');
+    error.style.marginTop = '6px';
+    error.textContent = pkgError;
+    box.appendChild(error);
+  }
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'btn primary'; button.textContent = 'Open the package';
+  button.addEventListener('click', pickPackage);
+  box.append(document.createElement('br'), button);
+  return box;
+}
+
+/* What the page still needs before it can show an artifact's entries:
+   null, or 'pick' (the package), 'loading' or 'failed'. */
+function packageState(id) {
+  if (!DATA.packed || id in results) return null;
+  if (readFailed[id]) return 'failed';
+  if (!pkg) return (outcomes[id] || {}).entries != null ? 'pick' : null;
+  return pkg.entries.has(`results/${id}.json`) ? 'loading' : null;
+}
+function showPackageState(id) {
+  const box = $('need-package'), state = packageState(id);
+  box.innerHTML = '';
+  box.classList.toggle('on', !!state);
+  if (state === 'pick') {
+    box.replaceWith(Object.assign(askForPackage(), { id: 'need-package' }));
+    $('need-package').classList.add('on');
+  } else if (state === 'loading') {
+    box.textContent = 'Reading this artifact from the package...';
+    readResult(id);
+  } else if (state === 'failed') {
+    box.textContent = `This artifact could not be read from the package: ${readFailed[id]}`;
+  }
+}
+function readResult(id) {
+  if (reading[id]) return;
+  reading[id] = true;
+  zipText(pkg, `results/${id}.json`)
+    .then(text => { results[id] = JSON.parse(text); })
+    .catch(e => { readFailed[id] = e.message || String(e); })
+    .then(() => {
+      reading[id] = false;
+      if (current === id && $('artifact').classList.contains('on')) showArtifact(id);
+    });
+}
+
+/* An event's message, from the template its machine had for it. The same
+   rules as the agent's (forensickle_parsers::event_messages). */
+const whole = v => Number.isInteger(v) && v >= 0;
+function kindOf(e) {
+  if (typeof e.provider !== 'string' || !whole(e.event_id)) return null;
+  const n = v => whole(v) ? String(v) : '';
+  return `${e.provider}|${e.event_id}|${n(e.version)}|${n(e.qualifiers)}`;
+}
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+function said(v) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'string') return v;
+  if (Array.isArray(v)) return v.map(said).join(', ');
+  return JSON.stringify(v);
+}
+function named(data, name) {
+  if (!isObject(data)) return undefined;
+  if (has(data, name)) return data[name];
+  for (const inner of Object.values(data)) if (isObject(inner) && has(inner, name)) return inner[name];
+  return undefined;
+}
+function fillTemplate(template, data) {
+  if (typeof template.message !== 'string') return null;
+  const names = (Array.isArray(template.names) ? template.names : []).filter(n => typeof n === 'string');
+  const listed = isObject(data) && has(data, 'Data') ? (Array.isArray(data.Data) ? data.Data : [data.Data]) : [];
+  const value = n => {
+    const found = names.length ? (n <= names.length ? named(data, names[n - 1]) : undefined) : listed[n - 1];
+    return found === undefined ? '' : said(found);
+  };
+  return template.message
+    .replace(/%(\d{1,3})(?!\d)(![^!]*!)?|%/g, (all, number) => number === undefined ? '%' : Number(number) > 0 ? value(Number(number)) : '')
+    .trimEnd();
+}
+async function templatesFor(id) {
+  const found = new Map();
+  if (!((catalog[id] && catalog[id].fields) || []).includes('message')) return found;
+  let list = results[id].summary && results[id].summary.messages;
+  if (!Array.isArray(list) && pkg.entries.has('results/event_message_catalog.json')) {
+    if (!('event_message_catalog' in results)) {
+      results.event_message_catalog = JSON.parse(await zipText(pkg, 'results/event_message_catalog.json'));
+    }
+    list = results.event_message_catalog.entries;
+  }
+  (Array.isArray(list) ? list : []).forEach(t => { const key = isObject(t) && kindOf(t); if (key) found.set(key, t); });
+  return found;
+}
+
+/* A large artifact, read from the package. Its entries are in a few large
+   compressed files, which can only be unpacked from the start. The page
+   holds none of them beyond the page shown: it reads each file through
+   once for a search, a filter or a sort, keeping the number of each row
+   that passes (and, to sort, the value it is sorted by), and then reads
+   the rows of the page shown. Going on to the next page carries on from
+   where the last one stopped; going back, or to rows far apart, unpacks
+   the file again from its start. */
+const layouts = {};         // per artifact: the number of entries in each file, as found
+const rowCache = new Map(); // row number to row, for the pages recently shown
+const cursors = new Map();  // file name to where a reading of it has got to
+let fetching = Promise.resolve();
+const utf8 = new TextDecoder();
+
+function join(a, b) {
+  const out = new Uint8Array(a.length + b.length);
+  out.set(a); out.set(b, a.length);
+  return out;
+}
+/* The lines of one file of the package, a piece at a time: `held` has
+   lines `base` onwards. */
+class Lines {
+  constructor(part) { this.part = part; this.reader = null; this.carry = null; this.ended = false; this.base = 0; this.held = []; }
+  async more() {
+    this.base += this.held.length;
+    this.held = [];
+    if (this.ended) return false;
+    if (!this.reader) this.reader = (await zipStream(pkg, this.part)).getReader();
+    while (!this.held.length) {
+      const { value, done } = await this.reader.read();
+      if (done) {
+        this.ended = true;
+        if (this.carry && this.carry.length) this.held.push(this.carry);
+        this.carry = null;
+        return this.held.length > 0;
+      }
+      let at = 0, nl;
+      while ((nl = value.indexOf(10, at)) >= 0) {
+        let line = value.subarray(at, nl);
+        if (this.carry) { line = join(this.carry, line); this.carry = null; }
+        this.held.push(line);
+        at = nl + 1;
+      }
+      if (at < value.length) this.carry = this.carry ? join(this.carry, value.subarray(at)) : value.slice(at);
+    }
+    return true;
+  }
+  cancel() { if (this.reader) this.reader.cancel().catch(() => {}); this.ended = true; }
+}
+function rowOf(bytes, templates) {
+  const row = JSON.parse(utf8.decode(bytes));
+  if (templates.size && row.message == null) {
+    const template = templates.get(kindOf(row));
+    const message = template && fillTemplate(template, row.data);
+    if (message != null) row.message = message;
+  }
+  return row;
+}
+/* Which file a row is in, and its line there. Files are read in order,
+   so a row past those counted so far is in the next one. */
+function locate(id, row) {
+  const counts = layouts[id].counts;
+  let p = 0;
+  while (p < counts.length && counts[p] !== undefined && row >= counts[p]) { row -= counts[p]; p++; }
+  return [p, row];
+}
+/* The rows numbered `numbers`, read from the package. One reading at a
+   time, so that two never pull at the same file. */
+function fetchRows(id, numbers) {
+  const run = fetching.then(async () => {
+    const parts = results[id].entries_files;
+    const templates = layouts[id].templates;
+    const wanted = new Map();
+    for (const number of numbers) {
+      if (rowCache.has(id + ':' + number)) continue;
+      const [p, line] = locate(id, number);
+      if (!wanted.has(p)) wanted.set(p, []);
+      wanted.get(p).push([line, number]);
+    }
+    for (const [p, lines] of wanted) {
+      lines.sort((a, b) => a[0] - b[0]);
+      const name = parts[p];
+      let cursor = cursors.get(name);
+      if (!cursor || cursor.base > lines[0][0] || (cursor.ended && !cursor.held.length)) {
+        if (cursor) cursor.cancel();
+        cursor = new Lines(name);
+        cursors.delete(name);
+        // A few files are kept open, the most recently used.
+        while (cursors.size >= 6) { const [old, c] = cursors.entries().next().value; c.cancel(); cursors.delete(old); }
+      }
+      cursors.delete(name); cursors.set(name, cursor);
+      for (const [line, number] of lines) {
+        while (line >= cursor.base + cursor.held.length) {
+          if (!await cursor.more()) throw new Error(`${name} ends before entry ${number + 1}`);
+        }
+        rowCache.set(id + ':' + number, rowOf(cursor.held[line - cursor.base], templates));
+      }
+    }
+    if (rowCache.size > 20000) [...rowCache.keys()].slice(0, rowCache.size - 10000).forEach(k => rowCache.delete(k));
+    return numbers.map(number => rowCache.get(id + ':' + number));
+  });
+  fetching = run.catch(() => {});
+  return run;
+}
+
+/* Gets an artifact ready: its event templates, and what its fields hold,
+   from its first few thousand entries. */
+async function prepare(id) {
+  if (layouts[id]) return layouts[id].ready;
+  const layout = layouts[id] = { counts: [], templates: new Map() };
+  layout.ready = (async () => {
+    layout.templates = await templatesFor(id);
+    const first = (results[id].entries_files || [])[0];
+    if (!first || scanTypes[id]) return;
+    const lines = new Lines(first), sample = [];
+    while (sample.length < 5000 && await lines.more()) lines.held.forEach(b => { if (sample.length < 5000) sample.push(rowOf(b, layout.templates)); });
+    lines.cancel();
+    scanTypes[id] = detectTypes(sample, (catalog[id] && catalog[id].fields) || []);
+  })();
+  return layout.ready;
+}
+
+function renderScan() {
+  const id = scan.id;
+  if (!layouts[id] || !layouts[id].done) {
+    $('row-count').textContent = 'Opening...';
+    prepare(id).then(() => {
+      layouts[id].done = true;
+      if (scan && scan.id === id) { types = scanTypes[id] || {}; renderScan(); }
+    }).catch(e => { if (scan && scan.id === id) { scan.failed = e.message || String(e); draw({ slice: [], matched: 0, all: 0 }); } });
+    return;
+  }
+  const key = JSON.stringify([searchText.trim().toLowerCase(), filters, sortCol]);
+  if (!scan.query || scan.query.key !== key) startQuery(key);
+  showPage();
+}
+
+/* Reads every entry once for the search, filters and sort asked for. */
+function startQuery(key) {
+  const id = scan.id, mine = scan;
+  const [needle] = JSON.parse(key);
+  const active = Object.entries(filters);
+  const narrowing = active.length > 0 || needle !== '';
+  const sortBy = sortCol;
+  const kind = sortBy === null ? null : types[sortBy] || 'string';
+  const numeric = kind === 'number' || kind === 'time' || kind === 'boolean';
+  const q = {
+    key, narrowing, sortBy, numeric, read: 0, matched: 0, done: false, failed: null,
+    // Only a search, a filter or a sort needs a row's number kept.
+    numbers: narrowing || sortBy !== null ? new Uint32Array(1 << 16) : null,
+    keys: sortBy === null ? null : numeric ? new Float64Array(1 << 16) : [],
+    order: null, orderAsc: null,
+  };
+  mine.query = q;
+  const still = () => scan === mine && mine.query === q;
+  const total = results[id].entry_count || 0;
+  (async () => {
+    const layout = layouts[id];
+    const keep = matcher(active, needle);
+    const parts = results[id].entries_files || [];
+    let painted = Date.now(), rested = Date.now();
+    try {
+      for (let p = 0; p < parts.length; p++) {
+        const lines = new Lines(parts[p]);
+        let count = 0;
+        while (await lines.more()) {
+          if (!still()) { lines.cancel(); return; }
+          const start = q.read;
+          count += lines.held.length;
+          q.read += lines.held.length;
+          if (!q.numbers) { q.matched = q.read; }
+          else {
+            for (let i = 0; i < lines.held.length; i++) {
+              const row = rowOf(lines.held[i], layout.templates);
+              if (narrowing && !keep(row)) continue;
+              if (q.matched === q.numbers.length) {
+                const more = new Uint32Array(q.numbers.length * 2); more.set(q.numbers); q.numbers = more;
+                if (numeric) { const k = new Float64Array(q.keys.length * 2); k.set(q.keys); q.keys = k; }
+              }
+              q.numbers[q.matched] = start + i;
+              if (sortBy !== null) {
+                const v = row[sortBy];
+                const blank = v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
+                if (numeric) q.keys[q.matched] = blank ? NaN : Number(v);
+                else q.keys[q.matched] = blank ? null : cellText(v, kind, sortBy).toLowerCase();
+              }
+              q.matched++;
+            }
+          }
+          if (Date.now() - painted > 400) { painted = Date.now(); showPage(); }
+          if (Date.now() - rested > 50) { await new Promise(r => setTimeout(r)); rested = Date.now(); }
+        }
+        layout.counts[p] = count;
+      }
+      if (q.read !== total) throw new Error(`the package holds ${q.read.toLocaleString()} entries, and its result says ${total.toLocaleString()}`);
+    } catch (e) {
+      q.failed = e.message || String(e);
+    }
+    q.done = true;
+    if (still()) showPage();
+  })();
+}
+
+/* Puts the rows kept in order, by the value each was sorted by; blank
+   values go last whichever way, and rows with the same value keep the
+   order they are in in the package. */
+function sortQuery(q) {
+  const keys = q.keys, n = q.matched, dir = sortAsc ? 1 : -1;
+  const order = new Uint32Array(n);
+  for (let i = 0; i < n; i++) order[i] = i;
+  if (q.numeric) {
+    order.sort((a, b) => {
+      const x = keys[a], y = keys[b], xb = x !== x, yb = y !== y;
+      if (xb || yb) return xb === yb ? a - b : xb ? 1 : -1;
+      return (x - y) * dir || a - b;
+    });
+  } else {
+    order.sort((a, b) => {
+      const x = keys[a], y = keys[b], xb = x === null, yb = y === null;
+      if (xb || yb) return xb === yb ? a - b : xb ? 1 : -1;
+      return (x < y ? -1 : x > y ? 1 : 0) * dir || a - b;
+    });
+  }
+  q.order = order;
+  q.orderAsc = sortAsc;
+}
+
+/* Shows the page asked for, once its rows are read. */
+function showPage() {
+  if (!scan || !scan.query) return;
+  const q = scan.query, id = scan.id, mine = scan;
+  const asked = mine.asked = (mine.asked || 0) + 1;
+  const total = results[id].entry_count || 0;
+  const n = x => x.toLocaleString();
+  let available = q.matched, said, numbers = null;
+  if (q.sortBy !== null) {
+    available = q.done ? q.matched : 0;
+    if (q.done && !q.failed && q.orderAsc !== sortAsc) {
+      $('row-count').textContent = `Sorting ${n(q.matched)} rows...`;
+      setTimeout(() => { if (scan === mine && mine.query === q && q.orderAsc !== sortAsc) { sortQuery(q); showPage(); } }, 20);
+      return;
+    }
+  }
+  const pages = Math.max(1, Math.ceil(available / PAGE));
+  if (page >= pages) page = pages - 1;
+  const from = page * PAGE, to = Math.min(available, from + PAGE);
+  if (to > from) {
+    numbers = [];
+    for (let i = from; i < to; i++) {
+      const at = q.order ? q.order[i] : i;
+      numbers.push(q.numbers ? q.numbers[at] : at);
+    }
+  }
+  if (q.failed) said = `Stopped after ${n(q.read)} of ${n(total)} entries: ${q.failed}`;
+  else if (!q.done) {
+    said = q.sortBy !== null ? `Reading every entry to sort them: ${n(q.read)} of ${n(total)}`
+      : q.narrowing ? `Searching the package: ${n(q.read)} of ${n(total)} read, ${n(q.matched)} match`
+      : `Reading the package: ${n(q.read)} of ${n(total)}`;
+  } else said = q.narrowing ? `${n(q.matched)} of ${n(total)} rows` : `${n(total)} row${total === 1 ? '' : 's'}`;
+  const paint = slice => {
+    if (scan !== mine || mine.asked !== asked) return;
+    draw({ slice, matched: available, all: total });
+    $('row-count').textContent = said;
+  };
+  if (!numbers) { paint([]); return; }
+  const cached = numbers.every(number => rowCache.has(id + ':' + number));
+  if (!cached) $('row-count').textContent = said + ' (reading this page...)';
+  fetchRows(id, numbers).then(paint).catch(e => {
+    if (scan !== mine || mine.asked !== asked) return;
+    mine.failed = e.message || String(e);
+    draw({ slice: [], matched: 0, all: total });
+  });
+}
+
 /* ---------- wiring ---------- */
+$('package-file').addEventListener('change', e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) openPackage(file);
+});
+if (DATA.packed) {
+  document.addEventListener('dragover', e => e.preventDefault());
+  document.addEventListener('drop', e => {
+    e.preventDefault();
+    const file = e.dataTransfer && e.dataTransfer.files[0];
+    if (file) openPackage(file);
+  });
+}
 $('tab-entries').addEventListener('click', () => showTab('entries'));
 $('tab-sources').addEventListener('click', () => showTab('sources'));
 let searchTimer = null;
@@ -860,7 +1382,7 @@ $('search').addEventListener('input', e => {
   // Asking the agent as each letter is typed would be a search of every
   // row for each one.
   clearTimeout(searchTimer);
-  if (remote) searchTimer = setTimeout(render, 350); else render();
+  if (remote || scan) searchTimer = setTimeout(render, 350); else render();
 });
 $('columns-btn').addEventListener('click', e => { e.stopPropagation(); openColumns(e.currentTarget); });
 $('columns-all').addEventListener('click', () => { hidden = new Set(); openColumnsRefresh(); });

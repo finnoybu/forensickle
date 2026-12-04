@@ -16,8 +16,8 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 ## How It Works
 
 - **Agent.** A single native program, written in [Rust](https://www.rust-lang.org/), that runs on the endpoint. It can run on its own from a command prompt, or (planned) as a managed agent that reports to a server.
-- **Package.** Each run produces one zip file holding a manifest, the parsed results, and any source files that were collected. Every source file is hashed, and collected files keep the folder path they had on the endpoint, so other forensic tools can be pointed at an extracted package.
-- **Offline report.** The agent can turn a package into one self-contained HTML file that opens in any browser, with no server and no internet connection.
+- **Package.** Each run produces one zip file holding a manifest, the parsed results, a report, and any source files that were collected. Every source file is hashed, and collected files keep the folder path they had on the endpoint, so other forensic tools can be pointed at an extracted package.
+- **Offline report.** Every package carries its own report, `report.html`. Open it from the zip in any browser, with no server and no internet connection, then point it at the package to read the entries. The agent can also turn a package into one self-contained HTML file.
 - **Tenant server.** (Prototype) Receives packages, verifies them against their manifest, and stores them per organization.
 - **Registration server.** (Planned) Tells a new agent which tenant it belongs to and how to reach it.
 

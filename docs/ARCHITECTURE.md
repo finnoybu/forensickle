@@ -187,6 +187,9 @@ A standalone package is one zip, written in a single pass:
 manifest.json             identity, collection ID, boot history, profile, and
                           the outcome for every artifact
 collection.log            what the agent did, step by step, with times
+report.html               the report, made from the manifest and the log; it
+                          reads the results from the package (see Offline
+                          report)
 results/<artifact>.json   one result envelope per parsed artifact
 results/<artifact>.<n>.jsonl
                           the entries of an artifact with too many to hold at
@@ -377,6 +380,35 @@ columns; selecting a row shows every field in full. Times are shown in UTC.
 Everything in a package came from an endpoint and may be hostile. The page
 writes values as text only, and the data is escaped so that nothing in it can
 end the script it is embedded in.
+
+### The report inside the package
+
+Every package also carries the report, as `report.html`, written last, after
+the manifest. It is the same page holding the manifest, the log and what the
+registry says of each artifact, and none of the results: the package already
+holds those, and a page with every entry of a large machine in it is more than
+a browser can open. A browser does not let a page opened from disk read any
+other file, so the page asks the reader to pick the package (or drop it on the
+page). It checks that the package is the collection it describes, by its
+collection ID, and then reads each artifact out of the zip when it is opened,
+unpacking it in the browser. Nothing is sent anywhere.
+
+- The overview, the artifact list, every note and every source file's hash
+  are shown before the package is picked: they are in the manifest.
+- An artifact whose entries are in files of their own (event logs, the file
+  table) is never held whole. The page reads it through once for a search, a
+  filter or a sort, keeping only each matching row's number and the value it
+  is sorted by, and then reads the rows of the page shown. Every row can be
+  reached. Going on to the next page carries on where the last one stopped;
+  going back, or to rows far apart, unpacks a file again from its start.
+- Event messages are put together from the templates in the package, by the
+  same rules the agent uses.
+- The report cannot record the package's own SHA-256, since it is inside
+  what is hashed. It carries the collection ID, and the manifest names it in
+  its `report` field. It is made from the evidence and is not evidence.
+
+It is the size of the page alone, a few hundred kilobytes, and takes no
+measurable time to write.
 
 Limits today: every entry is embedded in the page, which is fine for the
 ported artifacts but will not suit an MFT or a large event log. There is no
@@ -606,6 +638,10 @@ Smaller things waiting their turn:
   machine with no graphics driver (some servers, bare virtual machines,
   some Remote Desktop sessions) may not open it. The command line does
   not need it. To be researched: another way of drawing, or a fallback.
+- A viewer of its own: a program that opens a package directly, keeps an
+  index beside it, and shows every row of any artifact at once, without the
+  limits a browser puts on a page (a package has to be picked by hand, and
+  a search or a sort of a large artifact reads all of it first).
 
 ## Open questions
 
