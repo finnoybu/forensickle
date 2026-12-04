@@ -1,0 +1,26 @@
+{
+  "artifact_id": "defender_support_logs",
+  "display_name": "Defender Support Logs",
+  "category": "Logs",
+  "description": "The logs Defender keeps beside its main one: detections, device control and what scans skipped. Collected as they are and not parsed.",
+  "can_parse": false,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Support\\MPDetection-*.log",
+        "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Support\\MPDeviceControl-*.log",
+        "%PROGRAMDATA%\\Microsoft\\Windows Defender\\Support\\MPScanSkip-*.log"
+      ],
+      "module": "defender_support_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "anti_forensics",
+    "system_state"
+  ]
+}

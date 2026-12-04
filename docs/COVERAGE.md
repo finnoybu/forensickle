@@ -80,6 +80,37 @@ Added 2026-12-03, each of which was raw only or not covered before:
 - `thumbnail_cache` and `icon_cache`: the pictures and icons Explorer
   drew, and the paths it drew icons for
 
+### Files collected and not yet parsed
+
+Eight artifacts take files an examiner commonly wants beside what is
+already parsed (added 2026-12-04):
+
+- `browser_bookmarks`, `browser_sessions`, `browser_favicons`,
+  `browser_suggestions` and `browser_logins`: the bookmarks, session
+  files, site pictures, address bar data and saved-login databases of
+  Chrome, Edge, Brave, Opera and Firefox. All are collected as they
+  are.
+- `dpapi_keys`: each user's DPAPI master keys.
+- `defender_support_logs`: Defender's detection, device control and
+  scan-skip logs. Its binary trace files are not taken.
+- `ntfs_boot`: `$Boot` on the system volume.
+
+`browser_logins` and `dpapi_keys` hold saved passwords in encrypted form
+and the keys that protect them. Nothing is decrypted.
+
+Not collected, and why:
+
+- `$Secure:$SDS`, the transaction log's `$T` and the change journal's
+  `$Max`. They are named streams of files Windows lets no one open,
+  which the volume reader does not yet read.
+- A browser's whole profile folder. History, cookies, form entries and
+  the files above are taken; the rest is the browser's cache and
+  settings.
+- The transaction logs and checkpoint beside an ESE database that was
+  not caught mid-write. A database's logs are kept when it needed them,
+  and the checkpoint is left out on purpose (see "Locked files" in
+  `docs/ARCHITECTURE.md`).
+
 ### To come back to
 
 Noted 2026-12-03, from going through what investigators commonly ask
@@ -116,7 +147,7 @@ Parked: records of AI tools.
 | EvtxECmd | event logs | Covered for the events: `event_logs`. Of its 477 maps, which name events and pull out their values, Forensickle has definitions of its own for 300 events; the rest are raw only |
 | JLECmd | jump lists | Covered: `jumplist` |
 | LECmd | shortcut files | Covered: `lnk_files` |
-| MFTECmd | `$MFT`, `$J`, `$LogFile`, `$Boot`, `$SDS`, `$I30` | Covered for `$MFT` (`mft_system`, `mft_data`) and `$J` (`usn_journal_system`, `usn_journal_data`). `$LogFile` is collected and not parsed (`ntfs_logfile`). `$Boot`, `$SDS` and `$I30` are not covered |
+| MFTECmd | `$MFT`, `$J`, `$LogFile`, `$Boot`, `$SDS`, `$I30` | Covered for `$MFT` (`mft_system`, `mft_data`) and `$J` (`usn_journal_system`, `usn_journal_data`). `$LogFile` and `$Boot` are collected and not parsed (`ntfs_logfile`, `ntfs_boot`). `$SDS` and `$I30` are not covered |
 | PECmd | prefetch files | Covered: `prefetch` |
 | RBCmd | the recycle bin | Covered: `recycle_bin` |
 | RecentFileCacheParser | `RecentFileCache.bcf` | Covered: `recentfilecache` |

@@ -1814,6 +1814,7 @@ fn run_artifact(
                     }
                 }
                 Ok(mut entries) => {
+                    outcome.messages.extend(parser.remarks(&readable, &entries));
                     outcome
                         .messages
                         .extend(crate::enrich::apply(&mut entries, &parser.endpoint()));

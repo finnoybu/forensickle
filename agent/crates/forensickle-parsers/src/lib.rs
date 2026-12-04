@@ -187,6 +187,13 @@ pub trait Parser: Sync {
         }
         Ok(Value::Null)
     }
+    /// Anything a reader should be told about a parse that went well but
+    /// may not look it: sources read correctly that held nothing, for one.
+    /// Asked for after `parse`, with what it returned; the remarks go in
+    /// the artifact's notes.
+    fn remarks(&self, _sources: &[SourceFile], _entries: &[Value]) -> Vec<String> {
+        Vec::new()
+    }
     /// What the agent should look up on the endpoint to complete the
     /// entries. A parser that asks for something declares the fields it
     /// goes in and leaves them empty; it never looks at the endpoint itself.

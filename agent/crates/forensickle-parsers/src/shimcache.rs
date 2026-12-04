@@ -154,6 +154,42 @@ impl Parser for Shimcache {
         }
     }
 
+    /// A cache with no entries is read correctly and gives nothing, which
+    /// looks the same as a failure unless it is said.
+    fn remarks(&self, sources: &[SourceFile], entries: &[Value]) -> Vec<String> {
+        if !entries.is_empty() {
+            return Vec::new();
+        }
+        let Ok(hives) = load_hives(sources) else {
+            return Vec::new();
+        };
+        let mut remarks = Vec::new();
+        for (source, hive) in hives {
+            match caches(&hive) {
+                Ok(found) if found.is_empty() => remarks.push(format!(
+                    "{}: no control set in this hive has a shimcache",
+                    source.original_path
+                )),
+                Ok(found) => remarks.push(format!(
+                    "{}: the shimcache is there and holds no entries ({}). Windows keeps \
+                     the cache in memory and writes it to the hive when it shuts down, so \
+                     this is the cache as of the last shutdown",
+                    source.original_path,
+                    found
+                        .iter()
+                        .map(|(number, _, cache, _)| format!(
+                            "ControlSet{number:03}: {} bytes",
+                            cache.len()
+                        ))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )),
+                Err(_) => {}
+            }
+        }
+        remarks
+    }
+
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         let mut entries = Vec::new();
         for (source, hive) in load_hives(sources)? {
@@ -610,9 +646,17 @@ mod tests {
     #[test]
     fn an_empty_cache_has_no_entries_and_an_older_format_is_refused() {
         let source = system(&[("ControlSet001", cache(&[]))]);
+        let entries = Shimcache.parse(std::slice::from_ref(&source)).unwrap();
+        assert!(entries.is_empty());
+        // Read correctly and holding nothing: that is said, so that no
+        // entries is not taken for a failure.
+        let remarks = Shimcache.remarks(std::slice::from_ref(&source), &entries);
+        assert_eq!(remarks.len(), 1, "{remarks:?}");
+        assert!(remarks[0].contains("holds no entries (ControlSet001: 52 bytes)"));
+        assert!(remarks[0].contains("as of the last shutdown"));
+        // A cache with entries needs no remark.
         assert!(Shimcache
-            .parse(std::slice::from_ref(&source))
-            .unwrap()
+            .remarks(std::slice::from_ref(&source), &[json!({})])
             .is_empty());
 
         // Windows 7 starts its cache with this number.

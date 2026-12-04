@@ -1,0 +1,49 @@
+{
+  "artifact_id": "browser_sessions",
+  "display_name": "Browser Sessions",
+  "category": "Web Activity",
+  "description": "The files a browser keeps so that it can reopen its windows and tabs: what was open now and in the session before. Chrome, Edge, Brave, Opera and Firefox. Collected as they are and not parsed.",
+  "can_parse": false,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Sessions\\*",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Current Session",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Current Tabs",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Last Session",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Last Tabs",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Sessions\\*",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Current Session",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Current Tabs",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Last Session",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Last Tabs",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Sessions\\*",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Current Session",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Current Tabs",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Last Session",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Last Tabs",
+        "%APPDATA%\\Opera Software\\Opera*\\Sessions\\*",
+        "%APPDATA%\\Opera Software\\Opera*\\Current Session",
+        "%APPDATA%\\Opera Software\\Opera*\\Current Tabs",
+        "%APPDATA%\\Opera Software\\Opera*\\Last Session",
+        "%APPDATA%\\Opera Software\\Opera*\\Last Tabs",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Sessions\\*",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Current Session",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Current Tabs",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Last Session",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Last Tabs",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\sessionstore.jsonlz4",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\sessionstore-backups\\*"
+      ],
+      "module": "browser_sessions",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "artifact_id": "browser_favicons",
+  "display_name": "Browser Favicons",
+  "category": "Web Activity",
+  "description": "The small site pictures a browser keeps, each against the addresses it was shown for; they outlast the history they came with. Chrome, Edge, Brave, Opera and Firefox. Collected as they are and not parsed.",
+  "can_parse": false,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Favicons",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Favicons-journal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Favicons",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Favicons-journal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Favicons",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Favicons-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\Favicons",
+        "%APPDATA%\\Opera Software\\Opera*\\Favicons-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Favicons",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Favicons-journal",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\favicons.sqlite",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\favicons.sqlite-wal"
+      ],
+      "module": "browser_favicons",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "deleted_items"
+  ]
+}

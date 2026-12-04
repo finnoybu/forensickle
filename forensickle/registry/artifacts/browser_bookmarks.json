@@ -1,0 +1,33 @@
+{
+  "artifact_id": "browser_bookmarks",
+  "display_name": "Browser Bookmarks",
+  "category": "Web Activity",
+  "description": "The bookmarks files of Chrome, Edge, Brave, Opera and Firefox, with the backups each browser keeps. Collected as they are and not parsed.",
+  "can_parse": false,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Bookmarks",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Bookmarks.bak",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Bookmarks",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Bookmarks.bak",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Bookmarks",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Bookmarks.bak",
+        "%APPDATA%\\Opera Software\\Opera*\\Bookmarks",
+        "%APPDATA%\\Opera Software\\Opera*\\Bookmarks.bak",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Bookmarks",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Bookmarks.bak",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\bookmarkbackups\\*"
+      ],
+      "module": "browser_bookmarks",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity"
+  ]
+}

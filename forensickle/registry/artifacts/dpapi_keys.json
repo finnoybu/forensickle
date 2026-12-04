@@ -1,0 +1,24 @@
+{
+  "artifact_id": "dpapi_keys",
+  "display_name": "DPAPI Master Keys",
+  "category": "System and Software",
+  "description": "The master keys Windows protects each user's stored secrets with, themselves encrypted under the user's password. Needed by anyone who must later decrypt what a user's programs saved. Collected as they are and not parsed; nothing is decrypted.",
+  "can_parse": false,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%APPDATA%\\Microsoft\\Protect\\*\\*",
+        "%APPDATA%\\Microsoft\\Protect\\CREDHIST"
+      ],
+      "module": "dpapi_keys",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "account_activity",
+    "configuration"
+  ]
+}

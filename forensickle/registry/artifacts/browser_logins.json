@@ -1,0 +1,44 @@
+{
+  "artifact_id": "browser_logins",
+  "display_name": "Browser Saved Logins",
+  "category": "Web Activity",
+  "description": "The files in which browsers keep saved sign-ins: the sites, the user names, and the passwords in encrypted form, with Firefox's key store. Chrome, Edge, Brave, Opera and Firefox. Collected as they are and not parsed; nothing is decrypted.",
+  "can_parse": false,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Login Data",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Login Data-journal",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Login Data For Account",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Login Data For Account-journal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Login Data",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Login Data-journal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Login Data For Account",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Login Data For Account-journal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Login Data",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Login Data-journal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Login Data For Account",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Login Data For Account-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\Login Data",
+        "%APPDATA%\\Opera Software\\Opera*\\Login Data-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\Login Data For Account",
+        "%APPDATA%\\Opera Software\\Opera*\\Login Data For Account-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Login Data",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Login Data-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Login Data For Account",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Login Data For Account-journal",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\logins.json",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\key4.db"
+      ],
+      "module": "browser_logins",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "account_activity"
+  ]
+}

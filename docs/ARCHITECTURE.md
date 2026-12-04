@@ -340,7 +340,7 @@ Agent (`forensickle-agent`):
   the values it is calculated from, and its boot history.
 - `view <package>`: write a self-contained HTML report from a package, for
   viewing offline. `--open` opens it in the default browser.
-- All 145 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
+- All 153 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
   on) expand to every user profile on the machine, with `*` and `?` wildcards
   and `**` for any depth of folders. `%ALLDRIVES%` stands for every drive
   (each has a recycle bin of its own), and a last part written
@@ -518,11 +518,12 @@ how many were passed over. A path on a network share is never looked up.
 
 ## What does not exist yet
 
-- **Parsers.** 98 of 103 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 98 of 111 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
-  and which were not. The other 5 are collected and not parsed:
-  sources no reference tool reads or no
-  product was installed to test against.
+  and which were not. The other 13 are collected and not parsed:
+  sources no reference tool reads, no product was installed to test
+  against, or files an examiner commonly wants that have no parser
+  yet.
 - **Collection methods.** Plain files, locked files (see "Locked files"),
   the NTFS file table and change journal, event logs, SQLite databases
   (each with the log of changes beside it), ESE databases (brought up to date from

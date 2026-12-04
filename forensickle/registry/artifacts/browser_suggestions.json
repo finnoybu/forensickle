@@ -1,0 +1,52 @@
+{
+  "artifact_id": "browser_suggestions",
+  "display_name": "Browser Address Bar Data",
+  "category": "Web Activity",
+  "description": "What a Chromium browser keeps to complete what is typed in its address bar: typed shortcuts, most visited sites and the predictor of where a typed text leads. Chrome, Edge, Brave and Opera. Collected as they are and not parsed.",
+  "can_parse": false,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Shortcuts",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Shortcuts-journal",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Top Sites",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Top Sites-journal",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Network Action Predictor",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Network Action Predictor-journal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Shortcuts",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Shortcuts-journal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Top Sites",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Top Sites-journal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Network Action Predictor",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Network Action Predictor-journal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Shortcuts",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Shortcuts-journal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Top Sites",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Top Sites-journal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Network Action Predictor",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Network Action Predictor-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\Shortcuts",
+        "%APPDATA%\\Opera Software\\Opera*\\Shortcuts-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\Top Sites",
+        "%APPDATA%\\Opera Software\\Opera*\\Top Sites-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\Network Action Predictor",
+        "%APPDATA%\\Opera Software\\Opera*\\Network Action Predictor-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Shortcuts",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Shortcuts-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Top Sites",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Top Sites-journal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Network Action Predictor",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Network Action Predictor-journal"
+      ],
+      "module": "browser_suggestions",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity"
+  ]
+}
