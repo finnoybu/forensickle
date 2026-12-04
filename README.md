@@ -35,7 +35,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 | Area | State |
 | --- | --- |
 | Artifact definitions | 154 defined across Windows, macOS and Linux |
-| Windows artifacts parsed on the endpoint | 101 of 112, listed by group below |
+| Windows artifacts parsed on the endpoint | 104 of 112, listed by group below |
 | macOS and Linux artifacts parsed | Process list, network connections and the hosts file. The rest are collected and not yet parsed |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor or both. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md) |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables and the whole registry, takes under two minutes |
@@ -51,7 +51,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 | Program Execution | Prefetch, Amcache (files, programs, shortcuts, devices, drivers), Shimcache, UserAssist, Background Activity Moderator, SRUM (application, network and energy use), Windows Timeline, RecentFileCache, PowerShell history, error reports, the process list |
 | File and Folder Activity | LNK files, jump lists, shellbags, recently used lists, typed paths, Explorer searches, Office recent and trusted documents, archiver history, the Recycle Bin, the Windows Search index, thumbnail and icon caches |
 | File System | The Master File Table and the change journal of every drive, shadow copies |
-| Web Activity | History of Chrome, Edge, Brave, Opera, Firefox and Internet Explorer, browser cookies, form entries and extensions, typed URLs, Mark of the Web |
+| Web Activity | History of Chrome, Edge, Brave, Opera, Firefox and Internet Explorer, bookmarks, open and recently closed tabs, saved sign-ins (not decrypted), site pictures, address bar data, browser cookies, form entries and extensions, typed URLs, Mark of the Web |
 | Cloud Storage | OneDrive logs and synced files, Google Drive |
 | Remote Access | Remote desktop connections and bitmap cache, TeamViewer, AnyDesk, User Access Logging |
 | Network | Network connections, DNS cache, ARP cache, sessions, network history, firewall rules, the hosts file |

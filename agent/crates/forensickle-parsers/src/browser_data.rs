@@ -125,7 +125,7 @@ fn profile_folder(path: &str) -> String {
 }
 
 /// An entry with every field empty but those it begins with.
-fn begin(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
+pub(crate) fn begin(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
     let mut entry = Map::new();
     for field in fields {
         entry.insert(field.to_string(), Value::Null);
@@ -144,7 +144,7 @@ fn begin(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
 
 /// Runs a reader over each database, and turns what stops one into an
 /// entry that says so; what was read before that is kept.
-fn each_database(
+pub(crate) fn each_database(
     sources: &[SourceFile],
     fields: &[&str],
     read: fn(&SourceFile, &Database<'_>, &mut Vec<Value>) -> Result<(), String>,

@@ -21,6 +21,7 @@ mod bits;
 mod bookmarks;
 mod browser;
 mod browser_data;
+mod browser_traces;
 mod cfb;
 mod cloud_sync;
 mod defender;
@@ -390,6 +391,9 @@ static PARSERS: &[&dyn Parser] = &[
     &defender::DefenderLogs,
     &quarantine::DefenderQuarantine,
     &bookmarks::BrowserBookmarks,
+    &browser_traces::BrowserLogins,
+    &browser_traces::BrowserFavicons,
+    &browser_traces::BrowserSuggestions,
     &sessions::BrowserSessions,
     &thumbcache::ThumbnailCache,
     &thumbcache::IconCache,

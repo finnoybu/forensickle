@@ -1525,6 +1525,34 @@ beside the artifacts that read particular keys and say what they mean.
 - **No reference tool was run.** Checked by reading the same files a
   second way, with a short script that shares nothing with the parser.
 
+### Saved sign-ins, site pictures and the address bar (`browser_logins`, `browser_favicons`, `browser_suggestions`)
+
+- **Saved sign-ins**: each sign-in a Chromium browser or Firefox saved,
+  with the site, the user name, the fields it was typed into, how it was
+  saved (sent in a form, made up by the browser, imported), when it was
+  saved, last used, last filled in and changed, how often it was used,
+  and what the browser found wrong with the password (leaked, phished,
+  weak, reused). Also each site the browser was told never to save one
+  for, and each site where the offer to save was turned down and how
+  often. Sign-ins saved to the user's online account are told apart.
+- **Nothing is decrypted.** Whether a password is stored is said; the
+  password is not read. Firefox encrypts the user name as well, so for
+  Firefox it is said to be stored and is not given.
+- **Site pictures**: each page a picture was shown for, with where the
+  picture came from, its kind and sizes, and when it was last fetched and
+  shown; and each picture no page still points to, whose page may be
+  gone from the history.
+- **The address bar**: each shortcut (what was typed, the page taken,
+  how it was reached, the kind of suggestion, when last taken and how
+  often), each pair the predictor keeps of what was typed and a page it
+  did or did not lead to, and the new tab page's sites in their order.
+- **No reference tool was run.** Checked on one machine's files by reading
+  them a second way with Python's own SQLite: every row was found
+  (16 sign-in entries, 10,045 picture entries, 1,431 address bar entries),
+  and each Chrome shortcut was compared field by field (405 of 405 the
+  same). No Firefox sign-ins were on the machine; Firefox's file is
+  covered by the tests only.
+
 ### Against Autopsy
 
 Autopsy 4.23.1 was given the source files of a `full` package as a

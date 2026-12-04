@@ -550,9 +550,9 @@ how many were passed over. A path on a network share is never looked up.
 
 ## What does not exist yet
 
-- **Parsers.** 101 of 112 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 104 of 112 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
-  and which were not. The other 11 are collected and not parsed:
+  and which were not. The other 8 are collected and not parsed:
   sources no reference tool reads, no product was installed to test
   against, or files an examiner commonly wants that have no parser
   yet.
@@ -638,10 +638,14 @@ Smaller things waiting their turn:
   machine with no graphics driver (some servers, bare virtual machines,
   some Remote Desktop sessions) may not open it. The command line does
   not need it. To be researched: another way of drawing, or a fallback.
-- A viewer of its own: a program that opens a package directly, keeps an
-  index beside it, and shows every row of any artifact at once, without the
-  limits a browser puts on a page (a package has to be picked by hand, and
-  a search or a sort of a large artifact reads all of it first).
+- A viewer of its own: a lightweight program that opens a package
+  directly, keeps an index beside it, and shows every row of any artifact
+  at once, without the limits a browser puts on a page (a package has to
+  be picked by hand, and a search or a sort of a large artifact reads all
+  of it first). It builds the timeline: every entry with a time, from
+  every artifact, in one order. The timeline belongs to the viewer, not
+  the collector. The viewer is to be the foundation of the tenant's
+  viewer later.
 
 ## Open questions
 

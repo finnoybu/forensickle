@@ -88,15 +88,16 @@ already parsed (added 2026-12-04):
 - `browser_bookmarks`, `browser_sessions`, `browser_favicons`,
   `browser_suggestions` and `browser_logins`: the bookmarks, session
   files, site pictures, address bar data and saved-login databases of
-  Chrome, Edge, Brave, Opera and Firefox. Bookmarks and sessions are
-  parsed; the others are collected as they are.
+  Chrome, Edge, Brave, Opera and Firefox. All five are now parsed.
 - `dpapi_keys`: each user's DPAPI master keys.
 - `defender_support_logs`: Defender's detection, device control and
   scan-skip logs. Its binary trace files are not taken.
 - `ntfs_boot`: `$Boot` on the system volume.
 
 `browser_logins` and `dpapi_keys` hold saved passwords in encrypted form
-and the keys that protect them. Nothing is decrypted.
+and the keys that protect them. Nothing is decrypted: the saved sign-ins
+are parsed for everything but the passwords (and, for Firefox, the user
+names, which it encrypts too).
 
 Not collected, and why:
 
@@ -248,11 +249,12 @@ for phones, 5 are test files and 2 are a guide and a template. That leaves
 |---|---|
 | ChromiumBrowser: HistoryVisits, Downloads, KeywordSearches | Covered: `chrome_history`, `edge_history`, `brave_history`, `opera_history` |
 | ChromiumBrowser: AutofillEntries, Cookies | Covered: `browser_autofill`, `browser_cookies` |
-| ChromiumBrowser: AutofillProfiles, Favicons, MaskedCreditCards, MediaHistoryPlayback, MediaHistoryPlaybackSession, NetworkActionPredictor, OmniboxShortcuts, TopSites | Not covered |
+| ChromiumBrowser: Favicons, NetworkActionPredictor, OmniboxShortcuts, TopSites | Covered: `browser_favicons`, `browser_suggestions` |
+| ChromiumBrowser: AutofillProfiles, MaskedCreditCards, MediaHistoryPlayback, MediaHistoryPlaybackSession | Not covered |
 | EdgeBrowser: NavigationHistory, Collections, HistoryScreenshots | Not covered |
 | Firefox: History, HistoryLegacy, Downloads-Downloads, Downloads-Places | Covered: `firefox_history` |
 | Firefox: Cookies, FormHistory | Covered: `browser_cookies`, `browser_autofill` |
-| Firefox: Bookmarks, Favicons | Not covered |
+| Firefox: Bookmarks, Favicons | Covered: `browser_bookmarks`, `browser_favicons` |
 | ActivitiesCache | Covered: `windows_timeline` |
 | Search_Index_Windows_db, Search_Index_Windows_gather_db | Covered: `windows_search_index` |
 | GoogleDrive: Changes, CloudGraphDB, SnapshotDB, SyncConfigDB, metadata_sqlite_db | Covered for the current client's two databases: `google_drive_logs`. The older client's databases (Changes, CloudGraphDB, SnapshotDB, SyncConfigDB) are not read |
@@ -385,7 +387,7 @@ listed at the end, by group, as out of scope.
 | Applications.Chrome.History, Applications.Edge.History | Covered: `chrome_history`, `edge_history`, `brave_history`, `opera_history` |
 | Applications.Firefox.History, Applications.Firefox.Downloads | Covered: `firefox_history` |
 | Applications.Chrome.Cookies, Applications.Chrome.Extensions | Covered: `browser_cookies`, `browser_extensions` |
-| Applications.Edge.Favicons | Not covered |
+| Applications.Edge.Favicons | Covered: `browser_favicons` |
 | Applications.TeamViewer.Incoming | Covered: `teamviewer` |
 | Applications.IISLogs | Covered: `iis_logs` |
 | Applications.ChocolateyPackages, Applications.WinGet, Applications.MegaSync | Not covered |
