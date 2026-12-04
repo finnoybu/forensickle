@@ -1476,11 +1476,18 @@ beside the artifacts that read particular keys and say what they mean.
   files were tampered with gives what the tampering made them say. Each
   template says whether it came from a provider's description of its
   events or an older program's table of messages.
+- **For parsing away from the machine**, `event_message_catalog` takes
+  the template of every event every registered provider describes,
+  whether or not any log holds one. The report uses it for event logs
+  whose result has no templates of its own. Older programs that keep a
+  table of messages instead of describing their events cannot be listed
+  this way, so their messages come only from the lookup made while
+  parsing on the machine.
 - **Not filled in**: kinds whose provider is not installed or registers
   no message, and the codes some values hold for words kept elsewhere
-  (`%%1842`), which are shown as they are. A package parsed away from
-  the machine has no templates; the definitions in
-  `forensickle/registry/events/windows.json` still label its events.
+  (`%%1842`), which are shown as they are. A package with neither
+  templates nor a catalog still has its events labelled by the
+  definitions in `forensickle/registry/events/windows.json`.
 
 ### Browser bookmarks (`browser_bookmarks`)
 

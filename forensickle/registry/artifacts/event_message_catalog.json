@@ -1,0 +1,20 @@
+{
+  "artifact_id": "event_message_catalog",
+  "display_name": "Event Message Templates",
+  "category": "Logs",
+  "description": "The message template of every event every provider registered on this machine describes, so that event logs taken from it can be given their messages wherever they are parsed. The templates are this machine's own, in its language, from the provider files installed on it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [],
+      "module": "event_message_catalog",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "system_state"
+  ]
+}

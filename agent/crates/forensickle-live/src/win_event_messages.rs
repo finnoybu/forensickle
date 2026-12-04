@@ -20,9 +20,9 @@ use windows_sys::Win32::Foundation::{
 use windows_sys::Win32::System::EventLog::{
     EventMetadataEventID, EventMetadataEventMessageID, EventMetadataEventTemplate,
     EventMetadataEventVersion, EvtClose, EvtFormatMessage, EvtFormatMessageId,
-    EvtGetEventMetadataProperty, EvtNextEventMetadata, EvtOpenEventMetadataEnum,
-    EvtOpenPublisherMetadata, EvtVarTypeString, EvtVarTypeUInt32, EVT_EVENT_METADATA_PROPERTY_ID,
-    EVT_HANDLE, EVT_VARIANT,
+    EvtGetEventMetadataProperty, EvtNextEventMetadata, EvtNextPublisherId,
+    EvtOpenEventMetadataEnum, EvtOpenPublisherEnum, EvtOpenPublisherMetadata, EvtVarTypeString,
+    EvtVarTypeUInt32, EVT_EVENT_METADATA_PROPERTY_ID, EVT_HANDLE, EVT_VARIANT,
 };
 
 use crate::event_messages::{names_in, template, EventKind};
@@ -204,6 +204,92 @@ fn open(name: &str) -> Option<Provider> {
     Some(Provider { handle, events })
 }
 
+/// The names of every provider registered on this machine.
+fn providers() -> Result<Vec<String>, String> {
+    // SAFETY: no session and no flags list this machine's providers.
+    let listing = Handle(unsafe { EvtOpenPublisherEnum(0, 0) });
+    if listing.0 == 0 {
+        return Err(format!(
+            "the providers could not be listed (error {})",
+            // SAFETY: reads this thread's last error.
+            unsafe { GetLastError() }
+        ));
+    }
+    let mut names = Vec::new();
+    let mut buffer = vec![0u16; 512];
+    loop {
+        let mut used = 0u32;
+        // SAFETY: the buffer holds as many units as it says.
+        let done = unsafe {
+            EvtNextPublisherId(
+                listing.0,
+                buffer.len() as u32,
+                buffer.as_mut_ptr(),
+                &mut used,
+            )
+        };
+        if done == 0 {
+            // SAFETY: reads this thread's last error.
+            if unsafe { GetLastError() } == ERROR_INSUFFICIENT_BUFFER
+                && used as usize > buffer.len()
+            {
+                buffer.resize(used as usize, 0);
+                continue;
+            }
+            break;
+        }
+        let end = buffer
+            .iter()
+            .position(|&unit| unit == 0)
+            .unwrap_or(buffer.len());
+        names.push(String::from_utf16_lossy(&buffer[..end]));
+    }
+    Ok(names)
+}
+
+/// Every event every provider on this machine describes, with its
+/// template: one entry each. A provider that cannot be opened is one entry
+/// that says so.
+pub fn catalog(fields: &[&str]) -> Result<Vec<Value>, String> {
+    let blank = || {
+        let mut entry = serde_json::Map::new();
+        for field in fields {
+            entry.insert(field.to_string(), Value::Null);
+        }
+        entry
+    };
+    let mut entries = Vec::new();
+    for name in providers()? {
+        let Some(provider) = open(&name) else {
+            let mut entry = blank();
+            entry.insert("provider".into(), name.clone().into());
+            entry.insert("error".into(), "the provider could not be opened".into());
+            entries.push(Value::Object(entry));
+            continue;
+        };
+        let mut described: Vec<(&(u32, u32), &Described)> = provider.events.iter().collect();
+        described.sort_by_key(|(key, _)| **key);
+        for ((id, version), event) in described {
+            let Some(message) = event.message_id.and_then(|m| format(provider.handle.0, m)) else {
+                continue;
+            };
+            let kind = EventKind {
+                provider: name.clone(),
+                event_id: *id,
+                version: Some(*version),
+                qualifiers: None,
+            };
+            let mut entry = blank();
+            if let Value::Object(made) = template(&kind, &message, event.names.clone(), "manifest")
+            {
+                entry.extend(made);
+            }
+            entries.push(Value::Object(entry));
+        }
+    }
+    Ok(entries)
+}
+
 /// The template of each kind this machine has one for, and how many kinds
 /// it had none for.
 pub fn look_up(kinds: &[EventKind]) -> (Vec<Value>, usize) {
@@ -274,5 +360,24 @@ mod tests {
             "{}",
             found[1]
         );
+    }
+
+    #[test]
+    fn every_provider_is_listed_and_its_events_given() {
+        let fields = crate::event_messages::CATALOG_FIELDS;
+        let entries = catalog(&fields).unwrap();
+        forensickle_parsers::assert_declared_fields("event_message_catalog", &fields, &entries);
+        let logon = entries
+            .iter()
+            .find(|e| {
+                e["provider"] == "Microsoft-Windows-Security-Auditing" && e["event_id"] == 4624
+            })
+            .expect("the logon event");
+        assert!(logon["message"].as_str().unwrap().contains("%"));
+        let providers: std::collections::HashSet<&str> = entries
+            .iter()
+            .filter_map(|e| e["provider"].as_str())
+            .collect();
+        assert!(providers.len() > 100, "{}", providers.len());
     }
 }

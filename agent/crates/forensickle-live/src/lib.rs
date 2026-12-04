@@ -162,6 +162,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &handles::Handles,
     &wmi_persistence::WmiPersistence,
     &drivers::Drivers,
+    &event_messages::EventMessageCatalog,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

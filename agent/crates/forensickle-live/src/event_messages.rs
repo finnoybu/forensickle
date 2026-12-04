@@ -14,7 +14,10 @@
 //! been tampered with they say what the tampering made them say. Each
 //! template says where it came from.
 
+use forensickle_core::Platform;
 use serde_json::{json, Value};
+
+use crate::{LiveCollector, LiveError};
 
 /// A kind of event: its provider, number, version, and for an older
 /// program's event the upper half of its number.
@@ -81,6 +84,52 @@ pub(crate) fn names_in(template: &str) -> Vec<String> {
         names.push(name.unwrap_or_default());
     }
     names
+}
+
+/// Fields of `event_message_catalog`.
+pub const CATALOG_FIELDS: [&str; 8] = [
+    "provider",
+    "event_id",
+    "version",
+    "qualifiers",
+    "message",
+    "names",
+    "from",
+    "error",
+];
+
+/// Every event every provider registered on this machine describes, with
+/// its message template, so that event logs taken from the machine can be
+/// given their messages wherever they are parsed. One entry for each
+/// event, and one for each provider that cannot be opened, which says so.
+///
+/// Older programs that keep a table of messages instead of describing
+/// their events cannot be listed this way: their messages are only found
+/// by the number of an event already read, as the event log parser's own
+/// lookup does.
+pub struct EventMessageCatalog;
+
+impl LiveCollector for EventMessageCatalog {
+    fn artifact_id(&self) -> &'static str {
+        "event_message_catalog"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &CATALOG_FIELDS
+    }
+
+    fn collect(&self) -> Result<Vec<Value>, LiveError> {
+        #[cfg(windows)]
+        return crate::win_event_messages::catalog(&CATALOG_FIELDS).map_err(LiveError::Failed);
+        #[cfg(not(windows))]
+        Err(LiveError::Failed(
+            "event message templates are read from Windows".to_string(),
+        ))
+    }
 }
 
 /// The templates of `kinds` this machine has, with how many it had none

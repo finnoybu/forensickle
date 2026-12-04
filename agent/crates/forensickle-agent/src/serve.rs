@@ -174,8 +174,17 @@ fn index(
         // Event logs collected on Windows carry their message templates;
         // each event's message is put together here, so it is shown,
         // searched and sorted like any other field.
-        let templates =
-            forensickle_parsers::event_messages::templates(&data["results"][artifact]["summary"]);
+        // Where they were parsed away from the machine, the templates the
+        // machine's catalog gave stand in.
+        let summary = &data["results"][artifact]["summary"];
+        let catalog;
+        let held = if summary["messages"].is_array() {
+            summary
+        } else {
+            catalog = json!({"messages": data["results"]["event_message_catalog"]["entries"]});
+            &catalog
+        };
+        let templates = forensickle_parsers::event_messages::templates(held);
         let mut seen = vec![Seen::default(); columns.len()];
         let mut rows = 0u64;
         let transaction = db.transaction().map_err(failed)?;
