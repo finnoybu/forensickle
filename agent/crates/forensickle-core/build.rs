@@ -1,4 +1,4 @@
-//! Bundles every artifact definition from the language-neutral registry
+//! Says which build this is, and bundles every artifact definition from the language-neutral registry
 //! (`forensickle/registry/artifacts/*.json`) into one JSON array that is
 //! embedded in the binary. The registry stays the single source of truth;
 //! nothing about an artifact's identity or location is restated in Rust.
@@ -36,4 +36,69 @@ fn main() {
 
     let out = PathBuf::from(env::var("OUT_DIR").unwrap()).join("registry.json");
     fs::write(&out, bundle).unwrap();
+
+    build_number(&manifest_dir);
+}
+
+/// Works out which build this is and hands it to the compiler: the count
+/// of commits behind it (the third number of the version), the commit, and
+/// whether the source had been changed since. Where git cannot say (no
+/// git, no repository, a clone without its history), the build says so
+/// and keeps the version as the manifest has it.
+fn build_number(manifest_dir: &std::path::Path) {
+    let root = manifest_dir.join("../../..");
+    let git = |args: &[&str]| -> Option<String> {
+        let out = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&root)
+            .args(args)
+            .output()
+            .ok()?;
+        out.status
+            .success()
+            .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
+    };
+    // The build is worked out again when a commit is made or checked out,
+    // and when any source of the agent changes, so that "modified" and
+    // the time are those of the source that was built.
+    for watched in [
+        ".git/HEAD",
+        ".git/index",
+        ".git/packed-refs",
+        ".git/refs/heads",
+    ] {
+        println!("cargo:rerun-if-changed={}", root.join(watched).display());
+    }
+    println!(
+        "cargo:rerun-if-changed={}",
+        manifest_dir.join("..").display()
+    );
+
+    let package = env::var("CARGO_PKG_VERSION").unwrap();
+    let whole = git(&["rev-parse", "--is-shallow-repository"]).as_deref() == Some("false");
+    let count = git(&["rev-list", "--count", "HEAD"]).filter(|_| whole);
+    let commit = git(&["rev-parse", "--short=7", "HEAD"]);
+    let modified = git(&["status", "--porcelain"]).map(|changes| !changes.is_empty());
+
+    let version = match (&count, package.rsplit_once('.')) {
+        (Some(count), Some((front, _))) => format!("{front}.{count}"),
+        _ => package.clone(),
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    println!("cargo:rustc-env=FORENSICKLE_VERSION={version}");
+    println!(
+        "cargo:rustc-env=FORENSICKLE_COMMIT={}",
+        commit.unwrap_or_default()
+    );
+    println!(
+        "cargo:rustc-env=FORENSICKLE_MODIFIED={}",
+        match modified {
+            Some(true) => "yes",
+            Some(false) => "no",
+            None => "",
+        }
+    );
+    println!("cargo:rustc-env=FORENSICKLE_BUILT={now}");
 }

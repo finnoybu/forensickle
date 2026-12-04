@@ -96,7 +96,7 @@ impl ResultEnvelope {
                 _ => "endpoint",
             }
             .to_string(),
-            parser_version: env!("CARGO_PKG_VERSION").to_string(),
+            parser_version: crate::build::VERSION.to_string(),
             source_files,
             entries,
             entries_files: Vec::new(),

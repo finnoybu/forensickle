@@ -25,23 +25,72 @@ use forensickle_core::{History, Identity, Platform, Registry};
 
 use crate::package::{self, Progress};
 
-const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION: &str = forensickle_core::build::VERSION;
 const WINDOW: [f32; 2] = [940.0, 680.0];
-/// The smallest the window is let go, at the size it is drawn for.
-const SMALLEST: [f32; 2] = [800.0, 600.0];
-/// How much of a screen the window may take: the rest is left for the
-/// taskbar, the window's own title bar and a little room around it.
-const OF_SCREEN: [f32; 2] = [0.94, 0.84];
-/// The window is never drawn smaller than this much of its usual size:
-/// below it the text is too small to read.
-const LEAST_SCALE: f32 = 0.6;
+/// The smallest the window is let go.
+const SMALLEST: [f32; 2] = [376.0, 272.0];
+/// How much of the screen, each way, the window may take when it opens.
+const OF_SCREEN: f32 = 0.5;
+/// Room left for the window's own title bar within that.
+const TITLE_BAR: f32 = 32.0;
+/// How small and how large everything may be drawn as the window is made
+/// smaller and larger.
+const SCALES: [f32; 2] = [0.4, 3.0];
+/// The steps the scale moves in.
+const SCALE_STEP: f32 = 0.05;
 
-/// How much smaller than usual the window has to be drawn to fit a screen
-/// of `screen` points: 1 where it fits as it is.
-fn scale_for(screen: [f32; 2]) -> f32 {
-    let across = screen[0] * OF_SCREEN[0] / WINDOW[0];
-    let down = screen[1] * OF_SCREEN[1] / WINDOW[1];
-    across.min(down).clamp(LEAST_SCALE, 1.0)
+/// The size the window opens at on a screen of `screen` points: its usual
+/// shape, as large as fits in half the screen each way and no larger than
+/// it is drawn for. Its usual size where the screen is not known.
+fn opening_size(screen: Option<[f32; 2]>) -> [f32; 2] {
+    let Some(screen) = screen else {
+        return WINDOW;
+    };
+    let across = screen[0] * OF_SCREEN / WINDOW[0];
+    let down = (screen[1] * OF_SCREEN - TITLE_BAR) / WINDOW[1];
+    let scale = across.min(down).clamp(SMALLEST[0] / WINDOW[0], 1.0);
+    [WINDOW[0] * scale, WINDOW[1] * scale]
+}
+
+/// Draws everything at the size the window now is: smaller in a small
+/// window and larger in a large one, so the whole of it always shows.
+///
+/// The window is measured in pixels, which do not depend on what
+/// everything is drawn at; measured in points it would change with every
+/// change made here, and the two would chase each other. The scale moves
+/// in steps, so that dragging an edge does not redraw the text at a new
+/// size on every frame.
+fn follow_window(ctx: &egui::Context) {
+    let per_point = ctx.pixels_per_point();
+    let zoom = ctx.zoom_factor();
+    // What a point is in pixels before any scaling of ours.
+    let native = ctx
+        .native_pixels_per_point()
+        .filter(|n| *n > 0.0)
+        .unwrap_or(per_point / zoom);
+    let shown = ctx.content_rect();
+    let window = [
+        shown.width() * per_point / native,
+        shown.height() * per_point / native,
+    ];
+    if !(window[0] > 1.0 && window[1] > 1.0) {
+        return;
+    }
+    // It has to be out by more than half a step before anything moves:
+    // a size that sits between two steps then stays at whichever it has.
+    let exact = scale_in(window);
+    if (exact - zoom).abs() > SCALE_STEP * 0.6 {
+        ctx.set_zoom_factor((exact / SCALE_STEP).round() * SCALE_STEP);
+    }
+}
+
+/// How much smaller or larger than usual everything is drawn in a window
+/// of `window` points: the window always shows what it shows at its usual
+/// size, so making it larger makes everything in it larger.
+fn scale_in(window: [f32; 2]) -> f32 {
+    let across = window[0] / WINDOW[0];
+    let down = window[1] / WINDOW[1];
+    across.min(down).clamp(SCALES[0], SCALES[1])
 }
 const PAD_OUTER: f32 = 24.0;
 const PAD_INNER: f32 = 12.0;
@@ -201,8 +250,6 @@ struct App {
     page: Page,
     tab: Tab,
     elevated: Option<bool>,
-    /// True once the window has been made to fit the screen it opened on.
-    fitted: bool,
     output_dir: String,
     choice: Option<&'static str>,
     profile_name: String,
@@ -238,13 +285,14 @@ pub fn run(registry: Registry) -> Result<(), String> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title(format!("Forensickle v{VERSION}"))
-            .with_inner_size(WINDOW)
+            .with_inner_size(opening_size(forensickle_core::screen::points()))
             .with_min_inner_size(SMALLEST)
             .with_icon(egui::IconData {
                 rgba: icon.1,
                 width: icon.0[0] as u32,
                 height: icon.0[1] as u32,
             }),
+        centered: true,
         ..Default::default()
     };
     eframe::run_native(
@@ -492,7 +540,6 @@ impl App {
             page: Page::Start,
             tab: Tab::Collector,
             elevated,
-            fitted: false,
             output_dir,
             choice: None,
             profile_name: "custom".to_string(),
@@ -618,45 +665,6 @@ impl App {
         });
         self.took = None;
         self.page = Page::Progress;
-    }
-
-    /// Makes the window fit the screen it opened on, once: where the usual
-    /// size is more than the screen has room for, everything is drawn
-    /// smaller by the same amount and the window is sized and placed again.
-    fn fit(&mut self, ctx: &egui::Context) {
-        if self.fitted {
-            return;
-        }
-        let (screen, drawn, native) = ctx.input(|i| {
-            (
-                i.viewport().monitor_size,
-                i.pixels_per_point,
-                i.viewport().native_pixels_per_point,
-            )
-        });
-        // The screen's size is not always known on the first frame.
-        let Some(screen) = screen else {
-            return;
-        };
-        self.fitted = true;
-        // In points as the screen itself counts them, whatever this
-        // window is drawn at.
-        let native = native.filter(|n| *n > 0.0).unwrap_or(drawn);
-        let screen = [screen.x * drawn / native, screen.y * drawn / native];
-        let scale = scale_for(screen);
-        if scale >= 1.0 {
-            return;
-        }
-        ctx.set_zoom_factor(scale);
-        // Sizes are in points, which are now smaller.
-        ctx.send_viewport_cmd(egui::ViewportCommand::MinInnerSize(SMALLEST.into()));
-        ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(WINDOW.into()));
-        let left = (screen[0] / scale - WINDOW[0]) / 2.0;
-        let top = (screen[1] * OF_SCREEN[1] / scale - WINDOW[1]) / 2.0;
-        ctx.send_viewport_cmd(egui::ViewportCommand::OuterPosition(egui::pos2(
-            left.max(0.0),
-            top.max(0.0),
-        )));
     }
 
     /// Takes in whatever the background threads have sent.
@@ -884,7 +892,7 @@ fn log_box(ui: &mut egui::Ui, p: Palette, id: &str, lines: &[(Color32, String)],
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
-        self.fit(ui.ctx());
+        follow_window(ui.ctx());
         self.receive();
         let p = self.palette(ui);
         egui::Frame::new().fill(p.window).show(ui, |ui| {
@@ -1114,7 +1122,10 @@ impl App {
             ui.image((self.images.icon.id(), Vec2::splat(96.0)));
             ui.add_space(PAD_SMALL);
             ui.label(bold("Forensickle", 22.0));
-            ui.label(RichText::new(format!("Version {VERSION}")).color(p.muted));
+            ui.label(
+                RichText::new(format!("Version {}", forensickle_core::build::describe()))
+                    .color(p.muted),
+            );
             ui.add_space(PAD_INNER);
             ui.label(
                 RichText::new(
@@ -1740,20 +1751,93 @@ mod tests {
         assert_eq!(remaining(minute, 86, 87, 1), None);
     }
 
+    /// Runs the window's sizing for some frames in a window of `pixels`
+    /// on a screen scaled by `native`, as the toolkit would: each frame it
+    /// is told the window's size in points at the scale then in force.
+    /// Gives the scale after each frame.
+    fn frames(ctx: &egui::Context, pixels: [f32; 2], native: f32, count: usize) -> Vec<f32> {
+        let mut scales = Vec::new();
+        for _ in 0..count {
+            let per_point = native * ctx.zoom_factor();
+            let mut input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(pixels[0] / per_point, pixels[1] / per_point),
+                )),
+                ..Default::default()
+            };
+            input
+                .viewports
+                .entry(egui::ViewportId::ROOT)
+                .or_default()
+                .native_pixels_per_point = Some(native);
+            let mut output = ctx.run_ui(input, |ui| follow_window(ui.ctx()));
+            // Nothing draws these frames.
+            output.textures_delta.clear();
+            scales.push(ctx.zoom_factor());
+        }
+        scales
+    }
+
     #[test]
-    fn the_window_is_drawn_smaller_on_a_screen_it_would_not_fit() {
-        // A large screen: as it is.
-        assert_eq!(scale_for([1920.0, 1080.0]), 1.0);
-        assert_eq!(scale_for([2560.0, 1440.0]), 1.0);
-        // A laptop at 1280 by 720 points: smaller, and fitting with room.
-        let small = scale_for([1280.0, 720.0]);
-        assert!(small < 1.0 && small > 0.8, "{small}");
-        assert!(WINDOW[1] * small <= 720.0 * OF_SCREEN[1] + 0.01);
+    fn the_scale_settles_at_once_and_stays_while_the_window_is_dragged() {
+        // Half a laptop's screen, at 200%.
+        let ctx = egui::Context::default();
+        let scales = frames(&ctx, [994.0, 720.0], 2.0, 8);
+        let settled = *scales.last().unwrap();
+        assert!((settled - 0.55).abs() < 0.03, "{scales:?}");
+        assert!(
+            scales[2..].iter().all(|s| *s == settled),
+            "it did not settle: {scales:?}"
+        );
+
+        // Dragged a pixel at a time across a wide range, it never goes
+        // back and forth: each size settles, and stays settled.
+        for native in [1.0, 1.25, 1.5, 1.75, 2.0, 2.5] {
+            let mut width = 380.0 * native;
+            while width < 1400.0 * native {
+                let scales = frames(&ctx, [width, width * 680.0 / 940.0], native, 5);
+                let settled = *scales.last().unwrap();
+                assert!(
+                    scales[2..].iter().all(|s| *s == settled),
+                    "at {width} on a screen scaled by {native}: {scales:?}"
+                );
+                width += 1.0;
+            }
+        }
+        // At its usual size it is drawn as usual.
+        let scales = frames(&ctx, [1880.0, 1360.0], 2.0, 5);
+        assert_eq!(*scales.last().unwrap(), 1.0);
+    }
+
+    #[test]
+    fn the_window_opens_in_half_the_screen_and_is_drawn_to_its_size() {
+        // A laptop at 1280 by 720 points: no more than half each way,
+        // title bar included, and in its usual shape.
+        let small = opening_size(Some([1280.0, 720.0]));
+        assert!(
+            small[0] <= 640.0 && small[1] + TITLE_BAR <= 360.0,
+            "{small:?}"
+        );
+        assert!((small[0] / small[1] - WINDOW[0] / WINDOW[1]).abs() < 0.001);
+        // A screen with room for it: as it is, and never larger.
+        assert_eq!(opening_size(Some([2560.0, 1440.0])), WINDOW);
+        assert_eq!(opening_size(Some([5120.0, 2880.0])), WINDOW);
         // A narrow one is fitted by its width.
-        let narrow = scale_for([800.0, 1280.0]);
-        assert!(WINDOW[0] * narrow <= 800.0 * OF_SCREEN[0] + 0.01);
-        // And never so small it cannot be read.
-        assert_eq!(scale_for([320.0, 240.0]), LEAST_SCALE);
+        assert!(opening_size(Some([800.0, 1280.0]))[0] <= 400.0);
+        // Never smaller than the window is let go, and its usual size
+        // where the screen is not known.
+        assert_eq!(opening_size(Some([320.0, 240.0]))[0], SMALLEST[0]);
+        assert_eq!(opening_size(None), WINDOW);
+
+        // Everything is drawn to the window: the same at its usual size,
+        // smaller in a smaller one, larger in a larger one, by whichever
+        // way has less room.
+        assert_eq!(scale_in(WINDOW), 1.0);
+        assert!((scale_in(small) - small[0] / WINDOW[0]).abs() < 0.001);
+        assert_eq!(scale_in([1880.0, 1360.0]), 2.0);
+        assert_eq!(scale_in([1880.0, 680.0]), 1.0);
+        assert_eq!(scale_in([10.0, 10.0]), SCALES[0]);
     }
 
     #[test]

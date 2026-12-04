@@ -30,7 +30,8 @@ use forensickle_core::{Identity, Platform, Registry};
 #[derive(Parser)]
 #[command(
     name = "forensickle-agent",
-    version,
+    // Said once and kept for as long as the program runs.
+    version = &*Box::leak(forensickle_core::build::describe().into_boxed_str()),
     about = "Forensickle endpoint forensics collector"
 )]
 struct Cli {

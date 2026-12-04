@@ -58,6 +58,9 @@ pub struct Manifest {
     /// machine they came from, so a tenant can never confuse them.
     pub collection_id: String,
     pub agent_version: &'static str,
+    /// The commit the agent was built from, whether its source had been
+    /// changed since, and when it was built.
+    pub agent_build: forensickle_core::build::Build,
     pub mode: &'static str,
     pub identity: Identity,
     /// The machine's boot history as its own logs record it. A tenant
@@ -618,7 +621,7 @@ fn collect_run(
     let mut log = Log::default();
     log.line(format!(
         "Forensickle agent {} on {} ({}), collection {collection_id}",
-        env!("CARGO_PKG_VERSION"),
+        forensickle_core::build::describe(),
         identity.hostname,
         platform.as_str()
     ));
@@ -934,7 +937,8 @@ fn collect_run(
     let manifest = Manifest {
         manifest_version: MANIFEST_VERSION,
         collection_id,
-        agent_version: env!("CARGO_PKG_VERSION"),
+        agent_version: forensickle_core::build::VERSION,
+        agent_build: forensickle_core::build::build(),
         mode: "standalone",
         identity: identity.clone(),
         history,
@@ -1228,7 +1232,7 @@ fn table_outcome(
     let mut outcome = ntfs_finish(zip, id, host, collect_source, pieces)?;
     // What was found out while the sources were listed comes first.
     outcome.messages.splice(0..0, notes);
-    if outcome.source_files.is_empty() && !outcome.messages.is_empty() {
+    if outcome.source_files.is_empty() && went_wrong(&outcome.messages) {
         outcome.status = "error";
     }
     outcome.duration_ms = time::epoch_ms_now() - began;
@@ -1759,7 +1763,7 @@ fn run_artifact(
     }
 
     if outcome.source_files.is_empty() {
-        if !outcome.messages.is_empty() {
+        if went_wrong(&outcome.messages) {
             outcome.status = "error";
         }
         return Ok(outcome);
@@ -1913,7 +1917,7 @@ fn ntfs_finish(
         parsed_any |= piece.parsed_any;
     }
     if outcome.source_files.is_empty() {
-        if !outcome.messages.is_empty() {
+        if went_wrong(&outcome.messages) {
             outcome.status = "error";
         }
         return Ok(outcome);
@@ -2518,6 +2522,19 @@ fn on_every_drive(patterns: &[String]) -> Vec<String> {
     out
 }
 
+/// How a note ends that says a place was left alone because it could have
+/// held nothing: an explanation, not something that went wrong.
+const PASSED_OVER: &str = " and was passed over";
+
+/// True if any of an artifact's notes says something failed. With no
+/// sources read, that makes its outcome an error; notes that only explain
+/// why there was nothing to read do not.
+fn went_wrong(messages: &[String]) -> bool {
+    messages
+        .iter()
+        .any(|message| !message.ends_with(PASSED_OVER))
+}
+
 /// What `%OTHERDRIVES%` stands for among `volumes`: `rest` on each drive
 /// that is not `system` and is formatted as NTFS, and a note for each
 /// drive passed over.
@@ -2541,7 +2558,7 @@ fn other_drives(
                 format!("as {}", volume.file_system)
             };
             notes.push(format!(
-                "{} is formatted {format}, not NTFS, so it has nothing for this artifact and was passed over",
+                "{} is formatted {format}, not NTFS, so it has nothing for this artifact{PASSED_OVER}",
                 volume.letter
             ));
         }
@@ -2792,6 +2809,12 @@ mod tests {
         assert_eq!(notes.len(), 2);
         assert!(notes[0].starts_with("D: is formatted as exFAT, not NTFS"));
         assert!(notes[1].starts_with("F: is formatted in a way Windows does not name"));
+        // Such notes explain; they are not failures.
+        assert!(!went_wrong(&notes));
+        assert!(!went_wrong(&[]));
+        let mut with_failure = notes.clone();
+        with_failure.push("cannot read E:\\$MFT: access is denied".to_string());
+        assert!(went_wrong(&with_failure));
     }
 
     /// A registry with one real artifact pointed at a file we control, one

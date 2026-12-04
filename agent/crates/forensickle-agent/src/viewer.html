@@ -234,6 +234,13 @@ function fmtTime(ms) {
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ` +
     `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}.${pad(d.getUTCMilliseconds(), 3)}`;
 }
+function buildSaid(b) {
+  if (!b) return '';
+  const parts = [b.commit ? 'commit ' + b.commit : 'commit not known'];
+  if (b.modified === true) parts.push('source modified since that commit');
+  if (b.built) parts.push('built ' + fmtTime(b.built).slice(0, 16) + ' UTC');
+  return parts.join(', ');
+}
 function fmtDuration(ms) {
   if (ms == null) return '';
   if (ms < 1000) return ms + ' ms';
@@ -389,6 +396,7 @@ function showOverview() {
     ${fact('Duration', manifest.started && manifest.finished ? fmtDuration(manifest.finished - manifest.started) : '')}
     ${fact('Elevated', manifest.elevated == null ? 'unknown' : manifest.elevated ? 'yes' : 'no')}
     ${fact('Agent version', manifest.agent_version)}
+    ${fact('Agent build', buildSaid(manifest.agent_build))}
   </dl></div></div>`;
   const history = manifest.history || {};
   const boots = history.boots || [];

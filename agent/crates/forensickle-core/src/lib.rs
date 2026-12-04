@@ -4,6 +4,7 @@
 //! artifact. Artifact knowledge lives in two places only: the JSON registry
 //! (what an artifact is and where it lives) and `forensickle-parsers` (how to read it).
 
+pub mod build;
 pub mod elevate;
 pub mod envelope;
 pub mod filetimes;
@@ -16,6 +17,7 @@ pub mod privilege;
 pub mod profiles;
 pub mod rawread;
 pub mod registry;
+pub mod screen;
 pub mod snapshot;
 pub mod space;
 pub mod time;
