@@ -162,6 +162,7 @@ difference is a difference in parsing.
 | `defender_quarantine` | none run here. Checked against Defender's own account (`Get-MpThreatDetection`) and the published hash of the test file | n/a | Checked (2026-12-03): one detection of two files, each with the path, threat, threat ID and time Defender itself reports, and a SHA-256 of the removed file equal to the EICAR test file's published hash |
 | `thumbnail_cache`, `icon_cache` | none run here. Checked against a separate reading of the same files | n/a | Checked (2026-12-03): 37,364 records in copies of the cache files were read a second way, and every one is in the results with the same identifier, width, height, size and SHA-256. `IconCache.db` was walked to its last byte, 281 paths in three lists |
 | `browser_bookmarks` | none run here. Checked against a separate reading of the same files | n/a | See the entry below |
+| `browser_sessions` | none run here. Checked against a separate reading of the same files | n/a | See the entry below |
 | `shim_databases` | Velociraptor (`Windows.Sys.AppcompatShims`) | 6 of 6 | **At parity** (2026-12-03): 6 of 6 programs, every value equal: the database each is recorded against, its path, description and type, and when it was installed. Velociraptor reads the registry's record only; what a database holds has nothing to be compared with |
 | `task_cache` | RECmd, its plugin for the task cache | 16 of 16 | **At parity** (2026-12-03): 302 of 302 tasks, every value equal. RECmd could not read one task's actions; Forensickle reads them. 37 entries are tasks only the tree names, which RECmd does not report |
 | `firewall_rules` | RECmd, its plugin for firewall rules | 11 of 11 | **At parity** (2026-12-03): 1,134 of 1,134 rules. RECmd's rows carry no rule ID, so a rule is matched on every column it reports. Profile settings and three stores of rules RECmd does not read are not compared |
@@ -1471,6 +1472,28 @@ beside the artifacts that read particular keys and say what they mean.
   whether it came from one.
 - **Firefox's own compression is undone by the parser** (`mozLz4`, one
   LZ4 block), with nothing else needed on the endpoint.
+- **No reference tool was run.** Checked by reading the same files a
+  second way, with a short script that shares nothing with the parser.
+
+### Browser sessions (`browser_sessions`)
+
+- **One entry for each page of each tab**: the windows and tabs that
+  were open, the tabs and windows closed lately, and for each tab the
+  pages gone back and forward through, with the one it was showing.
+  Chrome, Edge, Brave, Opera and Firefox.
+- **Chromium's session files are logs**, read through to the state they
+  end in: which window each tab was in, its place, whether it was
+  pinned, when it was last shown and when it was closed. Each page has
+  its address, title, how it was reached, when it was loaded, the
+  status the server answered with, and the address first asked for
+  where a redirect led elsewhere. The `Tabs_` files, of tabs offered for
+  reopening, number their commands differently and are read by their
+  own numbering.
+- **Firefox's session file** and its copies are read for the same, with
+  no time, status or transition for a page, which Firefox does not keep.
+- **Not done**: a page a later command pruned from a tab's list is still
+  given, and what the browser kept of each page's own state (scroll
+  position, form text) is counted, not read.
 - **No reference tool was run.** Checked by reading the same files a
   second way, with a short script that shares nothing with the parser.
 

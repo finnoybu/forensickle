@@ -53,6 +53,7 @@ mod remote_access;
 mod run_keys;
 mod scheduled_tasks;
 mod services;
+mod sessions;
 mod shellbags;
 mod shellitem;
 mod shim_databases;
@@ -388,6 +389,7 @@ static PARSERS: &[&dyn Parser] = &[
     &defender::DefenderLogs,
     &quarantine::DefenderQuarantine,
     &bookmarks::BrowserBookmarks,
+    &sessions::BrowserSessions,
     &thumbcache::ThumbnailCache,
     &thumbcache::IconCache,
     &environment::EnvironmentVars,
