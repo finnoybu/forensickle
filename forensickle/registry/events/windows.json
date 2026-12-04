@@ -2488,6 +2488,324 @@
    "activity": "program",
    "provider": "Winsrv",
    "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Security",
+   "id": 4907,
+   "label": "Auditing settings on an object changed",
+   "activity": "object_access",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{ObjectType} {ObjectName}; new settings {NewSd}"
+  },
+  {
+   "channel": "Microsoft-Windows-Ntfs/Operational",
+   "id": 151,
+   "label": "Files deleted from a user's own folders",
+   "activity": "file_deletion",
+   "provider": "Microsoft-Windows-Ntfs",
+   "summary": "{TotalCountDeleteFile} files in {SecondsElapsed} seconds; volume {VolumeName}; by {ProcessNamesArray}"
+  },
+  {
+   "channel": "Microsoft-Windows-Ntfs/Operational",
+   "id": 501,
+   "label": "Change journal deleted",
+   "activity": "log_cleared",
+   "provider": "Microsoft-Windows-Ntfs",
+   "program": "{ProcessName}",
+   "summary": "volume {VolumeName}; journal {JournalId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Ntfs/Operational",
+   "id": 300,
+   "label": "Volume dismount started",
+   "activity": "device",
+   "provider": "Microsoft-Windows-Ntfs",
+   "program": "{ProcessName}",
+   "summary": "{VolumeLabel}; {VolumeId}; {VendorId} {ProductId}; serial {DeviceSerialNumber}; reason {DismountReason}"
+  },
+  {
+   "channel": "System",
+   "id": 16,
+   "label": "Registry hive access history cleared",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-General",
+   "summary": "{HiveName}; {KeysUpdated} keys"
+  },
+  {
+   "channel": "System",
+   "id": 15,
+   "label": "Registry hive reorganized",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-General",
+   "summary": "{HiveName}; {OriginalSize} to {NewSize} bytes"
+  },
+  {
+   "channel": "System",
+   "id": 24,
+   "label": "Time zone information refreshed",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-General",
+   "summary": "bias {CurrentBias} minutes; reason {ExitReason}"
+  },
+  {
+   "channel": "System",
+   "id": 6,
+   "label": "File system filter loaded",
+   "activity": "driver",
+   "provider": "Microsoft-Windows-FilterManager",
+   "summary": "{DeviceName}; version {DeviceVersionMajor}.{DeviceVersionMinor}"
+  },
+  {
+   "channel": "Microsoft-Windows-Privacy-Auditing/Operational",
+   "id": 1025,
+   "label": "App permission withdrawn",
+   "activity": "privacy",
+   "provider": "Microsoft-Windows-Privacy-Auditing",
+   "subject": "{UserSid}",
+   "summary": "{AppPackageFamilyName}; {Capability}; {Justification}"
+  },
+  {
+   "channel": "Microsoft-Windows-Privacy-Auditing/Operational",
+   "id": 1012,
+   "label": "App permission set when the app was installed",
+   "activity": "privacy",
+   "provider": "Microsoft-Windows-Privacy-Auditing",
+   "subject": "{TargetUserSid}",
+   "summary": "{AppPackageFamilyName}; {SettingName} {NewConsentValue}"
+  },
+  {
+   "channel": "Microsoft-Windows-Crypto-DPAPI/Operational",
+   "id": 12289,
+   "label": "DPAPI credential key found",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-Crypto-DPAPI",
+   "subject": "{UserName}",
+   "summary": "{UserSid}; key {CredKeyIdentifier}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppXDeploymentServer/Operational",
+   "id": 607,
+   "label": "App package operation started",
+   "activity": "program",
+   "provider": "Microsoft-Windows-AppXDeployment-Server",
+   "subject": "{UserSid}",
+   "program": "{CallingProcess}",
+   "summary": "{DeploymentOperation}; {PackageFullName}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppXDeploymentServer/Restricted",
+   "id": 698,
+   "label": "App package operation failed",
+   "activity": "program",
+   "provider": "Microsoft-Windows-AppXDeployment-Server",
+   "program": "{CallingProcess}",
+   "summary": "{DeploymentOperation}; {PackageFullName}; from {Path}; error {ErrorCode}"
+  },
+  {
+   "channel": "Microsoft-Windows-WindowsUpdateClient/Operational",
+   "id": 41,
+   "label": "Update downloaded",
+   "activity": "update",
+   "provider": "Microsoft-Windows-WindowsUpdateClient",
+   "summary": "{updateTitle}"
+  },
+  {
+   "channel": "Microsoft-Windows-WindowsUpdateClient/Operational",
+   "id": 26,
+   "label": "Updates found",
+   "activity": "update",
+   "provider": "Microsoft-Windows-WindowsUpdateClient",
+   "summary": "{updateCount} updates"
+  },
+  {
+   "channel": "Microsoft-Windows-Kernel-PnP/Device Management",
+   "id": 1010,
+   "label": "Device removed without warning",
+   "activity": "device",
+   "provider": "Microsoft-Windows-Kernel-PnP",
+   "summary": "{DeviceInstanceId}"
+  },
+  {
+   "channel": "Microsoft-Windows-SMBServer/Connectivity",
+   "id": 4000,
+   "label": "Client connected to a share on this machine",
+   "activity": "share",
+   "provider": "Microsoft-Windows-SMBServer",
+   "remote_host": "{ClientName} ({ClientAddress})",
+   "summary": "{ShareName}; signing {SigningUsed}; encryption {EncyptionUsed}"
+  },
+  {
+   "channel": "Microsoft-Windows-SmbClient/Connectivity",
+   "id": 30833,
+   "label": "Connected to a share",
+   "activity": "share",
+   "provider": "Microsoft-Windows-SMBClient",
+   "remote_host": "{Address}",
+   "summary": "{ServerName}; signing {SigningUsed}; encryption {EncryptionUsed}"
+  },
+  {
+   "channel": "Microsoft-Windows-CodeIntegrity/Operational",
+   "id": 3033,
+   "label": "File did not meet the signing level required",
+   "activity": "program",
+   "provider": "Microsoft-Windows-CodeIntegrity",
+   "program": "{ProcessNameBuffer}",
+   "summary": "{FileNameBuffer}; required level {RequestedPolicy}"
+  },
+  {
+   "channel": "Microsoft-Windows-StorageVolume/Operational",
+   "id": 1001,
+   "label": "Volume arrived",
+   "activity": "device",
+   "provider": "Microsoft-Windows-StorageVolume",
+   "summary": "volume {VolumeNumber}; disk {DiskNumber}; {DiskInstancePath}"
+  },
+  {
+   "channel": "Microsoft-Windows-StorageVolume/Operational",
+   "id": 1002,
+   "label": "Volume removed",
+   "activity": "device",
+   "provider": "Microsoft-Windows-StorageVolume",
+   "summary": "volume {VolumeNumber}; disk {DiskNumber}; {DiskInstancePath}; deleted {Deleted}"
+  },
+  {
+   "channel": "Microsoft-Windows-VolumeSnapshot-Driver/Operational",
+   "id": 106,
+   "label": "Shadow copy activated",
+   "activity": "shadow_copy",
+   "provider": "Microsoft-Windows-VolumeSnapshot-Driver",
+   "summary": "{SnapshotGuid}; marked deleted {Deleted}; visible {Visible}"
+  },
+  {
+   "channel": "Microsoft-Windows-Audio/PlaybackManager",
+   "id": 24,
+   "label": "Audio stream started",
+   "activity": "program",
+   "provider": "Microsoft-Windows-Audio",
+   "program": "{AppId}",
+   "summary": "process {PID}; {Category}"
+  },
+  {
+   "channel": "System",
+   "id": 566,
+   "label": "Power session changed",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-Power",
+   "summary": "{PreviousSessionType} to {NextSessionType}; reason {Reason}; boot {BootId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Kernel-Clipboard/Operational",
+   "id": 706,
+   "label": "Clipboard read",
+   "activity": "clipboard",
+   "provider": "Microsoft-Windows-Kernel-Clipboard",
+   "program": "{ProcessName}",
+   "summary": "process {CallerPid}; owner process {OwnerPid}; sequence {ClipboardSequenceNumber}"
+  },
+  {
+   "channel": "Microsoft-Windows-Kernel-Clipboard/Operational",
+   "id": 705,
+   "label": "Clipboard written",
+   "activity": "clipboard",
+   "provider": "Microsoft-Windows-Kernel-Clipboard",
+   "program": "{ProcessName}",
+   "summary": "process {Pid}"
+  },
+  {
+   "channel": "Microsoft-Windows-WLAN-AutoConfig/Operational",
+   "id": 11005,
+   "label": "Wireless network security succeeded",
+   "activity": "network",
+   "provider": "Microsoft-Windows-WLAN-AutoConfig",
+   "summary": "{SSID}; {Adapter}; {LocalMac}"
+  },
+  {
+   "channel": "Microsoft-Windows-WinRM/Operational",
+   "id": 145,
+   "label": "WinRM operation started",
+   "activity": "winrm",
+   "provider": "Microsoft-Windows-WinRM",
+   "summary": "{operationName}; {resourceUri}"
+  },
+  {
+   "channel": "System",
+   "id": 112,
+   "label": "Web address reservation attempted",
+   "activity": "network",
+   "provider": "Microsoft-Windows-HttpService",
+   "subject": "{UserSid}",
+   "program": "{ExecutablePath}",
+   "summary": "{Url}; status {ReserveStatus}"
+  },
+  {
+   "channel": "Microsoft-Windows-Security-Mitigations/KernelMode",
+   "id": 10,
+   "label": "Process blocked from Win32k system calls",
+   "activity": "program",
+   "provider": "Microsoft-Windows-Security-Mitigations",
+   "program": "{ProcessPath}",
+   "summary": "{ProcessCommandLine}"
+  },
+  {
+   "channel": "System",
+   "id": 10016,
+   "label": "COM permission not granted",
+   "activity": "system",
+   "provider": "Microsoft-Windows-DistributedCOM",
+   "target": "{param6}\\{param7}",
+   "summary": "{param2} {param3}; CLSID {param4}; APPID {param5}"
+  },
+  {
+   "channel": "System",
+   "id": 27,
+   "label": "Boot type",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-Boot",
+   "summary": "{BootType}"
+  },
+  {
+   "channel": "Microsoft-Windows-Crypto-NCrypt/KeyMgmt",
+   "id": 21,
+   "label": "Cryptographic key written",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-Crypto-NCrypt",
+   "program": "{ProcessName}",
+   "summary": "{KeyName}; {KeyFileName}; {ProviderName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Crypto-NCrypt/KeyMgmt",
+   "id": 22,
+   "label": "Cryptographic key deleted",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-Crypto-NCrypt",
+   "program": "{ProcessName}",
+   "summary": "{KeyName}; {KeyFileName}; {ProviderName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Dhcp-Client/Admin",
+   "id": 50065,
+   "label": "DHCP matched a network it knew",
+   "activity": "network",
+   "provider": "Microsoft-Windows-Dhcp-Client",
+   "summary": "{NetworkHintString}; {HWAddress}"
+  },
+  {
+   "channel": "Microsoft-Windows-PrintService/Operational",
+   "id": 842,
+   "label": "Print job processed",
+   "activity": "printing",
+   "provider": "Microsoft-Windows-PrintService",
+   "summary": "job {JobId}; {Printer}; {Driver}"
+  },
+  {
+   "channel": "Microsoft-Windows-VHDMP-Operational",
+   "id": 22,
+   "label": "Virtual disk file opened",
+   "activity": "device",
+   "provider": "Microsoft-Windows-VHDMP",
+   "summary": "{VhdFileName}"
   }
  ]
 }
