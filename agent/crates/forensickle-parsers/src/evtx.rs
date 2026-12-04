@@ -17,7 +17,11 @@
 //! What a log does not hold is the text of an event's message ("An account
 //! was successfully logged on"). That sentence lives in the program that
 //! logged the event, on the machine, and is put together with the event's
-//! values when the event is shown. The values are all here, by name.
+//! values when the event is shown. The values are all here, by name. The
+//! summary counts each kind of event (`kinds`); collected on Windows, the
+//! agent adds the machine's template for each kind (`messages`), and the
+//! report puts each event's message together from it (see
+//! `event_messages`).
 //!
 //! Field notes:
 //!
@@ -68,9 +72,10 @@
 //!   message             the event's message as the machine that logged it
 //!                       put it together. Only an event forwarded from
 //!                       another machine or exported with its messages
-//!                       carries one; `rendering_info` is everything that
-//!                       came with it (the level, task and keywords in
-//!                       words)
+//!                       carries one in the log; `rendering_info` is
+//!                       everything that came with it (the level, task and
+//!                       keywords in words). For the others the report
+//!                       fills it in from the templates in the summary
 //!   label, activity, subject_account, target_account, remote_host,
 //!   program, summary    what the event is, in words, and which of its
 //!                       values say who, from where and with what, for an
@@ -216,6 +221,9 @@ impl Parser for EventLogs {
                             totals.events += 1;
                             totals.unreadable += u64::from(!entry["error"].is_null());
                             totals.recovered += u64::from(entry["recovered"] == true);
+                            if let Some(kind) = crate::event_messages::kind_of(&entry) {
+                                *totals.kinds.entry(kind).or_default() += 1;
+                            }
                             sink(entry)
                         },
                     )?;
@@ -236,12 +244,15 @@ impl Parser for EventLogs {
             "events_not_read_whole": totals.unreadable,
             "recovered_events": totals.recovered,
             "damaged_chunks": totals.damaged_chunks,
+            "kinds": totals.kinds,
         }))
     }
 }
 
 #[derive(Default)]
 struct Totals {
+    /// How many events of each kind, by `event_messages::kind_of`.
+    kinds: std::collections::BTreeMap<String, u64>,
     logs: u64,
     chunks: u64,
     events: u64,
@@ -1605,6 +1616,11 @@ mod tests {
         assert_eq!(summary["events"], 2);
         assert_eq!(summary["chunks"], 1);
         assert_eq!(summary["recovered_events"], 0);
+        // Each kind of event is counted, for its message to be looked up.
+        let kinds = summary["kinds"].as_object().unwrap();
+        assert_eq!(kinds.values().map(|n| n.as_u64().unwrap()).sum::<u64>(), 2);
+        let kind = crate::event_messages::kind_of(first).unwrap();
+        assert!(kinds.contains_key(&kind), "{kind} in {kinds:?}");
     }
 
     #[test]

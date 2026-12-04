@@ -1461,6 +1461,27 @@ beside the artifacts that read particular keys and say what they mean.
   Zimmerman's tools read the quarantine; Velociraptor has a contributed
   artifact for it, which was not run.
 
+### Event messages (`event_logs`)
+
+- **A log keeps an event's values, not its message.** The sentence is in
+  the provider that logged it. While collecting on Windows, the agent
+  asks Windows for the template of each kind of event it read, once a
+  kind (`EvtOpenPublisherMetadata`, `EvtFormatMessage`), and keeps the
+  templates in the result's summary with the names of the values each
+  place in it stands for. The report fills each event's values in when
+  it shows the event, so the message can be searched like any field.
+- **The templates are the examined machine's own**, in its language, from
+  the provider files installed on it when it was collected. A provider
+  updated since may word an older event differently, and a machine whose
+  files were tampered with gives what the tampering made them say. Each
+  template says whether it came from a provider's description of its
+  events or an older program's table of messages.
+- **Not filled in**: kinds whose provider is not installed or registers
+  no message, and the codes some values hold for words kept elsewhere
+  (`%%1842`), which are shown as they are. A package parsed away from
+  the machine has no templates; the definitions in
+  `forensickle/registry/events/windows.json` still label its events.
+
 ### Browser bookmarks (`browser_bookmarks`)
 
 - **Each bookmark and each folder is an entry**, with the folders it is

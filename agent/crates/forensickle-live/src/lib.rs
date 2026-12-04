@@ -11,6 +11,7 @@ use serde_json::Value;
 mod arp_cache;
 mod dns_cache;
 mod drivers;
+pub mod event_messages;
 mod exe;
 mod handles;
 mod net_sessions;
@@ -29,6 +30,9 @@ mod win_dns;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_drivers;
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_event_messages;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_handles;

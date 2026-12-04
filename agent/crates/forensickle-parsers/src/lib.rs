@@ -27,6 +27,7 @@ mod defender;
 mod environment;
 mod ese;
 mod event_labels;
+pub mod event_messages;
 mod evtx;
 mod explorer;
 mod firewall;

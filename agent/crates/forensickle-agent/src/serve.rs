@@ -171,6 +171,11 @@ fn index(
         let listed: Vec<String> = (0..columns.len()).map(|n| format!("c{n}")).collect();
         db.execute_batch(&format!("CREATE TABLE {name} ({});", listed.join(", ")))
             .map_err(failed)?;
+        // Event logs collected on Windows carry their message templates;
+        // each event's message is put together here, so it is shown,
+        // searched and sorted like any other field.
+        let templates =
+            forensickle_parsers::event_messages::templates(&data["results"][artifact]["summary"]);
         let mut seen = vec![Seen::default(); columns.len()];
         let mut rows = 0u64;
         let transaction = db.transaction().map_err(failed)?;
@@ -188,8 +193,21 @@ fn index(
                     if line.trim().is_empty() {
                         continue;
                     }
-                    let entry: Value = serde_json::from_str(&line)
+                    let mut entry: Value = serde_json::from_str(&line)
                         .map_err(|e| format!("{part} holds a line that is not an entry: {e}"))?;
+                    if !templates.is_empty() && entry["message"].is_null() {
+                        let message = forensickle_parsers::event_messages::kind_of(&entry)
+                            .and_then(|kind| templates.get(&kind).copied())
+                            .and_then(|template| {
+                                forensickle_parsers::event_messages::render(
+                                    template,
+                                    &entry["data"],
+                                )
+                            });
+                        if let Some(message) = message {
+                            entry["message"] = message.into();
+                        }
+                    }
                     let values = columns.iter().enumerate().map(|(n, column)| {
                         let value = &entry[column];
                         seen[n].note(value);

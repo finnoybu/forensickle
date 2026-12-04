@@ -274,7 +274,16 @@ impl Labels {
             }
             // What an absent value leaves around where it would be.
             let text = text.replace(" ()", "").replace("()", "");
-            let text = text.trim().trim_start_matches('\\').trim_end_matches('\\');
+            // And the one backslash between a domain and a name either of
+            // which is absent; not those a value begins or ends with,
+            // such as a path's `\\?\`.
+            let mut text = text.trim();
+            if text.starts_with('\\') && !text.starts_with("\\\\") {
+                text = &text[1..];
+            }
+            if text.ends_with('\\') && !text.ends_with("\\\\") {
+                text = &text[..text.len() - 1];
+            }
             if !text.is_empty() {
                 written.push(text.to_string());
             }
@@ -372,6 +381,29 @@ mod tests {
                 definition.activity
             );
         }
+    }
+
+    #[test]
+    fn a_path_keeps_the_backslashes_it_begins_with() {
+        let entry = labelled(json!({
+            "channel": "Application",
+            "provider": "Windows Error Reporting",
+            "event_id": 1001,
+            "data": {"EventName": "LiveKernelEvent", "P1": "193",
+                     "AttachedFiles": "\r\n\\\\?\\C:\\WINDOWS\\report.dmp"}
+        }));
+        assert_eq!(
+            entry["summary"],
+            "LiveKernelEvent; 193; \\\\?\\C:\\WINDOWS\\report.dmp"
+        );
+        // An absent domain leaves no backslash before the name.
+        let logon = labelled(json!({
+            "channel": "Security",
+            "provider": "Microsoft-Windows-Security-Auditing",
+            "event_id": 4624,
+            "data": {"TargetUserName": "alice"}
+        }));
+        assert_eq!(logon["target_account"], "alice");
     }
 
     #[test]

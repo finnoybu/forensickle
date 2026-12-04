@@ -1936,6 +1936,7 @@ fn ntfs_finish(
         );
         envelope.entries_files = parts;
         envelope.entry_count = Some(count);
+        with_event_messages(artifact_id, &mut summary);
         envelope.summary = summary;
         zip.start_file(result_path.as_str(), options())
             .map_err(zip_err)?;
@@ -2456,9 +2457,38 @@ fn add_counts(total: &mut serde_json::Value, more: serde_json::Value) {
         *total = serde_json::Value::Object(Default::default());
     }
     for (name, value) in more {
+        // Counts kept by name, such as of each kind of event, are added
+        // name by name.
+        if value.is_object() {
+            add_counts(&mut total[&name], value);
+            continue;
+        }
         let sum = total[&name].as_u64().unwrap_or(0) + value.as_u64().unwrap_or(0);
         total[&name] = sum.into();
     }
+}
+
+/// Adds to the event logs' summary the message template of each kind of
+/// event read, as this machine's providers give them, for the report to
+/// fill each event's values into. Only on Windows, and only while
+/// collecting: the templates are the machine's own, and a package parsed
+/// elsewhere would get another machine's.
+fn with_event_messages(artifact_id: &str, summary: &mut serde_json::Value) {
+    if artifact_id != "event_logs" {
+        return;
+    }
+    let kinds: Vec<forensickle_live::event_messages::EventKind> = summary["kinds"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(key, _)| forensickle_live::event_messages::EventKind::from_key(key))
+        .collect();
+    let Some((found, missing)) = forensickle_live::event_messages::event_messages(&kinds) else {
+        return;
+    };
+    summary["kinds_with_message"] = found.len().into();
+    summary["kinds_without_message"] = missing.into();
+    summary["messages"] = found.into();
 }
 
 /// How much of a large result is gathered before it is handed to the
@@ -2701,7 +2731,7 @@ fn write_streamed(
     if let Some(e) = failed {
         return Err(e);
     }
-    let summary = match parsed {
+    let mut summary = match parsed {
         Ok(summary) => summary,
         Err(e) => {
             // No half a result is left in the package.
@@ -2727,6 +2757,7 @@ fn write_streamed(
     );
     envelope.entries_files = parts;
     envelope.entry_count = Some(count);
+    with_event_messages(artifact_id, &mut summary);
     envelope.summary = summary;
     zip.start_file(result_path.as_str(), options())
         .map_err(zip_err)?;
@@ -2789,6 +2820,23 @@ mod tests {
         dir: PathBuf,
         registry: Registry,
         identity: Identity,
+    }
+
+    #[test]
+    fn counts_kept_by_name_are_added_name_by_name() {
+        let mut total = serde_json::json!({"events": 2, "kinds": {"A|1|0|": 2}});
+        add_counts(
+            &mut total,
+            serde_json::json!({"events": 3, "kinds": {"A|1|0|": 1, "B|7||16384": 4}}),
+        );
+        assert_eq!(
+            total,
+            serde_json::json!({"events": 5, "kinds": {"A|1|0|": 3, "B|7||16384": 4}})
+        );
+        // Other artifacts' summaries are left as they are.
+        let mut other = serde_json::json!({"kinds": {"A|1|0|": 1}});
+        with_event_messages("prefetch", &mut other);
+        assert!(other.get("messages").is_none());
     }
 
     #[test]
