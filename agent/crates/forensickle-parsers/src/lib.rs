@@ -42,6 +42,7 @@ mod machine;
 mod mft;
 mod mru;
 mod network_history;
+mod ntfs_security;
 mod office;
 mod onedrive;
 mod prefetch;
@@ -394,6 +395,8 @@ static PARSERS: &[&dyn Parser] = &[
     &browser_traces::BrowserLogins,
     &browser_traces::BrowserFavicons,
     &browser_traces::BrowserSuggestions,
+    &ntfs_security::NtfsSecurity,
+    &ntfs_security::UsnJournalSettings,
     &sessions::BrowserSessions,
     &thumbcache::ThumbnailCache,
     &thumbcache::IconCache,

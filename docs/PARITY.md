@@ -116,6 +116,8 @@ difference is a difference in parsing.
 | `mft_data` | MFTECmd | 35 of 35 | At parity on three data drives (7,173,524 rows): 896,702 of 896,702 sampled rows, every compared value equal |
 | `usn_journal_system` | MFTECmd | 12 of 12 | At parity: 363,974 of 363,974 records, every compared value equal |
 | `usn_journal_data` | MFTECmd | 12 of 12 | At parity: 270,094 of 270,094 records, every compared value equal |
+| `ntfs_security` | Windows' own reading of each descriptor | every descriptor | Equal (2026-12-04): 5,600 of 5,600 descriptors on the system drive say what Windows reads them to say, 4,208 of them in the same words |
+| `usn_journal_settings` | Windows' own answer about the journal | 4 of 4 | Equal (2026-12-04) on the system drive |
 | `event_logs` | EvtxECmd | 15 of 15 | At parity: 510,531 of 510,531 events in 270 logs, every compared value equal; 807 more recovered. Labels (2026-12-03): every one of the 13,559 sampled events EvtxECmd has a map for has a Forensickle definition too |
 | `scheduled_tasks` | Velociraptor, Windows.System.TaskScheduler | 18 of 18 | At parity: 288 of 288 tasks, every compared value equal |
 | `arp_cache` | Velociraptor, Windows.Network.ArpCache | 6 of 6 | At parity: 217 of 217 neighbours, every compared value equal |
@@ -459,6 +461,36 @@ compared with MFTECmd on every record, with no sampling:
   are counted and not reported, which is also what MFTECmd does.
 - `usn_journal_data` reads every drive but the one Windows is on. A drive
   with no journal is noted, not counted as a failure.
+
+`ntfs_security` (`$Secure:$SDS`, the file permissions NTFS keeps) is
+checked against Windows itself, on every descriptor of the system drive:
+
+- **What each descriptor says.** Windows puts the stored bytes into SDDL;
+  Windows reads Forensickle's SDDL back and puts that into SDDL the same
+  way. The two must be the same (a Windows test in
+  `forensickle-live/src/win_sddl_check.rs`). SDDL can say one thing more
+  than one way, an account by its alias or by its full SID, so the
+  comparison is of what is said, not of the wording.
+- **Each entry checked twice over.** The hash NTFS stores with each
+  descriptor is worked out again, and each entry is compared with the copy
+  NTFS keeps of it. An entry whose own place is damaged is read from the
+  copy, and says so.
+- **In words too.** The owner, group, and each entry of the DACL and SACL
+  are given in words: who, what they may do, what the entry applies to,
+  and whether it was inherited. Accounts every Windows machine has are
+  named; others are given by SID.
+- **Conditions and attributes too.** An entry can carry a condition
+  (Windows puts `WIN://SYSAPPID Contains "..."` on the folders of its own
+  apps) or a resource attribute. Both are stored in a binary form and are
+  put into SDDL like the rest. A descriptor any part of which cannot be
+  read has an empty `sddl`, and `note` says why.
+- Not yet compared with MFTECmd, which also reads `$SDS`.
+
+`usn_journal_settings` (`$Extend\$UsnJrnl:$Max`) is checked against what
+the file system says of its journal when asked (`FSCTL_QUERY_USN_JOURNAL`,
+the same as `fsutil usn queryjournal`): maximum size, allocation delta,
+journal identifier and lowest valid usn must all be equal. The identifier
+is the time the journal was made, and is given as that time too.
 
 `event_logs` (every `.evtx` on the machine) is compared with EvtxECmd:
 

@@ -39,6 +39,9 @@ mod win_handles;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_net;
+#[cfg(all(test, any(windows, forensickle_typecheck)))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_sddl_check;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_services;

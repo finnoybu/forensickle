@@ -444,6 +444,20 @@ A file small enough that NTFS keeps its contents inside its own record (up
 to about 700 bytes: lock files, small settings) has no clusters of its own;
 its contents are read from that record, which is on the volume too.
 
+A path can name one of a file's streams (`a.txt:Zone.Identifier`), and the
+stream it names is what is read, whether it is kept in the record or in
+clusters of its own.
+
+The files NTFS keeps for itself at the root of a drive (`$LogFile`,
+`$Boot`, `$Secure` and the others) cannot be opened even for their
+attributes. Each has a record number that is the same on every NTFS volume,
+so its record is read by that number and its streams found in it: that is
+how `$Secure:$SDS`, where NTFS keeps every set of file permissions, is read.
+A stream that has grown in many pieces can need more records than its own to
+list where they all are. The record then holds a list of the other records,
+and the stream is put together from each, in order; if the pieces do not
+follow on from one another, nothing is read and the log says why.
+
 Not handled, and refused with a message saying so: files NTFS has compressed
 or encrypted, and volumes that are not NTFS.
 
@@ -613,7 +627,7 @@ used by the agent.
 
 ## What does not exist yet
 
-- **Parsers.** 104 of 112 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 106 of 114 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
   and which were not. The other 8 are collected and not parsed:
   sources no reference tool reads, no product was installed to test

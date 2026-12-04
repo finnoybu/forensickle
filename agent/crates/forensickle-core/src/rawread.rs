@@ -268,10 +268,16 @@ pub fn probe(_path: &std::path::Path) -> io::Result<String> {
 /// allocated, the file's length, and how much of that has been initialized.
 /// `Err` says why the record did not give them.
 pub fn data_sizes(record: &[u8]) -> Result<(u64, u64, u64), &'static str> {
+    stream_sizes(record, "")
+}
+
+/// As `data_sizes`, for the stream named `stream` ("" for the file's own
+/// contents).
+pub fn stream_sizes(record: &[u8], stream: &str) -> Result<(u64, u64, u64), &'static str> {
     let u64_at = |r: &[u8], at: usize| -> Option<u64> {
         Some(u64::from_le_bytes(r.get(at..at + 8)?.try_into().ok()?))
     };
-    let (fixed, at) = contents_of(record)?;
+    let (fixed, at) = contents_of(record, stream)?;
     Ok((
         u64_at(&fixed, at + 0x28).ok_or("ran off the record")?,
         u64_at(&fixed, at + 0x30).ok_or("ran off the record")?,
@@ -282,21 +288,23 @@ pub fn data_sizes(record: &[u8]) -> Result<(u64, u64, u64), &'static str> {
 /// A file record with its sector ends put right, and where in it the
 /// attribute describing the file's contents (the unnamed $DATA, from its
 /// first cluster) begins.
-fn contents_of(record: &[u8]) -> Result<(Vec<u8>, usize), &'static str> {
-    let u64_at = |r: &[u8], at: usize| -> Option<u64> {
-        Some(u64::from_le_bytes(r.get(at..at + 8)?.try_into().ok()?))
-    };
-    match unnamed_data(record)? {
+fn contents_of(record: &[u8], stream: &str) -> Result<(Vec<u8>, usize), &'static str> {
+    match data_attribute(record, stream, Some(0))? {
         (_, _, false) => Err("the contents are held inside the record"),
-        (fixed, at, true) if u64_at(&fixed, at + 0x10) == Some(0) => Ok((fixed, at)),
-        _ => Err("the contents are described in another record (the file is heavily fragmented)"),
+        (fixed, at, true) => Ok((fixed, at)),
     }
 }
 
 /// The contents of a file small enough that NTFS keeps them inside its own
 /// record instead of in clusters of their own: up to about 700 bytes.
 pub fn resident_data(record: &[u8]) -> Result<Vec<u8>, &'static str> {
-    let (fixed, at, non_resident) = unnamed_data(record)?;
+    resident_stream(record, "")
+}
+
+/// As `resident_data`, for the stream named `stream` ("" for the file's
+/// own contents).
+pub fn resident_stream(record: &[u8], stream: &str) -> Result<Vec<u8>, &'static str> {
+    let (fixed, at, non_resident) = data_attribute(record, stream, Some(0))?;
     if non_resident {
         return Err("the contents are not held inside the record");
     }
@@ -320,10 +328,17 @@ pub fn resident_data(record: &[u8]) -> Result<Vec<u8>, &'static str> {
         .ok_or("the contents run past the record")
 }
 
-/// A file record with its sector ends put right, where in it the unnamed
-/// $DATA attribute (the first of it, for a non-resident one) begins, and
-/// whether its contents lie outside the record.
-fn unnamed_data(record: &[u8]) -> Result<(Vec<u8>, usize, bool), &'static str> {
+/// A file record with its sector ends put right, where in it the $DATA
+/// attribute of the stream named `stream` begins ("" for the file's own
+/// contents), and whether its contents lie outside the record. For a
+/// stream laid out in more than one record, `lowest` picks the part that
+/// starts at that cluster of the stream; `None` takes whichever part this
+/// record has.
+fn data_attribute(
+    record: &[u8],
+    stream: &str,
+    lowest: Option<u64>,
+) -> Result<(Vec<u8>, usize, bool), &'static str> {
     let u16_at = |at: usize| -> Option<usize> {
         Some(u16::from_le_bytes(record.get(at..at + 2)?.try_into().ok()?) as usize)
     };
@@ -332,6 +347,42 @@ fn unnamed_data(record: &[u8]) -> Result<(Vec<u8>, usize, bool), &'static str> {
     };
     let u64_at = |r: &[u8], at: usize| -> Option<u64> {
         Some(u64::from_le_bytes(r.get(at..at + 8)?.try_into().ok()?))
+    };
+    let fixed = fixed_record(record)?;
+    let mut at = u16_at(0x14).ok_or("short record")?;
+    let mut listed_elsewhere = false;
+    loop {
+        let kind = u32_at(&fixed, at).ok_or("ran off the record")?;
+        if kind == 0xFFFF_FFFF {
+            break;
+        }
+        let length = u32_at(&fixed, at + 4).ok_or("ran off the record")? as usize;
+        if length == 0 {
+            return Err("an attribute has no length");
+        }
+        let non_resident = fixed.get(at + 8).copied() == Some(1);
+        listed_elsewhere |= kind == 0x20;
+        // The $DATA attribute of this stream: held in the record, or the
+        // part of it asked for.
+        if kind == 0x80
+            && attribute_name(&fixed, at).is_some_and(|name| name.eq_ignore_ascii_case(stream))
+            && (!non_resident || lowest.is_none() || u64_at(&fixed, at + 0x10) == lowest)
+        {
+            return Ok((fixed, at, non_resident));
+        }
+        at += length;
+    }
+    Err(if listed_elsewhere {
+        "the contents are described in another record (the file is heavily fragmented)"
+    } else {
+        "the record describes no contents"
+    })
+}
+
+/// A file record with the two bytes at the end of each sector put back.
+fn fixed_record(record: &[u8]) -> Result<Vec<u8>, &'static str> {
+    let u16_at = |at: usize| -> Option<usize> {
+        Some(u16::from_le_bytes(record.get(at..at + 2)?.try_into().ok()?) as usize)
     };
     if record.get(..4) != Some(b"FILE") {
         return Err("not a file record");
@@ -358,35 +409,152 @@ fn unnamed_data(record: &[u8]) -> Result<(Vec<u8>, usize, bool), &'static str> {
         let saved = [fixed[from], fixed[from + 1]];
         fixed[to..to + 2].copy_from_slice(&saved);
     }
-    let mut at = u16_at(0x14).ok_or("short record")?;
-    let mut listed_elsewhere = false;
-    loop {
-        let kind = u32_at(&fixed, at).ok_or("ran off the record")?;
-        if kind == 0xFFFF_FFFF {
+    Ok(fixed)
+}
+
+/// The name of the attribute at `at` of a record: "" for an unnamed one.
+fn attribute_name(record: &[u8], at: usize) -> Option<String> {
+    let length = *record.get(at + 9)? as usize;
+    let offset = u16::from_le_bytes(record.get(at + 10..at + 12)?.try_into().ok()?) as usize;
+    let bytes = record.get(at + offset..at + offset + length * 2)?;
+    let units: Vec<u16> = bytes
+        .chunks_exact(2)
+        .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+        .collect();
+    Some(String::from_utf16_lossy(&units))
+}
+
+/// The stream a path names: `C:\a.txt:Zone.Identifier` names
+/// `Zone.Identifier`, and `C:\a.txt` the file's own contents ("").
+pub fn stream_of(path: &std::path::Path) -> String {
+    let text = path.to_string_lossy();
+    let name = text.rsplit(['\\', '/']).next().unwrap_or("");
+    name.split_once(':')
+        .map(|(_, stream)| stream.trim_end_matches(":$DATA").to_string())
+        .unwrap_or_default()
+}
+
+/// One entry of a file's attribute list: where a part of one of its
+/// attributes is kept, when the file's own record has no room for them all.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed {
+    pub kind: u32,
+    pub name: String,
+    /// The cluster of the attribute this part starts at.
+    pub lowest: u64,
+    /// The record holding it.
+    pub record: u64,
+}
+
+/// The entries of an attribute list (the contents of a $ATTRIBUTE_LIST).
+pub fn attribute_list(bytes: &[u8]) -> Vec<Listed> {
+    let mut out = Vec::new();
+    let mut at = 0usize;
+    while at + 26 <= bytes.len() {
+        let kind = u32::from_le_bytes(bytes[at..at + 4].try_into().expect("4 bytes"));
+        let length =
+            u16::from_le_bytes(bytes[at + 4..at + 6].try_into().expect("2 bytes")) as usize;
+        if length < 26 || at + length > bytes.len() {
             break;
         }
-        let length = u32_at(&fixed, at + 4).ok_or("ran off the record")? as usize;
+        let name_length = bytes[at + 6] as usize;
+        let name_offset = bytes[at + 7] as usize;
+        let name = bytes
+            .get(at + name_offset..at + name_offset + name_length * 2)
+            .map(|raw| {
+                let units: Vec<u16> = raw
+                    .chunks_exact(2)
+                    .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+                    .collect();
+                String::from_utf16_lossy(&units)
+            })
+            .unwrap_or_default();
+        out.push(Listed {
+            kind,
+            name,
+            lowest: u64::from_le_bytes(bytes[at + 8..at + 16].try_into().expect("8 bytes")),
+            record: u64::from_le_bytes(bytes[at + 16..at + 24].try_into().expect("8 bytes"))
+                & 0xFFFF_FFFF_FFFF,
+        });
+        at += length;
+    }
+    out
+}
+
+/// A file's attribute list as its record holds it: the bytes, if held in
+/// the record, or where they lie on the volume.
+pub enum ListIn {
+    Record(Vec<u8>),
+    Volume { runs: Vec<Run>, size: u64 },
+}
+
+/// Where a record keeps its attribute list, if it has one.
+pub fn attribute_list_in(record: &[u8]) -> Result<Option<ListIn>, &'static str> {
+    let fixed = fixed_record(record)?;
+    let u16_at = |at: usize| -> Option<usize> {
+        Some(u16::from_le_bytes(fixed.get(at..at + 2)?.try_into().ok()?) as usize)
+    };
+    let u32_at = |at: usize| -> Option<u32> {
+        Some(u32::from_le_bytes(fixed.get(at..at + 4)?.try_into().ok()?))
+    };
+    let mut at = u16_at(0x14).ok_or("short record")?;
+    loop {
+        let kind = u32_at(at).ok_or("ran off the record")?;
+        if kind == 0xFFFF_FFFF {
+            return Ok(None);
+        }
+        let length = u32_at(at + 4).ok_or("ran off the record")? as usize;
         if length == 0 {
             return Err("an attribute has no length");
         }
-        let non_resident = fixed.get(at + 8).copied() == Some(1);
-        let name_length = fixed.get(at + 9).copied().unwrap_or(0);
-        listed_elsewhere |= kind == 0x20;
-        // The unnamed $DATA attribute: held in the record, or at its first
-        // cluster.
-        if kind == 0x80
-            && name_length == 0
-            && (!non_resident || u64_at(&fixed, at + 0x10) == Some(0))
-        {
-            return Ok((fixed, at, non_resident));
+        if kind == 0x20 {
+            if fixed.get(at + 8).copied() == Some(1) {
+                let (runs, _) = runs_at(&fixed, at)?;
+                let size = u64::from_le_bytes(
+                    fixed
+                        .get(at + 0x30..at + 0x38)
+                        .ok_or("ran off the record")?
+                        .try_into()
+                        .expect("8 bytes"),
+                );
+                return Ok(Some(ListIn::Volume { runs, size }));
+            }
+            let content_length = u32_at(at + 0x10).ok_or("ran off the record")? as usize;
+            let offset = u16_at(at + 0x14).ok_or("ran off the record")?;
+            let bytes = fixed
+                .get(at + offset..at + offset + content_length)
+                .ok_or("the attribute list runs past the record")?;
+            return Ok(Some(ListIn::Record(bytes.to_vec())));
         }
         at += length;
     }
-    Err(if listed_elsewhere {
-        "the contents are described in another record (the file is heavily fragmented)"
-    } else {
-        "the record describes no contents"
-    })
+}
+
+/// A stream's allocated, full and initialized lengths.
+pub type Sizes = (u64, u64, u64);
+
+/// The runs one part of a stream gives, in a record that holds that part
+/// (from the attribute list), and the sizes the part gives if it is the
+/// first: allocated, length, initialized.
+pub fn stream_part(
+    record: &[u8],
+    stream: &str,
+    lowest: u64,
+) -> Result<(Vec<Run>, Option<Sizes>), &'static str> {
+    let (fixed, at, non_resident) = data_attribute(record, stream, Some(lowest))?;
+    if !non_resident {
+        return Err("a part of a stream is held inside a record");
+    }
+    let (runs, _) = runs_at(&fixed, at)?;
+    let word = |from: usize| -> Option<u64> {
+        Some(u64::from_le_bytes(
+            fixed.get(from..from + 8)?.try_into().ok()?,
+        ))
+    };
+    let sizes = (lowest == 0)
+        .then(|| Some((word(at + 0x28)?, word(at + 0x30)?, word(at + 0x38)?)))
+        .flatten();
+    Ok((runs, sizes))
 }
 
 /// Where a file's contents lie on the volume, from its own record: for the
@@ -397,7 +565,26 @@ fn unnamed_data(record: &[u8]) -> Result<(Vec<u8>, usize, bool), &'static str> {
 /// two numbers that follow, the run's length in clusters, and where it
 /// starts relative to the run before (absent for a sparse run).
 pub fn data_runs(record: &[u8]) -> Result<Vec<Run>, &'static str> {
-    let (fixed, at) = contents_of(record)?;
+    stream_runs(record, "")
+}
+
+/// As `data_runs`, for the stream named `stream` ("" for the file's own
+/// contents).
+pub fn stream_runs(record: &[u8], stream: &str) -> Result<Vec<Run>, &'static str> {
+    let (fixed, at) = contents_of(record, stream)?;
+    let (runs, complete) = runs_at(&fixed, at)?;
+    // The record says which cluster of the stream its list ends at. A list
+    // that stops short of it continues in another record.
+    if !complete {
+        return Err("the contents are described in more than one record");
+    }
+    Ok(runs)
+}
+
+/// The runs of the non-resident attribute at `at` of a fixed record, from
+/// the cluster of the attribute it starts at, and whether they reach the
+/// last cluster it says they do.
+fn runs_at(fixed: &[u8], at: usize) -> Result<(Vec<Run>, bool), &'static str> {
     let word = |from: usize| -> Option<u64> {
         Some(u64::from_le_bytes(
             fixed.get(from..from + 8)?.try_into().ok()?,
@@ -410,6 +597,7 @@ pub fn data_runs(record: &[u8]) -> Result<Vec<Run>, &'static str> {
             .try_into()
             .expect("4 bytes"),
     ) as usize;
+    let first = word(at + 0x10).ok_or("ran off the record")?;
     let last = word(at + 0x18).ok_or("ran off the record")?;
     let start = u16::from_le_bytes(
         fixed
@@ -422,7 +610,7 @@ pub fn data_runs(record: &[u8]) -> Result<Vec<Run>, &'static str> {
         .get(at + start..at + length)
         .ok_or("ran off the record")?;
     let mut runs = Vec::new();
-    let (mut vcn, mut lcn) = (0u64, 0i64);
+    let (mut vcn, mut lcn) = (first, 0i64);
     let mut rest = list;
     while let Some((&sizes, after)) = rest.split_first() {
         if sizes == 0 {
@@ -472,12 +660,7 @@ pub fn data_runs(record: &[u8]) -> Result<Vec<Run>, &'static str> {
             .ok_or("the list of where the contents lie is not well formed")?;
         rest = &after[count_size + place_size..];
     }
-    // The record says which cluster of the file its list ends at. A list
-    // that stops short of it continues in another record.
-    if vcn != last.wrapping_add(1) {
-        return Err("the contents are described in more than one record");
-    }
-    Ok(runs)
+    Ok((runs, vcn == last.wrapping_add(1)))
 }
 
 /// The record number of a file NTFS keeps for itself at the root of a
@@ -487,6 +670,8 @@ pub fn system_file(path: &std::path::Path) -> Option<u64> {
     let text = path.to_string_lossy();
     let mut parts = text.rsplitn(2, ['\\', '/']);
     let (name, root) = (parts.next()?, parts.next()?);
+    // `$Secure:$SDS` is a stream of `$Secure`.
+    let name = name.split(':').next().unwrap_or(name);
     let root = root.trim_start_matches(r"\\?\");
     if !(root.len() == 2 && root.ends_with(':')) {
         return None;
@@ -909,10 +1094,16 @@ mod win {
     /// file's record, which is what is on the disk, and what Windows counts
     /// as written, which also covers a file whose record is split up. `None`
     /// if neither answers.
-    fn valid_length(file: &Owned, volume: &Owned, reference: u64, size: u64) -> Option<u64> {
+    fn valid_length(
+        file: &Owned,
+        volume: &Owned,
+        reference: u64,
+        size: u64,
+        stream: &str,
+    ) -> Option<u64> {
         let on_disk = file_record(volume, reference)
             .ok()
-            .and_then(|record| super::data_sizes(&record).ok())
+            .and_then(|record| super::stream_sizes(&record, stream).ok())
             .map(|(_, _, initialized)| initialized);
         match (on_disk, written_length(file, size)) {
             (Some(a), Some(b)) => Some(a.min(b)),
@@ -988,7 +1179,7 @@ mod win {
             format!("file record:                   {record}"),
             format!(
                 "what the volume read uses:     {:?}",
-                valid_length(&file, &volume, reference, size)
+                valid_length(&file, &volume, reference, size, &super::stream_of(path))
             ),
         ]
         .join("\n"))
@@ -1025,12 +1216,98 @@ mod win {
     /// One of the files NTFS keeps for itself, which cannot be opened even
     /// for its attributes: where it lies is read from its own record,
     /// which the volume gives by number.
-    fn open_system(name: &str, number: u64) -> io::Result<RawFile<Source>> {
+    /// A stream held inside a record, as a file to read.
+    fn held(bytes: Vec<u8>) -> io::Result<RawFile<Source>> {
+        let size = bytes.len() as u64;
+        let whole = vec![super::Run {
+            vcn: 0,
+            clusters: 1,
+            lcn: Some(0),
+        }];
+        RawFile::new(
+            Source::Record(bytes),
+            whole,
+            size.next_power_of_two().max(512),
+            size,
+            size,
+        )
+    }
+
+    /// A file NTFS keeps for itself, read by its record number: its stream
+    /// `stream` ("" for its own contents). A stream laid out in more than
+    /// one record (a large, much-grown one, such as `$Secure:$SDS` on a
+    /// busy machine) is put together from each record its attribute list
+    /// names.
+    fn open_system(name: &str, number: u64, stream: &str) -> io::Result<RawFile<Source>> {
+        use std::io::Read as _;
         let volume = open_handle(&volume_of(name)?, GENERIC_READ)?;
         let record = file_record(&volume, number).map_err(io::Error::other)?;
-        let (_, size, initialized) = super::data_sizes(&record).map_err(io::Error::other)?;
-        let runs = super::data_runs(&record).map_err(io::Error::other)?;
         let cluster_size = cluster_size(&volume)?;
+        if let Ok(bytes) = super::resident_stream(&record, stream) {
+            return held(bytes);
+        }
+        let whole = super::stream_sizes(&record, stream)
+            .and_then(|sizes| super::stream_runs(&record, stream).map(|runs| (sizes, runs)));
+        let refused = match whole {
+            Ok(((_, size, initialized), runs)) => {
+                return RawFile::new(
+                    Source::Volume(Volume(volume)),
+                    runs,
+                    cluster_size,
+                    size,
+                    initialized,
+                )
+            }
+            Err(why) => why,
+        };
+        let list = match super::attribute_list_in(&record).map_err(io::Error::other)? {
+            None => return Err(io::Error::other(refused)),
+            Some(super::ListIn::Record(bytes)) => bytes,
+            Some(super::ListIn::Volume { runs, size }) => {
+                let again = open_handle(&volume_of(name)?, GENERIC_READ)?;
+                let mut bytes = Vec::new();
+                RawFile::new(
+                    Source::Volume(Volume(again)),
+                    runs,
+                    cluster_size,
+                    size,
+                    size,
+                )?
+                .read_to_end(&mut bytes)?;
+                bytes
+            }
+        };
+        let mut parts: Vec<super::Listed> = super::attribute_list(&list)
+            .into_iter()
+            .filter(|entry| entry.kind == 0x80 && entry.name.eq_ignore_ascii_case(stream))
+            .collect();
+        parts.sort_by_key(|entry| entry.lowest);
+        parts.dedup_by_key(|entry| entry.lowest);
+        let mut runs: Vec<super::Run> = Vec::new();
+        let mut sizes = None;
+        for part in &parts {
+            let holder = if part.record == number & 0xFFFF_FFFF_FFFF {
+                record.clone()
+            } else {
+                file_record(&volume, part.record).map_err(io::Error::other)?
+            };
+            let (more, first) =
+                super::stream_part(&holder, stream, part.lowest).map_err(io::Error::other)?;
+            // Each part must start where the one before it ended.
+            let expected = runs.last().map_or(0, |run| run.vcn + run.clusters);
+            if more.first().is_some_and(|run| run.vcn != expected) {
+                return Err(io::Error::other(
+                    "the parts of the stream named in its attribute list do not follow on",
+                ));
+            }
+            sizes = sizes.or(first);
+            runs.extend(more);
+        }
+        let (_, size, initialized) = sizes.ok_or_else(|| {
+            io::Error::other(format!(
+                "{refused}; and its attribute list names no first part"
+            ))
+        })?;
         RawFile::new(
             Source::Volume(Volume(volume)),
             runs,
@@ -1046,12 +1323,14 @@ mod win {
             Ok(file) => file,
             Err(refused) => {
                 return match super::system_file(path) {
-                    Some(number) => open_system(&name, number).map_err(|e| {
-                        io::Error::new(
-                            e.kind(),
-                            format!("{refused}; and by its record on the volume: {e}"),
-                        )
-                    }),
+                    Some(number) => {
+                        open_system(&name, number, &super::stream_of(path)).map_err(|e| {
+                            io::Error::new(
+                                e.kind(),
+                                format!("{refused}; and by its record on the volume: {e}"),
+                            )
+                        })
+                    }
                     None => Err(refused),
                 }
             }
@@ -1098,7 +1377,8 @@ mod win {
             // Small enough that NTFS keeps the contents inside the file's own
             // record: they are read from there.
             let record = file_record(&volume, reference).map_err(io::Error::other)?;
-            let bytes = super::resident_data(&record).map_err(io::Error::other)?;
+            let bytes = super::resident_stream(&record, &super::stream_of(path))
+                .map_err(io::Error::other)?;
             if bytes.len() as u64 != size {
                 return Err(io::Error::other(format!(
                     "the file is {size} bytes but its record holds {} bytes of it",
@@ -1116,7 +1396,8 @@ mod win {
 
         let cluster_size = cluster_size(&volume)?;
 
-        let valid = valid_length(&file, &volume, reference, size).unwrap_or(size);
+        let valid =
+            valid_length(&file, &volume, reference, size, &super::stream_of(path)).unwrap_or(size);
         RawFile::new(
             Source::Volume(Volume(volume)),
             runs,
@@ -1180,6 +1461,148 @@ mod win {
                 assert_eq!(raw, contents, "{name}");
             }
             std::fs::remove_dir_all(&dir).unwrap();
+        }
+
+        /// A file's named streams, held in its record and in clusters of
+        /// their own, read from the volume as themselves and not as the
+        /// file's own contents.
+        #[test]
+        fn a_named_stream_reads_the_same_from_the_volume() {
+            if crate::privilege::is_elevated() != Some(true) {
+                eprintln!("not elevated: a volume cannot be opened, skipping");
+                return;
+            }
+            let dir =
+                std::env::temp_dir().join(format!("forensickle-streams-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let file = dir.join("with streams.txt");
+            std::fs::write(&file, b"the file's own contents").unwrap();
+            let large: Vec<u8> = (0..300_000u32).map(|i| (i % 253) as u8).collect();
+            for (stream, contents) in [
+                ("Zone.Identifier", &b"[ZoneTransfer]\r\nZoneId=3\r\n"[..]),
+                ("large", &large[..]),
+            ] {
+                let path = dir.join(format!("with streams.txt:{stream}"));
+                std::fs::write(&path, contents).unwrap();
+                let mut raw = Vec::new();
+                super::open(&path)
+                    .unwrap_or_else(|e| panic!("{stream}: {e}"))
+                    .read_to_end(&mut raw)
+                    .unwrap();
+                assert!(
+                    raw == contents,
+                    "{stream}: the bytes read from the volume differ"
+                );
+            }
+            let mut raw = Vec::new();
+            super::open(&file).unwrap().read_to_end(&mut raw).unwrap();
+            assert_eq!(raw, b"the file's own contents");
+            std::fs::remove_dir_all(&dir).unwrap();
+        }
+
+        /// NTFS's own store of security descriptors, which no one may open,
+        /// is read from the volume: each 256 KiB block is followed by its
+        /// copy, and the first entry describes itself.
+        #[test]
+        fn the_security_descriptor_stream_is_read_from_the_volume() {
+            if crate::privilege::is_elevated() != Some(true) {
+                eprintln!("not elevated: a volume cannot be opened, skipping");
+                return;
+            }
+            let drive = std::env::var("SystemDrive").unwrap();
+            let path = Path::new(&format!(r"{drive}\$Secure:$SDS")).to_path_buf();
+            assert!(
+                std::fs::File::open(&path).is_err(),
+                "expected to be refused"
+            );
+            let mut raw = Vec::new();
+            super::open(&path)
+                .unwrap_or_else(|e| panic!("{e}"))
+                .read_to_end(&mut raw)
+                .unwrap();
+            assert!(raw.len() > 0x40000, "{} bytes", raw.len());
+            let word = |at: usize| u32::from_le_bytes(raw[at..at + 4].try_into().unwrap());
+            let (id, offset, length) = (
+                word(4),
+                u64::from_le_bytes(raw[8..16].try_into().unwrap()),
+                word(16) as usize,
+            );
+            assert!(id >= 0x100, "first security id {id:#x}");
+            assert_eq!(offset, 0, "the first entry says where it is");
+            assert!((20 + 20..0x10000).contains(&length), "length {length}");
+            // A self-relative descriptor, revision 1.
+            assert_eq!(raw[20], 1);
+            assert_ne!(u16::from_le_bytes([raw[22], raw[23]]) & 0x8000, 0);
+            assert_eq!(
+                &raw[..length],
+                &raw[0x40000..0x40000 + length],
+                "the copy differs"
+            );
+        }
+
+        /// The change journal's settings: 32 bytes, with when the journal
+        /// was made.
+        #[test]
+        fn the_change_journal_settings_are_read() {
+            if crate::privilege::is_elevated() != Some(true) {
+                eprintln!("not elevated: a volume cannot be opened, skipping");
+                return;
+            }
+            let drive = std::env::var("SystemDrive").unwrap();
+            let path = Path::new(&format!(r"{drive}\$Extend\$UsnJrnl:$Max")).to_path_buf();
+            let raw = match std::fs::read(&path) {
+                Ok(raw) => raw,
+                Err(ordinary) => {
+                    eprintln!("not opened the ordinary way ({ordinary}); from the volume");
+                    let mut raw = Vec::new();
+                    super::open(&path)
+                        .unwrap_or_else(|e| panic!("{ordinary}; {e}"))
+                        .read_to_end(&mut raw)
+                        .unwrap();
+                    raw
+                }
+            };
+            assert_eq!(raw.len(), 32);
+            let word = |at: usize| u64::from_le_bytes(raw[at..at + 8].try_into().unwrap());
+            assert!(word(0) > 0, "maximum size");
+            // What the file system says of its journal when asked.
+            use windows_sys::Win32::System::Ioctl::{FSCTL_QUERY_USN_JOURNAL, USN_JOURNAL_DATA_V0};
+            let volume = super::open_handle(
+                &super::volume_of(&path.to_string_lossy()).unwrap(),
+                super::GENERIC_READ,
+            )
+            .unwrap();
+            // SAFETY: `data` is a live local passed with its size.
+            let data = unsafe {
+                let mut data: USN_JOURNAL_DATA_V0 = std::mem::zeroed();
+                let mut returned = 0u32;
+                assert_ne!(
+                    super::DeviceIoControl(
+                        volume.0,
+                        FSCTL_QUERY_USN_JOURNAL,
+                        std::ptr::null(),
+                        0,
+                        (&mut data as *mut USN_JOURNAL_DATA_V0).cast(),
+                        std::mem::size_of::<USN_JOURNAL_DATA_V0>() as u32,
+                        &mut returned,
+                        std::ptr::null_mut(),
+                    ),
+                    0,
+                    "{}",
+                    std::io::Error::last_os_error()
+                );
+                data
+            };
+            assert_eq!(word(0), data.MaximumSize, "maximum size");
+            assert_eq!(word(8), data.AllocationDelta, "allocation delta");
+            assert_eq!(word(16), data.UsnJournalID, "journal id");
+            assert_eq!(word(24) as i64, data.LowestValidUsn, "lowest valid usn");
+            // The journal's id is when it was made: between 2000 and 2100.
+            assert!(
+                (125_911_584_000_000_000..157_469_184_000_000_000).contains(&word(16)),
+                "journal id {:#x}",
+                word(16)
+            );
         }
 
         /// The SYSTEM hive cannot be opened; it can be read from the volume,
@@ -1424,12 +1847,209 @@ mod tests {
         assert_eq!(data_runs(b"BAAD"), Err("not a file record"));
     }
 
+    /// A file record holding the given attributes, each as (type, name,
+    /// body after the common header, resident or not).
+    fn record_of(attributes: &[(u32, &str, Vec<u8>, bool)]) -> Vec<u8> {
+        let mut record = vec![0u8; 1024];
+        record[..4].copy_from_slice(b"FILE");
+        record[4..6].copy_from_slice(&0x30u16.to_le_bytes());
+        record[6..8].copy_from_slice(&1u16.to_le_bytes());
+        record[0x14..0x16].copy_from_slice(&0x38u16.to_le_bytes());
+        let mut at = 0x38;
+        for (kind, name, body, non_resident) in attributes {
+            let header = if *non_resident { 0x40 } else { 0x18 };
+            let name: Vec<u8> = name.encode_utf16().flat_map(u16::to_le_bytes).collect();
+            let content = header + name.len();
+            let length = (content + body.len() + 7) & !7;
+            record[at..at + 4].copy_from_slice(&kind.to_le_bytes());
+            record[at + 4..at + 8].copy_from_slice(&(length as u32).to_le_bytes());
+            record[at + 8] = u8::from(*non_resident);
+            record[at + 9] = (name.len() / 2) as u8;
+            record[at + 10..at + 12].copy_from_slice(&(header as u16).to_le_bytes());
+            record[at + header..at + content].copy_from_slice(&name);
+            if *non_resident {
+                // The body is the fields from 0x10 on, then the run list.
+                record[at + 0x10..at + 0x10 + 0x30].copy_from_slice(&body[..0x30]);
+                record[at + 0x20..at + 0x22].copy_from_slice(&(content as u16).to_le_bytes());
+                record[at + content..at + content + body.len() - 0x30]
+                    .copy_from_slice(&body[0x30..]);
+            } else {
+                record[at + 0x10..at + 0x14].copy_from_slice(&(body.len() as u32).to_le_bytes());
+                record[at + 0x14..at + 0x16].copy_from_slice(&(content as u16).to_le_bytes());
+                record[at + content..at + content + body.len()].copy_from_slice(body);
+            }
+            at += length;
+        }
+        record[at..at + 4].copy_from_slice(&0xFFFF_FFFFu32.to_le_bytes());
+        record
+    }
+
+    /// The fields of a non-resident attribute from 0x10 (first and last
+    /// cluster, the run list's place left for `record_of`, then allocated,
+    /// full and initialized lengths) followed by its run list.
+    fn part(first: u64, last: u64, sizes: [u64; 3], runs: &[u8]) -> Vec<u8> {
+        let mut body = Vec::new();
+        body.extend(first.to_le_bytes());
+        body.extend(last.to_le_bytes());
+        body.extend([0u8; 8]);
+        for size in sizes {
+            body.extend(size.to_le_bytes());
+        }
+        body.extend(runs);
+        body
+    }
+
+    #[test]
+    fn a_named_stream_held_in_the_record_is_told_from_the_contents() {
+        let record = record_of(&[
+            (0x80, "", b"the file itself".to_vec(), false),
+            (0x80, "Zone.Identifier", b"[ZoneTransfer]".to_vec(), false),
+        ]);
+        assert_eq!(resident_data(&record).unwrap(), b"the file itself");
+        assert_eq!(
+            resident_stream(&record, "Zone.Identifier").unwrap(),
+            b"[ZoneTransfer]"
+        );
+        assert_eq!(
+            resident_stream(&record, "zone.identifier").unwrap(),
+            b"[ZoneTransfer]"
+        );
+        assert_eq!(
+            resident_stream(&record, "Other"),
+            Err("the record describes no contents")
+        );
+        assert_eq!(
+            stream_of(std::path::Path::new(r"C:\a.txt:Zone.Identifier")),
+            "Zone.Identifier"
+        );
+        assert_eq!(stream_of(std::path::Path::new(r"C:\a.txt:x:$DATA")), "x");
+        assert_eq!(stream_of(std::path::Path::new(r"C:\dir.d\a.txt")), "");
+        assert_eq!(stream_of(std::path::Path::new(r"C:\$Secure:$SDS")), "$SDS");
+    }
+
+    #[test]
+    fn a_named_stream_in_clusters_gives_its_runs_and_sizes() {
+        let record = record_of(&[
+            (0x80, "", b"".to_vec(), false),
+            (
+                0x80,
+                "$SDS",
+                part(0, 3, [16384, 16000, 16000], &[0x11, 0x04, 0x20, 0x00]),
+                true,
+            ),
+        ]);
+        assert_eq!(stream_sizes(&record, "$SDS"), Ok((16384, 16000, 16000)));
+        assert_eq!(
+            stream_runs(&record, "$SDS"),
+            Ok(vec![Run {
+                vcn: 0,
+                clusters: 4,
+                lcn: Some(0x20)
+            }])
+        );
+        assert_eq!(
+            stream_runs(&record, ""),
+            Err("the contents are held inside the record")
+        );
+    }
+
+    #[test]
+    fn an_attribute_list_says_which_record_holds_each_part() {
+        let entry = |kind: u32, name: &str, lowest: u64, reference: u64| {
+            let name: Vec<u8> = name.encode_utf16().flat_map(u16::to_le_bytes).collect();
+            let length = (26 + name.len() + 7) & !7;
+            let mut bytes = vec![0u8; length];
+            bytes[..4].copy_from_slice(&kind.to_le_bytes());
+            bytes[4..6].copy_from_slice(&(length as u16).to_le_bytes());
+            bytes[6] = (name.len() / 2) as u8;
+            bytes[7] = 26;
+            bytes[8..16].copy_from_slice(&lowest.to_le_bytes());
+            bytes[16..24].copy_from_slice(&reference.to_le_bytes());
+            bytes[26..26 + name.len()].copy_from_slice(&name);
+            bytes
+        };
+        // The sequence number in the top two bytes of a reference is not
+        // part of the record number.
+        let list = [
+            entry(0x10, "", 0, 0x0005_0000_0000_0009),
+            entry(0x80, "$SDS", 0, 0x0005_0000_0000_0009),
+            entry(0x80, "$SDS", 0x400, 0x0002_0000_0001_2345),
+        ]
+        .concat();
+        let read = attribute_list(&list);
+        assert_eq!(read.len(), 3);
+        assert_eq!(
+            read[2],
+            Listed {
+                kind: 0x80,
+                name: "$SDS".into(),
+                lowest: 0x400,
+                record: 0x1_2345
+            }
+        );
+        assert_eq!(read[1].record, 9);
+        // Cut short: what is whole, no panic.
+        assert_eq!(attribute_list(&list[..list.len() - 3]).len(), 2);
+        assert!(attribute_list(&[0xFF; 10]).is_empty());
+
+        // Held in the record, it is found there.
+        let record = record_of(&[(0x20, "", list.clone(), false)]);
+        match attribute_list_in(&record) {
+            Ok(Some(ListIn::Record(bytes))) => assert_eq!(bytes, list),
+            _ => panic!("the list should be found in the record"),
+        }
+        assert!(matches!(
+            attribute_list_in(&record_of(&[(0x80, "", vec![1], false)])),
+            Ok(None)
+        ));
+        // And the base record of a stream held elsewhere says so.
+        assert_eq!(
+            stream_sizes(&record, "$SDS"),
+            Err("the contents are described in another record (the file is heavily fragmented)")
+        );
+    }
+
+    #[test]
+    fn each_part_of_a_stream_in_several_records_is_read_by_where_it_starts() {
+        let first = record_of(&[(
+            0x80,
+            "$SDS",
+            part(0, 3, [32768, 30000, 30000], &[0x11, 0x04, 0x20, 0x00]),
+            true,
+        )]);
+        let second = record_of(&[(
+            0x80,
+            "$SDS",
+            part(4, 7, [0, 0, 0], &[0x11, 0x04, 0x60, 0x00]),
+            true,
+        )]);
+        let (runs, sizes) = stream_part(&first, "$SDS", 0).unwrap();
+        assert_eq!(sizes, Some((32768, 30000, 30000)));
+        assert_eq!(runs[0].lcn, Some(0x20));
+        // The later part's runs start at its own first cluster, and it
+        // gives no sizes (only the first part's are kept).
+        let (runs, sizes) = stream_part(&second, "$SDS", 4).unwrap();
+        assert_eq!(sizes, None);
+        assert_eq!(
+            runs,
+            vec![Run {
+                vcn: 4,
+                clusters: 4,
+                lcn: Some(0x60)
+            }]
+        );
+        // The part asked for must be the one the record has.
+        assert!(stream_part(&second, "$SDS", 0).is_err());
+        assert!(stream_part(&second, "$T", 4).is_err());
+    }
+
     #[test]
     fn the_files_ntfs_keeps_for_itself_are_known_by_number() {
         use std::path::Path;
         assert_eq!(system_file(Path::new(r"C:\$LogFile")), Some(2));
         assert_eq!(system_file(Path::new(r"d:\$mft")), Some(0));
         assert_eq!(system_file(Path::new(r"\\?\E:\$Boot")), Some(7));
+        assert_eq!(system_file(Path::new(r"C:\$Secure:$SDS")), Some(9));
         assert_eq!(system_file(Path::new(r"C:\Users\$LogFile")), None);
         assert_eq!(system_file(Path::new(r"C:\$Extend\$UsnJrnl")), None);
         assert_eq!(system_file(Path::new(r"C:\pagefile.sys")), None);

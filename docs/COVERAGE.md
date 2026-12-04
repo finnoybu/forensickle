@@ -94,6 +94,13 @@ already parsed (added 2026-12-04):
   scan-skip logs. Its binary trace files are not taken.
 - `ntfs_boot`: `$Boot` on the system volume.
 
+Two more read what NTFS keeps for itself on every drive, and are parsed:
+
+- `ntfs_security`: `$Secure:$SDS`, every set of file permissions on the
+  drive, which the file table and change journal name by number.
+- `usn_journal_settings`: `$Extend\$UsnJrnl:$Max`, the change journal's
+  settings and when the journal was made.
+
 `browser_logins` and `dpapi_keys` hold saved passwords in encrypted form
 and the keys that protect them. Nothing is decrypted: the saved sign-ins
 are parsed for everything but the passwords (and, for Firefox, the user
@@ -148,7 +155,7 @@ Parked: records of AI tools.
 | EvtxECmd | event logs | Covered for the events: `event_logs`. Of its 477 maps, which name events and pull out their values, Forensickle has definitions of its own for 382 events; the rest are given with their values and messages, without a label |
 | JLECmd | jump lists | Covered: `jumplist` |
 | LECmd | shortcut files | Covered: `lnk_files` |
-| MFTECmd | `$MFT`, `$J`, `$LogFile`, `$Boot`, `$SDS`, `$I30` | Covered for `$MFT` (`mft_system`, `mft_data`) and `$J` (`usn_journal_system`, `usn_journal_data`). `$LogFile` and `$Boot` are collected and not parsed (`ntfs_logfile`, `ntfs_boot`). `$SDS` and `$I30` are not covered |
+| MFTECmd | `$MFT`, `$J`, `$LogFile`, `$Boot`, `$SDS`, `$I30` | Covered for `$MFT` (`mft_system`, `mft_data`), `$J` (`usn_journal_system`, `usn_journal_data`) and `$SDS` (`ntfs_security`). `$LogFile` and `$Boot` are collected and not parsed (`ntfs_logfile`, `ntfs_boot`). `$I30` is not covered |
 | PECmd | prefetch files | Covered: `prefetch` |
 | RBCmd | the recycle bin | Covered: `recycle_bin` |
 | RecentFileCacheParser | `RecentFileCache.bcf` | Covered: `recentfilecache` |

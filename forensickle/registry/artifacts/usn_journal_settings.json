@@ -1,0 +1,23 @@
+{
+  "artifact_id": "usn_journal_settings",
+  "display_name": "USN Journal Settings",
+  "category": "File System",
+  "description": "Each drive's change journal settings ($Extend\\$UsnJrnl:$Max): how large the journal may grow, the first record it still keeps, and when the journal was made. A journal made later than the drive itself was deleted and made again, so what it held before then is gone.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMDRIVE%\\$Extend\\$UsnJrnl:$Max",
+        "%OTHERDRIVES%\\$Extend\\$UsnJrnl:$Max"
+      ],
+      "module": "usn_journal_settings",
+      "source_type": "ntfs_artifact"
+    }
+  },
+  "investigative_tags": [
+    "anti_forensics"
+  ]
+}

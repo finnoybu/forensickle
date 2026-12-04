@@ -1,0 +1,24 @@
+{
+  "artifact_id": "ntfs_security",
+  "display_name": "NTFS Security Descriptors",
+  "category": "File System",
+  "description": "Every set of file permissions NTFS keeps on each drive, from its own store ($Secure:$SDS): who owns the files it applies to, who may do what to them and what is audited, by the number the file table and change journal give it. Each is checked against the hash and the copy NTFS keeps of it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMDRIVE%\\$Secure:$SDS",
+        "%OTHERDRIVES%\\$Secure:$SDS"
+      ],
+      "module": "ntfs_security",
+      "source_type": "ntfs_artifact"
+    }
+  },
+  "investigative_tags": [
+    "file_access",
+    "configuration"
+  ]
+}
