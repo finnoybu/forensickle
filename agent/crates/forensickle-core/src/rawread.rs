@@ -45,6 +45,24 @@ pub trait ReadAt {
     fn read_at(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<()>;
 }
 
+impl<T: ReadAt + ?Sized> ReadAt for &mut T {
+    fn read_at(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
+        (**self).read_at(offset, buf)
+    }
+}
+
+impl<T: ReadAt + ?Sized> ReadAt for Box<T> {
+    fn read_at(&mut self, offset: u64, buf: &mut [u8]) -> io::Result<()> {
+        (**self).read_at(offset, buf)
+    }
+}
+
+/// The volume `path` is on, to be read from, and its cluster size.
+#[cfg(any(windows, forensickle_typecheck))]
+pub(crate) fn volume_reader(path: &str) -> io::Result<(Box<dyn ReadAt>, u64)> {
+    win::volume_reader(path)
+}
+
 /// A file's bytes, read from where they lie on its volume.
 pub struct RawFile<V: ReadAt> {
     volume: V,
@@ -380,7 +398,7 @@ fn data_attribute(
 }
 
 /// A file record with the two bytes at the end of each sector put back.
-fn fixed_record(record: &[u8]) -> Result<Vec<u8>, &'static str> {
+pub(crate) fn fixed_record(record: &[u8]) -> Result<Vec<u8>, &'static str> {
     let u16_at = |at: usize| -> Option<usize> {
         Some(u16::from_le_bytes(record.get(at..at + 2)?.try_into().ok()?) as usize)
     };
@@ -413,7 +431,7 @@ fn fixed_record(record: &[u8]) -> Result<Vec<u8>, &'static str> {
 }
 
 /// The name of the attribute at `at` of a record: "" for an unnamed one.
-fn attribute_name(record: &[u8], at: usize) -> Option<String> {
+pub(crate) fn attribute_name(record: &[u8], at: usize) -> Option<String> {
     let length = *record.get(at + 9)? as usize;
     let offset = u16::from_le_bytes(record.get(at + 10..at + 12)?.try_into().ok()?) as usize;
     let bytes = record.get(at + offset..at + offset + length * 2)?;
@@ -584,7 +602,7 @@ pub fn stream_runs(record: &[u8], stream: &str) -> Result<Vec<Run>, &'static str
 /// The runs of the non-resident attribute at `at` of a fixed record, from
 /// the cluster of the attribute it starts at, and whether they reach the
 /// last cluster it says they do.
-fn runs_at(fixed: &[u8], at: usize) -> Result<(Vec<Run>, bool), &'static str> {
+pub(crate) fn runs_at(fixed: &[u8], at: usize) -> Result<(Vec<Run>, bool), &'static str> {
     let word = |from: usize| -> Option<u64> {
         Some(u64::from_le_bytes(
             fixed.get(from..from + 8)?.try_into().ok()?,
@@ -1231,6 +1249,13 @@ mod win {
             size,
             size,
         )
+    }
+
+    /// The volume `path` is on, and its cluster size.
+    pub(super) fn volume_reader(path: &str) -> io::Result<(Box<dyn ReadAt>, u64)> {
+        let volume = open_handle(&volume_of(path)?, GENERIC_READ)?;
+        let cluster_size = cluster_size(&volume)?;
+        Ok((Box::new(Volume(volume)), cluster_size))
     }
 
     /// A file NTFS keeps for itself, read by its record number: its stream

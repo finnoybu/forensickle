@@ -170,6 +170,24 @@ USN_REASONS = {
 }
 
 
+SD_CONTROL = {
+    "seownerdefaulted": 0x1, "segroupdefaulted": 0x2, "sedaclpresent": 0x4, "sedacldefaulted": 0x8,
+    "sesaclpresent": 0x10, "sesacldefaulted": 0x20, "sedacluntrusted": 0x40, "seserversecurity": 0x80,
+    "sedaclautoinheritreq": 0x100, "sesaclautoinheritreq": 0x200, "sedaclautoinherited": 0x400,
+    "sesaclautoinherited": 0x800, "sedaclprotected": 0x1000, "sesaclprotected": 0x2000,
+    "sermcontrolvalid": 0x4000, "seselfrelative": 0x8000,
+}
+
+
+def sds_hash(value) -> int:
+    """A security descriptor's hash as a number: Forensickle writes it as a
+    number in hex, MFTECmd as its four bytes in the order stored."""
+    text = str(value).strip()
+    if text.casefold().startswith("0x"):
+        return int(text, 16)
+    return int.from_bytes(bytes.fromhex(text), "little")
+
+
 def flag_sum(names: dict, what: str):
     """A comparator for flags one side gives as a number and the other as
     names joined with | (or as a number, where it has no name for a bit)."""
@@ -543,6 +561,16 @@ COMPARATORS = {
     "after_semicolon": lambda v: str(v).split(";")[-1].strip(),
     # A number written in hex, with or without leading zeros.
     "hex": lambda v: int(str(v).strip(), 16),
+    # Bytes written in hex, with or without "0x" before each.
+    "hex_bytes": lambda v: "".join(str(v).casefold().replace("0x", "").split()),
+    # A count, which one tool leaves empty where there is nothing to count.
+    "count": lambda v: 0 if v is None or str(v).strip() == "" else int(float(v)),
+    "sd_control": flag_sum(SD_CONTROL, "security descriptor flag"),
+    "sds_hash": sds_hash,
+    # An attribute's type, which MFTECmd names as words run together
+    # ("IndexAllocation") and Forensickle as NTFS does ("$INDEX_ALLOCATION").
+    "attribute_type": lambda v: {"volumeversionobjectid": "objectid"}.get(
+        (t := str(v).strip().casefold().replace("$", "").replace("_", "")), t),
     # A list, which one tool gives as a list and another joins with commas.
     # PECmd joins each volume's folders and runs the volumes together, so
     # the separators themselves are left out of the comparison.
@@ -816,7 +844,8 @@ def normalise(value, mode: str):
             return mode.split(":", 1)[1] in value
         return str(value).strip().casefold() in ("true", "1")
     if value in EMPTY:
-        return 0.0 if mode == "port" else None
+        # A count one tool leaves empty where there is nothing to count is 0.
+        return 0.0 if mode in ("port", "count") else None
     try:
         return COMPARATORS[mode](value)
     except (TypeError, ValueError):

@@ -1,0 +1,52 @@
+{
+  "artifact_id": "ntfs_security",
+  "references": {
+    "zimmerman": {
+      "source": "MFTECmd (Eric Zimmerman), run on each $Secure:$SDS Forensickle collected",
+      "tool": "MFTECmd sds",
+      "csv": "*MFTECmd_$SDS_Output.csv",
+      "key": [
+        "CollectedFrom",
+        "Id"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "Id": "security_id",
+        "Offset": "offset",
+        "Hash": "hash",
+        "OwnerSid": "owner_sid",
+        "GroupSid": "group_sid",
+        "Control": "control_flags",
+        "SaclAceCount": "sacl_entries",
+        "DaclAceCount": "dacl_entries"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "Id": "number",
+        "Offset": "number",
+        "Hash": "sds_hash",
+        "OwnerSid": "text",
+        "GroupSid": "text",
+        "Control": "sd_control",
+        "SaclAceCount": "count",
+        "DaclAceCount": "count"
+      },
+      "ignore": [
+        "SourceFile",
+        "FileOffset",
+        "FromMirror",
+        "UniqueSaclAceTypes",
+        "UniqueDaclAceTypes"
+      ],
+      "notes": [
+        "MFTECmd writes the hash as its four bytes in the order stored; Forensickle as a number. They are compared as the number.",
+        "MFTECmd leaves the count of entries at 0 where a descriptor has no list; Forensickle leaves it empty.",
+        "MFTECmd adds a row for an entry whose copy differs (FromMirror); Forensickle says so on the entry (copy_matches).",
+        "CollectedFrom is added by the comparison: it is the stream each of MFTECmd's rows was read from."
+      ],
+      "parse_collected": true
+    }
+  }
+}

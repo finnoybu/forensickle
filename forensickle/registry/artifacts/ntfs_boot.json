@@ -2,15 +2,16 @@
   "artifact_id": "ntfs_boot",
   "display_name": "NTFS Boot Sector",
   "category": "File System",
-  "description": "The first sectors of the system volume as NTFS keeps them in $Boot: the volume's serial number, its cluster size and where the file table begins. Collected as it is and not parsed.",
-  "can_parse": false,
+  "description": "The first sectors of each NTFS drive as NTFS keeps them in $Boot: the volume's serial number, its sector and cluster sizes, where the file table and its mirror begin, and a hash of the code that starts Windows from it.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 600,
   "platforms": {
     "windows": {
       "source_paths": [
-        "%SYSTEMDRIVE%\\$Boot"
+        "%SYSTEMDRIVE%\\$Boot",
+        "%OTHERDRIVES%\\$Boot"
       ],
       "module": "ntfs_boot",
       "source_type": "ntfs_artifact"

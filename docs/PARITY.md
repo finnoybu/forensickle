@@ -116,8 +116,11 @@ difference is a difference in parsing.
 | `mft_data` | MFTECmd | 35 of 35 | At parity on three data drives (7,173,524 rows): 896,702 of 896,702 sampled rows, every compared value equal |
 | `usn_journal_system` | MFTECmd | 12 of 12 | At parity: 363,974 of 363,974 records, every compared value equal |
 | `usn_journal_data` | MFTECmd | 12 of 12 | At parity: 270,094 of 270,094 records, every compared value equal |
-| `ntfs_security` | Windows' own reading of each descriptor | every descriptor | Equal (2026-12-04): 5,600 of 5,600 descriptors on the system drive say what Windows reads them to say, 4,208 of them in the same words |
+| `ntfs_security` | Windows' own reading of each descriptor; MFTECmd | every descriptor; 9 of 9 | Equal (2026-12-04): 5,600 of 5,600 descriptors on the system drive say what Windows reads them to say, 4,208 of them in the same words. At parity with MFTECmd: 5,984 of 5,984 descriptors on 4 drives, every compared value equal |
 | `usn_journal_settings` | Windows' own answer about the journal | 4 of 4 | Equal (2026-12-04) on the system drive |
+| `ntfs_boot` | MFTECmd | 13 of 13 | At parity (2026-12-04): 4 of 4 drives, every compared value equal |
+| `ntfs_logfile` | MFTECmd 2026.11.1 | 36 of 36 | At parity (2026-12-04): 1,811,326 of 1,811,326 records on 4 drives, every compared value equal |
+| `ntfs_indexes` | Windows' own listing of five folders | every name | Equal (2026-12-04): 7,292 of 7,292 names in the five folders; the system drive gave 2,115,594 current names and 832,626 from slack, in 245,520 folders |
 | `event_logs` | EvtxECmd | 15 of 15 | At parity: 510,531 of 510,531 events in 270 logs, every compared value equal; 807 more recovered. Labels (2026-12-03): every one of the 13,559 sampled events EvtxECmd has a map for has a Forensickle definition too |
 | `scheduled_tasks` | Velociraptor, Windows.System.TaskScheduler | 18 of 18 | At parity: 288 of 288 tasks, every compared value equal |
 | `arp_cache` | Velociraptor, Windows.Network.ArpCache | 6 of 6 | At parity: 217 of 217 neighbours, every compared value equal |
@@ -484,13 +487,42 @@ checked against Windows itself, on every descriptor of the system drive:
   apps) or a resource attribute. Both are stored in a binary form and are
   put into SDDL like the rest. A descriptor any part of which cannot be
   read has an empty `sddl`, and `note` says why.
-- Not yet compared with MFTECmd, which also reads `$SDS`.
+- **Against MFTECmd too**: every descriptor on four drives, by number,
+  with its offset, hash, owner, group, flags and the count of entries in
+  each list equal. Where a descriptor has no list, MFTECmd counts 0 and
+  Forensickle leaves the count empty; the comparison takes them as equal.
 
 `usn_journal_settings` (`$Extend\$UsnJrnl:$Max`) is checked against what
 the file system says of its journal when asked (`FSCTL_QUERY_USN_JOURNAL`,
 the same as `fsutil usn queryjournal`): maximum size, allocation delta,
 journal identifier and lowest valid usn must all be equal. The identifier
 is the time the journal was made, and is given as that time too.
+
+`ntfs_boot` (`$Boot`) is compared with MFTECmd on each drive: every value
+of the layout, and the serial number as stored. Forensickle also gives the
+serial number as `vol` shows it and a hash of the boot code.
+
+`ntfs_logfile` (`$LogFile`) is compared with MFTECmd, record by record by
+LSN, on every value both give: the record's header and operations, the file
+and attribute it changes, and the name, times, size and attributes its data
+holds. Each tool says what a record does in its own words, which are not
+compared. How the two find records is the same: from the start of each
+page, following each run of records across pages, then any record header
+whose LSN says it is where it is (left from an earlier pass round the log).
+The cluster size, which the file a record changes is worked out from, is
+the one that gives the file records written to the log the numbers they
+carry. A change to a file's `$STANDARD_INFORMATION` times (what setting a
+file's times back looks like) is said with the times before it.
+
+`ntfs_indexes` (every folder's `$I30`) is checked against Windows: for five
+folders of the Windows folder, the names the index has now are the names
+Windows lists. MFTECmd reads only an `$I30` that has been taken out of one
+folder, and there is no file for each folder in the package to give it,
+so it is not run. What is found in an index's slack is checked as a name
+must be (a length, a kind of name, characters a name can have, times
+between 1980 and 2108) at every eight bytes, where entries start; MFTECmd
+takes any run of three letters. A name found more than once in one folder's
+slack is given once.
 
 `event_logs` (every `.evtx` on the machine) is compared with EvtxECmd:
 

@@ -2,15 +2,16 @@
   "artifact_id": "ntfs_logfile",
   "display_name": "NTFS LogFile",
   "category": "File System",
-  "description": "NTFS transaction log file recording file system metadata changes for crash recovery.",
-  "can_parse": false,
+  "description": "Each NTFS drive's transaction log ($LogFile): every record that can be found in it, with what it did, which file and attribute it changed, and what its data says: file records written, names added to and removed from folders, attributes created and deleted, and files' times changed, including times set back. It covers the last minutes to hours of changes.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 600,
   "platforms": {
     "windows": {
       "source_paths": [
-        "%SYSTEMDRIVE%\\$LogFile"
+        "%SYSTEMDRIVE%\\$LogFile",
+        "%OTHERDRIVES%\\$LogFile"
       ],
       "module": "ntfs_logfile",
       "source_type": "ntfs_artifact"

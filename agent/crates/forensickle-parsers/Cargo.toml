@@ -9,6 +9,7 @@ license.workspace = true
 forensickle-core = { path = "../forensickle-core" }
 serde_json.workspace = true
 thiserror.workspace = true
+sha2.workspace = true
 roxmltree.workspace = true
 aes = "0.8"
 flate2 = "1.1.11"

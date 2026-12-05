@@ -36,6 +36,12 @@ mod win_event_messages;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_handles;
+#[cfg(all(test, any(windows, forensickle_typecheck)))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_i30_check;
+#[cfg(all(test, any(windows, forensickle_typecheck)))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_logfile_check;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_net;

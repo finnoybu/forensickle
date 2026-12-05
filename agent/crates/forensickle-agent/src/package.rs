@@ -624,11 +624,13 @@ fn collect_run(
     let mut zip = package_file(&partial_path, output_dir)?;
 
     let profiles = Profiles::load();
+    let shared = SharedTables::default();
     let host = Host {
         identity,
         platform,
         profiles: &profiles,
         work_dir: output_dir,
+        shared: &shared,
     };
     let mut log = Log::default();
     log.line(format!(
@@ -689,6 +691,8 @@ fn collect_run(
     let mut table_work = Tables {
         waiting: Vec::new(),
         busy: HashMap::new(),
+        settled: std::collections::HashSet::new(),
+        running: 0,
         tables: Vec::new(),
     };
     for (id, setting) in &tables {
@@ -710,6 +714,7 @@ fn collect_run(
                 path: path.clone(),
                 disk,
                 at_once,
+                after: None,
             });
         }
         table_work.tables.push(Table {
@@ -722,6 +727,21 @@ fn collect_run(
             began: None,
             notes,
         });
+    }
+    // A drive whose file table and folders' indexes are both read: the
+    // table's copy is kept for the indexes, which wait for it.
+    let tables_read: std::collections::HashSet<String> = table_work
+        .waiting
+        .iter()
+        .filter(|unit| names_file(&unit.path, "$MFT"))
+        .map(|unit| drive_of(&unit.path))
+        .collect();
+    for unit in &mut table_work.waiting {
+        let drive = drive_of(&unit.path);
+        if names_file(&unit.path, "$I30") && tables_read.contains(&drive) {
+            shared.want(drive.clone());
+            unit.after = Some(drive);
+        }
     }
     let (table_lanes, other_lanes) = lanes_for(cores, table_work.waiting.len(), others.len());
     log.line(format!(
@@ -1051,6 +1071,10 @@ struct Unit {
     /// many tables may be read from that disk at once.
     disk: String,
     at_once: usize,
+    /// The drive whose file table must have been read before this is
+    /// begun: for the folders' indexes, which are found from the copy of
+    /// that table (see `SharedTables`).
+    after: Option<String>,
 }
 
 /// A table artifact being put together from its drives.
@@ -1072,6 +1096,10 @@ struct Tables<'a> {
     waiting: Vec<Unit>,
     /// How many tables are being read from each disk now.
     busy: HashMap<String, usize>,
+    /// The drives whose file table has been read (or could not be).
+    settled: std::collections::HashSet<String>,
+    /// How many tables are being worked on now, read or not.
+    running: usize,
     tables: Vec<Table<'a>>,
 }
 
@@ -1166,12 +1194,24 @@ fn run_tables(
                 if common.cancel.load(Relaxed) || common.stop.load(Relaxed) {
                     return Ok((log, common.cancel.load(Relaxed)));
                 }
-                let free = state.waiting.iter().position(|unit| {
-                    state.busy.get(&unit.disk).copied().unwrap_or(0) < unit.at_once
+                let disk_free =
+                    |unit: &Unit| state.busy.get(&unit.disk).copied().unwrap_or(0) < unit.at_once;
+                let mut free = state.waiting.iter().position(|unit| {
+                    disk_free(unit)
+                        && unit
+                            .after
+                            .as_ref()
+                            .is_none_or(|drive| state.settled.contains(drive))
                 });
+                // Nothing is being worked on that could settle what the rest
+                // wait for: they wait no longer.
+                if free.is_none() && state.running == 0 {
+                    free = state.waiting.iter().position(disk_free);
+                }
                 if let Some(at) = free {
                     let unit = state.waiting.remove(at);
                     *state.busy.entry(unit.disk.clone()).or_default() += 1;
+                    state.running += 1;
                     let table = &mut state.tables[unit.table];
                     let first = table.began.is_none();
                     table.began.get_or_insert_with(time::epoch_ms_now);
@@ -1205,6 +1245,24 @@ fn run_tables(
             duration_ms: 0,
             incomplete: false,
         };
+        // The disk is let go once the table has been read from it, while
+        // what was read is still being parsed and written: the next table
+        // on that disk need not wait for that.
+        let released = std::cell::Cell::new(false);
+        let is_file_table = names_file(&unit.path, "$MFT");
+        let release = || {
+            if released.replace(true) {
+                return;
+            }
+            let mut state = lock();
+            if let Some(busy) = state.busy.get_mut(&unit.disk) {
+                *busy = busy.saturating_sub(1);
+            }
+            if is_file_table {
+                state.settled.insert(drive_of(&unit.path));
+            }
+            work.turn.notify_all();
+        };
         let piece = ntfs_piece(
             zip,
             kept.as_deref_mut(),
@@ -1218,13 +1276,13 @@ fn run_tables(
             fresh,
             false,
             Some((unit.path.clone(), unit.number)),
+            &release,
         );
         // The disk is let go whatever came of it.
+        release();
         let whole = {
             let mut state = lock();
-            if let Some(busy) = state.busy.get_mut(&unit.disk) {
-                *busy = busy.saturating_sub(1);
-            }
+            state.running -= 1;
             work.turn.notify_all();
             let table = &mut state.tables[unit.table];
             table.done.push((unit.number, piece?));
@@ -1408,6 +1466,103 @@ struct Host<'a> {
     /// Where a source too large for memory is copied while it is parsed:
     /// the folder the package is being written to.
     work_dir: &'a Path,
+    /// Copies of drives' file tables, kept for the folders' indexes.
+    shared: &'a SharedTables,
+}
+
+/// A drive's file table, read once for its own artifact and given again to
+/// the artifact that reads every folder's index (`ntfs_indexes`), which
+/// needs the whole table to find the folders. Reading the table a second
+/// time from the volume costs as long as the first: on a large spinning
+/// disk, the better part of a minute.
+#[derive(Default)]
+struct SharedTables {
+    /// The drives whose table is wanted again, as `C:`.
+    wanted: std::sync::Mutex<std::collections::HashSet<String>>,
+    copies: std::sync::Mutex<HashMap<String, std::sync::Arc<Snapshot>>>,
+}
+
+impl SharedTables {
+    fn want(&self, drive: String) {
+        self.wanted
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(drive);
+    }
+
+    fn wanted(&self, drive: &str) -> bool {
+        self.wanted
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .contains(drive)
+    }
+
+    /// Keeps a drive's table, if it is wanted again.
+    fn offer(&self, drive: String, copy: std::sync::Arc<Snapshot>) {
+        if self.wanted(&drive) {
+            self.copies
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .insert(drive, copy);
+        }
+    }
+
+    /// The copy of a drive's table, for the one who wanted it: once.
+    fn take(&self, drive: &str) -> Option<std::sync::Arc<Snapshot>> {
+        self.copies
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(drive)
+    }
+}
+
+/// The drive a path is on, as `C:`.
+fn drive_of(path: &Path) -> String {
+    path.to_string_lossy()
+        .trim_start_matches(r"\\?\")
+        .chars()
+        .take(2)
+        .collect::<String>()
+        .to_uppercase()
+}
+
+/// Whether a path names a drive's file table, or every folder's index.
+fn names_file(path: &Path, name: &str) -> bool {
+    path.to_string_lossy()
+        .rsplit(['\\', '/'])
+        .next()
+        .is_some_and(|last| last.eq_ignore_ascii_case(name))
+}
+
+/// Reads a kept copy of a file table, holding on to it while it is read.
+struct SharedRead {
+    _copy: std::sync::Arc<Snapshot>,
+    inner: Box<dyn io::Read>,
+}
+
+impl io::Read for SharedRead {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        self.inner.read(buf)
+    }
+}
+
+/// The bytes of a copy held in memory, as something to read from.
+struct HeldBytes(std::sync::Arc<Vec<u8>>);
+
+impl AsRef<[u8]> for HeldBytes {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+fn read_copy(copy: std::sync::Arc<Snapshot>) -> io::Result<Box<dyn io::Read>> {
+    let inner: Box<dyn io::Read> = match &copy.held {
+        snapshot::Held::Memory(bytes) => Box::new(io::Cursor::new(HeldBytes(bytes.clone()))),
+        snapshot::Held::Spilled(path) => {
+            Box::new(io::BufReader::with_capacity(1 << 20, File::open(path)?))
+        }
+    };
+    Ok(Box::new(SharedRead { _copy: copy, inner }))
 }
 
 /// Runs one artifact. Only a failure to write the package itself is returned
@@ -1435,6 +1590,7 @@ fn run_artifact(
         platform,
         profiles,
         work_dir,
+        ..
     } = *host;
     let mut outcome = Outcome {
         status: "no_sources",
@@ -1958,6 +2114,7 @@ fn run_ntfs(
         outcome,
         ordinary_files,
         None,
+        &|| {},
     )?;
     ntfs_finish(zip, artifact_id, host, collect_source, vec![piece])
 }
@@ -2058,6 +2215,7 @@ fn ntfs_piece(
     mut outcome: Outcome,
     ordinary_files: bool,
     only: Option<(PathBuf, usize)>,
+    read_done: &dyn Fn(),
 ) -> io::Result<Piece> {
     let parser = (parse_on == ParseOn::Endpoint)
         .then(|| forensickle_parsers::lookup(artifact_id, host.platform))
@@ -2139,8 +2297,21 @@ fn ntfs_piece(
                 changed: None,
             }
         };
+        // Every folder's index needs the drive's whole file table: the copy
+        // kept from reading it for its own artifact, where there is one.
+        let kept_table = (!ordinary_files && names_file(&path, "$I30"))
+            .then(|| host.shared.take(&drive_of(&path)))
+            .flatten();
         let opened = if ordinary_files {
             open_source(&path).map(|(reader, from_volume)| (reader, from_volume, 0))
+        } else if let Some(copy) = kept_table {
+            log.line(format!(
+                "{original_path}: the folders are found in the copy of the drive's file table \
+                 already read, not by reading the table again"
+            ));
+            read_copy(copy)
+                .and_then(|table| forensickle_core::ntfs_index::open_with_table(&path, table))
+                .map(|reader| (crate::watch::watched(reader), true, 0))
         } else {
             open_ntfs(&path)
         };
@@ -2199,6 +2370,7 @@ fn ntfs_piece(
                 } else {
                     hash::hash_reader(reader)
                 };
+                read_done();
                 match read {
                     Ok(read) => {
                         if let Some(entry) = &package_path {
@@ -2218,7 +2390,18 @@ fn ntfs_piece(
                 }
             }
             Some(parser) => {
-                let taken = match Snapshot::take(reader, snapshot::MEMORY_LIMIT, host.work_dir) {
+                let taken = Snapshot::take(reader, snapshot::MEMORY_LIMIT, host.work_dir)
+                    .map(std::sync::Arc::new);
+                // A drive's file table is kept for the folders' indexes, if
+                // they are being read, before the disk is let go: it is
+                // read from the beginning, all of it.
+                if let Ok(taken) = &taken {
+                    if !ordinary_files && skipped == 0 && names_file(&path, "$MFT") {
+                        host.shared.offer(drive_of(&path), taken.clone());
+                    }
+                }
+                read_done();
+                let taken = match taken {
                     Ok(taken) => taken,
                     Err(e) => {
                         outcome.messages.push(format!(
@@ -2246,7 +2429,7 @@ fn ntfs_piece(
                 // the entries are compressed as they are handed over.
                 let side = kept.as_deref_mut();
                 let whole: &mut Zip = &mut *zip;
-                let taken = &taken;
+                let taken: &Snapshot = &taken;
                 let stopped = || io::Error::other("a part of the collection stopped unexpectedly");
                 let read = std::thread::scope(|scope| -> io::Result<(String, u64)> {
                     let zip = whole;
@@ -2756,6 +2939,11 @@ fn open_ntfs(path: &Path) -> io::Result<(Box<dyn io::Read>, bool, u64)> {
 }
 
 fn open_ntfs_plain(path: &Path) -> io::Result<(Box<dyn io::Read>, bool, u64)> {
+    // Every folder's index, gathered from the volume (`$I30` at its root
+    // names them all; there is no such file).
+    if forensickle_core::ntfs_index::names_indexes(path) {
+        return forensickle_core::ntfs_index::open(path).map(|reader| (reader, true, 0));
+    }
     match forensickle_core::cloud::open(path) {
         Ok(file) => Ok((Box::new(file), false, 0)),
         // A file a cloud service holds is never read, from the volume either:
@@ -3474,6 +3662,83 @@ mod tests {
             9
         );
         assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
+    }
+
+    /// Windows only: the parsers of both are for Windows.
+    #[cfg(windows)]
+    #[test]
+    fn the_folders_indexes_are_found_from_the_copy_of_the_table_already_read() {
+        let fx = fixture("shared");
+        let table = small_file_table();
+        std::fs::write(fx.dir.join("$MFT"), &table).unwrap();
+        let definition = |id: &str, file: &str| -> forensickle_core::ArtifactDefinition {
+            serde_json::from_value(serde_json::json!({
+                "artifact_id": id, "display_name": id, "category": "Test",
+                "can_parse": true, "can_retain": true, "parse_location": "client",
+                "platforms": { Platform::current().as_str(): {
+                    "source_paths": [format!("{}/{file}", fx.dir.display())],
+                    "source_type": "ntfs_artifact" } }
+            }))
+            .unwrap()
+        };
+        let registry = Registry::from_definitions(vec![
+            definition("ntfs_indexes", "$I30"),
+            definition("mft_system", "$MFT"),
+        ])
+        .unwrap();
+        let profile = Profile {
+            name: "shared".into(),
+            artifacts: ["ntfs_indexes", "mft_system"]
+                .iter()
+                .map(|id| {
+                    let setting = ArtifactSetting {
+                        parse: true,
+                        collect: Collect::Upload,
+                        parse_location: None,
+                    };
+                    (id.to_string(), setting)
+                })
+                .collect(),
+        };
+        let out = fx.dir.join("out");
+        let never = std::sync::atomic::AtomicBool::new(false);
+        let run = collect_on(
+            &registry,
+            &profile,
+            &fx.identity,
+            History::default(),
+            &out,
+            &mut |_| {},
+            &never,
+            16,
+        )
+        .unwrap();
+        let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
+        let read = log
+            .find(&format!("$MFT: {} bytes read", table.len()))
+            .unwrap_or_else(|| panic!("the table read:\n{log}"));
+        let found = log
+            .find("the folders are found in the copy of the drive's file table")
+            .unwrap_or_else(|| panic!("the indexes use the copy:\n{log}"));
+        assert!(read < found, "the table is read first:\n{log}");
+        // The table was read once, from the drive.
+        assert_eq!(log.matches("$MFT: opened").count(), 1, "{log}");
+        assert_eq!(
+            run.manifest.artifacts["mft_system"].status,
+            "parsed_and_collected"
+        );
+        // Nothing is left beside the package: the copy went with its last
+        // reader.
+        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn paths_say_their_drive_and_name() {
+        assert_eq!(drive_of(Path::new(r"c:\$MFT")), "C:");
+        assert_eq!(drive_of(Path::new(r"\\?\D:\$I30")), "D:");
+        assert!(names_file(Path::new(r"C:\$Extend\$MFT"), "$mft"));
+        assert!(!names_file(Path::new(r"C:\$MFTMirr"), "$MFT"));
+        assert!(names_file(Path::new("/tmp/x/$I30"), "$I30"));
     }
 
     #[test]

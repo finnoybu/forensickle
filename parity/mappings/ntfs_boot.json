@@ -1,0 +1,58 @@
+{
+  "artifact_id": "ntfs_boot",
+  "references": {
+    "zimmerman": {
+      "source": "MFTECmd (Eric Zimmerman), run on each $Boot Forensickle collected",
+      "tool": "MFTECmd boot",
+      "csv": "*MFTECmd_$Boot_Output.csv",
+      "key": [
+        "CollectedFrom"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "EntryPoint": "entry_point",
+        "Signature": "oem_id",
+        "BytesPerSector": "bytes_per_sector",
+        "SectorsPerCluster": "sectors_per_cluster",
+        "ClusterSize": "cluster_size",
+        "ReservedSectors": "reserved_sectors",
+        "TotalSectors": "total_sectors",
+        "MftClusterBlockNumber": "mft_cluster",
+        "MftMirrClusterBlockNumber": "mft_mirror_cluster",
+        "MftEntrySize": "file_record_size",
+        "IndexEntrySize": "index_record_size",
+        "VolumeSerialNumberRaw": "volume_serial_64",
+        "SectorSignature": "sector_signature"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "EntryPoint": "hex_bytes",
+        "Signature": "text",
+        "BytesPerSector": "number",
+        "SectorsPerCluster": "number",
+        "ClusterSize": "number",
+        "ReservedSectors": "number",
+        "TotalSectors": "number",
+        "MftClusterBlockNumber": "number",
+        "MftMirrClusterBlockNumber": "number",
+        "MftEntrySize": "number",
+        "IndexEntrySize": "number",
+        "VolumeSerialNumberRaw": "hex",
+        "SectorSignature": "hex_bytes"
+      },
+      "ignore": [
+        "SourceFile",
+        "VolumeSerialNumber",
+        "VolumeSerialNumber32",
+        "VolumeSerialNumber32Reverse"
+      ],
+      "notes": [
+        "MFTECmd writes the serial number four ways; the number stored is compared, and Forensickle gives it as stored and as vol shows it.",
+        "CollectedFrom is added by the comparison: it is the file each of MFTECmd's rows was read from."
+      ],
+      "parse_collected": true
+    }
+  }
+}

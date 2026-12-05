@@ -30,7 +30,7 @@ Each item is one of:
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
 | RECmd plugins (70) | 37 | 31 | 2 | n/a |
 | SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
-| Velociraptor Windows artifacts (205) | 60 | 20 | 35 | 90 |
+| Velociraptor Windows artifacts (205) | 62 | 20 | 33 | 90 |
 
 A tool or artifact is counted as covered where Forensickle reads its main
 source, and the table for it says what part is not read.
@@ -46,12 +46,12 @@ The gaps that matter most, in the order they are planned:
    say who, from where and with what. EvtxECmd has 477 maps; the events it
    has one for that Forensickle has no definition for are still reported,
    with every value, and without a description.
-3. **Files NTFS keeps besides the file table:** directory indexes (`$I30`),
-   which remember files that have been deleted, the security descriptors
-   (`$SDS`) and the boot sector (`$Boot`).
+3. **Files NTFS keeps besides the file table:** done 2026-12-04. Every
+   folder's index (`ntfs_indexes`), the transaction log (`ntfs_logfile`)
+   and the boot sector (`ntfs_boot`) are read on every drive and parsed.
 4. **Smaller sources:** the certutil download cache, Windows 11 Notepad's
    unsaved tabs, the servicing log (CBS), PowerShell's module cache and
-   profile scripts, browsers' bookmarks and saved addresses.
+   profile scripts, browsers' saved addresses.
 5. **More of the running system:** network interfaces, the modules each
    process has loaded, shares, certificate stores, the audit policy.
 
@@ -92,14 +92,16 @@ already parsed (added 2026-12-04):
 - `dpapi_keys`: each user's DPAPI master keys.
 - `defender_support_logs`: Defender's detection, device control and
   scan-skip logs. Its binary trace files are not taken.
-- `ntfs_boot`: `$Boot` on the system volume.
+- `ntfs_boot`: `$Boot` on every drive. Now parsed.
 
-Two more read what NTFS keeps for itself on every drive, and are parsed:
+Three more read what NTFS keeps for itself on every drive, and are parsed:
 
 - `ntfs_security`: `$Secure:$SDS`, every set of file permissions on the
   drive, which the file table and change journal name by number.
 - `usn_journal_settings`: `$Extend\$UsnJrnl:$Max`, the change journal's
   settings and when the journal was made.
+- `ntfs_indexes`: every folder's `$I30`, gathered from the volume, with the
+  names left in each index by files deleted or moved.
 
 `browser_logins` and `dpapi_keys` hold saved passwords in encrypted form
 and the keys that protect them. Nothing is decrypted: the saved sign-ins
@@ -108,9 +110,8 @@ names, which it encrypts too).
 
 Not collected, and why:
 
-- `$Secure:$SDS`, the transaction log's `$T` and the change journal's
-  `$Max`. They are named streams of files Windows lets no one open,
-  which the volume reader does not yet read.
+- `$T`, the log of Transactional NTFS, which few programs use and which
+  holds little that the file table and change journal do not.
 - A browser's whole profile folder. History, cookies, form entries and
   the files above are taken; the rest is the browser's cache and
   settings.
@@ -128,8 +129,8 @@ for. None is started, and none is decided:
    usually combines is collected (event logs, browser activity, file
    system times, execution evidence, Defender), and each is reported on
    its own. Nothing puts them in one order.
-2. **Browsers' saved logins and sessions**: the sites and user names of
-   saved passwords, never the passwords, and open and lately closed tabs.
+2. **Browsers' saved logins and sessions**: done 2026-12-04
+   (`browser_logins`, `browser_sessions`).
 3. **Outlook data files**: at the least, each OST and PST with its
    account, size and times. Reading the mail inside is a separate
    question.
@@ -155,7 +156,7 @@ Parked: records of AI tools.
 | EvtxECmd | event logs | Covered for the events: `event_logs`. Of its 477 maps, which name events and pull out their values, Forensickle has definitions of its own for 382 events; the rest are given with their values and messages, without a label |
 | JLECmd | jump lists | Covered: `jumplist` |
 | LECmd | shortcut files | Covered: `lnk_files` |
-| MFTECmd | `$MFT`, `$J`, `$LogFile`, `$Boot`, `$SDS`, `$I30` | Covered for `$MFT` (`mft_system`, `mft_data`), `$J` (`usn_journal_system`, `usn_journal_data`) and `$SDS` (`ntfs_security`). `$LogFile` and `$Boot` are collected and not parsed (`ntfs_logfile`, `ntfs_boot`). `$I30` is not covered |
+| MFTECmd | `$MFT`, `$J`, `$LogFile`, `$Boot`, `$SDS`, `$I30` | Covered: `mft_system`, `mft_data`, `usn_journal_system`, `usn_journal_data`, `ntfs_logfile`, `ntfs_boot`, `ntfs_security`, `ntfs_indexes`. MFTECmd reads one folder's `$I30` that has been taken out; `ntfs_indexes` reads every folder's |
 | PECmd | prefetch files | Covered: `prefetch` |
 | RBCmd | the recycle bin | Covered: `recycle_bin` |
 | RecentFileCacheParser | `RecentFileCache.bcf` | Covered: `recentfilecache` |
@@ -345,9 +346,9 @@ listed at the end, by group, as out of scope.
 | NTFS.MFT, Timeline.MFT | Covered: `mft_system`, `mft_data` |
 | NTFS.ADSHunter, Analysis.EvidenceOfDownload | Covered for where a file came from: `zone_identifier`. `mft_system` and `mft_data` list every stream of every file |
 | NTFS.ExtendedAttributes | Not covered |
-| NTFS.I30 | Not covered |
+| NTFS.I30 | Covered: `ntfs_indexes`, for every folder |
 | NTFS.Recover | Not covered |
-| Triage.SDS | Not covered |
+| Triage.SDS | Covered: `ntfs_security` |
 | Carving.Evtx | Covered within a log: `event_logs` recovers events left from before a log wrapped. Not across a disk |
 | Carving.USN | Not covered |
 | Search.VSS | Not covered |

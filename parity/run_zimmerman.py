@@ -45,6 +45,12 @@ TOOLS = {
     # the file starts with.
     "MFTECmd journal": {"program": "MFTECmd.exe", "reads": "\\$usnjrnl:$j", "arguments": [],
                         "streamed": True, "tag_source": True},
+    # And the other files NTFS keeps for itself, each known by what it
+    # starts with.
+    "MFTECmd boot": {"program": "MFTECmd.exe", "reads": "\\$boot", "arguments": [], "tag_source": True},
+    "MFTECmd sds": {"program": "MFTECmd.exe", "reads": "\\$secure:$sds", "arguments": [], "tag_source": True},
+    "MFTECmd logfile": {"program": "MFTECmd.exe", "reads": "\\$logfile", "arguments": [], "streamed": True,
+                        "tag_source": True},
     # EvtxECmd reads a folder of event logs in one run. A machine's logs hold
     # more events than can be held at once, so its rows are read one at a time.
     "EvtxeCmd\\EvtxECmd.exe": {"reads": ".evtx", "arguments": [], "folder": True, "streamed": True},

@@ -1,0 +1,25 @@
+{
+  "artifact_id": "ntfs_indexes",
+  "display_name": "NTFS Directory Indexes ($I30)",
+  "category": "File System",
+  "description": "Every name in the index of every folder on each NTFS drive ($I30), with the times and size written with it, including names left in the unused part of an index by files that were deleted or moved, and names in index records no longer in use.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMDRIVE%\\$I30",
+        "%OTHERDRIVES%\\$I30"
+      ],
+      "module": "ntfs_indexes",
+      "source_type": "ntfs_artifact"
+    }
+  },
+  "investigative_tags": [
+    "file_knowledge",
+    "deleted_items",
+    "anti_forensics"
+  ]
+}

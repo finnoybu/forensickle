@@ -217,7 +217,7 @@ pass. Nothing is staged on the endpoint, and the package is written under a
 `.partial` name until it is complete.
 
 Several lanes are worked at the same time. The tables NTFS keeps of a whole
-drive (`$MFT`, the change journal, `$LogFile`) take longer than every other
+drive (`$MFT`, every folder's index, the change journal, `$LogFile`) take longer than every other
 artifact together and share no source with any of them, so they have lanes
 of their own. The other artifacts are sorted into groups that share no
 source with one another: two artifacts that name the same file are in one
@@ -233,7 +233,17 @@ drive is on. Two tables on one disk that seeks (a spinning one) are read one
 after the other, because two readers there only get in each other's way; a
 disk that does not seek serves two at once; tables on different disks are
 read side by side. Where Windows cannot say what disk a volume is on, that
-volume's tables are read one at a time. What the drives' tables come to is
+volume's tables are read one at a time. A disk is let go as soon as a
+table has been read from it, while what was read is still being parsed and
+written, so the next table on that disk does not wait for that.
+
+Every folder's index (`ntfs_indexes`) needs the drive's whole file table to
+find the folders. Where the file table is collected too, the copy of it
+read for `mft_system` or `mft_data` is kept for the indexes, which wait for
+it, and is let go once they have read it: each drive's table is read from
+the drive once.
+
+What the drives' tables come to is
 still one artifact: `mft_data` has one outcome and one result, with a file
 of entries for each drive, numbered by the drive's place among the
 artifact's sources so that a drive has the same number on every run. Its
@@ -458,6 +468,29 @@ list where they all are. The record then holds a list of the other records,
 and the stream is put together from each, in order; if the pieces do not
 follow on from one another, nothing is read and the log says why.
 
+Every folder's index (`$I30`) is read the same way, and gathered into one
+source for each drive (`forensickle-core/src/ntfs_index.rs`). There is no
+file to open: the drive's file table is read record by record, and for
+each folder in use its index root, the bitmap of its index records in use,
+and its index records from where they lie on the volume, are written one
+folder after another. A folder whose index is spread over more than one
+record is put together once the whole table has been read. Index records
+are read only after the whole table has been, in the order they lie on the
+volume: on a spinning disk, reading each folder's as its record came up
+sent the disk back and forth and took six minutes for one drive. Places
+close together are read in one go, the gaps between them and all, up to
+16 MiB at a time. How large a gap is read through is chosen for each drive
+from where its index records lie: the gap that makes the fewest reads and
+the fewest bytes read, counting a read as costing what about 100 KiB of
+reading does. How long the index records of a spinning disk take is
+set by how much of the disk they are spread over more than by how they are
+read: on the drive this was measured on, the index records of 143,000
+folders lay across about 13 GB of it, and reading each folder on its own
+(136 s), reading through gaps of up to 1 MiB (13.1 GB read, 119 s) and
+through the gap chosen this way (128 KiB: 5.4 GB read, 118 s) all took
+about the time the disk takes to pass that stretch under its head. What could not
+be read of a folder is written with it, and reported with its entries.
+
 Not handled, and refused with a message saying so: files NTFS has compressed
 or encrypted, and volumes that are not NTFS.
 
@@ -627,9 +660,9 @@ used by the agent.
 
 ## What does not exist yet
 
-- **Parsers.** 106 of 114 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 109 of 115 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
-  and which were not. The other 8 are collected and not parsed:
+  and which were not. The other 6 are collected and not parsed:
   sources no reference tool reads, no product was installed to test
   against, or files an examiner commonly wants that have no parser
   yet.

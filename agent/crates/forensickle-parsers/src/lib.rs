@@ -42,6 +42,9 @@ mod machine;
 mod mft;
 mod mru;
 mod network_history;
+mod ntfs_boot;
+mod ntfs_indexes;
+mod ntfs_logfile;
 mod ntfs_security;
 mod office;
 mod onedrive;
@@ -395,6 +398,9 @@ static PARSERS: &[&dyn Parser] = &[
     &browser_traces::BrowserLogins,
     &browser_traces::BrowserFavicons,
     &browser_traces::BrowserSuggestions,
+    &ntfs_boot::NtfsBoot,
+    &ntfs_indexes::NtfsIndexes,
+    &ntfs_logfile::NtfsLogFile,
     &ntfs_security::NtfsSecurity,
     &ntfs_security::UsnJournalSettings,
     &sessions::BrowserSessions,

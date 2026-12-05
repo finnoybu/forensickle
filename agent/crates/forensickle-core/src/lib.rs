@@ -12,6 +12,7 @@ pub mod filetimes;
 pub mod guid;
 pub mod hash;
 pub mod identity;
+pub mod ntfs_index;
 pub mod paths;
 pub mod plan;
 pub mod privilege;
