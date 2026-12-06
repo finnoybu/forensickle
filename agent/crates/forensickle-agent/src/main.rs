@@ -33,7 +33,7 @@ use forensickle_core::{Identity, Platform, Registry};
     name = "forensickle-agent",
     // Said once and kept for as long as the program runs.
     version = &*Box::leak(forensickle_core::build::describe().into_boxed_str()),
-    about = "Forensickle endpoint forensics collector"
+    about = "Forensickle endpoint forensics data harvester"
 )]
 struct Cli {
     /// Load artifact definitions from this directory instead of the built-in set.

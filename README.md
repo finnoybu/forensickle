@@ -1,11 +1,11 @@
 <a name="top"></a>
 
 <!-- PROJECT LOGO -->
-![Forensickle: Endpoint Forensics Collection](/images/svg/logo.svg)
+![Forensickle: Endpoint Forensics Data Harvester](/images/svg/logo.svg)
 
 ## About The Project
 
-**Forensickle** is an endpoint forensics collector for Windows, macOS and Linux. It gathers forensic artifacts from a machine, parses them into structured results, and writes everything into a single package that can be reviewed offline or sent to a server for analysis.
+**Forensickle** is an endpoint forensics data harvester for Windows, macOS and Linux. It gathers forensic artifacts from a machine, parses them into structured results, and writes everything into a single package that can be reviewed offline or sent to a server for analysis.
 
 It is built for people who need forensic data without a forensics department: solo incident response consultants, small and midsize businesses, and organizations with no dedicated forensics staff.
 
@@ -108,8 +108,10 @@ python demo/demo.py
 | `parity/` | Tools that compare Forensickle's results against other forensic tools |
 | `demo/` | End-to-end demonstration |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [parity](docs/PARITY.md) and [coverage](docs/COVERAGE.md) notes |
+| `images/` | The logo and icons, used by the agent's window and this page |
+| `legacy/` | The original Python prototype |
 
-The repository also still holds the original Python prototype (`app.py`, `gui/` and the script folders under `forensickle/`). It is being replaced by the Rust agent and is kept only as a reference while artifacts are ported.
+The original Python prototype (a desktop app and collectors for Windows, macOS and Linux) is in `legacy/`. The Rust agent has replaced its Windows collector; its macOS and Linux collectors are kept until they are ported.
 
 ## License
 

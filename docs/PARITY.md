@@ -162,7 +162,6 @@ difference is a difference in parsing.
 | `wer_dumps` | Velociraptor, Windows.System.WindowsErrorReporting (artifact exchange), report rows | 9 of 9 | **At parity** (2026-12-02): 467 reports, every value, 380 with a SHA-1. Times compared to the second, which is all the reference keeps |
 | `recentfilecache` | RecentFileCacheParser's two sample files and the paths its own tests expect of them | every path | Equal: 6 of 6 and 2 of 2 paths, in order. Not run on a live machine: only Windows 7 and 8.0 keep the file |
 | `volume_shadow_copies` | Velociraptor, given this project's one-line query of the same WMI class | 24 of 24 | **At parity** (2026-12-02): 7 copies, every value. Checks what is made of each value, not which copies exist |
-| `ntfs_logfile` | none | n/a | Collected, not parsed: none of the reference tools reads it, so a parser could not be checked. The collected file was checked (2026-12-02): 64 MB, two restart pages and 16,382 record pages, each with its signature |
 | `system_info` | RECmd, with this project's batch file for the values the facts are read from | 6 of 6 | **At parity** (2026-12-03): 24 of 24 values, every time, type and content equal. The time zone values were not compared: the reference answers that key through a plugin of its own |
 | `defender_quarantine` | none run here. Checked against Defender's own account (`Get-MpThreatDetection`) and the published hash of the test file | n/a | Checked (2026-12-03): one detection of two files, each with the path, threat, threat ID and time Defender itself reports, and a SHA-256 of the removed file equal to the EICAR test file's published hash |
 | `thumbnail_cache`, `icon_cache` | none run here. Checked against a separate reading of the same files | n/a | Checked (2026-12-03): 37,364 records in copies of the cache files were read a second way, and every one is in the results with the same identifier, width, height, size and SHA-256. `IconCache.db` was walked to its last byte, 281 paths in three lists |
@@ -578,8 +577,9 @@ slack is given once.
 - A record cut short by damage is an entry with an `error`, not a gap.
 - Checked as well against a second, independent parser on 28 published
   sample logs (about 100,000 events).
-- Not yet: the text of an event's message, which is not in the log but in
-  the program that logged it.
+- The text of an event's message is not in the log but in the program that
+  logged it. The templates are collected from the endpoint
+  (`event_message_catalog`) and each message is put together from them.
 
 `scheduled_tasks` (the task files under `System32\Tasks`) is compared with
 Velociraptor, there being no Zimmerman tool for them:
@@ -597,8 +597,9 @@ Velociraptor, there being no Zimmerman tool for them:
   each row. Forensickle's reading of which program that is goes in `binary`.
 - **The program on disk**: whether it is there, its size, times and hashes.
 - Not yet: the signature of that program, which Velociraptor checks.
-- Not yet: the registry's copy of each task (`TaskCache`), which holds when
-  it last ran and is where a task whose file was deleted can still be found.
+- The registry's copy of each task (`TaskCache`), which holds when it last
+  ran and is where a task whose file was deleted can still be found, is an
+  artifact of its own: `task_cache`.
 
 `arp_cache` (the neighbour table, IPv4 and IPv6) is compared with
 Velociraptor: the same 217 neighbours, with interface, address family,

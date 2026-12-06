@@ -1,12 +1,13 @@
 # Forensickle architecture
 
-Status: working draft, started on the `dev` branch. This records the decisions
-made so far, what the new code does today, and what is still open.
+This records the decisions made so far, what the code does today, and what
+is still open.
 
 ## What Forensickle is
 
-An endpoint forensics collector with a tenant server behind it, built for solo
-DFIR consultants, MSPs, and organizations with no forensics staff.
+An endpoint forensics data harvester with a tenant server behind it, built
+for solo DFIR consultants, small and midsize businesses, and organizations
+with no forensics staff.
 
 **Scope boundary: forensics only.** The agent never watches, detects, or
 responds. No real-time monitoring, no alerts, no host isolation. It collects
@@ -315,17 +316,18 @@ it shows the large artifact's counts and says where its entries are.
 ## Repository layout
 
 ```
-forensickle/, gui/, app.py   the Python collector (reference implementation, unchanged)
-forensickle/registry/        artifact definitions, shared by Python and Rust
+legacy/                      the Python prototype: app, GUI and collectors (macOS and Linux still only here)
+forensickle/registry/        artifact definitions, shared by the Rust agent and the prototype
 agent/                       Rust workspace
   crates/forensickle-core             registry, profiles and plans, envelope, hashing, paths, identity, account SIDs
-  crates/forensickle-parsers          the Parser trait and ported parsers
-  crates/forensickle-live             live collectors (processes, sockets, DNS cache)
+  crates/forensickle-parsers          the Parser trait and the parsers
+  crates/forensickle-live             live collectors: what exists only on a running system
   crates/forensickle-agent            the forensickle-agent binary
 server/tenant/               tenant server (FastAPI)
 parity/                      reference mappings and the comparison harness
 demo/                        end-to-end demo script
-docs/                        this document and the parity standard
+docs/                        this document, the parity standard and the coverage notes
+images/                      the logo and icons, built into the agent's window
 ```
 
 ## What works today
@@ -353,15 +355,19 @@ Agent (`forensickle-agent`):
   the values it is calculated from, and its boot history.
 - `view <package>`: write a self-contained HTML report from a package, for
   viewing offline. `--open` opens it in the default browser.
-- All 154 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
+- All 183 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
   on) expand to every user profile on the machine, with `*` and `?` wildcards
   and `**` for any depth of folders. `%ALLDRIVES%` stands for every drive
   (each has a recycle bin of its own), and a last part written
   `name:stream` names a second stream of data NTFS keeps with a file
   (`*:Zone.Identifier`).
-- File parsers (`forensickle-parsers`): `hosts_file`, `psreadline`.
-- Live collectors (`forensickle-live`): `process_list`, `network_connections`,
-  `dns_cache` (Windows only).
+- Parsers (`forensickle-parsers`): 135 of the 141 Windows artifacts, listed
+  by group in the README. `hosts_file` is also parsed on macOS and Linux.
+- Live collectors (`forensickle-live`): processes, network connections, the
+  DNS and ARP caches, drivers, handles, SMB sessions, shadow copies, WMI
+  event subscriptions and the event message catalog. `process_list` and
+  `network_connections` also run on macOS and Linux; the rest are Windows
+  only.
 
 Tenant server:
 
@@ -420,9 +426,8 @@ unpacking it in the browser. Nothing is sent anywhere.
 It is the size of the page alone, a few hundred kilobytes, and takes no
 measurable time to write.
 
-Limits today: every entry is embedded in the page, which is fine for the
-ported artifacts but will not suit an MFT or a large event log. There is no
-export to CSV, and the page does not verify the package's source hashes.
+Limits today: there is no export to CSV, and the page does not verify the
+package's source hashes.
 
 ## Locked files
 
@@ -654,9 +659,6 @@ used by the agent.
   not the account name where an account has been renamed.
 - The Python collector's `endpoint_id` (firmware UUID, disk serial, and MAC)
   has no equivalent in the Rust agent, by design. See "Identity".
-- The five live and text artifacts are at parity with Velociraptor on
-  Windows, and the seven Amcache artifacts with AmcacheParser. See
-  [PARITY.md](PARITY.md).
 
 ## What does not exist yet
 
@@ -669,8 +671,10 @@ used by the agent.
 - **Collection methods.** Plain files, locked files (see "Locked files"),
   the NTFS file table and change journal, event logs, SQLite databases
   (each with the log of changes beside it), ESE databases (brought up to date from
-  their logs by Windows' `esentutl`), and the live collectors. `$LogFile` and live registry reads are
-  not implemented.
+  their logs by Windows' `esentutl`), the files NTFS keeps for itself (the
+  transaction log, every folder's index, the boot sector and the security
+  descriptors), and the live collectors. Live registry reads are not
+  implemented.
 - **Managed mode.** Enrolment, check-in, tasking, scheduling, streamed upload.
 - **Registration server.** Not started.
 - **Tenant.** No database, no parse workers, no web interface, no user
@@ -728,10 +732,11 @@ into `var/demo/venv` on the first run and writes only under `var/demo/`.
 
 ## Roadmap
 
-1. **Windows standalone collector.** Collection methods for locked files,
-   NTFS artifacts, and live registry reads. Port the Windows parsers, starting
-   with the triage profile, each validated against Zimmerman's tools or
-   Velociraptor.
+1. **Windows standalone collector.** Largely in place: locked files, the
+   NTFS artifacts, and 135 of 141 Windows artifacts parsed, each compared
+   with Zimmerman's tools or Velociraptor where one could be run. What is
+   left: the six artifacts not yet parsed, live registry reads, an
+   installer, and the gaps listed in [COVERAGE.md](COVERAGE.md).
 2. **Tenant ingest and viewing.** Database, parse workers that run the same
    Rust parsers, a web interface for packages and results.
 3. **Managed agent.** Registration, check-in, on-demand and scheduled tasks,
@@ -762,5 +767,6 @@ Smaller things waiting their turn:
 1. Is AI-assisted timeline correlation and narrative the core of what a
    tenant does with the data, or secondary to collection and management?
    Undecided.
-2. Should the registry move out of the Python package to a top-level
-   `registry/` directory now that two languages read it?
+2. Should the registry move from `forensickle/registry/` to a top-level
+   `registry/` directory, now that the Python prototype has moved to
+   `legacy/` and the registry is all that folder holds?

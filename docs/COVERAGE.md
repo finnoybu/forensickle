@@ -138,10 +138,11 @@ Added 2026-12-05, each of which was raw only before:
 - `sysinternals_tools`, `ssh_clients` (PuTTY and WinSCP) and
   `mapped_drives`
 
-### Files collected and not yet parsed
+### Files an examiner commonly wants
 
-Eight artifacts take files an examiner commonly wants beside what is
-already parsed (added 2026-12-04):
+Eight artifacts take files an examiner commonly wants beside what was
+already parsed (added 2026-12-04). Six are now parsed; `dpapi_keys` and
+`defender_support_logs` are collected and not parsed:
 
 - `browser_bookmarks`, `browser_sessions`, `browser_favicons`,
   `browser_suggestions` and `browser_logins`: the bookmarks, session
