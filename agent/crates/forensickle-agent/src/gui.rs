@@ -1132,8 +1132,8 @@ impl App {
             ui.add_space(PAD_INNER);
             ui.label(
                 RichText::new(
-                    "Forensic collection and analysis tool.\n\
-                     Streamlined endpoint forensics for incident response.",
+                    "An endpoint forensics data harvester\n\
+                     for Windows, macOS and Linux.",
                 )
                 .color(p.muted),
             );

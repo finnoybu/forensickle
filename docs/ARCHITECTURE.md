@@ -696,6 +696,21 @@ target/release/forensickle-agent list
 target/release/forensickle-agent collect --profile triage --output E:\cases\001
 ```
 
+Four development aids are built as examples of the parsers' crate, for
+looking at a file the way the parsers read it:
+
+```
+cargo run --release -p forensickle-parsers --example hivedump -- <hive> [--key PATH] [log ...]
+cargo run --release -p forensickle-parsers --example hivetree -- <hive> <key path> <depth> [log ...]
+cargo run --release -p forensickle-parsers --example hivevalue -- <hive> <key path> <value name> [log ...]
+cargo run --release -p forensickle-parsers --example parse -- <artifact> <original path>=<local file> ...
+```
+
+`hivedump` loads a hive with its logs and says what replaying them did;
+`hivetree` prints a key and what is under it; `hivevalue` prints one value
+in full, as hex beside text, for working out a layout that is not
+published; `parse` runs one parser over files on disk.
+
 Every build knows which it is. The version's third number is the count of
 commits behind the source it was built from, so it goes up with each commit
 and is the same wherever that commit is built. With it go the commit, a

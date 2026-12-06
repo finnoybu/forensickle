@@ -71,13 +71,32 @@ that identify a record, and how much difference is tolerated. Live state
 changes between two runs, so those artifacts allow a small share of unmatched
 records; file-based artifacts allow none.
 
+The other tools in `parity/`, each of which says in its first lines how it
+is run:
+
+- `run_zimmerman.py` compares with Eric Zimmerman's tools: it collects each
+  artifact, keeping the source files, runs the matching tool on those same
+  files, and compares. Most of the artifacts below were compared with it.
+- `run_autopsy.py` compares a package with what Autopsy made of the same
+  files, and `run_odl.py` compares OneDrive's logs with odl.py's reading.
+- `check_package.py <package.zip>` checks a package against its own
+  manifest: every kept source is read out and hashed, and must have the
+  hash the agent recorded when it read it from the endpoint, and every
+  artifact has as many entries as it says.
+- `hive_check.py --ez-tools <folder>` checks that the registry hives the
+  agent collects are whole: it collects the system hives, which are
+  locked and so read from the volume, and has RECmd load each with its
+  logs and walk it from the root.
+- `check_event_labels.py <package.zip>` checks the event definitions
+  against the events of a real package: a definition that names a value
+  no event of its kind has is reported.
+
 Not built yet: `forensickle-agent list` does not show a `validated` state.
-The five live and text artifacts have been compared against real Velociraptor output, and `amcache` against AmcacheParser.
 
 ## Where the ported artifacts stand
 
-The five live and text artifacts have been through side-by-side runs against
-Velociraptor.
+The first five artifacts, live state and text files, were compared with
+Velociraptor in side-by-side runs:
 
 | Artifact | vs Velociraptor (fields) | Status |
 |---|---|---|
