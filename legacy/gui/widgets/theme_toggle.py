@@ -23,8 +23,12 @@ def _find_image(relative_path: str) -> str | None:
     if os.path.isfile(path):
         return path
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    path = os.path.join(root, relative_path)
-    return path if os.path.isfile(path) else None
+    # images/ is shared with the Rust agent, one folder above legacy/.
+    for folder in (root, os.path.dirname(root)):
+        path = os.path.join(folder, relative_path)
+        if os.path.isfile(path):
+            return path
+    return None
 
 
 def _load_icon(name: str) -> ctk.CTkImage | None:

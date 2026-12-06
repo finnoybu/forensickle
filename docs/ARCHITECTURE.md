@@ -315,8 +315,8 @@ it shows the large artifact's counts and says where its entries are.
 ## Repository layout
 
 ```
-forensickle/, gui/, app.py   the Python collector (reference implementation, unchanged)
-forensickle/registry/        artifact definitions, shared by Python and Rust
+legacy/                      the Python prototype: app, GUI and collectors (macOS and Linux still only here)
+forensickle/registry/        artifact definitions, shared by the Rust agent and the prototype
 agent/                       Rust workspace
   crates/forensickle-core             registry, profiles and plans, envelope, hashing, paths, identity, account SIDs
   crates/forensickle-parsers          the Parser trait and ported parsers

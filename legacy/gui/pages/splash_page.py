@@ -20,7 +20,10 @@ def _find_image(relative_path: str) -> str:
     if os.path.isfile(path):
         return path
     root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    return os.path.join(root, relative_path)
+    # images/ is shared with the Rust agent, one folder above legacy/.
+    shared = os.path.join(os.path.dirname(root), relative_path)
+    path = os.path.join(root, relative_path)
+    return path if os.path.isfile(path) or not os.path.isfile(shared) else shared
 
 
 class SplashPage(ctk.CTkFrame):

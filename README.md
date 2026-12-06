@@ -109,7 +109,7 @@ python demo/demo.py
 | `demo/` | End-to-end demonstration |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [parity](docs/PARITY.md) and [coverage](docs/COVERAGE.md) notes |
 
-The repository also still holds the original Python prototype (`app.py`, `gui/` and the script folders under `forensickle/`). It is being replaced by the Rust agent and is kept only as a reference while artifacts are ported.
+The original Python prototype (a desktop app and collectors for Windows, macOS and Linux) is in `legacy/`. The Rust agent has replaced its Windows collector; its macOS and Linux collectors are kept until they are ported.
 
 ## License
 
