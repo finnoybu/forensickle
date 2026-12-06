@@ -1,0 +1,109 @@
+{
+  "artifact_id": "cbs_log",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Forensics.CBS",
+      "notes": [
+        "Velociraptor turns the log's times into UTC using the time zone of the machine it runs on. Forensickle reports them as written, and they are compared as times in the zone of the machine the comparison runs on.",
+        "A feature can be set more than once in a second, so entries are matched on the feature, its states and the session as well as the time."
+      ],
+      "key": [
+        "LogFile",
+        "Time",
+        "Feature",
+        "PreviousState",
+        "NewState",
+        "Session"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "_Source": "FeatureChanges$"
+      },
+      "include_ours": {
+        "record": "^feature_change$"
+      },
+      "fields": {
+        "LogFile": "source",
+        "Time": "time_local",
+        "Feature": "feature",
+        "PreviousState": "previous_state",
+        "NewState": "new_state",
+        "RemovePayload": "remove_payload",
+        "Package": "package",
+        "Client": "client",
+        "Session": "session",
+        "SessionResult": "session_result",
+        "RebootRequired": "reboot_required"
+      },
+      "compare": {
+        "LogFile": "path",
+        "Time": "local_or_utc_time",
+        "Feature": "exact",
+        "PreviousState": "exact",
+        "NewState": "exact",
+        "RemovePayload": "flag",
+        "Package": "exact",
+        "Client": "stripped",
+        "Session": "exact",
+        "SessionResult": "stripped",
+        "RebootRequired": "stripped"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    },
+    "velociraptor_packages": {
+      "source": "Windows.Forensics.CBS",
+      "notes": [
+        "Velociraptor turns the log's times into UTC using the time zone of the machine it runs on. Forensickle reports them as written, and they are compared as times in the zone of the machine the comparison runs on."
+      ],
+      "key": [
+        "LogFile",
+        "Time",
+        "Package",
+        "ExecutionSequence",
+        "CurrentState"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "_Source": "PackageChanges$"
+      },
+      "include_ours": {
+        "record": "^package_change$"
+      },
+      "fields": {
+        "LogFile": "source",
+        "Time": "time_local",
+        "Package": "package",
+        "StartState": "start_state",
+        "TargetState": "target_state",
+        "CurrentState": "current_state",
+        "Status": "status",
+        "FailureSource": "failure_source",
+        "RebootRequired": "reboot_required",
+        "Client": "client",
+        "ReleaseType": "release_type",
+        "ExecutionSequence": "execution_sequence"
+      },
+      "compare": {
+        "LogFile": "path",
+        "Time": "local_or_utc_time",
+        "Package": "exact",
+        "StartState": "exact",
+        "TargetState": "exact",
+        "CurrentState": "exact",
+        "Status": "stripped",
+        "FailureSource": "stripped",
+        "RebootRequired": "stripped",
+        "Client": "stripped",
+        "ReleaseType": "stripped",
+        "ExecutionSequence": "number"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}

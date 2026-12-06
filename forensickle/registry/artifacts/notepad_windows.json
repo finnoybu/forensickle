@@ -1,0 +1,22 @@
+{
+  "artifact_id": "notepad_windows",
+  "display_name": "Notepad Windows",
+  "category": "File and Folder Activity",
+  "description": "Each window Windows 11's Notepad had open for each user: its tabs in order, which was in front, and where the window was.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Packages\\Microsoft.WindowsNotepad_*\\LocalState\\WindowState\\*.bin"
+      ],
+      "module": "notepad_windows",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}

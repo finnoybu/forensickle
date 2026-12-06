@@ -1,0 +1,38 @@
+{
+  "artifact_id": "notepad_windows",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Forensics.NotepadParser",
+      "notes": [
+        "Velociraptor reads the window files whose names end 0.bin or 1.bin, which is every one Notepad writes.",
+        "Velociraptor's NumberOfTabs column is always empty: it reads a field its own layout does not have."
+      ],
+      "key": [
+        "OSPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "_Source": "WindowState$"
+      },
+      "fields": {
+        "OSPath": "source",
+        "Tabs": "tabs",
+        "ActiveTab": "active_tab"
+      },
+      "compare": {
+        "OSPath": "path",
+        "Tabs": "id_list",
+        "ActiveTab": "number"
+      },
+      "ignore": [
+        "_Source",
+        "Mtime",
+        "Size",
+        "Upload",
+        "_WindowState",
+        "NumberOfTabs"
+      ]
+    }
+  }
+}

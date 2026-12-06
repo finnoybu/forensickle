@@ -1,0 +1,45 @@
+{
+  "artifact_id": "notepad_tabs",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Forensics.NotepadParser",
+      "notes": [
+        "Velociraptor reads a tab's main file. Forensickle also reads the two smaller files a tab can have, which hold where the cursor was; those have nothing to be compared with.",
+        "Velociraptor stops reading a tab's changes at the first that added nothing (a deletion), and reads at most 100; Forensickle reads them all. The texts added are compared, so a tab with a deletion among its changes will differ.",
+        "Velociraptor reads at most 100,000 characters of a tab's text."
+      ],
+      "key": [
+        "OSPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "_Source": "TabState$"
+      },
+      "include_ours": {
+        "kind": "^(unsaved|saved)$"
+      },
+      "fields": {
+        "OSPath": "source",
+        "EditedFile": "file_path",
+        "EditTimestamp": "saved_time",
+        "Content": "content",
+        "UnsavedBuffers": "changes"
+      },
+      "compare": {
+        "OSPath": "path",
+        "EditedFile": "stripped",
+        "EditTimestamp": "time_seconds",
+        "Content": "exact",
+        "UnsavedBuffers": "added_texts"
+      },
+      "ignore": [
+        "_Source",
+        "Mtime",
+        "Size",
+        "Upload",
+        "_TabState"
+      ]
+    }
+  }
+}

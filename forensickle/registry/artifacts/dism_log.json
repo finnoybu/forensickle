@@ -1,0 +1,24 @@
+{
+  "artifact_id": "dism_log",
+  "display_name": "Servicing Log (DISM)",
+  "category": "Logs",
+  "description": "From the DISM log: each command line dism.exe was run with and each call a program made to the servicing interface, with the program that made it. Times are as the machine's clock showed them.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\Logs\\DISM\\dism*.log"
+      ],
+      "module": "dism_log",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "execution",
+    "anti_forensics"
+  ]
+}

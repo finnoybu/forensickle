@@ -24,6 +24,7 @@ mod browser_data;
 mod browser_traces;
 mod cfb;
 mod cloud_sync;
+mod cryptnet_cache;
 mod defender;
 mod device_records;
 mod environment;
@@ -44,6 +45,7 @@ mod mft;
 mod mru;
 mod network_config;
 mod network_history;
+mod notepad_state;
 mod ntfs_boot;
 mod ntfs_indexes;
 mod ntfs_logfile;
@@ -62,6 +64,7 @@ mod remote_access;
 mod run_keys;
 mod scheduled_tasks;
 mod services;
+mod servicing_logs;
 mod sessions;
 mod shellbags;
 mod shellitem;
@@ -485,6 +488,11 @@ static PARSERS: &[&dyn Parser] = &[
     &software_keys::AmcacheMare,
     &software_keys::AppSettings,
     &software_keys::Syscache,
+    &cryptnet_cache::CryptnetCache,
+    &notepad_state::NotepadTabs,
+    &notepad_state::NotepadWindows,
+    &servicing_logs::CbsLog,
+    &servicing_logs::DismLog,
     &usb::MountedDevices,
     &usb::PortableDevices,
     &usb::MountPoints,

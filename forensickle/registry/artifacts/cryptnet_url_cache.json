@@ -1,0 +1,33 @@
+{
+  "artifact_id": "cryptnet_url_cache",
+  "display_name": "Certificate Download Cache (certutil)",
+  "category": "Network",
+  "description": "Every file Windows fetched while checking certificates, and every file fetched with certutil: the address, when, the size, and the file itself where it is still in the cache. A common way of bringing a tool onto a machine.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\MetaData\\*",
+        "%USERPROFILE%\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\Content\\*",
+        "%SYSTEMROOT%\\System32\\config\\systemprofile\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\MetaData\\*",
+        "%SYSTEMROOT%\\System32\\config\\systemprofile\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\Content\\*",
+        "%SYSTEMROOT%\\SysWOW64\\config\\systemprofile\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\MetaData\\*",
+        "%SYSTEMROOT%\\SysWOW64\\config\\systemprofile\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\Content\\*",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\MetaData\\*",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\Content\\*",
+        "%SYSTEMROOT%\\ServiceProfiles\\NetworkService\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\MetaData\\*",
+        "%SYSTEMROOT%\\ServiceProfiles\\NetworkService\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\Content\\*"
+      ],
+      "module": "cryptnet_url_cache",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "execution",
+    "file_knowledge"
+  ]
+}

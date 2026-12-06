@@ -30,7 +30,7 @@ Each item is one of:
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
 | RECmd plugins (70) | 70 | 0 | 0 | n/a |
 | SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
-| Velociraptor Windows artifacts (205) | 73 | 9 | 33 | 90 |
+| Velociraptor Windows artifacts (205) | 76 | 9 | 30 | 90 |
 
 A tool or artifact is counted as covered where Forensickle reads its main
 source, and the table for it says what part is not read.
@@ -52,9 +52,12 @@ The gaps that matter most, in the order they are planned:
 3. **Files NTFS keeps besides the file table:** done 2026-12-04. Every
    folder's index (`ntfs_indexes`), the transaction log (`ntfs_logfile`)
    and the boot sector (`ntfs_boot`) are read on every drive and parsed.
-4. **Smaller sources:** the certutil download cache, Windows 11 Notepad's
-   unsaved tabs, the servicing log (CBS), PowerShell's module cache and
-   profile scripts, browsers' saved addresses.
+4. **Smaller sources.** Read since 2026-12-06: the certutil download
+   cache (`cryptnet_url_cache`), Windows 11 Notepad's tabs
+   (`notepad_tabs`, `notepad_windows`) and the servicing logs (`cbs_log`,
+   `dism_log`). Still to do: BitLocker's state, the partition table,
+   listing Outlook's data files, PowerShell's module cache and profile
+   scripts, browsers' saved addresses.
 5. **More of the running system:** network interfaces, the modules each
    process has loaded, shares, certificate stores, the audit policy.
 
@@ -357,12 +360,12 @@ listed at the end, by group, as out of scope.
 | Forensics.BITS | Covered: `bits_jobs` |
 | Forensics.Bam | Covered: `bam` |
 | Forensics.BitLocker | Not covered |
-| Forensics.CBS | Not covered |
-| Forensics.CertUtil | Not covered |
+| Forensics.CBS | Covered: `cbs_log`, `dism_log`. Times are reported as the logs give them, with no time zone |
+| Forensics.CertUtil | Covered: `cryptnet_url_cache`, which keeps the downloaded file as well. The version and signature of a downloaded program are not read |
 | Forensics.JumpLists | Covered: `jumplist` |
 | Forensics.Lnk | Covered: `lnk_files` |
 | Forensics.MPLog | Covered: `defender_logs` |
-| Forensics.NotepadParser | Not covered |
+| Forensics.NotepadParser | Covered: `notepad_tabs`, `notepad_windows` |
 | Forensics.PartitionTable | Not covered |
 | Forensics.Prefetch | Covered: `prefetch` |
 | Forensics.Pst | Not covered |

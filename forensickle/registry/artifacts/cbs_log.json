@@ -1,0 +1,25 @@
+{
+  "artifact_id": "cbs_log",
+  "display_name": "Servicing Log (CBS)",
+  "category": "Logs",
+  "description": "From Windows' servicing log: each feature that was turned on or off and each package that was added, removed or updated, with when, what asked for it and how it ended. Times are as the machine's clock showed them.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\Logs\\CBS\\CBS.log",
+        "%SYSTEMROOT%\\Logs\\CBS\\CbsPersist_*.log"
+      ],
+      "module": "cbs_log",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "persistence",
+    "anti_forensics"
+  ]
+}

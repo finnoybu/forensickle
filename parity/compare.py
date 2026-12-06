@@ -487,6 +487,28 @@ def uwp_value(value, whole_numbers: bool = False):
     return one(text)
 
 
+def local_or_utc_time(value):
+    """UTC epoch milliseconds from a time one tool writes as the machine's
+    clock showed it, with no zone (`2024-03-01 09:15:00`), and the other
+    has turned into UTC. The time without a zone is taken to be in the
+    zone of the machine the comparison runs on, which is the machine both
+    tools read."""
+    text = str(value).strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}", text):
+        moment = datetime.strptime(text.replace("T", " "), "%Y-%m-%d %H:%M:%S")
+        return int(moment.astimezone().timestamp()) * 1000
+    return epoch_ms(value) // 1000 * 1000
+
+
+def added_texts(value):
+    """The text each change to a Notepad tab added, in order: from a list
+    of the texts, or a list of changes each holding its own."""
+    if not isinstance(value, list):
+        return None
+    texts = tuple((item.get("added") if isinstance(item, dict) else item) or "" for item in value)
+    return texts or None
+
+
 COMPARATORS = {
     "text": lambda v: str(v).strip().casefold(),
     "exact": lambda v: v,
@@ -728,6 +750,15 @@ COMPARATORS = {
     "byte_list": lambda v: re.sub(r"0x|[^0-9a-f]", "", str(v).casefold()),
     # The number a name ends with: c12 is 12.
     "trailing_number": lambda v: (lambda m: int(m.group(1)) if m else None)(re.search(r"(\d+)$", str(v).strip())),
+    # A time with no zone against the same time in UTC: see local_or_utc_time.
+    "local_or_utc_time": local_or_utc_time,
+    # What each change to a Notepad tab added: see added_texts.
+    "added_texts": added_texts,
+    # A server's name, with or without the port after it.
+    "host_no_port": lambda v: re.sub(r":\d+$", "", str(v).strip().casefold()) or None,
+    # Identifiers in a list, whatever their case and punctuation.
+    "id_list": lambda v: tuple(re.sub(r"[^0-9a-f]", "", str(item).casefold())
+                               for item in (v if isinstance(v, list) else [v])) or None,
     # A key's path, with or without the name of the hive's root key.
     "key_path": lambda v: re.sub(r"^root\\", "", str(v).strip().casefold()),
     # A value's type, as REG_EXPAND_SZ or as RegExpandSz.

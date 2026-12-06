@@ -1,0 +1,42 @@
+{
+  "artifact_id": "cryptnet_url_cache",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Forensics.CertUtil",
+      "notes": [
+        "Velociraptor leaves out addresses on a list of certificate authorities' servers and records of nothing fetched; Forensickle reports every record, and those have nothing to be compared with.",
+        "Velociraptor gives the server with its port; Forensickle gives the server alone, and the two are compared without the port.",
+        "Velociraptor reads the version and the signature of content that is a program. Forensickle says that it is a program, gives its SHA-256 and keeps the file; the two are not compared."
+      ],
+      "key": [
+        "_MetadataFile"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "_MetadataFile": "source",
+        "URL": "url",
+        "UrlTLD": "host",
+        "FileSize": "file_size",
+        "Hash": "etag",
+        "DownloadTime": "download_time"
+      },
+      "compare": {
+        "_MetadataFile": "path",
+        "URL": "stripped",
+        "UrlTLD": "host_no_port",
+        "FileSize": "number",
+        "Hash": "stripped",
+        "DownloadTime": "time_seconds"
+      },
+      "ignore": [
+        "_ContentPath",
+        "_MetdataUpload",
+        "_Upload",
+        "VersionInformation",
+        "Authenticode",
+        "_Source"
+      ]
+    }
+  }
+}

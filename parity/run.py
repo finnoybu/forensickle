@@ -27,14 +27,17 @@ ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = os.name == "nt"
 
 
-def mapped_artifacts(reference: str) -> dict[str, str]:
-    """artifact id -> the reference tool's name for it."""
-    found = {}
+def mapped_artifacts(reference: str) -> dict[str, dict[str, str]]:
+    """artifact id -> the reference tool's name for it, under each
+    reference it is compared by. An artifact compared with several tables
+    of one of the tool's artifacts has a reference for each, named
+    <reference>_<table>."""
+    found: dict[str, dict[str, str]] = {}
     for path in sorted(harness.MAPPINGS.glob("*.json")):
         mapping = json.loads(path.read_text(encoding="utf-8"))
-        ref = mapping.get("references", {}).get(reference)
-        if ref and ref.get("source"):
-            found[mapping["artifact_id"]] = ref["source"]
+        for name, ref in mapping.get("references", {}).items():
+            if (name == reference or name.startswith(reference + "_")) and ref.get("source"):
+                found.setdefault(mapping["artifact_id"], {})[name] = ref["source"]
     return found
 
 
@@ -85,50 +88,58 @@ def main() -> int:
     [package] = (out / "ours").glob("forensickle_*.zip")
 
     results = {}
-    for artifact, source in artifacts.items():
-        print(f"Collecting {source} with Velociraptor...")
-        theirs = out / f"{artifact}.velociraptor.json"
-        mapping = harness.load_mapping(artifact, "velociraptor")
-        # An artifact Velociraptor does not ship with is read from a folder
-        # of definitions the mapping names, relative to the repository.
-        extra = []
-        if mapping.get("definitions"):
-            folder = ROOT / mapping["definitions"]
-            if not any(folder.glob("*.yaml")):
-                results[artifact] = (f"NOT COMPARED: {source} is not built into Velociraptor, and "
-                                     f"{mapping['definitions']} holds no definition of it")
-                continue
-            extra = ["--definitions", str(folder)]
-        # Captured as bytes: a shell redirect would re-encode the output.
-        with theirs.open("wb") as sink:
-            ran = subprocess.run(
-                # A mapping may give the artifact parameters ("args").
-                [str(args.velociraptor), *extra, "artifacts", "collect", source, "--format=json",
-                 *mapping.get("args", [])],
-                stdout=sink, stderr=subprocess.PIPE,
-            )
+    # One run of Velociraptor serves every reference that reads the same
+    # artifact with the same parameters.
+    ran_already: dict[tuple, tuple] = {}
+    for artifact, reference, source in [(a, r, s) for a, refs in artifacts.items() for r, s in refs.items()]:
+        label = artifact if reference == "velociraptor" else f"{artifact}.{reference.split('_', 1)[1]}"
+        mapping = harness.load_mapping(artifact, reference)
+        run_key = (source, tuple(mapping.get("args", [])))
+        theirs = ran_already.get(run_key, (out / f"{label}.velociraptor.json",))[0]
+        if run_key not in ran_already:
+            print(f"Collecting {source} with Velociraptor...")
+            # An artifact Velociraptor does not ship with is read from a folder
+            # of definitions the mapping names, relative to the repository.
+            extra = []
+            if mapping.get("definitions"):
+                folder = ROOT / mapping["definitions"]
+                if not any(folder.glob("*.yaml")):
+                    results[label] = (f"NOT COMPARED: {source} is not built into Velociraptor, and "
+                                      f"{mapping['definitions']} holds no definition of it")
+                    continue
+                extra = ["--definitions", str(folder)]
+            # Captured as bytes: a shell redirect would re-encode the output.
+            with theirs.open("wb") as sink:
+                ran = subprocess.run(
+                    # A mapping may give the artifact parameters ("args").
+                    [str(args.velociraptor), *extra, "artifacts", "collect", source, "--format=json",
+                     *mapping.get("args", [])],
+                    stdout=sink, stderr=subprocess.PIPE,
+                )
+            ran_already[run_key] = (theirs, ran)
+        ran = ran_already[run_key][1]
         try:
             have_ours = bool(harness.load_ours(package, artifact))
         except harness.BadInput:
             have_ours = False
         if ran.returncode == 0 and theirs.stat().st_size == 0 and not have_ours:
             # Agreement of a kind, but it proves nothing about the fields.
-            results[artifact] = "NOTHING TO COMPARE: neither tool found a record on this machine"
+            results[label] = "NOTHING TO COMPARE: neither tool found a record on this machine"
             continue
         if ran.returncode != 0 or theirs.stat().st_size == 0:
             tail = ran.stderr.decode("utf-8", "replace").strip().splitlines()[-3:]
-            results[artifact] = f"NOT COMPARED: Velociraptor produced nothing ({' / '.join(tail) or 'no message'})"
+            results[label] = f"NOT COMPARED: Velociraptor produced nothing ({' / '.join(tail) or 'no message'})"
             continue
         try:
-            report = harness.compare(artifact, "velociraptor", harness.load_ours(package, artifact),
+            report = harness.compare(artifact, reference, harness.load_ours(package, artifact),
                                      harness.load_theirs(theirs))
         except (harness.BadInput, OSError, json.JSONDecodeError) as error:
-            results[artifact] = f"NOT COMPARED: {error}"
+            results[label] = f"NOT COMPARED: {error}"
             continue
-        (out / f"{artifact}.report.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
-        (out / f"{artifact}.report.txt").write_text(harness.render(report), encoding="utf-8")
+        (out / f"{label}.report.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
+        (out / f"{label}.report.txt").write_text(harness.render(report), encoding="utf-8")
         print("\n" + harness.render(report) + "\n")
-        results[artifact] = "AT PARITY" if report["at_parity"] else "BELOW PAR: " + "; ".join(report["reasons"])
+        results[label] = "AT PARITY" if report["at_parity"] else "BELOW PAR: " + "; ".join(report["reasons"])
 
     print("=" * 72)
     for artifact, verdict in results.items():

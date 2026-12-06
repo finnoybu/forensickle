@@ -234,6 +234,11 @@ difference is a difference in parsing.
 | `ares` | RECmd, its Ares plugin | n/a | Nothing to compare (2026-12-06): the program is not on the test machine. Tested on made-up data only |
 | `amcache_mare` | RECmd, its Mare plugin | every column | **At parity** (2026-12-06): 397 of 397 keys, every value equal |
 | `syscache` | RECmd, its SyscacheObjectTable plugin | n/a | Not compared: Windows 7 and Server 2008 R2 keep the hive, and no such machine has been tested. Tested on made-up data only |
+| `cryptnet_url_cache` | Velociraptor, Windows.Forensics.CertUtil | 5 of 5 | **At parity** (2026-12-06): 107 of 107 records, every value equal. Forensickle reported 254 in five profiles: the rest are addresses of certificate authorities, which the reference leaves out. The version and signature of a downloaded program are the reference's own |
+| `notepad_tabs` | Velociraptor, Windows.Forensics.NotepadParser | 4 of 4 | **At parity** (2026-12-06) on the one tab the test machine has, and only on the file it names: the tab holds no text. The reference read past the end of that file (see below). Text, times and changes are tested on made-up data only |
+| `notepad_windows` | Velociraptor, Windows.Forensics.NotepadParser | n/a | Nothing to compare (2026-12-06): the test machine has no window file. Tested on made-up data only |
+| `cbs_log` | Velociraptor, Windows.Forensics.CBS | every column | **At parity** (2026-12-06): 270 of 270 feature changes and the 1 package change, every value equal |
+| `dism_log` | Velociraptor, Windows.Forensics.CBS | every column | **At parity** (2026-12-06) on the 1 operation that changes anything. Forensickle also reported 35 calls that only read, which the reference leaves out unless asked |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
@@ -1488,6 +1493,32 @@ beside the artifacts that read particular keys and say what they mean.
   the test machine against 397) with its other values.
 - **Syscache.** The plugin works out a file record number above
   4,294,967,295 wrongly; Forensickle gives the number stored.
+
+### Smaller sources (`cryptnet_url_cache`, `notepad_tabs`, `cbs_log`, `dism_log`)
+
+- **The servicing logs give times with no time zone.** Velociraptor turns
+  them into UTC using the zone of the machine it runs on, which is a
+  guess for evidence from another machine. Forensickle reports them as
+  written. The comparison reads Forensickle's as times in the zone of the
+  machine it runs on, which is the machine both tools read.
+- **Calls that change nothing are kept.** Velociraptor leaves out calls to
+  the servicing interface that only read unless asked for them.
+  Forensickle reports every call and marks those `reads_only`.
+- **The download cache keeps the file.** Forensickle collects what was
+  fetched with its record, gives its size and SHA-256 and says whether it
+  begins as a program does. Velociraptor reads the version and signature
+  of one that is a program, which Forensickle does not.
+- **A Notepad tab can end after the file it names.** The one tab on the
+  test machine holds a path and nothing of the cursor or the text: the
+  file stops there, with a checksum. Velociraptor read on past the end
+  and gave a cursor position of 147,991,138. Forensickle takes a tab to
+  end there only where the last four bytes are the checksum of all before
+  them, as they are in this one, and leaves the later fields empty.
+- **Every change to a tab.** Velociraptor stops reading what was typed
+  since at the first change that added nothing, a deletion, and at 100
+  changes; Forensickle reads them all, each with its checksum.
+- **The two smaller files of a tab**, which hold where the cursor was, are
+  read as well; Velociraptor reads the main file only.
 
 ### What the machine says of itself (`system_info`)
 

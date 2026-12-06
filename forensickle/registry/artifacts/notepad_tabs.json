@@ -1,0 +1,24 @@
+{
+  "artifact_id": "notepad_tabs",
+  "display_name": "Notepad Tabs",
+  "category": "File and Folder Activity",
+  "description": "The tabs Windows 11's Notepad had open for each user: the text in each, including text never saved to a file, the file a tab was of, and what was typed or deleted since.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Packages\\Microsoft.WindowsNotepad_*\\LocalState\\TabState\\*.bin"
+      ],
+      "module": "notepad_tabs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_access",
+    "file_knowledge"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "artifact_id": "dism_log",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Forensics.CBS",
+      "notes": [
+        "Velociraptor turns the log's times into UTC using the time zone of the machine it runs on. Forensickle reports them as written, and they are compared as times in the zone of the machine the comparison runs on.",
+        "Velociraptor leaves out calls that change nothing (opening a session, asking what is installed) unless asked for them. Forensickle reports them, marked as reading only, and they have nothing to be compared with."
+      ],
+      "key": [
+        "LogFile",
+        "Time",
+        "Tool",
+        "Operation",
+        "CommandLine",
+        "Parameters"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "_Source": "DismOperations$"
+      },
+      "include_ours": {
+        "reads_only": "^False$"
+      },
+      "fields": {
+        "LogFile": "source",
+        "Time": "time_local",
+        "Tool": "tool",
+        "Operation": "operation",
+        "CommandLine": "command_line",
+        "Parameters": "parameters",
+        "ParentProcess": "parent_process",
+        "ParentPid": "parent_pid",
+        "Pid": "pid"
+      },
+      "compare": {
+        "LogFile": "path",
+        "Time": "local_or_utc_time",
+        "Tool": "exact",
+        "Operation": "stripped",
+        "CommandLine": "stripped",
+        "Parameters": "stripped",
+        "ParentProcess": "stripped",
+        "ParentPid": "number",
+        "Pid": "number"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}
