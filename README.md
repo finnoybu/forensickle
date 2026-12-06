@@ -13,6 +13,36 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 > **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. macOS and Linux have their artifacts defined and only a few parsed, and the server side is a prototype. Expect things to change.
 
+## Get Started Quick
+
+Want to try it before reading about it? On a Windows machine, this takes you from nothing to a report in about ten minutes.
+
+> **This is alpha software.** It is being tested, not released. It only reads from the machine it runs on, but run it on a machine you are free to experiment with, and expect rough edges. Windows is the platform that works today.
+
+1. **Install Rust.** Get it from [rustup.rs](https://rustup.rs/) and accept the defaults. On Windows the installer also sets up the Microsoft C++ build tools if they are missing.
+2. **Get the code.** Clone this repository, or download it as a zip and unpack it.
+3. **Build it.** Open a command prompt in the folder you just got, then:
+   ```
+   cd agent
+   cargo build --release
+   ```
+   The first build downloads what it needs and takes several minutes. Later builds are much quicker.
+4. **Run a collection.** Open a command prompt **as administrator** (a collection needs administrator rights, and asks for them if started without), go back to the same `agent` folder, and run:
+   ```
+   target\release\forensickle-agent.exe collect --profile triage --output C:\forensickle-out --report
+   ```
+   `triage` is the quickest profile. `standard` and `full` gather more and take longer.
+5. **Read the report.** When it finishes it names the package it wrote. Beside it, in `C:\forensickle-out`, is an HTML report: open that in any browser. No server and no internet connection are needed.
+
+Prefer a window to a command line? Run `target\release\forensickle-agent.exe` with nothing after it, pick where the package goes and which profile to use, and press the button.
+
+Two things to know before you share what it produces:
+
+- **A package holds sensitive data.** Browser history, account names, event logs and more from the machine it ran on. Treat it as you would the machine itself.
+- **Tell us what breaks.** Open an issue with what you ran and what happened. That is what an alpha is for.
+
+The sections below say how it works, what it collects and how each artifact was checked.
+
 ## How It Works
 
 - **Agent.** A single native program, written in [Rust](https://www.rust-lang.org/), that runs on the endpoint. It can run on its own from a command prompt, or (planned) as a managed agent that reports to a server.
@@ -63,7 +93,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 ## Getting Started
 
-You need a current [Rust toolchain](https://rustup.rs/) (run `rustup update` if the build asks for a newer one). Python 3 is needed only for the demo, the comparison tools and the prototype server.
+The short version is [Get Started Quick](#get-started-quick), above. In more detail: you need a current [Rust toolchain](https://rustup.rs/) (run `rustup update` if the build asks for a newer one). Python 3 is needed only for the demo, the comparison tools and the prototype server.
 
 ```
 cd agent
