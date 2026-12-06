@@ -299,6 +299,13 @@ Built 2026-12-06, the first part of item 1: `claude_code_messages`,
 `codex_sessions`, `codex_history` and `ai_tool_credentials`, in a group
 of their own, AI Tools. PARITY says how they were checked.
 
+Reworked 2026-12-06 after a second reading of the same files, written
+separately, showed that some counts did not mean what their names
+said. A line now says who it is really from (`speaker`), a session's
+requests are those a person typed, a reply is counted once however many
+lines it is written over, and a helper's session names its parent.
+PARITY has what was found and the two differences that are left.
+
 A data folder moved by `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is looked in
 as well as the usual one (2026-12-06). The variable is looked for in
 the agent's own environment, in the machine's settings and in those of

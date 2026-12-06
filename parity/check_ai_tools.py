@@ -5,11 +5,18 @@ No other tool reads Claude Code's and Codex's transcripts as artifacts, so
 there is nothing to compare Forensickle's reading with but the files. This
 reads each transcript the package kept, a second time and in its own way,
 and says where the package's entries differ: a line with no entry, a kind,
-a time, the words, the commands and the files named. It prints counts and
-where a difference is, by file and line. It prints nothing a transcript
-holds.
+a time, the words, who said them, the commands and the files named. It prints
+counts and where a difference is, by file and line. It prints nothing a
+transcript holds.
 
-    py parity\\check_ai_tools.py <package.zip>
+It is written by the same hand as the parser, so it shares the parser's
+understanding of what a line means. Where that understanding was first
+wrong (which lines a person typed, how a reply in several lines is
+counted, how an older Codex records a command), another reader found it,
+and those rules are now checked here. With --totals it prints the totals
+it reads from the files alone, to be set beside another reader's.
+
+    py parity\\check_ai_tools.py <package.zip> [--totals]
 
 The package must have been collected with sources kept.
 """
@@ -67,47 +74,172 @@ def stored_lines(package, path):
             yield number, None
 
 
-def claude_expected(line):
+HARNESS_TAGS = ("task-notification", "local-command-stdout", "local-command-stderr", "local-command-caveat",
+                "system-reminder", "bash-stdout", "bash-stderr", "bash-input", "user-prompt-submit-hook")
+
+
+def lead_tag(text):
+    """The tag text begins with, if it begins with one."""
+    match = re.match(r"\s*<([A-Za-z_-]+)[> ]", text or "")
+    return match.group(1) if match else None
+
+
+def joined(content):
+    """Text as it is, or the text parts of a list joined."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        texts = [part["text"] for part in content if isinstance(part, dict) and isinstance(part.get("text"), str)]
+        return "\n".join(texts) if texts else None
+    return None
+
+
+def claude_speaker(line, helper_file, blocks, first):
+    """Who a user or assistant line is from. Claude Code writes much into
+    the conversation as the user that no person typed."""
+    kind = line.get("type")
+    helper = helper_file or line.get("isSidechain") is True
+    if kind == "assistant":
+        return "api_error" if line.get("isApiErrorMessage") is True else "assistant_helper" if helper else "assistant"
+    if kind != "user":
+        return None
+    origin = line["origin"].get("kind") if isinstance(line.get("origin"), dict) else None
+    tag = lead_tag(first)
+    if any(block.get("type") == "tool_result" for block in blocks):
+        return "tool_result"
+    if line.get("isCompactSummary") is True:
+        return "compact_summary"
+    if helper:
+        return "helper_notice" if line.get("isMeta") is True else "helper_task"
+    if line.get("isMeta") is True:
+        return "notice"
+    if origin not in (None, "human"):
+        return "notification"
+    if tag in HARNESS_TAGS:
+        return "program_output"
+    if tag in ("command-name", "command-message"):
+        return "slash_command"
+    if not blocks and first is None:
+        return "empty"
+    return "human_attachment" if first is None else "human"
+
+
+PEOPLE = ("human", "slash_command", "human_attachment", "queued_human")
+
+
+def claude_expected(line, helper_file=False):
     """What a Claude Code line says, read here independently."""
+    kind = line.get("type")
+    found = {
+        "record": kind, "timestamp": millis(line.get("timestamp")), "session_id": line.get("sessionId"),
+        "role": None, "model": None, "text": None, "commands": [], "file_paths": [], "calls": 0, "results": 0,
+        "cwd": line.get("cwd"), "version": line.get("version"), "entrypoint": line.get("entrypoint"),
+        "speaker": None, "other_paths": [], "request": None, "tokens": (0, 0), "agent_id": line.get("agentId"),
+    }
+    if kind == "attachment":
+        attached = line.get("attachment") if isinstance(line.get("attachment"), dict) else {}
+        if isinstance(attached.get("filename"), str):
+            found["other_paths"].append(attached["filename"])
+        if attached.get("type") == "queued_command":
+            found["timestamp"] = found["timestamp"] or millis(attached.get("timestamp"))
+            found["text"] = joined(attached.get("prompt"))
+            origin = attached["origin"].get("kind") if isinstance(attached.get("origin"), dict) else None
+            if origin in (None, "human") and lead_tag(found["text"]) not in HARNESS_TAGS \
+                    and attached.get("commandMode") in (None, "prompt"):
+                found["speaker"] = "queued_human"
+        return found
+    if kind == "file-history-delta":
+        if isinstance(line.get("trackingPath"), str):
+            found["other_paths"].append(line["trackingPath"])
+        return found
+    if kind == "file-history-snapshot":
+        snapshot = line.get("snapshot") if isinstance(line.get("snapshot"), dict) else {}
+        found["timestamp"] = found["timestamp"] or millis(snapshot.get("timestamp"))
+        return found
+    if kind not in ("user", "assistant", "system"):
+        return found
     message = line.get("message") if isinstance(line.get("message"), dict) else {}
     content = message.get("content")
-    texts, commands, files, calls, results = [], [], [], 0, 0
-    if isinstance(content, str):
-        texts.append(content)
-    for block in content if isinstance(content, list) else []:
-        kind = block.get("type")
-        if kind == "text" and isinstance(block.get("text"), str):
-            texts.append(block["text"])
-        elif kind == "tool_use":
-            calls += 1
+    blocks = [block for block in content if isinstance(block, dict)] if isinstance(content, list) else []
+    texts = [content] if isinstance(content, str) else \
+        [block["text"] for block in blocks if block.get("type") == "text" and isinstance(block.get("text"), str)]
+    for block in blocks:
+        if block.get("type") == "tool_use":
+            found["calls"] += 1
             given = block.get("input") if isinstance(block.get("input"), dict) else {}
             if isinstance(given.get("command"), str):
-                commands.append(given["command"])
-            files += [given[name] for name in ("file_path", "path", "notebook_path") if isinstance(given.get(name), str)]
-        elif kind == "tool_result":
-            results += 1
-    text = "\n".join(texts) if texts else line.get("content") if isinstance(line.get("content"), str) else None
-    return {
-        "record": line.get("type"), "timestamp": millis(line.get("timestamp")), "session_id": line.get("sessionId"),
-        "role": message.get("role"), "model": message.get("model"), "text": text, "commands": commands,
-        "file_paths": files, "calls": calls, "results": results, "cwd": line.get("cwd"),
-        "version": line.get("version"), "entrypoint": line.get("entrypoint"),
-    }
+                found["commands"].append(given["command"])
+            found["file_paths"] += [given[name] for name in ("file_path", "path", "notebook_path")
+                                    if isinstance(given.get(name), str)]
+        elif block.get("type") == "tool_result":
+            found["results"] += 1
+    counted = blocks or ([{"type": "text"}] if texts else [])
+    found["speaker"] = claude_speaker(line, helper_file, counted, texts[0] if texts else None)
+    found["role"], found["model"] = message.get("role"), message.get("model")
+    found["text"] = "\n".join(texts) if texts else line.get("content") if isinstance(line.get("content"), str) else None
+    found["request"] = line.get("requestId") or message.get("id")
+    usage = message.get("usage") if isinstance(message.get("usage"), dict) else {}
+    found["tokens"] = (usage.get("input_tokens") or 0, usage.get("output_tokens") or 0)
+    return found
+
+
+CODEX_INJECTED = ("environment_context", "subagent_notification", "user_instructions", "turn_aborted",
+                  "user_shell_command", "INSTRUCTIONS")
+CODEX_SHELLS = ("shell_command", "shell", "exec_command", "local_shell", "container.exec")
+
+
+def codex_command(arguments):
+    """The command a call to a tool was given, from its arguments."""
+    try:
+        given = json.loads(arguments) if isinstance(arguments, str) else None
+    except ValueError:
+        return None
+    command = given.get("command") if isinstance(given, dict) else None
+    return command if isinstance(command, list) else [command] if isinstance(command, str) else None
+
+
+def codex_exit(output):
+    """The exit code a tool's output states."""
+    if not isinstance(output, str):
+        return None
+    match = re.match(r"\s*Exit code:\s*(-?\d+)", output)
+    if match:
+        return int(match.group(1))
+    if output.lstrip().startswith("{"):
+        try:
+            read = json.loads(output)
+        except ValueError:
+            return None
+        code = (read.get("metadata") or {}).get("exit_code") if isinstance(read, dict) else None
+        return code if isinstance(code, int) and not isinstance(code, bool) else None
+    return None
 
 
 def codex_expected(line):
     payload = line.get("payload") if isinstance(line.get("payload"), dict) else {}
-    texts = [part["text"] for part in payload.get("content") or [] if isinstance(part, dict) and isinstance(part.get("text"), str)] \
-        if isinstance(payload.get("content"), list) else []
-    text = "\n".join(texts) if texts else next(
-        (payload[name] for name in ("message", "last_agent_message", "input") if isinstance(payload.get(name), str)), None)
+    item = payload.get("item") if isinstance(payload.get("item"), dict) else {}
+    summary = payload.get("summary")
+    notes = item.get("summary_text")
+    text = joined(payload.get("content")) if isinstance(payload.get("content"), list) else None
+    text = text or (joined(item.get("content")) if isinstance(item.get("content"), list) else None)
+    text = text or (joined(summary) if isinstance(summary, list) else None)
+    text = text or ("\n".join(n for n in notes if isinstance(n, str)) or None if isinstance(notes, list) else None)
+    text = text or next((payload[name] for name in ("message", "last_agent_message") if isinstance(payload.get(name), str)), None)
+    kind, record = payload.get("type"), line.get("type")
+    output = payload.get("output") if isinstance(payload.get("output"), str) else None
+    command = payload.get("command") if isinstance(payload.get("command"), list) else codex_command(payload.get("arguments"))
+    exit_code = payload.get("exit_code") if isinstance(payload.get("exit_code"), int) else codex_exit(output)
+    source = payload.get("source")
     return {
-        "record": line.get("type"), "kind": payload.get("type"), "timestamp": millis(line.get("timestamp")),
-        "text": text, "exit_code": payload.get("exit_code") if isinstance(payload.get("exit_code"), int) else None,
-        "command": payload.get("command") if isinstance(payload.get("command"), list) else None,
+        "record": record, "kind": kind, "timestamp": millis(line.get("timestamp")), "text": text,
+        "exit_code": exit_code, "command": command,
         "name": payload.get("name") if isinstance(payload.get("name"), str) else None,
-        "output": payload.get("output") if isinstance(payload.get("output"), str) else None,
-        "stdout": payload.get("stdout") if isinstance(payload.get("stdout"), str) else None,
+        "output": output, "stdout": payload.get("stdout") if isinstance(payload.get("stdout"), str) else None,
+        "item_type": item.get("type"), "role": payload.get("role"), "call_id": payload.get("call_id"),
+        "injected": (lead_tag(text) in CODEX_INJECTED) if kind == "message" and payload.get("role") == "user" else None,
+        "session_source": (source if isinstance(source, str) else next(iter(source), None) if isinstance(source, dict) else None)
+        if record == "session_meta" else None,
+        "shell_call": kind == "function_call" and payload.get("name") in CODEX_SHELLS and command is not None,
     }
 
 
@@ -168,7 +300,7 @@ def lines_artifact(package, manifest, artifact, expected, compare):
                 continue
             if not isinstance(line, dict):
                 continue
-            want = expected(line)
+            want = expected(line, source["original_path"])
             for field, value in compare(entry).items():
                 tally.check(field, value, want[field], place)
     print(f"\n{artifact}: {len(kept)} files kept in the package, {lines} lines")
@@ -189,11 +321,15 @@ def sessions(package, manifest, artifact, lines_of, counts):
             continue
         tally.check("file has an entry", True, True, place)
         stored = [line for _, line in stored_lines(package, source["package_path"])]
-        want = counts([lines_of(line) for line in stored if isinstance(line, dict)])
+        want = counts([lines_of(line, source["original_path"]) for line in stored if isinstance(line, dict)])
         want["lines"] = len(stored)
         for field, value in want.items():
             tally.check(field, entry.get(field), value, place)
     return tally.report() if kept else 0
+
+
+def helper_file(path):
+    return "subagents" in path.replace("\\", "/").lower().split("/")
 
 
 def claude_counts(found):
@@ -201,12 +337,27 @@ def claude_counts(found):
     files = []
     for f in found:
         files += [p for p in f["file_paths"] if p not in files]
+    replies = {}
+    for number, f in enumerate(found):
+        if f["record"] == "assistant" and f["speaker"] != "api_error":
+            replies.setdefault(f["request"] or f"line {number}", f["tokens"])
+    users = [f for f in found if f["record"] == "user"]
+    queued = sum(1 for f in found if f["speaker"] == "queued_human")
+    sessions = list(dict.fromkeys(f["session_id"] for f in found if f["session_id"]))
+    agents = list(dict.fromkeys(f["agent_id"] for f in found if f["agent_id"]))
     return {
-        "user_prompts": sum(1 for f in found if f["record"] == "user" and f["text"] and not f["results"]),
-        "assistant_messages": sum(1 for f in found if f["record"] == "assistant"),
+        "session_id": sessions[0] if sessions else None,
+        "agent_id": agents[0] if agents else None,
+        "user_prompts": sum(1 for f in users if f["speaker"] in PEOPLE),
+        "queued_prompts": queued,
+        "written_as_user": sum(1 for f in users if f["speaker"] not in PEOPLE and f["speaker"] != "tool_result"),
+        "assistant_messages": len(replies),
+        "assistant_lines": sum(1 for f in found if f["record"] == "assistant" and f["speaker"] != "api_error"),
         "tool_calls": sum(f["calls"] for f in found),
         "commands_run": sum(len(f["commands"]) for f in found),
         "files_named": len(files),
+        "input_tokens": sum(tokens[0] for tokens in replies.values()),
+        "output_tokens": sum(tokens[1] for tokens in replies.values()),
         "first_time": min(times) if times else None,
         "last_time": max(times) if times else None,
         "versions": list(dict.fromkeys(f["version"] for f in found if f["version"])),
@@ -218,49 +369,95 @@ def claude_counts(found):
 def codex_counts(found):
     times = [f["timestamp"] for f in found if f["timestamp"] is not None]
     of = lambda record, kinds: sum(1 for f in found if f["record"] == record and f["kind"] in kinds)
+    items = lambda kind: sum(1 for f in found if f["kind"] == "item_completed" and f["item_type"] == kind)
+    ended = of("event_msg", ("exec_command_end",))
+    shells = {f["call_id"] for f in found if f["shell_call"]}
+    called = sum(1 for f in found if f["shell_call"])
     return {
-        "user_messages": of("event_msg", ("user_message",)),
-        "agent_messages": of("event_msg", ("agent_message",)),
+        "user_messages": of("event_msg", ("user_message",)) or items("UserMessage"),
+        "agent_messages": of("event_msg", ("agent_message",)) or items("AgentMessage"),
+        "written_as_user": sum(1 for f in found if f["injected"]),
         "tool_calls": of("response_item", ("function_call", "custom_tool_call")),
-        "commands_run": of("event_msg", ("exec_command_end",)),
-        "commands_failed": sum(1 for f in found if f["kind"] == "exec_command_end" and f["exit_code"] not in (None, 0)),
+        "commands_run": ended or called,
+        "commands_failed": sum(1 for f in found if f["kind"] == "exec_command_end" and f["exit_code"] not in (None, 0))
+        if ended else sum(1 for f in found if f["kind"] == "function_call_output" and f["call_id"] in shells
+                          and f["exit_code"] not in (None, 0)),
         "first_time": min(times) if times else None,
         "last_time": max(times) if times else None,
     }
 
 
+def totals(package, manifest):
+    """What this reads from the kept files alone, summed over them: for
+    setting beside another reader's count, whatever the package says."""
+    names = set(package.namelist())
+    speakers, sums = collections.Counter(), collections.Counter()
+    for source in sources(manifest, "claude_code_sessions"):
+        if source.get("package_path") not in names:
+            continue
+        helper = helper_file(source["original_path"])
+        found = [claude_expected(line, helper) for _, line in stored_lines(package, source["package_path"])
+                 if isinstance(line, dict)]
+        speakers.update(f["speaker"] for f in found if f["speaker"])
+        sums.update({k: v for k, v in claude_counts(found).items() if isinstance(v, int) and "time" not in k})
+        sums["files"] += 1
+        sums["helper files"] += helper
+    print("Claude Code, read from the files:")
+    print("  lines by who they are from: " + ", ".join(f"{k} {v}" for k, v in speakers.most_common()))
+    print("  " + ", ".join(f"{k} {v}" for k, v in sorted(sums.items())))
+    sums = collections.Counter()
+    for source in sources(manifest, "codex_sessions"):
+        if source.get("package_path") not in names:
+            continue
+        found = [codex_expected(line) for _, line in stored_lines(package, source["package_path"])
+                 if isinstance(line, dict)]
+        sums.update({k: v for k, v in codex_counts(found).items() if isinstance(v, int) and "time" not in k})
+        sums["files"] += 1
+    print("Codex, read from the files:")
+    print("  " + ", ".join(f"{k} {v}" for k, v in sorted(sums.items())))
+
+
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--totals"):
         sys.exit(__doc__)
     bad = 0
     with zipfile.ZipFile(sys.argv[1]) as package:
         manifest = json.load(package.open("manifest.json"))
+        if len(sys.argv) == 3:
+            totals(package, manifest)
+            return 0
         for artifact in ARTIFACTS:
             state = manifest["artifacts"].get(artifact, {})
             print(f"{artifact}: {state.get('status')}, {state.get('entries')} entries")
         bad += lines_artifact(
-            package, manifest, "claude_code_messages", claude_expected,
+            package, manifest, "claude_code_messages", lambda line, path: claude_expected(line, helper_file(path)),
             lambda e: {"record": e.get("record"), "timestamp": e.get("timestamp"), "session_id": e.get("session_id"),
                        "role": e.get("role"), "model": e.get("model"), "text": e.get("text"),
                        "commands": e.get("commands"), "file_paths": e.get("file_paths"),
                        "calls": len(e.get("tool_calls") or []), "results": len(e.get("tool_results") or []),
-                       "cwd": e.get("cwd"), "version": e.get("version"), "entrypoint": e.get("entrypoint")})
-        bad += sessions(package, manifest, "claude_code_sessions", claude_expected, claude_counts)
+                       "cwd": e.get("cwd"), "version": e.get("version"), "entrypoint": e.get("entrypoint"),
+                       "speaker": e.get("speaker"), "other_paths": e.get("other_paths")})
+        bad += sessions(package, manifest, "claude_code_sessions",
+                        lambda line, path: claude_expected(line, helper_file(path)), claude_counts)
         bad += lines_artifact(
             package, manifest, "claude_code_history",
-            lambda line: {"display": line.get("display"), "timestamp": millis(line.get("timestamp")),
-                          "project": line.get("project"), "pasted": len(line.get("pastedContents") or {})},
+            lambda line, path: {"display": line.get("display"), "timestamp": millis(line.get("timestamp")),
+                                "project": line.get("project"), "pasted": len(line.get("pastedContents") or {})},
             lambda e: {"display": e.get("display"), "timestamp": e.get("timestamp"), "project": e.get("project"),
                        "pasted": len(e.get("pasted") or [])})
+        codex = lambda line, path: codex_expected(line)
         bad += lines_artifact(
-            package, manifest, "codex_events", codex_expected,
+            package, manifest, "codex_events", codex,
             lambda e: {"record": e.get("record"), "kind": e.get("kind"), "timestamp": e.get("timestamp"),
                        "text": e.get("text"), "exit_code": e.get("exit_code"), "command": e.get("command"),
-                       "name": e.get("name"), "output": e.get("output"), "stdout": e.get("stdout")})
-        bad += sessions(package, manifest, "codex_sessions", codex_expected, codex_counts)
+                       "name": e.get("name"), "output": e.get("output"), "stdout": e.get("stdout"),
+                       "item_type": e.get("item_type"), "injected": e.get("injected"),
+                       "session_source": e.get("session_source")})
+        bad += sessions(package, manifest, "codex_sessions", codex, codex_counts)
         bad += lines_artifact(
             package, manifest, "codex_history",
-            lambda line: {"text": line.get("text"), "timestamp": millis(line.get("ts")), "session_id": line.get("session_id")},
+            lambda line, path: {"text": line.get("text"), "timestamp": millis(line.get("ts")),
+                                "session_id": line.get("session_id")},
             lambda e: {"text": e.get("text"), "timestamp": e.get("timestamp"), "session_id": e.get("session_id")})
 
         # The sign-in files: reported, hashed as the manifest hashed them,
