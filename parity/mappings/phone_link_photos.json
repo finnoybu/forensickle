@@ -1,0 +1,48 @@
+{
+  "artifact_id": "phone_link_photos",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Phone Link's photos, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*WindowsYourPhone_PhotosDB*.csv",
+      "key": [
+        "SourceFile",
+        "Media ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "Media ID": "media_id",
+        "MIME Type": "mime_type",
+        "Name": "name",
+        "Last Updated Time": "last_updated_time",
+        "Taken Time": "taken_time",
+        "Last Seen Time": "last_seen_time",
+        "Height": "height",
+        "Width": "width",
+        "Orientation": "orientation",
+        "Size (kb)": "size",
+        "URI": "uri"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "Media ID": "number",
+        "MIME Type": "exact",
+        "Name": "exact",
+        "Last Updated Time": "time_seconds_or_unset",
+        "Taken Time": "time_seconds_or_unset",
+        "Last Seen Time": "time_seconds_or_unset",
+        "Height": "number",
+        "Width": "number",
+        "Orientation": "number",
+        "Size (kb)": "kilobytes",
+        "URI": "exact"
+      },
+      "notes": [
+        "SQLECmd gives the size in thousands of bytes; Forensickle gives it in bytes. The two are compared in bytes."
+      ]
+    }
+  }
+}

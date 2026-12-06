@@ -1,0 +1,24 @@
+{
+  "artifact_id": "phone_link_notifications",
+  "display_name": "Phone Link Notifications",
+  "category": "External Devices",
+  "description": "The notifications of a linked phone as Phone Link showed them: the app, the title and text, and when.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\notifications.db",
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\notifications.db-wal"
+      ],
+      "module": "phone_link_notifications",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "device_usage"
+  ]
+}

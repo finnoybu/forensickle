@@ -1,0 +1,45 @@
+{
+  "artifact_id": "phone_link_apps",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Phone Link's apps, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*WindowsYourPhone_SettingsDB*.csv",
+      "key": [
+        "SourceFile",
+        "Package Name",
+        "Group ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "Application Name": "app_name",
+        "Package Name": "package_name",
+        "Version": "version",
+        "Group ID": "setting_group_id",
+        "Settings Value": "setting_value",
+        "Settings Type": "setting_type",
+        "Settings Key": "setting_key"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "Application Name": "exact",
+        "Package Name": "exact",
+        "Version": "exact",
+        "Group ID": "number",
+        "Settings Value": "on_off",
+        "Settings Type": "number",
+        "Settings Key": "exact"
+      },
+      "ignore": [
+        "GroupID"
+      ],
+      "notes": [
+        "SQLECmd gives the group twice, as GroupID and as Group ID; one is compared.",
+        "SQLECmd writes Off for an app that has no setting; Forensickle gives null. The two are compared as the same."
+      ]
+    }
+  }
+}

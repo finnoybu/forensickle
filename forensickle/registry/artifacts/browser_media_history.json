@@ -1,0 +1,32 @@
+{
+  "artifact_id": "browser_media_history",
+  "display_name": "Browser Media History",
+  "category": "Web Activity",
+  "description": "What was played in Chrome, Edge, Brave and Opera: the page, how long it was watched, whether it had sound and video, and the title where the page gave one.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Media History",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Media History-wal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Media History",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Media History-wal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Media History",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Media History-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\Media History",
+        "%APPDATA%\\Opera Software\\Opera*\\Media History-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Media History",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Media History-wal"
+      ],
+      "module": "browser_media_history",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity"
+  ]
+}

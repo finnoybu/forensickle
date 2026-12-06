@@ -1,0 +1,55 @@
+{
+  "artifact_id": "browser_addresses",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Chromium's saved addresses, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*ChromiumBrowser_AutofillProfiles*.csv",
+      "key": [
+        "SourceFile",
+        "GUID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "GUID": "guid",
+        "DateModified": "date_modified",
+        "UseDate": "use_date",
+        "FirstName": "first_name",
+        "MiddleName": "middle_name",
+        "LastName": "last_name",
+        "EmailAddress": "email",
+        "PhoneNumber": "phone",
+        "CompanyName": "company",
+        "StreetAddress": "street_address",
+        "City": "city",
+        "State": "state",
+        "ZipCode": "zip_code",
+        "UseCount": "use_count"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "GUID": "exact",
+        "DateModified": "time_seconds",
+        "UseDate": "time_seconds",
+        "FirstName": "exact",
+        "MiddleName": "exact",
+        "LastName": "exact",
+        "EmailAddress": "exact",
+        "PhoneNumber": "exact",
+        "CompanyName": "exact",
+        "StreetAddress": "exact",
+        "City": "exact",
+        "State": "exact",
+        "ZipCode": "exact",
+        "UseCount": "number"
+      },
+      "notes": [
+        "SQLECmd's map reads the tables the browsers kept addresses in until 2023. Forensickle reads those and the tables used since; addresses in the newer tables have nothing to be compared with.",
+        "SQLECmd writes a row for each combination of an address's names, e-mail addresses and telephone numbers. Forensickle gives the address once, with the first of each, and all of them in a list."
+      ]
+    }
+  }
+}

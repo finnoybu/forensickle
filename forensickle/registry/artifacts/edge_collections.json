@@ -1,0 +1,24 @@
+{
+  "artifact_id": "edge_collections",
+  "display_name": "Edge Collections",
+  "category": "Web Activity",
+  "description": "Edge's Collections: the pages, notes and pictures a user gathered, each with its collection, when it was added, and any comment on it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Collections\\collectionsSQLite",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Collections\\collectionsSQLite-wal"
+      ],
+      "module": "edge_collections",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity"
+  ]
+}

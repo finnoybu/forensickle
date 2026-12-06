@@ -1,0 +1,45 @@
+{
+  "artifact_id": "sticky_notes",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Sticky Notes, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*MicrosoftStickyNotes_NotesDB*.csv",
+      "key": [
+        "SourceFile",
+        "NoteID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "NoteID": "note_id",
+        "ParentID": "parent_id",
+        "Text": "text",
+        "Theme": "theme",
+        "WindowPosition": "window_position",
+        "IsOpen": "is_open",
+        "IsAlwaysOnTop": "is_always_on_top",
+        "CreatedAt": "created_at",
+        "UpdatedAt": "updated_at",
+        "DeletedAt": "deleted_at",
+        "LastServerVersion": "last_server_version"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "NoteID": "exact",
+        "ParentID": "exact",
+        "Text": "exact",
+        "Theme": "exact",
+        "WindowPosition": "exact",
+        "IsOpen": "yes_no",
+        "IsAlwaysOnTop": "yes_no",
+        "CreatedAt": "time_seconds_or_unset",
+        "UpdatedAt": "time_seconds_or_unset",
+        "DeletedAt": "time_seconds_or_unset",
+        "LastServerVersion": "exact"
+      }
+    }
+  }
+}

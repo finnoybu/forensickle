@@ -1,0 +1,56 @@
+{
+  "artifact_id": "phone_link_notifications",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Phone Link's notifications, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*WindowsYourPhone_NotificationsDB*.csv",
+      "key": [
+        "SourceFile",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "ID": "id",
+        "Application": "application",
+        "PostTime": "post_time",
+        "Timestamp": "timestamp",
+        "TickerText": "ticker_text",
+        "Title": "title",
+        "BigText": "big_text",
+        "Text": "text",
+        "SubText": "sub_text",
+        "IsClearable": "is_clearable",
+        "IsGroup": "is_group",
+        "IsOngoing": "is_ongoing",
+        "Category": "category",
+        "Package Name": "package_name",
+        "Payload": "payload"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "ID": "number",
+        "Application": "exact",
+        "PostTime": "local_or_utc_time",
+        "Timestamp": "local_or_utc_time",
+        "TickerText": "exact",
+        "Title": "exact",
+        "BigText": "exact",
+        "Text": "exact",
+        "SubText": "exact",
+        "IsClearable": "yes_no",
+        "IsGroup": "yes_no",
+        "IsOngoing": "yes_no",
+        "Category": "exact",
+        "Package Name": "exact",
+        "Payload": "exact"
+      },
+      "notes": [
+        "SQLECmd writes times as the machine's clock showed them; Forensickle writes them in UTC."
+      ]
+    }
+  }
+}

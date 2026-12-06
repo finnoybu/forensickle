@@ -1,0 +1,24 @@
+{
+  "artifact_id": "phone_link_apps",
+  "display_name": "Phone Link Apps",
+  "category": "External Devices",
+  "description": "The apps on a linked phone, with their versions and whether each may show notifications on this computer.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\settings.db",
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\settings.db-wal"
+      ],
+      "module": "phone_link_apps",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "device_usage",
+    "configuration"
+  ]
+}

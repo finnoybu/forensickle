@@ -1,0 +1,24 @@
+{
+  "artifact_id": "notification_handlers",
+  "display_name": "Notification Apps and Push Channels",
+  "category": "System and Software",
+  "description": "Every app registered to raise notifications for each account, when it was registered, and its push channel: the address a service sends that app's notifications to.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\Notifications\\wpndatabase.db",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\Notifications\\wpndatabase.db-wal"
+      ],
+      "module": "notification_handlers",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "network_activity"
+  ]
+}

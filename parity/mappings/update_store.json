@@ -1,0 +1,43 @@
+{
+  "artifact_id": "update_store",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Windows Update's store, run on the database Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*WindowsUpdateStoreDB*.csv",
+      "key": [
+        "SourceFile",
+        "ProviderID",
+        "UpdateID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "Time": "time",
+        "ProviderID": "provider_id",
+        "UpdateID": "update_id",
+        "Title": "title",
+        "Description": "description",
+        "MoreInfoURL": "more_info_url",
+        "HistoryCategory": "history_category",
+        "Uninstall": "uninstall"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "Time": "local_or_utc_time",
+        "ProviderID": "exact",
+        "UpdateID": "exact",
+        "Title": "exact",
+        "Description": "exact",
+        "MoreInfoURL": "exact",
+        "HistoryCategory": "exact",
+        "Uninstall": "number"
+      },
+      "notes": [
+        "SQLECmd writes the time as the machine's clock showed it; Forensickle writes it in UTC."
+      ]
+    }
+  }
+}

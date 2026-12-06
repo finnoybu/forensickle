@@ -1,0 +1,24 @@
+{
+  "artifact_id": "windows_notifications",
+  "display_name": "Windows Notifications",
+  "category": "System and Software",
+  "description": "What is in each account's notification centre and on its Start menu tiles: the app that raised each notification, its words, and when it arrived and expires. Shows messages, mail and alerts a user was shown, often after the app's own record is gone.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\Notifications\\wpndatabase.db",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\Notifications\\wpndatabase.db-wal"
+      ],
+      "module": "windows_notifications",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "artifact_id": "photos_folders",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for the Photos app's folders, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*WindowsPhotos_FolderDB*.csv",
+      "key": [
+        "SourceFile",
+        "Folder_Path"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "Folder_Path": "path",
+        "Folder_DisplayName": "display_name",
+        "Folder_ItemCount": "item_count",
+        "Folder_DateCreated": "date_created",
+        "Folder_DateModified": "date_modified"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "Folder_Path": "exact",
+        "Folder_DisplayName": "exact",
+        "Folder_ItemCount": "number",
+        "Folder_DateCreated": "local_or_utc_time",
+        "Folder_DateModified": "local_or_utc_time"
+      },
+      "notes": [
+        "SQLECmd writes times as the machine's clock showed them; Forensickle writes them in UTC."
+      ]
+    }
+  }
+}

@@ -249,6 +249,16 @@ difference is a difference in parsing.
 | `process_modules` | Velociraptor, Windows.System.DLLs | 2 of 2 | **At parity** (2026-12-06): 21,327 of 21,354 modules in the same process at the same place, every name equal. The 27 not matched belong to the reference tool's own process and to processes that started or loaded something between the two runs |
 | `audit_policy` | Velociraptor, Windows.System.AuditPolicy | 2 of 2 | **At parity** (2026-12-06): 60 of 60 subcategories, every setting equal |
 | `certificate_stores` | Velociraptor, Windows.System.RootCAStore | 2 of 2 | **At parity** (2026-12-06) on the machine's trusted roots, which is what was matched: 12 of 12 certificates, every name and time equal. Forensickle read 82 certificates in ten stores with none it could not parse. What each certificate says (subject, issuer, dates, uses) is not compared: the reference gives it as one object |
+| `windows_notifications` | SQLECmd, its map for notifications | 23 of 23 | **At parity** (2026-12-06): 162 of 162 notifications, every value equal. SQLECmd writes a payload as the digits of its bytes and handler times month first; both are read as what they stand for. Forensickle also gives the words shown, picked out of the payload |
+| `notification_handlers` | SQLECmd, its map for push channels | 7 of 7 | **At parity** (2026-12-06): 6 of 6 apps with a push channel, every value equal. Forensickle lists every app that may notify, 315 in all |
+| `update_store` | SQLECmd, its map for Windows Update's store | 9 of 9 | **At parity** (2026-12-06): 674 of 674 updates, every value equal. The first run gave no time for any: the database keeps it as a number written in text, which is read now |
+| `sticky_notes`, `photos_items`, `photos_folders` | SQLECmd, its maps for Sticky Notes and Photos | n/a | Nothing to compare (2026-12-06): the test machine has neither database. Tested on made-up data only, with columns named as SQLECmd's maps name them |
+| `phone_link_messages`, `phone_link_subscriptions`, `phone_link_contacts`, `phone_link_notifications`, `phone_link_photos`, `phone_link_apps` | SQLECmd, its five maps for Phone Link | n/a | Nothing to compare (2026-12-06): no phone is linked to the test machine. Tested on made-up data only, with columns named as SQLECmd's maps name them. Contacts are given one entry to a contact with lists of numbers and addresses, where SQLECmd writes a row for each combination, and have no comparison written |
+| `diagnostic_data_events` | SQLECmd, its two maps for EventTranscript.db | n/a | Not compared (2026-12-06): the test machine has no such database, and SQLECmd's rows carry nothing to match one event with another. Tested on made-up data only |
+| `browser_addresses` | SQLECmd, its map for Chromium's saved addresses | n/a | Nothing to compare (2026-12-06): SQLECmd's map reads tables the browsers stopped using in 2023 and returned nothing. Checked against the databases themselves, read with SQLite: 3 of 3 addresses, in two Chrome profiles. The names of an address's numbered parts are Forensickle's own; a part with a number not known is given with the number alone |
+| `browser_payment_cards`, `edge_collections`, `edge_navigation_history` | SQLECmd, its maps for each | n/a | Nothing to compare (2026-12-06): the tables are empty on the test machine, and both tools report nothing. Tested on made-up data only |
+| `browser_media_history`, `edge_history_screenshots` | SQLECmd, its maps for each | n/a | Nothing to compare (2026-12-06): no browser on the test machine has a Media History file, and its Edge keeps no pictures of pages. Tested on made-up data only |
+| `applet_history` | Autopsy, Recent Documents | n/a | **At parity** (2026-12-06): the 4 consoles and the Registry Editor's last key that Autopsy reported are all there. See Against Autopsy |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
@@ -1886,6 +1896,17 @@ something, entry by entry.
 | Shellbags, by key | 2,024 | 2,045 | 2,024 | 0 | 21 |
 | Firefox visits, by address and second | 73 | 92 | 73 | 0 | 19 |
 | Installed programs, by name and version | 249 | 257 | 249 | 0 | 8 |
+| Recent documents: shortcuts, by shortcut and target | 354 | 1,216 | 354 | 0 | 862 |
+| Recent documents: jump lists, by list and target | 3,377 | 6,266 | 3,377 | 0 | 2,889 |
+| Recent documents: Office, by path | 196 | 232 | 196 | 0 | 36 |
+| Office trusted documents and reading places, by path | 74 | 84 | 74 | 0 | 10 |
+| Recent documents: other programs, by path | 6 | 8 | 6 | 0 | 2 |
+| Firefox cookies, by site, name, time made and value | 248 | 248 | 248 | 0 | 0 |
+| Firefox form entries, by field, value and first use | 7 | 7 | 7 | 0 | 0 |
+| Firefox downloads, by address and file | 3 | 3 | 3 | 0 | 0 |
+| Firefox bookmarks, by address and title | 4 | 4 | 4 | 0 | 0 |
+| Firefox searches, by the words | 9 | 9 | 9 | 0 | 0 |
+| Operating system: name, product, product ID, owner, folder | 5 | 5 | 5 | 0 | 0 |
 
 - **Everything Autopsy reported in these areas is in the package.**
 - **BAM's last-run times**: 87 agree to the second and 33 are later in
@@ -1896,11 +1917,32 @@ something, entry by entry.
   installed for themselves, kept in that user's own hive.
 - **Autopsy hashed all 4,947 source files** and every SHA-256 is the one
   the package's manifest records.
+- **Recent documents** (2026-12-06). A shortcut names what it points to
+  in several ways, and Forensickle's count here is of every shortcut
+  with each of those, so it is more than the number of shortcuts.
+  Autopsy gives no target for 189 of
+  the shortcuts, which are matched on the shortcut alone. It reads 7
+  jump list targets from a shortcut's older, single-byte copy of the
+  path and shows their characters outside ASCII garbled; those are
+  matched on the rest of the path. It cuts 3 Office names at " - ".
+  Under Office's trusted documents it also lists the places reading was
+  left off, which Forensickle has in `office_mru`.
+- **Other programs' recent documents** were 6: 4 consoles opened in the
+  Management Console, the key the Registry Editor was left at, and an
+  archive opened in 7-Zip. Only the last was read before; `applet_history`
+  was added for the rest.
+- **Firefox searches.** Autopsy picks the words searched for out of the
+  addresses visited. Forensickle does not; it reports the addresses, and
+  each of the 9 searches is in one of them.
+- **A package older than an artifact.** The package compared was made on
+  2026-12-04. `applet_history` and `browser_bookmarks` were read from its
+  own source files by the current agent's parsers, so the comparison is
+  of the same bytes Autopsy read.
 - **Not compared.** Autopsy reported no Chrome, Edge, Brave or Opera
   history from the folder, so those went uncompared, as did cookies
-  beyond Firefox's. Its Recent Documents and thumbnail output are not
-  matched yet. Why the 21 shellbag keys and 19 Firefox visits are missing
-  from Autopsy was not looked into.
+  beyond Firefox's. Autopsy made no thumbnail output from these files.
+  Why the 21 shellbag keys and 19 Firefox visits are missing from
+  Autopsy was not looked into.
 - **Entries are matched on what identifies them**, not on every field.
 
 ### Thumbnail and icon caches (`thumbnail_cache`, `icon_cache`)

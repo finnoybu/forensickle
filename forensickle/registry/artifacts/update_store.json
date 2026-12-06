@@ -1,0 +1,24 @@
+{
+  "artifact_id": "update_store",
+  "display_name": "Windows Update History (store.db)",
+  "category": "System and Software",
+  "description": "The updates Windows Update finished with, as its own database records them: the title, when, the category and where to read about it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%PROGRAMDATA%\\USOPrivate\\UpdateStore\\store.db",
+        "%PROGRAMDATA%\\USOPrivate\\UpdateStore\\store.db-wal"
+      ],
+      "module": "update_store",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "system_state",
+    "configuration"
+  ]
+}

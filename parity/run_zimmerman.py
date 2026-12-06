@@ -96,7 +96,11 @@ TOOLS = {
     # SQLECmd finds the databases it has a map for under a folder, and says
     # in each row which file it came from.
     "SQLECmd\\SQLECmd.exe": {"reads": ["\\history", "\\places.sqlite", "\\cookies", "\\cookies.sqlite",
-                                       "\\web data", "\\formhistory.sqlite"],
+                                       "\\web data", "\\formhistory.sqlite",
+                                       "\\wpndatabase.db", "\\store.db", "\\plum.sqlite", "\\mediadb.v1.sqlite",
+                                       "\\phone.db", "\\contacts.db", "\\notifications.db", "\\photos.db",
+                                       "\\settings.db", "\\eventtranscript.db", "\\media history",
+                                       "\\collectionssqlite", "\\webassistdatabase"],
                              "arguments": [], "folder": "sources"},
     # WxTCmd reads one account's activity database.
     "WxTCmd.exe": {"reads": "\\activitiescache.db", "arguments": [], "tag_source": True},

@@ -1,0 +1,24 @@
+{
+  "artifact_id": "phone_link_messages",
+  "display_name": "Phone Link Text Messages",
+  "category": "External Devices",
+  "description": "Text messages Phone Link copied from a linked phone: who from, when, and the words.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\phone.db",
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\phone.db-wal"
+      ],
+      "module": "phone_link_messages",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "device_usage"
+  ]
+}

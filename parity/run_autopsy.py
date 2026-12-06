@@ -12,7 +12,12 @@ areas where both have something to say.
     2. In Autopsy: new case; add data source, Logical Files, the folder
        var\\autopsy_src\\sources; ingest modules Recent Activity, File Type
        Identification and Hash Lookup; wait for it to finish; close the case.
-    3. py parity\\run_autopsy.py <case folder or autopsy.db> <package.zip>
+    3. py parity\\run_autopsy.py <case folder or autopsy.db> <package.zip> [agent]
+
+A package made by an older agent has no entries for an artifact added
+since. Given the agent as a third argument, such an artifact is read from
+the package's own source files with that agent's parser, so that the
+comparison is still of the same bytes.
 
 An area is AT PARITY when everything Autopsy reports is in the package.
 What only the package has is counted and does not count against it. Entries
@@ -22,14 +27,15 @@ second), not on every field.
 The database is copied before it is read, so a case left open is not
 disturbed, and nothing is written beside it.
 """
-import collections
 import html
 import json
 import re
 import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
+import urllib.parse
 import zipfile
 from pathlib import Path
 
@@ -48,8 +54,9 @@ def open_case(path):
     return sqlite3.connect(copy), path
 
 
-def artifacts(case, kind):
-    """Autopsy's artifacts of one kind, each as {attribute: value}."""
+def artifacts(case, kind, files=False):
+    """Autopsy's artifacts of one kind, each as {attribute: value}. With
+    `files`, each also has under `_file` the file Autopsy read it from."""
     found = {}
     rows = case.execute(
         """select a.artifact_id, n.type_name, b.value_type, b.value_text, b.value_int64
@@ -63,15 +70,65 @@ def artifacts(case, kind):
     for artifact, name, value_type, text, number in rows:
         value = text if value_type == 0 else number
         found.setdefault(artifact, {})[name.removeprefix("TSK_")] = value
+    if files:
+        read_from = case.execute(
+            """select a.artifact_id, f.parent_path, f.name
+                 from blackboard_artifacts a
+                 join blackboard_artifact_types t on t.artifact_type_id = a.artifact_type_id
+                 left join tsk_files f on f.obj_id = a.obj_id
+                where t.type_name = ?""",
+            (kind,),
+        )
+        for artifact, folder, name in read_from:
+            if artifact in found:
+                found[artifact]["_file"] = (folder or "") + (name or "")
     return list(found.values())
 
 
+# The agent to read with what a package has no entries for, and for each
+# artifact that may be read so, an artifact every package has that is read
+# from the same files.
+AGENT = None
+SAME_SOURCES = {"applet_history": "typed_urls", "browser_bookmarks": "firefox_history"}
+_reparsed = {}
+
+
+def reparsed(package, artifact):
+    """The entries the agent's parser makes of the package's own sources."""
+    if artifact in _reparsed:
+        return _reparsed[artifact]
+    manifest = json.load(package.open("manifest.json"))
+    sources = manifest["artifacts"].get(SAME_SOURCES[artifact], {}).get("source_files", [])
+    found = []
+    with tempfile.TemporaryDirectory() as folder:
+        pairs = []
+        for number, source in enumerate(sources):
+            if not source.get("package_path"):
+                continue
+            local = Path(folder) / str(number)
+            local.write_bytes(package.read(source["package_path"]))
+            pairs.append(f"{source['original_path']}={local}")
+        out = Path(folder) / "entries.jsonl"
+        ran = subprocess.run([AGENT, "parse", artifact, "--output", str(out), *pairs],
+                             capture_output=True, encoding="utf-8", errors="replace")
+        if ran.returncode != 0:
+            raise SystemExit(f"{AGENT} parse {artifact} failed:\n{(ran.stdout + ran.stderr).strip()}")
+        with open(out, encoding="utf-8") as lines:
+            found = [json.loads(line) for line in lines if line.strip()]
+    _reparsed[artifact] = found
+    return found
+
+
 def entries(package, artifact):
-    """The entries of one artifact of a package, or [] if it has none."""
+    """The entries of one artifact of a package. One the package has none
+    for is read from its sources where an agent was given, and is [] where
+    none was."""
     try:
         with package.open(f"results/{artifact}.json") as file:
             return json.load(file)["entries"]
     except KeyError:
+        if AGENT and artifact in SAME_SOURCES:
+            return reparsed(package, artifact)
         return []
 
 
@@ -163,7 +220,180 @@ def installed(case, package):
     return "Installed programs (name, version)", theirs, ours, []
 
 
-AREAS = (usb, prefetch, bam, shellbags, firefox, installed)
+def path(text):
+    return lower(text).replace("/", "\\").rstrip("\\")
+
+
+def recent(case, where):
+    """Autopsy's recent documents that it read from one kind of file."""
+    return [a for a in artifacts(case, "TSK_RECENT_OBJ", files=True) if where(a["_file"].lower())]
+
+
+def targets(entry):
+    """Every way an entry of a shortcut names what it points to. Autopsy
+    picks one, and for some gives none."""
+    found = {""}
+    for field in ("target_path", "local_path", "id_list_path", "environment_path", "network_share"):
+        if entry.get(field):
+            found.add(path(entry[field]))
+    for field in ("local_path", "network_share"):
+        if entry.get(field) and entry.get("common_path"):
+            found.add(path(entry[field].rstrip("\\") + "\\" + entry["common_path"]))
+    return found
+
+
+def settle(theirs, ours, same):
+    """`theirs` with each key that is not in `ours`, but is the same as
+    one that is by `same`, replaced with that one; and how many were."""
+    settled, count = set(), 0
+    for key in theirs:
+        if key not in ours:
+            match = next((other for other in ours if same(key, other)), None)
+            if match is not None:
+                key, count = match, count + 1
+        settled.add(key)
+    return settled, count
+
+
+def garbled(theirs, ours):
+    """True where two keys differ only in characters outside ASCII, which
+    Autopsy reads from a shortcut's older, single-byte copy of the path."""
+    if theirs[0] != ours[0] or theirs[1].isascii():
+        return False
+    pattern = "".join(re.escape(c) if c.isascii() else ".+?" for c in theirs[1])
+    return re.fullmatch(re.sub(r"(\.\+\?)+", ".+?", pattern), ours[1]) is not None
+
+
+NO_PATH = "no preferred path found"
+
+
+def shortcuts(case, package):
+    def name(file):
+        return path(file).rsplit("\\", 1)[-1]
+
+    found = recent(case, lambda file: file.endswith(".lnk") and "destinations-ms" not in file)
+    theirs = {(name(a["_file"]), "" if lower(a.get("PATH")) == NO_PATH else path(a.get("PATH"))) for a in found}
+    ours = {(name(e.get("path")), target) for e in entries(package, "lnk_files") for target in targets(e)}
+    without = sum(1 for _, target in theirs if not target)
+    theirs, fixed = settle(theirs, ours, garbled)
+    notes = [f"{without} shortcuts Autopsy gives no target for are matched on the shortcut alone"]
+    if fixed:
+        notes.append(f"{fixed} matched apart from characters outside ASCII, which Autopsy shows garbled")
+    return "Recent documents: shortcuts", theirs, ours, notes
+
+
+def jump_lists(case, package):
+    def of(file):
+        return next(part for part in path(file).split("\\") if "destinations-ms" in part)
+
+    found = recent(case, lambda file: "destinations-ms" in file)
+    theirs = {(of(a["_file"]), "" if lower(a.get("PATH")) == NO_PATH else path(a.get("PATH"))) for a in found}
+    ours = {(of(e.get("path")), target) for e in entries(package, "jumplist") for target in targets(e)}
+    theirs, fixed = settle(theirs, ours, garbled)
+    notes = []
+    if fixed:
+        notes.append(f"{fixed} matched apart from characters outside ASCII, which Autopsy shows garbled")
+    return "Recent documents: jump lists", theirs, ours, notes
+
+
+def from_hive(case, comment):
+    return {path(a.get("PATH")) for a in recent(case, lambda file: file.endswith("ntuser.dat"))
+            if comment in (a.get("COMMENT") or "")}
+
+
+def office(case, package):
+    theirs = from_hive(case, "Office MRU")
+    ours = {path(e.get("path")) for e in entries(package, "office_mru")}
+    # Autopsy ends a name at " - " where it has one.
+    theirs, cut = settle(theirs, ours, lambda short, whole: whole.startswith(short + " - "))
+    notes = [f"{cut} matched on the part before \" - \", where Autopsy ends the name"] if cut else []
+    return "Recent documents: Office", theirs, ours, notes
+
+
+def office_trust(case, package):
+    # Autopsy lists under this heading both the documents trusted and the
+    # places reading was left off, the second with a time after the name.
+    theirs = {re.sub(r" \(\d{4}-\d\d-\d\dt\d\d:\d\d\)$", "", found)
+              for found in from_hive(case, "TrustRecords")}
+    ours = {path(e.get("path")) for e in entries(package, "office_trusted_documents")}
+    ours |= {path(e.get("path")) for e in entries(package, "office_mru") if e.get("list") == "reading_locations"}
+    # Of a name with " - " in it Autopsy keeps only what follows.
+    theirs, cut = settle(theirs, ours, lambda short, whole: whole.endswith(" - " + short))
+    notes = [f"{cut} matched on the part after \" - \", which is all Autopsy keeps of the name"] if cut else []
+    return "Office trusted and reading places", theirs, ours, notes
+
+
+def other_recent(case, package):
+    theirs = set()
+    for comment in ("Management Console", "Applets", "7Zip"):
+        theirs |= from_hive(case, comment)
+    ours = {path(e.get("path")) for e in entries(package, "archiver_history")}
+    ours |= {path(e.get("path")) for e in entries(package, "applet_history")}
+    return "Recent documents: other programs", theirs, ours, []
+
+
+def firefox_only(found):
+    return [e for e in found if e.get("browser") == "firefox"]
+
+
+def cookies(case, package):
+    theirs = {(lower(a.get("URL")), a.get("NAME"), a.get("DATETIME_CREATED"), a.get("VALUE") or "")
+              for a in artifacts(case, "TSK_WEB_COOKIE")}
+    ours = {(lower(e.get("host")), e.get("name"), seconds(e.get("created")), e.get("value") or "")
+            for e in firefox_only(entries(package, "browser_cookies"))}
+    return "Firefox cookies (site, name, made, value)", theirs, ours, []
+
+
+def autofill(case, package):
+    theirs = {(a.get("NAME"), a.get("VALUE"), a.get("DATETIME_CREATED"))
+              for a in artifacts(case, "TSK_WEB_FORM_AUTOFILL")}
+    ours = {(e.get("field_name"), e.get("value"), seconds(e.get("first_used")))
+            for e in firefox_only(entries(package, "browser_autofill"))}
+    return "Firefox form entries (field, value, first)", theirs, ours, []
+
+
+def downloads(case, package):
+    theirs = {(a.get("URL"), path(a.get("PATH"))) for a in artifacts(case, "TSK_WEB_DOWNLOAD")}
+    ours = {(e.get("url"), path(e.get("target_path")))
+            for e in entries(package, "firefox_history") if e.get("record") == "download"}
+    return "Firefox downloads (address, file)", theirs, ours, []
+
+
+def bookmarks(case, package):
+    theirs = {(a.get("URL"), a.get("TITLE") or "") for a in artifacts(case, "TSK_WEB_BOOKMARK")}
+    ours = {(e.get("url"), e.get("name") or "")
+            for e in firefox_only(entries(package, "browser_bookmarks")) if e.get("record") == "bookmark"}
+    return "Firefox bookmarks (address, title)", theirs, ours, []
+
+
+def searches(case, package):
+    # Autopsy picks the words searched for out of the addresses visited.
+    # Forensickle reports the addresses; what is checked is that each
+    # search is in one of them.
+    visited = [urllib.parse.unquote_plus(e.get("url") or "").lower()
+               for e in entries(package, "firefox_history")]
+    theirs = {lower(a.get("TEXT")) for a in artifacts(case, "TSK_WEB_SEARCH_QUERY")}
+    ours = {text for text in theirs if any(text in address for address in visited)}
+    notes = ["Forensickle does not pick the words out; each is counted where an address it reports holds them"]
+    return "Firefox searches (words)", theirs, ours, notes
+
+
+def system(case, package):
+    named = {e.get("name"): e.get("value") for e in entries(package, "system_info")}
+    theirs, ours = set(), set()
+    for a in artifacts(case, "TSK_OS_INFO"):
+        for theirs_name, ours_name in (("NAME", "Computer name"), ("PROG_NAME", "Product name"),
+                                       ("PRODUCT_ID", "Product ID"), ("OWNER", "Registered owner"),
+                                       ("PATH", "Windows folder")):
+            if a.get(theirs_name):
+                theirs.add((ours_name, lower(str(a[theirs_name]))))
+            if named.get(ours_name):
+                ours.add((ours_name, lower(str(named[ours_name]))))
+    return "Operating system (name, product, owner)", theirs, ours, []
+
+
+AREAS = (usb, prefetch, bam, shellbags, firefox, installed, shortcuts, jump_lists, office, office_trust,
+         other_recent, cookies, autofill, downloads, bookmarks, searches, system)
 
 
 def hashes(case, package):
@@ -224,9 +454,11 @@ def compare(case, package):
 
 
 def main(argv):
-    if len(argv) != 3:
+    global AGENT
+    if len(argv) not in (3, 4):
         print(__doc__)
         return 2
+    AGENT = argv[3] if len(argv) == 4 else None
     case, database = open_case(argv[1])
     package = zipfile.ZipFile(argv[2])
     manifest = json.load(package.open("manifest.json"))
@@ -250,17 +482,6 @@ def main(argv):
         f"Autopsy, {found['same_sha256']} with the SHA-256 the manifest records, "
         f"{found['different_sha256']} with another, {found['not_hashed_by_autopsy']} Autopsy did not hash"
     )
-    kinds = collections.Counter(
-        name for (name,) in case.execute(
-            """select t.display_name from blackboard_artifacts a
-                 join blackboard_artifact_types t on t.artifact_type_id = a.artifact_type_id"""
-        )
-    )
-    print("Autopsy also reported, not compared here: " + ", ".join(
-        f"{name} ({count})" for name, count in kinds.most_common()
-        if name in ("Recent Documents", "Web Cookies", "Web Search", "Web Bookmarks", "Web Downloads", "Web Form Autofill")
-    ))
-
     out = Path(argv[2]).with_suffix(".autopsy.json")
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(f"\nreport: {out}")

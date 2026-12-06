@@ -1,0 +1,25 @@
+{
+  "artifact_id": "edge_navigation_history",
+  "display_name": "Edge Navigation History (WebAssist)",
+  "category": "Web Activity",
+  "description": "Pages Edge noted for its own suggestions, with the title, the last visit and the number of visits. Kept apart from the history, and may outlast a history that was cleared.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\WebAssistDatabase",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\WebAssistDatabase-wal"
+      ],
+      "module": "edge_navigation_history",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity",
+    "anti_forensics"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "artifact_id": "applet_history",
+  "display_name": "Windows Applet History",
+  "category": "File and Folder Activity",
+  "description": "What each user opened in four of Windows' own programs: consoles in the Management Console, files in Paint and WordPad, and the key the Registry Editor was last left at, with the keys marked as favorites there.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "applet_history",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_access",
+    "execution"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "artifact_id": "browser_media_history",
+  "references": {
+    "zimmerman_playback": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Chromium's media playback, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*ChromiumBrowser_MediaHistoryPlayback_*.csv",
+      "key": [
+        "SourceFile",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "exclude_ours": {
+        "table": [
+          "session"
+        ]
+      },
+      "fields": {
+        "SourceFile": "source",
+        "ID": "id",
+        "URL": "url",
+        "WatchTimeSeconds": "watch_time_seconds",
+        "HasVideo": "has_video",
+        "HasAudio": "has_audio",
+        "LastUpdated": "last_updated",
+        "OriginID": "origin_id"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "ID": "number",
+        "URL": "exact",
+        "WatchTimeSeconds": "number",
+        "HasVideo": "yes_no",
+        "HasAudio": "yes_no",
+        "LastUpdated": "local_or_utc_time",
+        "OriginID": "number"
+      },
+      "notes": [
+        "SQLECmd writes the time as the machine's clock showed it; Forensickle writes it in UTC."
+      ]
+    },
+    "zimmerman_session": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Chromium's media sessions, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*ChromiumBrowser_MediaHistoryPlaybackSession_*.csv",
+      "key": [
+        "SourceFile",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "exclude_ours": {
+        "table": [
+          "playback"
+        ]
+      },
+      "fields": {
+        "SourceFile": "source",
+        "ID": "id",
+        "LastUpdated": "last_updated",
+        "URL": "url",
+        "DurationInSeconds": "duration_ms",
+        "PositionInSeconds": "position_ms",
+        "Title": "title",
+        "Artist": "artist",
+        "Album": "album",
+        "SourceTitle": "source_title",
+        "OriginID": "origin_id"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "ID": "number",
+        "LastUpdated": "local_or_utc_time",
+        "URL": "exact",
+        "DurationInSeconds": "kilobytes",
+        "PositionInSeconds": "kilobytes",
+        "Title": "exact",
+        "Artist": "exact",
+        "Album": "exact",
+        "SourceTitle": "exact",
+        "OriginID": "number"
+      },
+      "notes": [
+        "SQLECmd writes the time as the machine's clock showed it; Forensickle writes it in UTC.",
+        "SQLECmd gives the length and the position in seconds; Forensickle gives them in milliseconds, as stored. The two are compared in milliseconds."
+      ]
+    }
+  }
+}

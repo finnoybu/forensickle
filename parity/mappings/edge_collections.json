@@ -1,0 +1,103 @@
+{
+  "artifact_id": "edge_collections",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Edge's Collections, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*EdgeBrowser_Collections*.csv",
+      "key": [
+        "SourceFile",
+        "item_id",
+        "collection_id"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "exclude_ours": {
+        "collection_only": [
+          "True"
+        ]
+      },
+      "fields": {
+        "SourceFile": "source",
+        "item_id": "item_id",
+        "collection_id": "collection_id",
+        "Collection_Title": "collection_title",
+        "Collection_CreationUTC": "collection_created",
+        "Collection_ModifiedUTC": "collection_modified",
+        "Collection_Position": "collection_position",
+        "Collection_IsSyncable": "collection_is_syncable",
+        "Collection_SuggestionUrl": "collection_suggestion_url",
+        "Collection_Tag": "collection_tag",
+        "Collection_ThumbnailUrl": "collection_thumbnail_url",
+        "Collection_IsMarkedForDeletion": "collection_is_marked_for_deletion",
+        "CollectionSync_DateLastSynced": "collection_last_synced",
+        "CollectionSync_ServerId": "collection_server_id",
+        "Item_CreationUTC": "item_created",
+        "Item_ModifiedUTC": "item_modified",
+        "Item_Source": "item_source",
+        "Item_Title": "item_title",
+        "Item_EntityBlob": "item_entity",
+        "Item_ThirdPartyData": "item_third_party_data",
+        "Item_FaviconUrl": "item_favicon_url",
+        "Item_TextContent": "item_text_content",
+        "Item_HtmlContent": "item_html_content",
+        "Item_Type": "item_type",
+        "Item_Tag": "item_tag",
+        "ItemSync_DateLastSynced": "item_last_synced",
+        "ItemSync_IsSyncable": "item_is_syncable"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "item_id": "exact",
+        "collection_id": "exact",
+        "Collection_Title": "exact",
+        "Collection_CreationUTC": "time_seconds",
+        "Collection_ModifiedUTC": "time_seconds",
+        "Collection_Position": "number",
+        "Collection_IsSyncable": "flag",
+        "Collection_SuggestionUrl": "exact",
+        "Collection_Tag": "exact",
+        "Collection_ThumbnailUrl": "exact",
+        "Collection_IsMarkedForDeletion": "flag",
+        "CollectionSync_DateLastSynced": "time_seconds",
+        "CollectionSync_ServerId": "exact",
+        "Item_CreationUTC": "time_seconds",
+        "Item_ModifiedUTC": "time_seconds",
+        "Item_Source": "exact",
+        "Item_Title": "exact",
+        "Item_EntityBlob": "exact",
+        "Item_ThirdPartyData": "exact",
+        "Item_FaviconUrl": "exact",
+        "Item_TextContent": "exact",
+        "Item_HtmlContent": "exact",
+        "Item_Type": "exact",
+        "Item_Tag": "exact",
+        "ItemSync_DateLastSynced": "time_seconds",
+        "ItemSync_IsSyncable": "flag"
+      },
+      "ignore": [
+        "Collection_SuggestionDismissed",
+        "Collection_SuggestionType",
+        "Collection_Thumbnail",
+        "Collection_IsCustomThumbnail",
+        "CollectionSync_IsSyncable",
+        "Item_CanonicalImageData",
+        "Item_OfflineFileData",
+        "Comment_Text",
+        "Comment_Properties",
+        "raw_collection_created",
+        "raw_collection_modified",
+        "raw_item_created",
+        "raw_item_modified",
+        "comment_id",
+        "comment_parent_id"
+      ],
+      "notes": [
+        "SQLECmd writes a row for each comment on an item; Forensickle gives the item once with its comments in a list, and the comments are not compared.",
+        "SQLECmd writes a picture kept with an item as text; Forensickle gives its size. The two are not compared.",
+        "SQLECmd leaves out a collection that holds nothing; Forensickle reports it."
+      ]
+    }
+  }
+}

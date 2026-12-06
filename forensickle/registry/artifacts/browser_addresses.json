@@ -1,0 +1,33 @@
+{
+  "artifact_id": "browser_addresses",
+  "display_name": "Browser Saved Addresses",
+  "category": "Web Activity",
+  "description": "The addresses Chrome, Edge, Brave and Opera saved to fill forms in with: names, e-mail addresses, telephone numbers and postal addresses, how often each was used and when last.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Web Data",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Web Data-wal",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Web Data",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Web Data-wal",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Web Data",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Web Data-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\Web Data",
+        "%APPDATA%\\Opera Software\\Opera*\\Web Data-wal",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Web Data",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Web Data-wal"
+      ],
+      "module": "browser_addresses",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity",
+    "account_activity"
+  ]
+}

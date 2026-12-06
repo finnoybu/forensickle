@@ -509,9 +509,58 @@ def added_texts(value):
     return texts or None
 
 
+def written_time(value):
+    """Whole seconds from a time one tool writes month first
+    (`11/23/2025 16:31:44`), which is UTC, or from a time written any
+    other way."""
+    text = str(value).strip()
+    if re.fullmatch(r"\d{2}/\d{2}/\d{4} \d{2}:\d{2}:\d{2}", text):
+        moment = datetime.strptime(text, "%m/%d/%Y %H:%M:%S").replace(tzinfo=timezone.utc)
+        return int(moment.timestamp())
+    return epoch_ms(value) // 1000
+
+
+def text_or_hex(value):
+    """Text, from text or from `0x` and the hexadecimal digits of its
+    bytes. Bytes that are not text stay as their digits."""
+    text = str(value)
+    if re.fullmatch(r"0x(?:[0-9A-Fa-f]{2})+", text):
+        try:
+            return bytes.fromhex(text[2:]).decode("utf-8")
+        except UnicodeDecodeError:
+            return "0x" + text[2:].upper()
+    return text
+
+
+def guid_or_bytes(value):
+    """A GUID, from one written as a GUID or as the 32 hexadecimal digits of
+    its bytes in the order they are stored (the first three parts are
+    stored backwards). All zeroes is no GUID."""
+    text = str(value).strip().strip("{}").casefold()
+    if re.fullmatch(r"[0-9a-f]{32}", text):
+        raw = bytes.fromhex(text)
+        text = "-".join([raw[3::-1].hex(), raw[5:3:-1].hex(), raw[7:5:-1].hex(), raw[8:10].hex(), raw[10:].hex()])
+    return None if set(text) <= set("0-") else text
+
+
 COMPARATORS = {
     "text": lambda v: str(v).strip().casefold(),
     "exact": lambda v: v,
+    # A GUID, written as one or as its bytes: see guid_or_bytes.
+    "guid_or_bytes": guid_or_bytes,
+    # A time one tool writes month first: see written_time.
+    "written_time": written_time,
+    # Text one tool writes as its bytes: see text_or_hex.
+    "text_or_hex": text_or_hex,
+    # A time to the second, from a tool that writes Expired for none.
+    "time_or_expired": lambda v: (None if str(v).strip().casefold() == "expired" else epoch_ms(v) // 1000),
+    # A word, whatever its case. A tool's Unknown says nothing.
+    "word": lambda v: (None if str(v).strip().casefold() == "unknown" else str(v).strip().casefold()),
+    # A size one tool gives in bytes and the other in thousands of bytes,
+    # with a decimal point.
+    "kilobytes": lambda v: (round(float(v) * 1000) if "." in str(v) else int(v)),
+    # On and off, as a word or as 1 and 0. Off and nothing are the same.
+    "on_off": lambda v: (True if str(v).strip().casefold() in ("on", "1", "1.0", "true") else None),
     "number": lambda v: float(v),
     # Paths differ in case and slash direction between tools, not in meaning.
     "path": lambda v: str(v).strip().replace("/", "\\").rstrip("\\").casefold(),

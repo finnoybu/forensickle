@@ -1,0 +1,55 @@
+{
+  "artifact_id": "photos_items",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for the Photos app's items, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*WindowsPhotos_ItemDB*.csv",
+      "key": [
+        "SourceFile",
+        "Item_FileName",
+        "Item_DateCreated",
+        "Item_FileSize"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "Item_FileName": "file_name",
+        "Item_FileSize": "file_size",
+        "Item_Width": "width",
+        "Item_Height": "height",
+        "Item_Latitude": "latitude",
+        "Item_Longitude": "longitude",
+        "ApplicationName_Text": "application_name",
+        "CameraManufacturer_Text": "camera_manufacturer",
+        "CameraModel_Text": "camera_model",
+        "Item_DateTaken": "date_taken",
+        "Item_DateCreated": "date_created",
+        "Item_DateModified": "date_modified",
+        "Item_DateIngested": "date_ingested"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "Item_FileName": "exact",
+        "Item_FileSize": "number",
+        "Item_Width": "number",
+        "Item_Height": "number",
+        "Item_Latitude": "number",
+        "Item_Longitude": "number",
+        "ApplicationName_Text": "exact",
+        "CameraManufacturer_Text": "exact",
+        "CameraModel_Text": "exact",
+        "Item_DateTaken": "local_or_utc_time",
+        "Item_DateCreated": "local_or_utc_time",
+        "Item_DateModified": "local_or_utc_time",
+        "Item_DateIngested": "local_or_utc_time"
+      },
+      "notes": [
+        "SQLECmd writes times as the machine's clock showed them; Forensickle writes them in UTC.",
+        "SQLECmd does not say which folder an item is in. Items are matched on name, size and the time created."
+      ]
+    }
+  }
+}

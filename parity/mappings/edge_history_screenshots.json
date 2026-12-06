@@ -1,0 +1,38 @@
+{
+  "artifact_id": "edge_history_screenshots",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Edge's pictures of pages visited, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*EdgeBrowser_ScreenshotsList*.csv",
+      "key": [
+        "SourceFile",
+        "VisitID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "VisitID": "visit_id",
+        "VisitTime": "visit_time",
+        "URL": "url",
+        "Title": "title"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "VisitID": "number",
+        "VisitTime": "time_seconds",
+        "URL": "exact",
+        "Title": "exact"
+      },
+      "ignore": [
+        "Data",
+        "Hint"
+      ],
+      "notes": [
+        "SQLECmd writes each picture out as a file; Forensickle gives its size and SHA-256 and leaves it in the History file, which the package keeps. The pictures are not compared."
+      ]
+    }
+  }
+}

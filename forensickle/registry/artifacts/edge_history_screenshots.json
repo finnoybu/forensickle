@@ -1,0 +1,24 @@
+{
+  "artifact_id": "edge_history_screenshots",
+  "display_name": "Edge History Screenshots",
+  "category": "Web Activity",
+  "description": "The pictures Edge took of pages visited, each with the page, the time of the visit, and the picture's size and SHA-256. The pictures themselves are in the History file.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\History",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\History-wal"
+      ],
+      "module": "edge_history_screenshots",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "artifact_id": "edge_navigation_history",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Edge's navigation history, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*EdgeBrowser_NavigationHistory*.csv",
+      "key": [
+        "SourceFile",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "ID": "id",
+        "Last Visited Time": "last_visited_time",
+        "Title": "title",
+        "URL": "url",
+        "VisitCount": "visit_count"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "ID": "number",
+        "Last Visited Time": "time_seconds",
+        "Title": "exact",
+        "URL": "exact",
+        "VisitCount": "number"
+      }
+    }
+  }
+}

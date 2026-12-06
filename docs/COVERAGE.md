@@ -29,7 +29,7 @@ Each item is one of:
 |---|---|---|---|---|
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
 | RECmd plugins (70) | 70 | 0 | 0 | n/a |
-| SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
+| SQLECmd maps for Windows (73) | 40 | 0 | 33 | n/a |
 | Velociraptor Windows artifacts (205) | 86 | 9 | 20 | 90 |
 
 A tool or artifact is counted as covered where Forensickle reads its main
@@ -60,14 +60,31 @@ The gaps that matter most, in the order they are planned:
    `dism_log`), BitLocker's state and policy (`bitlocker_volumes`,
    `bitlocker_policy`), the partition table of every disk
    (`partition_table`) and Outlook's data files (`outlook_data_files`).
-   Still to do: PowerShell's module cache and profile scripts, browsers'
-   saved addresses.
+   Still to do: PowerShell's module cache and profile scripts.
 5. **More of the running system.** Read since 2026-12-06: network
    interfaces (`network_interfaces`), the modules each process has loaded
    (`process_modules`), shares (`shares`), the audit policy
    (`audit_policy`), physical disks (`physical_disks`) and the
    certificate stores (`certificate_stores`, which is read from the
    hives and so from a collected machine as well).
+6. **Databases of Windows' own apps and more of the browsers'.** Read
+   since 2026-12-06: notifications (`windows_notifications`,
+   `notification_handlers`), the Diagnostic Data Viewer's events
+   (`diagnostic_data_events`), Windows Update's store (`update_store`),
+   Sticky Notes (`sticky_notes`), the older Photos app's library
+   (`photos_items`, `photos_folders`), what Phone Link copied from a
+   phone (six artifacts named `phone_link_`), browsers' saved addresses
+   and payment cards (`browser_addresses`, `browser_payment_cards`),
+   what was played in them (`browser_media_history`), and Edge's
+   Collections, navigation history and pictures of pages
+   (`edge_collections`, `edge_navigation_history`,
+   `edge_history_screenshots`). With these, every SQLECmd map for a
+   database Windows or a browser keeps has an artifact. The maps left
+   are for other vendors' programs.
+7. **What Autopsy reports.** Compared in full since 2026-12-06: see
+   PARITY. One thing Autopsy read was not read before: the lists the
+   Management Console, Paint, WordPad and the Registry Editor keep
+   (`applet_history`).
 
 Not planned, and undecided: capturing memory.
 
@@ -336,8 +353,9 @@ for phones, 5 are test files and 2 are a guide and a template. That leaves
 | ChromiumBrowser: HistoryVisits, Downloads, KeywordSearches | Covered: `chrome_history`, `edge_history`, `brave_history`, `opera_history` |
 | ChromiumBrowser: AutofillEntries, Cookies | Covered: `browser_autofill`, `browser_cookies` |
 | ChromiumBrowser: Favicons, NetworkActionPredictor, OmniboxShortcuts, TopSites | Covered: `browser_favicons`, `browser_suggestions` |
-| ChromiumBrowser: AutofillProfiles, MaskedCreditCards, MediaHistoryPlayback, MediaHistoryPlaybackSession | Not covered |
-| EdgeBrowser: NavigationHistory, Collections, HistoryScreenshots | Not covered |
+| ChromiumBrowser: AutofillProfiles, MaskedCreditCards | Covered: `browser_addresses`, `browser_payment_cards`. The map for addresses reads the tables browsers used until 2023; Forensickle reads those and the tables used since. Card numbers are not read |
+| ChromiumBrowser: MediaHistoryPlayback, MediaHistoryPlaybackSession | Covered: `browser_media_history` |
+| EdgeBrowser: NavigationHistory, Collections, HistoryScreenshots | Covered: `edge_navigation_history`, `edge_collections`, `edge_history_screenshots`. A picture is given by its size and SHA-256 and left in the History file, which is kept |
 | Firefox: History, HistoryLegacy, Downloads-Downloads, Downloads-Places | Covered: `firefox_history` |
 | Firefox: Cookies, FormHistory | Covered: `browser_cookies`, `browser_autofill` |
 | Firefox: Bookmarks, Favicons | Covered: `browser_bookmarks`, `browser_favicons` |
@@ -345,12 +363,13 @@ for phones, 5 are test files and 2 are a guide and a template. That leaves
 | Search_Index_Windows_db, Search_Index_Windows_gather_db | Covered: `windows_search_index` |
 | GoogleDrive: Changes, CloudGraphDB, SnapshotDB, SyncConfigDB, metadata_sqlite_db | Covered for the current client's two databases: `google_drive_logs`. The older client's databases (Changes, CloudGraphDB, SnapshotDB, SyncConfigDB) are not read |
 | Dropbox (11 maps) | Not covered. `dropbox_metadata` collects the files and parses nothing |
-| WPNDatabase: Notifications, WNSPushChannel | Not covered. SRUM's record of notifications is (`srum_push_notifications`) |
-| EventTranscriptDB (2 maps) | Not covered |
-| WindowsUpdate_StoreDB | Not covered |
-| MicrosoftStickyNotes, SimpleStickyNotes | Not covered |
-| YourPhone (5 maps) | Not covered |
-| Photos | Not covered |
+| WPNDatabase: Notifications, WNSPushChannel | Covered: `windows_notifications`, `notification_handlers` |
+| EventTranscriptDB (2 maps) | Covered: `diagnostic_data_events`, every event with its tags, where the maps write a table for each of six tags |
+| WindowsUpdate_StoreDB | Covered: `update_store` |
+| MicrosoftStickyNotes | Covered: `sticky_notes` |
+| SimpleStickyNotes | Not covered: another vendor's program |
+| YourPhone (5 maps) | Covered: `phone_link_messages`, `phone_link_subscriptions`, `phone_link_contacts`, `phone_link_notifications`, `phone_link_photos`, `phone_link_apps` |
+| Photos | Covered: `photos_items`, `photos_folders` |
 | Bitdefender (4 maps), Cylance, Ivanti, Nessus | Not covered |
 | 4KVideoDownloader, FastStoneImageViewer, FileZilla_Queue, Idrive, Msty, Notion, RemoteDesktopManager, TeraCopy (2 maps), pCloud | Not covered |
 

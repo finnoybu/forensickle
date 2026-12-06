@@ -1,0 +1,26 @@
+{
+  "artifact_id": "diagnostic_data_events",
+  "display_name": "Diagnostic Data Events",
+  "category": "Logs",
+  "description": "The diagnostic events Windows recorded for the Diagnostic Data Viewer: programs run, pages visited in Edge, devices connected and software installed, each with the event as Windows sent it. Present only where the viewer was turned on.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%PROGRAMDATA%\\Microsoft\\Diagnosis\\EventTranscript\\EventTranscript.db",
+        "%PROGRAMDATA%\\Microsoft\\Diagnosis\\EventTranscript\\EventTranscript.db-wal"
+      ],
+      "module": "diagnostic_data_events",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity",
+    "browser_activity",
+    "system_state"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "artifact_id": "photos_folders",
+  "display_name": "Photos App Folders",
+  "category": "File and Folder Activity",
+  "description": "The folders the Photos app indexed for each account, with how many items each held and when it was made and changed.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Packages\\Microsoft.Windows.Photos_8wekyb3d8bbwe\\LocalState\\MediaDb.v1.sqlite",
+        "%LOCALAPPDATA%\\Packages\\Microsoft.Windows.Photos_8wekyb3d8bbwe\\LocalState\\MediaDb.v1.sqlite-wal"
+      ],
+      "module": "photos_folders",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "file_knowledge",
+    "user_activity"
+  ]
+}

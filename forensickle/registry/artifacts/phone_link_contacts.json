@@ -1,0 +1,24 @@
+{
+  "artifact_id": "phone_link_contacts",
+  "display_name": "Phone Link Contacts",
+  "category": "External Devices",
+  "description": "The contacts Phone Link copied from a linked phone, each with its numbers, addresses and dates.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\contacts.db",
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\contacts.db-wal"
+      ],
+      "module": "phone_link_contacts",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "device_usage"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "artifact_id": "windows_notifications",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for the notifications database, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*NotificationsDB-Notifications*.csv",
+      "key": [
+        "SourceFile",
+        "Order"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "ID": "id",
+        "Order": "order",
+        "HandlerId": "handler_id",
+        "Application": "application",
+        "Parent": "parent",
+        "HandlerType": "handler_type",
+        "Type": "type",
+        "Payload": "payload",
+        "PayloadType": "payload_type",
+        "Tag": "tag",
+        "Group": "group",
+        "ArrivalTime": "arrival_time",
+        "ExpirationTime": "expiry_time",
+        "HandlerCreated": "handler_created",
+        "HandlerModified": "handler_modified",
+        "WNSId": "wns_id",
+        "WNFEventName": "wnf_event_name",
+        "ChannelID": "channel_id",
+        "URI": "channel_uri",
+        "WNSCreatedTime": "channel_created",
+        "WNSExpirationTime": "channel_expiry",
+        "ActivityId": "activity_id"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "ID": "number",
+        "Order": "number",
+        "HandlerId": "number",
+        "Application": "exact",
+        "Parent": "exact",
+        "HandlerType": "exact",
+        "Type": "exact",
+        "Payload": "text_or_hex",
+        "PayloadType": "exact",
+        "Tag": "exact",
+        "Group": "exact",
+        "ArrivalTime": "time_seconds",
+        "ExpirationTime": "time_or_expired",
+        "HandlerCreated": "written_time",
+        "HandlerModified": "written_time",
+        "WNSId": "exact",
+        "WNFEventName": "exact",
+        "ChannelID": "exact",
+        "URI": "exact",
+        "WNSCreatedTime": "time_seconds",
+        "WNSExpirationTime": "time_seconds",
+        "ActivityId": "guid_or_bytes"
+      },
+      "notes": [
+        "SQLECmd writes Expired for a notification with no expiry time, which Forensickle gives as null.",
+        "SQLECmd writes the activity's identifier as its bytes in order; Forensickle writes it as a GUID. The two are compared as GUIDs.",
+        "SQLECmd leaves out a notification whose app is no longer listed; Forensickle reports it without the app.",
+        "SQLECmd writes a payload as the hexadecimal digits of its bytes; Forensickle writes it as the text it is, and as the digits only where it is not text. The two are compared as text."
+      ]
+    }
+  }
+}

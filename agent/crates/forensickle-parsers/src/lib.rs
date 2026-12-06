@@ -16,11 +16,13 @@ use serde_json::Value;
 
 mod accounts;
 mod amcache;
+mod app_databases;
 mod bam;
 mod bits;
 mod bookmarks;
 mod browser;
 mod browser_data;
+mod browser_saved;
 mod browser_traces;
 mod certificates;
 mod cfb;
@@ -459,6 +461,7 @@ static PARSERS: &[&dyn Parser] = &[
     &user_history::TypedUrls,
     &user_history::RdpConnections,
     &user_history::ArchiverHistory,
+    &user_history::AppletHistory,
     &shellbags::Shellbags,
     &hosts_file::HostsFile,
     &psreadline::PsReadLine,
@@ -496,6 +499,25 @@ static PARSERS: &[&dyn Parser] = &[
     &servicing_logs::CbsLog,
     &servicing_logs::DismLog,
     &certificates::CertificateStores,
+    &app_databases::WINDOWS_NOTIFICATIONS,
+    &app_databases::NOTIFICATION_HANDLERS,
+    &app_databases::DIAGNOSTIC_DATA_EVENTS,
+    &app_databases::UPDATE_STORE,
+    &app_databases::STICKY_NOTES,
+    &app_databases::PHOTOS_ITEMS,
+    &app_databases::PHOTOS_FOLDERS,
+    &app_databases::PHONE_LINK_MESSAGES,
+    &app_databases::PHONE_LINK_SUBSCRIPTIONS,
+    &app_databases::PHONE_LINK_CONTACTS,
+    &app_databases::PHONE_LINK_NOTIFICATIONS,
+    &app_databases::PHONE_LINK_PHOTOS,
+    &app_databases::PHONE_LINK_APPS,
+    &browser_saved::BROWSER_ADDRESSES,
+    &browser_saved::BROWSER_PAYMENT_CARDS,
+    &browser_saved::BROWSER_MEDIA_HISTORY,
+    &browser_saved::EDGE_COLLECTIONS,
+    &browser_saved::EDGE_NAVIGATION_HISTORY,
+    &browser_saved::EDGE_HISTORY_SCREENSHOTS,
     &usb::MountedDevices,
     &usb::PortableDevices,
     &usb::MountPoints,

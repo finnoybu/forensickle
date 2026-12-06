@@ -64,6 +64,23 @@
 //!   last_used            the key's last write, for the first entry of a
 //!                        list that is the only one in its key
 //!
+//! `applet_history` reads the lists that four programs of Windows' own
+//! keep in the same way: the consoles opened in the Management Console,
+//! the files opened in Paint and in WordPad, and where the Registry Editor
+//! was left. Its fields are those of `archiver_history`.
+//!   program              `Management Console`, `Paint`, `WordPad` or
+//!                        `Registry Editor`
+//!   list                 `recent_files`; for the Registry Editor,
+//!                        `last_key` (the key it was showing when it was
+//!                        last closed) and `favorites` (keys the user
+//!                        marked, `value_name` the name given to each)
+//!   position             the number in the value's name: 1 is the most
+//!                        recent
+//!   path                 the file, or the key
+//!   last_used            the key's last write, for the most recent file
+//!                        of a list, and for `last_key`: the Registry
+//!                        Editor writes it as it closes
+//!
 //! The registry keeps one time for a key, not one for each value.
 
 use std::collections::HashMap;
@@ -531,10 +548,170 @@ impl Parser for ArchiverHistory {
     }
 }
 
+pub struct AppletHistory;
+
+const CONSOLE: &str = r"Software\Microsoft\Microsoft Management Console\Recent File List";
+const APPLETS: &str = r"Software\Microsoft\Windows\CurrentVersion\Applets";
+
+impl Parser for AppletHistory {
+    fn artifact_id(&self) -> &'static str {
+        "applet_history"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &ARCHIVER_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for user in user_hives(sources)? {
+            let open = |path: &str| user.hive.open(path).map_err(|e| user.malformed(e));
+            let lists = [
+                ("Management Console", CONSOLE.to_string()),
+                ("Paint", format!(r"{APPLETS}\Paint\Recent File List")),
+                ("WordPad", format!(r"{APPLETS}\Wordpad\Recent File List")),
+            ];
+            for (program, key_path) in lists {
+                if let Some(key) = open(&key_path)? {
+                    numbered(
+                        &user,
+                        program,
+                        "recent_files",
+                        &key_path,
+                        &key,
+                        &mut entries,
+                    )?;
+                }
+            }
+            let key_path = format!(r"{APPLETS}\Regedit");
+            if let Some(key) = open(&key_path)? {
+                let values = key.values().map_err(|e| user.malformed(e))?;
+                let last = values
+                    .iter()
+                    .find(|value| value.name.eq_ignore_ascii_case("LastKey"));
+                if let Some(path) = last.and_then(|value| value.string()) {
+                    listed(
+                        &user,
+                        Listed {
+                            program: "Registry Editor",
+                            list: "last_key",
+                            key_path: &key_path,
+                            written: key.last_write(),
+                            value_name: "LastKey",
+                            position: None,
+                            path,
+                            newest: true,
+                        },
+                        &mut entries,
+                    );
+                }
+            }
+            let key_path = format!(r"{APPLETS}\Regedit\Favorites");
+            if let Some(key) = open(&key_path)? {
+                for value in key.values().map_err(|e| user.malformed(e))? {
+                    let Some(path) = value.string() else {
+                        continue;
+                    };
+                    listed(
+                        &user,
+                        Listed {
+                            program: "Registry Editor",
+                            list: "favorites",
+                            key_path: &key_path,
+                            written: key.last_write(),
+                            value_name: &value.name,
+                            position: None,
+                            path,
+                            newest: false,
+                        },
+                        &mut entries,
+                    );
+                }
+            }
+        }
+        Ok(entries)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::hive::build::{Builder, Data};
+
+    #[test]
+    fn what_windows_own_programs_opened_and_where_the_registry_editor_was_left() {
+        let mut b = Builder::new();
+        let consoles = [
+            b.value("File2", Data::Text(r"C:\Windows\System32\services.msc")),
+            b.value("File1", Data::Text(r"C:\Windows\System32\compmgmt.msc")),
+        ];
+        let consoles = b.key("Recent File List", MARCH, &consoles, &[]);
+        let console = b.key("Microsoft Management Console", 0, &[], &[consoles]);
+        let painted = b.value("File1", Data::Text(r"E:\scans\badge.png"));
+        let painted = b.key("Recent File List", EARLIER, &[painted], &[]);
+        let paint = b.key("Paint", 0, &[], &[painted]);
+        let marked = b.value(
+            "Run keys",
+            Data::Text(r"Computer\HKEY_LOCAL_MACHINE\SOFTWARE\Run"),
+        );
+        let marked = b.key("Favorites", EARLIER, &[marked], &[]);
+        let left = [
+            b.value("View", Data::Raw(3, vec![1, 2, 3])),
+            b.value(
+                "LastKey",
+                Data::Text(r"Computer\HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services"),
+            ),
+        ];
+        let editor = b.key("Regedit", MARCH, &left, &[marked]);
+        let applets = b.key("Applets", 0, &[], &[paint, editor]);
+        let version = b.key("CurrentVersion", 0, &[], &[applets]);
+        let windows = b.key("Windows", 0, &[], &[version]);
+        let microsoft = b.key("Microsoft", 0, &[], &[console, windows]);
+        let software = b.key("Software", 0, &[], &[microsoft]);
+        let root = b.key("ROOT", 0, &[], &[software]);
+        let hive = SourceFile::from_bytes(r"C:\Users\analyst\NTUSER.DAT", b.finish(root, 1, 1));
+        let entries = AppletHistory.parse(&[hive]).unwrap();
+        crate::assert_declared_fields("applet_history", &ARCHIVER_FIELDS, &entries);
+        let of = |program: &str, list: &str| -> Vec<&Value> {
+            entries
+                .iter()
+                .filter(|e| e["program"] == program && e["list"] == list)
+                .collect()
+        };
+        assert_eq!(entries.len(), 5);
+        let consoles = of("Management Console", "recent_files");
+        assert_eq!(consoles.len(), 2);
+        assert_eq!(consoles[0]["path"], r"C:\Windows\System32\compmgmt.msc");
+        assert_eq!(consoles[0]["value_name"], "File1");
+        assert_eq!(consoles[0]["position"], 1);
+        assert_eq!(consoles[0]["last_used"], MARCH_MS);
+        assert_eq!(consoles[0]["user"], "analyst");
+        assert_eq!(consoles[1]["path"], r"C:\Windows\System32\services.msc");
+        assert_eq!(consoles[1]["last_used"], Value::Null);
+        let painted = of("Paint", "recent_files");
+        assert_eq!(painted.len(), 1);
+        assert_eq!(painted[0]["path"], r"E:\scans\badge.png");
+        let left = of("Registry Editor", "last_key");
+        assert_eq!(left.len(), 1);
+        assert_eq!(
+            left[0]["path"],
+            r"Computer\HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services"
+        );
+        assert_eq!(left[0]["last_used"], MARCH_MS);
+        assert_eq!(left[0]["position"], Value::Null);
+        let marked = of("Registry Editor", "favorites");
+        assert_eq!(marked.len(), 1);
+        assert_eq!(marked[0]["value_name"], "Run keys");
+        assert_eq!(
+            marked[0]["path"],
+            r"Computer\HKEY_LOCAL_MACHINE\SOFTWARE\Run"
+        );
+        assert_eq!(marked[0]["last_used"], Value::Null);
+    }
 
     /// 2024-03-01 00:00:00 UTC.
     const MARCH: u64 = 133_537_248_000_000_000;

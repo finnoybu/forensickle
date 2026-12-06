@@ -1,0 +1,38 @@
+{
+  "artifact_id": "notification_handlers",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for push channels, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*NotificationsDBN-WNSPushChannel*.csv",
+      "key": [
+        "SourceFile",
+        "HandlerID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "HandlerID": "record_id",
+        "PrimaryID": "application",
+        "ChannelID": "channel_id",
+        "URI": "channel_uri",
+        "CreatedTime": "channel_created",
+        "ExpirationTime": "channel_expiry"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "HandlerID": "number",
+        "PrimaryID": "exact",
+        "ChannelID": "exact",
+        "URI": "exact",
+        "CreatedTime": "time_seconds",
+        "ExpirationTime": "time_seconds"
+      },
+      "notes": [
+        "SQLECmd lists the apps that have a push channel. Forensickle lists every app that may raise a notification; those without a channel have nothing to be compared with."
+      ]
+    }
+  }
+}

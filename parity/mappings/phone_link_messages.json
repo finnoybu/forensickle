@@ -1,0 +1,38 @@
+{
+  "artifact_id": "phone_link_messages",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Phone Link's messages, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*PhoneDB_SMSMessages*.csv",
+      "key": [
+        "SourceFile",
+        "MessageID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "fields": {
+        "SourceFile": "source",
+        "MessageID": "message_id",
+        "ThreadID": "thread_id",
+        "Timestamp": "timestamp",
+        "From": "from_address",
+        "Type": "type_name",
+        "Body": "body"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "MessageID": "number",
+        "ThreadID": "number",
+        "Timestamp": "time_seconds",
+        "From": "exact",
+        "Type": "word",
+        "Body": "exact"
+      },
+      "notes": [
+        "SQLECmd writes Unknown for a kind of message that is neither received nor sent; Forensickle gives the number and no word."
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "artifact_id": "browser_payment_cards",
+  "references": {
+    "zimmerman": {
+      "source": "SQLECmd (Eric Zimmerman) with its map for Chromium's cards from the account, run on the databases Forensickle collected",
+      "tool": "SQLECmd\\SQLECmd.exe",
+      "csv": "*ChromiumBrowser_MaskedCreditCards*.csv",
+      "key": [
+        "SourceFile",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "csv_optional": true,
+      "exclude_ours": {
+        "table": [
+          "credit_cards"
+        ]
+      },
+      "fields": {
+        "SourceFile": "source",
+        "ID": "id",
+        "Status": "status",
+        "NameOnCard": "name_on_card",
+        "CardNetwork": "network",
+        "LastFour": "last_four",
+        "ExpMonth": "exp_month",
+        "ExpYear": "exp_year",
+        "BankName": "bank_name",
+        "CardNickname": "nickname",
+        "CardIssuer": "card_issuer",
+        "InstrumentID": "instrument_id"
+      },
+      "compare": {
+        "SourceFile": "hive_file",
+        "ID": "exact",
+        "Status": "exact",
+        "NameOnCard": "exact",
+        "CardNetwork": "exact",
+        "LastFour": "exact",
+        "ExpMonth": "number",
+        "ExpYear": "number",
+        "BankName": "exact",
+        "CardNickname": "exact",
+        "CardIssuer": "number",
+        "InstrumentID": "number"
+      },
+      "notes": [
+        "SQLECmd's map reads the cards that come from the user's account. Forensickle also lists the cards saved in the browser, which have nothing to be compared with."
+      ]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "artifact_id": "photos_items",
+  "display_name": "Photos App Library",
+  "category": "File and Folder Activity",
+  "description": "The pictures and videos the Photos app indexed for each account: name, folder, size, where and when taken, and the camera. Kept for files since deleted or on drives since removed. The older Photos app's database.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Packages\\Microsoft.Windows.Photos_8wekyb3d8bbwe\\LocalState\\MediaDb.v1.sqlite",
+        "%LOCALAPPDATA%\\Packages\\Microsoft.Windows.Photos_8wekyb3d8bbwe\\LocalState\\MediaDb.v1.sqlite-wal"
+      ],
+      "module": "photos_items",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "file_knowledge",
+    "user_activity"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "artifact_id": "phone_link_subscriptions",
+  "display_name": "Phone Link SIMs",
+  "category": "External Devices",
+  "description": "The SIMs of a phone linked with Phone Link: the carrier, the phone's number and its messaging settings.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\phone.db",
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\phone.db-wal"
+      ],
+      "module": "phone_link_subscriptions",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "device_usage"
+  ]
+}
