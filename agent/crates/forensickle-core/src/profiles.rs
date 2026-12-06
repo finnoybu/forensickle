@@ -43,6 +43,11 @@ impl Profiles {
         }
     }
 
+    /// Every profile folder, lower-cased and with backslashes.
+    pub fn folders(&self) -> impl Iterator<Item = &str> {
+        self.folders.iter().map(|(folder, _)| folder.as_str())
+    }
+
     /// The SID of the profile `path` lies inside, if any.
     pub fn sid_for(&self, path: &str) -> Option<&str> {
         let path = normalise(path);

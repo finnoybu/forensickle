@@ -1,0 +1,21 @@
+{
+  "artifact_id": "bitlocker_volumes",
+  "display_name": "BitLocker Volumes",
+  "category": "System and Software",
+  "description": "How BitLocker stands on each volume at the moment of collection: whether it is encrypted, whether protection is on or has been suspended, and the cipher.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [],
+      "module": "bitlocker_volumes",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "anti_forensics"
+  ]
+}

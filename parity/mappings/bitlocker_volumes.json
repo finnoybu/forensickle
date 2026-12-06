@@ -1,0 +1,43 @@
+{
+  "artifact_id": "bitlocker_volumes",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Forensics.BitLocker",
+      "notes": [
+        "Both tools ask Windows the same question (Win32_EncryptableVolume). Velociraptor gives each answer in words; Forensickle gives the number and its own words for it, and the two are compared as the same answer.",
+        "Forensickle also reports every other property Windows gives for the volume."
+      ],
+      "key": [
+        "DeviceID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "_Source": "VolumeStatus$"
+      },
+      "fields": {
+        "DeviceID": "device_id",
+        "DriveLetter": "drive_letter",
+        "VolumeType": "volume_type_name",
+        "ProtectionStatus": "protection_status_name",
+        "ConversionStatus": "conversion_status_name",
+        "EncryptionMethod": "encryption_method_name",
+        "InitializedForProtection": "initialized_for_protection",
+        "PersistentVolumeID": "persistent_volume_id"
+      },
+      "compare": {
+        "DeviceID": "text",
+        "DriveLetter": "text",
+        "VolumeType": "bitlocker_volume_type",
+        "ProtectionStatus": "bitlocker_protection",
+        "ConversionStatus": "text",
+        "EncryptionMethod": "text",
+        "InitializedForProtection": "flag",
+        "PersistentVolumeID": "text"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}

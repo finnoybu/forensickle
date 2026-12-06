@@ -1,0 +1,21 @@
+{
+  "artifact_id": "partition_table",
+  "display_name": "Partition Table",
+  "category": "System and Software",
+  "description": "How each physical disk is divided, read from the disk itself: every partition with its type, place and size, and what its first sector says it holds, including partitions Windows gives no drive letter and volumes encrypted with BitLocker.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [],
+      "module": "partition_table",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "anti_forensics"
+  ]
+}

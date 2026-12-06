@@ -9,6 +9,7 @@ use forensickle_core::Platform;
 use serde_json::Value;
 
 mod arp_cache;
+mod bitlocker;
 mod dns_cache;
 mod drivers;
 pub mod event_messages;
@@ -16,6 +17,8 @@ mod exe;
 mod handles;
 mod net_sessions;
 mod network_connections;
+mod outlook_files;
+mod partition_table;
 mod process_list;
 mod processes;
 mod shadow_copies;
@@ -25,6 +28,8 @@ mod win;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_arp;
+#[cfg(windows)]
+mod win_bitlocker;
 #[cfg(windows)]
 mod win_dns;
 #[cfg(any(windows, forensickle_typecheck))]
@@ -172,6 +177,9 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &wmi_persistence::WmiPersistence,
     &drivers::Drivers,
     &event_messages::EventMessageCatalog,
+    &partition_table::PartitionTable,
+    &outlook_files::OutlookFiles,
+    &bitlocker::BitlockerVolumes,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

@@ -239,6 +239,10 @@ difference is a difference in parsing.
 | `notepad_windows` | Velociraptor, Windows.Forensics.NotepadParser | n/a | Nothing to compare (2026-12-06): the test machine has no window file. Tested on made-up data only |
 | `cbs_log` | Velociraptor, Windows.Forensics.CBS | every column | **At parity** (2026-12-06): 270 of 270 feature changes and the 1 package change, every value equal |
 | `dism_log` | Velociraptor, Windows.Forensics.CBS | every column | **At parity** (2026-12-06) on the 1 operation that changes anything. Forensickle also reported 35 calls that only read, which the reference leaves out unless asked |
+| `partition_table` | Velociraptor, Windows.Forensics.PartitionTable | 2 of 6 | **At parity** (2026-12-06) on the first disk, the only one the reference reads: 4 of 4 partitions at the same place, every name equal. Forensickle reported 11 partitions on five disks, one of them with 4,096-byte sectors and two with an MBR. The reference's size in words, guess at the contents and list of the top folder are not compared |
+| `bitlocker_volumes` | Velociraptor, Windows.Forensics.BitLocker | 8 of 8 | **At parity** (2026-12-06): 6 of 6 volumes, every value equal. None of the six is encrypted, so only the answers for a volume BitLocker was never set up on have been compared |
+| `bitlocker_policy` | Velociraptor, Windows.Forensics.BitLocker | n/a | Nothing to compare (2026-12-06): the test machine has no value directly under either key, which is all the reference reads. Forensickle reported 8 values from the keys below. Tested on made-up data only |
+| `outlook_data_files` | none | n/a | No reference lists these files, and the test machine has none. Tested on made-up data only |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
@@ -1519,6 +1523,21 @@ beside the artifacts that read particular keys and say what they mean.
   changes; Forensickle reads them all, each with its checksum.
 - **The two smaller files of a tab**, which hold where the cursor was, are
   read as well; Velociraptor reads the main file only.
+- **Every disk, at its own sector size.** Velociraptor reads the first
+  disk and takes sectors as 512 bytes. Forensickle reads each disk
+  Windows numbers and finds the sector size from where the table is; on
+  the test machine one of five disks has 4,096-byte sectors. It follows
+  the logical partitions inside an extended one, checks a GPT's own
+  checksums, and reads each partition's first sector, which shows a
+  volume encrypted with BitLocker as it lies on the disk.
+- **BitLocker's keys below the first level.** Velociraptor lists what is
+  directly under the policy key and the control key: on the test machine
+  five key names and no values. Forensickle reads the values in those
+  keys from the hives, in every control set.
+- **Outlook's data files are listed, not read.** Velociraptor's artifact
+  reads the mail in a PST. Forensickle finds every PST and OST in a
+  profile and reads the header of each: which kind it is, its layout and
+  how its contents are encoded.
 
 ### What the machine says of itself (`system_info`)
 

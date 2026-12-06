@@ -759,6 +759,16 @@ COMPARATORS = {
     # Identifiers in a list, whatever their case and punctuation.
     "id_list": lambda v: tuple(re.sub(r"[^0-9a-f]", "", str(item).casefold())
                                for item in (v if isinstance(v, list) else [v])) or None,
+    # BitLocker's kinds of volume and states of protection, as either tool
+    # words them.
+    "bitlocker_volume_type": lambda v: {"os volume": 0, "operating system volume": 0, "fixed data volume": 1,
+                                        "removable data volume": 2}.get(str(v).strip().casefold(), str(v)),
+    "bitlocker_protection": lambda v: {"unprotected (off)": 0, "off": 0, "protected (on)": 1, "on": 1,
+                                       "protection unknown": 2, "unknown": 2}.get(str(v).strip().casefold(), str(v)),
+    # Which of BitLocker's two keys a value is under, however the path to
+    # it is written.
+    "bitlocker_key": lambda v: ("policy" if "policies\\microsoft\\fve" in str(v).casefold().replace("/", "\\")
+                                else "control"),
     # A key's path, with or without the name of the hive's root key.
     "key_path": lambda v: re.sub(r"^root\\", "", str(v).strip().casefold()),
     # A value's type, as REG_EXPAND_SZ or as RegExpandSz.

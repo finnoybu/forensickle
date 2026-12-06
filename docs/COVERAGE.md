@@ -30,7 +30,7 @@ Each item is one of:
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
 | RECmd plugins (70) | 70 | 0 | 0 | n/a |
 | SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
-| Velociraptor Windows artifacts (205) | 76 | 9 | 30 | 90 |
+| Velociraptor Windows artifacts (205) | 79 | 9 | 27 | 90 |
 
 A tool or artifact is counted as covered where Forensickle reads its main
 source, and the table for it says what part is not read.
@@ -55,9 +55,11 @@ The gaps that matter most, in the order they are planned:
 4. **Smaller sources.** Read since 2026-12-06: the certutil download
    cache (`cryptnet_url_cache`), Windows 11 Notepad's tabs
    (`notepad_tabs`, `notepad_windows`) and the servicing logs (`cbs_log`,
-   `dism_log`). Still to do: BitLocker's state, the partition table,
-   listing Outlook's data files, PowerShell's module cache and profile
-   scripts, browsers' saved addresses.
+   `dism_log`), BitLocker's state and policy (`bitlocker_volumes`,
+   `bitlocker_policy`), the partition table of every disk
+   (`partition_table`) and Outlook's data files (`outlook_data_files`).
+   Still to do: PowerShell's module cache and profile scripts, browsers'
+   saved addresses.
 5. **More of the running system:** network interfaces, the modules each
    process has loaded, shares, certificate stores, the audit policy.
 
@@ -359,16 +361,16 @@ listed at the end, by group, as out of scope.
 | Forensics.Amcache | Covered: `amcache` |
 | Forensics.BITS | Covered: `bits_jobs` |
 | Forensics.Bam | Covered: `bam` |
-| Forensics.BitLocker | Not covered |
+| Forensics.BitLocker | Covered: `bitlocker_volumes` for how each volume stands, `bitlocker_policy` for what is set, and the BitLocker logs in `event_logs` |
 | Forensics.CBS | Covered: `cbs_log`, `dism_log`. Times are reported as the logs give them, with no time zone |
 | Forensics.CertUtil | Covered: `cryptnet_url_cache`, which keeps the downloaded file as well. The version and signature of a downloaded program are not read |
 | Forensics.JumpLists | Covered: `jumplist` |
 | Forensics.Lnk | Covered: `lnk_files` |
 | Forensics.MPLog | Covered: `defender_logs` |
 | Forensics.NotepadParser | Covered: `notepad_tabs`, `notepad_windows` |
-| Forensics.PartitionTable | Not covered |
+| Forensics.PartitionTable | Covered: `partition_table`, for every disk. A partition's top folder is not listed |
 | Forensics.Prefetch | Covered: `prefetch` |
-| Forensics.Pst | Not covered |
+| Forensics.Pst | Covered in part: `outlook_data_files` lists each data file with what its header says. The mail in the files is not read |
 | Forensics.RDPCache | Covered for the tiles' places and sizes: `rdp_cache`. The pictures are not put back together |
 | Forensics.Recall | Not covered |
 | Forensics.RecentApps | Covered: `recent_apps` |

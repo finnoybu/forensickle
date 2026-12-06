@@ -1,0 +1,45 @@
+{
+  "artifact_id": "bitlocker_policy",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Forensics.BitLocker",
+      "key": [
+        "KeyPath",
+        "ValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "_Source": "Policies$"
+      },
+      "exclude_theirs": {
+        "ValueType": [
+          "key"
+        ]
+      },
+      "include_ours": {
+        "current_control_set": "^(True|None)$",
+        "key_path": "(?i)(\\\\FVE|\\\\BitLocker)$"
+      },
+      "fields": {
+        "KeyPath": "key_path",
+        "ValueName": "value_name"
+      },
+      "compare": {
+        "KeyPath": "bitlocker_key",
+        "ValueName": "exact"
+      },
+      "ignore": [
+        "_Source",
+        "ValueData",
+        "ValueType",
+        "Mtime"
+      ],
+      "notes": [
+        "Velociraptor reads the values directly under the two keys from the running registry, where the control set in use is named CurrentControlSet. Forensickle reads the hives, every control set and the keys below as well; its entries from the control set in use and from the two keys themselves are what is compared.",
+        "A value's data is written differently by the two tools and is not compared; its name and which key it is under are.",
+        "Velociraptor also writes a row for each key directly under the two, with nothing but its name. Those are not values and are left out; Forensickle reports the values inside them."
+      ]
+    }
+  }
+}

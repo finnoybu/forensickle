@@ -480,6 +480,7 @@ static PARSERS: &[&dyn Parser] = &[
     &device_records::BluetoothDevices,
     &device_records::DeviceInterfaces,
     &device_records::VolumeInfoCache,
+    &device_records::BitlockerPolicy,
     &software_keys::InstallerProducts,
     &software_keys::PackagedApps,
     &software_keys::AdobeRecentFiles,

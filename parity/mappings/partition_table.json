@@ -1,0 +1,43 @@
+{
+  "artifact_id": "partition_table",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Forensics.PartitionTable",
+      "notes": [
+        "Velociraptor reads the first disk only, and takes sectors as 512 bytes; Forensickle reads every disk. The first disk's partitions are compared, by where each begins.",
+        "Velociraptor also lists the protective entry an MBR holds on a GPT disk, which is not a partition and is left out of the comparison.",
+        "Velociraptor gives each partition's size in words and its end as the start of its last sector, guesses its contents and lists its top folder. Forensickle gives the size in bytes and in sectors and what the first sector says. These are not compared."
+      ],
+      "key": [
+        "StartOffset"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "disk": "^PhysicalDrive0$",
+        "start_offset": "^\\d+$"
+      },
+      "exclude_theirs": {
+        "name": [
+          "GPT Safety Partition"
+        ]
+      },
+      "fields": {
+        "StartOffset": "start_offset",
+        "name": "name"
+      },
+      "compare": {
+        "StartOffset": "number",
+        "name": "stripped"
+      },
+      "ignore": [
+        "_Source",
+        "EndOffset",
+        "Size",
+        "Magic",
+        "TopLevelDirectory",
+        "_PartitionPath"
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "artifact_id": "bitlocker_policy",
+  "display_name": "BitLocker Policy",
+  "category": "System and Software",
+  "description": "What has been set for BitLocker on the machine by policy or by management tools: which cipher is used, whether a TPM is needed, whether recovery keys are saved to the directory, whether encryption is prevented.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
+      ],
+      "module": "bitlocker_policy",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "anti_forensics"
+  ]
+}
