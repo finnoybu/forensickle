@@ -5251,6 +5251,32 @@
    "activity": "account",
    "provider": "adPWDManager",
    "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Microsoft-Windows-Dhcp-Client/Admin",
+   "id": 1002,
+   "label": "DHCP lease refused by the server",
+   "activity": "network",
+   "provider": "Microsoft-Windows-Dhcp-Client",
+   "remote_host": "{Address2|ipv4_le}",
+   "summary": "address {Address1|ipv4_le}; adapter {HWAddress}"
+  },
+  {
+   "channel": "Microsoft-Windows-Dhcp-Client/Operational",
+   "id": 60000,
+   "label": "DHCP lease assigned",
+   "activity": "network",
+   "provider": "Microsoft-Windows-Dhcp-Client",
+   "remote_host": "{Address2|ipv4_le}",
+   "summary": "address {Address1|ipv4_le}; adapter {InterfaceGuid}"
+  },
+  {
+   "channel": "System",
+   "id": 9009,
+   "label": "Desktop Window Manager exited",
+   "activity": "remote_desktop",
+   "provider": "Desktop Window Manager",
+   "summary": "code {Data[0]}"
   }
  ]
 }

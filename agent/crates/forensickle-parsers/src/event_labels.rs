@@ -31,7 +31,9 @@
 //! `{Element/Name}` names that element outright. `{Name[0]}` is one of the
 //! unnamed values of an older event. `{Name|map}` puts a stored code in
 //! words, by one of the file's maps, and leaves a code the map does not
-//! have as it is. `{Name~Key}` is the text after `Key=` on a line inside a
+//! have as it is. `{Name|ipv4_le}` is not one of the file's maps: it writes
+//! out an IPv4 address that an event stores as a number, its first part
+//! in the lowest byte. `{Name~Key}` is the text after `Key=` on a line inside a
 //! value. `{A,B}` is `A`, or `B` where the event has no `A`: the same
 //! event is written with named values by one version of Windows and
 //! unnamed ones by another. Parts of a template are separated by `; `, and a part whose
@@ -60,6 +62,23 @@ const DEFINITIONS: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../../forensickle/registry/events/windows.json"
 ));
+
+/// The name that, where a map's would be, asks for an address to be
+/// written out.
+const IPV4_LE: &str = "ipv4_le";
+
+/// An IPv4 address from the number an event stores it as, the address's
+/// first part in the lowest byte. What is not such a number is left as
+/// it is.
+fn ipv4_le(value: &str) -> String {
+    match value.parse::<u32>() {
+        Ok(number) => {
+            let [a, b, c, d] = number.to_le_bytes();
+            format!("{a}.{b}.{c}.{d}")
+        }
+        Err(_) => value.to_string(),
+    }
+}
 
 enum Piece {
     Text(String),
@@ -160,7 +179,7 @@ impl Labels {
                     let parts = template(written).map_err(|e| said(&e))?;
                     for piece in parts.iter().flatten() {
                         if let Piece::Value { map: Some(map), .. } = piece {
-                            if !maps.contains_key(map) {
+                            if map != IPV4_LE && !maps.contains_key(map) {
                                 return Err(said(&format!("no map named {map}")));
                             }
                         }
@@ -259,6 +278,10 @@ impl Labels {
                             continue;
                         }
                         found += 1;
+                        if map.as_deref() == Some(IPV4_LE) {
+                            text.push_str(&ipv4_le(value));
+                            continue;
+                        }
                         let worded = map
                             .as_ref()
                             .and_then(|map| self.maps.get(map))
@@ -464,6 +487,28 @@ mod tests {
             "event_id": 4634, "data": {"TargetUserName": "bob", "LogonType": "99"}
         }));
         assert_eq!(odd["summary"], "type 99 (99)");
+    }
+
+    #[test]
+    fn an_address_stored_as_a_number_is_written_out() {
+        // 192.0.2.10 with its first part in the lowest byte.
+        assert_eq!(ipv4_le("167903424"), "192.0.2.10");
+        assert_eq!(ipv4_le("0"), "0.0.0.0");
+        assert_eq!(ipv4_le("192.0.2.10"), "192.0.2.10");
+        assert_eq!(ipv4_le("not a number"), "not a number");
+        let entry = labelled(json!({
+            "channel": "Microsoft-Windows-Dhcp-Client/Operational",
+            "provider": "Microsoft-Windows-Dhcp-Client",
+            "event_id": 60000,
+            "data": {"InterfaceGuid": "{11111111-2222-3333-4444-555555555555}",
+                     "Address1": "167903424", "Address2": "16908480"}
+        }));
+        assert_eq!(entry["label"], "DHCP lease assigned");
+        assert_eq!(entry["remote_host"], "192.0.2.1");
+        assert_eq!(
+            entry["summary"],
+            "address 192.0.2.10; adapter {11111111-2222-3333-4444-555555555555}"
+        );
     }
 
     #[test]

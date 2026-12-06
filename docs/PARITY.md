@@ -1694,7 +1694,7 @@ beside the artifacts that read particular keys and say what they mean.
 
 ### What an event is (`event_logs`)
 
-- **Definitions of Forensickle's own** say what 630 events are and which
+- **Definitions of Forensickle's own** say what 633 events are and which
   of their values say who did it, to whom, from where and with what. They
   are in `forensickle/registry/events/windows.json`, one for each event by
   channel, provider and event ID, and fill seven fields of an entry:
@@ -1709,13 +1709,18 @@ beside the artifacts that read particular keys and say what they mean.
   BITS, devices and networks.
 - **Checked against real events.** `parity/check_event_labels.py` reads a
   package and says which values a definition names that no event of its
-  kind had. On the test machine 273 of the 630 definitions have an event
+  kind had. On the test machine 273 of the 633 definitions have an event
   to be checked against. The rest are of events that machine never
   logged: it is in no domain, has no auditing of processes or file access
   turned on, and runs neither Sysmon nor the other vendors' products
   whose events are defined. Those are written from the events' published
-  layouts and are not checked against a real event. Of the 248
-  definitions added on 2026-12-06, one has an event there.
+  layouts and are not checked against a real event. Of the 251
+  definitions added on 2026-12-06, one has an event there. The last
+  three of those (the DHCP client's lease refused and lease assigned,
+  and the Desktop Window Manager's exit) were added so that every event
+  Velociraptor's event log artifacts pick out has a definition; their
+  values are named as those artifacts name them, and the test machine
+  has logged none of the three.
 - **Compared with EvtxECmd for coverage, not wording**: of the events it
   has a map for, how many Forensickle has a definition for. The two word
   their descriptions differently and set out values their own way, so

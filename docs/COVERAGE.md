@@ -30,7 +30,7 @@ Each item is one of:
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
 | RECmd plugins (70) | 70 | 0 | 0 | n/a |
 | SQLECmd maps for Windows (73) | 40 | 0 | 33 | n/a |
-| Velociraptor Windows artifacts (205) | 86 | 9 | 20 | 90 |
+| Velociraptor Windows artifacts (205) | 95 | 1 | 19 | 90 |
 
 A tool or artifact is counted as covered where Forensickle reads its main
 source, and the table for it says what part is not read.
@@ -45,7 +45,7 @@ The gaps that matter most, in the order they are planned:
    now has an artifact that reads what it reads.
 2. **Naming more events.** Done 2026-12-06. Forensickle reports every
    event of every log, at parity with EvtxECmd on the events themselves,
-   and has definitions of its own for 630 events that say what each is
+   and has definitions of its own for 633 events that say what each is
    and which of its values say who, from where and with what. Every event
    EvtxECmd has one of its 477 maps for now has a definition, Sysmon's
    and those of other vendors' products among them. An event with no
@@ -88,6 +88,52 @@ The gaps that matter most, in the order they are planned:
 
 Not planned, and undecided: capturing memory.
 
+### What is left, counted again on 2026-12-06
+
+After the seven items above, each list was counted again against the
+tools' own lists of what they read:
+
+- **Zimmerman's tools:** 2 of 17 not covered. bstrings (strings in any
+  file) and VSCMount (reading files out of shadow copies).
+- **RECmd plugins:** none.
+- **SQLECmd maps:** 33 of 73, all for other vendors' programs: Dropbox
+  (11), the older Google Drive client (4), Bitdefender (4), TeraCopy (2)
+  and one each for twelve more.
+- **Velociraptor:** 19 of 205 not covered and 1 raw only. Memory (4:
+  acquisition, threads, the memory map of a process, physical memory
+  ranges). Recovering what was deleted (3: deleted files, change journal
+  records carved from free space, searching shadow copies). PowerShell's
+  module cache and profile scripts (2). Package managers and one sync
+  client (3: Chocolatey, WinGet, MegaSync). Office macros, NTFS extended
+  attributes, catalog files, the domain role, Recall, UEFI and two
+  views of event tracing (one each).
+- **Forensickle's own artifacts collected and not parsed:** 6.
+  `logmein`, `dpapi_keys`, `av_logs`, `wmi_repository`,
+  `defender_support_logs` and `dropbox_metadata`.
+
+Recommended for what is left, 2026-12-06. Nothing here is decided:
+
+- **Next.** Small, and squarely a collector's work: PowerShell's module
+  cache and profile scripts; parsing `wmi_repository`,
+  `defender_support_logs` and `av_logs`; the domain role; NTFS extended
+  attributes; WinGet and Chocolatey. `dpapi_keys` to stay unparsed,
+  since nothing is decrypted.
+- **Later.** Worth doing, and each a project of its own: reading files
+  out of shadow copies and searching them; recovering deleted files and
+  carving change journal records; Office macros; Dropbox, once it is
+  known what its current client leaves readable; Recall, UEFI and
+  catalog files.
+- **To be decided, not scheduled.** Memory: acquisition, threads, a
+  process's memory map and physical memory ranges.
+- **Left out unless asked for.** SQLECmd's other 22 maps for other
+  vendors' programs, MegaSync, the older Google Drive client, bstrings,
+  `logmein`, and the two views of event tracing.
+
+Fifteen of the artifacts added under item 6 have been run on made-up
+data only, because the test machine has nothing for them to read, and
+more than half the event definitions are of events that machine never
+logged. PARITY says which.
+
 ### Added since the first count
 
 Added 2026-12-03, each of which was raw only or not covered before:
@@ -103,7 +149,7 @@ Added 2026-12-03, each of which was raw only or not covered before:
   WinZip's lists
 - `browser_cookies`, `browser_autofill` and `browser_extensions`, for
   Chrome, Edge, Brave, Opera and Firefox
-- `event_logs` now says what 630 events are, from definitions of its
+- `event_logs` now says what 633 events are, from definitions of its
   own
 - `shim_databases`: custom shim databases, read themselves and joined
   to the registry's record of them
@@ -226,9 +272,9 @@ for. None is started, and none is decided:
    its own. Nothing puts them in one order.
 2. **Browsers' saved logins and sessions**: done 2026-12-04
    (`browser_logins`, `browser_sessions`).
-3. **Outlook data files**: at the least, each OST and PST with its
-   account, size and times. Reading the mail inside is a separate
-   question.
+3. **Outlook data files**: done 2026-12-06 (`outlook_data_files`), each
+   OST and PST with its account, size and times. Reading the mail
+   inside is a separate question.
 4. **Teams**: what the client keeps on the machine, once that has been
    looked into.
 5. **Other antivirus vendors' logs**, which are collected and not parsed.
@@ -240,7 +286,32 @@ in a modern incident, and they are read from the customer's tenant with
 an administrator's account, not from an endpoint. That would be a
 companion to the collector, and is undecided.
 
-Parked: records of AI tools.
+### Records of AI tools
+
+Decided 2026-12-06: this family is next, ahead of the lists under "What
+is left". None of the reference tools reads these, so there is nothing
+to be at parity with: each artifact is to be checked against the files
+themselves, for each version of the program seen, and the family is to
+be marked experimental in the report. Nothing below is built yet, and
+no path has been confirmed on a machine.
+
+In this order:
+
+1. **Transcripts kept as files.** Claude Code, Codex, Cursor, Gemini CLI
+   and Ollama's prompt history. A coding agent's transcript holds the
+   prompts and replies, the commands it ran and the files it changed.
+   Where a program lets its folder be moved by an environment variable,
+   that folder is to be looked in as well as the usual one.
+2. **Desktop apps.** Claude Desktop (its logs first), ChatGPT and
+   Copilot, in both the places a Windows app's data can be, once it is
+   known what each leaves readable.
+3. **A view over what is already collected.** The addresses of AI
+   conversations picked out of the browsers' history, which covers the
+   tools used only in a browser.
+
+Backlog, for after those three: OpenClaw (and the two names it had
+before), n8n, LM Studio, Mistral Vibe, DeepL, and Perplexity with its
+Comet browser.
 
 ## Eric Zimmerman's tools
 
@@ -248,7 +319,7 @@ Parked: records of AI tools.
 |---|---|---|
 | AmcacheParser | `Amcache.hve` | Covered: `amcache` and its six inventories |
 | AppCompatCacheParser | the shim cache | Covered: `shimcache` |
-| EvtxECmd | event logs | Covered for the events: `event_logs`. Every event one of its 477 maps names has a definition of Forensickle's own, among 630 in all. Where a map picks parts out of one long line of text with a pattern, as it does for several vendors' products, the definition gives the line whole |
+| EvtxECmd | event logs | Covered for the events: `event_logs`. Every event one of its 477 maps names has a definition of Forensickle's own, among 633 in all. Where a map picks parts out of one long line of text with a pattern, as it does for several vendors' products, the definition gives the line whole |
 | JLECmd | jump lists | Covered: `jumplist` |
 | LECmd | shortcut files | Covered: `lnk_files` |
 | MFTECmd | `$MFT`, `$J`, `$LogFile`, `$Boot`, `$SDS`, `$I30` | Covered: `mft_system`, `mft_data`, `usn_journal_system`, `usn_journal_data`, `ntfs_logfile`, `ntfs_boot`, `ntfs_security`, `ntfs_indexes`. MFTECmd reads one folder's `$I30` that has been taken out; `ntfs_indexes` reads every folder's |
@@ -501,18 +572,22 @@ listed at the end, by group, as out of scope.
 ### Event logs
 
 `event_logs` reports every event of every log, so the events these read
-are all in its result. What they add is picking out the ones that matter
-and saying what each means.
+are all in its result, and since 2026-12-06 it has a definition for every
+event they pick out: what the event is, and which of its values say who,
+from where and with what. They are counted as covered for that. What
+Velociraptor's artifacts still do that Forensickle does not is leave the
+other events out: each of theirs is a table of one kind of event, and
+`event_logs` is every event, with `activity` to pick a kind by.
 
 | Artifact | Status |
 |---|---|
 | EventLogs.Evtx | Covered: `event_logs` |
-| EventLogs.AlternateLogon, EventLogs.ExplicitLogon | Raw only |
-| EventLogs.Cleared | Raw only |
-| EventLogs.DHCP | Raw only |
-| EventLogs.PowershellModule, EventLogs.PowershellScriptblock | Raw only |
-| EventLogs.RDPAuth | Raw only |
-| EventLogs.ScheduledTasks | Raw only |
+| EventLogs.AlternateLogon, EventLogs.ExplicitLogon | Covered: `event_logs`, Security 4648, with the account that did it, the account used and the machine |
+| EventLogs.Cleared | Covered: `event_logs`, Security 1102 and System 104, with the account and the log |
+| EventLogs.DHCP | Covered: `event_logs`, the DHCP client's 1002 (lease refused) and 60000 (lease assigned), with the address and the server written out from the numbers the events store |
+| EventLogs.PowershellModule, EventLogs.PowershellScriptblock | Covered: `event_logs`, PowerShell's 4103 and 4104. A script logged in several blocks is given block by block, not joined |
+| EventLogs.RDPAuth | Covered: `event_logs`, the fifteen events it reads in the Security and System logs and the two Terminal Services logs. Logons are not narrowed to the remote kinds: every logon is given with its type |
+| EventLogs.ScheduledTasks | Covered: `event_logs`, Security 4698 to 4702 and the Task Scheduler log's own events. The task's XML is in the event's values and is not taken apart; `scheduled_tasks` and `task_cache` read the tasks themselves |
 | EventLogs.Kerberoasting, EventLogs.ServiceCreationComspec, EventLogs.Symantec, EventLogs.Telerik, EventLogs.EvtxHunter, Sigma.EventLogs | Out of scope |
 
 ### Out of scope
