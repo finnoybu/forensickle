@@ -292,8 +292,17 @@ Decided 2026-12-06: this family is next, ahead of the lists under "What
 is left". None of the reference tools reads these, so there is nothing
 to be at parity with: each artifact is to be checked against the files
 themselves, for each version of the program seen, and the family is to
-be marked experimental in the report. Nothing below is built yet, and
-no path has been confirmed on a machine.
+be marked experimental in the report.
+
+Built 2026-12-06, the first part of item 1: `claude_code_messages`,
+`claude_code_sessions`, `claude_code_history`, `codex_events`,
+`codex_sessions`, `codex_history` and `ai_tool_credentials`, in a group
+of their own, AI Tools. PARITY says how they were checked. Not yet
+done for these two programs: a data folder moved by `CLAUDE_CONFIG_DIR`
+or `CODEX_HOME` is not looked in; Codex's SQLite databases, the copies
+Claude Code keeps of files it changed, and its shell snapshots are not
+read. No path of any other program below has been confirmed on a
+machine.
 
 In this order:
 

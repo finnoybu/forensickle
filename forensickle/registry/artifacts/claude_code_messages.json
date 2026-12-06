@@ -1,0 +1,24 @@
+{
+  "artifact_id": "claude_code_messages",
+  "display_name": "Claude Code Transcripts",
+  "category": "AI Tools",
+  "description": "Every line of every Claude Code session each user's profile still holds: what was asked, what was answered, each command run and each file changed, with the time, the folder and the program's version. Experimental: checked against the files themselves, not against another tool.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.claude\\projects\\**\\*.jsonl"
+      ],
+      "module": "claude_code_messages",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution",
+    "file_access"
+  ]
+}

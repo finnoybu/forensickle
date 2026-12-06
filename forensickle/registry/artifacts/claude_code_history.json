@@ -1,0 +1,22 @@
+{
+  "artifact_id": "claude_code_history",
+  "display_name": "Claude Code Prompt History",
+  "category": "AI Tools",
+  "description": "Each request a user typed into Claude Code, with the folder, the time and anything pasted into it. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.claude\\history.jsonl"
+      ],
+      "module": "claude_code_history",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}

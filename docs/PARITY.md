@@ -79,6 +79,10 @@ is run:
   files, and compares. Most of the artifacts below were compared with it.
 - `run_autopsy.py` compares a package with what Autopsy made of the same
   files, and `run_odl.py` compares OneDrive's logs with odl.py's reading.
+- `check_ai_tools.py <package.zip>` checks the AI tool artifacts against
+  the transcripts kept in the package, which it reads a second time in
+  its own way. It prints counts and positions, and nothing a transcript
+  holds.
 - `check_package.py <package.zip>` checks a package against its own
   manifest: every kept source is read out and hashed, and must have the
   hash the agent recorded when it read it from the endpoint, and every
@@ -259,6 +263,9 @@ difference is a difference in parsing.
 | `browser_payment_cards`, `edge_collections`, `edge_navigation_history` | SQLECmd, its maps for each | n/a | Nothing to compare (2026-12-06): the tables are empty on the test machine, and both tools report nothing. Tested on made-up data only |
 | `browser_media_history`, `edge_history_screenshots` | SQLECmd, its maps for each | n/a | Nothing to compare (2026-12-06): no browser on the test machine has a Media History file, and its Edge keeps no pictures of pages. Tested on made-up data only |
 | `applet_history` | Autopsy, Recent Documents | n/a | **At parity** (2026-12-06): the 4 consoles and the Registry Editor's last key that Autopsy reported are all there. See Against Autopsy |
+| `claude_code_messages`, `claude_code_sessions`, `claude_code_history` | The files themselves, read a second time by `parity/check_ai_tools.py` | n/a | **Agrees with the files** (2026-12-06): 39,347 of 39,347 lines of 30 transcripts each have an entry with the same kind, time, session, role, model, text, commands, files named and counts of tool calls and results; all 30 sessions' counts and times; 507 of 507 typed requests. Five versions of Claude Code (2.1.319 to 2.1.337), run from VS Code and from a terminal. No other tool reads these, and the check is by the same hand as the parser: it catches a line dropped or a value misread, not a misunderstanding of what a field means |
+| `codex_events`, `codex_sessions`, `codex_history` | The files themselves, as above | n/a | **Agrees with the files** (2026-12-06): 3,152 of 3,152 lines of 10 session files, with the same kind, time, text, tool name, output, command and exit code; all 10 sessions' counts and times; 5 of 5 typed requests. Four versions of Codex (0.119 to 0.174), run from VS Code and from a terminal. The same caution applies |
+| `ai_tool_credentials` | The package's manifest | n/a | Checked (2026-12-06): 3 of 3 sign-in files reported with the SHA-256 the manifest records, and none of the three is in the package |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |

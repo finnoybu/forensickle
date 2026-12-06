@@ -1,0 +1,23 @@
+{
+  "artifact_id": "claude_code_sessions",
+  "display_name": "Claude Code Sessions",
+  "category": "AI Tools",
+  "description": "One entry for each Claude Code session: the folder it was run in, when it began and ended, the versions and models used, and how many requests, commands and files it took in. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.claude\\projects\\**\\*.jsonl"
+      ],
+      "module": "claude_code_sessions",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

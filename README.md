@@ -34,8 +34,8 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 | Area | State |
 | --- | --- |
-| Artifact definitions | 225 defined across Windows, macOS and Linux |
-| Windows artifacts parsed on the endpoint | 177 of 183, listed by group below |
+| Artifact definitions | 232 defined across Windows, macOS and Linux |
+| Windows artifacts parsed on the endpoint | 184 of 190, listed by group below |
 | macOS and Linux artifacts parsed | Process list, network connections and the hosts file. The rest are collected and not yet parsed |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor, Autopsy or more than one of them. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md) |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables, every folder's index on both drives and the whole registry, took 3 minutes 2 seconds (2026-12-04); most of that is reading the folders' indexes on its hard disk |
@@ -52,6 +52,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 | File and Folder Activity | LNK files, jump lists, shellbags, recently used lists, typed paths, Explorer searches, Office recent and trusted documents, Adobe recent files, Notepad tabs and windows, Outlook data files, archiver history, what Windows' own applets opened, Sticky Notes, the Photos app's library, the Recycle Bin, the Windows Search index, thumbnail and icon caches, file associations, desktop icons and their places, Windows 10 task activity |
 | File System | For every drive: the Master File Table, every folder's index (with names of deleted files), the change journal and its settings, the transaction log, the file permissions NTFS keeps and the boot sector; shadow copies |
 | Web Activity | History of Chrome, Edge, Brave, Opera, Firefox and Internet Explorer, bookmarks, open and recently closed tabs, saved sign-ins (not decrypted), site pictures, address bar data, browser cookies, form entries, saved addresses, payment cards (numbers not read), media history and extensions, Edge's Collections and its own record of pages, typed URLs, Mark of the Web |
+| AI Tools (experimental) | Claude Code and Codex: every line of every session transcript (requests, replies, commands run, files changed), a summary of each session, the requests typed, and the sign-in files' presence and hash (their contents are not read) |
 | Cloud Storage | OneDrive logs and synced files, Google Drive |
 | Remote Access | Remote desktop connections and bitmap cache, TeamViewer, AnyDesk, PuTTY and WinSCP, User Access Logging |
 | Network | Network connections, network interfaces as they stand, shares, DNS cache, ARP cache, sessions, network history, network interfaces and adapters, port forwarding rules, mapped drives, firewall rules, the hosts file, the certificate download cache (certutil), Adobe trusted sites, Ares file sharing |

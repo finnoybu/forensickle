@@ -15,6 +15,7 @@ use forensickle_core::Platform;
 use serde_json::Value;
 
 mod accounts;
+mod ai_tools;
 mod amcache;
 mod app_databases;
 mod bam;
@@ -518,6 +519,13 @@ static PARSERS: &[&dyn Parser] = &[
     &browser_saved::EDGE_COLLECTIONS,
     &browser_saved::EDGE_NAVIGATION_HISTORY,
     &browser_saved::EDGE_HISTORY_SCREENSHOTS,
+    &ai_tools::ClaudeCodeMessages,
+    &ai_tools::ClaudeCodeSessions,
+    &ai_tools::ClaudeCodeHistory,
+    &ai_tools::CodexEvents,
+    &ai_tools::CodexSessions,
+    &ai_tools::CodexHistory,
+    &ai_tools::AiToolCredentials,
     &usb::MountedDevices,
     &usb::PortableDevices,
     &usb::MountPoints,

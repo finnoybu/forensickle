@@ -88,12 +88,14 @@ pub struct PlatformConfig {
 /// The groups artifacts are listed under, in the order they are shown:
 /// what ran, what was opened, what the disk recorded, then where the
 /// machine reached and was reached from, what stays on it, and its own
-/// account of itself.
-pub const GROUPS: [&str; 11] = [
+/// account of itself. AI Tools is what AI assistants keep of their own
+/// use, and is experimental: see `ai_tools` in the parsers.
+pub const GROUPS: [&str; 12] = [
     "Program Execution",
     "File and Folder Activity",
     "File System",
     "Web Activity",
+    "AI Tools",
     "Cloud Storage",
     "Remote Access",
     "Network",

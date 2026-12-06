@@ -1,0 +1,24 @@
+{
+  "artifact_id": "codex_events",
+  "display_name": "Codex Session Events",
+  "category": "AI Tools",
+  "description": "Every line of every Codex session each user's profile holds: messages, each command run with its exit code and output, and each patch applied with the changes it made. Experimental: checked against the files themselves, not against another tool.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.codex\\sessions\\**\\*.jsonl"
+      ],
+      "module": "codex_events",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution",
+    "file_access"
+  ]
+}
