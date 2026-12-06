@@ -1,0 +1,42 @@
+{
+  "artifact_id": "jumplist_data",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its JumplistData plugin, run on each hive Forensickle collected",
+      "tool": "RECmd jumplist_data",
+      "csv": "*/*_JumplistData__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath",
+        "JumpListName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "JumpListName": "app_id",
+        "ExecutedOn": "last_executed"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "JumpListName": "exact",
+        "ExecutedOn": "filetime_or_unset"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "include_ours": {
+        "source": "^(?!.*\\\\config\\\\default$)"
+      },
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd does not treat the DEFAULT hive as a user's, so its plugins are not run on it. Forensickle's entries from that hive have nothing to be compared with.",
+        "RECmd writes 0001-01-01 where a value is too short to hold a time, and 1601-01-01 for a time of zero; Forensickle leaves both empty.",
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own."
+      ]
+    }
+  }
+}

@@ -120,13 +120,13 @@ const SETTING_FIELDS: [&str; 17] = [
 ];
 
 /// A machine hive among the sources, and which kind it is.
-struct MachineHive<'a> {
-    source: &'a SourceFile,
-    hive: Hive,
-    kind: HiveKind,
+pub(crate) struct MachineHive<'a> {
+    pub(crate) source: &'a SourceFile,
+    pub(crate) hive: Hive,
+    pub(crate) kind: HiveKind,
 }
 
-fn machine_hives(sources: &[SourceFile]) -> Result<Vec<MachineHive<'_>>, ParseError> {
+pub(crate) fn machine_hives(sources: &[SourceFile]) -> Result<Vec<MachineHive<'_>>, ParseError> {
     let windows = sources
         .iter()
         .find_map(|source| windows_folder(&source.original_path));
@@ -144,7 +144,7 @@ fn machine_hives(sources: &[SourceFile]) -> Result<Vec<MachineHive<'_>>, ParseEr
 }
 
 impl MachineHive<'_> {
-    fn entry(&self, fields: &[&str]) -> Map<String, Value> {
+    pub(crate) fn entry(&self, fields: &[&str]) -> Map<String, Value> {
         let mut entry: Map<String, Value> = fields
             .iter()
             .map(|f| (f.to_string(), Value::Null))
@@ -164,13 +164,13 @@ impl MachineHive<'_> {
         entry
     }
 
-    fn malformed(&self, e: hive::HiveError) -> ParseError {
+    pub(crate) fn malformed(&self, e: hive::HiveError) -> ParseError {
         ParseError::Malformed(format!("{}: {e}", self.source.original_path))
     }
 }
 
 /// The key at `path` under `key`.
-fn under<'h>(key: &Key<'h>, path: &str) -> Result<Option<Key<'h>>, hive::HiveError> {
+pub(crate) fn under<'h>(key: &Key<'h>, path: &str) -> Result<Option<Key<'h>>, hive::HiveError> {
     let mut at = *key;
     for part in path.split('\\') {
         match at.subkey(part)? {

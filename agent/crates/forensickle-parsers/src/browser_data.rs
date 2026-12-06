@@ -876,7 +876,8 @@ mod tests {
     }
 
     const CHROME: &str = r"C:\Users\analyst\AppData\Local\Google\Chrome\User Data\Default";
-    const FIREFOX: &str = r"C:\Users\analyst\AppData\Roaming\Mozilla\Firefox\Profiles\ab12cd34.default";
+    const FIREFOX: &str =
+        r"C:\Users\analyst\AppData\Roaming\Mozilla\Firefox\Profiles\ab12cd34.default";
 
     #[test]
     fn cookies_are_read_from_each_kind_of_browser() {
@@ -1117,7 +1118,10 @@ mod tests {
         assert_eq!(loaded["location"], "unpacked");
         assert_eq!(loaded["enabled"], false);
         assert_eq!(loaded["disable_reasons"], "1");
-        assert_eq!(loaded["extension_path"], r"C:\Users\analyst\Downloads\helper");
+        assert_eq!(
+            loaded["extension_path"],
+            r"C:\Users\analyst\Downloads\helper"
+        );
         assert_eq!(
             loaded["permissions"],
             json!(["webRequest", r#"{"fileSystem":["write"]}"#])

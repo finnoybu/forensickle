@@ -1,0 +1,29 @@
+{
+  "artifact_id": "taskflow_activities",
+  "display_name": "Taskflow Activities",
+  "category": "File and Folder Activity",
+  "description": "Windows each user worked in, as Windows 10 kept them for its timeline: the file or folder, the program and the window's title, from the user's hive.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "taskflow_activities",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_access",
+    "execution"
+  ]
+}

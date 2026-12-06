@@ -462,6 +462,21 @@ COMPARATORS = {
     "time": epoch_ms,
     # For a tool that writes the year 1 where it could not read a date.
     "time_or_unset": lambda v: None if str(v).startswith("0001-") else epoch_ms(v),
+    # A time from a FILETIME, where both the least .NET time and the
+    # FILETIME of zero (1601-01-01) mean that none was kept.
+    "filetime_or_unset": lambda v: (None if str(v).startswith(("0001-", "1601-"))
+                                    else epoch_ms(v)),
+    # RECmd's words in brackets for something it did not find, such as
+    # "(unknown)" or "(UserChoice key not present)": nothing.
+    "paren_none": lambda v: (None if re.fullmatch(r"\(.*\)", str(v).strip())
+                             else str(v).strip()),
+    # Names in a list joined with commas or semicolons, in their order.
+    "ordered_list": lambda v: (tuple(part.strip() for part in re.split(r"[;,]", str(v))
+                                     if part.strip()) or None),
+    # A time written after a label ("Timestamp: 2024-03-01 00:00:00"), to
+    # the second.
+    "prefixed_time_seconds": lambda v: epoch_ms(re.sub(r"^[^:]*:\s*", "", v)
+                                                if isinstance(v, str) else v) // 1000,
     # A calendar date or a date and time, whichever way each side writes it.
     "date": lambda v: date_ms(v),
     # True and false, as a word or as 1 and 0.
@@ -1021,6 +1036,8 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
     # Once the rows only one tool looks for are set aside, neither may have
     # any left: that is nothing to compare, not a difference.
     result["nothing_to_compare"] = records is None and not ours and not theirs
+    # How many of Forensickle's records were left to compare.
+    result["ours_kept"] = len(ours)
     if records is None:
         reasons.append("records and values not compared (no reference data or no key)")
     else:

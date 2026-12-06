@@ -1,0 +1,48 @@
+{
+  "artifact_id": "app_paths",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its AppPaths plugin, run on each hive Forensickle collected",
+      "tool": "RECmd app_paths",
+      "csv": "*/*_AppPaths__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath",
+        "Timestamp"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "FileName": "program",
+        "Path1": "file",
+        "Path2": "folder",
+        "Timestamp": "key_last_write"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "FileName": "exact",
+        "Path1": "exact",
+        "Path2": "exact",
+        "Timestamp": "time"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "include_ours": {
+        "source": "^(?!.*\\\\config\\\\default$)",
+        "wow64": "^False$"
+      },
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd does not treat the DEFAULT hive as a user's, so its plugins are not run on it. Forensickle's entries from that hive have nothing to be compared with.",
+        "The plugin does not read the 32-bit view (WOW6432Node); Forensickle's entries from it have nothing to be compared with.",
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own.",
+        "RECmd puts keys it recovers after they were deleted back under their parent, so its plugin reports them with the live ones. Forensickle reports them too, marked deleted. Two keys can share a path, one live and one recovered, so rows are matched on the key's time as well."
+      ]
+    }
+  }
+}

@@ -224,7 +224,7 @@ fn file_entry(body: &[u8], whole: &[u8]) -> Option<Item> {
 
 /// The text of one property in an item that carries property stores: the
 /// store is found by its identifier, the property by its number.
-fn property_text(item: &[u8], store: &[u8; 16], number: u32) -> Option<String> {
+pub(crate) fn property_text(item: &[u8], store: &[u8; 16], number: u32) -> Option<String> {
     let found = (4..item.len().saturating_sub(16))
         .find(|&at| item[at..at + 16] == *store && item.get(at - 4..at) == Some(b"1SPS"))?;
     let mut at = found + 16;

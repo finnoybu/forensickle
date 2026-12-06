@@ -1,0 +1,50 @@
+{
+  "artifact_id": "taskbar_pins",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its Taskband plugin, run on each hive Forensickle collected",
+      "tool": "RECmd taskbar_pins",
+      "csv": "*/*_Taskband__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath",
+        "LnkName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "LnkName": "name",
+        "Executable": "executable",
+        "PinType": "pin_type"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "LnkName": "exact",
+        "Executable": "paren_none",
+        "PinType": "paren_none"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "include_ours": {
+        "source": "^(?!.*\\\\config\\\\default$)"
+      },
+      "exclude_ours": {
+        "name": [
+          "None"
+        ]
+      },
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd does not treat the DEFAULT hive as a user's, so its plugins are not run on it. Forensickle's entries from that hive have nothing to be compared with.",
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own.",
+        "RECmd writes a row for each shell item, with \"(unknown)\" where an item has no program; Forensickle reports each pin once, named by its shortcut or, for an app, by its application identifier.",
+        "RECmd's plugin writes nothing for a Favorites value of FavoritesVersion 3 (Windows 11), where each pin's size does not count itself and pins are one byte apart; it reads the earlier layout. On such a value the comparison has nothing from the tool."
+      ]
+    }
+  }
+}

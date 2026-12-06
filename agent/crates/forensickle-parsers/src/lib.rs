@@ -75,6 +75,7 @@ mod thumbcache;
 mod timeline;
 mod usb;
 mod user_access_logging;
+mod user_activity;
 mod user_history;
 mod user_profiles;
 mod userassist;
@@ -422,6 +423,15 @@ static PARSERS: &[&dyn Parser] = &[
     &registry_settings::SysinternalsTools,
     &registry_settings::SshClients,
     &registry_settings::MappedDrives,
+    &user_activity::FeatureUsage,
+    &user_activity::JumplistData,
+    &user_activity::TaskbarPins,
+    &user_activity::AppPaths,
+    &user_activity::AppCompatFlags,
+    &user_activity::RadarHeapLeaks,
+    &user_activity::FileExtensions,
+    &user_activity::DesktopIcons,
+    &user_activity::TaskflowActivities,
     &w3c::IisLogs,
     &w3c::FirewallLog,
     &wer::WerDumps,

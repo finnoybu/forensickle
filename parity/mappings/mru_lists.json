@@ -17,7 +17,8 @@
           "recent_docs",
           "open_save",
           "last_visited",
-          "dialog_size"
+          "dialog_size",
+          "first_folder"
         ]
       },
       "fields": {
@@ -60,7 +61,8 @@
           "run",
           "open_save",
           "last_visited",
-          "dialog_size"
+          "dialog_size",
+          "first_folder"
         ]
       },
       "fields": {
@@ -111,7 +113,8 @@
           "run",
           "recent_docs",
           "last_visited",
-          "dialog_size"
+          "dialog_size",
+          "first_folder"
         ]
       },
       "fields": {
@@ -160,7 +163,8 @@
           "run",
           "recent_docs",
           "open_save",
-          "dialog_size"
+          "dialog_size",
+          "first_folder"
         ]
       },
       "fields": {
@@ -209,7 +213,8 @@
           "run",
           "recent_docs",
           "open_save",
-          "last_visited"
+          "last_visited",
+          "first_folder"
         ]
       },
       "fields": {
@@ -231,7 +236,51 @@
       "ignore": [],
       "notes": [
         "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
-        "Forensickle reports the five lists as one artifact; RECmd writes a table for each, and each is compared with the entries of its own list."
+        "Forensickle reports the six lists as one artifact; RECmd writes a table for each, and each is compared with the entries of its own list."
+      ]
+    },
+    "zimmerman_first_folder": {
+      "source": "RECmd (Eric Zimmerman) with its plugin for this list, run on each user's hive Forensickle collected",
+      "tool": "RECmd mru_lists",
+      "csv": "*/*_FirstFolder__*.csv",
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "exclude_ours": {
+        "list": [
+          "run",
+          "recent_docs",
+          "open_save",
+          "last_visited",
+          "dialog_size"
+        ]
+      },
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "value_name",
+        "MRUPosition": "mru_position",
+        "OpenedOn": "last_used",
+        "Executable": "name",
+        "FolderName": "path"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "BatchValueName": "exact",
+        "MRUPosition": "number",
+        "OpenedOn": "time",
+        "Executable": "exact",
+        "FolderName": "exact"
+      },
+      "ignore": [],
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "Forensickle reports the six lists as one artifact; RECmd writes a table for each, and each is compared with the entries of its own list."
       ]
     }
   }

@@ -1,0 +1,28 @@
+{
+  "artifact_id": "feature_usage",
+  "display_name": "Feature Usage",
+  "category": "Program Execution",
+  "description": "How many times each user started each program from the taskbar, switched to it, opened its jump list or saw its badge updated, and clicked each button of the notification area, from the user's hive.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "feature_usage",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity"
+  ]
+}

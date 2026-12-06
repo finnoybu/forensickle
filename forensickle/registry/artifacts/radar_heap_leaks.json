@@ -1,0 +1,24 @@
+{
+  "artifact_id": "radar_heap_leaks",
+  "display_name": "RADAR Heap Leaks",
+  "category": "Program Execution",
+  "description": "Programs Windows found leaking memory, with when it last did, and programs it was told to watch, from the SOFTWARE hive. Each was run.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "radar_heap_leaks",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "execution"
+  ]
+}

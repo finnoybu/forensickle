@@ -127,7 +127,7 @@ difference is a difference in parsing.
 | `bam` | RECmd, BamDam plugin | 5 of 5 | At parity: 80 of 80 records, every compared value equal |
 | `typed_paths` | RECmd, TypedPaths key | 5 of 5 | At parity: 26 of 26 records, every compared value equal |
 | `word_wheel_query` | RECmd, WordWheelQuery plugin | 6 of 6 | At parity: 201 of 201 records, every compared value equal |
-| `mru_lists` | RECmd: RunMRU, RecentDocs, OpenSavePidlMRU, LastVisitedPidlMRU and CIDSizeMRU plugins | every column of each | At parity on all five (2026-12-03): 1, 630, 307, 20 and 26 records, every compared value equal |
+| `mru_lists` | RECmd: RunMRU, RecentDocs, OpenSavePidlMRU, LastVisitedPidlMRU, CIDSizeMRU and FirstFolder plugins | every column of each | At parity on all six (2026-12-05): 1, 633, 312, 21, 27 and 3 records, every compared value equal |
 | `shellbags` | SBECmd | 17 of 17 | At parity: 1,933 of 1,933 folders compared; 89 named by identifier set aside |
 | `lnk_files` | LECmd | 31 of 31 | At parity: 588 of 588 shortcuts, every compared value equal |
 | `jumplist` | JLECmd, automatic and custom lists | 37 of 37 and 24 of 24 | At parity on both: 5,691 and 193 entries; three record numbers on an exFAT drive differ |
@@ -195,6 +195,15 @@ difference is a difference in parsing.
 | `port_proxy` | RECmd, with this project's batch file for the key | n/a | Nothing to compare (2026-12-05): the key is there on the test machine with no rules in it. Tested on made-up data only |
 | `logging_settings` | RECmd, with this project's batch file for the keys | 4 of 4 | **At parity** (2026-12-05): 2,296 of 2,296 channels, providers and providers' filters, every Enabled value and time equal |
 | `sysinternals_tools`, `ssh_clients`, `mapped_drives` | RECmd, with this project's batch files for the keys | n/a | Nothing to compare (2026-12-05): neither tool found any on the test machine. Tested on made-up data only |
+| `feature_usage` | RECmd, its FeatureUsage plugin | every column | **At parity** (2026-12-06): 167 of 167 counts, every count and group equal |
+| `jumplist_data` | RECmd, its JumplistData plugin | every column | **At parity** (2026-12-06): 87 of 87, every time equal |
+| `taskbar_pins` | RECmd, its Taskband plugin | n/a | Not compared (2026-12-06): the plugin writes nothing for the Windows 11 layout. Read whole on the test machine (18 pins, every byte of the value accounted for) and checked by eye against its taskbar: the same pins, in the same order |
+| `app_paths` | RECmd, its AppPaths plugin | every column | **At parity** (2026-12-06): 68 of 68, including two keys recovered after deletion; every value equal |
+| `app_compat_flags` | RECmd, its AppCompatFlags2 plugin (users' lists) and AppCompatFlags plugin (CIT) | every column | **At parity** (2026-12-06) on the users' lists: 352 of 352. The test machine has no CIT key: nothing to compare. Tested on made-up data only |
+| `radar_heap_leaks` | RECmd, its RADAR plugin | every column | **At parity** (2026-12-06): 51 of 51, every program, list and time equal |
+| `file_extensions` | RECmd, its FileExts plugin | every column | **At parity** (2026-12-06): 362 of 362 extensions, every list and choice equal |
+| `desktop_icons` | RECmd, its IconLayouts plugin | every column | **At parity** (2026-12-06): 33 of 33 icons, every text as stored equal. Each icon's place on the grid is Forensickle's own |
+| `taskflow_activities` | RECmd, its TaskFlowShellActivities plugin | n/a | Nothing to compare (2026-12-06): the key is not there on the test machine, which runs Windows 11. Tested on made-up data only |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
@@ -606,7 +615,7 @@ The artifacts that record what a user did in Explorer (`bam`,
 - **`bam`**: the program is given as stored, by volume, and again with the
   drive letter that volume has on this machine, and the file is looked up
   and hashed. Every control set is read, and `dam` beside `bam`.
-- **`mru_lists`** is five lists in one artifact; RECmd writes a table for
+- **`mru_lists`** is six lists in one artifact; RECmd writes a table for
   each, and each is compared with its own. An entry of the Open and Save
   lists is stored as the steps to a file, each a copy of what the file
   system said of it then, so those entries carry the file's size, its
@@ -1355,6 +1364,33 @@ beside the artifacts that read particular keys and say what they mean.
   comparison found 9 the parser did not read: the filters of Defender's
   providers, whose `Enabled` says whether events are kept out of the
   log. They are now entries of their own.
+
+### What Windows keeps of what users did (`feature_usage`, `taskbar_pins`, `app_paths`, `desktop_icons` and others)
+
+- **Keys recovered after deletion are reported.** RECmd puts keys it
+  recovers from a hive's free space back under their parent, so its
+  plugins report them with the live ones. The first comparison of
+  `app_paths` found two such keys Forensickle had not reported: the
+  entries an app had before it was updated. They are now entries of their
+  own, marked `deleted`; a recovered key the same as a live one, name and
+  time, is a stale copy and is left out.
+- **Taskbar pins on Windows 11.** Where `FavoritesVersion` is 3, each pin
+  is a byte of 0, the size of its list not counting the size, and the
+  list, with a byte of 0xff after the last. RECmd's plugin reads the
+  earlier layout, where the size counts itself and pins are five bytes
+  apart, and writes nothing for this one. The layout was worked out from
+  the test machine's value and is checked as it is read: every byte must
+  be accounted for, or what is left is reported as an error. An app pin is
+  named by its application identifier, from the property store in its
+  item. The pins' order is the taskbar's, left to right.
+- **Desktop icons.** Each name is stored with a `>` and two characters
+  after it (two spaces, ` |`, or a backslash first for a folder). RECmd
+  reports the text whole; Forensickle reports the name without them, the
+  two characters as `marker`, and the text as stored. After the names is
+  a table of each icon's column and row on the desktop's grid, which is
+  read only if it holds every name exactly once at a whole column and row.
+- **LZNT1.** The list of programs in `CIT\System` is compressed as NTFS
+  compresses files; Forensickle decompresses it itself.
 
 ### What the machine says of itself (`system_info`)
 

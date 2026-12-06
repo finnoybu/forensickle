@@ -28,7 +28,7 @@ Each item is one of:
 | | Covered | Raw only | Not covered | Out of scope |
 |---|---|---|---|---|
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
-| RECmd plugins (70) | 46 | 22 | 2 | n/a |
+| RECmd plugins (70) | 57 | 11 | 2 | n/a |
 | SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
 | Velociraptor Windows artifacts (205) | 73 | 9 | 33 | 90 |
 
@@ -40,9 +40,10 @@ The gaps that matter most, in the order they are planned:
 1. **Interpreting registry keys that are raw only.** Begun 2026-12-05:
    accounts' groups, network settings, profiles and the security,
    hijacking and logging settings an attacker changes are interpreted
-   (listed below). Still raw only: the RECmd plugins for user activity
-   (FeatureUsage, Taskband and others), devices (Bluetooth, SCSI and
-   others) and software (Products, WindowsApp and others).
+   (listed below), and on 2026-12-06 the keys Windows keeps of what users
+   did (also listed below). Still raw only: the RECmd plugins for devices
+   (Bluetooth, SCSI and others) and software (Products, WindowsApp and
+   others).
 2. **Naming more events.** Forensickle reports every event of every log,
    at parity with EvtxECmd on the events themselves, and has definitions
    of its own for 382 events that say what each is and which of its values
@@ -82,6 +83,28 @@ Added 2026-12-03, each of which was raw only or not covered before:
 - `defender_quarantine`: what Defender removed and still holds
 - `thumbnail_cache` and `icon_cache`: the pictures and icons Explorer
   drew, and the paths it drew icons for
+
+Added 2026-12-06, each of which was raw only before:
+
+- `feature_usage`: how often each program was started from the taskbar,
+  switched to, and so on
+- `jumplist_data`: when each program was last started
+- `taskbar_pins`: each pin, in the taskbar's order, an app by its
+  identifier and package or a shortcut by its file, with the program it
+  starts and how it was pinned
+- `app_paths`: what a program's name starts, for the machine and each
+  user, with keys recovered after they were deleted
+- `app_compat_flags`: compatibility settings given to programs, the
+  Program Compatibility Assistant's lists of programs run, and the list in
+  CIT, decompressed
+- `radar_heap_leaks`: programs Windows found leaking memory
+- `file_extensions`: what opens each extension, and when the default was
+  chosen
+- `desktop_icons`: each icon on the desktop, and where it is
+- `taskflow_activities`: windows users worked in, from a key Windows 10
+  wrote
+- `mru_lists` gains `first_folder`: the folder each program's Open or Save
+  dialog first showed
 
 Added 2026-12-05, each of which was raw only before:
 
@@ -219,8 +242,8 @@ artifact for the key, the key's values are still in `registry_system` or
 | Amcache-InventoryDriverBinary | Covered: `amcache_driver_binaries` |
 | Amcache-Mare | Not covered |
 | AppCompatCache | Covered: `shimcache` |
-| AppCompatFlags, AppCompatFlags2 | Raw only |
-| AppPaths | Raw only |
+| AppCompatFlags, AppCompatFlags2 | Covered: `app_compat_flags`, with the machine's Layers key, which has no plugin |
+| AppPaths | Covered: `app_paths`, with the 32-bit view and keys recovered after deletion |
 | ApplicationSettingsContainer | Raw only |
 | Ares | Raw only |
 | BamDam | Covered: `bam` |
@@ -230,12 +253,12 @@ artifact for the key, the key's values are still in `registry_system` or
 | DeviceClasses | Raw only |
 | DsrmAdminLogonBehaviour | Covered: `security_settings` |
 | ETW | Covered: `logging_settings`. Providers are named from the machine's own list of publishers |
-| FeatureUsage | Raw only |
-| FileExts | Raw only |
+| FeatureUsage | Covered: `feature_usage` |
+| FileExts | Covered: `file_extensions` |
 | FirewallRules | Covered: `firewall_rules` |
-| FirstFolder | Raw only |
-| IconLayouts | Raw only |
-| JumplistData | Raw only |
+| FirstFolder | Covered: `mru_lists`, as its `first_folder` list |
+| IconLayouts | Covered: `desktop_icons`, with each icon's place on the desktop's grid |
+| JumplistData | Covered: `jumplist_data` |
 | KnownNetworks | Covered: `network_history` |
 | LastVisitedMRU, LastVisitedPidlMRU | Covered: `mru_lists` |
 | MountedDevices | Covered: `mounted_devices` |
@@ -244,7 +267,7 @@ artifact for the key, the key's values are still in `registry_system` or
 | OpenSaveMRU, OpenSavePidlMRU | Covered: `mru_lists` |
 | Products | Raw only |
 | ProfileList | Covered: `user_profiles` |
-| RADAR | Raw only |
+| RADAR | Covered: `radar_heap_leaks` |
 | RecentApps | Covered: `recent_apps` |
 | RecentDocs | Covered: `mru_lists` |
 | RunMRU | Covered: `mru_lists` |
@@ -254,8 +277,8 @@ artifact for the key, the key's values are still in `registry_system` or
 | Services | Covered: `services` |
 | SyscacheObjectTable | Not covered: the Syscache hive is not collected |
 | TaskCache | Covered: `task_cache` |
-| TaskFlowShellActivities | Raw only |
-| Taskband | Raw only |
+| TaskFlowShellActivities | Covered: `taskflow_activities` |
+| Taskband | Covered: `taskbar_pins`, which also reads the layout of Windows 11, where the plugin writes nothing |
 | TerminalServerClient | Covered: `rdp_connections` |
 | TimeZoneInformation | Covered: `system_info` |
 | TrustedDocuments | Covered: `office_trusted_documents` |

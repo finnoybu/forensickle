@@ -104,6 +104,24 @@ TOOLS = {
     # beside it, for the names of accounts and Wi-Fi networks.
     # {source:<ending>} is the collected file whose path ends that way.
     "SrumECmd.exe": {"reads": "\\srudb.dat", "arguments": ["-r", "{source:\\config\\software}"]},
+    "RECmd feature_usage": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\feature_usage.reb"], "tag_source": True},
+    "RECmd jumplist_data": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\jumplist_data.reb"], "tag_source": True},
+    "RECmd taskbar_pins": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\taskbar_pins.reb"], "tag_source": True},
+    "RECmd app_paths": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\app_paths.reb"], "tag_source": True},
+    "RECmd app_compat_flags": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\app_compat_flags.reb"], "tag_source": True},
+    "RECmd radar_heap_leaks": {"program": "RECmd\\RECmd.exe", "reads": "\\config\\software",
+        "arguments": ["--bn", "{root}\\parity\\recmd\\radar_heap_leaks.reb"], "tag_source": True},
+    "RECmd file_extensions": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\file_extensions.reb"], "tag_source": True},
+    "RECmd desktop_icons": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\desktop_icons.reb"], "tag_source": True},
+    "RECmd taskflow_activities": {"program": "RECmd\\RECmd.exe", "reads": ["\\ntuser.dat"],
+        "arguments": ["--bn", "{root}\\parity\\recmd\\taskflow_activities.reb"], "tag_source": True},
     "RECmd security_settings": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\system", "\\ntuser.dat"],
         "arguments": ["--bn", "{root}\\parity\\recmd\\security_settings.reb"]},
     "RECmd program_hijacks": {"program": "RECmd\\RECmd.exe", "reads": ["\\config\\software", "\\ntuser.dat"],
@@ -362,10 +380,13 @@ def main() -> int:
             if not theirs and not ours:
                 results[label] = "NOTHING TO COMPARE: neither tool found a record"
                 continue
-            if not theirs:
-                results[label] = f"NOT COMPARED: the tool returned no records; Forensickle returned {len(ours)}"
-                continue
             report = harness.compare(artifact, ref, ours, theirs)
+            # With nothing from the tool, the mapping's filters still decide
+            # whether Forensickle has anything of the kind compared.
+            if not theirs and not report.get("nothing_to_compare"):
+                results[label] = ("NOT COMPARED: the tool returned no records; Forensickle returned "
+                                  f"{report.get('ours_kept', len(ours))} of the kind compared")
+                continue
         except (harness.BadInput, OSError, json.JSONDecodeError) as error:
             results[label] = f"NOT COMPARED: {error}"
             continue

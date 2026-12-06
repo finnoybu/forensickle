@@ -1,0 +1,29 @@
+{
+  "artifact_id": "app_paths",
+  "display_name": "App Paths",
+  "category": "Persistence",
+  "description": "The file Windows starts when a program's name is typed with no folder, for the machine and each user. A name pointed at another file has that file run in its place.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "app_paths",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution",
+    "configuration"
+  ]
+}

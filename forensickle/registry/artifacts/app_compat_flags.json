@@ -1,0 +1,28 @@
+{
+  "artifact_id": "app_compat_flags",
+  "display_name": "App Compatibility Flags",
+  "category": "Program Execution",
+  "description": "What Windows' compatibility features keep of programs: the compatibility settings given to each, the programs the Program Compatibility Assistant watched for each user, and the compressed list of programs in CIT.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "app_compat_flags",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "configuration"
+  ]
+}

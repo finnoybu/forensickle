@@ -660,7 +660,7 @@ used by the agent.
 
 ## What does not exist yet
 
-- **Parsers.** 121 of 127 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 130 of 136 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
   and which were not. The other 6 are collected and not parsed:
   sources no reference tool reads, no product was installed to test

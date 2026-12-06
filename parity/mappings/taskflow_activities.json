@@ -1,0 +1,51 @@
+{
+  "artifact_id": "taskflow_activities",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its TaskFlowShellActivities plugin, run on each hive Forensickle collected",
+      "tool": "RECmd taskflow_activities",
+      "csv": "*/*_TaskFlowShellActivities__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "Position"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "Position": "position",
+        "FullPath": "path",
+        "ExeName": "executable",
+        "WindowTitle": "window_title",
+        "Other": "written"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "Position": "number",
+        "FullPath": "exact",
+        "ExeName": "exact",
+        "WindowTitle": "exact",
+        "Other": "prefixed_time_seconds"
+      },
+      "ignore": [
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "include_ours": {
+        "source": "^(?!.*\\\\config\\\\default$)"
+      },
+      "exclude_ours": {
+        "record": [
+          "error"
+        ]
+      },
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd does not treat the DEFAULT hive as a user's, so its plugins are not run on it. Forensickle's entries from that hive have nothing to be compared with.",
+        "The plugin writes the time the list was written on its first row as text, to the second.",
+        "BatchKeyPath and BatchValueName are RECmd's own record of which key and value it read for the row; they say nothing of their own."
+      ]
+    }
+  }
+}

@@ -1,7 +1,7 @@
 //! What each user lately ran, opened and saved, from the "most recently
 //! used" lists Explorer keeps in the user's hive.
 //!
-//! Five lists, each kept for the user's convenience and each a record of
+//! Six lists, each kept for the user's convenience and each a record of
 //! something done by hand:
 //!
 //!   run           what was typed into the Run box (Win+R)
@@ -18,6 +18,9 @@
 //!                 where Explorer keeps the size the dialog was left at
 //!                 (`CIDSizeMRU`). A program is here from the first time
 //!                 it showed one, whatever was or was not chosen in it
+//!   first_folder  each program that showed an Open or Save dialog, with
+//!                 the folder the dialog first opened in for it
+//!                 (`FirstFolder`)
 //!
 //! Each list is a key of numbered (or lettered) values with a value beside
 //! them giving the order they were last used in.
@@ -25,7 +28,7 @@
 //! Fields:
 //!   source, hive_state   the hive, and whether its logs had to be replayed
 //!   user, user_sid       whose hive it is
-//!   list                 which of the five
+//!   list                 which of the six
 //!   key_path             the key, from the hive's root
 //!   key_last_write       when the key was last written
 //!   value_name           the value, as stored
@@ -157,6 +160,10 @@ impl Parser for MruLists {
             if let Some(key) = open(&path)? {
                 list(&user, &key, &path, "dialog_size", None, &mut entries)?;
             }
+            let path = format!(r"{EXPLORER}\ComDlg32\FirstFolder");
+            if let Some(key) = open(&path)? {
+                list(&user, &key, &path, "first_folder", None, &mut entries)?;
+            }
         }
         Ok(entries)
     }
@@ -217,6 +224,16 @@ fn read(kind: &str, value: &hive::Value) -> Read {
             name: Some(wide_text(&value.data).0),
             ..Read::default()
         },
+        // The program, then the folder, both as text.
+        "first_folder" => {
+            let (name, rest) = wide_text(&value.data);
+            let (folder, _) = wide_text(rest);
+            Read {
+                name: Some(name),
+                path: (!folder.is_empty()).then_some(folder),
+                ..Read::default()
+            }
+        }
         // The program, then the steps to the folder.
         _ => {
             let (name, rest) = wide_text(&value.data);
@@ -373,7 +390,17 @@ mod tests {
             b.value("MRUListEx", order(&[0])),
         ];
         let sized = b.key("CIDSizeMRU", MARCH, &sized, &[]);
-        let dialogs = b.key("ComDlg32", 0, &[], &[open_save, visited, sized]);
+        let mut first = wide("notepad.exe");
+        first.extend(wide(r"C:\Users\analyst\Documents"));
+        let mut second = wide("7zFM.exe");
+        second.extend(wide(r"E:\exfil"));
+        let first = [
+            b.value("0", Data::Raw(3, first)),
+            b.value("1", Data::Raw(3, second)),
+            b.value("MRUListEx", order(&[1, 0])),
+        ];
+        let first = b.key("FirstFolder", MARCH, &first, &[]);
+        let dialogs = b.key("ComDlg32", 0, &[], &[open_save, visited, sized, first]);
 
         let explorer = b.key("Explorer", 0, &[], &[run, docs, dialogs]);
         let software = EXPLORER
@@ -439,5 +466,17 @@ mod tests {
         assert_eq!(sized[0]["name"], "7zFM.exe");
         assert_eq!(sized[0]["path"], Value::Null);
         assert_eq!(sized[0]["last_used"], MARCH_MS);
+
+        // The program and the folder its dialog first showed, most recent
+        // first.
+        let first = of("first_folder");
+        assert_eq!(first.len(), 2);
+        assert_eq!(first[0]["name"], "7zFM.exe");
+        assert_eq!(first[0]["path"], r"E:\exfil");
+        assert_eq!(first[0]["mru_position"], 0);
+        assert_eq!(first[0]["last_used"], MARCH_MS);
+        assert_eq!(first[1]["name"], "notepad.exe");
+        assert_eq!(first[1]["path"], r"C:\Users\analyst\Documents");
+        assert_eq!(first[1]["last_used"], Value::Null);
     }
 }

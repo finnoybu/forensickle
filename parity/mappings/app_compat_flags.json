@@ -1,0 +1,77 @@
+{
+  "artifact_id": "app_compat_flags",
+  "references": {
+    "zimmerman_cit": {
+      "source": "RECmd (Eric Zimmerman) with its AppCompatFlags plugin, run on each hive Forensickle collected",
+      "tool": "RECmd app_compat_flags",
+      "csv": "*/*_AppCompatFlags__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "BatchKeyPath",
+        "ValueName",
+        "Executable"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "ValueName": "value_name",
+        "Executable": "program"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "BatchKeyPath": "key_path",
+        "ValueName": "exact",
+        "Executable": "exact"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "include_ours": {
+        "record": "^cit$"
+      },
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "Compared on the compressed list in CIT\\System only.",
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own."
+      ]
+    },
+    "zimmerman_user": {
+      "source": "RECmd (Eric Zimmerman) with its AppCompatFlags2 plugin, run on each hive Forensickle collected",
+      "tool": "RECmd app_compat_flags",
+      "csv": "*/*_AppCompatFlags2__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "Path"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "Path": "program"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "Path": "exact"
+      },
+      "ignore": [
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "include_ours": {
+        "source": "^(?!.*\\\\config\\\\default$)",
+        "hive": "^NTUSER$"
+      },
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd does not treat the DEFAULT hive as a user's, so its plugins are not run on it. Forensickle's entries from that hive have nothing to be compared with.",
+        "Compared on each user's Layers and Compatibility Assistant lists. The plugin gives the Compatibility Assistant key as each row's key, not the list (Store or Persisted) the program is in, so rows are matched on the hive and the program.",
+        "The machine's Layers key has no plugin.",
+        "BatchKeyPath and BatchValueName are RECmd's own record of which key and value it read for the row; they say nothing of their own."
+      ]
+    }
+  }
+}

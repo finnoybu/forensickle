@@ -1,0 +1,48 @@
+{
+  "artifact_id": "file_extensions",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its FileExts plugin, run on each hive Forensickle collected",
+      "tool": "RECmd file_extensions",
+      "csv": "*/*_FileExts__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "Extension"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "Extension": "extension",
+        "OpensWithExecutables": "open_with",
+        "OpensWithProgramIDs": "open_with_progids",
+        "UserChoice": "user_choice"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "Extension": "exact",
+        "OpensWithExecutables": "ordered_list",
+        "OpensWithProgramIDs": "ordered_list",
+        "UserChoice": "paren_none"
+      },
+      "ignore": [
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "include_ours": {
+        "source": "^(?!.*\\\\config\\\\default$)"
+      },
+      "fallback_ours": {
+        "OpensWithProgramIDs": "progid"
+      },
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd does not treat the DEFAULT hive as a user's, so its plugins are not run on it. Forensickle's entries from that hive have nothing to be compared with.",
+        "For an extension whose key has no subkeys, the plugin gives the key's own Progid value as its program identifiers; Forensickle reports it as progid, and it is compared there.",
+        "RECmd writes \"(UserChoice key not present)\" where there is none; Forensickle leaves it empty.",
+        "BatchKeyPath and BatchValueName are RECmd's own record of which key and value it read for the row; they say nothing of their own."
+      ]
+    }
+  }
+}

@@ -846,7 +846,10 @@ mod tests {
         assert!(!entries
             .iter()
             .any(|e| e["key_path"].as_str().unwrap().ends_with("{BBBB}")));
-        assert_eq!(chat["binary"], r"C:\Users\analyst\AppData\Local\Chat\chat.exe");
+        assert_eq!(
+            chat["binary"],
+            r"C:\Users\analyst\AppData\Local\Chat\chat.exe"
+        );
         assert_eq!(
             find(user_run, "Notes")["binary"],
             r"C:\Users\analyst\AppData\Roaming\Notes\notes.exe"
