@@ -1,0 +1,25 @@
+{
+  "artifact_id": "swd_devices",
+  "display_name": "Software Devices",
+  "category": "External Devices",
+  "description": "Every device Windows has set up through a software enumerator, such as portable devices and volumes (WPDBUSENUM) and audio endpoints, from every control set, with its name and when it was first installed, last connected and last removed.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
+      ],
+      "module": "swd_devices",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "device_usage",
+    "data_exfiltration"
+  ]
+}

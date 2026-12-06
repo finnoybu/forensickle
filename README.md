@@ -34,8 +34,8 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 | Area | State |
 | --- | --- |
-| Artifact definitions | 178 defined across Windows, macOS and Linux |
-| Windows artifacts parsed on the endpoint | 130 of 136, listed by group below |
+| Artifact definitions | 183 defined across Windows, macOS and Linux |
+| Windows artifacts parsed on the endpoint | 135 of 141, listed by group below |
 | macOS and Linux artifacts parsed | Process list, network connections and the hosts file. The rest are collected and not yet parsed |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor or both. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md) |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables, every folder's index on both drives and the whole registry, took 3 minutes 2 seconds (2026-12-04); most of that is reading the folders' indexes on its hard disk |
@@ -55,7 +55,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 | Cloud Storage | OneDrive logs and synced files, Google Drive |
 | Remote Access | Remote desktop connections and bitmap cache, TeamViewer, AnyDesk, PuTTY and WinSCP, User Access Logging |
 | Network | Network connections, DNS cache, ARP cache, sessions, network history, network interfaces and adapters, port forwarding rules, mapped drives, firewall rules, the hosts file |
-| External Devices | USB devices, USB storage, mounted devices, portable devices, mount points |
+| External Devices | USB devices, USB storage, SCSI disks (NVMe, SATA and enclosures), software-enumerated devices, Bluetooth devices, device interfaces, mounted devices, portable devices, mount points, the labels drive letters have had |
 | Persistence | Autostart registry keys, services and drivers, scheduled tasks from their files and from the registry, startup folders, shim databases, BITS jobs, WMI, programs started in place of others (debuggers, exit monitors, cmd.exe AutoRun, App Paths), taskbar pins |
 | System and Software | System information, local accounts and groups, user profiles, security settings, installed software, environment variables, loaded drivers, handles, the whole registry of the machine and of each user |
 | Logs | Windows event logs with their messages, Defender logs and quarantine, IIS logs, the firewall log, whether each log and its providers are switched on |
@@ -109,7 +109,7 @@ python demo/demo.py
 | `demo/` | End-to-end demonstration |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [parity](docs/PARITY.md) and [coverage](docs/COVERAGE.md) notes |
 
-The original Python prototype (a desktop app and collectors for Windows, macOS and Linux) is in `legacy/`. The Rust agent has replaced its Windows collector; its macOS and Linux collectors are kept until they are ported.
+The repository also still holds the original Python prototype (`app.py`, `gui/` and the script folders under `forensickle/`). It is being replaced by the Rust agent and is kept only as a reference while artifacts are ported.
 
 ## License
 

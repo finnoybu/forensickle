@@ -204,6 +204,11 @@ difference is a difference in parsing.
 | `file_extensions` | RECmd, its FileExts plugin | every column | **At parity** (2026-12-06): 362 of 362 extensions, every list and choice equal |
 | `desktop_icons` | RECmd, its IconLayouts plugin | every column | **At parity** (2026-12-06): 33 of 33 icons, every text as stored equal. Each icon's place on the grid is Forensickle's own |
 | `taskflow_activities` | RECmd, its TaskFlowShellActivities plugin | n/a | Nothing to compare (2026-12-06): the key is not there on the test machine, which runs Windows 11. Tested on made-up data only |
+| `scsi_devices` | RECmd, its SCSI plugin | 10 of 12 | **At parity** (2026-12-06): 8 of 8 disks, every compared value equal. The disk identifier and first-seen time are not compared: the plugin gives every disk of a model the first one's (see below) |
+| `swd_devices` | RECmd, its SWD plugin | every column | **At parity** (2026-12-06): 67 of 67 devices, one of them deleted, every value equal |
+| `bluetooth_devices` | RECmd, its Bluetooth plugin | n/a | Nothing to compare (2026-12-06): no device is paired with the test machine. Tested on made-up data only |
+| `device_interfaces` | RECmd, its DeviceClasses plugin | every column | **At parity** (2026-12-06): 104 of 104 interfaces, every value equal |
+| `volume_info_cache` | RECmd, its VolumeInfoCache plugin | every column | **At parity** (2026-12-06): 6 of 6 drive letters, every value equal |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
@@ -1391,6 +1396,27 @@ beside the artifacts that read particular keys and say what they mean.
   read only if it holds every name exactly once at a whole column and row.
 - **LZNT1.** The list of programs in `CIT\System` is compressed as NTFS
   compresses files; Forensickle decompresses it itself.
+
+### Devices outside USB (`scsi_devices`, `swd_devices`, `bluetooth_devices`, `device_interfaces`)
+
+- **SCSI and software devices are read as USB devices are**: every control
+  set, the same times from each device's properties, and devices whose
+  keys were deleted.
+- **What was under a deleted device is found by its parent.** When a
+  device's key is deleted with what is under it, its list of subkeys goes
+  too, but each key under it still says which key it was under. The first
+  comparison of `swd_devices` found a deleted print queue whose times
+  RECmd reported and Forensickle did not; the hive reader now finds a
+  deleted key's children that way, for these artifacts and the USB ones.
+- **Each disk's own identifier.** RECmd's SCSI plugin reads `DiskId` and
+  `InitialTimestamp` from the first device under each make and model and
+  gives them to every device under it. On the test machine it gave six
+  virtual disks one identifier and one time, and two drives of one model
+  the same. Forensickle reads each device's own and agrees with the
+  plugin on the first device of each model. The two are not compared.
+- **Bluetooth.** RECmd's plugin leaves out a device whose key has no keys
+  under it; Forensickle reports every key with a name. A name is read as
+  UTF-8, and as Windows-1252 where it is not.
 
 ### What the machine says of itself (`system_info`)
 

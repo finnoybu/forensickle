@@ -170,6 +170,8 @@ const NAMES: &str = "{540b947e-8b40-45bc-a8a2-6a0b894cbda2}";
 
 pub struct UsbStorage;
 pub struct UsbDevices;
+pub struct ScsiDevices;
+pub struct SwdDevices;
 pub struct MountedDevices;
 pub struct PortableDevices;
 pub struct MountPoints;
@@ -265,11 +267,7 @@ impl Parser for UsbStorage {
                 let (class, vendor, product, revision) = storage_names(&found.device_key);
                 let (vendor_id, product_id) = usb_parent(hive, &found);
                 let disk_id = found
-                    .key
-                    .subkey("Device Parameters")
-                    .ok()
-                    .flatten()
-                    .and_then(|key| key.subkey("Partmgr").ok().flatten())
+                    .under(&["Device Parameters", "Partmgr"])
                     .and_then(|key| Values::of(&key, true).ok())
                     .and_then(|(values, _)| values.text("DiskId"));
                 // MountedDevices names a device by its keys, with # between.
@@ -399,6 +397,158 @@ impl Parser for UsbDevices {
                 object.insert("product_id".into(), json!(product_id));
                 object.insert("interface".into(), json!(interface));
                 object.insert("location".into(), json!(location));
+                entries.push(entry);
+            }
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+}
+
+const SCSI_FIELDS: [&str; 30] = [
+    "source",
+    "hive_state",
+    "control_set",
+    "current_control_set",
+    "deleted",
+    "device_key",
+    "instance_id",
+    "serial_number",
+    "serial_is_unique",
+    "device_name",
+    "friendly_name",
+    "device_description",
+    "manufacturer",
+    "service",
+    "class_guid",
+    "container_id",
+    "parent_id_prefix",
+    "hardware_ids",
+    "key_last_write",
+    "device_key_last_write",
+    "first_installed",
+    "installed",
+    "last_connected",
+    "last_removed",
+    "device_class",
+    "vendor",
+    "product",
+    "revision",
+    "disk_id",
+    "initial_timestamp",
+];
+
+/// A value of a key under the device's `Device Parameters`.
+fn device_parameter(found: &Found<'_>, key: &str, value: &str) -> Option<hive::Value> {
+    found
+        .under(&["Device Parameters", key])?
+        .values_readable()
+        .into_iter()
+        .find(|v| v.name.eq_ignore_ascii_case(value))
+}
+
+impl Parser for ScsiDevices {
+    fn artifact_id(&self) -> &'static str {
+        "scsi_devices"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &SCSI_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let hives = load_hives(sources)?;
+        let mut entries = Vec::new();
+        each_hive(&hives, |hive, stamp| {
+            for found in devices(hive, "SCSI")? {
+                let mut entry = device(&found);
+                let object = entry.as_object_mut().unwrap();
+                stamp(object, found.control_set);
+                let (class, vendor, product, revision) = storage_names(&found.device_key);
+                object.insert("device_class".into(), json!(class));
+                object.insert("vendor".into(), json!(vendor));
+                object.insert("product".into(), json!(product));
+                object.insert("revision".into(), json!(revision));
+                // Each disk's own, from its own key.
+                object.insert(
+                    "disk_id".into(),
+                    json!(device_parameter(&found, "Partmgr", "DiskId").and_then(|v| v.string())),
+                );
+                object.insert(
+                    "initial_timestamp".into(),
+                    json!(device_parameter(&found, "Storport", "InitialTimestamp")
+                        .and_then(|v| v
+                            .data
+                            .get(..8)
+                            .map(|b| u64::from_le_bytes(b.try_into().unwrap())))
+                        .filter(|ticks| *ticks != 0)
+                        .map(filetime_ms)),
+                );
+                entries.push(entry);
+            }
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+}
+
+const SWD_FIELDS: [&str; 25] = [
+    "source",
+    "hive_state",
+    "control_set",
+    "current_control_set",
+    "deleted",
+    "device_key",
+    "instance_id",
+    "serial_number",
+    "serial_is_unique",
+    "device_name",
+    "friendly_name",
+    "device_description",
+    "manufacturer",
+    "service",
+    "class_guid",
+    "container_id",
+    "parent_id_prefix",
+    "hardware_ids",
+    "key_last_write",
+    "device_key_last_write",
+    "first_installed",
+    "installed",
+    "last_connected",
+    "last_removed",
+    "enumerator",
+];
+
+impl Parser for SwdDevices {
+    fn artifact_id(&self) -> &'static str {
+        "swd_devices"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &SWD_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let hives = load_hives(sources)?;
+        let mut entries = Vec::new();
+        each_hive(&hives, |hive, stamp| {
+            for found in devices(hive, "SWD")? {
+                let mut entry = device(&found);
+                let object = entry.as_object_mut().unwrap();
+                stamp(object, found.control_set);
+                // The software enumerator the device is under: WPDBUSENUM
+                // for a portable device or volume, MMDEVAPI for audio, and
+                // so on.
+                object.insert("enumerator".into(), json!(found.device_key));
                 entries.push(entry);
             }
             Ok(())
@@ -741,6 +891,9 @@ fn all_owners(hives: &[(&SourceFile, Hive)]) -> std::collections::HashMap<String
 
 /// One device's own key, and where it was found.
 struct Found<'h> {
+    /// The hive's deleted keys by the key each was under, for reading what
+    /// was under a device whose key was deleted.
+    orphans: std::rc::Rc<hive::Orphans<'h>>,
     control_set: u32,
     device_key: String,
     instance_id: String,
@@ -770,6 +923,7 @@ fn devices<'h>(hive: &'h Hive, bus: &str) -> Result<Vec<Found<'h>>, hive::HiveEr
     let mut found = Vec::new();
     let mut present = HashSet::new();
     let mut sets = Vec::new();
+    let orphans = std::rc::Rc::new(hive.orphans());
     for key in hive.root()?.subkeys()? {
         if let Some(number) = key
             .name()
@@ -799,6 +953,7 @@ fn devices<'h>(hive: &'h Hive, bus: &str) -> Result<Vec<Found<'h>>, hive::HiveEr
                     instance.last_write(),
                 ));
                 found.push(Found {
+                    orphans: orphans.clone(),
                     control_set: number,
                     device_key: device.name(),
                     instance_id: instance.name(),
@@ -826,6 +981,7 @@ fn devices<'h>(hive: &'h Hive, bus: &str) -> Result<Vec<Found<'h>>, hive::HiveEr
         );
         if present.insert(seen) {
             found.push(Found {
+                orphans: orphans.clone(),
                 control_set: number,
                 device_key: device_key.to_string(),
                 instance_id: key.name(),
@@ -844,27 +1000,38 @@ fn devices<'h>(hive: &'h Hive, bus: &str) -> Result<Vec<Found<'h>>, hive::HiveEr
 
 /// One property Windows keeps about the device, as stored: the default
 /// value of `Properties\<set>\<id>`.
-fn property(instance: &Key<'_>, set: &str, id: &str) -> Option<Vec<u8>> {
-    let key = instance
-        .subkey("Properties")
-        .ok()??
-        .subkey(set)
-        .ok()??
-        .subkey(id)
-        .ok()??;
+fn property(found: &Found<'_>, set: &str, id: &str) -> Option<Vec<u8>> {
+    let key = found.under(&["Properties", set, id])?;
     Some(key.values_readable().into_iter().next()?.data)
 }
 
+impl<'h> Found<'h> {
+    /// The key at `path` under the device's. For a device whose key was
+    /// deleted, the keys that were under it are found by what they say
+    /// they were under, since its own list of them is usually gone.
+    fn under(&self, path: &[&str]) -> Option<Key<'h>> {
+        let mut key = self.key;
+        for name in path {
+            key = if self.deleted {
+                key.child(name, &self.orphans)?
+            } else {
+                key.subkey(name).ok()??
+            };
+        }
+        Some(key)
+    }
+}
+
 /// A time Windows recorded about the device.
-fn property_time(instance: &Key<'_>, id: &str) -> Option<i64> {
-    let data = property(instance, TIMES, id)?;
+fn property_time(found: &Found<'_>, id: &str) -> Option<i64> {
+    let data = property(found, TIMES, id)?;
     let ticks = u64::from_le_bytes(data.get(..8)?.try_into().ok()?);
     (ticks != 0).then(|| filetime_ms(ticks))
 }
 
 /// What the device called itself when it was plugged in.
-fn reported_name(instance: &Key<'_>) -> Option<String> {
-    let text = utf16(&property(instance, NAMES, "0004")?);
+fn reported_name(found: &Found<'_>) -> Option<String> {
+    let text = utf16(&property(found, NAMES, "0004")?);
     let text = text.trim_end_matches('\0');
     (!text.is_empty()).then(|| text.to_string())
 }
@@ -892,7 +1059,7 @@ fn device(found: &Found<'_>) -> Value {
         "instance_id": found.instance_id,
         "serial_number": serial,
         "serial_is_unique": unique,
-        "device_name": reported_name(&found.key),
+        "device_name": reported_name(found),
         "friendly_name": text("FriendlyName"),
         "device_description": text("DeviceDesc"),
         "manufacturer": text("Mfg"),
@@ -903,10 +1070,10 @@ fn device(found: &Found<'_>) -> Value {
         "hardware_ids": values.as_ref().and_then(|v| v.list("HardwareID")),
         "key_last_write": found.key.last_write(),
         "device_key_last_write": found.device_key_last_write,
-        "first_installed": property_time(&found.key, "0065"),
-        "installed": property_time(&found.key, "0064"),
-        "last_connected": property_time(&found.key, "0066"),
-        "last_removed": property_time(&found.key, "0067"),
+        "first_installed": property_time(found, "0065"),
+        "installed": property_time(found, "0064"),
+        "last_connected": property_time(found, "0066"),
+        "last_removed": property_time(found, "0067"),
     })
 }
 
@@ -1511,5 +1678,124 @@ mod tests {
         assert_eq!(share["kind"], "network_share");
         assert_eq!(share["share"], r"\\fileserver\cases$");
         assert_eq!(find("CPC")["kind"], "other");
+    }
+
+    #[test]
+    fn scsi_disks_and_software_devices_are_read_like_usb_ones() {
+        let mut b = Builder::new();
+        let props = properties(&mut b, false);
+        let disk_id = b.value(
+            "DiskId",
+            Data::Text("{99999999-2222-3333-4444-555555555555}"),
+        );
+        let partmgr = b.key("Partmgr", 0, &[disk_id], &[]);
+        let initial = b.value(
+            "InitialTimestamp",
+            Data::Raw(3, MARCH.to_le_bytes().to_vec()),
+        );
+        let storport = b.key("Storport", 0, &[initial], &[]);
+        let parameters = b.key("Device Parameters", 0, &[], &[partmgr, storport]);
+        let disk_values = [b.value("FriendlyName", Data::Text("Samsung SSD 980 1TB"))];
+        let disk = b.key(
+            "4&1a2b3c4d&0&000000",
+            MARCH,
+            &disk_values,
+            &[props, parameters],
+        );
+        let model = b.key("Disk&Ven_NVMe&Prod_Samsung_SSD_980", MARCH, &[], &[disk]);
+        let scsi = b.key("SCSI", 0, &[], &[model]);
+        let props = properties(&mut b, true);
+        let phone_values = [
+            b.value("FriendlyName", Data::Text("Apple iPhone")),
+            b.value("DeviceDesc", Data::Text("@wpdmtp.inf,%mtp%;MTP Device")),
+        ];
+        let phone = b.key(
+            "{11111111-aaaa}#0000000000000001",
+            MARCH,
+            &phone_values,
+            &[props],
+        );
+        let wpd = b.key("WPDBUSENUM", MARCH, &[], &[phone]);
+        let swd = b.key("SWD", 0, &[], &[wpd]);
+        let enumeration = b.key("Enum", 0, &[], &[scsi, swd]);
+        let one = b.key("ControlSet001", 0, &[], &[enumeration]);
+        let current = b.value("Current", Data::Raw(REG_DWORD, 1u32.to_le_bytes().to_vec()));
+        let select = b.key("Select", 0, &[current], &[]);
+        let root = b.key("ROOT", 0, &[], &[one, select]);
+        let system = SourceFile::from_bytes(PATH, b.finish(root, 1, 1));
+
+        let disks = ScsiDevices.parse(std::slice::from_ref(&system)).unwrap();
+        crate::assert_declared_fields("scsi_devices", ScsiDevices.fields(), &disks);
+        assert_eq!(disks.len(), 1);
+        let disk = &disks[0];
+        assert_eq!(disk["device_class"], "Disk");
+        assert_eq!(disk["vendor"], "NVMe");
+        assert_eq!(disk["product"], "Samsung_SSD_980");
+        assert_eq!(disk["revision"], Value::Null);
+        assert_eq!(disk["instance_id"], "4&1a2b3c4d&0&000000");
+        assert_eq!(disk["disk_id"], "{99999999-2222-3333-4444-555555555555}");
+        assert_eq!(disk["initial_timestamp"], MARCH_MS);
+        assert_eq!(disk["device_name"], "Flash Disk");
+        assert_eq!(disk["installed"], MARCH_MS);
+        assert_eq!(disk["last_removed"], Value::Null);
+        assert_eq!(disk["control_set"], 1);
+        assert_eq!(disk["current_control_set"], true);
+
+        let software = SwdDevices.parse(&[system]).unwrap();
+        crate::assert_declared_fields("swd_devices", SwdDevices.fields(), &software);
+        assert_eq!(software.len(), 1);
+        let phone = &software[0];
+        assert_eq!(phone["enumerator"], "WPDBUSENUM");
+        assert_eq!(phone["friendly_name"], "Apple iPhone");
+        assert_eq!(phone["device_description"], "@wpdmtp.inf,%mtp%;MTP Device");
+        assert_eq!(phone["last_removed"], MARCH_MS + 3_000);
+    }
+
+    #[test]
+    fn a_deleted_devices_times_are_found_through_the_keys_that_were_under_it() {
+        let mut b = Builder::new();
+        // A print queue removed with everything under it: its own list of
+        // subkeys is gone, but its Properties key still says what it was
+        // under.
+        // Each key under it is deleted too, and none is in any list.
+        let installed = b.value("", Data::Raw(0xffff_0010, MARCH.to_le_bytes().to_vec()));
+        let installed = b.key("0064", MARCH, &[installed], &[]);
+        let connected = MARCH + 20_000_000;
+        let connected = b.value("", Data::Raw(0xffff_0010, connected.to_le_bytes().to_vec()));
+        let connected = b.key("0066", MARCH, &[connected], &[]);
+        let times = b.key(TIMES, MARCH, &[], &[]);
+        let props = b.key("Properties", MARCH, &[], &[]);
+        let queue = b.key("{841B9A0C-0000-0000-0000-000000000001}", MARCH, &[], &[]);
+        let printers = b.key("PRINTENUM", MARCH, &[], &[]);
+        let swd = b.key("SWD", 0, &[], &[printers]);
+        let enumeration = b.key("Enum", 0, &[], &[swd]);
+        let one = b.key("ControlSet001", 0, &[], &[enumeration]);
+        let root = b.key("ROOT", 0, &[], &[one]);
+        for (child, parent) in [
+            (installed, times),
+            (connected, times),
+            (times, props),
+            (props, queue),
+            (queue, printers),
+            (printers, swd),
+            (swd, enumeration),
+            (enumeration, one),
+            (one, root),
+        ] {
+            b.adopt(child, parent);
+        }
+        for deleted in [installed, connected, times, props, queue] {
+            b.free(deleted);
+        }
+        let system = SourceFile::from_bytes(PATH, b.finish(root, 1, 1));
+        let entries = SwdDevices.parse(&[system]).unwrap();
+        assert_eq!(entries.len(), 1);
+        let queue = &entries[0];
+        assert_eq!(queue["deleted"], true);
+        assert_eq!(queue["enumerator"], "PRINTENUM");
+        assert_eq!(queue["installed"], MARCH_MS);
+        assert_eq!(queue["last_connected"], MARCH_MS + 2_000);
+        assert_eq!(queue["first_installed"], Value::Null);
+        assert_eq!(queue["last_removed"], Value::Null);
     }
 }

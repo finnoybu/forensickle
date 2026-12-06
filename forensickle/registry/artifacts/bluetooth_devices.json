@@ -1,0 +1,25 @@
+{
+  "artifact_id": "bluetooth_devices",
+  "display_name": "Bluetooth Devices",
+  "category": "External Devices",
+  "description": "Each Bluetooth device paired with the machine, from every control set: its address, the name it gave, the kind of device it said it was, and when it was last seen and last connected.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
+      ],
+      "module": "bluetooth_devices",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "device_usage",
+    "network_activity"
+  ]
+}

@@ -1,0 +1,510 @@
+//! Records of devices kept outside `Enum`, from the SYSTEM and SOFTWARE
+//! hives.
+//!
+//! # `bluetooth_devices`
+//!
+//! Each Bluetooth device paired with the machine, from every control set's
+//! `Services\BTHPORT\Parameters\Devices`: one key for each device, named for
+//! its address. One entry for each key with a `Name`, and for each key under
+//! one with a `Name` (as RECmd's plugin reads them).
+//!
+//!   address              the device's address, as twelve hex digits
+//!   parent_address       for a key under a device's key, that device's
+//!   name                 the name the device gave, as stored (UTF-8, or
+//!                        Windows-1252 where it is not UTF-8)
+//!   last_seen            when the device was last seen
+//!   last_connected       when it was last connected
+//!   class_of_device      the kind of device it said it was (COD), a number
+//!
+//! # `device_interfaces`
+//!
+//! Each device registered under five interface classes of every control
+//! set's `Control\DeviceClasses`: disks, volumes, portable devices, USB
+//! devices and storage ports, the classes RECmd's plugin reads. The key's
+//! last-write time is often when the device was last connected.
+//!
+//!   interface_class      the class's GUID; class_name says which it is
+//!   key_name             the device's key as stored
+//!   device_instance      the device it is, as an Enum path (DeviceInstance)
+//!   device_type, name, serial_number
+//!                        the parts of the key's name, as RECmd's plugin
+//!                        splits it
+//!
+//! # `volume_info_cache`
+//!
+//! The SOFTWARE hive's `Windows Search\VolumeInfoCache`: for each drive
+//! letter Windows Search has seen, the label of the volume it last had and
+//! what kind of drive it was. The key's last-write time is when it was
+//! recorded.
+
+use forensickle_core::Platform;
+use serde_json::{json, Map, Value};
+
+use crate::hive::{self, Key};
+use crate::registry_settings::{machine_hives, under, MachineHive};
+use crate::run_keys::HiveKind;
+use crate::services::current_control_set;
+use crate::{ParseError, Parser, SourceFile};
+
+pub struct BluetoothDevices;
+pub struct DeviceInterfaces;
+pub struct VolumeInfoCache;
+
+/// Each control set of a SYSTEM hive, with its number.
+fn control_sets<'h>(m: &'h MachineHive) -> Result<Vec<(u32, Key<'h>)>, hive::HiveError> {
+    let mut found = Vec::new();
+    for key in m.hive.root()?.subkeys()? {
+        if let Some(number) = key
+            .name()
+            .to_ascii_lowercase()
+            .strip_prefix("controlset")
+            .and_then(|n| n.parse::<u32>().ok())
+        {
+            found.push((number, key));
+        }
+    }
+    found.sort_by_key(|(number, _)| *number);
+    Ok(found)
+}
+
+fn set_entry(m: &MachineHive, fields: &[&str], number: u32) -> Map<String, Value> {
+    let mut entry = m.entry(fields);
+    entry.insert("control_set".into(), json!(number));
+    entry.insert(
+        "current_control_set".into(),
+        json!(current_control_set(&m.hive).map(|c| c == number)),
+    );
+    entry
+}
+
+fn ticks_ms(data: &[u8]) -> Option<i64> {
+    let ticks = u64::from_le_bytes(data.get(..8)?.try_into().ok()?);
+    (ticks != 0).then(|| hive::filetime_ms(ticks))
+}
+
+const BLUETOOTH_FIELDS: [&str; 12] = [
+    "source",
+    "hive_state",
+    "control_set",
+    "current_control_set",
+    "address",
+    "parent_address",
+    "name",
+    "last_seen",
+    "last_connected",
+    "class_of_device",
+    "key_path",
+    "key_last_write",
+];
+
+/// A device's name as stored: UTF-8 with a terminator, or Windows-1252 in
+/// older records.
+fn device_name(data: &[u8]) -> String {
+    let end = data.iter().position(|&b| b == 0).unwrap_or(data.len());
+    let bytes = &data[..end];
+    match std::str::from_utf8(bytes) {
+        Ok(text) => text.to_string(),
+        Err(_) => bytes
+            .iter()
+            .map(|&b| crate::network_config::windows_1252(b))
+            .collect(),
+    }
+}
+
+impl Parser for BluetoothDevices {
+    fn artifact_id(&self) -> &'static str {
+        "bluetooth_devices"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &BLUETOOTH_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for m in machine_hives(sources)? {
+            if m.kind != HiveKind::System {
+                continue;
+            }
+            for (number, set) in control_sets(&m).map_err(|e| m.malformed(e))? {
+                let base = r"Services\BTHPORT\Parameters\Devices";
+                let Some(list) = under(&set, base).map_err(|e| m.malformed(e))? else {
+                    continue;
+                };
+                let list_path = format!(r"{}\{base}", set.name());
+                for device in list.subkeys().map_err(|e| m.malformed(e))? {
+                    let path = format!(r"{list_path}\{}", device.name());
+                    let mut one = |key: &Key, path: &str, parent: Option<String>| {
+                        let values = key.values_readable();
+                        let get = |name: &str| values.iter().find(|v| v.name == name);
+                        let Some(name) = get("Name") else {
+                            return;
+                        };
+                        let mut entry = set_entry(&m, &BLUETOOTH_FIELDS, number);
+                        entry.insert("address".into(), json!(key.name()));
+                        entry.insert("parent_address".into(), json!(parent));
+                        entry.insert("name".into(), json!(device_name(&name.data)));
+                        entry.insert(
+                            "last_seen".into(),
+                            json!(get("LastSeen").and_then(|v| ticks_ms(&v.data))),
+                        );
+                        entry.insert(
+                            "last_connected".into(),
+                            json!(get("LastConnected").and_then(|v| ticks_ms(&v.data))),
+                        );
+                        entry.insert(
+                            "class_of_device".into(),
+                            json!(get("COD").and_then(|v| v.number())),
+                        );
+                        entry.insert("key_path".into(), json!(path));
+                        entry.insert("key_last_write".into(), json!(key.last_write()));
+                        entries.push(Value::Object(entry));
+                    };
+                    one(&device, &path, None);
+                    for sub in device.subkeys().map_err(|e| m.malformed(e))? {
+                        let sub_path = format!(r"{path}\{}", sub.name());
+                        one(&sub, &sub_path, Some(device.name()));
+                    }
+                }
+            }
+        }
+        Ok(entries)
+    }
+}
+
+const INTERFACE_FIELDS: [&str; 13] = [
+    "source",
+    "hive_state",
+    "control_set",
+    "current_control_set",
+    "interface_class",
+    "class_name",
+    "key_name",
+    "device_instance",
+    "device_type",
+    "name",
+    "serial_number",
+    "key_path",
+    "key_last_write",
+];
+
+/// The interface classes read, with what each is.
+const INTERFACE_CLASSES: [(&str, &str); 5] = [
+    ("{53F56307-B6BF-11D0-94F2-00A0C91EFB8B}", "disk"),
+    ("{53F5630D-B6BF-11D0-94F2-00A0C91EFB8B}", "volume"),
+    ("{6AC27878-A6FA-4155-BA85-F98F491D4F33}", "portable device"),
+    ("{A5DCBF10-6530-11D2-901F-00C04FB951ED}", "USB device"),
+    ("{10497B1B-BA51-44E5-8318-A65C837B6661}", "storage port"),
+];
+
+/// The type, name and serial number in a device interface's key name, as
+/// RECmd's plugin splits it: without its leading `##?#`, the parts between
+/// `#`; where the name holds `##` or `??`, the parts after it instead.
+fn interface_parts(key_name: &str) -> (Option<String>, Option<String>, Option<String>) {
+    let filtered = key_name.replace("##?#", "");
+    let parts: Vec<&str> = filtered.split('#').collect();
+    let part = |list: &[&str], at: usize| list.get(at).map(|p| p.to_string());
+    let kind = part(&parts, 0);
+    let mut name = part(&parts, 1);
+    let mut serial = part(&parts, 2);
+    let mut inner = None;
+    if let Some((_, after)) = filtered.split_once("##") {
+        inner = Some(after.to_string());
+    }
+    if let Some((_, after)) = filtered.split_once("??") {
+        inner = Some(after.to_string());
+    }
+    if let Some(inner) = inner {
+        let result: Vec<&str> = inner.split('#').collect();
+        name = part(&result, 1);
+        serial = part(&result, 2);
+    }
+    (kind, name, serial)
+}
+
+impl Parser for DeviceInterfaces {
+    fn artifact_id(&self) -> &'static str {
+        "device_interfaces"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &INTERFACE_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for m in machine_hives(sources)? {
+            if m.kind != HiveKind::System {
+                continue;
+            }
+            for (number, set) in control_sets(&m).map_err(|e| m.malformed(e))? {
+                let base = r"Control\DeviceClasses";
+                let Some(classes) = under(&set, base).map_err(|e| m.malformed(e))? else {
+                    continue;
+                };
+                for class in classes.subkeys().map_err(|e| m.malformed(e))? {
+                    let Some((_, class_name)) = INTERFACE_CLASSES
+                        .iter()
+                        .find(|(guid, _)| guid.eq_ignore_ascii_case(&class.name()))
+                    else {
+                        continue;
+                    };
+                    let class_path = format!(r"{}\{base}\{}", set.name(), class.name());
+                    for device in class.subkeys().map_err(|e| m.malformed(e))? {
+                        let key_name = device.name();
+                        let (kind, name, serial) = interface_parts(&key_name);
+                        let instance = device
+                            .values_readable()
+                            .into_iter()
+                            .find(|v| v.name.eq_ignore_ascii_case("DeviceInstance"))
+                            .and_then(|v| v.string());
+                        let mut entry = set_entry(&m, &INTERFACE_FIELDS, number);
+                        // The class's GUID as the hive stores it.
+                        entry.insert("interface_class".into(), json!(class.name()));
+                        entry.insert("class_name".into(), json!(class_name));
+                        entry.insert("key_name".into(), json!(key_name));
+                        entry.insert("device_instance".into(), json!(instance));
+                        entry.insert("device_type".into(), json!(kind));
+                        entry.insert("name".into(), json!(name));
+                        entry.insert("serial_number".into(), json!(serial));
+                        entry.insert(
+                            "key_path".into(),
+                            json!(format!(r"{class_path}\{key_name}")),
+                        );
+                        entry.insert("key_last_write".into(), json!(device.last_write()));
+                        entries.push(Value::Object(entry));
+                    }
+                }
+            }
+        }
+        Ok(entries)
+    }
+}
+
+const VOLUME_FIELDS: [&str; 8] = [
+    "source",
+    "hive_state",
+    "drive",
+    "volume_label",
+    "drive_type",
+    "drive_type_name",
+    "key_path",
+    "key_last_write",
+];
+
+/// Windows' names for a drive type (GetDriveType).
+fn drive_type_name(kind: u64) -> Option<&'static str> {
+    Some(match kind {
+        0 => "Unknown",
+        1 => "NoRootDirectory",
+        2 => "Removable",
+        3 => "Fixed",
+        4 => "Network",
+        5 => "CDROM",
+        6 => "RAM",
+        _ => return None,
+    })
+}
+
+impl Parser for VolumeInfoCache {
+    fn artifact_id(&self) -> &'static str {
+        "volume_info_cache"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &VOLUME_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        let path = r"Microsoft\Windows Search\VolumeInfoCache";
+        for m in machine_hives(sources)? {
+            if m.kind != HiveKind::Software {
+                continue;
+            }
+            let Some(list) = m.hive.open(path).map_err(|e| m.malformed(e))? else {
+                continue;
+            };
+            for drive in list.subkeys().map_err(|e| m.malformed(e))? {
+                let values = drive.values().map_err(|e| m.malformed(e))?;
+                let get = |name: &str| values.iter().find(|v| v.name.eq_ignore_ascii_case(name));
+                let kind = get("DriveType").and_then(|v| v.number());
+                let mut entry = m.entry(&VOLUME_FIELDS);
+                entry.insert("drive".into(), json!(drive.name()));
+                entry.insert(
+                    "volume_label".into(),
+                    json!(get("VolumeLabel").and_then(|v| v.string())),
+                );
+                entry.insert("drive_type".into(), json!(kind));
+                entry.insert(
+                    "drive_type_name".into(),
+                    json!(kind.and_then(drive_type_name)),
+                );
+                entry.insert(
+                    "key_path".into(),
+                    json!(format!(r"{path}\{}", drive.name())),
+                );
+                entry.insert("key_last_write".into(), json!(drive.last_write()));
+                entries.push(Value::Object(entry));
+            }
+        }
+        Ok(entries)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hive::build::{Builder, Data};
+
+    const T: u64 = 133_537_248_000_000_000;
+    const T_MS: i64 = 1_709_251_200_000;
+    const SYSTEM: &str = r"C:\Windows\System32\config\SYSTEM";
+    const SOFTWARE: &str = r"C:\Windows\System32\config\SOFTWARE";
+
+    /// A SYSTEM hive with ControlSet001, current, holding `build`'s keys.
+    fn system(build: impl FnOnce(&mut Builder) -> Vec<u32>) -> SourceFile {
+        let mut b = Builder::new();
+        let children = build(&mut b);
+        let set = b.key("ControlSet001", T, &[], &children);
+        let current = b.value("Current", Data::Dword(1));
+        let select = b.key("Select", T, &[current], &[]);
+        let root = b.key("ROOT", T, &[], &[set, select]);
+        SourceFile::from_bytes(SYSTEM, b.finish(root, 1, 1))
+    }
+
+    fn chain(b: &mut Builder, path: &str, leaf: u32) -> u32 {
+        let mut child = leaf;
+        for name in path.rsplit('\\') {
+            child = b.key(name, T, &[], &[child]);
+        }
+        child
+    }
+
+    #[test]
+    fn each_paired_bluetooth_device_is_an_entry() {
+        let sys = system(|b| {
+            let headphones = [
+                b.value(
+                    "Name",
+                    Data::Raw(3, "Jabra Elite 85t\0".as_bytes().to_vec()),
+                ),
+                b.value("LastSeen", Data::Qword(T)),
+                b.value("LastConnected", Data::Qword(T + 10_000_000)),
+                b.value("COD", Data::Dword(0x240404)),
+            ];
+            let headphones = b.key("a1b2c3d4e5f6", T, &headphones, &[]);
+            // A name in Windows-1252 that is not UTF-8.
+            let old = [b.value("Name", Data::Raw(3, vec![b'C', 0xe9, b'l', 0]))];
+            let old = b.key("0011223344ff", T, &old, &[]);
+            // A key with no name is not a device.
+            let other = b.key("CachedServices", T, &[], &[]);
+            let devices = b.key("Devices", T, &[], &[headphones, old, other]);
+            vec![chain(b, r"Services\BTHPORT\Parameters", devices)]
+        });
+        let entries = BluetoothDevices.parse(&[sys]).unwrap();
+        crate::assert_declared_fields("bluetooth_devices", &BLUETOOTH_FIELDS, &entries);
+        assert_eq!(entries.len(), 2);
+        let headphones = &entries[0];
+        assert_eq!(headphones["address"], "a1b2c3d4e5f6");
+        assert_eq!(headphones["name"], "Jabra Elite 85t");
+        assert_eq!(headphones["last_seen"], T_MS);
+        assert_eq!(headphones["last_connected"], T_MS + 1_000);
+        assert_eq!(headphones["class_of_device"], 0x240404);
+        assert_eq!(headphones["control_set"], 1);
+        assert_eq!(entries[1]["name"], "Cél");
+    }
+
+    #[test]
+    fn device_interfaces_of_the_five_classes_are_entries() {
+        let sys = system(|b| {
+            let instance = [b.value(
+                "DeviceInstance",
+                Data::Text(r"USBSTOR\Disk&Ven_Generic&Prod_Flash_Disk&Rev_8.07\2270E70C&0"),
+            )];
+            let stick = b.key(
+                "##?#USBSTOR#Disk&Ven_Generic&Prod_Flash_Disk&Rev_8.07#2270E70C&0#{53f56307-b6bf-11d0-94f2-00a0c91efb8b}",
+                T,
+                &instance,
+                &[],
+            );
+            let disks = b.key("{53f56307-b6bf-11d0-94f2-00a0c91efb8b}", T, &[], &[stick]);
+            let volume = b.key(
+                "##?#SWD#WPDBUSENUM#_??_USBSTOR#Disk&Ven_Generic&Prod_Flash_Disk&Rev_8.07#2270E70C&0#{53f56307-b6bf-11d0-94f2-00a0c91efb8b}#{6ac27878-a6fa-4155-ba85-f98f491d4f33}",
+                T,
+                &[],
+                &[],
+            );
+            let portable = b.key("{6AC27878-A6FA-4155-BA85-F98F491D4F33}", T, &[], &[volume]);
+            // A class not read.
+            let mouse = b.key("##?#HID#mouse", T, &[], &[]);
+            let hid = b.key("{378de44c-56ef-11d1-bc8c-00a0c91405dd}", T, &[], &[mouse]);
+            let classes = b.key("DeviceClasses", T, &[], &[disks, portable, hid]);
+            vec![b.key("Control", T, &[], &[classes])]
+        });
+        let entries = DeviceInterfaces.parse(&[sys]).unwrap();
+        crate::assert_declared_fields("device_interfaces", &INTERFACE_FIELDS, &entries);
+        assert_eq!(entries.len(), 2);
+        let stick = &entries[0];
+        assert_eq!(stick["class_name"], "disk");
+        assert_eq!(
+            stick["interface_class"],
+            "{53f56307-b6bf-11d0-94f2-00a0c91efb8b}"
+        );
+        assert_eq!(stick["device_type"], "USBSTOR");
+        assert_eq!(stick["name"], "Disk&Ven_Generic&Prod_Flash_Disk&Rev_8.07");
+        assert_eq!(stick["serial_number"], "2270E70C&0");
+        assert_eq!(
+            stick["device_instance"],
+            r"USBSTOR\Disk&Ven_Generic&Prod_Flash_Disk&Rev_8.07\2270E70C&0"
+        );
+        assert_eq!(stick["key_last_write"], T_MS);
+        let volume = &entries[1];
+        assert_eq!(volume["class_name"], "portable device");
+        assert_eq!(volume["device_type"], "SWD");
+        assert_eq!(volume["name"], "Disk&Ven_Generic&Prod_Flash_Disk&Rev_8.07");
+        assert_eq!(volume["serial_number"], "2270E70C&0");
+    }
+
+    #[test]
+    fn interface_key_names_too_short_to_split_leave_their_parts_empty() {
+        assert_eq!(
+            interface_parts("##?#ROOT"),
+            (Some("ROOT".into()), None, None)
+        );
+    }
+
+    #[test]
+    fn each_drive_letter_windows_search_saw_is_an_entry() {
+        let mut b = Builder::new();
+        let values = [
+            b.value("VolumeLabel", Data::Text("EVIDENCE")),
+            b.value("DriveType", Data::Dword(2)),
+        ];
+        let e = b.key("E:", T, &values, &[]);
+        let cache = b.key("VolumeInfoCache", T, &[], &[e]);
+        let search = chain(&mut b, r"Microsoft\Windows Search", cache);
+        let root = b.key("ROOT", T, &[], &[search]);
+        let soft = SourceFile::from_bytes(SOFTWARE, b.finish(root, 1, 1));
+        let entries = VolumeInfoCache.parse(&[soft]).unwrap();
+        crate::assert_declared_fields("volume_info_cache", &VOLUME_FIELDS, &entries);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["drive"], "E:");
+        assert_eq!(entries[0]["volume_label"], "EVIDENCE");
+        assert_eq!(entries[0]["drive_type"], 2);
+        assert_eq!(entries[0]["drive_type_name"], "Removable");
+        assert_eq!(entries[0]["key_last_write"], T_MS);
+    }
+}

@@ -574,6 +574,9 @@ COMPARATORS = {
     # A description stored as a reference with its text after a semicolon
     # ("@usb.inf,%x%;USB Composite Device"), which RECmd shows as the text.
     "after_semicolon": lambda v: str(v).split(";")[-1].strip(),
+    # A part of a storage device's name with its label, as RECmd's SCSI
+    # plugin gives it ("Ven_NVMe"): the name alone.
+    "storage_part": lambda v: re.sub(r"^(?i:ven|prod|rev)_", "", str(v)),
     # A number written in hex, with or without leading zeros.
     "hex": lambda v: int(str(v).strip(), 16),
     # Bytes written in hex, with or without "0x" before each.

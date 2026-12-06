@@ -315,8 +315,8 @@ it shows the large artifact's counts and says where its entries are.
 ## Repository layout
 
 ```
-legacy/                      the Python prototype: app, GUI and collectors (macOS and Linux still only here)
-forensickle/registry/        artifact definitions, shared by the Rust agent and the prototype
+forensickle/, gui/, app.py   the Python collector (reference implementation, unchanged)
+forensickle/registry/        artifact definitions, shared by Python and Rust
 agent/                       Rust workspace
   crates/forensickle-core             registry, profiles and plans, envelope, hashing, paths, identity, account SIDs
   crates/forensickle-parsers          the Parser trait and ported parsers
@@ -660,7 +660,7 @@ used by the agent.
 
 ## What does not exist yet
 
-- **Parsers.** 130 of 136 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 135 of 141 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
   and which were not. The other 6 are collected and not parsed:
   sources no reference tool reads, no product was installed to test

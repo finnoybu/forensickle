@@ -28,7 +28,7 @@ Each item is one of:
 | | Covered | Raw only | Not covered | Out of scope |
 |---|---|---|---|---|
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
-| RECmd plugins (70) | 57 | 11 | 2 | n/a |
+| RECmd plugins (70) | 62 | 6 | 2 | n/a |
 | SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
 | Velociraptor Windows artifacts (205) | 73 | 9 | 33 | 90 |
 
@@ -41,9 +41,8 @@ The gaps that matter most, in the order they are planned:
    accounts' groups, network settings, profiles and the security,
    hijacking and logging settings an attacker changes are interpreted
    (listed below), and on 2026-12-06 the keys Windows keeps of what users
-   did (also listed below). Still raw only: the RECmd plugins for devices
-   (Bluetooth, SCSI and others) and software (Products, WindowsApp and
-   others).
+   did and of devices (also listed below). Still raw only: the RECmd
+   plugins for software (Products, WindowsApp and others).
 2. **Naming more events.** Forensickle reports every event of every log,
    at parity with EvtxECmd on the events themselves, and has definitions
    of its own for 382 events that say what each is and which of its values
@@ -85,6 +84,16 @@ Added 2026-12-03, each of which was raw only or not covered before:
   drew, and the paths it drew icons for
 
 Added 2026-12-06, each of which was raw only before:
+
+- `scsi_devices`: every disk on a SCSI bus (NVMe, SATA and many external
+  enclosures), with each disk's own identifier and times
+- `swd_devices`: devices set up through a software enumerator, such as
+  portable devices and volumes
+- `bluetooth_devices`: each paired device, with when it was last seen
+- `device_interfaces`: disks, volumes, portable devices, USB devices and
+  storage ports registered as device interfaces
+- `volume_info_cache`: the label and kind of the volume each drive letter
+  last had
 
 - `feature_usage`: how often each program was started from the taskbar,
   switched to, and so on
@@ -247,10 +256,10 @@ artifact for the key, the key's values are still in `registry_system` or
 | ApplicationSettingsContainer | Raw only |
 | Ares | Raw only |
 | BamDam | Covered: `bam` |
-| BluetoothServicesBthPort | Raw only |
+| BluetoothServicesBthPort | Covered: `bluetooth_devices`, with devices the plugin leaves out (those whose key has no keys under it) |
 | CIDSizeMRU | Covered: `mru_lists` |
 | DHCPNetworkHint | Covered: `network_interfaces`, each network's name and its lease |
-| DeviceClasses | Raw only |
+| DeviceClasses | Covered: `device_interfaces`, with the device each interface belongs to |
 | DsrmAdminLogonBehaviour | Covered: `security_settings` |
 | ETW | Covered: `logging_settings`. Providers are named from the machine's own list of publishers |
 | FeatureUsage | Covered: `feature_usage` |
@@ -273,7 +282,7 @@ artifact for the key, the key's values are still in `registry_system` or
 | RunMRU | Covered: `mru_lists` |
 | SAM | Covered: `local_accounts` |
 | SAMBuiltin | Covered: `local_groups`, each group with its members |
-| SCSI, SWD | Raw only |
+| SCSI, SWD | Covered: `scsi_devices`, `swd_devices`. Each disk's own identifier and first-seen time, where the SCSI plugin gives every disk of a model the first one's |
 | Services | Covered: `services` |
 | SyscacheObjectTable | Not covered: the Syscache hive is not collected |
 | TaskCache | Covered: `task_cache` |
@@ -286,7 +295,7 @@ artifact for the key, the key's values are still in `registry_system` or
 | USB, USBSTOR | Covered: `usb_devices` |
 | Uninstall | Covered: `installed_software` |
 | UserAssist | Covered: `userassist` |
-| VolumeInfoCache | Raw only |
+| VolumeInfoCache | Covered: `volume_info_cache` |
 | WinRAR | Covered: `archiver_history` |
 | WindowsApp | Raw only |
 | WindowsPortableDevices | Covered: `portable_devices` |

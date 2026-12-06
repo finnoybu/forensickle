@@ -1,0 +1,25 @@
+{
+  "artifact_id": "device_interfaces",
+  "display_name": "Device Interfaces",
+  "category": "External Devices",
+  "description": "Each disk, volume, portable device, USB device and storage port registered as a device interface, from every control set, with the device it is. The key's last-write time is often when the device was last connected.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
+      ],
+      "module": "device_interfaces",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "device_usage",
+    "data_exfiltration"
+  ]
+}

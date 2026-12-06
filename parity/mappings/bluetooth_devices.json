@@ -1,0 +1,39 @@
+{
+  "artifact_id": "bluetooth_devices",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its BluetoothServicesBthPort plugin, run on the hive Forensickle collected",
+      "tool": "RECmd bluetooth_devices",
+      "csv": "*/*_Bluetooth*__SYSTEM.csv",
+      "csv_optional": true,
+      "key": [
+        "BatchKeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "BatchKeyPath": "key_path",
+        "Name": "name",
+        "Address": "parent_address",
+        "LastSeen": "last_seen"
+      },
+      "compare": {
+        "BatchKeyPath": "key_path",
+        "Name": "stripped",
+        "Address": "exact",
+        "LastSeen": "time"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "fallback_ours": {
+        "Address": "address"
+      },
+      "notes": [
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own.",
+        "RECmd's Address is the address of the device's key, or for a key under it, of that device; Forensickle's parent_address, or its address where there is no parent, is compared.",
+        "RECmd's plugin leaves out a device whose key has no keys under it; Forensickle reports every key with a Name. Those have nothing to be compared with."
+      ]
+    }
+  }
+}

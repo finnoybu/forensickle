@@ -1,0 +1,25 @@
+{
+  "artifact_id": "volume_info_cache",
+  "display_name": "Volume Info Cache",
+  "category": "External Devices",
+  "description": "For each drive letter Windows Search has seen, the label of the volume it last had and what kind of drive it was, with when that was recorded.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "volume_info_cache",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "device_usage",
+    "file_knowledge"
+  ]
+}

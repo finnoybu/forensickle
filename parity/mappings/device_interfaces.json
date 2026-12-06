@@ -1,0 +1,38 @@
+{
+  "artifact_id": "device_interfaces",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its DeviceClasses plugin, run on the hive Forensickle collected",
+      "tool": "RECmd device_interfaces",
+      "csv": "*/*_DeviceClasses__SYSTEM.csv",
+      "csv_optional": true,
+      "key": [
+        "BatchKeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "BatchKeyPath": "key_path",
+        "GuidFolder": "interface_class",
+        "Type": "device_type",
+        "Name": "name",
+        "SerialNumber": "serial_number",
+        "Timestamp": "key_last_write"
+      },
+      "compare": {
+        "BatchKeyPath": "key_path",
+        "GuidFolder": "exact",
+        "Type": "exact",
+        "Name": "exact",
+        "SerialNumber": "exact",
+        "Timestamp": "time"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "notes": [
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own."
+      ]
+    }
+  }
+}

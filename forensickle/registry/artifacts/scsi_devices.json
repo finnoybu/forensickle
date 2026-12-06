@@ -1,0 +1,25 @@
+{
+  "artifact_id": "scsi_devices",
+  "display_name": "SCSI Devices",
+  "category": "External Devices",
+  "description": "Every disk and other device Windows has seen on a SCSI bus, which includes NVMe and SATA drives and many external enclosures, from every control set: its make, model and serial number, its disk identifier, and when it was first installed, last connected and last removed. Devices whose keys were deleted are recovered where the hive still holds them.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
+      ],
+      "module": "scsi_devices",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "device_usage",
+    "data_exfiltration"
+  ]
+}

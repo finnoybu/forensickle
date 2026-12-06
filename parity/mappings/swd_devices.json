@@ -1,0 +1,50 @@
+{
+  "artifact_id": "swd_devices",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its SWD plugin, run on the hive Forensickle collected",
+      "tool": "RECmd swd_devices",
+      "csv": "*/*_SWD__SYSTEM.csv",
+      "csv_optional": true,
+      "key": [
+        "BatchKeyPath",
+        "Type",
+        "KeyName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "BatchKeyPath": "control_set",
+        "Type": "enumerator",
+        "KeyName": "instance_id",
+        "Service": "service",
+        "DeviceDesc": "device_description",
+        "FriendlyName": "friendly_name",
+        "Installed": "installed",
+        "FirstInstalled": "first_installed",
+        "LastConnected": "last_connected",
+        "LastRemoved": "last_removed"
+      },
+      "compare": {
+        "BatchKeyPath": "control_set",
+        "Type": "exact",
+        "KeyName": "exact",
+        "Service": "exact",
+        "DeviceDesc": "after_semicolon",
+        "FriendlyName": "after_semicolon",
+        "Installed": "time",
+        "FirstInstalled": "time",
+        "LastConnected": "time",
+        "LastRemoved": "time"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "notes": [
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own.",
+        "RECmd gives a description or name stored as a reference (@file,%id%;text) as the text after the semicolon; Forensickle gives it as stored, and the text after the semicolon is compared.",
+        "RECmd reports devices whose keys were deleted, with the times kept in keys that were under them; Forensickle reports them too, marked deleted, finding those keys by what they say they were under."
+      ]
+    }
+  }
+}

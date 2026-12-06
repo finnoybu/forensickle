@@ -1,0 +1,52 @@
+{
+  "artifact_id": "scsi_devices",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its SCSI plugin, run on the hive Forensickle collected",
+      "tool": "RECmd scsi_devices",
+      "csv": "*/*_SCSI__SYSTEM.csv",
+      "csv_optional": true,
+      "key": [
+        "BatchKeyPath",
+        "Title",
+        "SerialNumber"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "BatchKeyPath": "control_set",
+        "Title": "product",
+        "SerialNumber": "instance_id",
+        "Manufacturer": "vendor",
+        "DeviceName": "device_name",
+        "Timestamp": "device_key_last_write",
+        "Installed": "installed",
+        "FirstInstalled": "first_installed",
+        "LastConnected": "last_connected",
+        "LastRemoved": "last_removed"
+      },
+      "compare": {
+        "BatchKeyPath": "control_set",
+        "Title": "storage_part",
+        "SerialNumber": "exact",
+        "Manufacturer": "storage_part",
+        "DeviceName": "stripped",
+        "Timestamp": "time",
+        "Installed": "time",
+        "FirstInstalled": "time",
+        "LastConnected": "time",
+        "LastRemoved": "time"
+      },
+      "ignore": [
+        "BatchValueName",
+        "DiskId",
+        "InitialTimestamp"
+      ],
+      "notes": [
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own.",
+        "RECmd gives the vendor and product with their labels (Ven_, Prod_); Forensickle gives the names alone, as usb_device_history does.",
+        "DiskId and InitialTimestamp are not compared. RECmd's plugin reads them from the first device under each make and model and gives them to every device under it; Forensickle reads each device's own (Device Parameters\\Partmgr and \\Storport under that device's key). On the test machine (2026-12-06) the plugin gave six virtual disks one disk identifier and one time, and two drives of one model the same; Forensickle gave each its own, and agreed with the plugin on the first device of each model, the only ones where the plugin's are that device's."
+      ]
+    }
+  }
+}

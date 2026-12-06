@@ -15,7 +15,7 @@
 //! damaged or hostile hive produces an error or a shorter answer, never a
 //! panic or an endless loop.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 /// Size of the header block that starts a hive and a log.
 const BASE: usize = 4096;
@@ -499,7 +499,45 @@ pub struct Key<'h> {
     cell: &'h [u8],
 }
 
+/// Deleted keys, by where the key each was under is in the hive.
+pub type Orphans<'h> = HashMap<u32, Vec<Key<'h>>>;
+
+impl Hive {
+    /// The deleted keys still in the hive, by the key each was under.
+    ///
+    /// When a key is deleted with what is under it, its list of subkeys
+    /// goes too, but each key under it still says which key it was under.
+    /// This lets them be found again from that key, as `Key::child` does.
+    pub fn orphans(&self) -> Orphans<'_> {
+        let mut by_parent: Orphans<'_> = HashMap::new();
+        for deleted in self.deleted_keys() {
+            if let Some(parent) = u32_at(deleted.key.cell, 16) {
+                by_parent.entry(parent).or_default().push(deleted.key);
+            }
+        }
+        by_parent
+    }
+}
+
 impl<'h> Key<'h> {
+    /// Where the key is in the hive, as the keys under it refer to it.
+    pub(crate) fn offset(&self) -> u32 {
+        (self.cell.as_ptr() as usize - self.hive.bins.as_ptr() as usize - 4) as u32
+    }
+
+    /// The key named `name` under this one: by this key's own list of
+    /// subkeys, and where it has none to follow (a deleted key's list is
+    /// usually gone), among the deleted keys that say they were under it.
+    pub(crate) fn child(&self, name: &str, orphans: &Orphans<'h>) -> Option<Key<'h>> {
+        self.subkey(name).ok().flatten().or_else(|| {
+            orphans
+                .get(&self.offset())?
+                .iter()
+                .find(|key| key.name().eq_ignore_ascii_case(name))
+                .copied()
+        })
+    }
+
     pub fn name(&self) -> String {
         let length = u16_at(self.cell, 72).unwrap_or(0) as usize;
         let one_byte = u16_at(self.cell, 2).unwrap_or(0) & 0x20 != 0;

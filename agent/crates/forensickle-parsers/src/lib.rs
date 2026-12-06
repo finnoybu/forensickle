@@ -25,6 +25,7 @@ mod browser_traces;
 mod cfb;
 mod cloud_sync;
 mod defender;
+mod device_records;
 mod environment;
 mod ese;
 mod event_labels;
@@ -470,6 +471,11 @@ static PARSERS: &[&dyn Parser] = &[
     &usb::UsbStorage,
     &userassist::UserAssist,
     &usb::UsbDevices,
+    &usb::ScsiDevices,
+    &usb::SwdDevices,
+    &device_records::BluetoothDevices,
+    &device_records::DeviceInterfaces,
+    &device_records::VolumeInfoCache,
     &usb::MountedDevices,
     &usb::PortableDevices,
     &usb::MountPoints,
