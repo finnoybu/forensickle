@@ -1684,7 +1684,7 @@ beside the artifacts that read particular keys and say what they mean.
 
 ### What an event is (`event_logs`)
 
-- **Definitions of Forensickle's own** say what 300 events are and which
+- **Definitions of Forensickle's own** say what 630 events are and which
   of their values say who did it, to whom, from where and with what. They
   are in `forensickle/registry/events/windows.json`, one for each event by
   channel, provider and event ID, and fill seven fields of an entry:
@@ -1699,17 +1699,25 @@ beside the artifacts that read particular keys and say what they mean.
   BITS, devices and networks.
 - **Checked against real events.** `parity/check_event_labels.py` reads a
   package and says which values a definition names that no event of its
-  kind had. On the test machine 192 of the 300 definitions have an event
-  to be checked against; the other 108 are of events that machine never
-  logged (it is in no domain, and has no auditing of processes or file
-  access turned on), and are written from the events' published layouts.
+  kind had. On the test machine 273 of the 630 definitions have an event
+  to be checked against. The rest are of events that machine never
+  logged: it is in no domain, has no auditing of processes or file access
+  turned on, and runs neither Sysmon nor the other vendors' products
+  whose events are defined. Those are written from the events' published
+  layouts and are not checked against a real event. Of the 248
+  definitions added on 2026-12-06, one has an event there.
 - **Compared with EvtxECmd for coverage, not wording**: of the events it
   has a map for, how many Forensickle has a definition for. The two word
   their descriptions differently and set out values their own way, so
   nothing else of the two is compared.
   On the test machine, comparing one event in eight: 13,559 of 13,559.
   That is of the events that machine logged. EvtxECmd has maps for events
-  it never logged, and Forensickle has no definition for many of those.
+  it never logged; since 2026-12-06 Forensickle has a definition for each
+  of those too, counted by channel, provider and event ID.
+- **A line of text is given whole.** Several vendors' products log one
+  long line, and EvtxECmd's maps pick parts out of it with patterns.
+  Forensickle's definitions say what the event is and give the line as
+  it is; nothing is picked out of it.
 
 ### Shim databases (`shim_databases`)
 

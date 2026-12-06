@@ -43,12 +43,14 @@ The gaps that matter most, in the order they are planned:
    then the keys Windows keeps of what users did and of devices, then the
    keys programs keep of themselves (all listed below). Every RECmd plugin
    now has an artifact that reads what it reads.
-2. **Naming more events.** Forensickle reports every event of every log,
-   at parity with EvtxECmd on the events themselves, and has definitions
-   of its own for 382 events that say what each is and which of its values
-   say who, from where and with what. EvtxECmd has 477 maps; the events it
-   has one for that Forensickle has no definition for are still reported,
-   with every value, and without a description.
+2. **Naming more events.** Done 2026-12-06. Forensickle reports every
+   event of every log, at parity with EvtxECmd on the events themselves,
+   and has definitions of its own for 630 events that say what each is
+   and which of its values say who, from where and with what. Every event
+   EvtxECmd has one of its 477 maps for now has a definition, Sysmon's
+   and those of other vendors' products among them. An event with no
+   definition is still reported, with every value, and without a
+   description.
 3. **Files NTFS keeps besides the file table:** done 2026-12-04. Every
    folder's index (`ntfs_indexes`), the transaction log (`ntfs_logfile`)
    and the boot sector (`ntfs_boot`) are read on every drive and parsed.
@@ -84,7 +86,7 @@ Added 2026-12-03, each of which was raw only or not covered before:
   WinZip's lists
 - `browser_cookies`, `browser_autofill` and `browser_extensions`, for
   Chrome, Edge, Brave, Opera and Firefox
-- `event_logs` now says what 382 events are, from definitions of its
+- `event_logs` now says what 630 events are, from definitions of its
   own
 - `shim_databases`: custom shim databases, read themselves and joined
   to the registry's record of them
@@ -229,7 +231,7 @@ Parked: records of AI tools.
 |---|---|---|
 | AmcacheParser | `Amcache.hve` | Covered: `amcache` and its six inventories |
 | AppCompatCacheParser | the shim cache | Covered: `shimcache` |
-| EvtxECmd | event logs | Covered for the events: `event_logs`. Of its 477 maps, which name events and pull out their values, Forensickle has definitions of its own for 382 events; the rest are given with their values and messages, without a label |
+| EvtxECmd | event logs | Covered for the events: `event_logs`. Every event one of its 477 maps names has a definition of Forensickle's own, among 630 in all. Where a map picks parts out of one long line of text with a pattern, as it does for several vendors' products, the definition gives the line whole |
 | JLECmd | jump lists | Covered: `jumplist` |
 | LECmd | shortcut files | Covered: `lnk_files` |
 | MFTECmd | `$MFT`, `$J`, `$LogFile`, `$Boot`, `$SDS`, `$I30` | Covered: `mft_system`, `mft_data`, `usn_journal_system`, `usn_journal_data`, `ntfs_logfile`, `ntfs_boot`, `ntfs_security`, `ntfs_indexes`. MFTECmd reads one folder's `$I30` that has been taken out; `ntfs_indexes` reads every folder's |

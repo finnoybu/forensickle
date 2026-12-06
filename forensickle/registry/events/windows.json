@@ -3193,6 +3193,2064 @@
    "label": "Device installation turned on",
    "activity": "device",
    "provider": "Microsoft-Windows-UserPnp"
+  },
+  {
+   "channel": "Security",
+   "id": 4611,
+   "label": "Trusted logon process registered",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{LogonProcessName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4658,
+   "label": "Handle to an object closed",
+   "activity": "object_access",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{ObjectServer}; handle {HandleId}"
+  },
+  {
+   "channel": "Security",
+   "id": 4661,
+   "label": "Handle to a directory or account object requested",
+   "activity": "object_access",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{ObjectServer}; {ObjectType}; {ObjectName}; access {AccessMask}"
+  },
+  {
+   "channel": "Security",
+   "id": 4662,
+   "label": "Operation performed on a directory object",
+   "activity": "object_access",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{ObjectServer}; {ObjectType}; {ObjectName}; access {AccessMask}; {Properties}"
+  },
+  {
+   "channel": "Security",
+   "id": 4673,
+   "label": "Privileged service called",
+   "activity": "privilege",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{PrivilegeList}; {ObjectServer}; {Service}"
+  },
+  {
+   "channel": "Security",
+   "id": 4674,
+   "label": "Operation attempted on a privileged object",
+   "activity": "privilege",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "program": "{ProcessName}",
+   "summary": "{PrivilegeList}; {ObjectServer}; {ObjectType}; {ObjectName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4703,
+   "label": "Privileges of a token changed",
+   "activity": "privilege",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "program": "{ProcessName}",
+   "summary": "enabled {EnabledPrivilegeList}; disabled {DisabledPrivilegeList}"
+  },
+  {
+   "channel": "Security",
+   "id": 4706,
+   "label": "Trust to a domain created",
+   "activity": "policy",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{DomainName}; {DomainSid}; type {TdoType}; direction {TdoDirection}; attributes {TdoAttributes}; SID filtering {SidFilteringEnabled}"
+  },
+  {
+   "channel": "Security",
+   "id": 4707,
+   "label": "Trust to a domain removed",
+   "activity": "policy",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{DomainName}; {DomainSid}"
+  },
+  {
+   "channel": "Security",
+   "id": 4713,
+   "label": "Kerberos policy changed",
+   "activity": "policy",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{KerberosPolicyChange}"
+  },
+  {
+   "channel": "Security",
+   "id": 4716,
+   "label": "Trusted domain information changed",
+   "activity": "policy",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{DomainName}; {DomainSid}; type {TdoType}; direction {TdoDirection}; attributes {TdoAttributes}; SID filtering {SidFilteringEnabled}"
+  },
+  {
+   "channel": "Security",
+   "id": 4741,
+   "label": "Computer account created",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "{DnsHostName}; SID {TargetSid}"
+  },
+  {
+   "channel": "Security",
+   "id": 4742,
+   "label": "Computer account changed",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "{DnsHostName}; service names {ServicePrincipalNames}; account control {UserAccountControl}"
+  },
+  {
+   "channel": "Security",
+   "id": 4743,
+   "label": "Computer account deleted",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "SID {TargetSid}"
+  },
+  {
+   "channel": "Security",
+   "id": 4764,
+   "label": "Group's type changed",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "summary": "{GroupTypeChange}"
+  },
+  {
+   "channel": "Security",
+   "id": 4770,
+   "label": "Kerberos service ticket renewed",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetDomainName}\\{TargetUserName}",
+   "remote_host": "{IpAddress}",
+   "summary": "service {ServiceName}; encryption {TicketEncryptionType}"
+  },
+  {
+   "channel": "Security",
+   "id": 4772,
+   "label": "Kerberos ticket-granting ticket request failed",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetUserName}",
+   "remote_host": "{IpAddress}",
+   "summary": "status {Status}"
+  },
+  {
+   "channel": "Security",
+   "id": 4773,
+   "label": "Kerberos service ticket request failed",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetUserName}",
+   "remote_host": "{IpAddress}",
+   "summary": "service {ServiceName}; status {Status}"
+  },
+  {
+   "channel": "Security",
+   "id": 4774,
+   "label": "Account mapped for logon",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetUserName}",
+   "summary": "{MappedName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4775,
+   "label": "Account could not be mapped for logon",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4777,
+   "label": "Domain controller failed to validate credentials",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{TargetUserName}",
+   "remote_host": "{Workstation}",
+   "summary": "{Status|ntstatus}"
+  },
+  {
+   "channel": "Security",
+   "id": 4782,
+   "label": "Password hash of an account read",
+   "activity": "credentials",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetDomainName}\\{TargetUserName}"
+  },
+  {
+   "channel": "Security",
+   "id": 4793,
+   "label": "Password policy checked for an account",
+   "activity": "account",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "target": "{TargetUserName}",
+   "remote_host": "{Workstation}",
+   "summary": "status {Status}"
+  },
+  {
+   "channel": "Security",
+   "id": 5136,
+   "label": "Directory object changed",
+   "activity": "directory",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{ObjectDN}; {ObjectClass}; {AttributeLDAPDisplayName}; {AttributeValue}; operation {OperationType}"
+  },
+  {
+   "channel": "Security",
+   "id": 5137,
+   "label": "Directory object created",
+   "activity": "directory",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{ObjectDN}; {ObjectClass}"
+  },
+  {
+   "channel": "Security",
+   "id": 5138,
+   "label": "Directory object restored",
+   "activity": "directory",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{NewObjectDN}; was {OldObjectDN}; {ObjectClass}"
+  },
+  {
+   "channel": "Security",
+   "id": 5139,
+   "label": "Directory object moved",
+   "activity": "directory",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{NewObjectDN}; was {OldObjectDN}; {ObjectClass}"
+  },
+  {
+   "channel": "Security",
+   "id": 5141,
+   "label": "Directory object deleted",
+   "activity": "directory",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{ObjectDN}; {ObjectClass}"
+  },
+  {
+   "channel": "Security",
+   "id": 5143,
+   "label": "Network share changed",
+   "activity": "share",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "subject": "{SubjectDomainName}\\{SubjectUserName}",
+   "summary": "{ShareName}; {ShareLocalPath}"
+  },
+  {
+   "channel": "Security",
+   "id": 5152,
+   "label": "Packet blocked by the firewall",
+   "activity": "network",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "remote_host": "{DestAddress}",
+   "program": "{Application}",
+   "summary": "{Direction}; {SourceAddress}:{SourcePort} to {DestAddress}:{DestPort}; protocol {Protocol}"
+  },
+  {
+   "channel": "Security",
+   "id": 5154,
+   "label": "Program allowed to listen on a port",
+   "activity": "network",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "program": "{Application}",
+   "summary": "{SourceAddress}:{SourcePort}; protocol {Protocol}; PID {ProcessId}"
+  },
+  {
+   "channel": "Security",
+   "id": 5159,
+   "label": "Program blocked from binding to a port",
+   "activity": "network",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "program": "{Application}",
+   "summary": "{SourceAddress}:{SourcePort}; protocol {Protocol}; PID {ProcessId}"
+  },
+  {
+   "channel": "Security",
+   "id": 6272,
+   "label": "Network Policy Server granted access",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{SubjectDomainName}\\{SubjectUserName}",
+   "remote_host": "{ClientName} ({ClientIPAddress})",
+   "summary": "from {CallingStationID}; policy {ProxyPolicyName}; server {AuthenticationServer}; {AuthenticationType}"
+  },
+  {
+   "channel": "Security",
+   "id": 6273,
+   "label": "Network Policy Server denied access",
+   "activity": "logon",
+   "provider": "Microsoft-Windows-Security-Auditing",
+   "target": "{SubjectDomainName}\\{SubjectUserName}",
+   "remote_host": "{ClientName} ({ClientIPAddress})",
+   "summary": "from {CallingStationID}; policy {ProxyPolicyName}; server {AuthenticationServer}; reason {ReasonCode}; {Reason}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 1,
+   "label": "Process started (Sysmon)",
+   "activity": "process",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{CommandLine}; parent {ParentImage}; {ParentCommandLine}; PID {ProcessId}; parent PID {ParentProcessId}; {Hashes}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 2,
+   "label": "File's creation time changed (Sysmon)",
+   "activity": "anti_forensics",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{TargetFilename}; to {CreationUtcTime}; was {PreviousCreationUtcTime}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 3,
+   "label": "Network connection (Sysmon)",
+   "activity": "network",
+   "subject": "{User}",
+   "remote_host": "{DestinationHostname} ({DestinationIp})",
+   "program": "{Image}",
+   "summary": "{Protocol}; {SourceIp}:{SourcePort} to {DestinationIp}:{DestinationPort}; initiated {Initiated}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 4,
+   "label": "Sysmon service changed state",
+   "activity": "system",
+   "summary": "{State}; version {Version}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 5,
+   "label": "Process ended (Sysmon)",
+   "activity": "process",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "PID {ProcessId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 6,
+   "label": "Driver loaded (Sysmon)",
+   "activity": "driver",
+   "program": "{ImageLoaded}",
+   "summary": "{Hashes}; signed {Signed}; {Signature}; {SignatureStatus}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 7,
+   "label": "Module loaded into a process (Sysmon)",
+   "activity": "process",
+   "subject": "{User}",
+   "program": "{ImageLoaded}",
+   "summary": "into {Image}; PID {ProcessId}; {Hashes}; signed {Signed}; {Signature}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 8,
+   "label": "Thread created in another process (Sysmon)",
+   "activity": "process",
+   "subject": "{SourceUser}",
+   "target": "{TargetUser}",
+   "program": "{SourceImage}",
+   "summary": "into {TargetImage}; PID {SourceProcessId} to {TargetProcessId}; start {StartAddress}; {StartModule}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 9,
+   "label": "Disk read directly (Sysmon)",
+   "activity": "device",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{Device}; PID {ProcessId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 10,
+   "label": "Process opened another process (Sysmon)",
+   "activity": "process",
+   "subject": "{SourceUser}",
+   "target": "{TargetUser}",
+   "program": "{SourceImage}",
+   "summary": "opened {TargetImage}; access {GrantedAccess}; PID {SourceProcessId} to {TargetProcessId}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 11,
+   "label": "File created (Sysmon)",
+   "activity": "file",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{TargetFilename}; PID {ProcessId}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 12,
+   "label": "Registry key or value created or deleted (Sysmon)",
+   "activity": "registry",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{EventType}; {TargetObject}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 13,
+   "label": "Registry value set (Sysmon)",
+   "activity": "registry",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{TargetObject}; {Details}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 14,
+   "label": "Registry key or value renamed (Sysmon)",
+   "activity": "registry",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{TargetObject}; to {NewName}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 15,
+   "label": "Named stream written to a file (Sysmon)",
+   "activity": "file",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{TargetFilename}; {Hash}; {Contents}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 16,
+   "label": "Sysmon configuration changed",
+   "activity": "system",
+   "summary": "{Configuration}; {ConfigurationFileHash}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 17,
+   "label": "Named pipe created (Sysmon)",
+   "activity": "process",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{PipeName}; PID {ProcessId}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 18,
+   "label": "Named pipe connected (Sysmon)",
+   "activity": "process",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{PipeName}; PID {ProcessId}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 19,
+   "label": "WMI event filter registered (Sysmon)",
+   "activity": "wmi",
+   "subject": "{User}",
+   "summary": "{Operation}; {Name}; {EventNamespace}; {Query}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 20,
+   "label": "WMI event consumer registered (Sysmon)",
+   "activity": "wmi",
+   "subject": "{User}",
+   "program": "{Destination}",
+   "summary": "{Operation}; {Name}; {Type}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 21,
+   "label": "WMI consumer bound to a filter (Sysmon)",
+   "activity": "wmi",
+   "subject": "{User}",
+   "summary": "{Operation}; consumer {Consumer}; filter {Filter}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 22,
+   "label": "DNS query (Sysmon)",
+   "activity": "network",
+   "subject": "{User}",
+   "remote_host": "{QueryName}",
+   "program": "{Image}",
+   "summary": "status {QueryStatus}; {QueryResults}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 23,
+   "label": "File deleted, copy kept (Sysmon)",
+   "activity": "file_deletion",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{TargetFilename}; {Hashes}; executable {IsExecutable}; kept {Archived}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 24,
+   "label": "Clipboard changed (Sysmon)",
+   "activity": "clipboard",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "session {Session}; {ClientInfo}; {Hashes}; kept {Archived}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 25,
+   "label": "Process image tampered with (Sysmon)",
+   "activity": "process",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{Type}; PID {ProcessId}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 26,
+   "label": "File deleted (Sysmon)",
+   "activity": "file_deletion",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{TargetFilename}; {Hashes}; executable {IsExecutable}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 27,
+   "label": "Executable file blocked from being written (Sysmon)",
+   "activity": "file",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{TargetFilename}; {Hashes}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 28,
+   "label": "File shredding blocked (Sysmon)",
+   "activity": "file_deletion",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{TargetFilename}; {Hashes}; executable {IsExecutable}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Sysmon/Operational",
+   "id": 29,
+   "label": "Executable file created (Sysmon)",
+   "activity": "file",
+   "subject": "{User}",
+   "program": "{Image}",
+   "summary": "{TargetFilename}; {Hashes}; rule {RuleName}"
+  },
+  {
+   "channel": "System",
+   "id": 6011,
+   "label": "Computer name changed",
+   "activity": "system",
+   "provider": "EventLog",
+   "summary": "{Data[0]}; {Data[1]}"
+  },
+  {
+   "channel": "System",
+   "id": 40960,
+   "label": "Authentication error reaching a server",
+   "activity": "logon",
+   "provider": "LsaSrv",
+   "remote_host": "{Target}",
+   "summary": "{Protocol}; {Error}"
+  },
+  {
+   "channel": "System",
+   "id": 45057,
+   "label": "Account disabled by the security system",
+   "activity": "account",
+   "provider": "LsaSrv",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "System",
+   "id": 1116,
+   "label": "Antimalware detected malware",
+   "activity": "antivirus",
+   "provider": "Microsoft Antimalware",
+   "summary": "{Threat Name,Data[7]}; {Severity Name,Data[9]}; {Category Name,Data[11]}; {Path,Data[21]}",
+   "program": "{Process Name,Data[18]}"
+  },
+  {
+   "channel": "System",
+   "id": 1129,
+   "label": "Group Policy not processed, no network to a domain controller",
+   "activity": "policy",
+   "provider": "Microsoft-Windows-GroupPolicy",
+   "summary": "{ErrorDescription}"
+  },
+  {
+   "channel": "System",
+   "id": 2,
+   "label": "Attempt to exploit a known vulnerability detected",
+   "activity": "antivirus",
+   "provider": "Microsoft-Windows-Audit-CVE",
+   "summary": "{CVEID}; {AdditionalDetails}"
+  },
+  {
+   "channel": "System",
+   "id": 10028,
+   "label": "DCOM could not reach a computer",
+   "activity": "network",
+   "provider": "Microsoft-Windows-DistributedCOM",
+   "remote_host": "{param1}",
+   "program": "{param3}",
+   "summary": "PID {param2}"
+  },
+  {
+   "channel": "System",
+   "id": 1130,
+   "label": "Group Policy script failed",
+   "activity": "policy",
+   "provider": "Microsoft-Windows-GroupPolicy",
+   "program": "{GPOScriptCommandString}",
+   "summary": "{GPODisplayName}; {GPOFileSystemPath}; error {ErrorCode}; {ErrorDescription}"
+  },
+  {
+   "channel": "System",
+   "id": 1500,
+   "label": "Group Policy applied to the computer",
+   "activity": "policy",
+   "provider": "Microsoft-Windows-GroupPolicy",
+   "remote_host": "{DCName}"
+  },
+  {
+   "channel": "System",
+   "id": 1501,
+   "label": "Group Policy applied to the user",
+   "activity": "policy",
+   "provider": "Microsoft-Windows-GroupPolicy",
+   "remote_host": "{DCName}"
+  },
+  {
+   "channel": "System",
+   "id": 105,
+   "label": "Power source changed",
+   "activity": "system",
+   "provider": "Microsoft-Windows-Kernel-Power",
+   "summary": "on mains {AcOnline}; battery {RemainingCapacity} of {FullChargeCapacity}"
+  },
+  {
+   "channel": "System",
+   "id": 20001,
+   "label": "Driver installed for a device",
+   "activity": "device",
+   "provider": "Microsoft-Windows-UserPnp",
+   "summary": "{DeviceInstanceID}; {DriverDescription}; {DriverName}; {DriverProvider}; version {DriverVersion}; status {InstallStatus}"
+  },
+  {
+   "channel": "System",
+   "id": 55,
+   "label": "File system found corrupt",
+   "activity": "device",
+   "provider": "Ntfs",
+   "summary": "{DriveName}; {DeviceName}; {Description}; {Outcome}"
+  },
+  {
+   "channel": "System",
+   "id": 7035,
+   "label": "Service sent a start or stop control",
+   "activity": "service",
+   "provider": "Service Control Manager",
+   "summary": "{param1}; {param2}"
+  },
+  {
+   "channel": "System",
+   "id": 56,
+   "label": "Remote desktop connection dropped by a protocol error",
+   "activity": "remote_desktop",
+   "provider": "TermDD",
+   "summary": "{Data[0]}; {Data[1]}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppID/Operational",
+   "id": 4004,
+   "label": "Program's signature checked for AppLocker",
+   "activity": "program",
+   "program": "{FilePath}",
+   "summary": "{PublisherName}; status {Status}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppLocker/EXE and DLL",
+   "id": 8002,
+   "label": "AppLocker allowed a program to run",
+   "activity": "program",
+   "target": "{TargetUser}",
+   "program": "{FullFilePath,FilePath}",
+   "summary": "{Fqbn}; {FileHash}; rule {RuleName}; policy {PolicyName}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppLocker/EXE and DLL",
+   "id": 8004,
+   "label": "AppLocker blocked a program",
+   "activity": "program",
+   "target": "{TargetUser}",
+   "program": "{FullFilePath,FilePath}",
+   "summary": "{Fqbn}; {FileHash}; rule {RuleName}; policy {PolicyName}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppLocker/MSI and Script",
+   "id": 8005,
+   "label": "AppLocker allowed a script or installer to run",
+   "activity": "program",
+   "target": "{TargetUser}",
+   "program": "{FullFilePath,FilePath}",
+   "summary": "{Fqbn}; {FileHash}; rule {RuleName}; policy {PolicyName}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppLocker/MSI and Script",
+   "id": 8007,
+   "label": "AppLocker blocked a script or installer",
+   "activity": "program",
+   "target": "{TargetUser}",
+   "program": "{FullFilePath,FilePath}",
+   "summary": "{Fqbn}; {FileHash}; rule {RuleName}; policy {PolicyName}"
+  },
+  {
+   "channel": "Microsoft-Windows-AppLocker/Packaged app-Execution",
+   "id": 8020,
+   "label": "AppLocker allowed a packaged app to run",
+   "activity": "program",
+   "target": "{TargetUser}",
+   "program": "{Package}",
+   "summary": "{Fqbn}; rule {RuleName}"
+  },
+  {
+   "channel": "Microsoft-Windows-Bits-Client/Operational",
+   "id": 5,
+   "label": "BITS job cancelled",
+   "activity": "bits",
+   "subject": "{jobOwner}",
+   "summary": "{jobTitle}; job {jobId}; files {fileCount}"
+  },
+  {
+   "channel": "Microsoft-Windows-Bits-Client/Operational",
+   "id": 61,
+   "label": "BITS transfer stopped with an error",
+   "activity": "bits",
+   "remote_host": "{peer}",
+   "summary": "{name}; {url}; result {hr}; bytes {bytesTransferred} of {bytesTotal}"
+  },
+  {
+   "channel": "Microsoft-Windows-Bits-Client/Operational",
+   "id": 64,
+   "label": "BITS job could not start its program",
+   "activity": "bits",
+   "program": "{Pgm}",
+   "summary": "{Job}; {Url}"
+  },
+  {
+   "channel": "Microsoft-Windows-DateTimeControlPanel/Operational",
+   "id": 20000,
+   "label": "Time changed through the Control Panel",
+   "activity": "system",
+   "summary": "{wYear}-{wMonth}-{wDay} {wHour}:{wMinute}:{wSecond}"
+  },
+  {
+   "channel": "Microsoft-Windows-Diagnostics-Networking/Operational",
+   "id": 1000,
+   "label": "Network troubleshooter started",
+   "activity": "network",
+   "summary": "{HelperClassName}; {HelperClassAttributes}"
+  },
+  {
+   "channel": "Microsoft-Windows-Diagnostics-Networking/Operational",
+   "id": 2000,
+   "label": "Network troubleshooter finished",
+   "activity": "network",
+   "summary": "result {ResultHR}"
+  },
+  {
+   "channel": "Microsoft-Windows-DriverFrameworks-UserMode/Operational",
+   "id": 2100,
+   "label": "Device request handled by a user-mode driver",
+   "activity": "device",
+   "summary": "{InstanceId}; {LifetimeId}"
+  },
+  {
+   "channel": "Microsoft-Windows-GroupPolicy/Operational",
+   "id": 4004,
+   "label": "Group Policy refresh for the computer started by hand",
+   "activity": "policy",
+   "target": "{PrincipalSamName}",
+   "summary": "background {IsBackgroundProcessing}; domain joined {IsDomainJoined}"
+  },
+  {
+   "channel": "Microsoft-Windows-GroupPolicy/Operational",
+   "id": 4005,
+   "label": "Group Policy refresh for the user started by hand",
+   "activity": "policy",
+   "target": "{PrincipalSamName}",
+   "summary": "background {IsBackgroundProcessing}; domain joined {IsDomainJoined}"
+  },
+  {
+   "channel": "Microsoft-Windows-GroupPolicy/Operational",
+   "id": 4016,
+   "label": "Group Policy extension given its policy objects",
+   "activity": "policy",
+   "summary": "{CSEExtensionName}; {DescriptionString}; {ApplicableGPOList}; changed {IsGPOListChanged}"
+  },
+  {
+   "channel": "Microsoft-Windows-GroupPolicy/Operational",
+   "id": 4017,
+   "label": "Group Policy making a call to the directory",
+   "activity": "policy",
+   "summary": "{OperationDescription}; {Parameter}"
+  },
+  {
+   "channel": "Microsoft-Windows-Hyper-V-VMMS-Admin",
+   "id": 13002,
+   "label": "Virtual machine created",
+   "activity": "virtual_machine",
+   "summary": "{VmName}; {VmId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Hyper-V-VMMS-Admin",
+   "id": 18304,
+   "label": "Virtual machine created",
+   "activity": "virtual_machine",
+   "summary": "{VmName}; {VmId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Hyper-V-VMMS-Admin",
+   "id": 13003,
+   "label": "Virtual machine deleted",
+   "activity": "virtual_machine",
+   "summary": "{VmName}; {VmId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Hyper-V-VMMS-Admin",
+   "id": 18303,
+   "label": "Virtual machine exported",
+   "activity": "virtual_machine",
+   "summary": "{VmName}; {VmId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Hyper-V-Worker-Admin",
+   "id": 18504,
+   "label": "Virtual machine shut down from the host",
+   "activity": "virtual_machine",
+   "summary": "{VmName}; {VmId}; {Reason}"
+  },
+  {
+   "channel": "Microsoft-Windows-Hyper-V-Worker-Admin",
+   "id": 18512,
+   "label": "Virtual machine reset from the host",
+   "activity": "virtual_machine",
+   "summary": "{VmName}; {VmId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Hyper-V-Worker-Admin",
+   "id": 18514,
+   "label": "Virtual machine reset by its own system",
+   "activity": "virtual_machine",
+   "summary": "{VmName}; {VmId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Ntfs/Operational",
+   "id": 145,
+   "label": "Volume mounted, summary",
+   "activity": "device",
+   "summary": "{VolumeName}; boot volume {IsBootVolume}; {VolumeCorrelationId}"
+  },
+  {
+   "channel": "Microsoft-Windows-Ntfs/Operational",
+   "id": 146,
+   "label": "Volume's device described",
+   "activity": "device",
+   "summary": "{VolumeName}; {VendorId} {ProductId}; serial {DeviceSerialNumber}; bus {BusType}; boot volume {IsBootVolume}"
+  },
+  {
+   "channel": "Microsoft-Windows-SMBServer/Audit",
+   "id": 3000,
+   "label": "Client tried to connect with SMB1",
+   "activity": "share",
+   "remote_host": "{ClientName}"
+  },
+  {
+   "channel": "Microsoft-Windows-SMBServer/Operational",
+   "id": 1016,
+   "label": "Client failed to reopen a file on a share",
+   "activity": "share",
+   "subject": "{UserName}",
+   "remote_host": "{ClientName}",
+   "summary": "{ShareName}; {FileName}; status {Status}"
+  },
+  {
+   "channel": "Microsoft-Windows-SMBServer/Operational",
+   "id": 1017,
+   "label": "Open file on a share closed after its client went away",
+   "activity": "share",
+   "summary": "{ShareName}; {FileName}"
+  },
+  {
+   "channel": "Microsoft-Windows-SMBServer/Operational",
+   "id": 1020,
+   "label": "File operation on a share took too long",
+   "activity": "share",
+   "subject": "{UserName}",
+   "remote_host": "{ClientName}",
+   "summary": "{ShareName}; {FileName}; {Duration} ms"
+  },
+  {
+   "channel": "Microsoft-Windows-SMBServer/Security",
+   "id": 551,
+   "label": "Sign-in to a share failed",
+   "activity": "logon",
+   "target": "{UserName}",
+   "remote_host": "{ClientName}",
+   "summary": "status {Status}; {SPN}"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9701,
+   "label": "Run-once-ex commands started",
+   "activity": "autostart"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9702,
+   "label": "Run-once-ex commands finished",
+   "activity": "autostart"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9709,
+   "label": "Autostart command started as a job",
+   "activity": "autostart",
+   "program": "{Command}"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9710,
+   "label": "Autostart command run as a job finished",
+   "activity": "autostart",
+   "program": "{Command}",
+   "summary": "PID {PID}"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9711,
+   "label": "Startup folder item started",
+   "activity": "autostart",
+   "program": "{Command}"
+  },
+  {
+   "channel": "Microsoft-Windows-Shell-Core/Operational",
+   "id": 9712,
+   "label": "Startup folder item finished",
+   "activity": "autostart",
+   "program": "{Command}"
+  },
+  {
+   "channel": "Microsoft-Windows-SmbClient/Connectivity",
+   "id": 30805,
+   "label": "Session to a share server lost",
+   "activity": "share",
+   "remote_host": "{ServerName}",
+   "summary": "status {Status}"
+  },
+  {
+   "channel": "Microsoft-Windows-SmbClient/Connectivity",
+   "id": 30806,
+   "label": "Session to a share server re-established",
+   "activity": "share",
+   "remote_host": "{ServerName} ({Address})",
+   "summary": "session {SessionId}"
+  },
+  {
+   "channel": "Microsoft-Windows-SmbClient/Connectivity",
+   "id": 30807,
+   "label": "Connection to a share lost",
+   "activity": "share",
+   "remote_host": "{ServerName} ({Address})",
+   "summary": "status {Status}; session {SessionId}"
+  },
+  {
+   "channel": "Microsoft-Windows-SmbClient/Security",
+   "id": 31001,
+   "label": "Sign-in to a share server failed",
+   "activity": "logon",
+   "subject": "{UserName}",
+   "remote_host": "{ServerName}",
+   "summary": "status {Status}; {Reason}"
+  },
+  {
+   "channel": "Microsoft-Windows-SmbClient/Security",
+   "id": 31010,
+   "label": "Could not connect to a share",
+   "activity": "share",
+   "summary": "{ShareName}; {ObjectName}; reason {Reason}"
+  },
+  {
+   "channel": "Microsoft-Windows-TZUtil/Operational",
+   "id": 20001,
+   "label": "Time zone changed",
+   "activity": "system"
+  },
+  {
+   "channel": "Microsoft-Windows-TaskScheduler/Operational",
+   "id": 119,
+   "label": "Scheduled task triggered by a logon",
+   "activity": "scheduled_task",
+   "target": "{UserName}",
+   "summary": "{TaskName}; instance {InstanceId}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-Gateway/Operational",
+   "id": 200,
+   "label": "Remote desktop gateway: user authorized to connect",
+   "activity": "remote_desktop",
+   "target": "{Username}",
+   "remote_host": "{IpAddress}",
+   "summary": "{AuthType}; {ConnectionProtocol}; error {ErrorCode}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-Gateway/Operational",
+   "id": 300,
+   "label": "Remote desktop gateway: user authorized for a resource",
+   "activity": "remote_desktop",
+   "target": "{Username}",
+   "remote_host": "{IpAddress}",
+   "summary": "to {Resource}; {ConnectionProtocol}; error {ErrorCode}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-Gateway/Operational",
+   "id": 302,
+   "label": "Remote desktop gateway: user connected to a resource",
+   "activity": "remote_desktop",
+   "target": "{Username}",
+   "remote_host": "{IpAddress}",
+   "summary": "to {Resource}; {ConnectionProtocol}; {AuthType}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-Gateway/Operational",
+   "id": 303,
+   "label": "Remote desktop gateway: user disconnected from a resource",
+   "activity": "remote_desktop",
+   "target": "{Username}",
+   "remote_host": "{IpAddress}",
+   "summary": "from {Resource}; sent {BytesTransfered}; received {BytesReceived}; {SessionDuration} s; error {ErrorCode}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-Gateway/Operational",
+   "id": 312,
+   "label": "Remote desktop gateway: outbound connection begun",
+   "activity": "remote_desktop",
+   "target": "{Username}",
+   "remote_host": "{IpAddress}"
+  },
+  {
+   "channel": "Microsoft-Windows-TerminalServices-Gateway/Operational",
+   "id": 313,
+   "label": "Remote desktop gateway: inbound connection begun",
+   "activity": "remote_desktop",
+   "target": "{Username}",
+   "remote_host": "{IpAddress}"
+  },
+  {
+   "channel": "Microsoft-Windows-Win32k/Operational",
+   "id": 260,
+   "label": "Program blocked or audited by a Win32k policy",
+   "activity": "program",
+   "program": "{SourceProcessName}",
+   "summary": "blocked {Blocked}"
+  },
+  {
+   "channel": "Microsoft-Windows-WinRM/Operational",
+   "id": 169,
+   "label": "WinRM user authenticated",
+   "activity": "winrm",
+   "target": "{username}",
+   "summary": "{authenticationMechanism}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1003,
+   "label": "Defender scan paused",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Scan Type}; {Scan Parameters}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1004,
+   "label": "Defender scan resumed",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Scan Type}; {Scan Parameters}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1005,
+   "label": "Defender scan failed",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Scan Type}; {Scan Parameters}; {Error Description}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1008,
+   "label": "Defender failed to act on malware",
+   "activity": "antivirus",
+   "target": "{Domain}\\{User}",
+   "summary": "{Threat Name}; {Severity Name}; {Category Name}; {Path}; {Error Description}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Defender/Operational",
+   "id": 1134,
+   "label": "Attack surface reduction rule audited an operation",
+   "activity": "antivirus",
+   "target": "{User Sid}",
+   "program": "{Process}",
+   "summary": "{Action Type}; level {Enforcement Level}; source {Source}; target {Target}; rule {Policy Rule Id}"
+  },
+  {
+   "channel": "Microsoft-Windows-Windows Firewall With Advanced Security/Firewall",
+   "id": 2011,
+   "label": "Firewall blocked a program and could not tell the user",
+   "activity": "firewall",
+   "subject": "{ModifyingUser,User}",
+   "program": "{ApplicationPath}",
+   "summary": "protocol {Protocol}; port {Port}"
+  },
+  {
+   "channel": "OpenSSH/Admin",
+   "id": 1,
+   "label": "OpenSSH critical error",
+   "activity": "ssh",
+   "program": "{process}",
+   "summary": "{payload}"
+  },
+  {
+   "channel": "OpenSSH/Admin",
+   "id": 2,
+   "label": "OpenSSH error",
+   "activity": "ssh",
+   "program": "{process}",
+   "summary": "{payload}"
+  },
+  {
+   "channel": "OpenSSH/Operational",
+   "id": 4,
+   "label": "OpenSSH activity",
+   "activity": "ssh",
+   "program": "{process}",
+   "summary": "{payload}"
+  },
+  {
+   "channel": "Application",
+   "id": 216,
+   "label": "Database location change detected by the database engine",
+   "activity": "program",
+   "provider": "ESENT",
+   "summary": "{Data[0]}; from {Data[4]}; to {Data[5]}"
+  },
+  {
+   "channel": "Application",
+   "id": 325,
+   "label": "Database created by the database engine",
+   "activity": "program",
+   "provider": "ESENT",
+   "summary": "{Data[0]}; {Data[4]}; {Data[5]}"
+  },
+  {
+   "channel": "Application",
+   "id": 327,
+   "label": "Database detached by the database engine",
+   "activity": "program",
+   "provider": "ESENT",
+   "summary": "{Data[0]}; {Data[4]}; {Data[5]}"
+  },
+  {
+   "channel": "Application",
+   "id": 1,
+   "label": "Attempt to exploit a known vulnerability detected",
+   "activity": "antivirus",
+   "provider": "Microsoft-Windows-Audit-CVE",
+   "summary": "{CVEID}; {AdditionalDetails}"
+  },
+  {
+   "channel": "Application",
+   "id": 10002,
+   "label": "Program or service being shut down for an update or install",
+   "activity": "program",
+   "provider": "Microsoft-Windows-RestartManager",
+   "program": "{FullPath}",
+   "summary": "{DisplayName}; {Files}"
+  },
+  {
+   "channel": "Application",
+   "id": 10001,
+   "label": "Program holding up shutdown",
+   "activity": "program",
+   "provider": "Microsoft-Windows-Winsrv",
+   "program": "{AppName}"
+  },
+  {
+   "channel": "Application",
+   "id": 10002,
+   "label": "Program ended for not responding at shutdown",
+   "activity": "program",
+   "provider": "Microsoft-Windows-Winsrv",
+   "program": "{AppName}"
+  },
+  {
+   "channel": "Application",
+   "id": 11708,
+   "label": "Windows Installer failed an installation",
+   "activity": "program",
+   "provider": "MsiInstaller",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 8195,
+   "label": "System Restore turned off",
+   "activity": "shadow_copy",
+   "provider": "System Restore",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 8196,
+   "label": "System Restore turned on",
+   "activity": "shadow_copy",
+   "provider": "System Restore",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 0,
+   "label": "Message written by a script (Windows Script Host)",
+   "activity": "program",
+   "provider": "WSH",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 1,
+   "label": "Carbon Black Defense event",
+   "activity": "antivirus",
+   "provider": "CbDefense",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 17,
+   "label": "Carbon Black Defense event",
+   "activity": "antivirus",
+   "provider": "CbDefense",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 33,
+   "label": "Carbon Black Defense event",
+   "activity": "antivirus",
+   "provider": "CbDefense",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 49,
+   "label": "Carbon Black Defense event",
+   "activity": "antivirus",
+   "provider": "CbDefense",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 1027,
+   "label": "Citrix session started",
+   "activity": "remote_desktop",
+   "provider": "Citrix Desktop Service",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 1049,
+   "label": "Citrix session disconnected",
+   "activity": "remote_desktop",
+   "provider": "Citrix Desktop Service",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 1,
+   "label": "Cylance threat alert",
+   "activity": "antivirus",
+   "provider": "CylanceSvc",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 2,
+   "label": "Cylance exploit or script alert",
+   "activity": "antivirus",
+   "provider": "CylanceSvc",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 103,
+   "label": "F-Secure: manual scan finished, infection found",
+   "activity": "antivirus",
+   "provider": "FSecure-FSecure Application-F-Secure Anti-Virus",
+   "subject": "{UserName}",
+   "summary": "{MessageText}"
+  },
+  {
+   "channel": "Application",
+   "id": 207,
+   "label": "F-Secure: malicious code found in a file",
+   "activity": "antivirus",
+   "provider": "FSecure-FSecure Application-F-Secure Anti-Virus",
+   "subject": "{UserName}",
+   "summary": "{MessageText}"
+  },
+  {
+   "channel": "Application",
+   "id": 296,
+   "label": "F-Secure: spyware detected",
+   "activity": "antivirus",
+   "provider": "FSecure-FSecure Application-F-Secure Anti-Virus",
+   "subject": "{UserName}",
+   "summary": "{MessageText}"
+  },
+  {
+   "channel": "Application",
+   "id": 722,
+   "label": "F-Secure: web traffic scanning alert",
+   "activity": "antivirus",
+   "provider": "FSecure-FSecure Application-F-Secure Anti-Virus",
+   "subject": "{UserName}",
+   "summary": "{MessageText}"
+  },
+  {
+   "channel": "Application",
+   "id": 103,
+   "label": "F-Secure detection",
+   "activity": "antivirus",
+   "provider": "FSecure-FSecure-F-Secure Anti-Virus",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 911,
+   "label": "HitmanPro.Alert blocked an attack",
+   "activity": "antivirus",
+   "provider": "HitmanPro.Alert",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 15457,
+   "label": "SQL Server configuration option changed",
+   "activity": "program",
+   "provider": "MSSQLSERVER",
+   "summary": "{Data[0]}; from {Data[1]}; to {Data[2]}"
+  },
+  {
+   "channel": "Application",
+   "id": 18453,
+   "label": "SQL Server sign-in succeeded (Windows authentication)",
+   "activity": "logon",
+   "provider": "MSSQLSERVER",
+   "target": "{Data[0]}",
+   "remote_host": "{Data[1]}"
+  },
+  {
+   "channel": "Application",
+   "id": 18454,
+   "label": "SQL Server sign-in succeeded (SQL Server authentication)",
+   "activity": "logon",
+   "provider": "MSSQLSERVER",
+   "target": "{Data[0]}",
+   "remote_host": "{Data[1]}"
+  },
+  {
+   "channel": "Application",
+   "id": 18456,
+   "label": "SQL Server sign-in failed",
+   "activity": "logon",
+   "provider": "MSSQLSERVER",
+   "target": "{Data[0]}",
+   "remote_host": "{Data[2]}",
+   "summary": "{Data[1]}"
+  },
+  {
+   "channel": "Application",
+   "id": 33205,
+   "label": "SQL Server audit event",
+   "activity": "program",
+   "provider": "MSSQLSERVER",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 3,
+   "label": "McAfee Endpoint Security event",
+   "activity": "antivirus",
+   "provider": "McAfee Endpoint Security",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 3,
+   "label": "Trellix Endpoint Security event",
+   "activity": "antivirus",
+   "provider": "Trellix Endpoint Security",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 1106,
+   "label": "Citrix client printer could not be created",
+   "activity": "printing",
+   "provider": "MetaFrameEvents",
+   "summary": "{Data[0]}; {Data[1]}"
+  },
+  {
+   "channel": "Application",
+   "id": 0,
+   "label": "Quick Assist event",
+   "activity": "remote_access",
+   "provider": "Quick Assist",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 100,
+   "label": "ScreenConnect session connected",
+   "activity": "remote_access",
+   "provider": "Screenconnect",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 101,
+   "label": "ScreenConnect session disconnected",
+   "activity": "remote_access",
+   "provider": "Screenconnect",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 201,
+   "label": "ScreenConnect file transfer",
+   "activity": "remote_access",
+   "provider": "Screenconnect",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 30,
+   "label": "ScreenConnect session ended by the host",
+   "activity": "remote_access",
+   "provider": "Screenconnect",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 32,
+   "label": "Sophos detection",
+   "activity": "antivirus",
+   "provider": "Sophos Anti-Virus",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 42,
+   "label": "Sophos System Protection event",
+   "activity": "antivirus",
+   "provider": "Sophos System Protection",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Application",
+   "id": 4003,
+   "label": "Symantec web protection turned off",
+   "activity": "antivirus",
+   "provider": "Symantec WSS Traffic Redirection",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "COMODO Client - Security CEF",
+   "id": 3,
+   "label": "COMODO file rating event",
+   "activity": "antivirus",
+   "provider": "File Rating",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco AnyConnect Secure Mobility Client",
+   "id": 2039,
+   "label": "AnyConnect VPN connection established",
+   "activity": "vpn",
+   "provider": "acvpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco AnyConnect Secure Mobility Client",
+   "id": 2048,
+   "label": "AnyConnect VPN encryption in use",
+   "activity": "vpn",
+   "provider": "acvpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco AnyConnect Secure Mobility Client",
+   "id": 2072,
+   "label": "AnyConnect VPN: addresses of active interfaces",
+   "activity": "vpn",
+   "provider": "acvpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco AnyConnect Secure Mobility Client",
+   "id": 2079,
+   "label": "AnyConnect VPN host configuration",
+   "activity": "vpn",
+   "provider": "acvpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco AnyConnect Secure Mobility Client",
+   "id": 2085,
+   "label": "AnyConnect VPN: client's public address",
+   "activity": "vpn",
+   "provider": "acvpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco AnyConnect Secure Mobility Client",
+   "id": 2086,
+   "label": "AnyConnect VPN reading the host's address",
+   "activity": "vpn",
+   "provider": "acvpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco AnyConnect Secure Mobility Client",
+   "id": 2127,
+   "label": "AnyConnect VPN address assigned",
+   "activity": "vpn",
+   "provider": "acvpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco AnyConnect Secure Mobility Client",
+   "id": 5005,
+   "label": "AnyConnect VPN connecting to a gateway",
+   "activity": "vpn",
+   "provider": "acvpndownloader",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco AnyConnect Secure Mobility Client",
+   "id": 3021,
+   "label": "AnyConnect VPN message shown to the user",
+   "activity": "vpn",
+   "provider": "acvpnui",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco Secure Client - AnyConnect VPN",
+   "id": 2037,
+   "label": "Cisco Secure Client VPN connection ended",
+   "activity": "vpn",
+   "provider": "csc_vpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco Secure Client - AnyConnect VPN",
+   "id": 2039,
+   "label": "Cisco Secure Client VPN connection established",
+   "activity": "vpn",
+   "provider": "csc_vpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco Secure Client - AnyConnect VPN",
+   "id": 2044,
+   "label": "Cisco Secure Client connected to a gateway",
+   "activity": "vpn",
+   "provider": "csc_vpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco Secure Client - AnyConnect VPN",
+   "id": 2073,
+   "label": "Cisco Secure Client: addresses of active interfaces",
+   "activity": "vpn",
+   "provider": "csc_vpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco Secure Client - AnyConnect VPN",
+   "id": 2086,
+   "label": "Cisco Secure Client: client's public address set",
+   "activity": "vpn",
+   "provider": "csc_vpnagent",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco Secure Client - AnyConnect VPN",
+   "id": 3002,
+   "label": "Cisco Secure Client starting a VPN connection",
+   "activity": "vpn",
+   "provider": "csc_vpnapi",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Cisco Secure Client - AnyConnect VPN",
+   "id": 3026,
+   "label": "Cisco Secure Client VPN connection requested",
+   "activity": "vpn",
+   "provider": "csc_vpnapi",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "CiscoSecureEndpoint/Events",
+   "id": 100,
+   "label": "Cisco Secure Endpoint detection",
+   "activity": "antivirus",
+   "program": "{ProcessName}",
+   "summary": "parent {ParentProcessName}; {AttackInfo}"
+  },
+  {
+   "channel": "CiscoSecureEndpoint/Events",
+   "id": 1300,
+   "label": "Cisco Secure Endpoint detection of a file",
+   "activity": "antivirus",
+   "program": "{DetectedFilePath}",
+   "summary": "{DetectionName}; parent {ParentName}; detection {DetectionId}"
+  },
+  {
+   "channel": "CiscoSecureEndpoint/Events",
+   "id": 1310,
+   "label": "Cisco Secure Endpoint detection of a file, follow-up",
+   "activity": "antivirus",
+   "program": "{DetectedFilePath}",
+   "summary": "detection {DetectionId}"
+  },
+  {
+   "channel": "CrowdStrike-Falcon Sensor-CSFalconService/Operational",
+   "id": 3,
+   "label": "CrowdStrike Falcon alert",
+   "activity": "antivirus",
+   "program": "{ObjectName}"
+  },
+  {
+   "channel": "CrowdStrike-Falcon Sensor-CSFalconService/Operational",
+   "id": 4,
+   "label": "CrowdStrike Falcon alert",
+   "activity": "antivirus",
+   "program": "{ObjectName}"
+  },
+  {
+   "channel": "Kaspersky Endpoint Security",
+   "id": 302,
+   "label": "Kaspersky detection",
+   "activity": "antivirus",
+   "provider": "avp",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Kaspersky Endpoint Security",
+   "id": 362,
+   "label": "Kaspersky detection in a program's activity",
+   "activity": "antivirus",
+   "provider": "avp",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Kaspersky Security",
+   "id": 3203,
+   "label": "Kaspersky threat detected by a scan",
+   "activity": "antivirus",
+   "provider": "OnDemandScan",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Kaspersky Security",
+   "id": 3203,
+   "label": "Kaspersky threat detected by real-time protection",
+   "activity": "antivirus",
+   "provider": "Real-Time File Protection",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "SentinelOne/Operational",
+   "id": 26,
+   "label": "SentinelOne: file already quarantined",
+   "activity": "antivirus",
+   "program": "{FilePath}"
+  },
+  {
+   "channel": "SentinelOne/Operational",
+   "id": 31,
+   "label": "SentinelOne threat detected",
+   "activity": "antivirus",
+   "program": "{Path}",
+   "summary": "{Name}; {DetectionEngine}"
+  },
+  {
+   "channel": "SentinelOne/Operational",
+   "id": 32,
+   "label": "SentinelOne mitigation report",
+   "activity": "antivirus",
+   "summary": "{Action}; {Result}"
+  },
+  {
+   "channel": "SentinelOne/Operational",
+   "id": 81,
+   "label": "SentinelOne scan ended",
+   "activity": "antivirus",
+   "summary": "{ScannedPath}; {Result}; malicious {MaliciousCount}; {ScanStartTime} to {ScanStopTime}"
+  },
+  {
+   "channel": "SentinelOne/Operational",
+   "id": 91,
+   "label": "SentinelOne remote script run",
+   "activity": "antivirus",
+   "program": "{ScriptName}",
+   "summary": "started {StartTime}; {Duration}"
+  },
+  {
+   "channel": "Splashtop-Splashtop Streamer-Remote Session/Operational",
+   "id": 1000,
+   "label": "Splashtop session connected",
+   "activity": "remote_access",
+   "remote_host": "{SRC_Name}",
+   "summary": "session {Session_ID}; {SPID}; version {Version_number}"
+  },
+  {
+   "channel": "Splashtop-Splashtop Streamer-Remote Session/Operational",
+   "id": 1001,
+   "label": "Splashtop session disconnected",
+   "activity": "remote_access",
+   "summary": "session {Session_ID}; lasted {Duration_Time}; version {Version_number}"
+  },
+  {
+   "channel": "Splashtop-Splashtop Streamer-Remote Session/Operational",
+   "id": 1100,
+   "label": "Splashtop file transfer",
+   "activity": "remote_access",
+   "remote_host": "{SRC_Name}",
+   "summary": "{File_Name}; {SRC_Path}; {SRS_Path}; session {Session_ID}"
+  },
+  {
+   "channel": "Splashtop-Splashtop Streamer-Remote Session/Operational",
+   "id": 1101,
+   "label": "Splashtop file transfer",
+   "activity": "remote_access",
+   "remote_host": "{SRC_Name}",
+   "summary": "{File_Name}; {SRC_Path}; {SRS_Path}; session {Session_ID}"
+  },
+  {
+   "channel": "Splashtop-Splashtop Streamer-Remote Session/Operational",
+   "id": 1110,
+   "label": "Splashtop file transfer failed",
+   "activity": "remote_access",
+   "remote_host": "{SRC_Name}",
+   "summary": "{File_Name}; {SRC_Path}; {SRS_Path}; session {Session_ID}; error {Error_code}"
+  },
+  {
+   "channel": "Splashtop-Splashtop Streamer-Remote Session/Operational",
+   "id": 1111,
+   "label": "Splashtop file transfer failed",
+   "activity": "remote_access",
+   "remote_host": "{SRC_Name}",
+   "summary": "{File_Name}; {SRC_Path}; {SRS_Path}; session {Session_ID}; error {Error_code}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 100,
+   "label": "Symantec client online and reaching its server",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 101,
+   "label": "Symantec client cannot reach its server",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 12,
+   "label": "Symantec configuration changed",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 129,
+   "label": "Symantec reputation check timed out",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 2,
+   "label": "Symantec scan stopped",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 200,
+   "label": "Symantec content downloaded",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 201,
+   "label": "Symantec content download failed",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 202,
+   "label": "Symantec client online and reaching its server",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 21,
+   "label": "Symantec scan cancelled",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 23,
+   "label": "Symantec Auto-Protect turned on",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 24,
+   "label": "Symantec Auto-Protect turned off",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 3,
+   "label": "Symantec scan started",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 34054,
+   "label": "Symantec SONAR turned on",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 34056,
+   "label": "Symantec tamper protection turned off",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 51,
+   "label": "Symantec found a security risk",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 69,
+   "label": "Symantec enhanced scan failed",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 7,
+   "label": "Symantec virus definitions loaded",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Symantec Endpoint Protection Client",
+   "id": 80,
+   "label": "Symantec failed to load the latest virus definitions",
+   "activity": "antivirus",
+   "provider": "Symantec Endpoint Protection Client",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5118,
+   "label": "Varonis statistics",
+   "activity": "monitoring",
+   "provider": "VrnsCifsQueueReport",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5120,
+   "label": "Varonis volume statistics",
+   "activity": "monitoring",
+   "provider": "VrnsCifsQueueReport",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5129,
+   "label": "Varonis authentication request",
+   "activity": "monitoring",
+   "provider": "VrnsCifsQueue",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5138,
+   "label": "Varonis mount point checked",
+   "activity": "monitoring",
+   "provider": "VrnsCifsQueue",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5140,
+   "label": "Varonis found a new mount point",
+   "activity": "monitoring",
+   "provider": "VrnsCifsQueue",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5172,
+   "label": "Varonis proxy disconnected",
+   "activity": "monitoring",
+   "provider": "VrnsCifsQueue",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5176,
+   "label": "Varonis proxy connected",
+   "activity": "monitoring",
+   "provider": "VrnsCifsQueue",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5213,
+   "label": "Varonis monitoring alert",
+   "activity": "monitoring",
+   "provider": "VrnsCifsQueue",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5214,
+   "label": "Varonis mounted a shadow copy",
+   "activity": "monitoring",
+   "provider": "VrnsCifsQueue",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5220,
+   "label": "Varonis: devices monitored",
+   "activity": "monitoring",
+   "provider": "VrnsCifsQueue",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 5434,
+   "label": "Varonis: system shutting down",
+   "activity": "monitoring",
+   "provider": "VrnsMon",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "Varonis",
+   "id": 900,
+   "label": "Varonis volume information",
+   "activity": "monitoring",
+   "provider": "VrnsSvcFW",
+   "summary": "{Data[0]}"
+  },
+  {
+   "channel": "adPWDManager",
+   "id": 110,
+   "label": "Account password changed through a password manager",
+   "activity": "account",
+   "provider": "adPWDManager",
+   "summary": "{Data[0]}"
   }
  ]
 }
