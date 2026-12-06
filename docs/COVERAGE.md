@@ -297,12 +297,20 @@ be marked experimental in the report.
 Built 2026-12-06, the first part of item 1: `claude_code_messages`,
 `claude_code_sessions`, `claude_code_history`, `codex_events`,
 `codex_sessions`, `codex_history` and `ai_tool_credentials`, in a group
-of their own, AI Tools. PARITY says how they were checked. Not yet
-done for these two programs: a data folder moved by `CLAUDE_CONFIG_DIR`
-or `CODEX_HOME` is not looked in; Codex's SQLite databases, the copies
-Claude Code keeps of files it changed, and its shell snapshots are not
-read. No path of any other program below has been confirmed on a
-machine.
+of their own, AI Tools. PARITY says how they were checked.
+
+A data folder moved by `CLAUDE_CONFIG_DIR` or `CODEX_HOME` is looked in
+as well as the usual one (2026-12-06). The variable is looked for in
+the agent's own environment, in the machine's settings and in those of
+each account signed in. Two cases are not found: an account that is
+not signed in, whose settings are in a hive that is not loaded; and a
+variable set only in a shell's start-up script or in the command that
+starts the program, which is in no hive.
+
+Not yet done for these two programs: Codex's SQLite databases, the
+copies Claude Code keeps of files it changed, and its shell snapshots
+are not read. No path of any other program below has been confirmed on
+a machine.
 
 In this order:
 

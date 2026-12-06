@@ -4,6 +4,12 @@
 //! `*` / `?` wildcards within a path segment. Per-user locations expand to
 //! every user profile on the machine, not just the account running the
 //! agent: an investigation needs all of them.
+//!
+//! Some programs keep their data in a folder of the user's profile unless
+//! an environment variable names another (`CLAUDE_CONFIG_DIR`,
+//! `CODEX_HOME`). A pattern that begins with such a variable expands to
+//! the usual folder in every profile and to every folder the variable is
+//! known to name: see [`RELOCATABLE`].
 
 use std::path::{Path, PathBuf};
 
@@ -16,12 +22,19 @@ pub struct Expansion {
     pub unresolved: Vec<String>,
 }
 
+/// The variables that move a program's data out of the user's profile,
+/// each with the folder of the profile the data is in when the variable
+/// is not set.
+pub const RELOCATABLE: [(&str, &str); 2] =
+    [("CLAUDE_CONFIG_DIR", ".claude"), ("CODEX_HOME", ".codex")];
+
 /// Expands every pattern for the platform this binary runs on.
 pub fn expand_all(patterns: &[String]) -> Expansion {
     let platform = Platform::current();
     let mut out = Expansion::default();
     for pattern in patterns {
-        match candidate_patterns(pattern, platform, &|name| std::env::var(name).ok()) {
+        let env = |name: &str| std::env::var(name).ok();
+        match candidate_patterns_moved(pattern, platform, &env, &crate::user_env::values_of) {
             Ok(candidates) => {
                 for candidate in candidates {
                     let found = glob_reporting(&candidate, platform == Platform::Windows);
@@ -41,11 +54,66 @@ pub fn expand_all(patterns: &[String]) -> Expansion {
 
 /// Replaces variables and per-user tokens, leaving wildcards for `glob`.
 /// Pure: the environment is passed in, so every platform is testable anywhere.
+/// A variable of [`RELOCATABLE`] is looked for in that environment alone.
 pub fn candidate_patterns(
     pattern: &str,
     platform: Platform,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Vec<String>, String> {
+    candidate_patterns_moved(pattern, platform, env, &|name| {
+        env(name).into_iter().collect()
+    })
+}
+
+/// As [`candidate_patterns`], with `moved` giving every folder a variable
+/// of [`RELOCATABLE`] is known to name on this machine: for any account,
+/// not only the one the agent runs as.
+pub fn candidate_patterns_moved(
+    pattern: &str,
+    platform: Platform,
+    env: &dyn Fn(&str) -> Option<String>,
+    moved: &dyn Fn(&str) -> Vec<String>,
+) -> Result<Vec<String>, String> {
+    // A pattern that begins with a variable that moves a program's data:
+    // the usual folder in every profile, and each folder the variable
+    // names, each expanded in turn. A folder that cannot be expanded is
+    // an error, so that it is said and not passed over.
+    for (variable, usual) in RELOCATABLE {
+        let token = format!("%{variable}%");
+        let begins = pattern
+            .get(..token.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(&token));
+        if !begins {
+            continue;
+        }
+        let rest = &pattern[token.len()..];
+        let home = match platform {
+            Platform::Windows => format!("%USERPROFILE%\\{usual}"),
+            Platform::Macos | Platform::Linux => format!("~/{usual}"),
+        };
+        let mut roots = vec![home];
+        for folder in moved(variable) {
+            let folder = folder.trim().trim_end_matches(['\\', '/']).to_string();
+            if !folder.is_empty()
+                && !roots
+                    .iter()
+                    .any(|known| known.eq_ignore_ascii_case(&folder))
+            {
+                roots.push(folder);
+            }
+        }
+        let mut out = Vec::new();
+        for root in roots {
+            let expanded = candidate_patterns(&format!("{root}{rest}"), platform, env)
+                .map_err(|reason| format!("{variable} names {root}: {reason}"))?;
+            for candidate in expanded {
+                if !out.contains(&candidate) {
+                    out.push(candidate);
+                }
+            }
+        }
+        return Ok(out);
+    }
     match platform {
         Platform::Windows => {
             let drive = env("SYSTEMDRIVE").unwrap_or_else(|| "C:".to_string());
@@ -337,6 +405,79 @@ mod tests {
         assert!(wildcard_match("*a*b", "xxaxxaxb", false));
         assert!(!wildcard_match("*.EVTX", "Security.evtx", false));
         assert!(wildcard_match("*.EVTX", "Security.evtx", true));
+    }
+
+    #[test]
+    fn a_folder_moved_by_a_variable_is_looked_in_as_well_as_the_usual_one() {
+        let env = |name: &str| match name {
+            "SYSTEMDRIVE" => Some("C:".to_string()),
+            _ => None,
+        };
+        let nowhere = |_: &str| Vec::new();
+        let pattern = "%CLAUDE_CONFIG_DIR%\\projects\\**\\*.jsonl";
+        assert_eq!(
+            candidate_patterns_moved(pattern, Platform::Windows, &env, &nowhere).unwrap(),
+            vec!["C:\\Users\\*\\.claude\\projects\\**\\*.jsonl"]
+        );
+        // Named for two accounts, one of them by a path in its profile,
+        // and once more with a trailing separator.
+        let moved = |name: &str| match name {
+            "CLAUDE_CONFIG_DIR" => vec![
+                "E:\\ai\\claude".to_string(),
+                "%USERPROFILE%\\cfg\\claude\\".to_string(),
+                "e:\\AI\\claude\\".to_string(),
+                " ".to_string(),
+            ],
+            _ => Vec::new(),
+        };
+        assert_eq!(
+            candidate_patterns_moved(pattern, Platform::Windows, &env, &moved).unwrap(),
+            vec![
+                "C:\\Users\\*\\.claude\\projects\\**\\*.jsonl",
+                "E:\\ai\\claude\\projects\\**\\*.jsonl",
+                "C:\\Users\\*\\cfg\\claude\\projects\\**\\*.jsonl",
+            ]
+        );
+        // The other variable has its own usual folder, and is not moved
+        // by the first.
+        assert_eq!(
+            candidate_patterns_moved(
+                "%codex_home%\\history.jsonl",
+                Platform::Windows,
+                &env,
+                &moved
+            )
+            .unwrap(),
+            vec!["C:\\Users\\*\\.codex\\history.jsonl"]
+        );
+        // A folder named with a variable that is not set is said, not
+        // passed over.
+        let odd = |_: &str| vec!["%NOWHERE%\\claude".to_string()];
+        let error = candidate_patterns_moved(pattern, Platform::Windows, &env, &odd).unwrap_err();
+        assert!(
+            error.contains("CLAUDE_CONFIG_DIR names %NOWHERE%"),
+            "{error}"
+        );
+        // With only the agent's own environment to go by.
+        let set = |name: &str| match name {
+            "CODEX_HOME" => Some("D:\\codex".to_string()),
+            "SYSTEMDRIVE" => Some("C:".to_string()),
+            _ => None,
+        };
+        assert_eq!(
+            candidate_patterns("%CODEX_HOME%\\auth.json", Platform::Windows, &set).unwrap(),
+            vec!["C:\\Users\\*\\.codex\\auth.json", "D:\\codex\\auth.json"]
+        );
+        assert_eq!(
+            candidate_patterns_moved(
+                "%CODEX_HOME%/history.jsonl",
+                Platform::Linux,
+                &env,
+                &nowhere
+            )
+            .unwrap(),
+            vec!["/root/.codex/history.jsonl", "/home/*/.codex/history.jsonl"]
+        );
     }
 
     #[test]

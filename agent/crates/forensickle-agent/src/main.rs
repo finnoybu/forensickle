@@ -98,6 +98,15 @@ enum Command {
         /// The files to ask about.
         files: Vec<PathBuf>,
     },
+    /// Print every value an environment variable has on this machine: in
+    /// this program's own environment, for the machine, and for each
+    /// account signed in. A development check on how a program's data
+    /// folder is found when a variable has moved it.
+    #[command(hide = true)]
+    Variable {
+        /// The variable's name, without the percent signs.
+        name: String,
+    },
     /// Run one artifact's parser over files already collected and write its
     /// entries, one to a line. A development check: it is how a parser is
     /// compared with another tool on exactly the same bytes.
@@ -373,6 +382,14 @@ fn run(cli: Cli) -> Result<(), String> {
                 .map_err(|e| e.to_string())?;
             out.flush().map_err(|e| e.to_string())?;
             outln!("{count} entries written to {}", output.display());
+            Ok(())
+        }
+        Command::Variable { name } => {
+            let values = forensickle_core::user_env::values_of(&name);
+            outln!("{name}: {} value(s)", values.len());
+            for value in values {
+                outln!("  {value}");
+            }
             Ok(())
         }
         Command::Probe { files } => {

@@ -10,7 +10,7 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%USERPROFILE%\\.claude\\history.jsonl"
+        "%CLAUDE_CONFIG_DIR%\\history.jsonl"
       ],
       "module": "claude_code_history",
       "source_type": "file"

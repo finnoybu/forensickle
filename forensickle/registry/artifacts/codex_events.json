@@ -10,7 +10,7 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%USERPROFILE%\\.codex\\sessions\\**\\*.jsonl"
+        "%CODEX_HOME%\\sessions\\**\\*.jsonl"
       ],
       "module": "codex_events",
       "source_type": "file"

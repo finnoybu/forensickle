@@ -24,6 +24,7 @@ pub mod snapshot;
 pub mod space;
 pub mod threads;
 pub mod time;
+pub mod user_env;
 pub mod vmgen;
 
 pub use envelope::{ResultEnvelope, SourceRecord, ENVELOPE_SCHEMA_VERSION};

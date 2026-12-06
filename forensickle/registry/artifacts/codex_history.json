@@ -10,7 +10,7 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%USERPROFILE%\\.codex\\history.jsonl"
+        "%CODEX_HOME%\\history.jsonl"
       ],
       "module": "codex_history",
       "source_type": "file"

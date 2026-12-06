@@ -10,7 +10,7 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%USERPROFILE%\\.claude\\projects\\**\\*.jsonl"
+        "%CLAUDE_CONFIG_DIR%\\projects\\**\\*.jsonl"
       ],
       "module": "claude_code_messages",
       "source_type": "file"
