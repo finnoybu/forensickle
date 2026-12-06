@@ -1,0 +1,43 @@
+{
+  "artifact_id": "physical_disks",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Sys.DiskInfo",
+      "notes": [
+        "Both tools ask Windows the same question (Win32_DiskDrive).",
+        "Velociraptor's DeviceID, Name and Description say again which disk it is and that it is a disk drive; Forensickle names the disk as its partition table is named."
+      ],
+      "key": [
+        "DiskIndex"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "DiskIndex": "disk_index",
+        "Partitions": "partitions",
+        "Type": "interface_type",
+        "PNPDeviceID": "pnp_device_id",
+        "Size": "size",
+        "Manufacturer": "manufacturer",
+        "Model": "model",
+        "SerialNumber": "serial_number"
+      },
+      "compare": {
+        "DiskIndex": "number",
+        "Partitions": "number",
+        "Type": "stripped",
+        "PNPDeviceID": "stripped",
+        "Size": "number",
+        "Manufacturer": "stripped",
+        "Model": "stripped",
+        "SerialNumber": "stripped"
+      },
+      "ignore": [
+        "_Source",
+        "DeviceID",
+        "Name",
+        "Description"
+      ]
+    }
+  }
+}

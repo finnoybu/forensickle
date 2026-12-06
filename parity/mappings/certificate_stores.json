@@ -1,0 +1,43 @@
+{
+  "artifact_id": "certificate_stores",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.RootCAStore",
+      "notes": [
+        "Velociraptor reads the trusted root stores from the running registry. Forensickle reads every store from the hives. The machine's root stores are compared here, each certificate by its thumbprint and which of the two stores it is in.",
+        "Velociraptor reads each user's root store by the account's identifier in the running registry; Forensickle reads each user's hive. Those are not matched here.",
+        "Velociraptor gives the certificate as an object of many parts; Forensickle gives the parts as fields. The thumbprint, the name given in the store and when the key was written are compared."
+      ],
+      "key": [
+        "FingerPrint",
+        "_RegistryValue"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_theirs": {
+        "_RegistryValue": "^HKEY_LOCAL_MACHINE"
+      },
+      "include_ours": {
+        "location": "^(machine|policy)$",
+        "store": "(?i)^root$",
+        "sha1": "^(?!None$)"
+      },
+      "fields": {
+        "FingerPrint": "sha1",
+        "_RegistryValue": "location",
+        "Name": "friendly_name",
+        "ModTime": "key_last_write"
+      },
+      "compare": {
+        "FingerPrint": "text",
+        "_RegistryValue": "cert_location",
+        "Name": "stripped",
+        "ModTime": "time_seconds"
+      },
+      "ignore": [
+        "_Source",
+        "Certificate"
+      ]
+    }
+  }
+}

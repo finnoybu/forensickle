@@ -9,6 +9,7 @@ use forensickle_core::Platform;
 use serde_json::Value;
 
 mod arp_cache;
+mod audit_policy;
 mod bitlocker;
 mod dns_cache;
 mod drivers;
@@ -20,14 +21,19 @@ mod network_connections;
 mod outlook_files;
 mod partition_table;
 mod process_list;
+mod process_modules;
 mod processes;
 mod shadow_copies;
+mod system_state;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_arp;
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_audit;
 #[cfg(windows)]
 mod win_bitlocker;
 #[cfg(windows)]
@@ -44,9 +50,15 @@ mod win_handles;
 #[cfg(all(test, any(windows, forensickle_typecheck)))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_i30_check;
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_interfaces;
 #[cfg(all(test, any(windows, forensickle_typecheck)))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_logfile_check;
+#[cfg(any(windows, forensickle_typecheck))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_modules;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_net;
@@ -67,6 +79,8 @@ mod win_sign;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_volumes;
+#[cfg(windows)]
+mod win_wmi;
 #[cfg(windows)]
 mod win_wmi_events;
 mod wmi_persistence;
@@ -180,6 +194,11 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &partition_table::PartitionTable,
     &outlook_files::OutlookFiles,
     &bitlocker::BitlockerVolumes,
+    &system_state::NetworkInterfaces,
+    &system_state::Shares,
+    &system_state::PhysicalDisks,
+    &process_modules::ProcessModules,
+    &audit_policy::AuditPolicy,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

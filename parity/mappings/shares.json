@@ -1,0 +1,38 @@
+{
+  "artifact_id": "shares",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.Shares",
+      "notes": [
+        "Both tools ask Windows the same question (Win32_Share).",
+        "Velociraptor's Caption is compared with Forensickle's description, which is the share's Description where it has one and its Caption otherwise; Windows gives a share the same text for both."
+      ],
+      "key": [
+        "Name"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Name": "name",
+        "Path": "path",
+        "Caption": "description",
+        "Status": "status",
+        "MaximumAllowed": "maximum_allowed",
+        "AllowMaximum": "allow_maximum",
+        "InstallDate": "install_date"
+      },
+      "compare": {
+        "Name": "exact",
+        "Path": "stripped",
+        "Caption": "stripped",
+        "Status": "stripped",
+        "MaximumAllowed": "number",
+        "AllowMaximum": "flag",
+        "InstallDate": "wmi_time"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}

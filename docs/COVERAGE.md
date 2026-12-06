@@ -30,7 +30,7 @@ Each item is one of:
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
 | RECmd plugins (70) | 70 | 0 | 0 | n/a |
 | SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
-| Velociraptor Windows artifacts (205) | 79 | 9 | 27 | 90 |
+| Velociraptor Windows artifacts (205) | 86 | 9 | 20 | 90 |
 
 A tool or artifact is counted as covered where Forensickle reads its main
 source, and the table for it says what part is not read.
@@ -60,8 +60,12 @@ The gaps that matter most, in the order they are planned:
    (`partition_table`) and Outlook's data files (`outlook_data_files`).
    Still to do: PowerShell's module cache and profile scripts, browsers'
    saved addresses.
-5. **More of the running system:** network interfaces, the modules each
-   process has loaded, shares, certificate stores, the audit policy.
+5. **More of the running system.** Read since 2026-12-06: network
+   interfaces (`network_interfaces`), the modules each process has loaded
+   (`process_modules`), shares (`shares`), the audit policy
+   (`audit_policy`), physical disks (`physical_disks`) and the
+   certificate stores (`certificate_stores`, which is read from the
+   hives and so from a collected machine as well).
 
 Not planned, and undecided: capturing memory.
 
@@ -437,21 +441,21 @@ listed at the end, by group, as out of scope.
 | System.TaskScheduler | Covered: `scheduled_tasks` |
 | System.Powershell.PSReadline | Covered: `psreadline` |
 | System.Powershell.ModuleAnalysisCache | Not covered |
-| System.DLLs | Not covered |
+| System.DLLs | Covered: `process_modules`. The modules are not hashed or checked for a signature |
 | System.Threads, System.VAD | Not covered |
-| System.Shares | Not covered |
-| System.AuditPolicy | Not covered |
+| System.Shares | Covered: `shares` |
+| System.AuditPolicy | Covered: `audit_policy` |
 | System.DomainRole | Not covered |
 | System.LocalAdmins | Covered: `local_groups` lists each group's members, those of a domain by SID |
-| System.RootCAStore, Sys.CertificateAuthorities | Not covered |
+| System.RootCAStore, Sys.CertificateAuthorities | Covered: `certificate_stores`, for every store kept in the registry |
 | System.CatFiles | Not covered |
 | Sys.Drivers | Covered: `drivers` |
 | Sys.Programs | Covered: `installed_software` |
 | Sys.StartupItems | Covered: `run_keys`, `startup_folders` |
 | Sys.Users | Covered: `user_profiles` |
 | Sys.AllUsers | Covered for local accounts: `local_accounts`. Domain accounts are not looked up |
-| Sys.DiskInfo | Not covered |
-| Sys.Interfaces | Not covered |
+| Sys.DiskInfo | Covered: `physical_disks` |
+| Sys.Interfaces | Covered: `network_interfaces` |
 | Network.ArpCache | Covered: `arp_cache` |
 | Network.Netstat, Network.NetstatEnriched, Network.ListeningPorts | Covered: `network_connections` |
 | Persistence.PermanentWMIEvents | Covered: `wmi_persistence` |

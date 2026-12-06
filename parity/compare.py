@@ -769,6 +769,16 @@ COMPARATORS = {
     # it is written.
     "bitlocker_key": lambda v: ("policy" if "policies\\microsoft\\fve" in str(v).casefold().replace("/", "\\")
                                 else "control"),
+    # Where a module begins in memory: `7ff610000000-7ff610012000`, or
+    # `0x00007ff610000000`.
+    "range_start": lambda v: int(str(v).strip().split("-")[0], 16),
+    # Which certificate store a path is in: the machine's own, or the one
+    # Group Policy writes.
+    "cert_location": lambda v: ("policy" if str(v).strip().casefold() == "policy"
+                                or "\\policies\\" in str(v).casefold() else "machine"),
+    # The first IPv4 address of several, or the one given.
+    "first_ipv4": lambda v: (next((str(a) for a in v if "." in str(a)), None) if isinstance(v, list)
+                             else str(v).strip()),
     # A key's path, with or without the name of the hive's root key.
     "key_path": lambda v: re.sub(r"^root\\", "", str(v).strip().casefold()),
     # A value's type, as REG_EXPAND_SZ or as RegExpandSz.

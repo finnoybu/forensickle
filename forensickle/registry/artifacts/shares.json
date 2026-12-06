@@ -1,0 +1,23 @@
+{
+  "artifact_id": "shares",
+  "display_name": "Shares",
+  "category": "Network",
+  "description": "Every folder, printer and pipe this machine shares, the hidden administrative ones included, with the path each leads to.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [],
+      "module": "shares",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "lateral_movement",
+    "data_exfiltration",
+    "configuration"
+  ]
+}

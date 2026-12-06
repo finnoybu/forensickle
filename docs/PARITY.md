@@ -243,6 +243,12 @@ difference is a difference in parsing.
 | `bitlocker_volumes` | Velociraptor, Windows.Forensics.BitLocker | 8 of 8 | **At parity** (2026-12-06): 6 of 6 volumes, every value equal. None of the six is encrypted, so only the answers for a volume BitLocker was never set up on have been compared |
 | `bitlocker_policy` | Velociraptor, Windows.Forensics.BitLocker | n/a | Nothing to compare (2026-12-06): the test machine has no value directly under either key, which is all the reference reads. Forensickle reported 8 values from the keys below. Tested on made-up data only |
 | `outlook_data_files` | none | n/a | No reference lists these files, and the test machine has none. Tested on made-up data only |
+| `network_interfaces` | Velociraptor, Windows.Sys.Interfaces | 6 of 6 | **At parity** (2026-12-06): 3 of 3 adapters, every value equal. The reference reads the adapters ipconfig prints as Ethernet adapters; Forensickle reported 47, most of them hidden or not present |
+| `shares` | Velociraptor, Windows.System.Shares | 6 of 6 | **At parity** (2026-12-06): 6 of 6 shares, every value equal. No share on the test machine has a limit or an install date to compare |
+| `physical_disks` | Velociraptor, Windows.Sys.DiskInfo | 7 of 7 | **At parity** (2026-12-06): 5 of 5 disks, every value equal |
+| `process_modules` | Velociraptor, Windows.System.DLLs | 2 of 2 | **At parity** (2026-12-06): 21,327 of 21,354 modules in the same process at the same place, every name equal. The 27 not matched belong to the reference tool's own process and to processes that started or loaded something between the two runs |
+| `audit_policy` | Velociraptor, Windows.System.AuditPolicy | 2 of 2 | **At parity** (2026-12-06): 60 of 60 subcategories, every setting equal |
+| `certificate_stores` | Velociraptor, Windows.System.RootCAStore | 2 of 2 | **At parity** (2026-12-06) on the machine's trusted roots, which is what was matched: 12 of 12 certificates, every name and time equal. Forensickle read 82 certificates in ten stores with none it could not parse. What each certificate says (subject, issuer, dates, uses) is not compared: the reference gives it as one object |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
@@ -1534,6 +1540,27 @@ beside the artifacts that read particular keys and say what they mean.
   directly under the policy key and the control key: on the test machine
   five key names and no values. Forensickle reads the values in those
   keys from the hives, in every control set.
+- **Nothing is run to ask.** Velociraptor runs `ipconfig` and `auditpol`
+  and reads what they print, which depends on the machine's language.
+  Forensickle asks Windows what those programs ask, so it starts no
+  process on the endpoint and reads the same on any machine.
+- **Hidden adapters.** The first comparison of `network_interfaces` read
+  the adapters from WMI and missed a virtual machine's adapter, which
+  Windows hides and WMI's adapter class leaves out. It now asks as
+  ipconfig does, for every interface. On the test machine that is 47
+  against the three the reference reports.
+- **The system's processes.** The first comparison of `process_modules`
+  was refused by 157 processes and missed 6,663 of their modules: the
+  processes of the system are only opened for a caller that has switched
+  on the debug privilege. It is switched on now, as it is for `handles`.
+  Twenty processes still refuse, which protected processes do: the
+  anti-malware service, the isolated credential store, the kernel's own.
+  Each is reported with the reason.
+- **Certificates are read from the hives.** Velociraptor reads the root
+  stores of the running registry. Forensickle reads every store from the
+  SOFTWARE hive and each user's hive, so the same reading works on a
+  collected machine, and parses each certificate itself: whom it names,
+  who signed it, its dates, whether it may sign others and what for.
 - **Outlook's data files are listed, not read.** Velociraptor's artifact
   reads the mail in a PST. Forensickle finds every PST and OST in a
   profile and reads the header of each: which kind it is, its layout and

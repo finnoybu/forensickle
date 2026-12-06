@@ -1,0 +1,42 @@
+{
+  "artifact_id": "process_modules",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.DLLs",
+      "notes": [
+        "The two tools run one after the other, and processes start, stop and load libraries between them, so a small share of records is allowed to differ.",
+        "A module is matched by its process, its path and where it is in memory.",
+        "Forensickle reports a process whose modules Windows will not list as one entry with the reason; those have nothing to be compared with."
+      ],
+      "key": [
+        "Pid",
+        "ModulePath",
+        "Range"
+      ],
+      "record_tolerance": 0.05,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "error": "^None$"
+      },
+      "fields": {
+        "Pid": "pid",
+        "ModulePath": "module_path",
+        "Range": "base",
+        "Name": "process_name",
+        "ModuleName": "module_name"
+      },
+      "compare": {
+        "Pid": "number",
+        "ModulePath": "path",
+        "Range": "range_start",
+        "Name": "text",
+        "ModuleName": "text"
+      },
+      "ignore": [
+        "_Source",
+        "_Exe",
+        "_CommandLine"
+      ]
+    }
+  }
+}

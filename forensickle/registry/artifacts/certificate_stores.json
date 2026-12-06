@@ -1,0 +1,29 @@
+{
+  "artifact_id": "certificate_stores",
+  "display_name": "Certificate Stores",
+  "category": "System and Software",
+  "description": "Every certificate in the machine's and each user's certificate stores in the registry: trusted roots, intermediates, trusted publishers, disallowed certificates and the rest, with whom each names, who signed it, when it is valid and when it was put in the store.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "certificate_stores",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "persistence",
+    "anti_forensics"
+  ]
+}

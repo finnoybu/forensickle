@@ -22,6 +22,7 @@ mod bookmarks;
 mod browser;
 mod browser_data;
 mod browser_traces;
+mod certificates;
 mod cfb;
 mod cloud_sync;
 mod cryptnet_cache;
@@ -494,6 +495,7 @@ static PARSERS: &[&dyn Parser] = &[
     &notepad_state::NotepadWindows,
     &servicing_logs::CbsLog,
     &servicing_logs::DismLog,
+    &certificates::CertificateStores,
     &usb::MountedDevices,
     &usb::PortableDevices,
     &usb::MountPoints,

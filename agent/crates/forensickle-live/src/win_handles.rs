@@ -82,7 +82,7 @@ impl Drop for Owned {
 /// Lets this process open processes that belong to the system, which an
 /// administrator may do and must ask for. Nothing else is changed, and
 /// failing only means fewer handles are named.
-fn allow_debug() {
+pub(crate) fn allow_debug() {
     let name: Vec<u16> = "SeDebugPrivilege\0".encode_utf16().collect();
     // SAFETY: every pointer is to a live local; the token is closed by
     // `Owned`.

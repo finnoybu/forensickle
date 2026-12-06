@@ -1,0 +1,35 @@
+{
+  "artifact_id": "audit_policy",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.AuditPolicy",
+      "notes": [
+        "Velociraptor runs auditpol and reads what it prints. Forensickle asks Windows the questions auditpol asks, and runs nothing.",
+        "auditpol's Machine Name and Policy Target say which machine and that the policy is the system's; its Exclusion Setting is for a user's policy and is empty here.",
+        "auditpol ends each line with a carriage return, which Velociraptor leaves on the name of the last column."
+      ],
+      "key": [
+        "Subcategory GUID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Subcategory GUID": "subcategory_guid",
+        "Subcategory": "subcategory",
+        "Inclusion Setting": "setting_name"
+      },
+      "compare": {
+        "Subcategory GUID": "guid",
+        "Subcategory": "stripped",
+        "Inclusion Setting": "text"
+      },
+      "ignore": [
+        "_Source",
+        "Machine Name",
+        "Policy Target",
+        "Exclusion Setting",
+        "Exclusion Setting\r"
+      ]
+    }
+  }
+}

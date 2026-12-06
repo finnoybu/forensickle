@@ -1,0 +1,21 @@
+{
+  "artifact_id": "audit_policy",
+  "display_name": "Audit Policy",
+  "category": "Logs",
+  "description": "Which kinds of event Windows records in the Security log at the moment of collection: for each subcategory of the audit policy, whether successes and failures are recorded. It says what the log's silence means.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [],
+      "module": "audit_policy",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "anti_forensics"
+  ]
+}

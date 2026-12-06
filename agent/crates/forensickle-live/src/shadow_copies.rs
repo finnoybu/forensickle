@@ -144,7 +144,7 @@ fn identifier(row: &Map<String, Value>, name: &str) -> Option<String> {
 
 /// WMI's own way of writing a time, `20240301010000.000000+060`: local
 /// time, then how many minutes that is ahead of UTC. To UTC epoch ms.
-fn wmi_time(text: &str) -> Option<i64> {
+pub(crate) fn wmi_time(text: &str) -> Option<i64> {
     let digits = text.get(..14)?;
     if !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;

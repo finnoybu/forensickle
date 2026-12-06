@@ -1,0 +1,21 @@
+{
+  "artifact_id": "process_modules",
+  "display_name": "Process Modules",
+  "category": "Program Execution",
+  "description": "Every program and library each running process has loaded at the moment of collection, with where it was loaded from. A library that does not belong is how code is run inside a trusted process.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [],
+      "module": "process_modules",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "persistence"
+  ]
+}

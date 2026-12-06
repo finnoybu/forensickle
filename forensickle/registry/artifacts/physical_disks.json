@@ -1,0 +1,21 @@
+{
+  "artifact_id": "physical_disks",
+  "display_name": "Physical Disks",
+  "category": "External Devices",
+  "description": "Every disk drive attached at the moment of collection: model, serial number, how it is connected and its size.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "windows": {
+      "source_paths": [],
+      "module": "physical_disks",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "device_usage",
+    "configuration"
+  ]
+}
