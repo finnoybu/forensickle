@@ -1,0 +1,66 @@
+{
+  "artifact_id": "network_interfaces",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its NetworkSettings plugin, run on the hive Forensickle collected",
+      "tool": "RECmd network_interfaces",
+      "csv": "*/*_NetworkSettings__SYSTEM.csv",
+      "key": [
+        "BatchKeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "network_key": "^None$"
+      },
+      "fields": {
+        "BatchKeyPath": "key_path",
+        "IPAddress": "ip_address",
+        "SubnetMask": "subnet_mask",
+        "DHCPSubnetMask": "dhcp_subnet_mask",
+        "DHCPServer": "dhcp_server",
+        "DHCPNameServer": "dhcp_name_server",
+        "DHCPIPAddress": "dhcp_ip_address",
+        "DHCPDefaultGateway": "dhcp_default_gateway",
+        "LeaseObtainedTime": "lease_obtained",
+        "LeaseTerminatesTime": "lease_terminates",
+        "EnabledDHCP": "enable_dhcp"
+      },
+      "compare": {
+        "BatchKeyPath": "key_path",
+        "IPAddress": "words",
+        "SubnetMask": "words",
+        "DHCPSubnetMask": "words",
+        "DHCPServer": "words",
+        "DHCPNameServer": "words",
+        "DHCPIPAddress": "words",
+        "DHCPDefaultGateway": "words",
+        "LeaseObtainedTime": "time",
+        "LeaseTerminatesTime": "time",
+        "EnabledDHCP": "true_only"
+      },
+      "ignore": [
+        "BatchValueName",
+        "PluginDetailFile",
+        "HivePath",
+        "HiveType",
+        "Description",
+        "Category",
+        "KeyPath",
+        "ValueName",
+        "ValueType",
+        "ValueData",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "LastWriteTimestamp"
+      ],
+      "notes": [
+        "The plugin reads each adapter's own key; the networks under it are Forensickle's entries with a network_key, which its DHCPNetworkHint plugin reads.",
+        "The plugin writes EnabledDHCP as false where the value is not there; the comparison takes only a true as saying anything."
+      ]
+    }
+  }
+}

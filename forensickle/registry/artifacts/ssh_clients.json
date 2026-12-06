@@ -1,0 +1,26 @@
+{
+  "artifact_id": "ssh_clients",
+  "display_name": "SSH Clients",
+  "category": "Remote Access",
+  "description": "PuTTY's saved sessions and the host keys it has accepted, and WinSCP's saved sessions, for each user: the hosts, ports and user names this user connected to. Saved passwords are not read; WinSCP's sessions say whether one is kept.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "ssh_clients",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "lateral_movement",
+    "network_activity",
+    "data_exfiltration"
+  ]
+}

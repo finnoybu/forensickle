@@ -1,0 +1,29 @@
+{
+  "artifact_id": "recent_apps",
+  "display_name": "Recent Apps",
+  "category": "Program Execution",
+  "description": "Apps each user opened from the Start menu's search on earlier Windows 10, from the user's hive: when each was last opened and how often, and the files opened with it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "recent_apps",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity",
+    "file_access"
+  ]
+}

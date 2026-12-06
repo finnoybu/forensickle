@@ -1,0 +1,26 @@
+{
+  "artifact_id": "mapped_drives",
+  "display_name": "Mapped Drives",
+  "category": "Network",
+  "description": "Each user's mapped network drives, kept to be reconnected at sign-in, and the list of folders typed into the Map Network Drive dialog, most recent first.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "mapped_drives",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "lateral_movement",
+    "network_activity",
+    "file_access"
+  ]
+}

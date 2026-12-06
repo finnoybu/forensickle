@@ -1,0 +1,25 @@
+{
+  "artifact_id": "local_groups",
+  "display_name": "Local Groups",
+  "category": "System and Software",
+  "description": "The machine's own groups, from the SAM hive: the groups Windows comes with and any made on the machine, each with its comment and every member, by SID and by name where it can be told.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SAM",
+        "%SYSTEMROOT%\\System32\\config\\SAM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SAM.LOG2"
+      ],
+      "module": "local_groups",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "account_activity",
+    "configuration"
+  ]
+}

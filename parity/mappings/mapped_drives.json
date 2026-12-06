@@ -1,0 +1,68 @@
+{
+  "artifact_id": "mapped_drives",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each hive Forensickle collected with this project's batch file for the mapped drives",
+      "tool": "RECmd mapped_drives",
+      "csv": "*_RECmd_Batch_mapped_drives_Output.csv",
+      "csv_optional": true,
+      "key": [
+        "HivePath",
+        "KeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "HivePath": "source",
+        "KeyPath": "key_path",
+        "ValueData": "remote_path",
+        "LastWriteTimestamp": "key_last_write"
+      },
+      "compare": {
+        "HivePath": "hive_file",
+        "KeyPath": "key_path",
+        "ValueData": "exact",
+        "LastWriteTimestamp": "time"
+      },
+      "ignore": [
+        "HiveType",
+        "Description",
+        "Category",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "PluginDetailFile",
+        "ValueName",
+        "ValueType"
+      ],
+      "exclude_theirs": {
+        "ValueType": [
+          "(plugin)"
+        ],
+        "Deleted": [
+          "True"
+        ],
+        "ValueName": [
+          ""
+        ]
+      },
+      "rewrite_theirs": {
+        "KeyPath": [
+          "^[^\\\\]+(\\\\|$)",
+          ""
+        ]
+      },
+      "include_ours": {
+        "record": "^mapped$",
+        "source": "^(?!.*\\\\config\\\\default$)"
+      },
+      "notes": [
+        "RECmd does not treat the DEFAULT hive as a user's, so the batch file's user keys are not looked for in it. Forensickle's entries from that hive have nothing to be compared with.",
+        "Each mapped drive's folder is compared. The Map Network Drive list is not.",
+        "RECmd writes a row with no value for the top key of a recursive search when that key holds no values of its own. That is the key, not one of its values, so it is set aside."
+      ]
+    }
+  }
+}

@@ -362,6 +362,170 @@ impl Parser for LocalAccounts {
     }
 }
 
+/// The machine's own groups (`local_groups`), from the SAM hive: each with
+/// its members.
+///
+/// The groups Windows comes with are under `SAM\Domains\Builtin\Aliases`,
+/// any made on the machine under `SAM\Domains\Account\Aliases`; a key for
+/// each, named by its number in hex. Its `C` value begins with a table of
+/// where its name, its comment and its members' SIDs lie in the rest of it.
+///
+///   source, hive_state    the hive, and whether its logs had to be replayed
+///   domain                `Builtin` or `Account`
+///   rid                   the group's number: 544 is Administrators
+///   sid                   `S-1-5-32-` and the number for a built-in group,
+///                         the machine's SID and the number for another
+///   name, comment
+///   member_count          how many members the group says it has
+///   members               their SIDs, in the order stored, with ", "
+///                         between
+///   member_names          the same, by name where the member is one of the
+///                         machine's own accounts or one every Windows
+///                         machine has, by SID otherwise
+///   key_path, key_last_write
+///                         the group's key, and when it was last written:
+///                         a member added or removed, as a rule
+///   error                 what could not be read
+pub struct LocalGroups;
+
+const GROUP_FIELDS: [&str; 14] = [
+    "source",
+    "hive_state",
+    "domain",
+    "rid",
+    "sid",
+    "name",
+    "comment",
+    "member_count",
+    "members",
+    "member_names",
+    "key_path",
+    "key_last_write",
+    "error",
+    "machine_sid",
+];
+
+/// The groups of one SAM hive.
+fn groups(hive: &Hive) -> Result<Vec<Value>, hive::HiveError> {
+    let machine_sid = hive.open(r"SAM\Domains\Account")?.and_then(|account| {
+        value(&account.values_readable(), "V").and_then(|v| {
+            let at = v.data.len().checked_sub(24)?;
+            sid_text(&v.data[at..]).map(|(sid, _)| sid)
+        })
+    });
+    // The machine's own accounts' names, by SID.
+    let mut names: HashMap<String, String> = HashMap::new();
+    for account in accounts(hive)? {
+        if let (Some(sid), Some(name)) = (account["sid"].as_str(), account["username"].as_str()) {
+            names.insert(sid.to_string(), name.to_string());
+        }
+    }
+    let mut out = Vec::new();
+    for (domain, path) in [
+        ("Builtin", r"SAM\Domains\Builtin\Aliases"),
+        ("Account", r"SAM\Domains\Account\Aliases"),
+    ] {
+        let Some(aliases) = hive.open(path)? else {
+            continue;
+        };
+        for group in aliases.subkeys()? {
+            let Ok(rid) = u32::from_str_radix(&group.name(), 16) else {
+                // `Members` and `Names` sit beside the groups.
+                continue;
+            };
+            let values = group.values_readable();
+            let mut wrong = Vec::new();
+            let c = value(&values, "C").map(|c| c.data.clone());
+            if c.is_none() {
+                wrong.push("it has no C value".to_string());
+            }
+            let c = c.unwrap_or_default();
+            let piece = |entry: usize| -> Option<&[u8]> {
+                let offset = u32_at(&c, entry)? as usize;
+                let length = u32_at(&c, entry + 4)? as usize;
+                c.get(0x34 + offset..0x34 + offset + length)
+            };
+            let name = piece(0x10).map(utf16).filter(|n| !n.is_empty());
+            let comment = piece(0x1C).map(utf16).filter(|n| !n.is_empty());
+            let count = u32_at(&c, 0x30).map(|n| n as usize);
+            let mut members = Vec::new();
+            let mut rest = piece(0x28).unwrap_or_default();
+            while members.len() < count.unwrap_or(0).min(4096) {
+                let Some((sid, length)) = sid_text(rest) else {
+                    wrong.push(format!(
+                        "it says it has {} members and only {} could be read",
+                        count.unwrap_or(0),
+                        members.len()
+                    ));
+                    break;
+                };
+                members.push(sid);
+                rest = &rest[length..];
+            }
+            let member_names: Vec<String> = members
+                .iter()
+                .map(|sid| {
+                    names
+                        .get(sid)
+                        .cloned()
+                        .or_else(|| crate::ntfs_security::well_known_name(sid).map(str::to_string))
+                        .unwrap_or_else(|| sid.clone())
+                })
+                .collect();
+            let sid = match domain {
+                "Builtin" => Some(format!("S-1-5-32-{rid}")),
+                _ => machine_sid
+                    .as_ref()
+                    .map(|machine| format!("{machine}-{rid}")),
+            };
+            out.push(json!({
+                "domain": domain,
+                "rid": rid,
+                "sid": sid,
+                "name": name,
+                "comment": comment,
+                "member_count": count,
+                "members": members.join(", "),
+                "member_names": member_names.join(", "),
+                "key_path": format!("{path}\\{}", group.name()),
+                "key_last_write": group.last_write(),
+                "error": (!wrong.is_empty()).then(|| wrong.join("; ")),
+                "machine_sid": machine_sid,
+            }));
+        }
+    }
+    Ok(out)
+}
+
+impl Parser for LocalGroups {
+    fn artifact_id(&self) -> &'static str {
+        "local_groups"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &GROUP_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for (source, hive) in load_hives(sources)? {
+            let found = groups(&hive)
+                .map_err(|e| ParseError::Malformed(format!("{}: {e}", source.original_path)))?;
+            for mut entry in found {
+                let object = entry.as_object_mut().expect("built as an object");
+                object.insert("source".into(), json!(source.original_path));
+                object.insert("hive_state".into(), json!(hive_state(&hive)));
+                entries.push(entry);
+            }
+        }
+        Ok(entries)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -501,6 +665,37 @@ mod tests {
         let sam = b.key("SAM", MARCH, &[], &[domains]);
         let root = b.key("ROOT", MARCH, &[], &[sam]);
         b.finish(root, 1, 1)
+    }
+
+    #[test]
+    fn each_group_is_an_entry_with_its_members_by_sid_and_name() {
+        let path = r"C:\Windows\System32\config\SAM";
+        let entries = LocalGroups
+            .parse(&[SourceFile::from_bytes(path, sam())])
+            .unwrap();
+        crate::assert_declared_fields("local_groups", &GROUP_FIELDS, &entries);
+        assert_eq!(entries.len(), 2);
+        let admins = &entries[0];
+        assert_eq!(admins["domain"], "Builtin");
+        assert_eq!(admins["rid"], 544);
+        assert_eq!(admins["sid"], "S-1-5-32-544");
+        assert_eq!(admins["name"], "Administrators");
+        assert_eq!(admins["member_count"], 3);
+        assert_eq!(
+            admins["members"],
+            "S-1-5-21-1111-2222-3333-500, S-1-5-21-1111-2222-3333-1001, S-1-5-11"
+        );
+        assert_eq!(
+            admins["member_names"],
+            "Administrator, ada, NT AUTHORITY\\Authenticated Users"
+        );
+        assert_eq!(admins["key_path"], r"SAM\Domains\Builtin\Aliases\00000220");
+        assert_eq!(admins["error"], Value::Null);
+        let own = &entries[1];
+        assert_eq!(own["domain"], "Account");
+        assert_eq!(own["sid"], "S-1-5-21-1111-2222-3333-1002");
+        assert_eq!(own["name"], "Night Shift");
+        assert_eq!(own["member_names"], "ada");
     }
 
     #[test]

@@ -1,0 +1,25 @@
+{
+  "artifact_id": "network_interfaces",
+  "display_name": "Network Interfaces",
+  "category": "Network",
+  "description": "The addresses each network adapter was given, from the SYSTEM hive: fixed addresses, what DHCP gave and when, the DHCP server and gateway, and the networks each adapter has been on, by name, with the lease from each.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
+      ],
+      "module": "network_interfaces",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "configuration"
+  ]
+}

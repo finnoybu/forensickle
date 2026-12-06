@@ -1,0 +1,71 @@
+{
+  "artifact_id": "sysinternals_tools",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each hive Forensickle collected with this project's batch file for the Sysinternals key",
+      "tool": "RECmd sysinternals_tools",
+      "csv": "*_RECmd_Batch_sysinternals_tools_Output.csv",
+      "csv_optional": true,
+      "key": [
+        "HivePath",
+        "KeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "HivePath": "source",
+        "KeyPath": "key_path",
+        "ValueData": "eula_accepted",
+        "LastWriteTimestamp": "key_last_write"
+      },
+      "compare": {
+        "HivePath": "hive_file",
+        "KeyPath": "key_path",
+        "ValueData": "flag",
+        "LastWriteTimestamp": "time"
+      },
+      "ignore": [
+        "HiveType",
+        "Description",
+        "Category",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "PluginDetailFile",
+        "ValueName",
+        "ValueType"
+      ],
+      "exclude_theirs": {
+        "ValueType": [
+          "(plugin)"
+        ],
+        "Deleted": [
+          "True"
+        ],
+        "ValueName": [
+          ""
+        ]
+      },
+      "rewrite_theirs": {
+        "KeyPath": [
+          "^[^\\\\]+(\\\\|$)",
+          ""
+        ]
+      },
+      "include_ours": {
+        "source": "^(?!.*\\\\config\\\\default$)"
+      },
+      "exclude_ours": {
+        "eula_accepted": [
+          "None"
+        ]
+      },
+      "notes": [
+        "RECmd does not treat the DEFAULT hive as a user's, so the batch file's user keys are not looked for in it. Forensickle's entries from that hive have nothing to be compared with.",
+        "RECmd writes a row with no value for the top key of a recursive search when that key holds no values of its own. That is the key, not one of its values, so it is set aside."
+      ]
+    }
+  }
+}

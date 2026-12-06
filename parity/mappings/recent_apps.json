@@ -1,0 +1,60 @@
+{
+  "artifact_id": "recent_apps",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its RecentApps plugin, run on the hive Forensickle collected",
+      "tool": "RECmd recent_apps",
+      "csv": "*/*_RecentApps__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "KeyName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "record": "^app$"
+      },
+      "fields": {
+        "CollectedFrom": "source",
+        "KeyName": "app_key",
+        "AppId": "app_id",
+        "AppPath": "app_path",
+        "LastAccessed": "last_accessed",
+        "LaunchCount": "launch_count"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "KeyName": "exact",
+        "AppId": "exact",
+        "AppPath": "exact",
+        "LastAccessed": "time",
+        "LaunchCount": "number"
+      },
+      "ignore": [
+        "BatchKeyPath",
+        "BatchValueName",
+        "RecentItems",
+        "PluginDetailFile",
+        "HivePath",
+        "HiveType",
+        "Description",
+        "Category",
+        "KeyPath",
+        "ValueName",
+        "ValueType",
+        "ValueData",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "LastWriteTimestamp"
+      ],
+      "notes": [
+        "The plugin gives the files opened with an app inside the app's row; Forensickle gives each as an entry of its own (record item).",
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from."
+      ]
+    }
+  }
+}

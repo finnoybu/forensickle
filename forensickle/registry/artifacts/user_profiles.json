@@ -1,0 +1,25 @@
+{
+  "artifact_id": "user_profiles",
+  "display_name": "User Profiles",
+  "category": "System and Software",
+  "description": "Every account with a profile on the machine, from the SOFTWARE hive's profile list: its SID, its profile folder, and when the profile was last loaded and let go, near enough a sign-in and a sign-out.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "user_profiles",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "account_activity",
+    "user_activity"
+  ]
+}

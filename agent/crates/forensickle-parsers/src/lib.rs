@@ -41,6 +41,7 @@ mod lnk;
 mod machine;
 mod mft;
 mod mru;
+mod network_config;
 mod network_history;
 mod ntfs_boot;
 mod ntfs_indexes;
@@ -55,6 +56,7 @@ mod rdp_cache;
 mod recentfilecache;
 mod recycle_bin;
 mod registry;
+mod registry_settings;
 mod remote_access;
 mod run_keys;
 mod scheduled_tasks;
@@ -74,6 +76,7 @@ mod timeline;
 mod usb;
 mod user_access_logging;
 mod user_history;
+mod user_profiles;
 mod userassist;
 mod usn;
 mod w3c;
@@ -407,6 +410,18 @@ static PARSERS: &[&dyn Parser] = &[
     &thumbcache::ThumbnailCache,
     &thumbcache::IconCache,
     &environment::EnvironmentVars,
+    &accounts::LocalGroups,
+    &network_config::NetworkInterfaces,
+    &network_config::NetworkAdapters,
+    &user_profiles::UserProfiles,
+    &user_profiles::RecentApps,
+    &registry_settings::SecuritySettings,
+    &registry_settings::ProgramHijacks,
+    &registry_settings::PortProxy,
+    &registry_settings::LoggingSettings,
+    &registry_settings::SysinternalsTools,
+    &registry_settings::SshClients,
+    &registry_settings::MappedDrives,
     &w3c::IisLogs,
     &w3c::FirewallLog,
     &wer::WerDumps,

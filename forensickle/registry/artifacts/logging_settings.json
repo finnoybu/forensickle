@@ -1,0 +1,28 @@
+{
+  "artifact_id": "logging_settings",
+  "display_name": "Logging Settings",
+  "category": "Logs",
+  "description": "Whether Windows keeps its event logs: each log's channel and whether it is switched on, and each provider of the event log sessions that start with Windows, named, with whether it is switched on.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "logging_settings",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "anti_forensics",
+    "configuration"
+  ]
+}

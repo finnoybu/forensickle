@@ -1,0 +1,32 @@
+{
+  "artifact_id": "security_settings",
+  "display_name": "Security Settings",
+  "category": "System and Software",
+  "description": "Registry values that decide how much an attacker can take from the machine, each with what it means and whether it is set the way that weakens the machine: WDigest keeping passwords in memory, the protection of the process that holds the secrets, LM hashes and answers, Restricted Admin, the recovery account's sign-in, blank passwords, anonymous access, the libraries LSA loads, what backups leave out, and Outlook rules allowed to start programs.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "security_settings",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "anti_forensics",
+    "account_activity"
+  ]
+}

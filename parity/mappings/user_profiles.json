@@ -1,0 +1,51 @@
+{
+  "artifact_id": "user_profiles",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its ProfileList plugin, run on the hive Forensickle collected",
+      "tool": "RECmd user_profiles",
+      "csv": "*/*_ProfileList__SOFTWARE.csv",
+      "key": [
+        "BatchKeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "BatchKeyPath": "key_path",
+        "ProfileImagePath": "profile_path",
+        "LastLogonTime": "last_loaded",
+        "LastLogoffTime": "last_unloaded",
+        "Timestamp": "key_last_write"
+      },
+      "compare": {
+        "BatchKeyPath": "key_path",
+        "ProfileImagePath": "exact",
+        "LastLogonTime": "time",
+        "LastLogoffTime": "time",
+        "Timestamp": "time"
+      },
+      "ignore": [
+        "BatchValueName",
+        "KeyName",
+        "PluginDetailFile",
+        "HivePath",
+        "HiveType",
+        "Description",
+        "Category",
+        "KeyPath",
+        "ValueName",
+        "ValueType",
+        "ValueData",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "LastWriteTimestamp"
+      ],
+      "notes": [
+        "The plugin puts a time's two halves together as text, in hex, without the leading zeros of the low half: where that half is below 0x10000000 the time it gives is not the one stored. Forensickle puts them together as numbers."
+      ]
+    }
+  }
+}

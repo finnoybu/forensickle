@@ -185,6 +185,16 @@ difference is a difference in parsing.
 | `handles` | Velociraptor, Windows.System.Handles (files, sections, keys) | 6 of 6 | **At parity** (2026-12-02): 26,955 of the reference's 27,017 handles matched, names equal on all but 2 of 23,375 (both pipes that gave no name in time); the rest opened or closed between the two runs. Forensickle listed 2,583 more of those three kinds |
 | `net_sessions` | Velociraptor, given this project's one-line query of Windows' SMB management class | 3 of 3 | **At parity** (2026-12-02), on one session made from the machine to itself. Open files not compared, and none were open |
 | `network_history` | RECmd, KnownNetworks plugin, for the networks in the hive | 9 of 9 | **At parity** (2026-12-02): 2 networks, every value |
+| `local_groups` | RECmd, its plugin for the groups in the SAM hive | 3 of 3 | **At parity** (2026-12-05): 22 of 22 groups, every comment and every list of members equal |
+| `network_interfaces` | RECmd, its plugin for network settings | 11 of 11 | **At parity** (2026-12-05): 8 of 8 interfaces, every address, DHCP value and lease time equal |
+| `network_adapters` | RECmd, its plugin for network adapters | 7 of 7 | **At parity** (2026-12-05): 15 of 15 adapters, every driver's description, date, version and provider equal |
+| `user_profiles` | RECmd, its plugin for the list of profiles | 5 of 5 | **At parity** (2026-12-05): 5 of 5 profiles, every path and time equal |
+| `recent_apps` | RECmd, with this project's batch file for the key | n/a | Nothing to compare (2026-12-05): neither tool found the key in any of the test machine's four user hives. Windows 10 stopped writing it after its early builds. Tested on made-up data only |
+| `security_settings` | RECmd, with this project's batch file for the keys | 6 of 6 | **At parity** (2026-12-05): 53 of 53 values, every type, value and time equal |
+| `program_hijacks` | RECmd, with this project's batch file for the keys | 6 of 6 | **At parity** (2026-12-05): 1 of 1 value. None of the places held a debugger, a monitor or an AutoRun on the test machine; those are tested on made-up data only |
+| `port_proxy` | RECmd, with this project's batch file for the key | n/a | Nothing to compare (2026-12-05): the key is there on the test machine with no rules in it. Tested on made-up data only |
+| `logging_settings` | RECmd, with this project's batch file for the keys | 4 of 4 | **At parity** (2026-12-05): 2,296 of 2,296 channels, providers and providers' filters, every Enabled value and time equal |
+| `sysinternals_tools`, `ssh_clients`, `mapped_drives` | RECmd, with this project's batch files for the keys | n/a | Nothing to compare (2026-12-05): neither tool found any on the test machine. Tested on made-up data only |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
@@ -1326,6 +1336,25 @@ beside the artifacts that read particular keys and say what they mean.
 - **Counts of sign-ins** are Windows's own, and it does not count every
   kind: an account signed in with a Microsoft account or a PIN can show
   none.
+
+### Settings an attacker changes (`security_settings`, `program_hijacks`, `port_proxy`, `logging_settings`)
+
+- **One entry for each value**, with what the value means and, where a
+  setting can weaken the machine, `notable` true when it is set that
+  way. That judgement is Forensickle's own; the values, types and times
+  are what is compared.
+- **Every control set is read**, not only the current one, and each
+  entry says which it came from and whether that set is the current one.
+- **RECmd finds nothing** when a recursive search for one value is given
+  `ControlSet00*`, and says nothing of it. The batch files name
+  ControlSet001 to ControlSet003 one by one.
+- **RECmd writes a row with no value** for the top key of a recursive
+  search when that key holds no values. That is the key, not a value of
+  it, and is set aside.
+- **The keys below an event log provider are read too.** The first
+  comparison found 9 the parser did not read: the filters of Defender's
+  providers, whose `Enabled` says whether events are kept out of the
+  log. They are now entries of their own.
 
 ### What the machine says of itself (`system_info`)
 

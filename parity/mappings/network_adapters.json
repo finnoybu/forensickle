@@ -1,0 +1,57 @@
+{
+  "artifact_id": "network_adapters",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its NetworkAdapters plugin, run on the hive Forensickle collected",
+      "tool": "RECmd network_adapters",
+      "csv": "*/*_NetworkAdapters__SYSTEM.csv",
+      "key": [
+        "BatchKeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "adapter_key": "^00\\d\\d$"
+      },
+      "fields": {
+        "BatchKeyPath": "key_path",
+        "DriverDesc": "driver_description",
+        "DriverDate": "driver_date",
+        "DriverVersion": "driver_version",
+        "ProviderName": "provider",
+        "DeviceInstanceid": "device_instance_id",
+        "Timestamp": "key_last_write"
+      },
+      "compare": {
+        "BatchKeyPath": "key_path",
+        "DriverDesc": "exact",
+        "DriverDate": "text",
+        "DriverVersion": "text",
+        "ProviderName": "exact",
+        "DeviceInstanceid": "text",
+        "Timestamp": "time"
+      },
+      "ignore": [
+        "BatchValueName",
+        "PluginDetailFile",
+        "HivePath",
+        "HiveType",
+        "Description",
+        "Category",
+        "KeyPath",
+        "ValueName",
+        "ValueType",
+        "ValueData",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "LastWriteTimestamp"
+      ],
+      "notes": [
+        "The plugin reads adapter keys 0000 to 0099; Forensickle reads every adapter key, and interfaces with no adapter key."
+      ]
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "artifact_id": "logging_settings",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each hive Forensickle collected with this project's batch file for the event log channels and the sessions that start with Windows",
+      "tool": "RECmd logging_settings",
+      "csv": "*_RECmd_Batch_logging_settings_Output.csv",
+      "csv_optional": true,
+      "key": [
+        "HivePath",
+        "KeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "HivePath": "source",
+        "KeyPath": "key_path",
+        "ValueData": "enabled",
+        "LastWriteTimestamp": "key_last_write"
+      },
+      "compare": {
+        "HivePath": "hive_file",
+        "KeyPath": "key_path",
+        "ValueData": "number",
+        "LastWriteTimestamp": "time"
+      },
+      "ignore": [
+        "HiveType",
+        "Description",
+        "Category",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "PluginDetailFile",
+        "ValueName",
+        "ValueType"
+      ],
+      "exclude_theirs": {
+        "ValueType": [
+          "(plugin)"
+        ],
+        "Deleted": [
+          "True"
+        ],
+        "ValueName": [
+          ""
+        ]
+      },
+      "rewrite_theirs": {
+        "KeyPath": [
+          "^[^\\\\]+(\\\\|$)",
+          ""
+        ]
+      },
+      "exclude_ours": {
+        "enabled": [
+          "None"
+        ]
+      },
+      "notes": [
+        "Each channel, each provider of a session and each key below a provider (its event filters) with an Enabled value is compared. Sessions, and providers' names, have nothing to be compared with in the batch output.",
+        "RECmd writes a row with no value for the top key of a recursive search when that key holds no values of its own. That is the key, not one of its values, so it is set aside.",
+        "The batch file names ControlSet001 to ControlSet003 one by one: RECmd finds nothing when a recursive search for one value is given ControlSet00*."
+      ]
+    }
+  }
+}

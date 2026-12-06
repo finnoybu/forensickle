@@ -1,0 +1,51 @@
+{
+  "artifact_id": "local_groups",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its SAMBuiltin plugin, run on the hive Forensickle collected",
+      "tool": "RECmd local_groups",
+      "csv": "*/*_SAMBuiltin__SAM.csv",
+      "key": [
+        "GroupName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "domain": "^Builtin$"
+      },
+      "fields": {
+        "GroupName": "name",
+        "Comment": "comment",
+        "Users": "members"
+      },
+      "compare": {
+        "GroupName": "exact",
+        "Comment": "exact",
+        "Users": "squashed"
+      },
+      "ignore": [
+        "BatchKeyPath",
+        "BatchValueName",
+        "PluginDetailFile",
+        "HivePath",
+        "HiveType",
+        "Description",
+        "Category",
+        "KeyPath",
+        "ValueName",
+        "ValueType",
+        "ValueData",
+        "ValueData2",
+        "ValueData3",
+        "Comment2",
+        "Recursive",
+        "Deleted",
+        "LastWriteTimestamp"
+      ],
+      "notes": [
+        "The plugin reads the groups Windows comes with (Builtin); Forensickle reads those and any made on the machine.",
+        "The plugin reads a member's SID only where it has one or five numbers after the authority; a member with any other number (a service's SID has six) is read wrong or left out by it."
+      ]
+    }
+  }
+}

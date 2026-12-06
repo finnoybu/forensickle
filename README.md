@@ -34,11 +34,11 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 | Area | State |
 | --- | --- |
-| Artifact definitions | 157 defined across Windows, macOS and Linux |
-| Windows artifacts parsed on the endpoint | 109 of 115, listed by group below |
+| Artifact definitions | 169 defined across Windows, macOS and Linux |
+| Windows artifacts parsed on the endpoint | 121 of 127, listed by group below |
 | macOS and Linux artifacts parsed | Process list, network connections and the hosts file. The rest are collected and not yet parsed |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor or both. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md) |
-| Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables and the whole registry, takes under two minutes |
+| Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables, every folder's index on both drives and the whole registry, took 3 minutes 2 seconds (2026-12-04); most of that is reading the folders' indexes on its hard disk |
 | Source file collection | Working, including locked files on Windows (NTFS) |
 | Offline HTML report | Working |
 | Tenant server | Prototype (package verification and storage) |
@@ -48,17 +48,17 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 | Group | Artifacts |
 | --- | --- |
-| Program Execution | Prefetch, Amcache (files, programs, shortcuts, devices, drivers), Shimcache, UserAssist, Background Activity Moderator, SRUM (application, network and energy use), Windows Timeline, RecentFileCache, PowerShell history, error reports, the process list |
+| Program Execution | Prefetch, Amcache (files, programs, shortcuts, devices, drivers), Shimcache, UserAssist, Background Activity Moderator, SRUM (application, network and energy use), Windows Timeline, RecentFileCache, PowerShell history, error reports, apps opened from Start's search, Sysinternals tools run, the process list |
 | File and Folder Activity | LNK files, jump lists, shellbags, recently used lists, typed paths, Explorer searches, Office recent and trusted documents, archiver history, the Recycle Bin, the Windows Search index, thumbnail and icon caches |
 | File System | For every drive: the Master File Table, every folder's index (with names of deleted files), the change journal and its settings, the transaction log, the file permissions NTFS keeps and the boot sector; shadow copies |
 | Web Activity | History of Chrome, Edge, Brave, Opera, Firefox and Internet Explorer, bookmarks, open and recently closed tabs, saved sign-ins (not decrypted), site pictures, address bar data, browser cookies, form entries and extensions, typed URLs, Mark of the Web |
 | Cloud Storage | OneDrive logs and synced files, Google Drive |
-| Remote Access | Remote desktop connections and bitmap cache, TeamViewer, AnyDesk, User Access Logging |
-| Network | Network connections, DNS cache, ARP cache, sessions, network history, firewall rules, the hosts file |
+| Remote Access | Remote desktop connections and bitmap cache, TeamViewer, AnyDesk, PuTTY and WinSCP, User Access Logging |
+| Network | Network connections, DNS cache, ARP cache, sessions, network history, network interfaces and adapters, port forwarding rules, mapped drives, firewall rules, the hosts file |
 | External Devices | USB devices, USB storage, mounted devices, portable devices, mount points |
-| Persistence | Autostart registry keys, services and drivers, scheduled tasks from their files and from the registry, startup folders, shim databases, BITS jobs, WMI |
-| System and Software | System information, local accounts, installed software, environment variables, loaded drivers, handles, the whole registry of the machine and of each user |
-| Logs | Windows event logs with their messages, Defender logs and quarantine, IIS logs, the firewall log |
+| Persistence | Autostart registry keys, services and drivers, scheduled tasks from their files and from the registry, startup folders, shim databases, BITS jobs, WMI, programs started in place of others (debuggers, exit monitors, cmd.exe AutoRun) |
+| System and Software | System information, local accounts and groups, user profiles, security settings, installed software, environment variables, loaded drivers, handles, the whole registry of the machine and of each user |
+| Logs | Windows event logs with their messages, Defender logs and quarantine, IIS logs, the firewall log, whether each log and its providers are switched on |
 
 ## Getting Started
 

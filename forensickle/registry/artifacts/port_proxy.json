@@ -1,0 +1,26 @@
+{
+  "artifact_id": "port_proxy",
+  "display_name": "Port Proxy",
+  "category": "Network",
+  "description": "Each forwarding rule set with netsh interface portproxy, from every control set of the SYSTEM hive: connections to one address and port passed on to another, a way to reach machines behind this one.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
+      ],
+      "module": "port_proxy",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "lateral_movement",
+    "network_activity",
+    "persistence"
+  ]
+}

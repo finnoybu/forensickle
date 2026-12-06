@@ -1,0 +1,65 @@
+{
+  "artifact_id": "port_proxy",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each hive Forensickle collected with this project's batch file for the port proxy key",
+      "tool": "RECmd port_proxy",
+      "csv": "*_RECmd_Batch_port_proxy_Output.csv",
+      "csv_optional": true,
+      "key": [
+        "HivePath",
+        "KeyPath",
+        "ValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "HivePath": "source",
+        "KeyPath": "key_path",
+        "ValueName": "value_name",
+        "ValueData": "value",
+        "LastWriteTimestamp": "key_last_write"
+      },
+      "compare": {
+        "HivePath": "hive_file",
+        "KeyPath": "key_path",
+        "ValueName": "exact",
+        "ValueData": "reg_data",
+        "LastWriteTimestamp": "time"
+      },
+      "ignore": [
+        "HiveType",
+        "Description",
+        "Category",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "PluginDetailFile",
+        "ValueType"
+      ],
+      "exclude_theirs": {
+        "ValueType": [
+          "(plugin)"
+        ],
+        "Deleted": [
+          "True"
+        ],
+        "ValueName": [
+          ""
+        ]
+      },
+      "rewrite_theirs": {
+        "KeyPath": [
+          "^[^\\\\]+(\\\\|$)",
+          ""
+        ]
+      },
+      "notes": [
+        "RECmd writes a row with no value for the top key of a recursive search when that key holds no values of its own. That is the key, not one of its values, so it is set aside.",
+        "The batch file names ControlSet001 to ControlSet003 one by one: RECmd finds nothing when a recursive search for one value is given ControlSet00*."
+      ]
+    }
+  }
+}

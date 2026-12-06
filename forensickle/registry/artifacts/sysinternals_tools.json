@@ -1,0 +1,25 @@
+{
+  "artifact_id": "sysinternals_tools",
+  "display_name": "Sysinternals Tools",
+  "category": "Program Execution",
+  "description": "Each Sysinternals tool a user has run, from the user's hive: the key the tool keeps once its licence is accepted, written when the tool was first run.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "sysinternals_tools",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity"
+  ]
+}

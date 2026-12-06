@@ -1,0 +1,26 @@
+{
+  "artifact_id": "network_adapters",
+  "display_name": "Network Adapters",
+  "category": "Network",
+  "description": "Every network adapter Windows has installed, from the SYSTEM hive: its driver and device, the name it is shown with, and the hardware address it was made with and the one it used.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
+      ],
+      "module": "network_adapters",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "configuration",
+    "device_usage"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "artifact_id": "program_hijacks",
+  "display_name": "Program Hijacks",
+  "category": "Persistence",
+  "description": "Settings that make Windows start another program in place of, or beside, the one asked for: Image File Execution Options debuggers, global flags and verifier libraries, programs run when another ends, the library that runs 32-bit programs, and what cmd.exe runs whenever it starts, for the machine and each user.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "program_hijacks",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution"
+  ]
+}

@@ -28,18 +28,21 @@ Each item is one of:
 | | Covered | Raw only | Not covered | Out of scope |
 |---|---|---|---|---|
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
-| RECmd plugins (70) | 37 | 31 | 2 | n/a |
+| RECmd plugins (70) | 46 | 22 | 2 | n/a |
 | SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
-| Velociraptor Windows artifacts (205) | 62 | 20 | 33 | 90 |
+| Velociraptor Windows artifacts (205) | 73 | 9 | 33 | 90 |
 
 A tool or artifact is counted as covered where Forensickle reads its main
 source, and the table for it says what part is not read.
 
 The gaps that matter most, in the order they are planned:
 
-1. **Interpreting registry keys that are raw only.** Network interfaces
-   and settings, the list of profiles, connections made with PuTTY and
-   WinSCP, mapped drives.
+1. **Interpreting registry keys that are raw only.** Begun 2026-12-05:
+   accounts' groups, network settings, profiles and the security,
+   hijacking and logging settings an attacker changes are interpreted
+   (listed below). Still raw only: the RECmd plugins for user activity
+   (FeatureUsage, Taskband and others), devices (Bluetooth, SCSI and
+   others) and software (Products, WindowsApp and others).
 2. **Naming more events.** Forensickle reports every event of every log,
    at parity with EvtxECmd on the events themselves, and has definitions
    of its own for 382 events that say what each is and which of its values
@@ -79,6 +82,29 @@ Added 2026-12-03, each of which was raw only or not covered before:
 - `defender_quarantine`: what Defender removed and still holds
 - `thumbnail_cache` and `icon_cache`: the pictures and icons Explorer
   drew, and the paths it drew icons for
+
+Added 2026-12-05, each of which was raw only before:
+
+- `local_groups`: each group of the machine, with its members
+- `network_interfaces` and `network_adapters`: each adapter's addresses,
+  DHCP leases and the networks it has been on, and the adapters
+  themselves
+- `user_profiles`: every account with a profile, and when it was last
+  loaded and let go
+- `recent_apps`: apps opened from the Start menu's search on earlier
+  Windows 10
+- `security_settings`: WDigest, the Lsa settings, what backups leave
+  out, and Outlook rules allowed to start programs, each with what it
+  means and whether it weakens the machine
+- `program_hijacks`: Image File Execution Options, programs run when
+  another ends, the libraries that run 32-bit programs, and cmd.exe's
+  AutoRun
+- `port_proxy`: forwarding rules set with netsh
+- `logging_settings`: whether each event log, each provider of the
+  sessions that start with Windows, and each provider's filter is
+  switched on
+- `sysinternals_tools`, `ssh_clients` (PuTTY and WinSCP) and
+  `mapped_drives`
 
 ### Files collected and not yet parsed
 
@@ -200,10 +226,10 @@ artifact for the key, the key's values are still in `registry_system` or
 | BamDam | Covered: `bam` |
 | BluetoothServicesBthPort | Raw only |
 | CIDSizeMRU | Covered: `mru_lists` |
-| DHCPNetworkHint | Raw only |
+| DHCPNetworkHint | Covered: `network_interfaces`, each network's name and its lease |
 | DeviceClasses | Raw only |
-| DsrmAdminLogonBehaviour | Raw only |
-| ETW | Raw only |
+| DsrmAdminLogonBehaviour | Covered: `security_settings` |
+| ETW | Covered: `logging_settings`. Providers are named from the machine's own list of publishers |
 | FeatureUsage | Raw only |
 | FileExts | Raw only |
 | FirewallRules | Covered: `firewall_rules` |
@@ -213,17 +239,17 @@ artifact for the key, the key's values are still in `registry_system` or
 | KnownNetworks | Covered: `network_history` |
 | LastVisitedMRU, LastVisitedPidlMRU | Covered: `mru_lists` |
 | MountedDevices | Covered: `mounted_devices` |
-| NetworkAdapters, NetworkSettings, NetworkSetup2 | Raw only |
+| NetworkAdapters, NetworkSettings, NetworkSetup2 | Covered: `network_adapters`, `network_interfaces` |
 | OfficeMRU | Covered: `office_mru` |
 | OpenSaveMRU, OpenSavePidlMRU | Covered: `mru_lists` |
 | Products | Raw only |
-| ProfileList | Raw only. Several artifacts read it to say whose a hive is; none reports it |
+| ProfileList | Covered: `user_profiles` |
 | RADAR | Raw only |
-| RecentApps | Raw only |
+| RecentApps | Covered: `recent_apps` |
 | RecentDocs | Covered: `mru_lists` |
 | RunMRU | Covered: `mru_lists` |
 | SAM | Covered: `local_accounts` |
-| SAMBuiltin | Raw only. `local_accounts` names the groups each account is in; a group is not listed with its members |
+| SAMBuiltin | Covered: `local_groups`, each group with its members |
 | SCSI, SWD | Raw only |
 | Services | Covered: `services` |
 | SyscacheObjectTable | Not covered: the Syscache hive is not collected |
@@ -301,7 +327,7 @@ listed at the end, by group, as out of scope.
 | Forensics.Pst | Not covered |
 | Forensics.RDPCache | Covered for the tiles' places and sizes: `rdp_cache`. The pictures are not put back together |
 | Forensics.Recall | Not covered |
-| Forensics.RecentApps | Raw only |
+| Forensics.RecentApps | Covered: `recent_apps` |
 | Forensics.RecycleBin | Covered: `recycle_bin` |
 | Forensics.SAM, Forensics.SAM.Enriched | Covered: `local_accounts` |
 | Forensics.SRUM | Covered: `srum` |
@@ -317,27 +343,27 @@ listed at the end, by group, as out of scope.
 | Artifact | Status |
 |---|---|
 | Registry.AppCompatCache | Covered: `shimcache` |
-| Registry.BackupRestore | Raw only |
-| Registry.EnableUnsafeClientMailRules | Raw only |
+| Registry.BackupRestore | Covered: `security_settings` |
+| Registry.EnableUnsafeClientMailRules | Covered: `security_settings` |
 | Registry.EnabledMacro | Covered: `office_trusted_documents` |
 | Registry.MountPoints2 | Covered: `mount_points` |
 | Registry.NTUser | Covered: `registry_user` |
 | Registry.NTUser.Upload | Covered: `registry_user` keeps the hives |
-| Registry.PortProxy | Raw only |
-| Registry.PuttyHostKeys | Raw only |
+| Registry.PortProxy | Covered: `port_proxy` |
+| Registry.PuttyHostKeys | Covered: `ssh_clients`, with PuTTY's and WinSCP's saved sessions |
 | Registry.RDP | Covered: `rdp_connections` |
 | Registry.RecentDocs | Covered: `mru_lists` |
-| Registry.Sysinternals.Eulacheck | Raw only |
+| Registry.Sysinternals.Eulacheck | Covered: `sysinternals_tools` |
 | Registry.TaskCache | Covered: `task_cache` |
 | Registry.UserAssist | Covered: `userassist` |
-| Registry.WDigest | Raw only |
+| Registry.WDigest | Covered: `security_settings` |
 | Timeline.Registry.RunMRU | Covered: `mru_lists` |
-| Persistence.Debug | Raw only |
-| Persistence.Wow64cpu | Raw only |
+| Persistence.Debug | Covered: `program_hijacks` |
+| Persistence.Wow64cpu | Covered: `program_hijacks` |
 | Sys.AppcompatShims | Covered: `shim_databases` |
 | Sys.FirewallRules | Covered: `firewall_rules` |
 | Sys.PhysicalMemoryRanges | Raw only |
-| EventLogs.Modifications | Raw only |
+| EventLogs.Modifications | Covered: `logging_settings` |
 
 ### NTFS and files
 
@@ -370,13 +396,13 @@ listed at the end, by group, as out of scope.
 | System.Shares | Not covered |
 | System.AuditPolicy | Not covered |
 | System.DomainRole | Not covered |
-| System.LocalAdmins | Covered for the machine's own accounts: `local_accounts` names each account's groups. Accounts of a domain in a local group are not listed |
+| System.LocalAdmins | Covered: `local_groups` lists each group's members, those of a domain by SID |
 | System.RootCAStore, Sys.CertificateAuthorities | Not covered |
 | System.CatFiles | Not covered |
 | Sys.Drivers | Covered: `drivers` |
 | Sys.Programs | Covered: `installed_software` |
 | Sys.StartupItems | Covered: `run_keys`, `startup_folders` |
-| Sys.Users | Raw only: the list of profiles |
+| Sys.Users | Covered: `user_profiles` |
 | Sys.AllUsers | Covered for local accounts: `local_accounts`. Domain accounts are not looked up |
 | Sys.DiskInfo | Not covered |
 | Sys.Interfaces | Not covered |

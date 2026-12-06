@@ -1,0 +1,69 @@
+{
+  "artifact_id": "program_hijacks",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman), run on each hive Forensickle collected with this project's batch file for the places a program can be started in place of another",
+      "tool": "RECmd program_hijacks",
+      "csv": "*_RECmd_Batch_program_hijacks_Output.csv",
+      "csv_optional": true,
+      "key": [
+        "HivePath",
+        "KeyPath",
+        "ValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "HivePath": "source",
+        "KeyPath": "key_path",
+        "ValueName": "value_name",
+        "ValueType": "value_type",
+        "ValueData": "value",
+        "LastWriteTimestamp": "key_last_write"
+      },
+      "compare": {
+        "HivePath": "hive_file",
+        "KeyPath": "key_path",
+        "ValueName": "reg_name",
+        "ValueType": "reg_type",
+        "ValueData": "reg_data",
+        "LastWriteTimestamp": "time"
+      },
+      "ignore": [
+        "HiveType",
+        "Description",
+        "Category",
+        "ValueData2",
+        "ValueData3",
+        "Comment",
+        "Recursive",
+        "Deleted",
+        "PluginDetailFile"
+      ],
+      "exclude_theirs": {
+        "ValueType": [
+          "(plugin)"
+        ],
+        "Deleted": [
+          "True"
+        ],
+        "ValueName": [
+          ""
+        ]
+      },
+      "rewrite_theirs": {
+        "KeyPath": [
+          "^[^\\\\]+(\\\\|$)",
+          ""
+        ]
+      },
+      "include_ours": {
+        "source": "^(?!.*\\\\config\\\\default$)"
+      },
+      "notes": [
+        "RECmd does not treat the DEFAULT hive as a user's, so the batch file's user keys are not looked for in it. Forensickle's entries from that hive have nothing to be compared with.",
+        "RECmd writes a row with no value for the top key of a recursive search when that key holds no values of its own. That is the key, not one of its values, so it is set aside."
+      ]
+    }
+  }
+}
