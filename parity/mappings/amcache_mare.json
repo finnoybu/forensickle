@@ -1,0 +1,45 @@
+{
+  "artifact_id": "amcache_mare",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its Mare plugin, run on the hive Forensickle collected",
+      "tool": "RECmd amcache_mare",
+      "csv": "*/*_Mare__*.csv",
+      "csv_optional": true,
+      "key": [
+        "BatchKeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "Unknown": "prefix",
+        "Path": "path"
+      },
+      "compare": {
+        "CollectedFrom": "skip",
+        "BatchKeyPath": "key_path",
+        "Unknown": "exact",
+        "Path": "exact"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "include_ours": {
+        "prefix": "^(?!None$)"
+      },
+      "rewrite_theirs": {
+        "BatchKeyPath": [
+          "^\\{[^}]*\\}\\\\",
+          ""
+        ]
+      },
+      "notes": [
+        "The plugin writes a row only for a key whose restore value has a | in it; Forensickle reports every key, and the others have nothing to be compared with.",
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own.",
+        "RECmd begins each key's path with the name of the hive's top key, an identifier in braces; Forensickle's paths begin at Root."
+      ]
+    }
+  }
+}

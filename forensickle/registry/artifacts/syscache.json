@@ -1,0 +1,25 @@
+{
+  "artifact_id": "syscache",
+  "display_name": "Syscache",
+  "category": "Program Execution",
+  "description": "On Windows 7 and Server 2008 R2: each program file the application compatibility service hashed, by its file record, with its SHA-1 and the change journal entry it was hashed at.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMDRIVE%\\System Volume Information\\Syscache.hve",
+        "%SYSTEMDRIVE%\\System Volume Information\\Syscache.hve.LOG1",
+        "%SYSTEMDRIVE%\\System Volume Information\\Syscache.hve.LOG2"
+      ],
+      "module": "syscache",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "file_knowledge"
+  ]
+}

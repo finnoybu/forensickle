@@ -1,0 +1,29 @@
+{
+  "artifact_id": "adobe_recent_files",
+  "display_name": "Adobe Recent Files",
+  "category": "File and Folder Activity",
+  "description": "The files Adobe Acrobat and Reader list as recently opened for each user: path, when it was last opened, size and page count.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "adobe_recent_files",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_access",
+    "file_knowledge"
+  ]
+}

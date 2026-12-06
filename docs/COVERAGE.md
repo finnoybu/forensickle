@@ -28,7 +28,7 @@ Each item is one of:
 | | Covered | Raw only | Not covered | Out of scope |
 |---|---|---|---|---|
 | Zimmerman tools that read evidence (17, SQLECmd apart) | 15 | 0 | 2 | n/a |
-| RECmd plugins (70) | 62 | 6 | 2 | n/a |
+| RECmd plugins (70) | 70 | 0 | 0 | n/a |
 | SQLECmd maps for Windows (73) | 15 | 0 | 58 | n/a |
 | Velociraptor Windows artifacts (205) | 73 | 9 | 33 | 90 |
 
@@ -37,12 +37,12 @@ source, and the table for it says what part is not read.
 
 The gaps that matter most, in the order they are planned:
 
-1. **Interpreting registry keys that are raw only.** Begun 2026-12-05:
-   accounts' groups, network settings, profiles and the security,
-   hijacking and logging settings an attacker changes are interpreted
-   (listed below), and on 2026-12-06 the keys Windows keeps of what users
-   did and of devices (also listed below). Still raw only: the RECmd
-   plugins for software (Products, WindowsApp and others).
+1. **Interpreting registry keys that are raw only.** Done 2026-12-06.
+   Accounts' groups, network settings, profiles and the security,
+   hijacking and logging settings an attacker changes are interpreted,
+   then the keys Windows keeps of what users did and of devices, then the
+   keys programs keep of themselves (all listed below). Every RECmd plugin
+   now has an artifact that reads what it reads.
 2. **Naming more events.** Forensickle reports every event of every log,
    at parity with EvtxECmd on the events themselves, and has definitions
    of its own for 382 events that say what each is and which of its values
@@ -94,6 +94,14 @@ Added 2026-12-06, each of which was raw only before:
   storage ports registered as device interfaces
 - `volume_info_cache`: the label and kind of the volume each drive letter
   last had
+
+- `installer_products`: Windows Installer's own record of each package
+- `packaged_apps`: the packaged (Store) apps registered for each user
+- `app_settings`: what each packaged app keeps in its settings hive
+- `adobe_recent_files`, `adobe_trusted_sites`: Acrobat and Reader's recent
+  files and the sites allowed or blocked
+- `ares`: the Ares file sharing program's settings and searches
+- `amcache_mare`, `syscache`: two more records of program files
 
 - `feature_usage`: how often each program was started from the taskbar,
   switched to, and so on
@@ -243,19 +251,19 @@ artifact for the key, the key's values are still in `registry_system` or
 | Plugin | Status |
 |---|---|
 | 7-ZipCopyHistory, 7-ZipFolderHistory, 7-ZipHistory, 7-ZipPathHistory | Covered: `archiver_history` |
-| Adobe, Adobe.TrustManger-Websites | Raw only |
+| Adobe, Adobe.TrustManger-Websites | Covered: `adobe_recent_files`, `adobe_trusted_sites` |
 | Amcache-InventoryApplication | Covered: `amcache_programs` |
 | Amcache-InventoryApplicationFile | Covered: `amcache` |
 | Amcache-InventoryApplicationShortcut | Covered: `amcache_shortcuts` |
 | Amcache-InventoryDeviceContainer | Covered: `amcache_device_containers` |
 | Amcache-InventoryDevicePnp | Covered: `amcache_device_pnps` |
 | Amcache-InventoryDriverBinary | Covered: `amcache_driver_binaries` |
-| Amcache-Mare | Not covered |
+| Amcache-Mare | Covered: `amcache_mare` |
 | AppCompatCache | Covered: `shimcache` |
 | AppCompatFlags, AppCompatFlags2 | Covered: `app_compat_flags`, with the machine's Layers key, which has no plugin |
 | AppPaths | Covered: `app_paths`, with the 32-bit view and keys recovered after deletion |
-| ApplicationSettingsContainer | Raw only |
-| Ares | Raw only |
+| ApplicationSettingsContainer | Covered: `app_settings`, which reads every key of each settings hive and takes composite values apart, neither of which the plugin does |
+| Ares | Covered: `ares` |
 | BamDam | Covered: `bam` |
 | BluetoothServicesBthPort | Covered: `bluetooth_devices`, with devices the plugin leaves out (those whose key has no keys under it) |
 | CIDSizeMRU | Covered: `mru_lists` |
@@ -275,7 +283,7 @@ artifact for the key, the key's values are still in `registry_system` or
 | NetworkAdapters, NetworkSettings, NetworkSetup2 | Covered: `network_adapters`, `network_interfaces` |
 | OfficeMRU | Covered: `office_mru` |
 | OpenSaveMRU, OpenSavePidlMRU | Covered: `mru_lists` |
-| Products | Raw only |
+| Products | Covered: `installer_products`, with the products in each user's own hive as well |
 | ProfileList | Covered: `user_profiles` |
 | RADAR | Covered: `radar_heap_leaks` |
 | RecentApps | Covered: `recent_apps` |
@@ -285,7 +293,7 @@ artifact for the key, the key's values are still in `registry_system` or
 | SAMBuiltin | Covered: `local_groups`, each group with its members |
 | SCSI, SWD | Covered: `scsi_devices`, `swd_devices`. Each disk's own identifier and first-seen time, where the SCSI plugin gives every disk of a model the first one's |
 | Services | Covered: `services` |
-| SyscacheObjectTable | Not covered: the Syscache hive is not collected |
+| SyscacheObjectTable | Covered: `syscache`. Windows 7 and Server 2008 R2 keep the hive |
 | TaskCache | Covered: `task_cache` |
 | TaskFlowShellActivities | Covered: `taskflow_activities` |
 | Taskband | Covered: `taskbar_pins`, which also reads the layout of Windows 11, where the plugin writes nothing |
@@ -298,7 +306,7 @@ artifact for the key, the key's values are still in `registry_system` or
 | UserAssist | Covered: `userassist` |
 | VolumeInfoCache | Covered: `volume_info_cache` |
 | WinRAR | Covered: `archiver_history` |
-| WindowsApp | Raw only |
+| WindowsApp | Covered: `packaged_apps` |
 | WindowsPortableDevices | Covered: `portable_devices` |
 | WordWheelQuery | Covered: `word_wheel_query` |
 

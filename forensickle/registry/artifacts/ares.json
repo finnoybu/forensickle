@@ -1,0 +1,29 @@
+{
+  "artifact_id": "ares",
+  "display_name": "Ares File Sharing",
+  "category": "Network",
+  "description": "What the Ares peer-to-peer file sharing program keeps for each user: download folder, nickname, port, when it last connected and the terms searched for.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "ares",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "network_activity",
+    "data_exfiltration"
+  ]
+}

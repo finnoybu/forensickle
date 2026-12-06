@@ -1,0 +1,56 @@
+{
+  "artifact_id": "adobe_recent_files",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its Adobe plugin, run on each hive Forensickle collected",
+      "tool": "RECmd adobe",
+      "csv": "*/*_Adobe__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "ProductName",
+        "ProductVersion",
+        "BatchValueName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "ProductName": "product",
+        "ProductVersion": "version",
+        "BatchValueName": "position",
+        "FullPath": "full_path",
+        "LastOpened": "last_opened",
+        "FileName": "file_name",
+        "FileSize": "file_size",
+        "FileSource": "file_source",
+        "PageCount": "page_count"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "ProductName": "exact",
+        "ProductVersion": "exact",
+        "BatchValueName": "trailing_number",
+        "FullPath": "exact",
+        "LastOpened": "time",
+        "FileName": "exact",
+        "FileSize": "count",
+        "FileSource": "exact",
+        "PageCount": "count"
+      },
+      "ignore": [
+        "BatchKeyPath"
+      ],
+      "include_ours": {
+        "source": "^(?!.*\\\\config\\\\default$)"
+      },
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd does not treat the DEFAULT hive as a user's, so its plugins are not run on it. Forensickle's entries from that hive have nothing to be compared with.",
+        "BatchValueName is the name of the entry's key (c1, c2 and so on); Forensickle gives its number as position.",
+        "The plugin writes 0 for a size or a page count that is not stored; Forensickle leaves it empty.",
+        "BatchKeyPath is RECmd's own record of which key it read for the row; it says nothing of its own."
+      ]
+    }
+  }
+}

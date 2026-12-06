@@ -227,6 +227,13 @@ difference is a difference in parsing.
 | `bluetooth_devices` | RECmd, its Bluetooth plugin | n/a | Nothing to compare (2026-12-06): no device is paired with the test machine. Tested on made-up data only |
 | `device_interfaces` | RECmd, its DeviceClasses plugin | every column | **At parity** (2026-12-06): 104 of 104 interfaces, every value equal |
 | `volume_info_cache` | RECmd, its VolumeInfoCache plugin | every column | **At parity** (2026-12-06): 6 of 6 drive letters, every value equal |
+| `installer_products` | RECmd, its Products plugin | every column | **At parity** (2026-12-06): 165 of 165 installed products and 154 of 154 advertised ones, every value equal. The products in each user's own hive are Forensickle's own |
+| `packaged_apps` | RECmd, its WindowsApp plugin | n/a | Nothing to compare (2026-12-06): the plugin reads the packages listed under `Families`, and the test machine, which runs Windows 11, has no such key. Forensickle reported 293 packages from `Packages`. The install time is tested on made-up data only |
+| `app_settings` | RECmd, its ApplicationSettingsContainer plugin | every column | **At parity** (2026-12-06): 952 of 952 values in 27 settings hives, every value, type and time equal, among them 6 that had been deleted (see below) |
+| `adobe_recent_files`, `adobe_trusted_sites` | RECmd, its Adobe and AdobeTrustManager plugins | n/a | Nothing to compare (2026-12-06): neither key is on the test machine. Tested on made-up data only |
+| `ares` | RECmd, its Ares plugin | n/a | Nothing to compare (2026-12-06): the program is not on the test machine. Tested on made-up data only |
+| `amcache_mare` | RECmd, its Mare plugin | every column | **At parity** (2026-12-06): 397 of 397 keys, every value equal |
+| `syscache` | RECmd, its SyscacheObjectTable plugin | n/a | Not compared: Windows 7 and Server 2008 R2 keep the hive, and no such machine has been tested. Tested on made-up data only |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
 | `wmi_repository` | none | n/a | Collected, not parsed |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
@@ -1437,6 +1444,50 @@ beside the artifacts that read particular keys and say what they mean.
 - **Bluetooth.** RECmd's plugin leaves out a device whose key has no keys
   under it; Forensickle reports every key with a name. A name is read as
   UTF-8, and as Windows-1252 where it is not.
+
+### What programs keep of themselves (`installer_products`, `app_settings`, `amcache_mare` and others)
+
+- **Windows Installer's products.** RECmd's plugin reads two lists with
+  one set of columns: for what was installed, its PackageName column holds
+  the version; for what is advertised, its DisplayName is the product's
+  name and its InstallSource where it was last installed from. Each list
+  is compared under the names Forensickle gives its fields. Forensickle
+  also unpacks the product code from the key's name, gives the copy of
+  the package Windows kept, and reads the list in each user's own hive.
+- **Packaged apps' settings are typed.** A value in a `settings.dat` hive
+  carries a type of its own and ends with when it was written. The plugin
+  writes every value as text; Forensickle gives numbers, true or false,
+  text and lists, and the two are compared as the same values.
+- **Every key, not two levels.** The plugin reads `LocalState`,
+  `RoamingState` and the keys directly under them. Forensickle reads the
+  whole hive: on the test machine 2,541 values against the plugin's 952.
+- **Composite values are taken apart.** A composite value holds other
+  values under names of their own: a colour as A, R, G and B, say. The
+  plugin gives its bytes and says it cannot be deciphered. Forensickle
+  gives the values by name, and the bytes as well, which are what is
+  compared. The layout was worked out from the test machine's hives: each
+  value is its length, its type, the length of its name, the name and the
+  data, and each begins at a multiple of eight bytes.
+- **Deleted settings.** The first comparison found six values RECmd
+  reported and Forensickle did not: five taken off their key, and one
+  under a key that had been deleted. RECmd puts what it recovers back in
+  place, so its plugin lists them with the live ones. Forensickle now
+  reports both kinds, marked deleted, and reports a value once where the
+  hive holds more than one copy of its deleted key. On the test machine
+  that is 273 values, most of them an app's earlier experiment flags.
+  What a deleted value pointed to may have been written over: 4 of the
+  273 carry a time that cannot be right.
+- **A hive that cannot be read does not cost the others.** Each app's
+  hive is loaded on its own, and one that fails is reported as an entry
+  with the error.
+- **Points, sizes and rectangles** are numbers with fractions. The plugin
+  drops the fractions, and reads each rectangle of a list from the wrong
+  place; Forensickle gives the numbers as stored.
+- **Amcache's Mare key.** The plugin writes a row only for a key whose
+  `restore` value has a `|` in it; Forensickle reports every key (401 on
+  the test machine against 397) with its other values.
+- **Syscache.** The plugin works out a file record number above
+  4,294,967,295 wrongly; Forensickle gives the number stored.
 
 ### What the machine says of itself (`system_info`)
 

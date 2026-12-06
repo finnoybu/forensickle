@@ -67,6 +67,7 @@ mod shellbags;
 mod shellitem;
 mod shim_databases;
 mod shimcache;
+mod software_keys;
 mod sqlite;
 mod srum;
 mod startup_folders;
@@ -476,6 +477,14 @@ static PARSERS: &[&dyn Parser] = &[
     &device_records::BluetoothDevices,
     &device_records::DeviceInterfaces,
     &device_records::VolumeInfoCache,
+    &software_keys::InstallerProducts,
+    &software_keys::PackagedApps,
+    &software_keys::AdobeRecentFiles,
+    &software_keys::AdobeTrustedSites,
+    &software_keys::Ares,
+    &software_keys::AmcacheMare,
+    &software_keys::AppSettings,
+    &software_keys::Syscache,
     &usb::MountedDevices,
     &usb::PortableDevices,
     &usb::MountPoints,

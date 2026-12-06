@@ -441,6 +441,52 @@ def prefetch_version(value) -> int:
     raise ValueError(text)
 
 
+def uwp_value(value, whole_numbers: bool = False):
+    """A packaged app's setting, as Forensickle gives it (a number, true or
+    false, text or a list) or as RECmd's plugin writes it: lists in square
+    brackets, bytes as 0x07, points and rectangles as {X=1,Y=2}, a time
+    span as days.hours:minutes:seconds. `whole_numbers` drops fractions,
+    as the plugin does for points, sizes and rectangles."""
+    if value is None:
+        return None
+
+    def flat(item):
+        if isinstance(item, list):
+            for inner in item:
+                yield from flat(inner)
+        else:
+            yield item
+
+    def one(text: str):
+        text = text.strip()
+        if text.casefold() in ("true", "false"):
+            return text.casefold()
+        span = re.fullmatch(r"(-)?(?:(\d+)\.)?(\d\d):(\d\d):(\d\d)(?:\.(\d{1,7}))?", text)
+        if span:
+            sign, days, hours, minutes, seconds, part = span.groups()
+            ticks = (((int(days or 0) * 24 + int(hours)) * 60 + int(minutes)) * 60 + int(seconds)) * 10_000_000
+            ticks += int((part or "").ljust(7, "0") or 0)
+            return -ticks if sign else ticks
+        try:
+            number = int(text, 16) if text.casefold().startswith("0x") else int(text)
+        except ValueError:
+            try:
+                number = float(text)
+            except ValueError:
+                return text
+        return int(number) if whole_numbers else number
+
+    if isinstance(value, list):
+        return tuple(one(str(item)) for item in flat(value))
+    text = str(value).strip()
+    if text.startswith("[") and text.endswith("]"):
+        inner = re.sub(r"[{}]|\b[A-Za-z]+=", "", text[1:-1])
+        return tuple(one(part) for part in inner.split(",")) if inner.strip() else ()
+    if text.startswith("{") and text.endswith("}"):
+        return tuple(one(part) for part in re.sub(r"[{}]|\b[A-Za-z]+=", "", text).split(","))
+    return one(text)
+
+
 COMPARATORS = {
     "text": lambda v: str(v).strip().casefold(),
     "exact": lambda v: v,
@@ -675,6 +721,13 @@ COMPARATORS = {
     # A hive, named by where it was on the endpoint or by where its
     # collected copy was put ("...\\sources\\C\\Users\\a\\NTUSER.DAT").
     "hive_file": lambda v: re.sub(r"^.*\\sources\\", "", str(v).replace("/", "\\").casefold()).replace(":", ""),
+    # A packaged app's setting: see uwp_value.
+    "uwp_value": uwp_value,
+    "uwp_shape": lambda v: uwp_value(v, True),
+    # Bytes, as hex digits run together or as [0x01, 0x02].
+    "byte_list": lambda v: re.sub(r"0x|[^0-9a-f]", "", str(v).casefold()),
+    # The number a name ends with: c12 is 12.
+    "trailing_number": lambda v: (lambda m: int(m.group(1)) if m else None)(re.search(r"(\d+)$", str(v).strip())),
     # A key's path, with or without the name of the hive's root key.
     "key_path": lambda v: re.sub(r"^root\\", "", str(v).strip().casefold()),
     # A value's type, as REG_EXPAND_SZ or as RegExpandSz.

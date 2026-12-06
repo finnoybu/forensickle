@@ -1,0 +1,25 @@
+{
+  "artifact_id": "app_settings",
+  "display_name": "Packaged App Settings",
+  "category": "System and Software",
+  "description": "The settings each packaged (Store) app keeps for each user, value by value, with when each value was written.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Packages\\*\\Settings\\settings.dat",
+        "%LOCALAPPDATA%\\Packages\\*\\Settings\\settings.dat.LOG1",
+        "%LOCALAPPDATA%\\Packages\\*\\Settings\\settings.dat.LOG2"
+      ],
+      "module": "app_settings",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "configuration"
+  ]
+}

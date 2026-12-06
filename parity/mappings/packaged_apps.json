@@ -1,0 +1,44 @@
+{
+  "artifact_id": "packaged_apps",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its WindowsApp plugin, run on each hive Forensickle collected",
+      "tool": "RECmd packaged_apps",
+      "csv": "*/*_WindowsApp__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "KeyName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "KeyName": "package",
+        "DisplayName": "display_name",
+        "InstallTime": "install_time",
+        "PackageRootFolder": "package_root_folder"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "KeyName": "exact",
+        "DisplayName": "exact",
+        "InstallTime": "filetime_or_unset",
+        "PackageRootFolder": "exact"
+      },
+      "ignore": [
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "include_ours": {
+        "family": "^(?!None$)"
+      },
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "The plugin reads the packages listed under Families. Forensickle also reports a package under Packages that no family lists, with no family; those have nothing to be compared with.",
+        "Where a package has no InstallTime the plugin writes the year 1601; Forensickle leaves it empty.",
+        "BatchKeyPath and BatchValueName are RECmd's own record of which key and value it read for the row; they say nothing of their own."
+      ]
+    }
+  }
+}

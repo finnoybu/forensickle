@@ -1,0 +1,28 @@
+{
+  "artifact_id": "installer_products",
+  "display_name": "Windows Installer Products",
+  "category": "System and Software",
+  "description": "Windows Installer's own record of each package it installed, for the machine and for each user: name, version, publisher, where it was installed from and the copy of the package Windows kept. It is kept apart from the list of installed programs and can outlast it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
+        "%USERPROFILE%\\NTUSER.DAT",
+        "%USERPROFILE%\\NTUSER.DAT.LOG1",
+        "%USERPROFILE%\\NTUSER.DAT.LOG2"
+      ],
+      "module": "installer_products",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "execution"
+  ]
+}

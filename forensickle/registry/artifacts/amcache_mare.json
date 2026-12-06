@@ -1,0 +1,26 @@
+{
+  "artifact_id": "amcache_mare",
+  "display_name": "Amcache Mare",
+  "category": "Program Execution",
+  "family": "Amcache",
+  "description": "From the Windows Amcache hive: the entries under its Mare key, each naming a file's path.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\AppCompat\\Programs\\Amcache.hve",
+        "%SYSTEMROOT%\\AppCompat\\Programs\\Amcache.hve.LOG1",
+        "%SYSTEMROOT%\\AppCompat\\Programs\\Amcache.hve.LOG2"
+      ],
+      "module": "amcache_mare",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "file_knowledge"
+  ]
+}

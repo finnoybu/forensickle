@@ -1,0 +1,51 @@
+{
+  "artifact_id": "syscache",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its SyscacheObjectTable plugin, run on the hive Forensickle collected",
+      "tool": "RECmd syscache",
+      "csv": "*/*_SyscacheObjectTable__*.csv",
+      "csv_optional": true,
+      "key": [
+        "KeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "KeyPath": "key_path",
+        "ObjectId": "object_id",
+        "ObjectLru": "object_lru",
+        "Usn": "usn",
+        "UsnJournalId": "usn_journal_id",
+        "MftEntryNumber": "mft_entry",
+        "MftSequenceNumber": "mft_sequence",
+        "Sha1": "sha1",
+        "AeProgramId": "program_id",
+        "LastWriteTime": "key_last_write"
+      },
+      "compare": {
+        "CollectedFrom": "skip",
+        "KeyPath": "key_path",
+        "ObjectId": "number",
+        "ObjectLru": "number",
+        "Usn": "number",
+        "UsnJournalId": "number",
+        "MftEntryNumber": "number",
+        "MftSequenceNumber": "number",
+        "Sha1": "text",
+        "AeProgramId": "text",
+        "LastWriteTime": "time"
+      },
+      "ignore": [
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "notes": [
+        "Windows 7 and Server 2008 R2 keep this hive; later versions do not, and there is then nothing to compare.",
+        "The plugin works out a file record number above 4,294,967,295 wrongly; Forensickle gives the number stored.",
+        "BatchKeyPath and BatchValueName are RECmd's own record of which key and value it read for the row; they say nothing of their own."
+      ]
+    }
+  }
+}

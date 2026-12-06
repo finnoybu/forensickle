@@ -1,0 +1,28 @@
+{
+  "artifact_id": "packaged_apps",
+  "display_name": "Packaged Apps",
+  "category": "System and Software",
+  "description": "The packaged (Store) apps registered for each user, with when each was installed for that user and the folder it is in.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat.LOG1",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\UsrClass.dat.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2"
+      ],
+      "module": "packaged_apps",
+      "source_type": "registry_hive"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "user_activity"
+  ]
+}

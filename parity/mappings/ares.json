@@ -1,0 +1,51 @@
+{
+  "artifact_id": "ares",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its Ares plugin, run on each hive Forensickle collected",
+      "tool": "RECmd ares",
+      "csv": "*/*_Ares__*.csv",
+      "csv_optional": true,
+      "key": [
+        "CollectedFrom",
+        "PropertyName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "PropertyName": "property",
+        "PropertyValue": "value"
+      },
+      "compare": {
+        "CollectedFrom": "path",
+        "PropertyName": "exact",
+        "PropertyValue": "stripped"
+      },
+      "ignore": [
+        "BatchKeyPath",
+        "BatchValueName"
+      ],
+      "include_ours": {
+        "source": "^(?!.*\\\\config\\\\default$)"
+      },
+      "exclude_theirs": {
+        "PropertyName": [
+          "Last connection time"
+        ]
+      },
+      "exclude_ours": {
+        "property": [
+          "Last connection time"
+        ]
+      },
+      "notes": [
+        "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
+        "RECmd does not treat the DEFAULT hive as a user's, so its plugins are not run on it. Forensickle's entries from that hive have nothing to be compared with.",
+        "The plugin writes the last connection as a date in the form of the machine it runs on; Forensickle gives the number stored and the time. That row is not compared.",
+        "The plugin leaves out an away message that is the program's own and a port of 0; Forensickle reports what is stored, and those entries have nothing to be compared with.",
+        "BatchKeyPath and BatchValueName are RECmd's own record of which key and value it read for the row; they say nothing of their own."
+      ]
+    }
+  }
+}

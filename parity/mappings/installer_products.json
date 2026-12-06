@@ -1,0 +1,104 @@
+{
+  "artifact_id": "installer_products",
+  "references": {
+    "zimmerman": {
+      "source": "RECmd (Eric Zimmerman) with its Products plugin, run on the hive Forensickle collected",
+      "tool": "RECmd installer_products",
+      "csv": "*/*_Products__*.csv",
+      "csv_optional": true,
+      "key": [
+        "BatchKeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "Timestamp": "key_last_write",
+        "DisplayName": "display_name",
+        "PackageName": "display_version",
+        "InstallDate": "install_date",
+        "Publisher": "publisher",
+        "Language": "language",
+        "InstallLocation": "install_location",
+        "InstallSource": "install_source",
+        "Comments": "comments"
+      },
+      "compare": {
+        "CollectedFrom": "skip",
+        "BatchKeyPath": "key_path",
+        "Timestamp": "time",
+        "DisplayName": "exact",
+        "PackageName": "exact",
+        "InstallDate": "exact",
+        "Publisher": "exact",
+        "Language": "number",
+        "InstallLocation": "exact",
+        "InstallSource": "exact",
+        "Comments": "exact"
+      },
+      "ignore": [
+        "BatchValueName"
+      ],
+      "include_theirs": {
+        "BatchKeyPath": "\\\\UserData\\\\"
+      },
+      "include_ours": {
+        "place": "^user_data$"
+      },
+      "notes": [
+        "This compares what was installed for each account (UserData). For those rows the plugin's PackageName column holds the DisplayVersion value, so it is compared with display_version.",
+        "The plugin writes no row for a product with no InstallProperties key; Forensickle lists the product with nothing beside it, and such an entry has nothing to be compared with.",
+        "Forensickle also gives the product code in its usual form, the copy of the package Windows kept, and the products in each user's own hive, none of which the plugin reads.",
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own."
+      ]
+    },
+    "zimmerman_classes": {
+      "source": "RECmd (Eric Zimmerman) with its Products plugin, run on the hive Forensickle collected",
+      "tool": "RECmd installer_products",
+      "csv": "*/*_Products__*.csv",
+      "csv_optional": true,
+      "key": [
+        "BatchKeyPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "CollectedFrom": "source",
+        "BatchKeyPath": "key_path",
+        "Timestamp": "key_last_write",
+        "DisplayName": "product_name",
+        "PackageName": "package_name",
+        "Language": "language",
+        "InstallSource": "last_used_source"
+      },
+      "compare": {
+        "CollectedFrom": "skip",
+        "BatchKeyPath": "key_path",
+        "Timestamp": "time",
+        "DisplayName": "exact",
+        "PackageName": "exact",
+        "Language": "number",
+        "InstallSource": "exact"
+      },
+      "ignore": [
+        "BatchValueName",
+        "InstallDate",
+        "Publisher",
+        "InstallLocation",
+        "Comments"
+      ],
+      "include_theirs": {
+        "BatchKeyPath": "Classes\\\\Installer\\\\"
+      },
+      "include_ours": {
+        "place": "^classes$"
+      },
+      "notes": [
+        "This compares the packages advertised to every user (Classes\\Installer\\Products), where the plugin's DisplayName is the ProductName value and its InstallSource the LastUsedSource value.",
+        "The plugin leaves InstallDate, Publisher, InstallLocation and Comments empty for these rows.",
+        "BatchValueName is RECmd's own record of which value it read for the row; it says nothing of its own."
+      ]
+    }
+  }
+}

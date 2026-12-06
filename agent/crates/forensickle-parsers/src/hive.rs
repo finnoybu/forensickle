@@ -607,7 +607,10 @@ impl<'h> Key<'h> {
                         .name
                         .chars()
                         .any(|c| c.is_control() || c == '\u{fffd}');
-                (free && named && value.kind <= 11).then_some(value)
+                // An ordinary type, or one of those a packaged app's
+                // settings carry (see `software_keys`).
+                let typed = value.kind <= 11 || value.kind >> 12 == 0x5f5e;
+                (free && named && typed).then_some(value)
             })
             .collect()
     }
