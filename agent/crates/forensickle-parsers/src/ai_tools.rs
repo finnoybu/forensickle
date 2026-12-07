@@ -228,6 +228,50 @@ type Sink<'a> = dyn FnMut(Value) -> Result<(), ParseError> + 'a;
 pub(crate) type EachLine<'a> =
     dyn FnMut(u64, Result<Value, String>, &str) -> Result<(), ParseError> + 'a;
 
+/// What was put where a part of an address was taken out.
+pub(crate) const REMOVED: &str = "(removed)";
+
+/// An address without the parts of it that can carry a secret: a name and
+/// password before the host (`https://name:token@host/`), and what follows
+/// a `?` or a `#`, where keys and signed links are passed. Each part taken
+/// out leaves `(removed)` where it was, so that it is plain one was there.
+/// The host and the path are as they were. Text that is not an address
+/// with a scheme is given back unchanged: `git@host:path` names an account
+/// and carries no password.
+pub(crate) fn bare_address(text: &str) -> String {
+    let Some((scheme, rest)) = text.split_once("://") else {
+        return text.to_string();
+    };
+    let cut = rest.find(['?', '#']).unwrap_or(rest.len());
+    let (place, carried) = rest.split_at(cut);
+    let host_ends = place.find('/').unwrap_or(place.len());
+    let (host, path) = place.split_at(host_ends);
+    let host = match host.rsplit_once('@') {
+        Some((_, host)) => format!("{REMOVED}@{host}"),
+        None => host.to_string(),
+    };
+    let carried = match carried.chars().next() {
+        Some(mark) => format!("{mark}{REMOVED}"),
+        None => String::new(),
+    };
+    format!("{scheme}://{host}{path}{carried}")
+}
+
+/// Every address in a value, made bare: a string, or the strings in a
+/// list or under the names of an object, however deep.
+pub(crate) fn bare_addresses(value: Value) -> Value {
+    match value {
+        Value::String(text) => Value::String(bare_address(&text)),
+        Value::Array(list) => Value::Array(list.into_iter().map(bare_addresses).collect()),
+        Value::Object(map) => Value::Object(
+            map.into_iter()
+                .map(|(name, value)| (name, bare_addresses(value)))
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
 pub(crate) fn put(entry: &mut Entry, field: &str, value: Value) {
     entry.insert(field.to_string(), value);
 }
@@ -2111,6 +2155,47 @@ mod tests {
         ]);
         raw.extend_from_slice(b"\n{not json\n");
         raw
+    }
+
+    #[test]
+    fn an_address_is_given_without_what_it_can_carry_of_a_secret() {
+        for (stored, given) in [
+            (
+                "https://example.com/site.git",
+                "https://example.com/site.git",
+            ),
+            (
+                "https://name:made-up@example.com/site.git",
+                "https://(removed)@example.com/site.git",
+            ),
+            ("https://token@example.com", "https://(removed)@example.com"),
+            (
+                "https://example.com/a/b?sig=made-up&x=1",
+                "https://example.com/a/b?(removed)",
+            ),
+            (
+                "https://example.com/a#made-up",
+                "https://example.com/a#(removed)",
+            ),
+            // An `@` in the path is part of the path.
+            (
+                "https://example.com/@scope/pkg",
+                "https://example.com/@scope/pkg",
+            ),
+            (
+                "ssh://git@example.com:22/site.git",
+                "ssh://(removed)@example.com:22/site.git",
+            ),
+            // No scheme: an account's name and no password.
+            (
+                "git@example.com:team/site.git",
+                "git@example.com:team/site.git",
+            ),
+            ("", ""),
+            ("not an address", "not an address"),
+        ] {
+            assert_eq!(bare_address(stored), given, "{stored}");
+        }
     }
 
     #[test]

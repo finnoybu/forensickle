@@ -218,6 +218,13 @@ impl Parser for ClaudeDesktopSessions {
             };
             for (stored, field) in SESSION_AS_STORED {
                 if let Some(value) = held.remove(stored) {
+                    // Addresses the session may fetch are given without
+                    // what they carry after a `?`, or a name before the
+                    // host.
+                    let value = match field {
+                        "web_fetch_allowed_urls" => crate::ai_tools::bare_addresses(value),
+                        _ => value,
+                    };
                     put(&mut entry, field, value);
                 }
             }
@@ -235,7 +242,7 @@ impl Parser for ClaudeDesktopSessions {
                     .map(|server| {
                         json!({
                             "name": server.get("name"),
-                            "url": server.get("url"),
+                            "url": server.get("url").cloned().map(crate::ai_tools::bare_addresses),
                             "uuid": server.get("uuid"),
                             "tools": server.get("tools").and_then(Value::as_array).map(Vec::len),
                         })
@@ -251,18 +258,51 @@ impl Parser for ClaudeDesktopSessions {
                     .collect();
                 put(&mut entry, "enabled_tools", json!(on));
             }
-            if let Some(Value::String(prompt)) = held.remove("systemPrompt") {
-                let digest: String = Sha256::digest(prompt.as_bytes())
+            // The prompt is given by its length and hash whatever it is
+            // stored as: text as its own bytes, anything else as the JSON
+            // it was written as.
+            if let Some(prompt) = held.remove("systemPrompt").filter(|p| !p.is_null()) {
+                let bytes = match &prompt {
+                    Value::String(text) => text.clone().into_bytes(),
+                    other => other.to_string().into_bytes(),
+                };
+                let digest: String = Sha256::digest(&bytes)
                     .iter()
                     .map(|b| format!("{b:02x}"))
                     .collect();
-                put(&mut entry, "system_prompt_length", json!(prompt.len()));
+                put(&mut entry, "system_prompt_length", json!(bytes.len()));
                 put(&mut entry, "system_prompt_sha256", json!(digest));
             }
-            let left_out: Vec<&str> = SESSION_NOT_GIVEN
+            let mut left_out: Vec<String> = SESSION_NOT_GIVEN
                 .into_iter()
                 .filter(|name| held.remove(*name).is_some())
+                .map(str::to_string)
                 .collect();
+            // A name not seen before that speaks of a prompt, a key or a
+            // token is named and not given: what is new is not assumed to
+            // be harmless.
+            let guarded: Vec<String> = held
+                .keys()
+                .filter(|name| {
+                    let name = name.to_ascii_lowercase();
+                    [
+                        "prompt",
+                        "token",
+                        "secret",
+                        "password",
+                        "apikey",
+                        "api_key",
+                        "credential",
+                    ]
+                    .iter()
+                    .any(|word| name.contains(word))
+                })
+                .cloned()
+                .collect();
+            for name in guarded {
+                held.remove(&name);
+                left_out.push(name);
+            }
             if !left_out.is_empty() {
                 put(&mut entry, "not_given", json!(left_out));
             }
@@ -633,6 +673,58 @@ mod tests {
     // 2024-03-01 10:20:30.250 UTC.
     const WHEN: i64 = 1_709_288_430_250;
     const DATA: &str = "C:\\Users\\ada\\AppData\\Local\\Claude-Data\\app";
+
+    #[test]
+    fn what_a_session_file_could_give_away_is_not_given() {
+        let file = SourceFile::from_bytes(
+            format!("{DATA}\\local-agent-mode-sessions\\a\\b\\local_2.json"),
+            json!({
+                "sessionId": "local_2",
+                // A prompt that is not text is still only its length and hash.
+                "systemPrompt": [{"type": "text", "text": "made-up prompt"}],
+                "webFetchAllowedUrls": [
+                    "https://example.com/feed?key=made-up-key#part",
+                    "https://name:made-up-token@example.com/path",
+                    "example.com/plain"
+                ],
+                "remoteMcpServersConfig": [{"name": "Mail", "uuid": "u-1",
+                    "url": "https://name:made-up-token@example.com/mcp?access=made-up-key"}],
+                // Names not seen before that speak of a secret.
+                "plannerPromptOverride": "made-up prompt",
+                "connectorAccessToken": "made-up-token",
+                "somethingNew": 1
+            })
+            .to_string()
+            .into_bytes(),
+        );
+        let entries = ClaudeDesktopSessions.parse(&[file]).unwrap();
+        crate::assert_declared_fields("claude_desktop_sessions", &SESSION_FIELDS, &entries);
+        let entry = &entries[0];
+        let written = r#"[{"text":"made-up prompt","type":"text"}]"#;
+        assert_eq!(entry["system_prompt_length"], written.len());
+        assert_eq!(
+            entry["web_fetch_allowed_urls"],
+            json!([
+                "https://example.com/feed?(removed)",
+                "https://(removed)@example.com/path",
+                "example.com/plain"
+            ])
+        );
+        assert_eq!(
+            entry["mcp_servers"][0]["url"],
+            "https://(removed)@example.com/mcp?(removed)"
+        );
+        assert_eq!(
+            entry["not_given"],
+            json!(["connectorAccessToken", "plannerPromptOverride"])
+        );
+        assert_eq!(entry["other"], json!({"somethingNew": 1}));
+        // Nothing made up as a secret is anywhere in what is given.
+        let all = entry.to_string();
+        for secret in ["made-up prompt", "made-up-token", "made-up-key"] {
+            assert!(!all.contains(secret), "{secret}");
+        }
+    }
 
     #[test]
     fn a_session_file_is_read_and_its_long_text_is_left_in_the_file() {

@@ -1223,7 +1223,7 @@ impl App {
                     let description = match self.choice {
                         Some("triage") => "Quick snapshot: processes, connections, persistence and the hosts file. Parse only.",
                         Some("standard") => "General investigation: Triage plus browser history, execution artifacts and SRUM.",
-                        Some("full") => "Complete collection: every artifact, keeping the source files.",
+                        Some("full") => "Complete collection: every artifact, keeping the source files. The keys that protect saved passwords are left out unless you tick them.",
                         Some("custom") => "Build your own: select individual artifacts on the next screen.",
                         _ => "",
                     };

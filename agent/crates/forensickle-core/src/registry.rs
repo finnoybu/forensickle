@@ -76,6 +76,7 @@ pub enum ParseLocation {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PlatformConfig {
     #[serde(default)]
     pub source_paths: Vec<String>,
@@ -113,7 +114,11 @@ pub fn group_order(group: &str) -> usize {
         .unwrap_or(GROUPS.len())
 }
 
+/// A field the reader does not know is an error, and whether the source may
+/// be kept has to be said: a definition that misspelled `can_retain`, or
+/// left it out, would otherwise be read as "keep it".
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ArtifactDefinition {
     pub artifact_id: String,
     pub display_name: String,
@@ -127,7 +132,7 @@ pub struct ArtifactDefinition {
     pub description: String,
     #[serde(default)]
     pub can_parse: bool,
-    #[serde(default = "default_true")]
+    /// Whether the source may be kept in a package. Never assumed.
     pub can_retain: bool,
     #[serde(default = "default_parse_location")]
     pub parse_location: ParseLocation,
@@ -142,9 +147,6 @@ pub struct ArtifactDefinition {
     pub investigative_tags: Vec<String>,
 }
 
-fn default_true() -> bool {
-    true
-}
 fn default_timeout() -> u64 {
     300
 }

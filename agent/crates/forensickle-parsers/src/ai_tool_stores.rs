@@ -287,7 +287,14 @@ fn threads(
         let mut entry = blank();
         let id = row.string("id");
         for column in THREAD_TEXT {
-            put(&mut entry, column, json!(row.string(column)));
+            let stored = row.string(column);
+            // The address of a repository can be written with the name and
+            // token used to reach it, which are not given.
+            let stored = match column {
+                "git_origin_url" => stored.map(|address| crate::ai_tools::bare_address(&address)),
+                _ => stored,
+            };
+            put(&mut entry, column, json!(stored));
         }
         put(
             &mut entry,

@@ -27,10 +27,12 @@ fn main() {
         println!("cargo:rerun-if-changed={}", path.display());
         let text = fs::read_to_string(path)
             .unwrap_or_else(|e| panic!("cannot read {}: {e}", path.display()));
+        let text = text.trim_start_matches('\u{feff}');
+        check(path, text);
         if i > 0 {
             bundle.push(',');
         }
-        bundle.push_str(text.trim_start_matches('\u{feff}'));
+        bundle.push_str(text);
     }
     bundle.push(']');
 
@@ -38,6 +40,28 @@ fn main() {
     fs::write(&out, bundle).unwrap();
 
     build_number(&manifest_dir);
+}
+
+/// Stops the build on a definition that could not be relied on: one that
+/// is not JSON, is named for another artifact than its file, or does not
+/// say in so many words whether it can be parsed and whether its source
+/// may be kept. Found here, and not on an endpoint.
+fn check(path: &std::path::Path, text: &str) {
+    let name = path.display();
+    let definition: serde_json::Value =
+        serde_json::from_str(text).unwrap_or_else(|e| panic!("{name} is not JSON: {e}"));
+    let stem = path.file_stem().and_then(|stem| stem.to_str());
+    assert_eq!(
+        definition.get("artifact_id").and_then(|id| id.as_str()),
+        stem,
+        "{name}: artifact_id is not the name of the file"
+    );
+    for flag in ["can_parse", "can_retain"] {
+        assert!(
+            definition.get(flag).is_some_and(|value| value.is_boolean()),
+            "{name}: {flag} must be true or false"
+        );
+    }
 }
 
 /// Works out which build this is and hands it to the compiler: the count

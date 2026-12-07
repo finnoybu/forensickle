@@ -24,6 +24,19 @@ pub fn run_elevated(args: &[OsString], relay: &Path) -> io::Result<i32> {
     imp::run_elevated(args, relay)
 }
 
+/// A program that comes with the system, by its whole path: on Windows,
+/// `name` under the System32 folder Windows itself says it has. `None`
+/// where Windows will not say.
+///
+/// A program asked for by its bare name is looked for beside the agent
+/// first, and the agent runs with administrator rights from wherever it
+/// was put: a file of that name left there would be run with them. The
+/// folder is asked of Windows and not read from the environment, which
+/// whoever started the agent can set.
+pub fn system_program(name: &str) -> Option<std::path::PathBuf> {
+    imp::system_folder().map(|folder| folder.join(name))
+}
+
 /// Points this process's standard output and error at `path`. Called by the
 /// elevated copy on Windows before it prints anything.
 pub fn redirect_output(path: &Path) -> io::Result<()> {
@@ -113,11 +126,19 @@ mod imp {
     }
 
     pub fn close_own_console() {}
+
+    /// Programs are found by the system's own search, which does not look
+    /// beside the program that asks.
+    pub fn system_folder() -> Option<std::path::PathBuf> {
+        Some(std::path::PathBuf::new())
+    }
 }
 
 #[cfg(windows)]
 mod imp {
-    pub use super::win::{close_own_console, redirect_output, run_elevated, start_elevated};
+    pub use super::win::{
+        close_own_console, redirect_output, run_elevated, start_elevated, system_folder,
+    };
 }
 
 #[cfg(any(windows, forensickle_typecheck))]
@@ -132,7 +153,7 @@ mod win {
         CloseHandle, GetLastError, ERROR_CANCELLED, GENERIC_WRITE, INVALID_HANDLE_VALUE,
     };
     use windows_sys::Win32::Storage::FileSystem::{
-        CreateFileW, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ,
+        CreateFileW, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ,
     };
     use windows_sys::Win32::System::Console::{
         FreeConsole, GetConsoleProcessList, SetStdHandle, STD_ERROR_HANDLE, STD_OUTPUT_HANDLE,
@@ -257,6 +278,16 @@ mod win {
         }
     }
 
+    /// The System32 folder, as Windows gives it.
+    pub fn system_folder() -> Option<std::path::PathBuf> {
+        use windows_sys::Win32::System::SystemInformation::GetSystemDirectoryW;
+        let mut buffer = [0u16; 512];
+        // SAFETY: the buffer is a live local passed with its length.
+        let length = unsafe { GetSystemDirectoryW(buffer.as_mut_ptr(), buffer.len() as u32) };
+        (length > 0 && (length as usize) < buffer.len())
+            .then(|| String::from_utf16_lossy(&buffer[..length as usize]).into())
+    }
+
     pub fn redirect_output(path: &Path) -> io::Result<()> {
         let name = wide(&path.to_string_lossy());
         // SAFETY: `name` is NUL-terminated and outlives the call. The handle
@@ -268,7 +299,11 @@ mod win {
                 GENERIC_WRITE,
                 FILE_SHARE_READ,
                 null(),
-                CREATE_ALWAYS,
+                // Only ever a file made here and now. The folder is the
+                // unelevated user's: something already at this name (a
+                // link to a file elsewhere, put there to be written
+                // through with these rights) is refused, not followed.
+                CREATE_NEW,
                 FILE_ATTRIBUTE_NORMAL,
                 null_mut(),
             );

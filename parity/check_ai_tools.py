@@ -271,12 +271,33 @@ def codex_expected(line):
     }
 
 
+# How many comparisons were made for each artifact, so that one for which
+# none was made is never counted among those that agree.
+COMPARED = collections.Counter()
+# Sources read from where they are on this machine (--live) that have
+# changed since they were collected, and so were not compared.
+CHANGED_SINCE = collections.Counter()
+# Artifacts only some of whose files could be read again: (read, recorded).
+PARTLY = {}
+
+
+def nothing(value):
+    """What kind of nothing a value is, if it is one: a field with no
+    value, an empty text, an empty list or an empty object. Each is the
+    same as no value, and not the same as another kind."""
+    return {"": "text", "[]": "list", "{}": "object"}.get(json.dumps(value)) if value in ("", [], {}) else None
+
+
 class Tally:
     def __init__(self, name):
         self.name, self.same, self.differ, self.where = name, collections.Counter(), collections.Counter(), {}
 
     def check(self, field, ours, theirs, place):
-        if ours == theirs or (ours in (None, [], "") and theirs in (None, [], "")):
+        # No value agrees with an empty one; an empty text does not agree
+        # with an empty list.
+        both_nothing = (ours is None or nothing(ours)) and (theirs is None or nothing(theirs)) and (
+            ours is None or theirs is None or nothing(ours) == nothing(theirs))
+        if ours == theirs or both_nothing:
             self.same[field] += 1
         else:
             self.differ[field] += 1
@@ -285,6 +306,7 @@ class Tally:
     def report(self):
         fields = sorted(set(self.same) | set(self.differ))
         bad = sum(self.differ.values())
+        COMPARED[self.name] += sum(self.same.values()) + bad
         print(f"\n{self.name}: {'AGREES WITH THE FILES' if not bad else 'DIFFERS'}")
         for field in fields:
             total = self.same[field] + self.differ[field]
@@ -307,8 +329,11 @@ def lines_artifact(package, manifest, artifact, expected, compare):
     """Compares an artifact that has an entry for each line of its sources."""
     tally = Tally(artifact)
     ours = collections.defaultdict(dict)
+    twice = 0
     for entry in entries(package, artifact):
+        twice += entry.get("line") in ours[entry.get("source")]
         ours[entry.get("source")][entry.get("line")] = entry
+    tally.check("no line is given twice", twice, 0, "the count")
     kept = [s for s in sources(manifest, artifact) if s.get("package_path") in set(package.namelist())]
     lines = 0
     for source in kept:
@@ -557,7 +582,9 @@ def codex_databases(package, manifest):
             if entry is None:
                 continue
             for column in THREAD_TEXT:
-                tally.check(column, entry.get(column), text_of(row.get(column)), place)
+                want = text_of(row.get(column))
+                tally.check(column, entry.get(column), bare_address(want) if column == "git_origin_url" else want,
+                            place)
             tally.check("session_source", entry.get("session_source"), text_of(row.get("source")), place)
             for field in ("created_at", "updated_at", "recency_at"):
                 want = seconds_or_ms(row.get(field + "_ms")) or seconds_or_ms(row.get(field))
@@ -835,6 +862,15 @@ def kept_files(package, manifest, artifact):
     for source in sources(manifest, artifact):
         if source.get("package_path") in names:
             yield source, package.read(source["package_path"])
+        elif LIVE and os.path.isfile(source["original_path"]):
+            # Never kept: read where it is, and compared only if it is
+            # still the file that was collected.
+            with open(source["original_path"], "rb") as file:
+                held = file.read()
+            if hashlib.sha256(held).hexdigest() == source.get("sha256"):
+                yield source, held
+            else:
+                CHANGED_SINCE[artifact] += 1
 
 
 def session_names(package, manifest):
@@ -908,10 +944,17 @@ def whole_files(package, manifest, artifact, more):
     recorded = sources(manifest, artifact)
     if not recorded:
         return 0
+    files = list(kept_files(package, manifest, artifact))
+    if not files:
+        # No file to hold the entries against: not checked, and said so
+        # at the end, never counted as agreeing.
+        return 0
     tally = Tally(artifact)
     ours = {plain(e.get("source")): e for e in entries(package, artifact)}
     tally.check("entries", len(ours), len(recorded), "the count")
-    for source, held in kept_files(package, manifest, artifact):
+    if len(files) < len(recorded):
+        PARTLY[artifact] = (len(files), len(recorded))
+    for source, held in files:
         entry, place = ours.get(plain(source["original_path"])), short(source["original_path"])
         tally.check("file has an entry", entry is not None, True, place)
         if entry is not None:
@@ -1016,6 +1059,48 @@ SESSION_NOT_GIVEN = ("coworkSyspromptMap", "spVariantPrompts", "memoryGuidelines
                      "systemPromptRendererAppends", "orgCliExecPolicies")
 
 
+REMOVED = "(removed)"
+
+
+def bare_address(text):
+    """An address without what can carry a secret: a name before the host,
+    and what follows a ? or a #. As the agent gives it."""
+    if not isinstance(text, str) or "://" not in text:
+        return text
+    scheme, rest = text.split("://", 1)
+    cut = min([i for i in (rest.find("?"), rest.find("#")) if i >= 0] or [len(rest)])
+    place, carried = rest[:cut], rest[cut:]
+    slash = place.find("/")
+    host, path = (place, "") if slash < 0 else (place[:slash], place[slash:])
+    if "@" in host:
+        host = REMOVED + "@" + host.rsplit("@", 1)[1]
+    return f"{scheme}://{host}{path}{carried[:1] + REMOVED if carried else ''}"
+
+
+def bare_addresses(value):
+    if isinstance(value, list):
+        return [bare_addresses(v) for v in value]
+    if isinstance(value, dict):
+        return {k: bare_addresses(v) for k, v in value.items()}
+    return bare_address(value)
+
+
+def strings_in(value):
+    """Every text anywhere in a value."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from strings_in(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield key
+            yield from strings_in(item)
+
+
+GUARDED = ("prompt", "token", "secret", "password", "apikey", "api_key", "credential")
+
+
 def desktop_session(tally, entry, source, held, place):
     try:
         said = json.loads(held)
@@ -1025,11 +1110,12 @@ def desktop_session(tally, entry, source, held, place):
         tally.check("a file that is not a JSON object says so", bool(entry.get("error")), True, place)
         return
     for stored, field in SESSION_AS_STORED.items():
-        tally.check(field, entry.get(field), said.get(stored), place)
+        want = said.get(stored)
+        tally.check(field, entry.get(field), bare_addresses(want) if field == "web_fetch_allowed_urls" else want, place)
     tally.check("created_at", entry.get("created_at"), millis(said.get("createdAt")), place)
     tally.check("last_activity_at", entry.get("last_activity_at"), millis(said.get("lastActivityAt")), place)
     servers = said.get("remoteMcpServersConfig")
-    want = [{"name": s.get("name"), "url": s.get("url"), "uuid": s.get("uuid"),
+    want = [{"name": s.get("name"), "url": bare_addresses(s.get("url")), "uuid": s.get("uuid"),
              "tools": len(s["tools"]) if isinstance(s.get("tools"), list) else None}
             for s in servers] if isinstance(servers, list) else None
     tally.check("mcp_servers", entry.get("mcp_servers"), want, place)
@@ -1037,17 +1123,41 @@ def desktop_session(tally, entry, source, held, place):
     want = sorted(k for k, v in tools.items() if v is True) if isinstance(tools, dict) else None
     tally.check("enabled_tools", sorted(entry.get("enabled_tools") or []) or None, want or None, place)
     prompt = said.get("systemPrompt")
-    if isinstance(prompt, str):
-        raw = prompt.encode("utf-8")
+    raw = None
+    if prompt is not None:
+        # Text as its own bytes; anything else as the JSON the agent's
+        # reader writes for it (names in order, nothing between the parts).
+        raw = (prompt if isinstance(prompt, str)
+               else json.dumps(prompt, sort_keys=True, separators=(",", ":"), ensure_ascii=False)).encode("utf-8")
         tally.check("system_prompt_length", entry.get("system_prompt_length"), len(raw), place)
-        tally.check("system_prompt_sha256", entry.get("system_prompt_sha256"), hashlib.sha256(raw).hexdigest(), place)
-    tally.check("not_given", entry.get("not_given"), [n for n in SESSION_NOT_GIVEN if n in said] or None, place)
+        if isinstance(prompt, str):
+            tally.check("system_prompt_sha256", entry.get("system_prompt_sha256"),
+                        hashlib.sha256(raw).hexdigest(), place)
     named = set(SESSION_AS_STORED) | set(SESSION_NOT_GIVEN) | {
         "createdAt", "lastActivityAt", "remoteMcpServersConfig", "enabledMcpTools", "systemPrompt"}
-    tally.check("other", entry.get("other"), {k: v for k, v in said.items() if k not in named} or None, place)
-    given = json.dumps(entry)
-    tally.check("the instructions are not given", isinstance(prompt, str) and len(prompt) > 200 and prompt in given,
-                False, place)
+    guarded = sorted(k for k in said if k not in named and any(word in k.lower() for word in GUARDED))
+    tally.check("not_given", entry.get("not_given"),
+                ([n for n in SESSION_NOT_GIVEN if n in said] + guarded) or None, place)
+    tally.check("other", entry.get("other"),
+                {k: v for k, v in said.items() if k not in named and k not in guarded} or None, place)
+    # What must not be given is looked for in every text of the entry, as
+    # the text itself: the prompt and each part of it of any length worth
+    # the name, what is under a name that is not given, and what was taken
+    # out of an address.
+    given = list(strings_in(entry))
+    secrets = [text for name in list(SESSION_NOT_GIVEN) + guarded + ["systemPrompt"]
+               for text in strings_in(said.get(name)) if len(text) >= 40]
+    for address in strings_in([said.get("webFetchAllowedUrls"),
+                               [s.get("url") for s in servers if isinstance(s, dict)]
+                               if isinstance(servers, list) else None]):
+        if "://" in address:
+            rest = address.split("://", 1)[1]
+            host = rest.split("/", 1)[0]
+            secrets += [part for part in ([host.rsplit("@", 1)[0]] if "@" in host else []) +
+                        [p for mark in "?#" if mark in rest for p in [rest.split(mark, 1)[1]]] if len(part) >= 8]
+    leaked = sum(1 for secret in secrets if any(secret in text for text in given))
+    tally.check("what is not to be given is not given", leaked, 0, place)
+    tally.check("the file is not in the package", source.get("package_path") is not None, False, place)
 
 
 STAMP = re.compile(r"\[?(\d{4}([-/])\d\d\2\d\d \d\d:\d\d:\d\d(?:\.\d+)?)(.*)$", re.S)
@@ -1099,7 +1209,10 @@ def scheduled_tasks(package, manifest):
         if entry.get("record") == "schedule":
             listed[plain(entry.get("source"))].append(entry.get("task"))
     wanted = 0
-    for source, held in kept_files(package, manifest, "claude_desktop_scheduled_tasks"):
+    files = list(kept_files(package, manifest, "claude_desktop_scheduled_tasks"))
+    if not files:
+        return 0
+    for source, held in files:
         path, place = source["original_path"], short(source["original_path"])
         if path.replace("/", "\\").rsplit("\\", 1)[-1].lower() == "skill.md":
             wanted += 1
@@ -1524,9 +1637,33 @@ def antigravity_setting(tally, entry, source, held, place):
     except ValueError:
         tally.check("a file that is not JSON says so", bool(entry.get("error")), True, place)
         return
-    tally.check("content", entry.get("content"), said, place)
     _, parts = parts_after(source["original_path"], ".gemini")
-    tally.check("name", entry.get("name"), "\\".join(parts), place)
+    name = "\\".join(parts)
+    tally.check("name", entry.get("name"), name, place)
+    # What such a file has been seen to hold is given; anything else is
+    # named and not given.
+    seen = {"google_accounts.json": ("active", "old"), "projects.json": ("projects",),
+            "antigravity-cli\\settings.json": ("trustedWorkspaces",), "trustedfolders.json": None}
+    lowered = name.lower()
+    if isinstance(said, dict):
+        if lowered not in {k.lower() for k in seen}:
+            known = lambda key, value: False
+        elif lowered == "trustedfolders.json":
+            known = lambda key, value: isinstance(value, str)
+        else:
+            names = next(v for k, v in seen.items() if k.lower() == lowered)
+            known = lambda key, value: key in names
+        want = {k: v for k, v in said.items() if known(k, v)}
+        left = [k for k, v in said.items() if not known(k, v)]
+    else:
+        want, left = said, []
+    tally.check("content", entry.get("content"), want, place)
+    tally.check("not_given", sorted(entry.get("not_given") or []) or None, sorted(left) or None, place)
+    given = list(strings_in(entry.get("content")))
+    hidden = [t for k in left for t in strings_in(said[k]) if len(t) >= 8]
+    tally.check("what is not to be given is not given",
+                sum(1 for secret in hidden if any(secret in text for text in given)), 0, place)
+    tally.check("the file is not in the package", source.get("package_path") is not None, False, place)
 
 def json_value(value):
     if isinstance(value, bytes):
@@ -1969,6 +2106,36 @@ def copilot_logs(package, manifest):
     return tally.report()
 
 
+# The artifacts whose sources may not be kept in a package.
+NEVER_KEPT = ("ai_tool_credentials", "claude_code_settings_files", "claude_desktop_sessions",
+              "claude_desktop_scheduled_tasks", "antigravity_settings", "grok_build_conversations",
+              "grok_build_messages")
+
+
+def never_kept(package, manifest):
+    """Checks that no file that may not be kept is in the package: not
+    under the artifact that says so, and not under any other artifact that
+    reads the same file."""
+    tally = Tally("files that are never kept")
+    names = set(package.namelist())
+    barred = {}
+    for artifact in NEVER_KEPT:
+        for source in sources(manifest, artifact):
+            barred[plain(source["original_path"])] = artifact
+            tally.check(f"{artifact}: not in the package", source.get("package_path"), None,
+                        short(source["original_path"]))
+    for artifact, state in manifest["artifacts"].items():
+        for source in state.get("source_files", []):
+            owner = barred.get(plain(source["original_path"]))
+            if owner and artifact != owner:
+                tally.check(f"a source of {owner} is not kept by another artifact",
+                            source.get("package_path") in names, False,
+                            f"{artifact}: {short(source['original_path'])}")
+    if not tally.same and not tally.differ:
+        return 0
+    return tally.report()
+
+
 def main():
     global LIVE
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--totals", "--live")):
@@ -2074,8 +2241,41 @@ def main():
         bad += whole_files(package, manifest, "copilot_cli_checkpoints", copilot_checkpoint)
         bad += copilot_databases(package, manifest)
         bad += copilot_logs(package, manifest)
-    print("\nEVERY ARTIFACT AGREES WITH THE FILES IT WAS READ FROM" if not bad else f"\n{bad} DIFFERENCE(S)")
-    return 1 if bad else 0
+        bad += never_kept(package, manifest)
+        # An artifact with entries for which nothing was compared has not
+        # been found to agree, and is never said to have.
+        unchecked = []
+        for artifact in ARTIFACTS:
+            state = manifest["artifacts"].get(artifact) or {}
+            if (state.get("entries") or 0) > 0 and not COMPARED[artifact]:
+                kept = any(s.get("package_path") for s in state.get("source_files", []))
+                why = ("its sources have changed since they were collected" if CHANGED_SINCE[artifact]
+                       else "nothing was compared" if kept or LIVE
+                       else "its sources are never kept in a package: run this on the machine they were "
+                            "collected from, with --live, to read them where they are")
+                unchecked.append((artifact, state.get("entries"), why))
+        for artifact, (read, recorded) in PARTLY.items():
+            if COMPARED[artifact]:
+                changed = CHANGED_SINCE[artifact]
+                unchecked.append((artifact, manifest["artifacts"][artifact].get("entries"),
+                                  f"only {read} of its {recorded} files could be read again"
+                                  + (f" ({changed} have changed since they were collected)" if changed else "")))
+    checked = sum(1 for artifact in ARTIFACTS if COMPARED[artifact])
+    total = sum(COMPARED.values())
+    if unchecked:
+        print("\nNOT CHECKED:")
+        for artifact, count, why in unchecked:
+            print(f"  {artifact}: {count} entries; {why}")
+    if bad:
+        print(f"\n{bad} DIFFERENCE(S)")
+    elif not total:
+        print("\nNOTHING WAS COMPARED")
+    elif unchecked:
+        print(f"\n{checked} ARTIFACT(S) AGREE WITH THE FILES THEY WERE READ FROM ({total} comparisons); "
+              f"{len(unchecked)} NOT CHECKED")
+    else:
+        print(f"\nEVERY ARTIFACT AGREES WITH THE FILES IT WAS READ FROM ({checked} artifacts, {total} comparisons)")
+    return 1 if bad or unchecked or not total else 0
 
 
 if __name__ == "__main__":

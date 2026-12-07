@@ -290,7 +290,10 @@ fn is_virtual(vendor: &str, model: &str) -> Option<bool> {
     Some(MARKERS.iter().any(|marker| text.contains(marker)))
 }
 
+/// Runs a program that comes with the system, found by its whole path
+/// (see `elevate::system_program`), and gives what it printed.
 fn run(program: &str, args: &[&str]) -> Option<String> {
+    let program = crate::elevate::system_program(program)?;
     let out = Command::new(program).args(args).output().ok()?;
     out.status
         .success()
@@ -326,7 +329,7 @@ const WINDOWS_MACHINE_SCRIPT: &str = "$ErrorActionPreference='SilentlyContinue';
 fn machine(platform: Platform) -> (Machine, History) {
     match platform {
         Platform::Windows => run(
-            "powershell",
+            r"WindowsPowerShell\v1.0\powershell.exe",
             &[
                 "-NoProfile",
                 "-NonInteractive",
@@ -526,7 +529,7 @@ fn os_version(platform: Platform) -> String {
             .ok()
             .and_then(|text| parse_os_release(&text)),
         Platform::Macos => run("sw_vers", &["-productVersion"]),
-        Platform::Windows => run("cmd", &["/c", "ver"]),
+        Platform::Windows => run("cmd.exe", &["/c", "ver"]),
     };
     version.map(|v| v.trim().to_string()).unwrap_or_default()
 }

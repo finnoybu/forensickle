@@ -34,12 +34,6 @@ Want to try it before reading about it? On a Windows machine, this takes you fro
    `triage` is the quickest profile. `standard` and `full` gather more and take longer.
 5. **Read the report.** When it finishes it names the package it wrote. Beside it, in `C:\forensickle-out`, is an HTML report: open that in any browser. No server and no internet connection are needed.
 
-   The event logs and the registry have too many entries to fit in one file, so that report shows how many there are and not the entries themselves. The collection says so when it finishes, and gives the command that shows all of them:
-   ```
-   target\release\forensickle-agent.exe view <package> --open
-   ```
-   This serves the full report to your browser from the command prompt. Close the prompt, or press Ctrl+C, when you are done.
-
 Prefer a window to a command line? Run `target\release\forensickle-agent.exe` with nothing after it, pick where the package goes and which profile to use, and press the button.
 
 Two things to know before you share what it produces:
@@ -59,10 +53,10 @@ The sections below say how it works, what it collects and how each artifact was 
 
 ## Design Principles
 
-- **Small footprint.** The agent stores nothing on the endpoint. The only file it writes is the package, in the location you choose. It always leaves 1 GiB free on the drive it writes to, and stops before it would take the last of a drive's room.
+- **Small footprint.** The agent installs nothing and changes no setting on the endpoint. What it writes is the package, in the location you choose, with working files beside it that it removes when the collection ends, and a short-lived file in the temporary folder when it has to ask for administrator rights. A collection that is killed part-way can leave its working files behind. It always leaves 1 GiB free on the drive it writes to, and stops before it would take the last of a drive's room.
 - **Read once.** Each source file is read a single time. The hash, the preserved copy and the parsed results all come from the same bytes.
 - **No dependence on Windows to read its own files.** Registry hives are parsed directly, with their transaction logs replayed, so the same parser runs on the endpoint or on a server.
-- **Locked files included.** Files the operating system holds open, such as registry hives, are read directly from the volume.
+- **Locked files included.** Files the operating system holds open, such as registry hives, are read directly from the volume. Such a read sees what is on the disk: what a program wrote in the last moments, and Windows still holds in memory, is not in it. The agent does not force it to the disk, because that would be a change to the endpoint.
 - **Data on par with established tools.** Each artifact is compared, field by field and on the same machine, against established forensic tools before it is considered done. See [docs/PARITY.md](docs/PARITY.md).
 - **Elevated runs only.** A collection always runs with administrator rights, and asks for them if started without.
 
@@ -96,6 +90,15 @@ The sections below say how it works, what it collects and how each artifact was 
 | Persistence | Autostart registry keys, services and drivers, scheduled tasks from their files and from the registry, startup folders, shim databases, BITS jobs, WMI, programs started in place of others (debuggers, exit monitors, cmd.exe AutoRun, App Paths), taskbar pins |
 | System and Software | System information, local accounts and groups, user profiles, security settings, installed software, partition tables, physical disks, BitLocker's state and policy, certificate stores, Windows Installer products, packaged apps and their settings, notifications and the apps that raise them, Windows Update's history, environment variables, loaded drivers, handles, the whole registry of the machine and of each user |
 | Logs | Windows event logs with their messages, Defender logs and quarantine, IIS logs, the firewall log, the servicing logs (CBS and DISM), the audit policy, the Diagnostic Data Viewer's events, whether each log and its providers are switched on |
+
+### What a package can give away
+
+A package is evidence, and it holds what the machine held. Handle it as you would an image of the disk.
+
+- **Saved sign-ins.** The agent does not decrypt saved passwords, cookies or payment cards, and its results give them by presence or length only. A package that keeps source files still holds the browsers' own databases, as they were. With the keys Windows protects them with (`dpapi_keys`) and the user's password, the passwords in them can be recovered. No built-in profile collects those keys: they are collected only when you tick them or name them in a profile. A package that holds both should be guarded accordingly.
+- **Cookies, form entries and clipboard text** are given as stored. They can include live session tokens and things a person typed once.
+- **Records of AI tools** give requests, replies, commands and their output whole. A key or password typed into a command, or printed by one, is in the results. The copies an assistant keeps of files it edited are kept too, and can include a settings file with keys in it.
+- **Never kept, whatever the profile:** the sign-in files of AI tools, Claude Code's settings files, the Claude desktop app's session files (whichever artifact reads them), the database where Grok Build keeps its conversations beside its keys, and the account files of Antigravity. These are reported by what the parser reads of them, with addresses trimmed of anything after a `?` and of any name before the host, and with anything not recognized named but not given.
 
 ## Getting Started
 

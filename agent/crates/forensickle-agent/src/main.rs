@@ -175,7 +175,11 @@ fn main() -> ExitCode {
 /// them. The agent never collects without them: an unelevated collection is
 /// not a smaller one, it is a misleading one.
 fn run_again_elevated() -> ExitCode {
-    let relay = std::env::temp_dir().join(format!("forensickle-{}.out", std::process::id()));
+    // A name no one can have put a file at beforehand; the elevated copy
+    // refuses to write to one that is already there.
+    let unique = forensickle_core::guid::new_guid(forensickle_core::time::epoch_ms_now())
+        .unwrap_or_else(|_| std::process::id().to_string());
+    let relay = std::env::temp_dir().join(format!("forensickle-{unique}.out"));
     let mut args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     args.push("--elevated-relay".into());
     args.push(relay.clone().into());
@@ -335,14 +339,6 @@ fn run(cli: Cli) -> Result<(), String> {
             if report {
                 let written = write_report(&run.package_path, None, &registry)?;
                 outln!("report:  {}", written.display());
-                if view::has_large(&run.package_path) {
-                    outln!(
-                        "note: this package has an artifact with more entries than one file can \
-                         hold. The file shows its counts; run `forensickle-agent view \"{}\" --open` \
-                         to see every entry.",
-                        run.package_path.display()
-                    );
-                }
             }
             Ok(())
         }

@@ -1461,6 +1461,19 @@ mod win {
             assert!(raw == expected, "the bytes read from the volume differ");
         }
 
+        /// A folder for one test, under a name nothing has had before: one
+        /// left by an earlier run that Windows has not finished removing
+        /// can neither be used nor made again.
+        fn fresh_folder(name: &str) -> std::path::PathBuf {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |since| since.as_nanos());
+            let dir = std::env::temp_dir()
+                .join(format!("forensickle-{name}-{}-{now}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            dir
+        }
+
         /// Writes a file and has Windows put it on the disk before going on.
         /// What was written a moment ago is at first only in memory, and a
         /// read from the volume sees what is on the disk: without this the
@@ -1480,9 +1493,7 @@ mod win {
                 eprintln!("not elevated: a volume cannot be opened, skipping");
                 return;
             }
-            let dir =
-                std::env::temp_dir().join(format!("forensickle-small-{}", std::process::id()));
-            std::fs::create_dir_all(&dir).unwrap();
+            let dir = fresh_folder("small");
             for (name, contents) in [
                 ("small.txt", &b"127.0.0.1 localhost\r\n"[..]),
                 ("empty.txt", &b""[..]),
@@ -1509,9 +1520,7 @@ mod win {
                 eprintln!("not elevated: a volume cannot be opened, skipping");
                 return;
             }
-            let dir =
-                std::env::temp_dir().join(format!("forensickle-streams-{}", std::process::id()));
-            std::fs::create_dir_all(&dir).unwrap();
+            let dir = fresh_folder("streams");
             let file = dir.join("with streams.txt");
             written_through(&file, b"the file's own contents");
             let large: Vec<u8> = (0..300_000u32).map(|i| (i % 253) as u8).collect();

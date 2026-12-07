@@ -205,7 +205,9 @@ pub fn open_in_browser(path: impl AsRef<std::ffi::OsStr>) -> std::io::Result<()>
     let path = path.as_ref();
     use std::process::{Command, Stdio};
     let mut command = if cfg!(windows) {
-        let mut c = Command::new("cmd");
+        let cmd = forensickle_core::elevate::system_program("cmd.exe")
+            .ok_or_else(|| std::io::Error::other("Windows did not say where its programs are"))?;
+        let mut c = Command::new(cmd);
         // The empty string is the window title `start` expects first.
         c.args(["/C", "start", ""]).arg(path);
         c

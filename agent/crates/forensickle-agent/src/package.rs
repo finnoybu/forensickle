@@ -625,12 +625,14 @@ fn collect_run(
 
     let profiles = Profiles::load();
     let shared = SharedTables::default();
+    let never_kept = never_kept(registry, platform);
     let host = Host {
         identity,
         platform,
         profiles: &profiles,
         work_dir: output_dir,
         shared: &shared,
+        never_kept: &never_kept,
     };
     let mut log = Log::default();
     log.line(format!(
@@ -1501,6 +1503,32 @@ struct Host<'a> {
     work_dir: &'a Path,
     /// Copies of drives' file tables, kept for the folders' indexes.
     shared: &'a SharedTables,
+    /// The files that are never kept (see `never_kept`).
+    never_kept: &'a HashMap<String, String>,
+}
+
+/// Every file that is a source of an artifact whose sources may not be
+/// kept, by its path in small letters, with that artifact.
+///
+/// The rule is about the file and not about who reads it. A file that
+/// holds what must not leave the machine is often read by a second
+/// artifact for something harmless in it, under a wider pattern; that
+/// artifact's own definition may say its sources are kept, and without
+/// this the file would go into the package under its name.
+fn never_kept(registry: &Registry, platform: Platform) -> HashMap<String, String> {
+    let mut found = HashMap::new();
+    for definition in registry.iter().filter(|definition| !definition.can_retain) {
+        let Some(config) = definition.platform(platform) else {
+            continue;
+        };
+        for path in paths::expand_all(&on_every_drive(&config.source_paths)).paths {
+            found.insert(
+                path.display().to_string().to_lowercase(),
+                definition.artifact_id.clone(),
+            );
+        }
+    }
+    found
 }
 
 /// A drive's file table, read once for its own artifact and given again to
@@ -1623,6 +1651,7 @@ fn run_artifact(
         platform,
         profiles,
         work_dir,
+        never_kept,
         ..
     } = *host;
     #[cfg(test)]
@@ -1735,6 +1764,20 @@ fn run_artifact(
             continue;
         }
         let original_path = path.display().to_string();
+        // A file that may not be kept is not kept for this artifact
+        // either, whatever its own definition says of its sources.
+        let collect_source = match never_kept.get(&original_path.to_lowercase()) {
+            Some(other) if collect_source => {
+                if other != artifact_id {
+                    log.line(format!(
+                        "{original_path}: read and not kept: it is also a source of {other}, \
+                         whose sources are never kept"
+                    ));
+                }
+                false
+            }
+            _ => collect_source,
+        };
         let is_shared = shared.wants(&original_path);
         let reused = shared.get(&original_path).map(|reading| {
             (
@@ -2316,6 +2359,20 @@ fn ntfs_piece(
             continue;
         }
         let original_path = path.display().to_string();
+        // A file that may not be kept is not kept for this artifact
+        // either (see `never_kept`); nor is what is read beside it.
+        let collect_source = match host.never_kept.get(&original_path.to_lowercase()) {
+            Some(other) if collect_source => {
+                if other != artifact_id {
+                    log.line(format!(
+                        "{original_path}: read and not kept: it is also a source of {other}, \
+                         whose sources are never kept"
+                    ));
+                }
+                false
+            }
+            _ => collect_source,
+        };
         // An ordinary file's times, read before it is opened. NTFS keeps no
         // meaningful times for its own files.
         let times = if ordinary_files {
@@ -3609,6 +3666,70 @@ mod tests {
         std::fs::remove_dir_all(&fx.dir).unwrap();
     }
 
+    /// A file that may not be kept is not kept for another artifact that
+    /// reads it under a wider pattern and says its own sources are kept.
+    #[test]
+    fn a_file_that_may_not_be_kept_is_not_kept_for_any_artifact() {
+        let fx = fixture("never");
+        let platform = Platform::current().as_str();
+        let def = |id: &str, file: &str, retain: bool| {
+            serde_json::from_value(serde_json::json!({
+                "artifact_id": id, "display_name": id, "category": "Test",
+                "can_parse": true, "can_retain": retain, "parse_location": "client",
+                "platforms": { platform: {
+                    "source_paths": [format!("{}/etc/{file}", fx.dir.display())],
+                    "source_type": "file" } }
+            }))
+            .unwrap()
+        };
+        // `syslog` names every file of the folder, and keeps its sources;
+        // `hosts_file` names one of them, which may not be kept. Only
+        // `syslog` is asked for.
+        let registry = Registry::from_definitions(vec![
+            def("hosts_file", "hosts", false),
+            def("syslog", "*", true),
+        ])
+        .unwrap();
+        let setting = ArtifactSetting {
+            parse: true,
+            collect: Collect::Upload,
+            parse_location: None,
+        };
+        let profile = Profile {
+            name: "never".into(),
+            artifacts: [("syslog".to_string(), setting)].into_iter().collect(),
+        };
+        let run = collect(
+            &registry,
+            &profile,
+            &fx.identity,
+            History::default(),
+            &fx.dir.join("out"),
+        )
+        .unwrap();
+        let records = &run.manifest.artifacts["syslog"].source_files;
+        assert_eq!(records.len(), 2);
+        for record in records {
+            let hosts = record
+                .original_path
+                .replace('\\', "/")
+                .ends_with("/etc/hosts");
+            assert_eq!(record.preserved, !hosts, "{}", record.original_path);
+            assert_eq!(record.package_path.is_some(), !hosts);
+            // It is still read and hashed.
+            assert_eq!(record.sha256.len(), 64);
+        }
+        let kept: Vec<String> = entry_names(&run.package_path)
+            .into_iter()
+            .filter(|name| name.starts_with("sources"))
+            .collect();
+        assert_eq!(kept.len(), 1, "{kept:?}");
+        assert!(kept[0].ends_with("other.conf"));
+        let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
+        assert!(log.contains("it is also a source of hosts_file"), "{log}");
+        std::fs::remove_dir_all(&fx.dir).unwrap();
+    }
+
     #[test]
     fn a_file_two_artifacts_name_is_kept_once_unless_it_changed() {
         let mut written = Written::new(Platform::Windows);
@@ -4476,7 +4597,7 @@ mod tests {
         let fx = fixture("live");
         let live = |id: &str| -> forensickle_core::ArtifactDefinition {
             serde_json::from_value(serde_json::json!({
-                "artifact_id": id, "display_name": id, "category": "Test", "can_parse": true,
+                "artifact_id": id, "display_name": id, "category": "Test", "can_parse": true, "can_retain": true,
                 "platforms": { Platform::current().as_str(): { "source_type": "live_data" } }
             }))
             .unwrap()

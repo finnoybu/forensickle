@@ -250,6 +250,11 @@ and the keys that protect them. Nothing is decrypted: the saved sign-ins
 are parsed for everything but the passwords (and, for Firefox, the user
 names, which it encrypts too).
 
+A package that holds both holds what is needed, with the user's password,
+to recover every password the user saved. So `dpapi_keys` is in no built-in
+profile, not even the full one: it is collected only when it is ticked or
+named in a profile. The README says the same to whoever handles a package.
+
 Not collected, and why:
 
 - `$T`, the log of Transactional NTFS, which few programs use and which

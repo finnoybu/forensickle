@@ -104,10 +104,11 @@ fn dirty(mut file: impl Read) -> Option<bool> {
 impl Recovery {
     /// With Windows' own program, where this is Windows and it is there.
     pub fn new() -> Self {
+        // Where Windows says its programs are, not where the environment
+        // says: the agent runs this with administrator rights.
         let tool = cfg!(windows)
-            .then(|| std::env::var_os("SystemRoot"))
+            .then(|| forensickle_core::elevate::system_program("esentutl.exe"))
             .flatten()
-            .map(|root| PathBuf::from(root).join("System32").join("esentutl.exe"))
             .filter(|tool| tool.is_file());
         Recovery::with_tool(tool)
     }
