@@ -1,0 +1,24 @@
+{
+  "artifact_id": "claude_code_tool_results",
+  "display_name": "Claude Code Tool Results",
+  "category": "AI Tools",
+  "description": "What a tool gave back that was too long for the transcript and was kept whole beside it: the output, the session and the line that names it, its size, times and SHA-256. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%\\projects\\**\\tool-results\\*",
+        "%CLAUDE_CONFIG_DIR%\\projects\\**\\*.jsonl"
+      ],
+      "module": "claude_code_tool_results",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

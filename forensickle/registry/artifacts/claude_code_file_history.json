@@ -1,0 +1,25 @@
+{
+  "artifact_id": "claude_code_file_history",
+  "display_name": "Claude Code File History",
+  "category": "AI Tools",
+  "description": "The copy Claude Code keeps of each file before it changes it: which file it is of, in which session, which version, when it was taken, and the copy's size, times and SHA-256. Says too which copies a transcript names that are no longer there. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%\\file-history\\**\\*",
+        "%CLAUDE_CONFIG_DIR%\\projects\\**\\*.jsonl"
+      ],
+      "module": "claude_code_file_history",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_access",
+    "deleted_items"
+  ]
+}

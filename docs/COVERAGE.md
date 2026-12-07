@@ -314,9 +314,20 @@ not signed in, whose settings are in a hive that is not loaded; and a
 variable set only in a shell's start-up script or in the command that
 starts the program, which is in no hive.
 
-Not yet done for these two programs: Codex's SQLite databases, the
-copies Claude Code keeps of files it changed, and its shell snapshots
-are not read. No path of any other program below has been confirmed on
+Built 2026-12-06, what the two programs keep besides transcripts:
+`codex_threads`, `codex_turns` and `codex_logs` from Codex's databases,
+and `claude_code_file_history`, `claude_code_tool_results` and
+`claude_code_running_sessions` from the files Claude Code sets beside a
+session.
+
+Not yet done for these two programs. Claude Code: the notes it keeps
+between sessions, the description kept beside each helper's transcript,
+its shell snapshots, plans and the dated copies of its settings.
+Codex: the items of each turn (`thread_items`), the sandbox's logs and
+the list of session names. Codex's tables of goals, memories, queued
+requests, projects and attachments were empty on the machine these were
+built on, and are not read until there is something to check a reading
+against. No path of any other program below has been confirmed on
 a machine.
 
 In this order:

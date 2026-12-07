@@ -1,0 +1,24 @@
+{
+  "artifact_id": "codex_threads",
+  "display_name": "Codex Threads",
+  "category": "AI Tools",
+  "description": "One entry for each session Codex's own database knows of: its name and title, the folder and repository it was run in, the model, how commands were approved, what the sandbox allowed, and the session that started it where it is a helper. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CODEX_HOME%\\state_*.sqlite",
+        "%CODEX_HOME%\\state_*.sqlite-wal"
+      ],
+      "module": "codex_threads",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

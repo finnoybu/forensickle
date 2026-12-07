@@ -1,0 +1,23 @@
+{
+  "artifact_id": "codex_logs",
+  "display_name": "Codex Program Log",
+  "category": "AI Tools",
+  "description": "Codex's own log, a line to an entry: the time, the level, the part of the program that wrote it, the message and the session it concerns. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CODEX_HOME%\\logs_*.sqlite",
+        "%CODEX_HOME%\\logs_*.sqlite-wal"
+      ],
+      "module": "codex_logs",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "execution"
+  ]
+}

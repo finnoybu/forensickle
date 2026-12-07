@@ -1,0 +1,23 @@
+{
+  "artifact_id": "claude_code_running_sessions",
+  "display_name": "Claude Code Running Sessions",
+  "category": "AI Tools",
+  "description": "The file Claude Code keeps for each session it has running: the process id, the session, the folder, when it began and its state. One left behind says a session did not end cleanly. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%\\sessions\\*.json"
+      ],
+      "module": "claude_code_running_sessions",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

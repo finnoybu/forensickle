@@ -105,19 +105,19 @@ use crate::psreadline::username_from_path;
 use crate::sqlite::{Database, Row, Value as Cell};
 use crate::{ParseError, Parser, SourceFile};
 
-type Entry = Map<String, Value>;
+pub(crate) type Entry = Map<String, Value>;
 type Sink<'a> = dyn FnMut(Value) -> Result<(), ParseError> + 'a;
 /// Takes an entry. What it returns as an error ends the reading.
-type Give<'a> = dyn FnMut(Entry) -> Result<(), String> + 'a;
-type Read = fn(&Database<'_>, &dyn Fn() -> Entry, &mut Give<'_>) -> Result<(), String>;
+pub(crate) type Give<'a> = dyn FnMut(Entry) -> Result<(), String> + 'a;
+pub(crate) type Read = fn(&Database<'_>, &dyn Fn() -> Entry, &mut Give<'_>) -> Result<(), String>;
 
 /// One table of one app's database, as an artifact.
 pub struct AppDatabase {
-    id: &'static str,
-    fields: &'static [&'static str],
-    read: Read,
+    pub(crate) id: &'static str,
+    pub(crate) fields: &'static [&'static str],
+    pub(crate) read: Read,
     /// True where there may be more rows than should be held at once.
-    streamed: bool,
+    pub(crate) streamed: bool,
 }
 
 /// 100-nanosecond counts since 1601, which is how Windows keeps a time.

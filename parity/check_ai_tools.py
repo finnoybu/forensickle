@@ -9,6 +9,11 @@ a time, the words, who said them, the commands and the files named. It prints
 counts and where a difference is, by file and line. It prints nothing a
 transcript holds.
 
+Codex's databases are read by SQLite itself, which the parser does not
+use, and set beside the package's entries row by row. The copies Claude
+Code keeps of files, the outputs it keeps whole and its files of running
+sessions are hashed and read again from the package.
+
 It is written by the same hand as the parser, so it shares the parser's
 understanding of what a line means. Where that understanding was first
 wrong (which lines a person typed, how a reply in several lines is
@@ -21,14 +26,20 @@ it reads from the files alone, to be set beside another reader's.
 The package must have been collected with sources kept.
 """
 import collections
+import hashlib
 import json
+import os
 import re
+import sqlite3
 import sys
+import tempfile
 import zipfile
 from datetime import datetime, timezone
 
 ARTIFACTS = ("claude_code_messages", "claude_code_sessions", "claude_code_history",
-             "codex_events", "codex_sessions", "codex_history", "ai_tool_credentials")
+             "codex_events", "codex_sessions", "codex_history", "ai_tool_credentials",
+             "codex_threads", "codex_turns", "codex_logs", "claude_code_file_history",
+             "claude_code_tool_results", "claude_code_running_sessions")
 
 
 def entries(package, artifact):
@@ -416,6 +427,328 @@ def totals(package, manifest):
     print("Codex, read from the files:")
     print("  " + ", ".join(f"{k} {v}" for k, v in sorted(sums.items())))
 
+def plain(path):
+    return (path or "").replace("/", "\\").lower()
+
+
+def parts_after(path, folder):
+    """(what comes before the folder named, the parts after it)."""
+    parts = (path or "").replace("/", "\\").split("\\")
+    lowered = [p.lower() for p in parts]
+    if folder not in lowered:
+        return None, []
+    at = lowered.index(folder)
+    return "\\".join(lowered[:at]), parts[at + 1:]
+
+
+def transcript_session(path):
+    """(the folder everything is kept in, the session) of a transcript."""
+    if not plain(path).endswith(".jsonl"):
+        return None
+    root, parts = parts_after(path, "projects")
+    if len(parts) == 2:
+        return root, parts[1].rsplit(".", 1)[0].lower()
+    return (root, parts[1].lower()) if len(parts) > 2 else None
+
+
+def seconds_or_ms(value):
+    if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+        return None
+    return value if value >= 100_000_000_000 else value * 1000
+
+
+def database_rows(package, manifest, artifact, table, extra=()):
+    """For each kept database of an artifact: (where it was, its rows of a
+    table by column name, the rows of each other table asked for), read by
+    SQLite itself with the log kept beside the database."""
+    names = set(package.namelist())
+    kept = {plain(s["original_path"]): s for s in sources(manifest, artifact)}
+    for source in kept.values():
+        path = source["original_path"]
+        if plain(path).endswith(("-wal", "-shm", "-journal")) or source.get("package_path") not in names:
+            continue
+        with tempfile.TemporaryDirectory() as work:
+            with open(os.path.join(work, "d.sqlite"), "wb") as out:
+                out.write(package.read(source["package_path"]))
+            log = kept.get(plain(path) + "-wal")
+            if log and log.get("package_path") in names:
+                with open(os.path.join(work, "d.sqlite-wal"), "wb") as out:
+                    out.write(package.read(log["package_path"]))
+            db = sqlite3.connect(os.path.join(work, "d.sqlite"))
+            db.row_factory = sqlite3.Row
+            there = {r[0] for r in db.execute("select name from sqlite_master where type = 'table'")}
+            read = lambda name: [dict(r) for r in db.execute(f'select * from "{name}"')] if name in there else []
+            found = read(table), [read(name) for name in extra]
+            db.close()
+            yield path, found[0], found[1]
+
+
+def text_of(value):
+    """A column as the package gives it: text as text, a number in a
+    column of text as its digits."""
+    if isinstance(value, bytes):
+        try:
+            return value.decode("utf-8")
+        except ValueError:
+            return None
+    return None if value is None else value if isinstance(value, str) else str(value)
+
+
+THREAD_TEXT = ("name", "title", "preview", "first_user_message", "cwd", "rollout_path", "thread_source", "originator",
+               "cli_version", "model_provider", "model", "reasoning_effort", "approval_mode", "sandbox_policy",
+               "memory_mode", "history_mode", "git_sha", "git_branch", "git_origin_url", "agent_nickname",
+               "agent_role", "agent_path", "attached_thread_parent_id", "project_id", "thread_section_id",
+               "creator_user_id", "creator_account_id")
+
+
+def codex_databases(package, manifest):
+    bad = 0
+    tally, seen = Tally("codex_threads"), 0
+    ours = {(plain(e.get("source")), e.get("thread_id")): e for e in entries(package, "codex_threads")}
+    for path, rows, (edges,) in database_rows(package, manifest, "codex_threads", "threads", ("thread_spawn_edges",)):
+        seen += 1
+        parents = {e["child_thread_id"]: e for e in edges}
+        tally.check("rows", sum(1 for k in ours if k[0] == plain(path)), len(rows), short(path))
+        for row in rows:
+            entry, place = ours.get((plain(path), row["id"])), f"{short(path)} thread {str(row['id'])[:8]}"
+            tally.check("row has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            for column in THREAD_TEXT:
+                tally.check(column, entry.get(column), text_of(row.get(column)), place)
+            tally.check("session_source", entry.get("session_source"), text_of(row.get("source")), place)
+            for field in ("created_at", "updated_at", "recency_at"):
+                want = seconds_or_ms(row.get(field + "_ms")) or seconds_or_ms(row.get(field))
+                tally.check(field, entry.get(field), want, place)
+            tally.check("archived_at", entry.get("archived_at"), seconds_or_ms(row.get("archived_at")), place)
+            tally.check("tokens_used", entry.get("tokens_used"), row.get("tokens_used"), place)
+            for field in ("has_user_event", "archived", "is_pinned", "daybreak_enabled"):
+                want = None if row.get(field) is None else bool(row[field])
+                tally.check(field, entry.get(field), want, place)
+            edge = parents.get(row["id"], {})
+            tally.check("parent_thread_id", entry.get("parent_thread_id"), edge.get("parent_thread_id"), place)
+            tally.check("spawn_status", entry.get("spawn_status"), edge.get("status"), place)
+    bad += tally.report() if seen else 0
+
+    tally, seen = Tally("codex_turns"), 0
+    ours = {(plain(e.get("source")), e.get("thread_id"), e.get("turn_id")): e for e in entries(package, "codex_turns")}
+    for path, rows, (items,) in database_rows(package, manifest, "codex_turns", "thread_turns", ("thread_items",)):
+        seen += 1
+        counts = collections.Counter((i["thread_id"], i["turn_id"]) for i in items)
+        tally.check("rows", sum(1 for k in ours if k[0] == plain(path)), len(rows), short(path))
+        for row in rows:
+            key = (row["thread_id"], row["turn_id"])
+            entry, place = ours.get((plain(path),) + key), f"{short(path)} turn {str(row['turn_id'])[:8]}"
+            tally.check("row has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            for column in ("root_turn_id", "status", "first_user_item_id", "final_agent_item_id"):
+                tally.check(column, entry.get(column), text_of(row.get(column)), place)
+            tally.check("turn_error", entry.get("turn_error"), text_of(row.get("error_json")), place)
+            for column in ("rollout_ordinal", "duration_ms", "rollout_byte_offset", "rollout_end_ordinal",
+                           "rollout_end_byte_offset"):
+                tally.check(column, entry.get(column), row.get(column), place)
+            tally.check("started_at", entry.get("started_at"), seconds_or_ms(row.get("started_at")), place)
+            tally.check("completed_at", entry.get("completed_at"), seconds_or_ms(row.get("completed_at")), place)
+            tally.check("items", entry.get("items"), counts[key], place)
+    bad += tally.report() if seen else 0
+
+    tally, seen = Tally("codex_logs"), 0
+    ours = {(plain(e.get("source")), e.get("id")): e for e in entries(package, "codex_logs")}
+    for path, rows, _ in database_rows(package, manifest, "codex_logs", "logs"):
+        seen += 1
+        tally.check("rows", sum(1 for k in ours if k[0] == plain(path)), len(rows), short(path))
+        for row in rows:
+            entry, place = ours.get((plain(path), row["id"])), f"{short(path)} log {row['id']}"
+            tally.check("row has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            want = row["ts"] * 1000 + (row.get("ts_nanos") or 0) // 1_000_000 if row.get("ts") else None
+            tally.check("timestamp", entry.get("timestamp"), want, place)
+            tally.check("message", entry.get("message"), text_of(row.get("feedback_log_body")), place)
+            for column in ("level", "target", "module_path", "file", "thread_id", "process_uuid"):
+                tally.check(column, entry.get(column), text_of(row.get(column)), place)
+            tally.check("line", entry.get("line"), row.get("line"), place)
+            tally.check("estimated_bytes", entry.get("estimated_bytes"), row.get("estimated_bytes"), place)
+    bad += tally.report() if seen else 0
+    return bad
+
+
+def raw_lines(package, path):
+    """(line number, the line as written) for each line of a kept source."""
+    for number, line in enumerate(package.read(path).split(b"\n"), 1):
+        yield number, line.decode("utf-8", errors="replace")
+
+
+def file_history(package, manifest):
+    names = set(package.namelist())
+    recorded = sources(manifest, "claude_code_file_history")
+    if not recorded:
+        return 0
+    tally = Tally("claude_code_file_history")
+    # What the transcripts say, read here in its own way.
+    said, none = {}, {}
+    for source in recorded:
+        key = transcript_session(source["original_path"])
+        if key is None or source.get("package_path") not in names:
+            continue
+        for _, line in stored_lines(package, source["package_path"]):
+            if not isinstance(line, dict):
+                continue
+            pairs = []
+            if line.get("type") == "file-history-delta" and isinstance(line.get("backup"), dict):
+                pairs = [(line.get("trackingPath"), line["backup"])]
+            elif line.get("type") == "file-history-snapshot" and isinstance(line.get("snapshot"), dict):
+                tracked = line["snapshot"].get("trackedFileBackups")
+                pairs = [(p, b) for p, b in (tracked or {}).items() if isinstance(b, dict)]
+            for path, backup in pairs:
+                name = backup.get("backupFileName")
+                if isinstance(name, str):
+                    known = said.setdefault(key + (name.lower(),), {"path": path, "version": backup.get("version"),
+                                                                    "time": millis(backup.get("backupTime")), "n": 0})
+                    known["n"] += 1
+                else:
+                    none.setdefault(key + (path or "",), set()).add(backup.get("version"))
+    ours = entries(package, "claude_code_file_history")
+    by_source = {plain(e.get("source")): e for e in ours if e.get("state") in ("kept", "kept_unnamed")}
+    copies = set()
+    for source in recorded:
+        root, parts = parts_after(source["original_path"], "file-history")
+        if transcript_session(source["original_path"]) is not None or len(parts) != 2:
+            continue
+        key, place = (root, parts[0].lower(), parts[1].lower()), short(source["original_path"])
+        copies.add(key)
+        entry = by_source.get(plain(source["original_path"]))
+        tally.check("copy has an entry", entry is not None, True, place)
+        if entry is None:
+            continue
+        known = said.get(key)
+        tally.check("state", entry.get("state"), "kept" if known else "kept_unnamed", place)
+        tally.check("file_path", entry.get("file_path"), known and known["path"], place)
+        tally.check("backup_time", entry.get("backup_time"), known and known["time"], place)
+        tally.check("times_named", entry.get("times_named"), known and known["n"], place)
+        tally.check("session_id", entry.get("session_id"), parts[0], place)
+        tally.check("backup_name", entry.get("backup_name"), parts[1], place)
+        version = parts[1].rsplit("@v", 1)[1] if "@v" in parts[1] else None
+        tally.check("version", entry.get("version"), int(version) if version and version.isdigit() else None, place)
+        tally.check("sha256 is the manifest's", entry.get("sha256"), source.get("sha256"), place)
+        if source.get("package_path") in names:
+            held = package.read(source["package_path"])
+            tally.check("sha256 is the kept file's", entry.get("sha256"), hashlib.sha256(held).hexdigest(), place)
+            tally.check("size", entry.get("size"), len(held), place)
+    missing = {k for k in said if k not in copies}
+    theirs = {(e.get("session_id"), e.get("backup_name")) for e in ours if e.get("state") == "missing"}
+    tally.check("copies named and not there", sorted(theirs), sorted((k[1], k[2]) for k in missing), "the list")
+    theirs = sorted((e.get("session_id"), e.get("file_path") or "", e.get("versions_without_copy")) for e in ours
+                    if e.get("state") == "none_taken")
+    wanted = sorted((k[1], k[2], sorted(v for v in versions if v is not None)) for k, versions in none.items())
+    tally.check("files with versions and no copy", theirs, wanted, "the list")
+    tally.check("entries", len(ours), len(copies) + len(missing) + len(none), "the count")
+    return tally.report()
+
+
+def tool_results(package, manifest):
+    names = set(package.namelist())
+    recorded = sources(manifest, "claude_code_tool_results")
+    if not recorded:
+        return 0
+    tally = Tally("claude_code_tool_results")
+    ours = entries(package, "claude_code_tool_results")
+    by_source = {plain(e.get("source")): e for e in ours if e.get("state") != "missing"}
+    talks = collections.defaultdict(list)
+    for source in recorded:
+        key = transcript_session(source["original_path"])
+        if key is not None and source.get("package_path") in names:
+            talks[key].append(source)
+    files = 0
+    for source in recorded:
+        path = source["original_path"]
+        root, parts = parts_after(path, "projects")
+        if transcript_session(path) is not None or len(parts) != 4 or parts[2].lower() != "tool-results":
+            continue
+        files += 1
+        entry, place = by_source.get(plain(path)), short(path)
+        tally.check("file has an entry", entry is not None, True, place)
+        if entry is None:
+            continue
+        tally.check("project", entry.get("project"), parts[0], place)
+        tally.check("session_id", entry.get("session_id"), parts[1], place)
+        tally.check("name", entry.get("name"), parts[3], place)
+        tally.check("sha256 is the manifest's", entry.get("sha256"), source.get("sha256"), place)
+        if source.get("package_path") in names:
+            held = package.read(source["package_path"])
+            tally.check("sha256 is the kept file's", entry.get("sha256"), hashlib.sha256(held).hexdigest(), place)
+            tally.check("size", entry.get("size"), len(held), place)
+            try:
+                words = held.decode("utf-8")
+            except ValueError:
+                words = None
+            tally.check("is_text", entry.get("is_text"), words is not None, place)
+            tally.check("text", entry.get("text"), words, place)
+        # The lines of the session's transcripts that name the file.
+        naming, recorded_as = [], None
+        for talk in talks.get((root, parts[1].lower()), []):
+            for number, written in raw_lines(package, talk["package_path"]):
+                if "tool-results" not in written and "persistedOutputPath" not in written:
+                    continue
+                try:
+                    line = json.loads(written)
+                except ValueError:
+                    continue
+                result = line.get("toolUseResult") if isinstance(line.get("toolUseResult"), dict) else {}
+                exact = plain(result.get("persistedOutputPath")) == plain(path)
+                if exact or parts[3] in written:
+                    naming.append((plain(talk["original_path"]), number))
+                if exact:
+                    content = (line.get("message") or {}).get("content")
+                    calls = [b.get("tool_use_id") for b in content if isinstance(b, dict) and b.get("tool_use_id")] \
+                        if isinstance(content, list) else []
+                    recorded_as = (calls[0] if calls else None, result.get("persistedOutputSize"))
+        tally.check("state", entry.get("state"), "kept" if naming else "kept_unnamed", place)
+        tally.check("times_named", entry.get("times_named"), len(naming) or None, place)
+        named = (plain(entry.get("named_in")), entry.get("line")) if entry.get("named_in") else None
+        tally.check("the line named does name it", named is None or named in naming, True, place)
+        tally.check("tool_use_id", entry.get("tool_use_id"), recorded_as and recorded_as[0], place)
+        tally.check("recorded_size", entry.get("recorded_size"), recorded_as and recorded_as[1], place)
+    tally.check("kept entries", len(by_source), files, "the count")
+    return tally.report()
+
+
+RUNNING = {"pid": "pid", "sessionId": "session_id", "name": "name", "nameSource": "name_source", "kind": "kind",
+           "entrypoint": "entrypoint", "version": "version", "cwd": "cwd", "status": "status",
+           "procStart": "proc_start", "pidDomain": "pid_domain", "messagingSocketPath": "messaging_socket_path",
+           "peerProtocol": "peer_protocol", "peerFeatures": "peer_features",
+           "asksForConvertedSkills": "asks_for_converted_skills"}
+RUNNING_TIMES = {"nameSince": "name_since", "statusUpdatedAt": "status_updated_at", "startedAt": "started_at",
+                 "updatedAt": "updated_at"}
+
+
+def running_sessions(package, manifest):
+    names = set(package.namelist())
+    recorded = sources(manifest, "claude_code_running_sessions")
+    if not recorded:
+        return 0
+    tally = Tally("claude_code_running_sessions")
+    ours = {plain(e.get("source")): e for e in entries(package, "claude_code_running_sessions")}
+    tally.check("entries", len(ours), len(recorded), "the count")
+    for source in recorded:
+        entry, place = ours.get(plain(source["original_path"])), short(source["original_path"])
+        tally.check("file has an entry", entry is not None, True, place)
+        if entry is None or source.get("package_path") not in names:
+            continue
+        try:
+            held = json.loads(package.read(source["package_path"]))
+        except ValueError:
+            tally.check("a file that is not JSON says so", bool(entry.get("error")), True, place)
+            continue
+        for stored, field in RUNNING.items():
+            tally.check(field, entry.get(field), held.get(stored), place)
+        for stored, field in RUNNING_TIMES.items():
+            tally.check(field, entry.get(field), millis(held.get(stored)), place)
+        rest = {k: v for k, v in held.items() if k not in RUNNING and k not in RUNNING_TIMES}
+        tally.check("other", entry.get("other"), rest or None, place)
+    return tally.report()
+
 
 def main():
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--totals"):
@@ -471,6 +804,10 @@ def main():
             tally.check("sha256 is the manifest's", entry.get("sha256"), source.get("sha256"), place)
             tally.check("file is not in the package", source.get("package_path") in names, False, place)
         bad += tally.report() if recorded else 0
+        bad += codex_databases(package, manifest)
+        bad += file_history(package, manifest)
+        bad += tool_results(package, manifest)
+        bad += running_sessions(package, manifest)
     print("\nEVERY ARTIFACT AGREES WITH THE FILES IT WAS READ FROM" if not bad else f"\n{bad} DIFFERENCE(S)")
     return 1 if bad else 0
 

@@ -227,11 +227,11 @@ type Sink<'a> = dyn FnMut(Value) -> Result<(), ParseError> + 'a;
 /// not be read, and the line as stored.
 type EachLine<'a> = dyn FnMut(u64, Result<Value, String>, &str) -> Result<(), ParseError> + 'a;
 
-fn put(entry: &mut Entry, field: &str, value: Value) {
+pub(crate) fn put(entry: &mut Entry, field: &str, value: Value) {
     entry.insert(field.to_string(), value);
 }
 
-fn blank(source: &SourceFile, fields: &[&str]) -> Entry {
+pub(crate) fn blank(source: &SourceFile, fields: &[&str]) -> Entry {
     let mut entry = Map::new();
     for field in fields {
         let value = match *field {
@@ -247,7 +247,7 @@ fn blank(source: &SourceFile, fields: &[&str]) -> Entry {
 
 /// A time written `2024-03-01T10:20:30.123Z`, as UTC epoch milliseconds.
 /// One with an offset from UTC is moved by it.
-fn written_time(text: &str) -> Option<i64> {
+pub(crate) fn written_time(text: &str) -> Option<i64> {
     let bytes = text.as_bytes();
     if bytes.len() < 19 || !text.is_ascii() {
         return None;
@@ -300,7 +300,7 @@ fn written_time(text: &str) -> Option<i64> {
 
 /// A time a line holds as text or as a count. A count too small to be of
 /// milliseconds in this century is one of seconds.
-fn time_of(value: &Value) -> Option<i64> {
+pub(crate) fn time_of(value: &Value) -> Option<i64> {
     match value {
         Value::String(text) => written_time(text),
         Value::Number(number) => {
@@ -347,7 +347,7 @@ fn each_line(source: &SourceFile, each: &mut EachLine<'_>) -> Result<(), ParseEr
 }
 
 /// The folder under `projects` that a transcript is in or under.
-fn project_folder(path: &str) -> Option<&str> {
+pub(crate) fn project_folder(path: &str) -> Option<&str> {
     let mut parts = path.split(['\\', '/']);
     parts.find(|part| part.eq_ignore_ascii_case("projects"))?;
     let folder = parts.next()?;
@@ -355,7 +355,7 @@ fn project_folder(path: &str) -> Option<&str> {
     parts.next().map(|_| folder)
 }
 
-fn file_stem(path: &str) -> Option<&str> {
+pub(crate) fn file_stem(path: &str) -> Option<&str> {
     let name = path.rsplit(['\\', '/']).next()?;
     Some(name.rsplit_once('.').map_or(name, |(stem, _)| stem))
 }
