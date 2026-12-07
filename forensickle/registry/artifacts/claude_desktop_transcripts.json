@@ -1,0 +1,24 @@
+{
+  "artifact_id": "claude_desktop_transcripts",
+  "display_name": "Claude Desktop Session Summaries",
+  "category": "AI Tools",
+  "description": "One entry for each record of an agent session the Claude desktop app keeps: when it began and ended, how many requests, replies, tool calls and commands, and the files named. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Claude-Data\\*\\local-agent-mode-sessions\\**\\*.jsonl",
+        "%APPDATA%\\Claude\\local-agent-mode-sessions\\**\\*.jsonl"
+      ],
+      "module": "claude_desktop_transcripts",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

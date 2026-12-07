@@ -1,0 +1,27 @@
+{
+  "artifact_id": "claude_desktop_scheduled_tasks",
+  "display_name": "Claude Desktop Scheduled Tasks",
+  "category": "AI Tools",
+  "description": "What the Claude desktop app is set to run on a schedule: the instructions written for each task, and the tasks the app lists. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\Claude\\*\\*\\SKILL.md",
+        "%LOCALAPPDATA%\\Claude-Data\\*\\claude-code-sessions\\**\\*.json",
+        "%LOCALAPPDATA%\\Claude-Data\\*\\local-agent-mode-sessions\\*\\*\\*.json",
+        "%APPDATA%\\Claude\\claude-code-sessions\\**\\*.json",
+        "%APPDATA%\\Claude\\local-agent-mode-sessions\\*\\*\\*.json"
+      ],
+      "module": "claude_desktop_scheduled_tasks",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "user_activity"
+  ]
+}

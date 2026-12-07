@@ -687,11 +687,58 @@ fn helper_file(path: &str) -> bool {
         .any(|part| part.eq_ignore_ascii_case("subagents"))
 }
 
-pub struct ClaudeCodeMessages;
+/// The lines of transcripts in Claude Code's form. Claude Desktop keeps
+/// its agent sessions in the same form, with small differences that
+/// `desktop` allows for.
+pub struct ClaudeCodeMessages {
+    pub id: &'static str,
+    pub desktop: bool,
+}
+
+/// A line of Claude Desktop's record of a session, made to read as a
+/// line of Claude Code's: its time and its session are under other names
+/// (`_audit_timestamp`, `session_id`), and are copied to the usual ones
+/// where those are not there. Nothing is taken away.
+fn as_claude_code(mut line: Value) -> Value {
+    if let Some(held) = line.as_object_mut() {
+        for (usual, other) in [
+            ("timestamp", "_audit_timestamp"),
+            ("sessionId", "session_id"),
+        ] {
+            if !held.contains_key(usual) {
+                if let Some(value) = held.get(other).cloned() {
+                    held.insert(usual.to_string(), value);
+                }
+            }
+        }
+    }
+    line
+}
+
+/// Who a line of Claude Desktop's record is from, where the app marks
+/// what Claude Code's rules would take for a request a person typed. The
+/// app writes each request twice, the second time marked as a replay; it
+/// writes what a helper was asked as a request that names the call that
+/// started the helper; and it marks requests it made up itself.
+fn desktop_speaker(line: &Value, speaker: Option<&'static str>) -> Option<&'static str> {
+    if line.get("type").and_then(Value::as_str) != Some("user") || !is_person(speaker) {
+        return speaker;
+    }
+    let flag = |name: &str| line.get(name).and_then(Value::as_bool) == Some(true);
+    if flag("isReplay") {
+        Some("replay")
+    } else if line.get("parent_tool_use_id").is_some_and(Value::is_string) {
+        Some("helper_task")
+    } else if flag("isSynthetic") {
+        Some("notice")
+    } else {
+        speaker
+    }
+}
 
 impl Parser for ClaudeCodeMessages {
     fn artifact_id(&self) -> &'static str {
-        "claude_code_messages"
+        self.id
     }
 
     fn platforms(&self) -> &'static [Platform] {
@@ -733,7 +780,15 @@ impl Parser for ClaudeCodeMessages {
                         return sink(Value::Object(entry));
                     }
                 };
-                let found = claude_line(&line, helper);
+                let line = if self.desktop {
+                    as_claude_code(line)
+                } else {
+                    line
+                };
+                let mut found = claude_line(&line, helper);
+                if self.desktop {
+                    found.speaker = desktop_speaker(&line, found.speaker);
+                }
                 let of = |name: &str| line.get(name).and_then(text_of);
                 let flag = |name: &str| line.get(name).and_then(Value::as_bool);
                 let conversation = matches!(
@@ -826,7 +881,11 @@ impl Parser for ClaudeCodeMessages {
                     "api_error",
                     json!(of("error").filter(|_| flag("isApiErrorMessage") == Some(true))),
                 );
-                if !conversation {
+                // Claude Desktop's system lines hold what no field here
+                // has a name for (a permission asked and given, the
+                // outcome of a run), so they are given whole as well.
+                let whole = self.desktop && found.record.as_deref() == Some("system");
+                if !conversation || whole {
                     put(&mut entry, "raw", json!(stored));
                 }
                 sink(Value::Object(entry))
@@ -836,7 +895,10 @@ impl Parser for ClaudeCodeMessages {
     }
 }
 
-pub struct ClaudeCodeSessions;
+pub struct ClaudeCodeSessions {
+    pub id: &'static str,
+    pub desktop: bool,
+}
 
 const CLAUDE_SESSION_FIELDS: [&str; 32] = [
     "source",
@@ -875,7 +937,7 @@ const CLAUDE_SESSION_FIELDS: [&str; 32] = [
 
 impl Parser for ClaudeCodeSessions {
     fn artifact_id(&self) -> &'static str {
-        "claude_code_sessions"
+        self.id
     }
 
     fn platforms(&self) -> &'static [Platform] {
@@ -909,8 +971,16 @@ impl Parser for ClaudeCodeSessions {
                     unread += 1;
                     return Ok(());
                 };
+                let line = if self.desktop {
+                    as_claude_code(line)
+                } else {
+                    line
+                };
                 let of = |name: &str| line.get(name).and_then(Value::as_str);
-                let found = claude_line(&line, helper);
+                let mut found = claude_line(&line, helper);
+                if self.desktop {
+                    found.speaker = desktop_speaker(&line, found.speaker);
+                }
                 *records
                     .entry(found.record.clone().unwrap_or_else(|| "(none)".into()))
                     .or_default() += 1;
@@ -1858,6 +1928,15 @@ impl Parser for AiToolCredentials {
 mod tests {
     use super::*;
 
+    const MESSAGES: ClaudeCodeMessages = ClaudeCodeMessages {
+        id: "claude_code_messages",
+        desktop: false,
+    };
+    const SESSIONS: ClaudeCodeSessions = ClaudeCodeSessions {
+        id: "claude_code_sessions",
+        desktop: false,
+    };
+
     fn lines(all: &[Value]) -> Vec<u8> {
         let mut out = String::new();
         for line in all {
@@ -2032,15 +2111,11 @@ mod tests {
 
     #[test]
     fn each_line_of_a_transcript_is_an_entry_and_none_is_dropped() {
-        let entries = ClaudeCodeMessages
+        let entries = MESSAGES
             .parse(&[SourceFile::from_bytes(TRANSCRIPT, transcript())])
             .unwrap();
-        crate::assert_declared_fields(
-            "claude_code_messages",
-            ClaudeCodeMessages.fields(),
-            &entries,
-        );
-        assert!(ClaudeCodeMessages.streamed());
+        crate::assert_declared_fields("claude_code_messages", MESSAGES.fields(), &entries);
+        assert!(MESSAGES.streamed());
         assert_eq!(entries.len(), 25);
 
         let asked = &entries[0];
@@ -2165,7 +2240,7 @@ mod tests {
 
     #[test]
     fn a_transcript_is_summed_up_by_what_was_said_and_done_not_by_its_lines() {
-        let entries = ClaudeCodeSessions
+        let entries = SESSIONS
             .parse(&[SourceFile::from_bytes(TRANSCRIPT, transcript())])
             .unwrap();
         crate::assert_declared_fields("claude_code_sessions", &CLAUDE_SESSION_FIELDS, &entries);
@@ -2220,13 +2295,13 @@ mod tests {
                 json!({"agentId": "agent-7", "isSidechain": true}),
             ),
         ]);
-        let entries = ClaudeCodeMessages
+        let entries = MESSAGES
             .parse(&[SourceFile::from_bytes(path, raw.clone())])
             .unwrap();
         assert_eq!(entries[0]["project_folder"], "D--work-site");
         assert_eq!(entries[0]["speaker"], "helper_task");
         assert_eq!(entries[1]["speaker"], "assistant_helper");
-        let sessions = ClaudeCodeSessions
+        let sessions = SESSIONS
             .parse(&[SourceFile::from_bytes(path, raw)])
             .unwrap();
         let helper = &sessions[0];
@@ -2624,5 +2699,61 @@ mod tests {
         );
         assert_eq!(codex_command(Some("{\"plan\":[]}")), None);
         assert_eq!(codex_command(Some("*** Begin Patch")), None);
+    }
+
+    #[test]
+    fn a_desktop_session_is_read_by_its_own_names_for_time_and_session() {
+        let source = SourceFile::from_bytes(
+            "C:\\Users\\ada\\AppData\\Local\\Claude-Data\\app\\local-agent-mode-sessions\\a\\b\\local_1\\audit.jsonl",
+            lines(&[
+                json!({"type": "user", "session_id": "session-9", "_audit_timestamp": AT, "uuid": "u1",
+                       "message": {"role": "user", "content": "add a page"}}),
+                json!({"type": "system", "subtype": "permission_request", "session_id": "session-9",
+                       "_audit_timestamp": AT, "tool_name": "Bash"}),
+                json!({"type": "assistant", "sessionId": "session-9", "timestamp": AT, "requestId": "r1",
+                       "message": {"role": "assistant", "content": [{"type": "text", "text": "done"}]}}),
+                json!({"type": "user", "session_id": "session-9", "_audit_timestamp": AT, "isReplay": true,
+                       "message": {"role": "user", "content": "add a page"}}),
+                json!({"type": "user", "session_id": "session-9", "_audit_timestamp": AT,
+                       "parent_tool_use_id": "call-1",
+                       "message": {"role": "user", "content": [{"type": "text", "text": "find the pages"}]}}),
+                json!({"type": "user", "session_id": "session-9", "_audit_timestamp": AT, "isSynthetic": true,
+                       "parent_tool_use_id": null,
+                       "message": {"role": "user", "content": [{"type": "text", "text": "made up"}]}}),
+            ]),
+        );
+        let desktop = ClaudeCodeMessages {
+            id: "claude_desktop_messages",
+            desktop: true,
+        };
+        assert_eq!(desktop.artifact_id(), "claude_desktop_messages");
+        let entries = desktop.parse(std::slice::from_ref(&source)).unwrap();
+        crate::assert_declared_fields("claude_desktop_messages", desktop.fields(), &entries);
+        assert_eq!(entries[0]["session_id"], "session-9");
+        assert_eq!(entries[0]["timestamp"], WHEN);
+        assert_eq!(entries[0]["speaker"], "human");
+        assert_eq!(entries[0]["raw"], Value::Null);
+        assert_eq!(entries[1]["subtype"], "permission_request");
+        assert!(entries[1]["raw"].as_str().unwrap().contains("Bash"));
+        assert_eq!(entries[2]["session_id"], "session-9");
+        assert_eq!(entries[3]["speaker"], "replay");
+        assert_eq!(entries[4]["speaker"], "helper_task");
+        assert_eq!(entries[5]["speaker"], "notice");
+        // Read as Claude Code's, the same lines have neither.
+        let plain = MESSAGES.parse(std::slice::from_ref(&source)).unwrap();
+        assert_eq!(plain[0]["session_id"], Value::Null);
+        assert_eq!(plain[0]["timestamp"], Value::Null);
+        assert_eq!(plain[1]["raw"], Value::Null);
+        let summed = ClaudeCodeSessions {
+            id: "claude_desktop_transcripts",
+            desktop: true,
+        }
+        .parse(&[source])
+        .unwrap();
+        assert_eq!(summed[0]["session_id"], "session-9");
+        assert_eq!(summed[0]["first_time"], WHEN);
+        assert_eq!(summed[0]["user_prompts"], 1);
+        assert_eq!(summed[0]["written_as_user"], 3);
+        assert_eq!(summed[0]["assistant_messages"], 1);
     }
 }

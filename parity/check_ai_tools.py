@@ -41,7 +41,10 @@ ARTIFACTS = ("claude_code_messages", "claude_code_sessions", "claude_code_histor
              "codex_threads", "codex_turns", "codex_logs", "claude_code_file_history",
              "claude_code_tool_results", "claude_code_running_sessions",
              "codex_turn_items", "codex_session_names", "codex_sandbox_logs", "claude_code_memory",
-             "claude_code_helpers", "claude_code_plans", "claude_code_settings_files")
+             "claude_code_helpers", "claude_code_plans", "claude_code_settings_files",
+             "claude_desktop_messages", "claude_desktop_transcripts", "claude_desktop_sessions",
+             "claude_desktop_logs", "claude_desktop_scheduled_tasks", "claude_desktop_pending_uploads",
+             "claude_code_connector_logs")
 
 
 def entries(package, artifact):
@@ -933,6 +936,200 @@ def settings_files(package, manifest):
         tally.check("nothing of the file is given", set(entry) <= allowed, True, place)
     return tally.report()
 
+def as_claude_code(line):
+    """A line of Claude Desktop's record of a session, with its time and
+    session under the names Claude Code uses, where they are under the
+    app's own."""
+    if isinstance(line, dict):
+        line = dict(line)
+        for usual, other in (("timestamp", "_audit_timestamp"), ("sessionId", "session_id")):
+            if usual not in line and other in line:
+                line[usual] = line[other]
+    return line
+
+
+def desktop_expected(line, helper):
+    """What a line of the app's record says: as Claude Code's, but for
+    what the app marks as a request written a second time, a request to
+    a helper, and a request it made up."""
+    found = claude_expected(as_claude_code(line), helper)
+    if line.get("type") == "user" and found.get("speaker") in ("human", "slash_command", "human_attachment",
+                                                              "queued_human"):
+        if line.get("isReplay") is True:
+            found["speaker"] = "replay"
+        elif isinstance(line.get("parent_tool_use_id"), str):
+            found["speaker"] = "helper_task"
+        elif line.get("isSynthetic") is True:
+            found["speaker"] = "notice"
+    return found
+
+
+SESSION_AS_STORED = {
+    "sessionId": "session_id", "cliSessionId": "cli_session_id", "title": "title",
+    "initialMessage": "initial_message", "cwd": "cwd", "model": "model", "sessionType": "session_type",
+    "accountName": "account_name", "emailAddress": "email_address", "isArchived": "is_archived",
+    "scheduledTaskId": "scheduled_task_id", "processName": "process_name", "vmProcessName": "vm_process_name",
+    "userSelectedFolders": "user_selected_folders", "userApprovedFileAccessPaths": "user_approved_file_access_paths",
+    "fileDeleteApprovedMounts": "file_delete_approved_mounts", "folderMountNames": "folder_mount_names",
+    "resolvedFolderKinds": "resolved_folder_kinds", "egressAllowedDomains": "egress_allowed_domains",
+    "webFetchAllowedUrls": "web_fetch_allowed_urls", "fsDetectedFiles": "fs_detected_files",
+    "memoryEnabled": "memory_enabled", "pluginsEnabled": "plugins_enabled", "skillsEnabled": "skills_enabled",
+    "hostLoopMode": "host_loop_mode", "chromeTabGroupId": "chrome_tab_group_id", "slashCommands": "slash_commands"}
+SESSION_NOT_GIVEN = ("coworkSyspromptMap", "spVariantPrompts", "memoryGuidelinesTemplate",
+                     "systemPromptRendererAppends", "orgCliExecPolicies")
+
+
+def desktop_session(tally, entry, source, held, place):
+    try:
+        said = json.loads(held)
+    except ValueError:
+        said = None
+    if not isinstance(said, dict):
+        tally.check("a file that is not a JSON object says so", bool(entry.get("error")), True, place)
+        return
+    for stored, field in SESSION_AS_STORED.items():
+        tally.check(field, entry.get(field), said.get(stored), place)
+    tally.check("created_at", entry.get("created_at"), millis(said.get("createdAt")), place)
+    tally.check("last_activity_at", entry.get("last_activity_at"), millis(said.get("lastActivityAt")), place)
+    servers = said.get("remoteMcpServersConfig")
+    want = [{"name": s.get("name"), "url": s.get("url"), "uuid": s.get("uuid"),
+             "tools": len(s["tools"]) if isinstance(s.get("tools"), list) else None}
+            for s in servers] if isinstance(servers, list) else None
+    tally.check("mcp_servers", entry.get("mcp_servers"), want, place)
+    tools = said.get("enabledMcpTools")
+    want = sorted(k for k, v in tools.items() if v is True) if isinstance(tools, dict) else None
+    tally.check("enabled_tools", sorted(entry.get("enabled_tools") or []) or None, want or None, place)
+    prompt = said.get("systemPrompt")
+    if isinstance(prompt, str):
+        raw = prompt.encode("utf-8")
+        tally.check("system_prompt_length", entry.get("system_prompt_length"), len(raw), place)
+        tally.check("system_prompt_sha256", entry.get("system_prompt_sha256"), hashlib.sha256(raw).hexdigest(), place)
+    tally.check("not_given", entry.get("not_given"), [n for n in SESSION_NOT_GIVEN if n in said] or None, place)
+    named = set(SESSION_AS_STORED) | set(SESSION_NOT_GIVEN) | {
+        "createdAt", "lastActivityAt", "remoteMcpServersConfig", "enabledMcpTools", "systemPrompt"}
+    tally.check("other", entry.get("other"), {k: v for k, v in said.items() if k not in named} or None, place)
+    given = json.dumps(entry)
+    tally.check("the instructions are not given", isinstance(prompt, str) and len(prompt) > 200 and prompt in given,
+                False, place)
+
+
+STAMP = re.compile(r"\[?(\d{4}([-/])\d\d\2\d\d \d\d:\d\d:\d\d(?:\.\d+)?)(.*)$", re.S)
+IN_BRACKETS = re.compile(r"\s*\[([^\[\]]{1,64})\](.*)$", re.S)
+
+
+def decoded(held):
+    if held[:2] == b"\xff\xfe":
+        return held[2:len(held) - (len(held) % 2)].decode("utf-16-le", errors="replace")
+    return (held[3:] if held[:3] == b"\xef\xbb\xbf" else held).decode("utf-8", errors="replace")
+
+
+def desktop_logs(package, manifest):
+    if not sources(manifest, "claude_desktop_logs"):
+        return 0
+    tally = Tally("claude_desktop_logs")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "claude_desktop_logs")}
+    lines = 0
+    for source, held in kept_files(package, manifest, "claude_desktop_logs"):
+        path = source["original_path"]
+        for number, line in enumerate(decoded(held).split("\n"), 1):
+            line = line.rstrip("\r")
+            if not line.strip():
+                continue
+            lines += 1
+            entry, place = ours.get((plain(path), number)), f"{short(path)} line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("text", entry.get("text"), line, place)
+            stamp = STAMP.match(line)
+            level = IN_BRACKETS.match(stamp.group(3)) if stamp else None
+            part = IN_BRACKETS.match(level.group(2)) if level else None
+            tally.check("time_written", entry.get("time_written"), stamp.group(1) if stamp else None, place)
+            tally.check("level", entry.get("level"), level.group(1) if level else None, place)
+            tally.check("component", entry.get("component"), part.group(1) if part else None, place)
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
+
+def scheduled_tasks(package, manifest):
+    if not sources(manifest, "claude_desktop_scheduled_tasks"):
+        return 0
+    tally = Tally("claude_desktop_scheduled_tasks")
+    ours = entries(package, "claude_desktop_scheduled_tasks")
+    skills = {plain(e.get("source")): e for e in ours if e.get("record") == "skill"}
+    listed = collections.defaultdict(list)
+    for entry in ours:
+        if entry.get("record") == "schedule":
+            listed[plain(entry.get("source"))].append(entry.get("task"))
+    wanted = 0
+    for source, held in kept_files(package, manifest, "claude_desktop_scheduled_tasks"):
+        path, place = source["original_path"], short(source["original_path"])
+        if path.replace("/", "\\").rsplit("\\", 1)[-1].lower() == "skill.md":
+            wanted += 1
+            entry = skills.get(plain(path))
+            tally.check("skill has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            words = hashed_text(tally, entry, source, held, place)
+            tally.check("front_matter", entry.get("front_matter"), head_of(words) if words is not None else None, place)
+            tally.check("task_name", entry.get("task_name"), path.replace("/", "\\").split("\\")[-2], place)
+            continue
+        try:
+            said = json.loads(held)
+        except ValueError:
+            said = None
+        tasks = said.get("scheduledTasks") if isinstance(said, dict) else None
+        tasks = tasks if isinstance(tasks, list) else []
+        wanted += len(tasks)
+        tally.check("tasks of the file", listed.get(plain(path), []), tasks, place)
+    tally.check("entries", len(ours), wanted, "the count")
+    return tally.report()
+
+
+def pending_upload(tally, entry, source, held, place):
+    tally.check("sha256 is the manifest's", entry.get("sha256"), source.get("sha256"), place)
+    tally.check("sha256 is the kept file's", entry.get("sha256"), hashlib.sha256(held).hexdigest(), place)
+    tally.check("size", entry.get("size"), len(held), place)
+    name = source["original_path"].replace("/", "\\").rsplit("\\", 1)[-1]
+    tally.check("name", entry.get("name"), name, place)
+    found = re.match(r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:-(\d+)(?=[_.]|$))?",
+                     name)
+    tally.check("upload_id", entry.get("upload_id"), found.group(1) if found else None, place)
+    stamp = int(found.group(2)) if found and found.group(2) and int(found.group(2)) >= 100_000_000_000 else None
+    tally.check("stamp", entry.get("stamp"), stamp, place)
+
+
+def connector_logs(package, manifest):
+    if not sources(manifest, "claude_code_connector_logs"):
+        return 0
+    tally = Tally("claude_code_connector_logs")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "claude_code_connector_logs")}
+    lines = 0
+    for source, _ in kept_files(package, manifest, "claude_code_connector_logs"):
+        path = source["original_path"]
+        _, parts = parts_after(path, "cache")
+        for number, line in stored_lines(package, source["package_path"]):
+            lines += 1
+            entry, place = ours.get((plain(path), number)), f"{short(path)} line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("project_folder", entry.get("project_folder"), parts[0] if parts else None, place)
+            connector = parts[1][len("mcp-logs-"):] if len(parts) > 1 and parts[1].startswith("mcp-logs-") else None
+            tally.check("connector", entry.get("connector"), connector, place)
+            if not isinstance(line, dict):
+                tally.check("a line that is not an object is given whole", bool(entry.get("raw")), True, place)
+                continue
+            tally.check("timestamp", entry.get("timestamp"), millis(line.get("timestamp")), place)
+            tally.check("session_id", entry.get("session_id"), line.get("sessionId"), place)
+            tally.check("cwd", entry.get("cwd"), line.get("cwd"), place)
+            tally.check("debug", entry.get("debug"), line.get("debug"), place)
+            tally.check("error_text", entry.get("error_text"), line.get("error"), place)
+            more = set(line) - {"timestamp", "sessionId", "cwd", "debug", "error"}
+            tally.check("a line with more is given whole", bool(entry.get("raw")), bool(more), place)
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
 
 def main():
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--totals"):
@@ -999,6 +1196,21 @@ def main():
         bad += whole_files(package, manifest, "claude_code_helpers", helper_file_entry)
         bad += whole_files(package, manifest, "claude_code_plans", hashed_text)
         bad += settings_files(package, manifest)
+        desktop = lambda line, path: desktop_expected(line, helper_file(path))
+        bad += lines_artifact(
+            package, manifest, "claude_desktop_messages", desktop,
+            lambda e: {"record": e.get("record"), "timestamp": e.get("timestamp"), "session_id": e.get("session_id"),
+                       "role": e.get("role"), "model": e.get("model"), "text": e.get("text"),
+                       "commands": e.get("commands"), "file_paths": e.get("file_paths"),
+                       "calls": len(e.get("tool_calls") or []), "results": len(e.get("tool_results") or []),
+                       "cwd": e.get("cwd"), "version": e.get("version"), "entrypoint": e.get("entrypoint"),
+                       "speaker": e.get("speaker"), "other_paths": e.get("other_paths")})
+        bad += sessions(package, manifest, "claude_desktop_transcripts", desktop, claude_counts)
+        bad += whole_files(package, manifest, "claude_desktop_sessions", desktop_session)
+        bad += desktop_logs(package, manifest)
+        bad += scheduled_tasks(package, manifest)
+        bad += whole_files(package, manifest, "claude_desktop_pending_uploads", pending_upload)
+        bad += connector_logs(package, manifest)
     print("\nEVERY ARTIFACT AGREES WITH THE FILES IT WAS READ FROM" if not bad else f"\n{bad} DIFFERENCE(S)")
     return 1 if bad else 0
 

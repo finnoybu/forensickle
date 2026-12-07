@@ -28,6 +28,7 @@ mod browser_saved;
 mod browser_traces;
 mod certificates;
 mod cfb;
+mod claude_desktop;
 mod cloud_sync;
 mod cryptnet_cache;
 mod defender;
@@ -533,8 +534,27 @@ static PARSERS: &[&dyn Parser] = &[
     &ai_tool_stores::ClaudeCodeHelpers,
     &ai_tool_stores::ClaudeCodePlans,
     &ai_tool_stores::ClaudeCodeSettingsFiles,
-    &ai_tools::ClaudeCodeMessages,
-    &ai_tools::ClaudeCodeSessions,
+    &claude_desktop::ClaudeDesktopSessions,
+    &claude_desktop::ClaudeDesktopLogs,
+    &claude_desktop::ClaudeDesktopScheduledTasks,
+    &claude_desktop::ClaudeDesktopPendingUploads,
+    &claude_desktop::ClaudeCodeConnectorLogs,
+    &ai_tools::ClaudeCodeMessages {
+        id: "claude_code_messages",
+        desktop: false,
+    },
+    &ai_tools::ClaudeCodeSessions {
+        id: "claude_code_sessions",
+        desktop: false,
+    },
+    &ai_tools::ClaudeCodeMessages {
+        id: "claude_desktop_messages",
+        desktop: true,
+    },
+    &ai_tools::ClaudeCodeSessions {
+        id: "claude_desktop_transcripts",
+        desktop: true,
+    },
     &ai_tools::ClaudeCodeHistory,
     &ai_tools::CodexEvents,
     &ai_tools::CodexSessions,

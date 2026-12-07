@@ -1,0 +1,26 @@
+{
+  "artifact_id": "claude_desktop_logs",
+  "display_name": "Claude Desktop Logs",
+  "category": "AI Tools",
+  "description": "The Claude desktop app's logs, a line to an entry, with the time each line begins with as written, its level and the part of the app that wrote it. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 1800,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Claude-Data\\*\\logs\\*.log",
+        "%LOCALAPPDATA%\\Claude\\Logs\\*.log",
+        "%LOCALAPPDATA%\\Claude\\Logs\\*.log.*",
+        "%APPDATA%\\Claude\\logs\\*.log",
+        "%PROGRAMDATA%\\Claude\\Logs\\*.log"
+      ],
+      "module": "claude_desktop_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution"
+  ]
+}

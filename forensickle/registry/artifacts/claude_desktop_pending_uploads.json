@@ -1,0 +1,23 @@
+{
+  "artifact_id": "claude_desktop_pending_uploads",
+  "display_name": "Claude Desktop Pending Uploads",
+  "category": "AI Tools",
+  "description": "Files the Claude desktop app was holding to send: each one's name, the time in its name, its size, times and SHA-256. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Claude-Data\\*\\pending-uploads\\*",
+        "%APPDATA%\\Claude\\pending-uploads\\*"
+      ],
+      "module": "claude_desktop_pending_uploads",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}

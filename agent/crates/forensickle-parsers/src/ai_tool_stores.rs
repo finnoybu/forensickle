@@ -500,13 +500,13 @@ pub static CODEX_LOGS: AppDatabase = AppDatabase {
 };
 
 /// A path with one kind of slash and one case, to be compared.
-fn plain(path: &str) -> String {
+pub(crate) fn plain(path: &str) -> String {
     path.replace('/', "\\").to_lowercase()
 }
 
 /// A path's parts after the folder named, and what came before it: the
 /// folder Claude Code keeps everything in.
-fn under<'p>(path: &'p str, folder: &str) -> Option<(String, Vec<&'p str>)> {
+pub(crate) fn under<'p>(path: &'p str, folder: &str) -> Option<(String, Vec<&'p str>)> {
     let parts: Vec<&str> = path.split(['\\', '/']).collect();
     let at = parts
         .iter()
@@ -553,7 +553,7 @@ fn hashed(source: &SourceFile, keep: bool) -> Result<(u64, String, Vec<u8>), Str
     Ok((size, digest, kept))
 }
 
-fn put_file(entry: &mut Entry, source: &SourceFile, keep: bool) -> Option<Vec<u8>> {
+pub(crate) fn put_file(entry: &mut Entry, source: &SourceFile, keep: bool) -> Option<Vec<u8>> {
     put(entry, "created", json!(source.created));
     put(entry, "modified", json!(source.modified));
     put(entry, "accessed", json!(source.accessed));
@@ -1132,7 +1132,7 @@ impl Parser for ClaudeCodeRunningSessions {
 }
 
 /// A path's file name.
-fn file_name(path: &str) -> &str {
+pub(crate) fn file_name(path: &str) -> &str {
     path.rsplit(['\\', '/']).next().unwrap_or(path)
 }
 
@@ -1319,7 +1319,7 @@ fn bracketed_time(line: &str) -> Option<&str> {
 
 /// The text of a log, whichever way it is written: UTF-16 where it
 /// begins with that mark, and UTF-8 otherwise.
-fn log_text(bytes: &[u8]) -> String {
+pub(crate) fn log_text(bytes: &[u8]) -> String {
     match bytes {
         [0xff, 0xfe, rest @ ..] => {
             let units: Vec<u16> = rest
@@ -1407,7 +1407,7 @@ impl Parser for CodexSandboxLogs {
 
 /// What a note says of itself at its head, between two lines of `---`:
 /// each `name: value` line, by name. The rest of the note is not touched.
-fn front_matter(text: &str) -> Option<Value> {
+pub(crate) fn front_matter(text: &str) -> Option<Value> {
     let mut lines = text.lines();
     if lines.next()?.trim() != "---" {
         return None;

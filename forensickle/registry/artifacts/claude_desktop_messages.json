@@ -1,0 +1,24 @@
+{
+  "artifact_id": "claude_desktop_messages",
+  "display_name": "Claude Desktop Session Messages",
+  "category": "AI Tools",
+  "description": "Every line of the record the Claude desktop app keeps of each agent session, in the form of Claude Code's transcripts: who said what, the tools called and what they gave back, commands run and files named, and each permission asked and given. The app's ordinary conversations are kept elsewhere and are not read. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 1800,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Claude-Data\\*\\local-agent-mode-sessions\\**\\*.jsonl",
+        "%APPDATA%\\Claude\\local-agent-mode-sessions\\**\\*.jsonl"
+      ],
+      "module": "claude_desktop_messages",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

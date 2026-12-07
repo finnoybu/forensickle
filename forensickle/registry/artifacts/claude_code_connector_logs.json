@@ -1,0 +1,23 @@
+{
+  "artifact_id": "claude_code_connector_logs",
+  "display_name": "Claude Code Connector Logs",
+  "category": "AI Tools",
+  "description": "The log Claude Code keeps of each connector it talks to, for each folder it was run in: when, in which session, and what was noted or went wrong. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 1800,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\claude-cli-nodejs\\Cache\\*\\mcp-logs-*\\*.jsonl"
+      ],
+      "module": "claude_code_connector_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "network_activity"
+  ]
+}

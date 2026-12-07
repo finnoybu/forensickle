@@ -327,7 +327,29 @@ environment and dated copies of the settings, hashed and not read, as
 the sign-in files are), and `codex_turn_items`, `codex_session_names`
 and `codex_sandbox_logs`.
 
-Not yet done for these two programs, and backlogged:
+Built 2026-12-07, the Claude desktop app (tier 2), from the Store build
+on the machine these were built on, which keeps its data under
+`%LOCALAPPDATA%\Claude-Data`: `claude_desktop_messages` and
+`claude_desktop_transcripts` (its agent sessions are kept in the form of
+Claude Code's transcripts and are read by the same code),
+`claude_desktop_sessions`, `claude_desktop_logs`,
+`claude_desktop_scheduled_tasks` and `claude_desktop_pending_uploads`;
+and for Claude Code, `claude_code_connector_logs`. The same paths under
+`%APPDATA%\Claude`, where a build not from the Store is thought to keep
+them, are in the definitions and have not been seen on a machine.
+
+Not yet done for the desktop app, and backlogged:
+
+- Its ordinary conversations, settings and drafts, which it keeps in
+  LevelDB stores (`IndexedDB`, `Local Storage`, `Session Storage`).
+  Forensickle has no LevelDB reader. Until it has, a conversation held
+  in the app's chat and not in an agent session is not covered.
+- Its own settings (`claude_desktop_config.json` and the files beside
+  it), which hold the folders each kind of session was granted.
+- Never read: the `.audit-key` beside each session's record, the cookie
+  store, and the file of SSH state, which hold keys or tokens.
+
+Not yet done for Claude Code and Codex, and backlogged:
 
 - Claude Code's settings (`settings.json`, and `.claude.json` in the
   profile): the hooks set to run commands and the servers it is set to

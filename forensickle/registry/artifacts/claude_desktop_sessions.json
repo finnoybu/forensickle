@@ -1,0 +1,24 @@
+{
+  "artifact_id": "claude_desktop_sessions",
+  "display_name": "Claude Desktop Sessions",
+  "category": "AI Tools",
+  "description": "The file the Claude desktop app keeps for each agent session: its title and first request, the account, the folders it was given, the sites it was allowed to reach, the connectors set for it and the files it was seen to make. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Claude-Data\\*\\local-agent-mode-sessions\\*\\*\\local_*.json",
+        "%APPDATA%\\Claude\\local-agent-mode-sessions\\*\\*\\local_*.json"
+      ],
+      "module": "claude_desktop_sessions",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}
