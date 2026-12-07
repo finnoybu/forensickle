@@ -195,7 +195,12 @@ pub(crate) fn windows_1252(byte: u8) -> char {
 /// A lease time: seconds since 1970, as stored.
 fn lease(values: &Values, name: &str) -> (Option<i64>, Option<u64>) {
     let raw = values.number(name);
-    (raw.filter(|&t| t > 0).map(|t| t as i64 * 1000), raw)
+    // A time too far off to be one is no time; the number stored is still
+    // given beside it.
+    let time = raw
+        .filter(|&t| t > 0)
+        .and_then(|t| i64::try_from(t).ok()?.checked_mul(1000));
+    (time, raw)
 }
 
 fn interface_entry(

@@ -149,7 +149,9 @@ fn table(
 }
 
 fn seconds(row: &Row<'_>, column: &str) -> Option<i64> {
-    row.integer(column).filter(|s| *s > 0).map(|s| s * 1000)
+    row.integer(column)
+        .filter(|s| *s > 0)
+        .and_then(|s| s.checked_mul(1000))
 }
 
 fn flag(row: &Row<'_>, column: &str) -> Option<bool> {

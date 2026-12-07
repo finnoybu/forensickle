@@ -836,7 +836,7 @@ impl Parser for Ares {
                             .as_deref()
                             .and_then(|text| text.trim().parse::<i64>().ok())
                             .filter(|&seconds| seconds > 0)
-                            .map(|seconds| seconds * 1000);
+                            .and_then(|seconds| seconds.checked_mul(1000));
                         add(property, name, stored, time);
                     }
                     _ => add(property, name, plain(value), None),

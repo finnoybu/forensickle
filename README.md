@@ -34,6 +34,12 @@ Want to try it before reading about it? On a Windows machine, this takes you fro
    `triage` is the quickest profile. `standard` and `full` gather more and take longer.
 5. **Read the report.** When it finishes it names the package it wrote. Beside it, in `C:\forensickle-out`, is an HTML report: open that in any browser. No server and no internet connection are needed.
 
+   The event logs and the registry have too many entries to fit in one file, so that report shows how many there are and not the entries themselves. The collection says so when it finishes, and gives the command that shows all of them:
+   ```
+   target\release\forensickle-agent.exe view <package> --open
+   ```
+   This serves the full report to your browser from the command prompt. Close the prompt, or press Ctrl+C, when you are done.
+
 Prefer a window to a command line? Run `target\release\forensickle-agent.exe` with nothing after it, pick where the package goes and which profile to use, and press the button.
 
 Two things to know before you share what it produces:

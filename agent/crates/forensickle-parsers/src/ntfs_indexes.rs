@@ -164,9 +164,20 @@ impl Parser for NtfsIndexes {
             let mut reader = source.open().map_err(io)?;
             reader.seek(SeekFrom::Start(8)).map_err(io)?;
             while let Some(head) = header(&mut reader).map_err(io)? {
-                let body = (head.length - HEADER as u64) as usize;
-                let mut bytes = vec![0u8; body];
-                reader.read_exact(&mut bytes).map_err(io)?;
+                // Read as far as the header says and no room made before
+                // the bytes are there: a header can say gigabytes.
+                let body = head.length - HEADER as u64;
+                let mut bytes = Vec::new();
+                (&mut reader)
+                    .take(body)
+                    .read_to_end(&mut bytes)
+                    .map_err(io)?;
+                if bytes.len() as u64 != body {
+                    return Err(io(std::io::Error::new(
+                        std::io::ErrorKind::UnexpectedEof,
+                        "a folder's index is cut short",
+                    )));
+                }
                 let mut p = 0;
                 let mut take = |n: usize| {
                     let part = &bytes[p.min(bytes.len())..(p + n).min(bytes.len())];
@@ -279,8 +290,18 @@ fn header(reader: &mut dyn Read) -> std::io::Result<Option<Head>> {
         records: u64_at(40) as usize,
         note: u32_at(48),
     };
-    let parts =
-        (HEADER + head.name_units * 2 + head.root + head.bitmap + head.records + head.note) as u64;
+    // Added so that parts too large to be true are a mismatch and nothing
+    // worse.
+    let parts = [
+        HEADER,
+        head.name_units * 2,
+        head.root,
+        head.bitmap,
+        head.records,
+        head.note,
+    ]
+    .iter()
+    .fold(0u64, |sum, part| sum.saturating_add(*part as u64));
     if parts != head.length {
         return Err(std::io::Error::other(
             "a folder's parts do not add up to its length",

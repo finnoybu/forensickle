@@ -795,7 +795,9 @@ fn attribute(data: &[u8]) -> Result<String, &'static str> {
     let kind = u16::from_le_bytes(data.get(4..6).ok_or(short)?.try_into().expect("2 bytes"));
     let flags = u32_at(8)?;
     let count = u32_at(12)?;
-    let mut values = Vec::with_capacity(count);
+    // The count is the descriptor's own word for it; room is made for no
+    // more values than the descriptor has bytes to place.
+    let mut values = Vec::with_capacity(count.min(data.len() / 4));
     for index in 0..count {
         let at = u32_at(16 + 4 * index)?;
         let word = || -> Result<[u8; 8], &'static str> {

@@ -647,6 +647,28 @@ complete. A stopped thread may hold a working copy open, which is then
 left in the working folder. The registry's per-artifact `timeout` is not
 used by the agent.
 
+## A fault in the agent itself
+
+A file that is damaged, or made to be, can find a mistake in the code that
+reads it. Such a mistake must cost one artifact and not the collection:
+
+- **The fault is caught where the artifact is run.** A parser or a live
+  collector runs on a thread of its own, and one that fails is reported as
+  failed. The rest of the work on an artifact (finding its sources, reading
+  and keeping them) is caught too. Either way the artifact's status is
+  `error`, its notes say the agent failed and with what words, and the
+  other artifacts, the log and the manifest are written as they would have
+  been. The release build does not end the program on a fault.
+- **Arithmetic is checked in the release build**, as it is under test. A
+  number in a file too large for what is done with it is a fault that is
+  caught, not a wrong answer that passes for a right one. Where a file can
+  honestly hold such a number (a time far out of range), the code gives no
+  value for it in place of failing.
+- **What a file says about its own size is not trusted with memory.** Room
+  is made for what is there to read, not for what a count or a length
+  claims, and lists and templates that refer to one another are followed
+  only as far as the file could really hold.
+
 ## Known gaps in what is ported
 
 - `process_list` on macOS and Linux has one-second start times and no token

@@ -271,6 +271,9 @@ fn described(item: &[u8], nested: bool) -> Option<Item> {
         .then(|| {
             (4..item.len().saturating_sub(20))
                 .filter(|&at| item[at..at + 3] == [0x14, 0x00, 0x1F])
+                // The steps are at the first or second such place. An item
+                // filled with them is not read from every one in turn.
+                .take(64)
                 .map(|at| parse_steps(&item[at..], true).0)
                 .find(|steps| steps.len() > 1)
         })

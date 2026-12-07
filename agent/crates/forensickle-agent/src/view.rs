@@ -271,7 +271,10 @@ mod tests {
         });
         let page = packed(&manifest, "a line\n", "forensickle_LAB-01.zip", &registry);
         let start = page.find("const DATA = ").unwrap() + "const DATA = ".len();
-        let end = start + page[start..].find(";\n").unwrap();
+        // The page's lines end as the checkout gave them, which on Windows
+        // can be with a carriage return.
+        let rest = &page[start..];
+        let end = start + rest.find(";\r\n").or(rest.find(";\n")).unwrap();
         let data: Value = serde_json::from_str(&page[start..end]).unwrap();
         assert_eq!(data["packed"], true);
         assert_eq!(data["manifest"], manifest);

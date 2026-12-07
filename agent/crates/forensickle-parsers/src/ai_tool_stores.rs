@@ -455,8 +455,10 @@ fn logs(
         let mut entry = blank();
         put(&mut entry, "id", json!(row.integer("id")));
         // Seconds, and the billionths of a second after them.
-        let timestamp = row.integer("ts").filter(|s| *s > 0).map(|seconds| {
-            seconds * 1000 + row.integer("ts_nanos").unwrap_or(0).clamp(0, 999_999_999) / 1_000_000
+        let timestamp = row.integer("ts").filter(|s| *s > 0).and_then(|seconds| {
+            seconds
+                .checked_mul(1000)?
+                .checked_add(row.integer("ts_nanos").unwrap_or(0).clamp(0, 999_999_999) / 1_000_000)
         });
         put(&mut entry, "timestamp", json!(timestamp));
         put(

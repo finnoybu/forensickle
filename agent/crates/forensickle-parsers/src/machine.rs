@@ -252,7 +252,8 @@ fn said(value: &hive::Value, how: How) -> Option<String> {
         How::Plain => None,
         How::UnixSeconds => number
             .filter(|seconds| *seconds != 0)
-            .map(|seconds| forensickle_core::time::utc_iso(seconds as i64 * 1000)),
+            .and_then(|seconds| (seconds as i64).checked_mul(1000))
+            .map(forensickle_core::time::utc_iso),
         How::FileTime => ticks()
             .filter(|ticks| *ticks != 0)
             .map(|ticks| forensickle_core::time::utc_iso(filetime_ms(ticks))),

@@ -83,7 +83,7 @@ pub(crate) fn stored_time(row: &Row<'_>, column: &str) -> Option<i64> {
     match row.cell(column)? {
         Cell::Text(text) => written_time(text.trim()),
         Cell::Integer(count) if *count >= 100_000_000_000 => Some(*count),
-        Cell::Integer(count) if *count > 0 => Some(count * 1000),
+        Cell::Integer(count) if *count > 0 => count.checked_mul(1000),
         _ => None,
     }
 }

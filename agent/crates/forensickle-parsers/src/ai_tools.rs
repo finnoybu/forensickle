@@ -1342,7 +1342,7 @@ fn codex_duration(payload: &Value) -> Option<i64> {
     let duration = payload.get("duration")?;
     let seconds = duration.get("secs").and_then(Value::as_i64)?;
     let nanos = duration.get("nanos").and_then(Value::as_i64).unwrap_or(0);
-    Some(seconds * 1000 + nanos / 1_000_000)
+    seconds.checked_mul(1000)?.checked_add(nanos / 1_000_000)
 }
 
 /// The files a patch changed, each with the path it is stored under.

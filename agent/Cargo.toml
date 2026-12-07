@@ -22,7 +22,11 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 strip = true
-panic = "abort"
+# No `panic = "abort"`: a fault in reading one artifact is caught where that
+# artifact is run and recorded against it, and the collection goes on. And
+# arithmetic on what a file says is checked, as it is in the tests, so that
+# a number too large is a fault that is caught and not a wrong answer.
+overflow-checks = true
 
 # The release build is made small, but not where the time goes: hashing the
 # files the artifacts name is most of what a collection does besides

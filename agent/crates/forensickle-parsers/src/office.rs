@@ -141,7 +141,9 @@ fn item(stored: &str) -> Item {
         let Some(end) = marked.find(']') else {
             break;
         };
-        let (mark, number) = marked[..end].split_at(marked[..end].len().min(1));
+        // The mark is the first character, whatever it is.
+        let first = marked[..end].chars().next().map_or(0, char::len_utf8);
+        let (mark, number) = marked[..end].split_at(first);
         match mark {
             "T" => {
                 last_opened = u64::from_str_radix(number, 16)
@@ -573,6 +575,19 @@ mod tests {
         let software = b.key("Software", 0, &[], &[microsoft]);
         let root = b.key("ROOT", 0, &[], &[software]);
         SourceFile::from_bytes(r"C:\Users\analyst\NTUSER.DAT", b.finish(root, 1, 1))
+    }
+
+    #[test]
+    fn a_mark_that_is_not_a_letter_is_passed_over() {
+        // A mark of more than one byte, an empty one, and one never closed.
+        let read = item("[\u{e9}01][T01DA6B6C8E4F8000][]*C:\\a.docx");
+        assert_eq!(read.path, r"C:\a.docx");
+        assert!(read.last_opened.is_some());
+        assert_eq!(
+            item("[\u{4e2d}\u{6587}]*C:\\b.docx").path,
+            "[\u{4e2d}\u{6587}]*C:\\b.docx"
+        );
+        assert_eq!(item("[\u{e9}").path, "[\u{e9}");
     }
 
     #[test]

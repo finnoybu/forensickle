@@ -273,6 +273,11 @@ impl Hive {
             }
             // Oldest changes first.
             usable.sort_by_key(|(_, entries, _)| entries[0].sequence);
+            // A hive grows only by pages a log holds, so it is never
+            // larger than itself and its logs together. An entry that
+            // writes further out than that is damage, and is not followed
+            // into gigabytes of nothing.
+            let most = bins.len() + logs.iter().map(|(_, log)| log.len()).sum::<usize>();
             let mut next = None;
             for (name, entries, log_root) in usable {
                 let mut applied: Option<AppliedLog> = None;
@@ -283,6 +288,18 @@ impl Hive {
                     }
                     // A gap: the entries after it belong to an older pass.
                     if next.is_some_and(|expected| entry.sequence != expected) {
+                        break;
+                    }
+                    if entry
+                        .pages
+                        .iter()
+                        .any(|(offset, page)| offset.saturating_add(page.len()) > most)
+                    {
+                        replay.notes.push(format!(
+                            "{name}: entry {} writes past where the hive could end; it and \
+                             what follows it were not used",
+                            entry.sequence
+                        ));
                         break;
                     }
                     bins_size = entry.bins_size as usize;
@@ -666,6 +683,14 @@ impl<'h> Key<'h> {
             } else {
                 out.push(item);
             }
+            // Every key takes room in the hive, so a list cannot name more
+            // keys than the hive has room for. Lists that point at one
+            // another can otherwise name the same few a great many times.
+            if out.len() > self.hive.bins.len() / 8 {
+                return Err(damaged(
+                    "a subkey list names more keys than the hive can hold",
+                ));
+            }
         }
         Ok(())
     }
@@ -1048,6 +1073,37 @@ mod tests {
         let other = b.key("Other", WRITTEN, &[], &[]);
         let root = b.key("ROOT", WRITTEN, &[], &[child, other]);
         b.finish(root, primary, secondary)
+    }
+
+    #[test]
+    fn lists_that_point_at_one_another_are_damage_and_not_a_flood() {
+        let mut b = Builder::new();
+        let child = b.key("Child", WRITTEN, &[], &[]);
+        let key = b.key("Parent", WRITTEN, &[], &[child]);
+        // A list of lists, each of which names the one below it a thousand
+        // times over: seven deep, that is more keys than there are atoms
+        // to write them on, from a few kilobytes.
+        let list_of = |b: &mut Builder, kind: &[u8; 2], item: u32, count: u16| {
+            let mut cell = kind.to_vec();
+            cell.extend_from_slice(&count.to_le_bytes());
+            for _ in 0..count {
+                cell.extend_from_slice(&item.to_le_bytes());
+            }
+            b.cell(&cell)
+        };
+        let mut list = list_of(&mut b, b"li", child, 1000);
+        for _ in 0..6 {
+            list = list_of(&mut b, b"ri", list, 1000);
+        }
+        let at = key as usize + 4;
+        b.bins[at + 0x14..at + 0x18].copy_from_slice(&1000u32.to_le_bytes());
+        b.bins[at + 0x1c..at + 0x20].copy_from_slice(&list.to_le_bytes());
+        let root = b.key("ROOT", 0, &[], &[key]);
+        let hive = Hive::load(b.finish(root, 1, 1), &[]).unwrap();
+        let began = std::time::Instant::now();
+        let read = hive.open("Parent").unwrap().unwrap().subkeys();
+        assert!(read.is_err());
+        assert!(began.elapsed() < std::time::Duration::from_secs(5));
     }
 
     #[test]

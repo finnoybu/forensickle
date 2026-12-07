@@ -335,6 +335,14 @@ fn run(cli: Cli) -> Result<(), String> {
             if report {
                 let written = write_report(&run.package_path, None, &registry)?;
                 outln!("report:  {}", written.display());
+                if view::has_large(&run.package_path) {
+                    outln!(
+                        "note: this package has an artifact with more entries than one file can \
+                         hold. The file shows its counts; run `forensickle-agent view \"{}\" --open` \
+                         to see every entry.",
+                        run.package_path.display()
+                    );
+                }
             }
             Ok(())
         }

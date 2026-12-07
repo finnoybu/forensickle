@@ -1325,6 +1325,30 @@ fn table_outcome(
     Ok(outcome)
 }
 
+/// The outcome of an artifact the work on which stopped with a fault in
+/// the agent itself (a panic), with what the fault said.
+fn faulted(parse_on: ParseOn, fault: &(dyn std::any::Any + Send)) -> Outcome {
+    let said = fault
+        .downcast_ref::<&str>()
+        .map(|said| said.to_string())
+        .or_else(|| fault.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "no reason was given".to_string());
+    Outcome {
+        status: "error",
+        parse_on,
+        entries: None,
+        result_path: None,
+        source_files: Vec::new(),
+        messages: vec![format!(
+            "the agent failed while working on this artifact ({said}); what the package \
+             holds of it, if anything, is not complete. This is a fault in the agent and \
+             not in the machine it was run on"
+        )],
+        duration_ms: 0,
+        incomplete: true,
+    }
+}
+
 /// What every lane of a collection is given.
 struct Common<'a> {
     registry: &'a Registry,
@@ -1438,16 +1462,25 @@ fn run_groups(
             },
             Some((def, config)) => {
                 let task = resolve(def, setting, RunMode::Standalone);
-                run_artifact(
-                    zip,
-                    kept.as_deref_mut(),
-                    artifact_id,
-                    config,
-                    task.parse_on,
-                    task.collect_source,
-                    host,
-                    &mut state,
-                )?
+                // A fault in the work on one artifact is that artifact's
+                // error. The others are still collected, and the package
+                // still has its manifest.
+                let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    run_artifact(
+                        zip,
+                        kept.as_deref_mut(),
+                        artifact_id,
+                        config,
+                        task.parse_on,
+                        task.collect_source,
+                        host,
+                        &mut state,
+                    )
+                }));
+                match ran {
+                    Ok(outcome) => outcome?,
+                    Err(fault) => faulted(task.parse_on, &*fault),
+                }
             }
         };
         outcome.duration_ms = time::epoch_ms_now() - t0;
@@ -1592,6 +1625,10 @@ fn run_artifact(
         work_dir,
         ..
     } = *host;
+    #[cfg(test)]
+    if artifact_id == "planted_fault" {
+        panic!("planted for the test");
+    }
     let mut outcome = Outcome {
         status: "no_sources",
         parse_on,
@@ -2397,6 +2434,19 @@ fn ntfs_piece(
                 // they are being read, before the disk is let go: it is
                 // read from the beginning, all of it.
                 if let Ok(taken) = &taken {
+                    // Said before the copy is handed on, so that the log
+                    // has the read before any use another lane makes of
+                    // it.
+                    log.line(format!(
+                        "{original_path}: {} bytes read in {:.1} s, SHA-256 {}; working copy {}",
+                        taken.size,
+                        seconds(began),
+                        taken.sha256,
+                        match taken.spilled_to() {
+                            Some(file) => format!("at {}", file.display()),
+                            None => "held in memory".to_string(),
+                        }
+                    ));
                     if !ordinary_files && skipped == 0 && names_file(&path, "$MFT") {
                         host.shared.offer(drive_of(&path), taken.clone());
                     }
@@ -2412,16 +2462,6 @@ fn ntfs_piece(
                         continue;
                     }
                 };
-                log.line(format!(
-                    "{original_path}: {} bytes read in {:.1} s, SHA-256 {}; working copy {}",
-                    taken.size,
-                    seconds(began),
-                    taken.sha256,
-                    match taken.spilled_to() {
-                        Some(file) => format!("at {}", file.display()),
-                        None => "held in memory".to_string(),
-                    }
-                ));
                 // From here the work is shared out. Keeping a source,
                 // parsing it and compressing what was parsed each take
                 // about as long as the others on a large table, and none
@@ -3347,8 +3387,15 @@ mod tests {
     /// A registry with one real artifact pointed at a file we control, one
     /// whose source does not exist, and one with no Rust parser.
     fn fixture(name: &str) -> Fixture {
-        let dir =
-            std::env::temp_dir().join(format!("forensickle-pkg-{name}-{}", std::process::id()));
+        // A folder of its own for each test, whatever name it gives: tests
+        // run side by side, and two that shared one removed each other's
+        // files.
+        static MADE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!(
+            "forensickle-pkg-{name}-{}-{}",
+            std::process::id(),
+            MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("etc")).unwrap();
         std::fs::write(
@@ -3503,6 +3550,62 @@ mod tests {
         // A source only one artifact names is not held for anyone.
         let alone = Shared::plan(&fx.registry, &profile(Collect::Upload), Platform::current());
         assert!(alone.uses.is_empty());
+        std::fs::remove_dir_all(&fx.dir).unwrap();
+    }
+
+    /// A fault in the agent while it works on one artifact is that
+    /// artifact's error, and the rest of the collection is as it would
+    /// have been.
+    #[test]
+    fn a_fault_in_one_artifact_is_its_error_and_the_others_are_collected() {
+        let fx = fixture("fault");
+        let platform = Platform::current().as_str();
+        let hosts = fx.dir.join("etc/hosts");
+        let def = |id: &str| {
+            serde_json::from_value(serde_json::json!({
+                "artifact_id": id, "display_name": id, "category": "Test",
+                "can_parse": true, "can_retain": true, "parse_location": "client",
+                "platforms": { platform: {
+                    "source_paths": [hosts.display().to_string()],
+                    "source_type": "file" } }
+            }))
+            .unwrap()
+        };
+        let registry =
+            Registry::from_definitions(vec![def("hosts_file"), def("planted_fault")]).unwrap();
+        let setting = ArtifactSetting {
+            parse: true,
+            collect: Collect::Upload,
+            parse_location: None,
+        };
+        let profile = Profile {
+            name: "fault".into(),
+            artifacts: ["planted_fault", "hosts_file"]
+                .iter()
+                .map(|id| (id.to_string(), setting))
+                .collect(),
+        };
+        let run = collect(
+            &registry,
+            &profile,
+            &fx.identity,
+            History::default(),
+            &fx.dir.join("out"),
+        )
+        .unwrap();
+        let failed = &run.manifest.artifacts["planted_fault"];
+        assert_eq!(failed.status, "error");
+        assert!(failed.incomplete);
+        assert!(
+            failed.messages[0].contains("planted for the test"),
+            "{:?}",
+            failed.messages
+        );
+        // The other artifact, and the package itself, are whole.
+        let hosts = &run.manifest.artifacts["hosts_file"];
+        assert_eq!(hosts.entries, Some(2));
+        assert!(hosts.source_files[0].preserved);
+        assert!(entry_names(&run.package_path).contains(&"manifest.json".to_string()));
         std::fs::remove_dir_all(&fx.dir).unwrap();
     }
 
@@ -3724,7 +3827,14 @@ mod tests {
         let found = log
             .find("the folders are found in the copy of the drive's file table")
             .unwrap_or_else(|| panic!("the indexes use the copy:\n{log}"));
-        assert!(read < found, "the table is read first:\n{log}");
+        // The lanes' lines are put together by their times, which are to
+        // the millisecond: two lanes' lines of one millisecond are not in
+        // any order, so it is the times that are held to.
+        let time_of = |at: usize| &log[log[..at].rfind('\n').map_or(0, |line| line + 1)..][..24];
+        assert!(
+            time_of(read) <= time_of(found),
+            "the table is read first:\n{log}"
+        );
         // The table was read once, from the drive.
         assert_eq!(log.matches("$MFT: opened").count(), 1, "{log}");
         assert_eq!(

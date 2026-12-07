@@ -240,7 +240,8 @@ pub fn parse_retrieval_pointers(buf: &[u8]) -> io::Result<(Vec<Run>, u64)> {
     };
     let count = u32::from_le_bytes(buf.get(..4).ok_or_else(short)?.try_into().expect("4 bytes"));
     let mut vcn = word(8)?;
-    let mut runs = Vec::with_capacity(count as usize);
+    // No more room than the answer has bytes to describe.
+    let mut runs = Vec::with_capacity((count as usize).min(buf.len() / 16));
     for index in 0..count as usize {
         let next = word(16 + index * 16)?;
         let lcn = word(24 + index * 16)?;
@@ -1460,6 +1461,17 @@ mod win {
             assert!(raw == expected, "the bytes read from the volume differ");
         }
 
+        /// Writes a file and has Windows put it on the disk before going on.
+        /// What was written a moment ago is at first only in memory, and a
+        /// read from the volume sees what is on the disk: without this the
+        /// tests below pass or fail by how soon Windows gets round to it.
+        fn written_through(path: &Path, contents: &[u8]) {
+            use std::io::Write;
+            let mut file = std::fs::File::create(path).unwrap();
+            file.write_all(contents).unwrap();
+            file.sync_all().unwrap();
+        }
+
         /// A file of a few bytes, which NTFS keeps inside its own record,
         /// reads the same from the volume. An empty one reads as nothing.
         #[test]
@@ -1477,7 +1489,7 @@ mod win {
                 ("odd.bin", &[0xA5u8; 333][..]),
             ] {
                 let path = dir.join(name);
-                std::fs::write(&path, contents).unwrap();
+                written_through(&path, contents);
                 let mut raw = Vec::new();
                 super::open(&path)
                     .unwrap_or_else(|e| panic!("{name}: {e}"))
@@ -1501,14 +1513,14 @@ mod win {
                 std::env::temp_dir().join(format!("forensickle-streams-{}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             let file = dir.join("with streams.txt");
-            std::fs::write(&file, b"the file's own contents").unwrap();
+            written_through(&file, b"the file's own contents");
             let large: Vec<u8> = (0..300_000u32).map(|i| (i % 253) as u8).collect();
             for (stream, contents) in [
                 ("Zone.Identifier", &b"[ZoneTransfer]\r\nZoneId=3\r\n"[..]),
                 ("large", &large[..]),
             ] {
                 let path = dir.join(format!("with streams.txt:{stream}"));
-                std::fs::write(&path, contents).unwrap();
+                written_through(&path, contents);
                 let mut raw = Vec::new();
                 super::open(&path)
                     .unwrap_or_else(|e| panic!("{stream}: {e}"))

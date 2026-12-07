@@ -471,7 +471,9 @@ impl Parser for Inventory {
                             }
                             json!(read)
                         }
-                        Kind::UnixTime => json!(count(raw).as_i64().map(|s| s * 1000)),
+                        Kind::UnixTime => {
+                            json!(count(raw).as_i64().and_then(|s| s.checked_mul(1000)))
+                        }
                         Kind::Sha1 => json!(raw.as_str().and_then(sha1_of)),
                     };
                     entry.insert(field.to_string(), value);

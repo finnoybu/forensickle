@@ -565,7 +565,7 @@ pub(crate) fn ordinary_path(stored: &str, command: bool, windows: Option<&str>) 
     };
     path = path.strip_prefix(r"\??\").unwrap_or(&path).to_string();
 
-    let drive = windows.map(|w| &w[..2]);
+    let drive = windows.and_then(|w| w.get(..2));
     let lower = path.to_ascii_lowercase();
     let after = |prefix: &str| {
         lower
@@ -854,6 +854,19 @@ mod tests {
         assert_eq!(removed["start_name"], "disabled");
         assert_eq!(removed["type_name"], "own process, interactive");
         assert_eq!(removed["binary"], r"C:\Program Files\Old App\old.exe");
+    }
+
+    #[test]
+    fn a_windows_folder_too_short_to_name_a_drive_is_done_without() {
+        // One byte, and a first character of more than one byte.
+        for folder in ["C", "", "\u{e9}", "\u{4e2d}\u{6587}"] {
+            assert_eq!(
+                ordinary_path(r"C:\Tools\a.exe -run", true, Some(folder)),
+                r"C:\Tools\a.exe"
+            );
+            let _ = ordinary_path(r"\SystemRoot\System32\a.sys", true, Some(folder));
+            let _ = ordinary_path(r"System32\a.sys", false, Some(folder));
+        }
     }
 
     #[test]

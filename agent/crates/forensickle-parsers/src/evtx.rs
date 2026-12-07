@@ -145,6 +145,12 @@ const RECORDS_AT: usize = 0x200;
 const RECORD_HEADER: usize = 24;
 const NESTING: usize = 32;
 
+/// The most nodes one record's XML may come to. A chunk is 64 KiB, and a
+/// record written by Windows comes to a few hundred; templates made to
+/// hold one another twice over would come to billions from a few
+/// kilobytes, and are stopped here.
+const RENDERED: usize = 1_000_000;
+
 impl Parser for EventLogs {
     fn artifact_id(&self) -> &'static str {
         "event_logs"
@@ -322,6 +328,7 @@ fn each_record(
             .fragment(at + RECORD_HEADER, at + size - 4, false, 0)
             .and_then(|(nodes, _)| {
                 let mut out = Vec::new();
+                chunk.left = RENDERED;
                 chunk.render(&nodes, None, &mut out, 0)?;
                 out.into_iter()
                     .find_map(|node| match node {
@@ -444,6 +451,8 @@ struct Chunk<'a> {
     templates: HashMap<usize, Rc<Vec<Node>>>,
     /// Templates being read, so that one that refers to itself is caught.
     reading: HashSet<usize>,
+    /// How many more nodes the record being rendered may come to.
+    left: usize,
     /// Set while a record left from the chunk's earlier use is read: what
     /// it refers to may have been written over, so every name and template
     /// is checked to be the one meant.
@@ -457,6 +466,7 @@ impl<'a> Chunk<'a> {
             names: HashMap::new(),
             templates: HashMap::new(),
             reading: HashSet::new(),
+            left: RENDERED,
             strict: false,
         }
     }
@@ -838,6 +848,10 @@ impl<'a> Chunk<'a> {
             return Err("templates are nested too deeply".into());
         }
         for node in nodes {
+            self.left = self
+                .left
+                .checked_sub(1)
+                .ok_or_else(|| "the record's templates hold one another without end".to_string())?;
             match node {
                 Node::Template(template, values) => {
                     let template = template.clone();

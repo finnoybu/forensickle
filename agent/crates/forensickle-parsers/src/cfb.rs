@@ -44,10 +44,15 @@ impl Layout<'_> {
     /// The sectors of a chain joined up. A chain that runs off the file or
     /// loops ends where it does so.
     fn chain(&self, first: u32) -> Vec<u8> {
+        self.chain_of(first, u64::MAX)
+    }
+
+    /// A chain's sectors up to the size wanted of it and no further.
+    fn chain_of(&self, first: u32, wanted: u64) -> Vec<u8> {
         let mut out = Vec::new();
         let mut at = first;
         let mut steps = 0;
-        while at < END_OF_CHAIN && steps <= self.fat.len() {
+        while at < END_OF_CHAIN && steps <= self.fat.len() && (out.len() as u64) < wanted {
             let Some(sector) = self.sector(at) else { break };
             out.extend_from_slice(sector);
             at = self.fat.get(at as usize).copied().unwrap_or(END_OF_CHAIN);
@@ -132,6 +137,7 @@ pub(crate) fn open(data: &[u8]) -> Result<Compound, String> {
     };
 
     let mut streams = Vec::new();
+    let mut held = 0usize;
     for entry in directory.chunks_exact(128) {
         // 2 is a stream; storages, the root and unused entries are passed.
         if entry[66] != 2 {
@@ -154,9 +160,16 @@ pub(crate) fn open(data: &[u8]) -> Result<Compound, String> {
         let mut content = if size < mini_cutoff {
             small(start, size)
         } else {
-            layout.chain(start)
+            layout.chain_of(start, size)
         };
         content.truncate(size.min(content.len() as u64) as usize);
+        // Streams do not share sectors, so together they are no larger
+        // than the file. Entries that all name one long chain are damage,
+        // and are not each given a copy of it.
+        held += content.len();
+        if held > data.len().saturating_mul(2) {
+            return Err("the compound file's streams hold more than the file does".to_string());
+        }
         streams.push((name, content));
     }
     Ok(Compound { streams })
