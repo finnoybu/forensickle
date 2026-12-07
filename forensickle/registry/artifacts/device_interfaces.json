@@ -2,7 +2,7 @@
   "artifact_id": "device_interfaces",
   "display_name": "Device Interfaces",
   "category": "External Devices",
-  "description": "Each disk, volume, portable device, USB device and storage port registered as a device interface, from every control set, with the device it is. The key's last-write time is often when the device was last connected.",
+  "description": "Each disk, volume, portable device, USB device and storage port registered as a device interface, from every control set, with the device it is. The key's last-write time is often when the device was last connected. An interface whose key Windows has removed is read from the space it left, where it has not been written over, and marked deleted.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

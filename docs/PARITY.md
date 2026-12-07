@@ -230,7 +230,7 @@ difference is a difference in parsing.
 | `scsi_devices` | RECmd, its SCSI plugin | 10 of 12 | **At parity** (2026-12-06): 8 of 8 disks, every compared value equal. The disk identifier and first-seen time are not compared: the plugin gives every disk of a model the first one's (see below) |
 | `swd_devices` | RECmd, its SWD plugin | every column | **At parity** (2026-12-06): 67 of 67 devices, one of them deleted, every value equal |
 | `bluetooth_devices` | RECmd, its Bluetooth plugin | n/a | Nothing to compare (2026-12-06): no device is paired with the test machine. Tested on made-up data only |
-| `device_interfaces` | RECmd, its DeviceClasses plugin | every column | **At parity** (2026-12-06): 104 of 104 interfaces, every value equal |
+| `device_interfaces` | RECmd, its DeviceClasses plugin | every column | **At parity** (2026-12-07): 104 of 104 interfaces, every value equal, among them a volume whose key had been removed, which the reference lists as present and Forensickle marks deleted |
 | `volume_info_cache` | RECmd, its VolumeInfoCache plugin | every column | **At parity** (2026-12-06): 6 of 6 drive letters, every value equal |
 | `installer_products` | RECmd, its Products plugin | every column | **At parity** (2026-12-06): 165 of 165 installed products and 154 of 154 advertised ones, every value equal. The products in each user's own hive are Forensickle's own |
 | `packaged_apps` | RECmd, its WindowsApp plugin | n/a | Nothing to compare (2026-12-06): the plugin reads the packages listed under `Families`, and the test machine, which runs Windows 11, has no such key. Forensickle reported 293 packages from `Packages`. The install time is tested on made-up data only |
@@ -1504,6 +1504,14 @@ beside the artifacts that read particular keys and say what they mean.
   comparison of `swd_devices` found a deleted print queue whose times
   RECmd reported and Forensickle did not; the hive reader now finds a
   deleted key's children that way, for these artifacts and the USB ones.
+- **An interface whose key was removed.** A later comparison of
+  `device_interfaces` found 103 of the reference's 104: a volume's key
+  written the night before had been removed, and was no longer under its
+  class in the hive or at any point in its logs. RECmd recovers such a key
+  and lists it with the rest, with nothing to say it is gone. Forensickle
+  now reads it from the space it left and marks it `deleted`. What such a
+  key pointed to may have been reused, so the device it belonged to can
+  be missing, and a key written over is not found at all.
 - **Each disk's own identifier.** RECmd's SCSI plugin reads `DiskId` and
   `InitialTimestamp` from the first device under each make and model and
   gives them to every device under it. On the test machine it gave six

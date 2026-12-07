@@ -165,7 +165,8 @@ Added 2026-12-06, each of which was raw only before:
   portable devices and volumes
 - `bluetooth_devices`: each paired device, with when it was last seen
 - `device_interfaces`: disks, volumes, portable devices, USB devices and
-  storage ports registered as device interfaces
+  storage ports registered as device interfaces, with those whose keys
+  have been removed and not yet written over
 - `volume_info_cache`: the label and kind of the volume each drive letter
   last had
 

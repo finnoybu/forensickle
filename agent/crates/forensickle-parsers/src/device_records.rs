@@ -29,6 +29,13 @@
 //!   device_type, name, serial_number
 //!                        the parts of the key's name, as RECmd's plugin
 //!                        splits it
+//!   deleted              true for a key read from space the hive has
+//!                        freed: an interface whose key Windows has
+//!                        removed and not yet written over. What such a
+//!                        key pointed to may have been reused, so its
+//!                        device_instance can be missing. A copy left
+//!                        behind of a key that is still there, with the
+//!                        same time, is not reported
 //!
 //! # `volume_info_cache`
 //!
@@ -191,7 +198,7 @@ impl Parser for BluetoothDevices {
     }
 }
 
-const INTERFACE_FIELDS: [&str; 13] = [
+const INTERFACE_FIELDS: [&str; 14] = [
     "source",
     "hive_state",
     "control_set",
@@ -205,6 +212,7 @@ const INTERFACE_FIELDS: [&str; 13] = [
     "serial_number",
     "key_path",
     "key_last_write",
+    "deleted",
 ];
 
 /// The interface classes read, with what each is.
@@ -260,6 +268,9 @@ impl Parser for DeviceInterfaces {
             if m.kind != HiveKind::System {
                 continue;
             }
+            // The class keys read, and the interfaces now under each.
+            let mut read: Vec<(String, u32, String, &str)> = Vec::new();
+            let mut present = std::collections::HashSet::new();
             for (number, set) in control_sets(&m).map_err(|e| m.malformed(e))? {
                 let base = r"Control\DeviceClasses";
                 let Some(classes) = under(&set, base).map_err(|e| m.malformed(e))? else {
@@ -274,34 +285,86 @@ impl Parser for DeviceInterfaces {
                     };
                     let class_path = format!(r"{}\{base}\{}", set.name(), class.name());
                     for device in class.subkeys().map_err(|e| m.malformed(e))? {
-                        let key_name = device.name();
-                        let (kind, name, serial) = interface_parts(&key_name);
-                        let instance = device
-                            .values_readable()
-                            .into_iter()
-                            .find(|v| v.name.eq_ignore_ascii_case("DeviceInstance"))
-                            .and_then(|v| v.string());
-                        let mut entry = set_entry(&m, &INTERFACE_FIELDS, number);
-                        // The class's GUID as the hive stores it.
-                        entry.insert("interface_class".into(), json!(class.name()));
-                        entry.insert("class_name".into(), json!(class_name));
-                        entry.insert("key_name".into(), json!(key_name));
-                        entry.insert("device_instance".into(), json!(instance));
-                        entry.insert("device_type".into(), json!(kind));
-                        entry.insert("name".into(), json!(name));
-                        entry.insert("serial_number".into(), json!(serial));
-                        entry.insert(
-                            "key_path".into(),
-                            json!(format!(r"{class_path}\{key_name}")),
-                        );
-                        entry.insert("key_last_write".into(), json!(device.last_write()));
-                        entries.push(Value::Object(entry));
+                        present.insert((
+                            class_path.to_lowercase(),
+                            device.name().to_lowercase(),
+                            device.last_write(),
+                        ));
+                        entries.push(interface(
+                            &m,
+                            number,
+                            &class.name(),
+                            class_name,
+                            &class_path,
+                            &device,
+                            false,
+                        ));
                     }
+                    read.push((class_path, number, class.name(), *class_name));
                 }
+            }
+            // Interfaces whose keys have been removed and are still to be
+            // read in the space the hive has freed.
+            for found in m.hive.deleted_keys() {
+                let Some((class_path, number, class, class_name)) =
+                    found.parent.as_deref().and_then(|parent| {
+                        read.iter()
+                            .find(|(path, ..)| path.eq_ignore_ascii_case(parent))
+                    })
+                else {
+                    continue;
+                };
+                let device = found.key;
+                // Free space left by a key that is still there, unchanged.
+                if !present.insert((
+                    class_path.to_lowercase(),
+                    device.name().to_lowercase(),
+                    device.last_write(),
+                )) {
+                    continue;
+                }
+                entries.push(interface(
+                    &m, *number, class, class_name, class_path, &device, true,
+                ));
             }
         }
         Ok(entries)
     }
+}
+
+/// One interface's entry.
+fn interface(
+    m: &MachineHive,
+    number: u32,
+    class: &str,
+    class_name: &str,
+    class_path: &str,
+    device: &Key<'_>,
+    deleted: bool,
+) -> Value {
+    let key_name = device.name();
+    let (kind, name, serial) = interface_parts(&key_name);
+    let instance = device
+        .values_readable()
+        .into_iter()
+        .find(|v| v.name.eq_ignore_ascii_case("DeviceInstance"))
+        .and_then(|v| v.string());
+    let mut entry = set_entry(m, &INTERFACE_FIELDS, number);
+    // The class's GUID as the hive stores it.
+    entry.insert("interface_class".into(), json!(class));
+    entry.insert("class_name".into(), json!(class_name));
+    entry.insert("key_name".into(), json!(key_name));
+    entry.insert("device_instance".into(), json!(instance));
+    entry.insert("device_type".into(), json!(kind));
+    entry.insert("name".into(), json!(name));
+    entry.insert("serial_number".into(), json!(serial));
+    entry.insert(
+        "key_path".into(),
+        json!(format!(r"{class_path}\{key_name}")),
+    );
+    entry.insert("key_last_write".into(), json!(device.last_write()));
+    entry.insert("deleted".into(), json!(deleted));
+    Value::Object(entry)
 }
 
 const VOLUME_FIELDS: [&str; 8] = [
@@ -566,6 +629,76 @@ mod tests {
     }
 
     #[test]
+    fn an_interface_whose_key_was_removed_is_read_and_said_to_be_deleted() {
+        const CLASS: &str = "{53f5630d-b6bf-11d0-94f2-00a0c91efb8b}";
+        let live_name = format!(
+            "##?#STORAGE#Volume#{{0a1b2c3d-0000-11f1-8e2e-0123456789ab}}#0000000000100000#{CLASS}"
+        );
+        let gone_name = format!(
+            "##?#STORAGE#Volume#{{0a1b2c3d-0000-11f1-8e2e-0123456789ab}}#0000000000004400#{CLASS}"
+        );
+        let mut b = Builder::new();
+        let live = b.key(&live_name, T, &[], &[]);
+        // A volume whose key was removed, and free space left by a key
+        // that still exists, unchanged.
+        let gone = b.key(&gone_name, T + 10_000_000, &[], &[]);
+        let stale = b.key(&live_name, T, &[], &[]);
+        let volumes = b.key(CLASS, T, &[], &[live]);
+        // A removed key under a class that is not read.
+        let mouse = b.key("##?#HID#mouse", T, &[], &[]);
+        let hid = b.key("{378de44c-56ef-11d1-bc8c-00a0c91405dd}", T, &[], &[]);
+        let classes = b.key("DeviceClasses", T, &[], &[volumes, hid]);
+        let control = b.key("Control", T, &[], &[classes]);
+        let set = b.key("ControlSet001", T, &[], &[control]);
+        let current = b.value("Current", Data::Dword(1));
+        let select = b.key("Select", T, &[current], &[]);
+        let root = b.key("ROOT", T, &[], &[set, select]);
+        // Each key says which key it is under, as Windows writes it.
+        for (child, parent) in [
+            (live, volumes),
+            (gone, volumes),
+            (stale, volumes),
+            (mouse, hid),
+            (volumes, classes),
+            (hid, classes),
+            (classes, control),
+            (control, set),
+            (set, root),
+        ] {
+            b.adopt(child, parent);
+        }
+        for deleted in [gone, stale, mouse] {
+            b.free(deleted);
+        }
+        let sys = SourceFile::from_bytes(SYSTEM, b.finish(root, 1, 1));
+        let entries = DeviceInterfaces.parse(&[sys]).unwrap();
+        crate::assert_declared_fields("device_interfaces", &INTERFACE_FIELDS, &entries);
+        // The copy of the key still there is not given a second time.
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["deleted"], false);
+        assert_eq!(entries[0]["key_name"], live_name);
+        let removed = &entries[1];
+        assert_eq!(removed["deleted"], true);
+        assert_eq!(removed["key_name"], gone_name);
+        assert_eq!(removed["class_name"], "volume");
+        assert_eq!(removed["interface_class"], CLASS);
+        assert_eq!(removed["device_type"], "STORAGE");
+        assert_eq!(removed["name"], "Volume");
+        assert_eq!(
+            removed["serial_number"],
+            "{0a1b2c3d-0000-11f1-8e2e-0123456789ab}"
+        );
+        assert_eq!(removed["key_last_write"], T_MS + 1_000);
+        assert_eq!(removed["control_set"], 1);
+        assert_eq!(removed["current_control_set"], true);
+        assert_eq!(removed["device_instance"], Value::Null);
+        assert_eq!(
+            removed["key_path"],
+            format!(r"ControlSet001\Control\DeviceClasses\{CLASS}\{gone_name}")
+        );
+    }
+
+    #[test]
     fn each_paired_bluetooth_device_is_an_entry() {
         let sys = system(|b| {
             let headphones = [
@@ -629,6 +762,7 @@ mod tests {
         let entries = DeviceInterfaces.parse(&[sys]).unwrap();
         crate::assert_declared_fields("device_interfaces", &INTERFACE_FIELDS, &entries);
         assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["deleted"], false);
         let stick = &entries[0];
         assert_eq!(stick["class_name"], "disk");
         assert_eq!(
