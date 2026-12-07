@@ -93,6 +93,59 @@
 //!   other               whatever else the file holds, as stored
 //!   file_created, file_modified
 
+//!
+//! `codex_turn_items`: each item of a turn, from the `thread_items` table
+//! of `thread_history_*.sqlite`.
+//!   thread_id, turn_id, item_id, item_type, rollout_ordinal,
+//!   updated_at_ordinal, created_at, started_at, completed_at
+//!   text                its words: its own `text`, or the text parts of
+//!                       its `content`, one to a line
+//!   phase               of a reply
+//!   command, cwd, command_source, status, exit_code, duration_ms,
+//!   output              of a command run
+//!   item                the item whole, as Codex wrote it
+//!
+//! `codex_session_names`: the name Codex gives each session, from
+//! `session_index.jsonl`.
+//!   line, thread_id, thread_name, updated_at
+//!   raw                 a line that is not JSON, as written
+//!
+//! `codex_sandbox_logs`: the logs of the sandbox Codex runs commands in,
+//! a line to an entry, from the `.sandbox` folder.
+//!   log_date            the day a dated log is of, from its name
+//!   line, text
+//!   timestamp           the time the line begins with, where it says
+//!                       what zone it is in
+//!   time_written        the date and time a line begins with in a
+//!                       square bracket, as written; the log does not say
+//!                       what zone it is in. A line with neither is the
+//!                       rest of the line before it, a command of several
+//!                       lines for one
+//!
+//! `claude_code_memory`: the notes Claude Code keeps between sessions,
+//! under a project's `memory` folder.
+//!   project, name
+//!   front_matter        what the note says of itself at its head
+//!   size, created, modified, accessed, changed, sha256, is_text, text
+//!
+//! `claude_code_helpers`: the file kept beside each helper's transcript.
+//!   project, session_id, name, agent_id, agent_type, description
+//!   tool_use_id         the call in the session's transcript that
+//!                       started the helper
+//!   model, finished, is_built_in, spawn_depth, spawn_mode
+//!   other               whatever else the file holds, as stored
+//!   file_created, file_modified
+//!
+//! `claude_code_plans`: the plans Claude Code wrote, under `plans`.
+//!   name, size, created, modified, accessed, changed, sha256, text
+//!
+//! `claude_code_settings_files`: a shell's environment as Claude Code
+//! saved it, and the dated copies it keeps of its settings. Either may
+//! hold a secret, so each is counted and hashed, nothing in it is
+//! reported, and it is never kept in a package.
+//!   kind                shell_snapshot or settings_backup
+//!   name, backup_time, size, created, modified, accessed, changed,
+//!   sha256
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader};
 
@@ -100,7 +153,7 @@ use forensickle_core::Platform;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
-use crate::ai_tools::{blank, file_stem, put, time_of};
+use crate::ai_tools::{blank, each_line, file_stem, put, time_of, written_time};
 use crate::app_databases::{AppDatabase, Entry, Give};
 use crate::sqlite::{Database, Row, Value as Cell};
 use crate::{ParseError, Parser, SourceFile};
@@ -1078,6 +1131,560 @@ impl Parser for ClaudeCodeRunningSessions {
     }
 }
 
+/// A path's file name.
+fn file_name(path: &str) -> &str {
+    path.rsplit(['\\', '/']).next().unwrap_or(path)
+}
+
+const ITEM_FIELDS: [&str; 23] = [
+    "source",
+    "username",
+    "user_sid",
+    "thread_id",
+    "turn_id",
+    "item_id",
+    "item_type",
+    "rollout_ordinal",
+    "updated_at_ordinal",
+    "created_at",
+    "started_at",
+    "completed_at",
+    "text",
+    "phase",
+    "command",
+    "cwd",
+    "command_source",
+    "status",
+    "exit_code",
+    "duration_ms",
+    "output",
+    "item",
+    "error",
+];
+
+fn items(
+    database: &Database<'_>,
+    blank: &dyn Fn() -> Entry,
+    give: &mut Give<'_>,
+) -> Result<(), String> {
+    database.rows("thread_items", &mut |_, row| {
+        let mut entry = blank();
+        for column in ["thread_id", "turn_id", "item_id", "item_type"] {
+            put(&mut entry, column, json!(row.string(column)));
+        }
+        put(&mut entry, "rollout_ordinal", whole(row, "rollout_ordinal"));
+        put(
+            &mut entry,
+            "updated_at_ordinal",
+            whole(row, "updated_at_ordinal"),
+        );
+        for (field, column) in [
+            ("created_at", "created_at_ms"),
+            ("started_at", "started_at_ms"),
+            ("completed_at", "completed_at_ms"),
+        ] {
+            put(&mut entry, field, json!(epoch(row.integer(column))));
+        }
+        // The item as Codex wrote it: read as JSON where it is JSON, and
+        // given as stored where it is not.
+        if let Some(stored) = row.string("item_json") {
+            let item = serde_json::from_str::<Value>(&stored).unwrap_or(Value::String(stored));
+            // An item's words are its own `text`, or the text parts of
+            // its `content`, one to a line.
+            let words = item
+                .get("text")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+                .or_else(|| {
+                    let parts: Vec<&str> = item
+                        .get("content")
+                        .and_then(Value::as_array)?
+                        .iter()
+                        .filter_map(|part| part.get("text").and_then(Value::as_str))
+                        .collect();
+                    (!parts.is_empty()).then(|| parts.join("\n"))
+                });
+            put(&mut entry, "text", json!(words));
+            for (field, stored) in [
+                ("phase", "phase"),
+                ("command", "command"),
+                ("cwd", "cwd"),
+                ("command_source", "source"),
+                ("status", "status"),
+                ("exit_code", "exitCode"),
+                ("duration_ms", "durationMs"),
+                ("output", "aggregatedOutput"),
+            ] {
+                if let Some(value) = item.get(stored) {
+                    put(&mut entry, field, value.clone());
+                }
+            }
+            put(&mut entry, "item", item);
+        }
+        give(entry)
+    })
+}
+
+pub static CODEX_TURN_ITEMS: AppDatabase = AppDatabase {
+    id: "codex_turn_items",
+    fields: &ITEM_FIELDS,
+    read: items,
+    streamed: true,
+};
+
+const SESSION_NAME_FIELDS: [&str; 9] = [
+    "source",
+    "username",
+    "user_sid",
+    "line",
+    "thread_id",
+    "thread_name",
+    "updated_at",
+    "raw",
+    "error",
+];
+
+pub struct CodexSessionNames;
+
+impl Parser for CodexSessionNames {
+    fn artifact_id(&self) -> &'static str {
+        "codex_session_names"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &SESSION_NAME_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            each_line(source, &mut |number, read, written| {
+                let mut entry = blank(source, &SESSION_NAME_FIELDS);
+                put(&mut entry, "line", json!(number));
+                match read {
+                    Ok(line) => {
+                        put(&mut entry, "thread_id", json!(line.get("id")));
+                        put(&mut entry, "thread_name", json!(line.get("thread_name")));
+                        put(
+                            &mut entry,
+                            "updated_at",
+                            json!(line.get("updated_at").and_then(time_of)),
+                        );
+                    }
+                    Err(reason) => {
+                        put(&mut entry, "raw", json!(written));
+                        put(&mut entry, "error", json!(reason));
+                    }
+                }
+                entries.push(Value::Object(entry));
+                Ok(())
+            })?;
+        }
+        Ok(entries)
+    }
+}
+
+const SANDBOX_LOG_FIELDS: [&str; 9] = [
+    "source",
+    "username",
+    "user_sid",
+    "log_date",
+    "line",
+    "timestamp",
+    "time_written",
+    "text",
+    "error",
+];
+
+pub struct CodexSandboxLogs;
+
+/// The date and time a log line begins with in a square bracket, as
+/// written: `2024-03-01 10:20:30.250`. The log does not say what zone it
+/// is in, so it is not made a UTC time.
+fn bracketed_time(line: &str) -> Option<&str> {
+    let stamp = line.strip_prefix('[')?.get(..23)?;
+    let shaped = stamp.bytes().enumerate().all(|(at, byte)| match at {
+        4 | 7 => byte == b'-',
+        10 => byte == b' ',
+        13 | 16 => byte == b':',
+        19 => byte == b'.',
+        _ => byte.is_ascii_digit(),
+    });
+    shaped.then_some(stamp)
+}
+
+/// The text of a log, whichever way it is written: UTF-16 where it
+/// begins with that mark, and UTF-8 otherwise.
+fn log_text(bytes: &[u8]) -> String {
+    match bytes {
+        [0xff, 0xfe, rest @ ..] => {
+            let units: Vec<u16> = rest
+                .chunks_exact(2)
+                .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
+                .collect();
+            String::from_utf16_lossy(&units)
+        }
+        [0xef, 0xbb, 0xbf, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
+        _ => String::from_utf8_lossy(bytes).into_owned(),
+    }
+}
+
+/// The time a log line begins with, if it begins with one. It may be in
+/// square brackets.
+fn leading_time(line: &str) -> Option<i64> {
+    let first = line.split_whitespace().next()?;
+    written_time(first.trim_matches(|c| c == '[' || c == ']'))
+}
+
+impl Parser for CodexSandboxLogs {
+    fn artifact_id(&self) -> &'static str {
+        "codex_sandbox_logs"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &SANDBOX_LOG_FIELDS
+    }
+
+    fn streamed(&self) -> bool {
+        true
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        self.parse_each(sources, &mut |entry| {
+            entries.push(entry);
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+
+    fn parse_each(&self, sources: &[SourceFile], sink: &mut Sink<'_>) -> Result<Value, ParseError> {
+        let mut count = 0u64;
+        for source in sources {
+            // `sandbox.2024-03-01.log` is the log of that day.
+            let date = file_name(&source.original_path)
+                .split('.')
+                .find(|part| {
+                    part.len() == 10 && part.as_bytes()[4] == b'-' && part.as_bytes()[7] == b'-'
+                })
+                .map(str::to_string);
+            let text = match crate::lnk::bytes_of(source) {
+                Ok(bytes) => log_text(&bytes),
+                Err(e) => {
+                    let mut entry = blank(source, &SANDBOX_LOG_FIELDS);
+                    put(&mut entry, "log_date", json!(date));
+                    put(&mut entry, "error", json!(e.to_string()));
+                    sink(Value::Object(entry))?;
+                    continue;
+                }
+            };
+            for (index, line) in text.split('\n').enumerate() {
+                let line = line.trim_end_matches('\r');
+                if line.trim().is_empty() {
+                    continue;
+                }
+                let mut entry = blank(source, &SANDBOX_LOG_FIELDS);
+                put(&mut entry, "log_date", json!(date));
+                put(&mut entry, "line", json!(index + 1));
+                put(&mut entry, "timestamp", json!(leading_time(line)));
+                put(&mut entry, "time_written", json!(bracketed_time(line)));
+                put(&mut entry, "text", json!(line));
+                count += 1;
+                sink(Value::Object(entry))?;
+            }
+        }
+        Ok(json!({ "entries": count }))
+    }
+}
+
+/// What a note says of itself at its head, between two lines of `---`:
+/// each `name: value` line, by name. The rest of the note is not touched.
+fn front_matter(text: &str) -> Option<Value> {
+    let mut lines = text.lines();
+    if lines.next()?.trim() != "---" {
+        return None;
+    }
+    let mut held = serde_json::Map::new();
+    for line in lines {
+        if line.trim() == "---" {
+            return Some(Value::Object(held));
+        }
+        if let Some((name, value)) = line.split_once(':') {
+            if !name.is_empty() && !name.starts_with([' ', '\t', '-', '#']) {
+                held.insert(name.trim().to_string(), json!(value.trim()));
+            }
+        }
+    }
+    // A head that is never closed is not one.
+    None
+}
+
+const MEMORY_FIELDS: [&str; 15] = [
+    "source",
+    "username",
+    "user_sid",
+    "project",
+    "name",
+    "front_matter",
+    "size",
+    "created",
+    "modified",
+    "accessed",
+    "changed",
+    "sha256",
+    "is_text",
+    "text",
+    "error",
+];
+
+pub struct ClaudeCodeMemory;
+
+impl Parser for ClaudeCodeMemory {
+    fn artifact_id(&self) -> &'static str {
+        "claude_code_memory"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &MEMORY_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let mut entry = blank(source, &MEMORY_FIELDS);
+            let (_, parts) = under(&source.original_path, "projects").unwrap_or_default();
+            put(&mut entry, "project", json!(parts.first()));
+            // The note's name, with any folders it is under within
+            // `memory`.
+            let within = parts
+                .iter()
+                .position(|part| part.eq_ignore_ascii_case("memory"))
+                .map(|at| parts[at + 1..].join("\\"));
+            put(
+                &mut entry,
+                "name",
+                json!(within.unwrap_or_else(|| file_name(&source.original_path).to_string())),
+            );
+            if let Some(bytes) = put_file(&mut entry, source, true) {
+                match String::from_utf8(bytes) {
+                    Ok(text) => {
+                        put(&mut entry, "is_text", json!(true));
+                        put(&mut entry, "front_matter", json!(front_matter(&text)));
+                        put(&mut entry, "text", json!(text));
+                    }
+                    Err(_) => put(&mut entry, "is_text", json!(false)),
+                }
+            }
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
+const HELPER_FIELDS: [&str; 19] = [
+    "source",
+    "username",
+    "user_sid",
+    "project",
+    "session_id",
+    "name",
+    "agent_id",
+    "agent_type",
+    "description",
+    "tool_use_id",
+    "model",
+    "finished",
+    "is_built_in",
+    "spawn_depth",
+    "spawn_mode",
+    "other",
+    "file_created",
+    "file_modified",
+    "error",
+];
+
+/// A helper file's fields, and what each is given as.
+const HELPER_AS_STORED: [(&str, &str); 8] = [
+    ("agentType", "agent_type"),
+    ("description", "description"),
+    ("toolUseId", "tool_use_id"),
+    ("model", "model"),
+    ("finished", "finished"),
+    ("isBuiltIn", "is_built_in"),
+    ("spawnDepth", "spawn_depth"),
+    ("spawnMode", "spawn_mode"),
+];
+
+pub struct ClaudeCodeHelpers;
+
+impl Parser for ClaudeCodeHelpers {
+    fn artifact_id(&self) -> &'static str {
+        "claude_code_helpers"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &HELPER_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let mut entry = blank(source, &HELPER_FIELDS);
+            let (_, parts) = under(&source.original_path, "projects").unwrap_or_default();
+            if let [project, session, ..] = parts.as_slice() {
+                put(&mut entry, "project", json!(project));
+                put(&mut entry, "session_id", json!(session));
+            }
+            let name = file_name(&source.original_path);
+            put(&mut entry, "name", json!(name));
+            // `agent-<id>.meta.json` is beside `agent-<id>.jsonl`.
+            let stem = name.split('.').next().unwrap_or(name);
+            put(
+                &mut entry,
+                "agent_id",
+                json!(stem.strip_prefix("agent-").unwrap_or(stem)),
+            );
+            put(&mut entry, "file_created", json!(source.created));
+            put(&mut entry, "file_modified", json!(source.modified));
+            let read = crate::lnk::bytes_of(source)
+                .map_err(|e| e.to_string())
+                .and_then(|bytes| {
+                    serde_json::from_slice::<Value>(&bytes).map_err(|e| format!("not JSON: {e}"))
+                });
+            match read {
+                Err(reason) => put(&mut entry, "error", json!(reason)),
+                Ok(Value::Object(mut held)) => {
+                    for (stored, field) in HELPER_AS_STORED {
+                        if let Some(value) = held.remove(stored) {
+                            put(&mut entry, field, value);
+                        }
+                    }
+                    if !held.is_empty() {
+                        put(&mut entry, "other", Value::Object(held));
+                    }
+                }
+                Ok(_) => put(&mut entry, "error", json!("not a JSON object")),
+            }
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
+const PLAN_FIELDS: [&str; 12] = [
+    "source", "username", "user_sid", "name", "size", "created", "modified", "accessed", "changed",
+    "sha256", "text", "error",
+];
+
+pub struct ClaudeCodePlans;
+
+impl Parser for ClaudeCodePlans {
+    fn artifact_id(&self) -> &'static str {
+        "claude_code_plans"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &PLAN_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let mut entry = blank(source, &PLAN_FIELDS);
+            put(&mut entry, "name", json!(file_name(&source.original_path)));
+            if let Some(bytes) = put_file(&mut entry, source, true) {
+                put(&mut entry, "text", json!(String::from_utf8(bytes).ok()));
+            }
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
+const SETTINGS_FILE_FIELDS: [&str; 13] = [
+    "source",
+    "username",
+    "user_sid",
+    "kind",
+    "name",
+    "backup_time",
+    "size",
+    "created",
+    "modified",
+    "accessed",
+    "changed",
+    "sha256",
+    "error",
+];
+
+/// Files that may hold a secret among much else: a shell's environment as
+/// Claude Code saved it, and dated copies of its settings. As with the
+/// sign-in files, they are counted and hashed and nothing in them is
+/// reported.
+pub struct ClaudeCodeSettingsFiles;
+
+impl Parser for ClaudeCodeSettingsFiles {
+    fn artifact_id(&self) -> &'static str {
+        "claude_code_settings_files"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &SETTINGS_FILE_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let mut entry = blank(source, &SETTINGS_FILE_FIELDS);
+            let name = file_name(&source.original_path);
+            let lower = plain(&source.original_path);
+            let kind = if lower.contains("\\shell-snapshots\\") {
+                Some("shell_snapshot")
+            } else if lower.contains("\\backups\\") {
+                Some("settings_backup")
+            } else {
+                None
+            };
+            put(&mut entry, "kind", json!(kind));
+            put(&mut entry, "name", json!(name));
+            // Both kinds end their name, or the part before `.sh`, with
+            // when they were made, as a count of milliseconds.
+            let stamp = name
+                .split(['.', '-'])
+                .filter_map(|part| part.parse::<i64>().ok())
+                .find(|count| *count >= 100_000_000_000);
+            put(&mut entry, "backup_time", json!(stamp));
+            put_file(&mut entry, source, false);
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1499,5 +2106,230 @@ mod tests {
         assert_eq!(epoch(Some(1_709_288_430)), Some(1_709_288_430_000));
         assert_eq!(epoch(Some(WHEN)), Some(WHEN));
         assert_eq!(epoch(Some(0)), None);
+    }
+
+    #[test]
+    fn a_turn_item_is_read_as_json_where_it_is_json() {
+        let raw = database(&[(
+            "thread_items",
+            "CREATE TABLE thread_items(thread_id TEXT, turn_id TEXT, item_id TEXT, rollout_ordinal INTEGER, \
+             created_at_ms INTEGER, item_json TEXT, item_type TEXT, started_at_ms INTEGER, completed_at_ms INTEGER, \
+             PRIMARY KEY (thread_id, turn_id, item_id))",
+            vec![
+                (
+                    1,
+                    vec![
+                        text("thread-1"),
+                        text("turn-1"),
+                        text("item-1"),
+                        V::Integer(3),
+                        V::Integer(WHEN),
+                        text("{\"type\":\"agentMessage\",\"text\":\"done\"}"),
+                        text("agentMessage"),
+                        V::Null,
+                        V::Integer(WHEN + 1),
+                    ],
+                ),
+                (
+                    2,
+                    vec![
+                        text("thread-1"),
+                        text("turn-1"),
+                        text("item-2"),
+                        V::Integer(4),
+                        V::Integer(WHEN),
+                        text("not json"),
+                        text("other"),
+                        V::Null,
+                        V::Null,
+                    ],
+                ),
+                (
+                    3,
+                    vec![
+                        text("thread-1"),
+                        text("turn-1"),
+                        text("item-3"),
+                        V::Integer(5),
+                        V::Integer(WHEN),
+                        text("{\"type\":\"commandExecution\",\"command\":\"dir\",\"cwd\":\"D:/work\",\"exitCode\":1,\"durationMs\":40,\"status\":\"failed\",\"source\":\"agent\",\"aggregatedOutput\":null}"),
+                        text("commandExecution"),
+                        V::Null,
+                        V::Null,
+                    ],
+                ),
+                (
+                    4,
+                    vec![
+                        text("thread-1"),
+                        text("turn-1"),
+                        text("item-4"),
+                        V::Integer(6),
+                        V::Integer(WHEN),
+                        text("{\"type\":\"userMessage\",\"content\":[{\"type\":\"text\",\"text\":\"one\"},{\"type\":\"image\"},{\"type\":\"text\",\"text\":\"two\"}]}"),
+                        text("userMessage"),
+                        V::Null,
+                        V::Null,
+                    ],
+                ),
+            ],
+        )]);
+        let entries = parsed(
+            &CODEX_TURN_ITEMS,
+            "C:\\Users\\ada\\.codex\\thread_history_1.sqlite",
+            raw,
+        );
+        assert_eq!(entries.len(), 4);
+        assert_eq!(entries[2]["command"], "dir");
+        assert_eq!(entries[2]["cwd"], "D:/work");
+        assert_eq!(entries[2]["exit_code"], 1);
+        assert_eq!(entries[2]["duration_ms"], 40);
+        assert_eq!(entries[2]["status"], "failed");
+        assert_eq!(entries[2]["command_source"], "agent");
+        assert_eq!(entries[2]["output"], Value::Null);
+        assert_eq!(entries[3]["text"], "one\ntwo");
+        assert_eq!(entries[0]["item_id"], "item-1");
+        assert_eq!(entries[0]["created_at"], WHEN);
+        assert_eq!(entries[0]["completed_at"], WHEN + 1);
+        assert_eq!(entries[0]["started_at"], Value::Null);
+        assert_eq!(entries[0]["text"], "done");
+        assert_eq!(entries[0]["item"]["type"], "agentMessage");
+        assert_eq!(entries[1]["item"], "not json");
+        assert_eq!(entries[1]["text"], Value::Null);
+    }
+
+    #[test]
+    fn session_names_and_sandbox_logs_are_read_a_line_to_an_entry() {
+        let names = CodexSessionNames
+            .parse(&[SourceFile::from_bytes(
+                "C:\\Users\\ada\\.codex\\session_index.jsonl",
+                b"{\"id\":\"thread-1\",\"thread_name\":\"Add a page\",\"updated_at\":\"2024-03-01T10:20:30.250Z\"}\n\nnot json\n".to_vec(),
+            )])
+            .unwrap();
+        crate::assert_declared_fields("codex_session_names", &SESSION_NAME_FIELDS, &names);
+        assert_eq!(names.len(), 2);
+        assert_eq!(names[0]["thread_id"], "thread-1");
+        assert_eq!(names[0]["thread_name"], "Add a page");
+        assert_eq!(names[0]["updated_at"], WHEN);
+        assert_eq!(names[1]["line"], 3);
+        assert_eq!(names[1]["raw"], "not json");
+
+        let mut wide = vec![0xff, 0xfe];
+        for unit in "first\r\nsecond\r\n".encode_utf16() {
+            wide.extend_from_slice(&unit.to_le_bytes());
+        }
+        let logs = CodexSandboxLogs
+            .parse(&[
+                SourceFile::from_bytes(
+                    "C:\\Users\\ada\\.codex\\.sandbox\\sandbox.2024-03-01.log",
+                    b"[2024-03-01T10:20:30.250Z] started\r\n\r\nno time here\n".to_vec(),
+                ),
+                SourceFile::from_bytes("C:\\Users\\ada\\.codex\\.sandbox\\sandbox.log", wide),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("codex_sandbox_logs", &SANDBOX_LOG_FIELDS, &logs);
+        assert_eq!(logs.len(), 4);
+        assert_eq!(logs[0]["log_date"], "2024-03-01");
+        assert_eq!(logs[0]["timestamp"], WHEN);
+        assert_eq!(logs[0]["time_written"], Value::Null);
+        assert_eq!(
+            bracketed_time("[2024-03-01 10:20:30.250 codex.exe] ran"),
+            Some("2024-03-01 10:20:30.250")
+        );
+        assert_eq!(bracketed_time("[2024-03-01T10:20:30.250Z] ran"), None);
+        assert_eq!(bracketed_time("[short"), None);
+        assert_eq!(logs[0]["text"], "[2024-03-01T10:20:30.250Z] started");
+        assert_eq!(logs[1]["line"], 3);
+        assert_eq!(logs[1]["timestamp"], Value::Null);
+        assert_eq!(logs[2]["log_date"], Value::Null);
+        assert_eq!(logs[2]["text"], "first");
+        assert_eq!(logs[3]["text"], "second");
+    }
+
+    #[test]
+    fn notes_helpers_and_plans_are_read_from_their_files() {
+        let notes = ClaudeCodeMemory
+            .parse(&[
+                SourceFile::from_bytes(
+                    format!("{HOME}\\projects\\D--work-site\\memory\\style.md"),
+                    b"---\nname: style\ndescription: how pages are laid out: plainly\n  - not this\n---\nUse two columns.\n".to_vec(),
+                ),
+                SourceFile::from_bytes(
+                    format!("{HOME}\\projects\\D--work-site\\memory\\old\\MEMORY.md"),
+                    b"# Index\n".to_vec(),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("claude_code_memory", &MEMORY_FIELDS, &notes);
+        assert_eq!(notes[0]["project"], "D--work-site");
+        assert_eq!(notes[0]["name"], "style.md");
+        assert_eq!(
+            notes[0]["front_matter"],
+            json!({"name": "style", "description": "how pages are laid out: plainly"})
+        );
+        assert!(notes[0]["text"]
+            .as_str()
+            .unwrap()
+            .ends_with("Use two columns.\n"));
+        assert_eq!(notes[1]["name"], "old\\MEMORY.md");
+        assert_eq!(notes[1]["front_matter"], Value::Null);
+        assert_eq!(notes[1]["size"], 8);
+
+        let helpers = ClaudeCodeHelpers
+            .parse(&[SourceFile::from_bytes(
+                format!(
+                    "{HOME}\\projects\\D--work-site\\session-1\\subagents\\agent-ab12.meta.json"
+                ),
+                b"{\"agentType\":\"Explore\",\"description\":\"find the pages\",\"extra\":1,\"toolUseId\":\"call-1\",\"finished\":true,\"spawnDepth\":1}"
+                    .to_vec(),
+            )])
+            .unwrap();
+        crate::assert_declared_fields("claude_code_helpers", &HELPER_FIELDS, &helpers);
+        assert_eq!(helpers[0]["session_id"], "session-1");
+        assert_eq!(helpers[0]["agent_id"], "ab12");
+        assert_eq!(helpers[0]["agent_type"], "Explore");
+        assert_eq!(helpers[0]["description"], "find the pages");
+        assert_eq!(helpers[0]["other"], json!({"extra": 1}));
+        assert_eq!(helpers[0]["tool_use_id"], "call-1");
+        assert_eq!(helpers[0]["finished"], true);
+        assert_eq!(helpers[0]["spawn_depth"], 1);
+        assert_eq!(helpers[0]["model"], Value::Null);
+
+        let plans = ClaudeCodePlans
+            .parse(&[SourceFile::from_bytes(
+                format!("{HOME}\\plans\\quiet-river.md"),
+                b"1. Add a page\n".to_vec(),
+            )])
+            .unwrap();
+        crate::assert_declared_fields("claude_code_plans", &PLAN_FIELDS, &plans);
+        assert_eq!(plans[0]["name"], "quiet-river.md");
+        assert_eq!(plans[0]["text"], "1. Add a page\n");
+    }
+
+    #[test]
+    fn settings_files_are_hashed_and_nothing_in_them_is_reported() {
+        let entries = ClaudeCodeSettingsFiles
+            .parse(&[
+                SourceFile::from_bytes(
+                    format!("{HOME}\\backups\\.claude.json.backup.{WHEN}"),
+                    b"{\"key\":\"made up\"}".to_vec(),
+                ),
+                SourceFile::from_bytes(
+                    format!("{HOME}\\shell-snapshots\\snapshot-bash-{WHEN}-ab12cd.sh"),
+                    b"abc".to_vec(),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields(
+            "claude_code_settings_files",
+            &SETTINGS_FILE_FIELDS,
+            &entries,
+        );
+        assert_eq!(entries[0]["kind"], "settings_backup");
+        assert_eq!(entries[0]["backup_time"], WHEN);
+        assert!(!entries[0].to_string().contains("made up"));
+        assert_eq!(entries[1]["kind"], "shell_snapshot");
+        assert_eq!(entries[1]["backup_time"], WHEN);
+        assert_eq!(entries[1]["size"], 3);
     }
 }

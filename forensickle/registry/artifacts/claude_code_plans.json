@@ -1,0 +1,22 @@
+{
+  "artifact_id": "claude_code_plans",
+  "display_name": "Claude Code Plans",
+  "category": "AI Tools",
+  "description": "The plans Claude Code wrote before starting work: each plan's words, size, times and SHA-256. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%\\plans\\*"
+      ],
+      "module": "claude_code_plans",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}

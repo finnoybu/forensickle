@@ -1,0 +1,23 @@
+{
+  "artifact_id": "claude_code_helpers",
+  "display_name": "Claude Code Helpers",
+  "category": "AI Tools",
+  "description": "The file Claude Code keeps beside each helper's transcript: the kind of helper and what it was asked to do. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%\\projects\\**\\subagents\\*.json"
+      ],
+      "module": "claude_code_helpers",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

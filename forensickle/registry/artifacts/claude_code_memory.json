@@ -1,0 +1,23 @@
+{
+  "artifact_id": "claude_code_memory",
+  "display_name": "Claude Code Memory Notes",
+  "category": "AI Tools",
+  "description": "The notes Claude Code keeps for a project between sessions: each note's words, what it says of itself, its size, times and SHA-256. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%\\projects\\*\\memory\\**\\*.md"
+      ],
+      "module": "claude_code_memory",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_knowledge"
+  ]
+}

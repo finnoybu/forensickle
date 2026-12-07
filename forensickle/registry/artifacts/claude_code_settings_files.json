@@ -1,0 +1,23 @@
+{
+  "artifact_id": "claude_code_settings_files",
+  "display_name": "Claude Code Settings Copies",
+  "category": "AI Tools",
+  "description": "A shell's environment as Claude Code saved it, and the dated copies it keeps of its settings: that each is there, its size, its times and its SHA-256. What is in them is not reported, and the files are never kept in a package.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%\\shell-snapshots\\*",
+        "%CLAUDE_CONFIG_DIR%\\backups\\*"
+      ],
+      "module": "claude_code_settings_files",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration"
+  ]
+}

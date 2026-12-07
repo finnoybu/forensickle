@@ -1,0 +1,24 @@
+{
+  "artifact_id": "codex_turn_items",
+  "display_name": "Codex Turn Items",
+  "category": "AI Tools",
+  "description": "Each item of each turn of a Codex session, from the history Codex keeps in a database: what kind it is, when it was made and finished, and the item as Codex wrote it. Only newer versions of Codex keep it. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CODEX_HOME%\\thread_history_*.sqlite",
+        "%CODEX_HOME%\\thread_history_*.sqlite-wal"
+      ],
+      "module": "codex_turn_items",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

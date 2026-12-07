@@ -355,13 +355,13 @@ Agent (`forensickle-agent`):
   the values it is calculated from, and its boot history.
 - `view <package>`: write a self-contained HTML report from a package, for
   viewing offline. `--open` opens it in the default browser.
-- All 238 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
+- All 245 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
   on) expand to every user profile on the machine, with `*` and `?` wildcards
   and `**` for any depth of folders. `%ALLDRIVES%` stands for every drive
   (each has a recycle bin of its own), and a last part written
   `name:stream` names a second stream of data NTFS keeps with a file
   (`*:Zone.Identifier`).
-- Parsers (`forensickle-parsers`): 190 of the 196 Windows artifacts, listed
+- Parsers (`forensickle-parsers`): 197 of the 203 Windows artifacts, listed
   by group in the README. `hosts_file` is also parsed on macOS and Linux.
 - Live collectors (`forensickle-live`): processes, network connections, the
   DNS and ARP caches, drivers, handles, SMB sessions, shadow copies, WMI
@@ -665,7 +665,7 @@ used by the agent.
 
 ## What does not exist yet
 
-- **Parsers.** 190 of 196 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 197 of 203 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
   and which were not. The other 6 are collected and not parsed:
   sources no reference tool reads, no product was installed to test
@@ -751,7 +751,7 @@ into `var/demo/venv` on the first run and writes only under `var/demo/`.
 ## Roadmap
 
 1. **Windows standalone collector.** Largely in place: locked files, the
-   NTFS artifacts, and 190 of 196 Windows artifacts parsed, each compared
+   NTFS artifacts, and 197 of 203 Windows artifacts parsed, each compared
    with Zimmerman's tools or Velociraptor where one could be run. What is
    left: the six artifacts not yet parsed, live registry reads, an
    installer, and the gaps listed in [COVERAGE.md](COVERAGE.md).

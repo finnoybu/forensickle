@@ -39,7 +39,9 @@ from datetime import datetime, timezone
 ARTIFACTS = ("claude_code_messages", "claude_code_sessions", "claude_code_history",
              "codex_events", "codex_sessions", "codex_history", "ai_tool_credentials",
              "codex_threads", "codex_turns", "codex_logs", "claude_code_file_history",
-             "claude_code_tool_results", "claude_code_running_sessions")
+             "claude_code_tool_results", "claude_code_running_sessions",
+             "codex_turn_items", "codex_session_names", "codex_sandbox_logs", "claude_code_memory",
+             "claude_code_helpers", "claude_code_plans", "claude_code_settings_files")
 
 
 def entries(package, artifact):
@@ -749,6 +751,188 @@ def running_sessions(package, manifest):
         tally.check("other", entry.get("other"), rest or None, place)
     return tally.report()
 
+def turn_items(package, manifest):
+    tally, seen = Tally("codex_turn_items"), 0
+    ours = {(plain(e.get("source")), e.get("thread_id"), e.get("turn_id"), e.get("item_id")): e
+            for e in entries(package, "codex_turn_items")}
+    for path, rows, _ in database_rows(package, manifest, "codex_turn_items", "thread_items"):
+        seen += 1
+        tally.check("rows", sum(1 for k in ours if k[0] == plain(path)), len(rows), short(path))
+        for row in rows:
+            entry = ours.get((plain(path), row["thread_id"], row["turn_id"], row["item_id"]))
+            place = f"{short(path)} item {str(row['item_id'])[:8]}"
+            tally.check("row has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            stored = text_of(row.get("item_json"))
+            try:
+                item = json.loads(stored) if stored is not None else None
+            except ValueError:
+                item = stored
+            tally.check("item", entry.get("item"), item, place)
+            held = item if isinstance(item, dict) else {}
+            words = held.get("text") if isinstance(held.get("text"), str) else None
+            if words is None and isinstance(held.get("content"), list):
+                parts = [p["text"] for p in held["content"] if isinstance(p, dict) and isinstance(p.get("text"), str)]
+                words = "\n".join(parts) if parts else None
+            tally.check("text", entry.get("text"), words, place)
+            for field, stored in (("phase", "phase"), ("command", "command"), ("cwd", "cwd"),
+                                  ("command_source", "source"), ("status", "status"), ("exit_code", "exitCode"),
+                                  ("duration_ms", "durationMs"), ("output", "aggregatedOutput")):
+                tally.check(field, entry.get(field), held.get(stored), place)
+            tally.check("item_type", entry.get("item_type"), text_of(row.get("item_type")), place)
+            for column in ("rollout_ordinal", "updated_at_ordinal"):
+                tally.check(column, entry.get(column), row.get(column), place)
+            for field in ("created_at", "started_at", "completed_at"):
+                tally.check(field, entry.get(field), seconds_or_ms(row.get(field + "_ms")), place)
+    return tally.report() if seen else 0
+
+
+def kept_files(package, manifest, artifact):
+    """(the manifest's record, the file's bytes) for each source of an
+    artifact that the package kept."""
+    names = set(package.namelist())
+    for source in sources(manifest, artifact):
+        if source.get("package_path") in names:
+            yield source, package.read(source["package_path"])
+
+
+def session_names(package, manifest):
+    if not sources(manifest, "codex_session_names"):
+        return 0
+    tally = Tally("codex_session_names")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "codex_session_names")}
+    lines = 0
+    for source, _ in kept_files(package, manifest, "codex_session_names"):
+        for number, line in stored_lines(package, source["package_path"]):
+            lines += 1
+            entry, place = ours.get((plain(source["original_path"]), number)), f"line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None or not isinstance(line, dict):
+                continue
+            tally.check("thread_id", entry.get("thread_id"), line.get("id"), place)
+            tally.check("thread_name", entry.get("thread_name"), line.get("thread_name"), place)
+            tally.check("updated_at", entry.get("updated_at"), millis(line.get("updated_at")), place)
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
+
+def sandbox_logs(package, manifest):
+    if not sources(manifest, "codex_sandbox_logs"):
+        return 0
+    tally = Tally("codex_sandbox_logs")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "codex_sandbox_logs")}
+    lines = 0
+    for source, held in kept_files(package, manifest, "codex_sandbox_logs"):
+        if held[:2] == b"\xff\xfe":
+            words = held[2:len(held) - (len(held) % 2)].decode("utf-16-le", errors="replace")
+        else:
+            words = (held[3:] if held[:3] == b"\xef\xbb\xbf" else held).decode("utf-8", errors="replace")
+        day = re.search(r"\.(\d{4}-\d\d-\d\d)\.", source["original_path"].rsplit("\\", 1)[-1])
+        for number, line in enumerate(words.split("\n"), 1):
+            line = line.rstrip("\r")
+            if not line.strip():
+                continue
+            lines += 1
+            entry, place = ours.get((plain(source["original_path"]), number)), f"{short(source['original_path'])} line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("text", entry.get("text"), line, place)
+            tally.check("log_date", entry.get("log_date"), day.group(1) if day else None, place)
+            tally.check("timestamp", entry.get("timestamp"), millis(line.split()[0].strip("[]")), place)
+            stamp = re.match(r"\[(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3})", line)
+            tally.check("time_written", entry.get("time_written"), stamp.group(1) if stamp else None, place)
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
+
+def head_of(words):
+    """What a note says of itself between two lines of `---` at its head."""
+    lines = words.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    held = {}
+    for line in lines[1:]:
+        if line.strip() == "---":
+            return held
+        name, colon, value = line.partition(":")
+        if colon and name and name[0] not in " \t-#":
+            held[name.strip()] = value.strip()
+    return None
+
+
+def whole_files(package, manifest, artifact, more):
+    """Checks an artifact with an entry to a file: that each kept file has
+    one with its size, hash and words, and whatever `more` adds."""
+    recorded = sources(manifest, artifact)
+    if not recorded:
+        return 0
+    tally = Tally(artifact)
+    ours = {plain(e.get("source")): e for e in entries(package, artifact)}
+    tally.check("entries", len(ours), len(recorded), "the count")
+    for source, held in kept_files(package, manifest, artifact):
+        entry, place = ours.get(plain(source["original_path"])), short(source["original_path"])
+        tally.check("file has an entry", entry is not None, True, place)
+        if entry is not None:
+            more(tally, entry, source, held, place)
+    return tally.report()
+
+
+def hashed_text(tally, entry, source, held, place):
+    tally.check("sha256 is the manifest's", entry.get("sha256"), source.get("sha256"), place)
+    tally.check("sha256 is the kept file's", entry.get("sha256"), hashlib.sha256(held).hexdigest(), place)
+    tally.check("size", entry.get("size"), len(held), place)
+    try:
+        words = held.decode("utf-8")
+    except ValueError:
+        words = None
+    tally.check("text", entry.get("text"), words, place)
+    return words
+
+
+def memory_note(tally, entry, source, held, place):
+    words = hashed_text(tally, entry, source, held, place)
+    tally.check("front_matter", entry.get("front_matter"), head_of(words) if words is not None else None, place)
+    _, parts = parts_after(source["original_path"], "projects")
+    tally.check("project", entry.get("project"), parts[0] if parts else None, place)
+    lowered = [p.lower() for p in parts]
+    tally.check("name", entry.get("name"), "\\".join(parts[lowered.index("memory") + 1:]), place)
+
+
+def helper_file_entry(tally, entry, source, held, place):
+    _, parts = parts_after(source["original_path"], "projects")
+    tally.check("session_id", entry.get("session_id"), parts[1] if len(parts) > 1 else None, place)
+    try:
+        said = json.loads(held)
+    except ValueError:
+        tally.check("a file that is not JSON says so", bool(entry.get("error")), True, place)
+        return
+    named = {"agentType": "agent_type", "description": "description", "toolUseId": "tool_use_id", "model": "model",
+             "finished": "finished", "isBuiltIn": "is_built_in", "spawnDepth": "spawn_depth",
+             "spawnMode": "spawn_mode"}
+    for stored, field in named.items():
+        tally.check(field, entry.get(field), said.get(stored), place)
+    rest = {k: v for k, v in said.items() if k not in named}
+    tally.check("other", entry.get("other"), rest or None, place)
+
+
+def settings_files(package, manifest):
+    recorded = {plain(s["original_path"]): s for s in sources(manifest, "claude_code_settings_files")}
+    if not recorded:
+        return 0
+    tally, names = Tally("claude_code_settings_files"), set(package.namelist())
+    ours = entries(package, "claude_code_settings_files")
+    tally.check("entries", len(ours), len(recorded), "the count")
+    for entry in ours:
+        source, place = recorded.get(plain(entry.get("source")), {}), short(entry.get("source") or "")
+        tally.check("sha256 is the manifest's", entry.get("sha256"), source.get("sha256"), place)
+        tally.check("file is not in the package", source.get("package_path") in names, False, place)
+        allowed = {"source", "username", "user_sid", "kind", "name", "backup_time", "size", "created", "modified",
+                   "accessed", "changed", "sha256", "error"}
+        tally.check("nothing of the file is given", set(entry) <= allowed, True, place)
+    return tally.report()
+
 
 def main():
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--totals"):
@@ -808,6 +992,13 @@ def main():
         bad += file_history(package, manifest)
         bad += tool_results(package, manifest)
         bad += running_sessions(package, manifest)
+        bad += turn_items(package, manifest)
+        bad += session_names(package, manifest)
+        bad += sandbox_logs(package, manifest)
+        bad += whole_files(package, manifest, "claude_code_memory", memory_note)
+        bad += whole_files(package, manifest, "claude_code_helpers", helper_file_entry)
+        bad += whole_files(package, manifest, "claude_code_plans", hashed_text)
+        bad += settings_files(package, manifest)
     print("\nEVERY ARTIFACT AGREES WITH THE FILES IT WAS READ FROM" if not bad else f"\n{bad} DIFFERENCE(S)")
     return 1 if bad else 0
 

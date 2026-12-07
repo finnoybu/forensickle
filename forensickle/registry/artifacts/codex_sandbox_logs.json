@@ -1,0 +1,22 @@
+{
+  "artifact_id": "codex_sandbox_logs",
+  "display_name": "Codex Sandbox Logs",
+  "category": "AI Tools",
+  "description": "The logs of the sandbox Codex runs commands in, a line to an entry, with the time a line begins with. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%CODEX_HOME%\\.sandbox\\*.log"
+      ],
+      "module": "codex_sandbox_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution"
+  ]
+}

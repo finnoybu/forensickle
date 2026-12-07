@@ -320,14 +320,26 @@ and `claude_code_file_history`, `claude_code_tool_results` and
 `claude_code_running_sessions` from the files Claude Code sets beside a
 session.
 
-Not yet done for these two programs. Claude Code: the notes it keeps
-between sessions, the description kept beside each helper's transcript,
-its shell snapshots, plans and the dated copies of its settings.
-Codex: the items of each turn (`thread_items`), the sandbox's logs and
-the list of session names. Codex's tables of goals, memories, queued
-requests, projects and attachments were empty on the machine these were
-built on, and are not read until there is something to check a reading
-against. No path of any other program below has been confirmed on
+Built 2026-12-06, the rest of what was found on the machine these were
+built on: `claude_code_memory`, `claude_code_helpers`,
+`claude_code_plans` and `claude_code_settings_files` (a shell's saved
+environment and dated copies of the settings, hashed and not read, as
+the sign-in files are), and `codex_turn_items`, `codex_session_names`
+and `codex_sandbox_logs`.
+
+Not yet done for these two programs, and backlogged:
+
+- Claude Code's settings (`settings.json`, and `.claude.json` in the
+  profile): the hooks set to run commands and the servers it is set to
+  start are persistence worth reading, and both files may hold a secret,
+  so which fields to report has to be decided first.
+- Claude Code's `ide` folder, whose files hold a token, and three small
+  files under `sessions` named by a process id and 64 hexadecimal
+  digits, whose contents are not known.
+- Two small files in Codex's `.sandbox` folder, not yet looked at.
+- Codex's tables of goals, memories, queued requests, projects and
+  attachments, which were empty on that machine and are not read until
+  there is something to check a reading against. No path of any other program below has been confirmed on
 a machine.
 
 In this order:

@@ -225,7 +225,8 @@ type Entry = Map<String, Value>;
 type Sink<'a> = dyn FnMut(Value) -> Result<(), ParseError> + 'a;
 /// What is done with a line: its number, what it holds or why it could
 /// not be read, and the line as stored.
-type EachLine<'a> = dyn FnMut(u64, Result<Value, String>, &str) -> Result<(), ParseError> + 'a;
+pub(crate) type EachLine<'a> =
+    dyn FnMut(u64, Result<Value, String>, &str) -> Result<(), ParseError> + 'a;
 
 pub(crate) fn put(entry: &mut Entry, field: &str, value: Value) {
     entry.insert(field.to_string(), value);
@@ -322,7 +323,7 @@ fn text_of(value: &Value) -> Option<String> {
 /// Gives each line of a file of JSON lines to `each`, with its number
 /// from 1: the line read as JSON, or why it could not be. Empty lines are
 /// passed over. What `each` returns as an error ends the reading.
-fn each_line(source: &SourceFile, each: &mut EachLine<'_>) -> Result<(), ParseError> {
+pub(crate) fn each_line(source: &SourceFile, each: &mut EachLine<'_>) -> Result<(), ParseError> {
     let io = |e| ParseError::Io {
         path: source.original_path.clone(),
         source: e,
