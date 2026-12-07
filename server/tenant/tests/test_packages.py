@@ -156,7 +156,7 @@ def test_refuses_a_package_collected_for_another_tenant(client, data_dir):
 
 
 def test_refuses_a_source_that_does_not_match_its_recorded_hash(client, data_dir):
-    response = upload(client, build_package(source_bytes=HOSTS + b"6.6.6.6 added.later\n"))
+    response = upload(client, build_package(source_bytes=HOSTS + b"203.0.113.6 added.later\n"))
     assert response.status_code == 422
     assert "does not match its recorded hash" in response.json()["detail"]["problems"][0]
     assert not stored_packages(data_dir)

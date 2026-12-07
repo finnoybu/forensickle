@@ -168,7 +168,7 @@ mod tests {
                 section: Some(1),
                 time_to_live: Some(120),
                 data_length: Some(4),
-                data: Some("93.184.216.34".into()),
+                data: Some("192.0.2.34".into()),
             }),
             entry(&CacheRecord {
                 entry: "missing.example.org".into(),

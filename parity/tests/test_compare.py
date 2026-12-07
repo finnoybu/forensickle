@@ -331,7 +331,7 @@ def test_a_line_naming_several_hosts_matches_one_record_per_host(tmp_path, monke
     report = harness.compare("hosts_file", "flat", ours, flat)
     assert report["at_parity"], report["reasons"]
     assert report["records"]["matched"] == 3
-    report = harness.compare("hosts_file", "flat", ours, flat + [{"address": "6.6.6.6", "name": "c2.example"}])
+    report = harness.compare("hosts_file", "flat", ours, flat + [{"address": "203.0.113.6", "name": "c2.example"}])
     assert not report["at_parity"]
 
     # A tool that writes one record per line, as the shipped mapping expects.

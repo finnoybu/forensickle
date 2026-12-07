@@ -147,7 +147,7 @@ python demo/demo.py
 | `server/tenant/` | Prototype tenant server |
 | `parity/` | Tools that compare Forensickle's results against other forensic tools |
 | `demo/` | End-to-end demonstration |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [parity](docs/PARITY.md) and [coverage](docs/COVERAGE.md) notes |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [parity](docs/PARITY.md) and [coverage](docs/COVERAGE.md) notes, and the [known issues](docs/KNOWN_ISSUES.md) |
 | `images/` | The logo and icons, used by the agent's window and this page |
 | `legacy/` | The original Python prototype |
 
