@@ -79,7 +79,7 @@ type Sink<'a> = dyn FnMut(Value) -> Result<(), ParseError> + 'a;
 
 /// A time the app stored: as text with its zone, or as a count of
 /// seconds or milliseconds.
-fn stored_time(row: &Row<'_>, column: &str) -> Option<i64> {
+pub(crate) fn stored_time(row: &Row<'_>, column: &str) -> Option<i64> {
     match row.cell(column)? {
         Cell::Text(text) => written_time(text.trim()),
         Cell::Integer(count) if *count >= 100_000_000_000 => Some(*count),
@@ -88,11 +88,11 @@ fn stored_time(row: &Row<'_>, column: &str) -> Option<i64> {
     }
 }
 
-fn flag(row: &Row<'_>, column: &str) -> Option<bool> {
+pub(crate) fn flag(row: &Row<'_>, column: &str) -> Option<bool> {
     row.integer(column).map(|value| value != 0)
 }
 
-fn as_stored(row: &Row<'_>, column: &str) -> Value {
+pub(crate) fn as_stored(row: &Row<'_>, column: &str) -> Value {
     match row.cell(column) {
         Some(Cell::Integer(value)) => json!(value),
         Some(Cell::Real(value)) => json!(value),

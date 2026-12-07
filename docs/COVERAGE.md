@@ -346,6 +346,38 @@ files, hashed and not read. Not yet done for Ollama: a machine where
 the models are kept somewhere other than the profile (`OLLAMA_MODELS`
 says where), and the model data itself, which is not collected.
 
+Built 2026-12-07, Antigravity CLI (tier 1), Google's coding agent for
+the terminal, which took the place of Gemini CLI in 2026 and keeps what
+it does under `.gemini\antigravity-cli`: `antigravity_steps`,
+`antigravity_conversations`, `antigravity_history`,
+`antigravity_step_outputs`, `antigravity_logs` and
+`antigravity_settings`. The sign-in file is added to the sign-in files,
+hashed and not read. Not yet done for it: the database it keeps for
+each conversation, which holds each step in a packed form (the same
+steps are read from the transcript), and `.gemini\settings.json`,
+which may hold a key.
+
+Gemini CLI itself is backlogged. Since June 2026 it serves only
+organisations with a licence and paid keys, a personal account cannot
+sign in to it, and so nothing could be made on the machine these were
+built on to check a reading against. A machine used before then may
+still hold its conversations, under `.gemini\tmp`.
+
+Built 2026-12-07, Grok Build (tier 1), the code editor that was Cursor
+until it was renamed on 2026-11-30. Its folders still carry the old
+name, and the artifacts read those: `grok_build_transcripts`,
+`grok_build_tool_outputs`, `grok_build_conversations`,
+`grok_build_messages`, `grok_build_ai_code` and
+`grok_build_workspaces`. The editor's own database (`state.vscdb`)
+holds keys beside the conversations, and in older versions the sign-in,
+so the two artifacts read from it take named fields only and the
+database is never kept in a package. Not yet done for it, and
+backlogged: the state of files before the agent changed them
+(`checkpoints`), the editor's own history of files, its logs, the
+search index of conversations, what each workspace's own database
+holds, and the tables of commits and summaries in `ai-tracking`, which
+were empty.
+
 Not yet done for the desktop app, and backlogged:
 
 - Its ordinary conversations, settings and drafts, which it keeps in

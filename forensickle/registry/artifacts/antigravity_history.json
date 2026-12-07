@@ -1,0 +1,22 @@
+{
+  "artifact_id": "antigravity_history",
+  "display_name": "Antigravity Prompt History",
+  "category": "AI Tools",
+  "description": "Each line typed at Antigravity CLI's prompt, with when, in which folder and in which conversation. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.gemini\\antigravity-cli\\history.jsonl"
+      ],
+      "module": "antigravity_history",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}

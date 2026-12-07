@@ -1,0 +1,26 @@
+{
+  "artifact_id": "grok_build_messages",
+  "display_name": "Grok Build Messages",
+  "category": "AI Tools",
+  "description": "Each message of each Grok Build (formerly Cursor) conversation from its own database, with its times, model and tokens, and each tool call with what it was given and what it gave back. The database also holds keys, so only named fields are read and it is never kept in a package. Experimental.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb",
+        "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb-wal",
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb",
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb-wal"
+      ],
+      "module": "grok_build_messages",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

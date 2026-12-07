@@ -18,6 +18,7 @@ mod accounts;
 mod ai_tool_stores;
 mod ai_tools;
 mod amcache;
+mod antigravity;
 mod app_databases;
 mod bam;
 mod bits;
@@ -40,6 +41,7 @@ pub mod event_messages;
 mod evtx;
 mod explorer;
 mod firewall;
+mod grok_build;
 pub mod hive;
 mod hosts_file;
 mod ie_history;
@@ -535,6 +537,18 @@ static PARSERS: &[&dyn Parser] = &[
     &ai_tool_stores::ClaudeCodeHelpers,
     &ai_tool_stores::ClaudeCodePlans,
     &ai_tool_stores::ClaudeCodeSettingsFiles,
+    &antigravity::AntigravitySteps,
+    &antigravity::ANTIGRAVITY_CONVERSATIONS,
+    &antigravity::AntigravityHistory,
+    &antigravity::AntigravityStepOutputs,
+    &antigravity::AntigravityLogs,
+    &antigravity::AntigravitySettings,
+    &grok_build::GROK_BUILD_CONVERSATIONS,
+    &grok_build::GROK_BUILD_MESSAGES,
+    &grok_build::GROK_BUILD_AI_CODE,
+    &grok_build::GrokBuildTranscripts,
+    &grok_build::GrokBuildToolOutputs,
+    &grok_build::GrokBuildWorkspaces,
     &ollama::OLLAMA_MESSAGES,
     &ollama::OLLAMA_SETTINGS,
     &ollama::OllamaHistory,

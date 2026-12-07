@@ -21,7 +21,12 @@ counted, how an older Codex records a command), another reader found it,
 and those rules are now checked here. With --totals it prints the totals
 it reads from the files alone, to be set beside another reader's.
 
-    py parity\\check_ai_tools.py <package.zip> [--totals]
+    py parity\\check_ai_tools.py <package.zip> [--totals | --live]
+
+Grok Build's own database holds keys and is never kept in a package. With
+--live it is read from where it is on this machine, so the check has to be
+run on the machine the package was collected from, with the editor closed
+since.
 
 The package must have been collected with sources kept.
 """
@@ -45,7 +50,11 @@ ARTIFACTS = ("claude_code_messages", "claude_code_sessions", "claude_code_histor
              "claude_desktop_messages", "claude_desktop_transcripts", "claude_desktop_sessions",
              "claude_desktop_logs", "claude_desktop_scheduled_tasks", "claude_desktop_pending_uploads",
              "claude_code_connector_logs",
-             "ollama_messages", "ollama_settings", "ollama_history", "ollama_models", "ollama_logs")
+             "ollama_messages", "ollama_settings", "ollama_history", "ollama_models", "ollama_logs",
+             "antigravity_steps", "antigravity_conversations", "antigravity_history", "antigravity_step_outputs",
+             "antigravity_logs", "antigravity_settings",
+             "grok_build_transcripts", "grok_build_tool_outputs", "grok_build_conversations",
+             "grok_build_messages", "grok_build_ai_code", "grok_build_workspaces")
 
 
 def entries(package, artifact):
@@ -463,23 +472,47 @@ def seconds_or_ms(value):
     return value if value >= 100_000_000_000 else value * 1000
 
 
+# With --live, a database that is never kept in a package is read from
+# where it is on this machine.
+LIVE = False
+
+
 def database_rows(package, manifest, artifact, table, extra=()):
     """For each kept database of an artifact: (where it was, its rows of a
     table by column name, the rows of each other table asked for), read by
     SQLite itself with the log kept beside the database."""
     names = set(package.namelist())
     kept = {plain(s["original_path"]): s for s in sources(manifest, artifact)}
+
+    def held(source):
+        """A source's bytes: from the package, or with --live from where
+        it is on this machine, for a database that is never kept."""
+        if source is None:
+            return None
+        if source.get("package_path") in names:
+            return package.read(source["package_path"])
+        if LIVE and os.path.isfile(source["original_path"]):
+            with open(source["original_path"], "rb") as file:
+                return file.read()
+        return None
+
     for source in kept.values():
         path = source["original_path"]
-        if plain(path).endswith(("-wal", "-shm", "-journal")) or source.get("package_path") not in names:
+        if plain(path).endswith(("-wal", "-shm", "-journal")):
+            continue
+        main_file = held(source)
+        if main_file is None:
             continue
         with tempfile.TemporaryDirectory() as work:
             with open(os.path.join(work, "d.sqlite"), "wb") as out:
-                out.write(package.read(source["package_path"]))
-            log = kept.get(plain(path) + "-wal")
-            if log and log.get("package_path") in names:
+                out.write(main_file)
+            log = held(kept.get(plain(path) + "-wal"))
+            if log is None and LIVE and source.get("package_path") not in names and os.path.isfile(path + "-wal"):
+                with open(path + "-wal", "rb") as file:
+                    log = file.read()
+            if log is not None:
                 with open(os.path.join(work, "d.sqlite-wal"), "wb") as out:
-                    out.write(package.read(log["package_path"]))
+                    out.write(log)
             db = sqlite3.connect(os.path.join(work, "d.sqlite"))
             db.row_factory = sqlite3.Row
             there = {r[0] for r in db.execute("select name from sqlite_master where type = 'table'")}
@@ -1330,14 +1363,372 @@ def ollama_logs(package, manifest):
     tally.check("entries", len(ours), lines, "the count")
     return tally.report()
 
+STEP_NAMED = {"step_index": "step_index", "type": "type", "source": "origin", "status": "status", "model": "model",
+              "content": "text", "thinking": "thinking", "error": "step_error", "input_tokens": "input_tokens",
+              "output_tokens": "output_tokens", "cache_read_tokens": "cache_read_tokens",
+              "truncated_fields": "truncated_fields"}
+
+
+def antigravity_steps(package, manifest):
+    recorded = sources(manifest, "antigravity_steps")
+    if not recorded:
+        return 0
+    tally = Tally("antigravity_steps")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "antigravity_steps")}
+    folder = lambda path: plain(path).rsplit("\\", 1)[0]
+    name = lambda path: plain(path).rsplit("\\", 1)[-1]
+    full = {folder(s["original_path"]) for s in recorded if name(s["original_path"]) == "transcript_full.jsonl"}
+    lines = 0
+    for source, _ in kept_files(package, manifest, "antigravity_steps"):
+        path = source["original_path"]
+        cut = name(path) == "transcript.jsonl"
+        if not (name(path) == "transcript_full.jsonl" or cut and folder(path) not in full):
+            tally.check("a transcript not read gives nothing", any(k[0] == plain(path) for k in ours), False, short(path))
+            continue
+        _, parts = parts_after(path, "brain")
+        for number, line in stored_lines(package, source["package_path"]):
+            lines += 1
+            entry, place = ours.get((plain(path), number)), f"{short(path)} line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("conversation_id", entry.get("conversation_id"), parts[0] if parts else None, place)
+            tally.check("cut_short", entry.get("cut_short"), cut, place)
+            if not isinstance(line, dict):
+                tally.check("a line that is not an object is given whole", bool(entry.get("raw")), True, place)
+                continue
+            for stored, field in STEP_NAMED.items():
+                tally.check(field, entry.get(field), line.get(stored), place)
+            tally.check("created_at", entry.get("created_at"), stored_millis(line.get("created_at")), place)
+            calls = line.get("tool_calls") if isinstance(line.get("tool_calls"), list) else None
+            tally.check("tool_calls", entry.get("tool_calls"), calls, place)
+            given = lambda key: [c["args"][key] for c in calls or [] if isinstance(c, dict)
+                                 and isinstance(c.get("args"), dict) and isinstance(c["args"].get(key), str)]
+            tally.check("commands", entry.get("commands") or [], given("CommandLine"), place)
+            tally.check("file_paths", entry.get("file_paths") or [], given("Path"), place)
+            more = set(line) - set(STEP_NAMED) - {"created_at", "tool_calls"}
+            tally.check("a line with more is given whole", bool(entry.get("raw")), bool(more), place)
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
+
+def antigravity_conversations(package, manifest):
+    tally, seen = Tally("antigravity_conversations"), 0
+    ours = {(plain(e.get("source")), e.get("conversation_id")): e
+            for e in entries(package, "antigravity_conversations")}
+    texts = ("title", "preview", "workspace_uris", "status", "project_id", "agent_name", "app_data_dir", "battle_id",
+             "winning_conversation_id", "parent_conversation_id")
+    numbers = ("step_count", "nesting_depth", "last_user_input_step_index")
+    times = ("last_modified_time", "last_user_input_time")
+    flags = ("not_fully_idle", "killed")
+    for path, rows, _ in database_rows(package, manifest, "antigravity_conversations", "conversation_summaries"):
+        seen += 1
+        tally.check("rows", sum(1 for k in ours if k[0] == plain(path)), len(rows), short(path))
+        for row in rows:
+            entry, place = ours.get((plain(path), row["conversation_id"])), f"conversation {row['conversation_id'][:8]}"
+            tally.check("row has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            for column in texts:
+                tally.check(column, entry.get(column), text_of(row.get(column)), place)
+            tally.check("conversation_source", entry.get("conversation_source"), text_of(row.get("source")), place)
+            for column in numbers:
+                tally.check(column, entry.get(column), row.get(column), place)
+            for column in times:
+                tally.check(column, entry.get(column), stored_millis(row.get(column)), place)
+                tally.check("a time stored is a time given", entry.get(column) is not None,
+                            row.get(column) not in (None, "", 0), place)
+            for column in flags:
+                tally.check(column, entry.get(column), truth(row.get(column)), place)
+            named = set(texts + numbers + times + flags) | {"conversation_id", "source"}
+            rest = {k: v for k, v in row.items() if k not in named and not isinstance(v, bytes)}
+            tally.check("other", entry.get("other"), rest or None, place)
+    return tally.report() if seen else 0
+
+
+def antigravity_history(package, manifest):
+    if not sources(manifest, "antigravity_history"):
+        return 0
+    tally = Tally("antigravity_history")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "antigravity_history")}
+    lines = 0
+    for source, _ in kept_files(package, manifest, "antigravity_history"):
+        for number, line in stored_lines(package, source["package_path"]):
+            lines += 1
+            entry, place = ours.get((plain(source["original_path"]), number)), f"line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None or not isinstance(line, dict):
+                continue
+            tally.check("timestamp", entry.get("timestamp"), stored_millis(line.get("timestamp")), place)
+            for stored, field in (("display", "display"), ("workspace", "workspace"),
+                                  ("conversationId", "conversation_id"), ("type", "type")):
+                tally.check(field, entry.get(field), line.get(stored), place)
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
+
+def step_output(tally, entry, source, held, place):
+    hashed_text(tally, entry, source, held, place)
+    path = source["original_path"].replace("/", "\\").split("\\")
+    _, parts = parts_after(source["original_path"], "brain")
+    tally.check("conversation_id", entry.get("conversation_id"), parts[0] if parts else None, place)
+    tally.check("step_index", entry.get("step_index"), int(path[-2]) if path[-2].isdigit() else None, place)
+
+
+GLOG = re.compile(r"([IWEF])(\d{4} \d\d:\d\d:\d\d\.\d*)\s+(\d+) (.*?)\](?: (.*))?$", re.S)
+
+
+def antigravity_logs(package, manifest):
+    if not sources(manifest, "antigravity_logs"):
+        return 0
+    tally = Tally("antigravity_logs")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "antigravity_logs")}
+    lines = 0
+    for source, held in kept_files(package, manifest, "antigravity_logs"):
+        path = source["original_path"]
+        for number, line in enumerate(decoded(held).split("\n"), 1):
+            line = line.rstrip("\r")
+            if not line.strip():
+                continue
+            lines += 1
+            entry, place = ours.get((plain(path), number)), f"{short(path)} line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("text", entry.get("text"), line, place)
+            found = GLOG.match(line) if len(line) >= 21 else None
+            # The place in the program ends at the first `] `, or at a
+            # `]` that ends the line.
+            want = dict.fromkeys(("level", "time_written", "thread", "origin", "message"))
+            if found:
+                rest = line[found.end(3) + 1:]
+                origin, mark, words = rest.partition("] ")
+                if not mark and rest.endswith("]"):
+                    origin, mark, words = rest[:-1], "]", ""
+                if mark:
+                    want.update(level=found.group(1), time_written=found.group(2), thread=int(found.group(3)),
+                                origin=origin, message=words)
+            for field, value in want.items():
+                got = entry.get(field)
+                tally.check(field, got if got != "" or value != "" else "", value, place)
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
+
+def antigravity_setting(tally, entry, source, held, place):
+    try:
+        said = json.loads(held)
+    except ValueError:
+        tally.check("a file that is not JSON says so", bool(entry.get("error")), True, place)
+        return
+    tally.check("content", entry.get("content"), said, place)
+    _, parts = parts_after(source["original_path"], ".gemini")
+    tally.check("name", entry.get("name"), "\\".join(parts), place)
+
+def json_value(value):
+    if isinstance(value, bytes):
+        try:
+            value = value.decode("utf-8")
+        except ValueError:
+            return None
+    try:
+        return json.loads(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+
+
+def dig(value, *path):
+    for name in path:
+        value = value.get(name) if isinstance(value, dict) else None
+    return value
+
+
+CONVERSATION_AS_STORED = {
+    "name": "name", "subtitle": "subtitle", "status": "status", "unifiedMode": "unified_mode",
+    "forceMode": "force_mode", "isAgentic": "is_agentic", "isDraft": "is_draft",
+    "contextTokensUsed": "context_tokens_used", "contextTokenLimit": "context_token_limit",
+    "totalLinesAdded": "total_lines_added", "totalLinesRemoved": "total_lines_removed",
+    "filesChangedCount": "files_changed_count", "addedFiles": "added_files", "removedFiles": "removed_files",
+    "newlyCreatedFiles": "newly_created_files", "subComposerIds": "sub_composer_ids",
+    "subagentComposerIds": "subagent_composer_ids", "todos": "todos"}
+MESSAGE_PATHS = {
+    "text": ("text",), "thinking": ("thinking", "text"), "thinking_duration_ms": ("thinkingDurationMs",),
+    "model": ("modelInfo", "modelName"), "request_id": ("requestId",), "checkpoint_id": ("checkpointId",),
+    "is_agentic": ("isAgentic",), "unified_mode": ("unifiedMode",), "input_tokens": ("tokenCount", "inputTokens"),
+    "output_tokens": ("tokenCount", "outputTokens"), "tool_name": ("toolFormerData", "name"),
+    "tool_call_id": ("toolFormerData", "toolCallId"), "tool_index": ("toolFormerData", "toolIndex"),
+    "tool_status": ("toolFormerData", "status"), "tool_params": ("toolFormerData", "params"),
+    "tool_raw_args": ("toolFormerData", "rawArgs"), "tool_result": ("toolFormerData", "result"),
+    "tool_error": ("toolFormerData", "error")}
+
+
+def grok_build_state(package, manifest):
+    """The editor's own database against the package. It is never kept,
+    so without --live there is nothing to read and nothing is said."""
+    bad = 0
+    conversations = {(plain(e.get("source")), e.get("composer_id")): e
+                     for e in entries(package, "grok_build_conversations")}
+    messages = {(plain(e.get("source")), e.get("composer_id"), e.get("bubble_id"), e.get("part")): e
+                for e in entries(package, "grok_build_messages")}
+    one, two, seen = Tally("grok_build_conversations"), Tally("grok_build_messages"), 0
+    typed = collections.defaultdict(list)
+    for path, rows, _ in database_rows(package, manifest, "grok_build_conversations", "cursorDiskKV"):
+        seen += 1
+        wanted = [r for r in rows if str(r["key"]).startswith("composerData:")]
+        one.check("rows", sum(1 for k in conversations if k[0] == plain(path)), len(wanted), short(path))
+        for row in wanted:
+            ident = row["key"][len("composerData:"):]
+            entry, place = conversations.get((plain(path), ident)), f"conversation {ident[:8]}"
+            one.check("row has an entry", entry is not None, True, place)
+            said = json_value(row["value"])
+            if entry is None or not isinstance(said, dict):
+                continue
+            for stored, field in CONVERSATION_AS_STORED.items():
+                one.check(field, entry.get(field), said.get(stored), place)
+            one.check("created_at", entry.get("created_at"), stored_millis(said.get("createdAt")), place)
+            one.check("last_updated_at", entry.get("last_updated_at"), stored_millis(said.get("lastUpdatedAt")), place)
+            one.check("model", entry.get("model"), dig(said, "modelConfig", "modelName"), place)
+            one.check("workspace_id", entry.get("workspace_id"), dig(said, "workspaceIdentifier", "id"), place)
+            one.check("workspace_uri", entry.get("workspace_uri"), dig(said, "workspaceIdentifier", "uri"), place)
+            one.check("draft_text", entry.get("draft_text"), said.get("text"), place)
+            listed = said.get("fullConversationHeadersOnly")
+            one.check("bubbles", entry.get("bubbles"), len(listed) if isinstance(listed, list) else None, place)
+            given = json.dumps(entry)
+            for secret in ("blobEncryptionKey", "speculativeSummarizationEncryptionKey"):
+                key = said.get(secret)
+                one.check("no key is given", isinstance(key, str) and len(key) > 8 and key in given, False, place)
+        wanted = [r for r in rows if str(r["key"]).startswith("bubbleId:")]
+        two.check("rows", sum(1 for k in messages if k[0] == plain(path)), len(wanted), short(path))
+        for row in wanted:
+            ids, slash, part = row["key"][len("bubbleId:"):].partition("/")
+            composer, _, bubble = ids.partition(":")
+            entry = messages.get((plain(path), composer, bubble, part if slash else None))
+            place = f"message {bubble[:8]} {part}"
+            two.check("row has an entry", entry is not None, True, place)
+            said = json_value(row["value"])
+            if entry is None or not isinstance(said, dict):
+                continue
+            two.check("type", entry.get("type"), said.get("type"), place)
+            two.check("role", entry.get("role"), {1: "user", 2: "assistant"}.get(said.get("type")), place)
+            two.check("created_at", entry.get("created_at"), stored_millis(said.get("createdAt")), place)
+            two.check("started_at", entry.get("started_at"), stored_millis(said.get("startedAtMs")), place)
+            two.check("completed_at", entry.get("completed_at"), stored_millis(said.get("completedAtMs")), place)
+            for field, where in MESSAGE_PATHS.items():
+                two.check(field, entry.get(field), dig(said, *where), place)
+            if said.get("type") == 1 and not slash and isinstance(said.get("text"), str) and said["text"].strip():
+                typed[composer].append(said["text"].strip())
+    if seen:
+        bad += one.report() + two.report()
+        # What the database calls a user's message is set against what the
+        # agent's transcript, a separate file, has the user saying.
+        said = collections.defaultdict(list)
+        for entry in entries(package, "grok_build_transcripts"):
+            if entry.get("role") == "user" and entry.get("text"):
+                said[entry.get("conversation_id")].append(entry["text"])
+        both = [c for c in typed if c in said]
+        cross = Tally("grok_build_messages against grok_build_transcripts")
+        for composer in both:
+            inside = sum(1 for text in typed[composer] if any(text in line for line in said[composer]))
+            cross.check("a message typed is in the transcript as the user's", inside, len(typed[composer]),
+                        f"conversation {composer[:8]}")
+        if both:
+            bad += cross.report()
+        else:
+            print("\ngrok_build_messages: no conversation is in both the database and a transcript")
+    return bad
+
+
+def grok_build_transcripts(package, manifest):
+    if not sources(manifest, "grok_build_transcripts"):
+        return 0
+    tally = Tally("grok_build_transcripts")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "grok_build_transcripts")}
+    lines = 0
+    for source, _ in kept_files(package, manifest, "grok_build_transcripts"):
+        path = source["original_path"]
+        _, parts = parts_after(path, "projects")
+        for number, line in stored_lines(package, source["package_path"]):
+            lines += 1
+            entry, place = ours.get((plain(path), number)), f"{short(path)} line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("project", entry.get("project"), parts[0] if parts else None, place)
+            tally.check("conversation_id", entry.get("conversation_id"), parts[2] if len(parts) > 2 else None, place)
+            if not isinstance(line, dict):
+                tally.check("a line that is not an object is given whole", bool(entry.get("raw")), True, place)
+                continue
+            for name in ("role", "type", "status"):
+                tally.check(name, entry.get(name), line.get(name), place)
+            content = dig(line, "message", "content")
+            content = [p for p in content if isinstance(p, dict)] if isinstance(content, list) else []
+            words = [p["text"] for p in content if isinstance(p.get("text"), str)]
+            tally.check("text", entry.get("text"), "\n".join(words) if words else None, place)
+            calls = [{"name": p.get("name"), "input": p.get("input")} for p in content if p.get("type") == "tool_use"]
+            tally.check("tool_calls", entry.get("tool_calls"), calls or None, place)
+            given = lambda key: [p["input"][key] for p in content if isinstance(p.get("input"), dict)
+                                 and isinstance(p["input"].get(key), str)]
+            tally.check("commands", entry.get("commands") or [], given("command") if calls else [], place)
+            tally.check("file_paths", entry.get("file_paths") or [], given("path") if calls else [], place)
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
+
+def grok_build_output(tally, entry, source, held, place):
+    hashed_text(tally, entry, source, held, place)
+    _, parts = parts_after(source["original_path"], "projects")
+    tally.check("project", entry.get("project"), parts[0] if parts else None, place)
+    tally.check("name", entry.get("name"), parts[-1] if parts else None, place)
+
+
+def grok_build_ai_code(package, manifest):
+    tally, seen = Tally("grok_build_ai_code"), 0
+    ours = entries(package, "grok_build_ai_code")
+    for path, rows, (deleted,) in database_rows(package, manifest, "grok_build_ai_code", "ai_code_hashes",
+                                                ("ai_deleted_files",)):
+        seen += 1
+        mine = [e for e in ours if plain(e.get("source")) == plain(path)]
+        tally.check("entries", len(mine), len(rows) + len(deleted), short(path))
+        by_hash = {e.get("hash"): e for e in mine if e.get("record") == "code_hash"}
+        for row in rows:
+            entry, place = by_hash.get(row["hash"]), f"hash {row['hash']}"
+            tally.check("row has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            for field, column in (("origin", "source"), ("file_name", "fileName"), ("file_extension", "fileExtension"),
+                                  ("request_id", "requestId"), ("conversation_id", "conversationId"),
+                                  ("model", "model")):
+                tally.check(field, entry.get(field), text_of(row.get(column)), place)
+            tally.check("timestamp", entry.get("timestamp"), seconds_or_ms(row.get("timestamp")), place)
+            tally.check("created_at", entry.get("created_at"), seconds_or_ms(row.get("createdAt")), place)
+        gone = sorted((e.get("git_path"), e.get("deleted_at")) for e in mine if e.get("record") == "deleted_file")
+        tally.check("deleted files", gone, sorted((d["gitPath"], seconds_or_ms(d["deletedAt"])) for d in deleted),
+                    short(path))
+    return tally.report() if seen else 0
+
+
+def grok_build_workspace(tally, entry, source, held, place):
+    try:
+        said = json.loads(held)
+    except ValueError:
+        tally.check("a file that is not JSON says so", bool(entry.get("error")), True, place)
+        return
+    tally.check("folder", entry.get("folder"), said.get("folder") if isinstance(said, dict) else None, place)
+    tally.check("content", entry.get("content"),
+                None if isinstance(said, dict) and set(said) <= {"folder"} else said, place)
+    tally.check("workspace_id", entry.get("workspace_id"), source["original_path"].replace("/", "\\").split("\\")[-2],
+                place)
+
 
 def main():
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--totals"):
+    global LIVE
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] not in ("--totals", "--live")):
         sys.exit(__doc__)
+    LIVE = sys.argv[-1] == "--live"
     bad = 0
     with zipfile.ZipFile(sys.argv[1]) as package:
         manifest = json.load(package.open("manifest.json"))
-        if len(sys.argv) == 3:
+        if sys.argv[-1] == "--totals":
             totals(package, manifest)
             return 0
         for artifact in ARTIFACTS:
@@ -1415,6 +1806,17 @@ def main():
         bad += ollama_history(package, manifest)
         bad += whole_files(package, manifest, "ollama_models", ollama_model)
         bad += ollama_logs(package, manifest)
+        bad += antigravity_steps(package, manifest)
+        bad += antigravity_conversations(package, manifest)
+        bad += antigravity_history(package, manifest)
+        bad += whole_files(package, manifest, "antigravity_step_outputs", step_output)
+        bad += antigravity_logs(package, manifest)
+        bad += whole_files(package, manifest, "antigravity_settings", antigravity_setting)
+        bad += grok_build_transcripts(package, manifest)
+        bad += whole_files(package, manifest, "grok_build_tool_outputs", grok_build_output)
+        bad += grok_build_ai_code(package, manifest)
+        bad += whole_files(package, manifest, "grok_build_workspaces", grok_build_workspace)
+        bad += grok_build_state(package, manifest)
     print("\nEVERY ARTIFACT AGREES WITH THE FILES IT WAS READ FROM" if not bad else f"\n{bad} DIFFERENCE(S)")
     return 1 if bad else 0
 

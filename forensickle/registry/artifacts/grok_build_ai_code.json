@@ -1,0 +1,24 @@
+{
+  "artifact_id": "grok_build_ai_code",
+  "display_name": "Grok Build AI-Written Code",
+  "category": "AI Tools",
+  "description": "What Grok Build (formerly Cursor) notes of code its AI wrote and files it deleted: the file, the conversation, the model and when. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.cursor\\ai-tracking\\*.db",
+        "%USERPROFILE%\\.cursor\\ai-tracking\\*.db-wal"
+      ],
+      "module": "grok_build_ai_code",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_access"
+  ]
+}

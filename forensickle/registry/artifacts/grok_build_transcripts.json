@@ -1,0 +1,23 @@
+{
+  "artifact_id": "grok_build_transcripts",
+  "display_name": "Grok Build Agent Transcripts",
+  "category": "AI Tools",
+  "description": "Each line of each agent conversation held in Grok Build, the code editor formerly named Cursor: what was asked, what the model said, the tools it called, the commands run and the files named. The transcripts keep no times; Grok Build Messages has them. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.cursor\\projects\\*\\agent-transcripts\\**\\*.jsonl"
+      ],
+      "module": "grok_build_transcripts",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

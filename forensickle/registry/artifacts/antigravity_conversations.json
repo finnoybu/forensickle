@@ -1,0 +1,24 @@
+{
+  "artifact_id": "antigravity_conversations",
+  "display_name": "Antigravity Conversations",
+  "category": "AI Tools",
+  "description": "One entry for each conversation Antigravity CLI knows of: its title, the folder it was held in, how many steps, when it was last changed and when something was last typed. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.gemini\\antigravity-cli\\conversation_summaries.db",
+        "%USERPROFILE%\\.gemini\\antigravity-cli\\conversation_summaries.db-wal"
+      ],
+      "module": "antigravity_conversations",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

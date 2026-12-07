@@ -1,0 +1,23 @@
+{
+  "artifact_id": "antigravity_step_outputs",
+  "display_name": "Antigravity Step Outputs",
+  "category": "AI Tools",
+  "description": "What a step's tool gave back in an Antigravity CLI conversation, kept whole: the output, its size, times and SHA-256. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.gemini\\antigravity-cli\\brain\\*\\.system_generated\\steps\\*\\output.txt"
+      ],
+      "module": "antigravity_step_outputs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

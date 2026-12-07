@@ -1,0 +1,23 @@
+{
+  "artifact_id": "antigravity_logs",
+  "display_name": "Antigravity Logs",
+  "category": "AI Tools",
+  "description": "Antigravity CLI's logs, a line to an entry, with the level, the time as written, the place in the program and the message. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.gemini\\antigravity-cli\\cli.log",
+        "%USERPROFILE%\\.gemini\\antigravity-cli\\log\\*.log"
+      ],
+      "module": "antigravity_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution"
+  ]
+}

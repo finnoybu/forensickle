@@ -1,0 +1,23 @@
+{
+  "artifact_id": "grok_build_workspaces",
+  "display_name": "Grok Build Workspaces",
+  "category": "AI Tools",
+  "description": "Which folder each of Grok Build's (formerly Cursor's) workspace stores is of, and when it was first and last used. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\workspace.json"
+      ],
+      "module": "grok_build_workspaces",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_knowledge"
+  ]
+}

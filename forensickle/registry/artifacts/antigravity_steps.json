@@ -1,0 +1,23 @@
+{
+  "artifact_id": "antigravity_steps",
+  "display_name": "Antigravity Conversation Steps",
+  "category": "AI Tools",
+  "description": "Each step of each conversation held with Antigravity CLI, Google's coding agent for the terminal: what was asked, what the model answered and thought, the tools it called, the commands run and the files named, with times. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.gemini\\antigravity-cli\\brain\\*\\.system_generated\\logs\\transcript*.jsonl"
+      ],
+      "module": "antigravity_steps",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

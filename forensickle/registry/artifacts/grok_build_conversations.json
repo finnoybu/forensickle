@@ -1,0 +1,26 @@
+{
+  "artifact_id": "grok_build_conversations",
+  "display_name": "Grok Build Conversations",
+  "category": "AI Tools",
+  "description": "One entry for each conversation Grok Build (formerly Cursor) holds in its own database: its name, when it began and last changed, the model, the lines it added and removed, the files it made and the folder it was in. The database also holds keys, so only named fields are read and it is never kept in a package. Experimental.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb",
+        "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb-wal",
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb",
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb-wal"
+      ],
+      "module": "grok_build_conversations",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

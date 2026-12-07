@@ -1,0 +1,23 @@
+{
+  "artifact_id": "grok_build_tool_outputs",
+  "display_name": "Grok Build Tool Outputs",
+  "category": "AI Tools",
+  "description": "What a tool gave back in a Grok Build (formerly Cursor) agent conversation, kept whole: the output, its size, times and SHA-256. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.cursor\\projects\\*\\agent-tools\\*"
+      ],
+      "module": "grok_build_tool_outputs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}
