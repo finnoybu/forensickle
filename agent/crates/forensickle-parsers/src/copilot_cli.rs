@@ -49,7 +49,9 @@
 //!                       was held in VS Code
 //!   events, user_messages, assistant_messages, tool_calls,
 //!   commands_run, first_time, last_time, models, copilot_versions
-//!                       counted from its events
+//!                       counted from its events: the lines of its
+//!                       record that can be read. A command is counted
+//!                       where the record says it was started
 //!
 //! `copilot_cli_checkpoints`: the summaries the program writes of a
 //! session as it goes.
@@ -458,10 +460,13 @@ impl Parser for CopilotCliSessions {
                     session.from.get_or_insert(index);
                     session.counted = true;
                     each_line(source, &mut |_, read, _| {
-                        session.events += 1;
+                        // A line that cannot be read is not an event. It
+                        // is an entry of `copilot_cli_events`, which says
+                        // so.
                         let Ok(line) = read else {
                             return Ok(());
                         };
+                        session.events += 1;
                         if let Some(time) = line.get("timestamp").and_then(time_of) {
                             session.first =
                                 Some(session.first.map_or(time, |known| known.min(time)));
@@ -1011,7 +1016,7 @@ mod tests {
         assert_eq!(one["created_at"], WHEN);
         assert_eq!(one["first_user_message"], "add a page");
         assert_eq!(one["origin"], "vscode");
-        assert_eq!(one["events"], 6);
+        assert_eq!(one["events"], 5);
         assert_eq!(one["user_messages"], 1);
         assert_eq!(one["assistant_messages"], 1);
         assert_eq!(one["tool_calls"], 1);

@@ -80,11 +80,15 @@ def millis(value):
         return None
     if isinstance(value, (int, float)):
         return None if value <= 0 else int(value * 1000) if value < 100_000_000_000 else int(value)
-    match = re.fullmatch(r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(?:\.(\d+))?(Z|[+-]\d\d:?\d\d)?", str(value).strip())
+    match = re.fullmatch(r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(?:\.(\d+))?([Zz]|[+-]\d\d(?::?\d\d)?)?",
+                         str(value).strip())
     if not match:
         return None
     day, clock, fraction, zone = match.groups()
-    zone = "+00:00" if zone in (None, "Z") else zone if ":" in zone else zone[:3] + ":" + zone[3:]
+    if zone is None:
+        # A time that does not say its zone is not a time in UTC.
+        return None
+    zone = "+00:00" if zone in "Zz" else zone if ":" in zone else (zone[:3] + ":" + (zone[3:] or "00"))
     moment = datetime.fromisoformat(f"{day}T{clock}{zone}").astimezone(timezone.utc)
     return int(moment.timestamp()) * 1000 + int((fraction or "0")[:3].ljust(3, "0"))
 
@@ -267,7 +271,15 @@ def codex_expected(line):
         "injected": (lead_tag(text) in CODEX_INJECTED) if kind == "message" and payload.get("role") == "user" else None,
         "session_source": (source if isinstance(source, str) else next(iter(source), None) if isinstance(source, dict) else None)
         if record == "session_meta" else None,
-        "shell_call": kind == "function_call" and payload.get("name") in CODEX_SHELLS and command is not None,
+        "shell_call": kind in ("function_call", "custom_tool_call") and payload.get("name") in CODEX_SHELLS
+        and codex_command(payload.get("arguments")) is not None,
+        "item_exit_code": item.get("exit_code") if isinstance(item.get("exit_code"), int)
+        and not isinstance(item.get("exit_code"), bool) else None,
+        # The session that started a helper, from the first line that says what the session is.
+        "parent": (((source.get("subagent") or {}) if isinstance(source.get("subagent"), dict) else {})
+                   .get("thread_spawn") or {}).get("parent_thread_id")
+        if record == "session_meta" and isinstance(source, dict) else None,
+        "is_meta": record == "session_meta",
     }
 
 
@@ -408,7 +420,7 @@ def claude_counts(found):
         "assistant_messages": len(replies),
         "assistant_lines": sum(1 for f in found if f["record"] == "assistant" and f["speaker"] != "api_error"),
         "tool_calls": sum(f["calls"] for f in found),
-        "commands_run": sum(len(f["commands"]) for f in found),
+        "commands_requested": sum(len(f["commands"]) for f in found),
         "files_named": len(files),
         "input_tokens": sum(tokens[0] for tokens in replies.values()),
         "output_tokens": sum(tokens[1] for tokens in replies.values()),
@@ -427,15 +439,25 @@ def codex_counts(found):
     ended = of("event_msg", ("exec_command_end",))
     shells = {f["call_id"] for f in found if f["shell_call"]}
     called = sum(1 for f in found if f["shell_call"])
+    run_items = [f for f in found if f["kind"] == "item_completed" and f["item_type"] == "CommandExecution"]
+    # A call whose answer states an exit code ran to an end.
+    answered = [f for f in found if f["kind"] == "function_call_output" and f["call_id"] in shells
+                and f["exit_code"] is not None]
+    # What a helper was asked came from the session that started it.
+    first = next((f for f in found if f["is_meta"]), None)
+    helper = bool(first and isinstance(first["parent"], (str, int)) and not isinstance(first["parent"], bool))
+    asked = of("event_msg", ("user_message",)) or items("UserMessage")
+    injected = sum(1 for f in found if f["injected"])
     return {
-        "user_messages": of("event_msg", ("user_message",)) or items("UserMessage"),
+        "user_messages": 0 if helper else asked,
         "agent_messages": of("event_msg", ("agent_message",)) or items("AgentMessage"),
-        "written_as_user": sum(1 for f in found if f["injected"]),
+        "written_as_user": injected + (asked if helper else 0),
         "tool_calls": of("response_item", ("function_call", "custom_tool_call")),
-        "commands_run": ended or called,
+        "commands_requested": called,
+        "commands_run": ended or len(run_items) or len(answered),
         "commands_failed": sum(1 for f in found if f["kind"] == "exec_command_end" and f["exit_code"] not in (None, 0))
-        if ended else sum(1 for f in found if f["kind"] == "function_call_output" and f["call_id"] in shells
-                          and f["exit_code"] not in (None, 0)),
+        if ended else sum(1 for f in run_items if f["item_exit_code"] not in (None, 0))
+        if run_items else sum(1 for f in answered if f["exit_code"] != 0),
         "first_time": min(times) if times else None,
         "last_time": max(times) if times else None,
     }
@@ -1280,7 +1302,7 @@ def connector_logs(package, manifest):
     tally.check("entries", len(ours), lines, "the count")
     return tally.report()
 
-WRITTEN = re.compile(r"(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d):(\d\d)(?:\.(\d+))?(Z|z|[+-]\d\d:?\d\d)?$")
+WRITTEN = re.compile(r"(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d):(\d\d)(?:\.(\d+))?(Z|z|[+-]\d\d(?::?\d\d)?)?$")
 
 
 def stored_millis(value):
@@ -1298,9 +1320,12 @@ def stored_millis(value):
     except ValueError:
         return None
     zone, moved = found.group(8), 0
-    if zone and zone not in "Zz":
+    if not zone:
+        # A time that does not say its zone is not a time in UTC.
+        return None
+    if zone not in "Zz":
         digits = zone[1:].replace(":", "")
-        moved = (int(digits[:2]) * 60 + int(digits[2:])) * (1 if zone[0] == "+" else -1)
+        moved = (int(digits[:2]) * 60 + int(digits[2:] or 0)) * (1 if zone[0] == "+" else -1)
     fraction = int((found.group(7) or "0")[:3].ljust(3, "0"))
     return int(whole.timestamp()) * 1000 + fraction - moved * 60_000
 
@@ -1903,7 +1928,8 @@ def copilot_events(package, manifest):
         times, models, versions = [], [], []
         for number, line in stored_lines(package, source["package_path"]):
             lines += 1
-            mine["events"] += 1
+            # A line that cannot be read is not an event.
+            mine["events"] += line is not None
             entry, place = ours.get((plain(path), number)), f"{short(path)} line {number}"
             tally.check("line has an entry", entry is not None, True, place)
             if entry is None:

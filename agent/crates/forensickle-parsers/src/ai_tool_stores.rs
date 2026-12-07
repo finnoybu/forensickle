@@ -63,7 +63,11 @@
 //!                       writes it
 //!   real_parent_dir, backup_time
 //!   named_in            the first transcript that names it
-//!   times_named         how many lines name it
+//!   times_named         how many lines name it. The program lists a
+//!                       copy again in every record it makes of the
+//!                       session's files while the copy is kept, so this
+//!                       is how often it was listed and not how often
+//!                       the file was changed
 //!   size, created, modified, accessed, changed, sha256
 //!                       of the copy itself
 //!

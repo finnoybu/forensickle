@@ -116,8 +116,11 @@
 //!                       what tools gave back
 //!   assistant_messages  replies, each counted once
 //!   assistant_lines     the lines those replies are written in
-//!   tool_calls, commands_run, files_named
-//!                       from the conversation's own lines
+//!   tool_calls, commands_requested, files_named
+//!                       from the conversation's own lines. A command is
+//!                       counted when the assistant asks to run it,
+//!                       whether or not it was allowed to: one the user
+//!                       refused is among them
 //!   input_tokens, output_tokens
 //!                       each reply's, counted once
 //!   title, last_prompt, pr_urls
@@ -190,15 +193,23 @@
 //!   user_messages, agent_messages
 //!                       requests and replies, counted from the events
 //!                       that record them or, in a file that has none,
-//!                       from the items. A helper's one request is the
-//!                       task its session gave it
+//!                       from the items. A helper has none: what it was
+//!                       asked came from the session that started it and
+//!                       not from a person, and is counted in
+//!                       written_as_user
 //!   written_as_user     messages Codex wrote as the user
 //!   tool_calls
+//!   commands_requested  calls to the tools that run a command which
+//!                       carry one, whether or not it then ran
 //!   commands_run, commands_failed
-//!                       from the events that say a command ended or, in
-//!                       a file that has none, from the calls to the
-//!                       tools that run commands and the exit codes in
-//!                       what came back
+//!                       commands the file records as having run to an
+//!                       end, and those of them that ended with an exit
+//!                       code other than 0: from the events that say a
+//!                       command ended or, in a file that has none, from
+//!                       the items that record each command run or, in a
+//!                       file with neither, from the calls whose answer
+//!                       states an exit code. A call that was refused,
+//!                       or never answered, is requested and not run
 //!   patches_applied, thread_name
 //!   records             how many lines there are of each kind
 //!
@@ -291,7 +302,12 @@ pub(crate) fn blank(source: &SourceFile, fields: &[&str]) -> Entry {
 }
 
 /// A time written `2024-03-01T10:20:30.123Z`, as UTC epoch milliseconds.
-/// One with an offset from UTC is moved by it.
+/// One with an offset from UTC (`+05:00`, `+0500`, `+05`) is moved by it.
+///
+/// A time that does not say what zone it is in is no time here: it is the
+/// clock of whatever wrote it, which is usually the machine's own and
+/// hours from UTC. To give it as UTC would be to give a wrong time that
+/// looks like a right one. What reads such a time gives it as written.
 pub(crate) fn written_time(text: &str) -> Option<i64> {
     let bytes = text.as_bytes();
     if bytes.len() < 19 || !text.is_ascii() {
@@ -319,18 +335,32 @@ pub(crate) fn written_time(text: &str) -> Option<i64> {
         rest = &fraction[digits..];
     }
     let offset_minutes = match rest {
-        "" | "Z" | "z" => 0,
+        "" => return None,
+        "Z" | "z" => 0,
         zone => {
             let sign = match zone.as_bytes()[0] {
                 b'+' => 1,
                 b'-' => -1,
                 _ => return None,
             };
-            let digits: String = zone[1..].chars().filter(char::is_ascii_digit).collect();
-            if digits.len() != 4 {
+            // Hours, or hours and minutes with or without a colon between.
+            let written = &zone[1..];
+            let digits: String = written.chars().filter(char::is_ascii_digit).collect();
+            let shaped = matches!(
+                (written.len(), digits.len(), written.as_bytes().get(2)),
+                (2, 2, _) | (4, 4, _) | (5, 4, Some(b':'))
+            );
+            if !shaped {
                 return None;
             }
-            sign * (digits[..2].parse::<i64>().ok()? * 60 + digits[2..].parse::<i64>().ok()?)
+            let hours = digits[..2].parse::<i64>().ok()?;
+            let minutes = digits
+                .get(2..4)
+                .map_or(Some(0), |m| m.parse::<i64>().ok())?;
+            if hours > 14 || minutes > 59 {
+                return None;
+            }
+            sign * (hours * 60 + minutes)
         }
     };
     let y = if month <= 2 { year - 1 } else { year };
@@ -967,7 +997,7 @@ const CLAUDE_SESSION_FIELDS: [&str; 32] = [
     "assistant_messages",
     "assistant_lines",
     "tool_calls",
-    "commands_run",
+    "commands_requested",
     "files_named",
     "input_tokens",
     "output_tokens",
@@ -1115,7 +1145,7 @@ impl Parser for ClaudeCodeSessions {
             put(&mut entry, "assistant_messages", json!(replies.len()));
             put(&mut entry, "assistant_lines", json!(reply_lines));
             put(&mut entry, "tool_calls", json!(calls));
-            put(&mut entry, "commands_run", json!(commands));
+            put(&mut entry, "commands_requested", json!(commands));
             put(&mut entry, "files_named", json!(files.len()));
             put(&mut entry, "input_tokens", json!(tokens_in));
             put(&mut entry, "output_tokens", json!(tokens_out));
@@ -1614,7 +1644,7 @@ impl Parser for CodexEvents {
 
 pub struct CodexSessions;
 
-const CODEX_SESSION_FIELDS: [&str; 28] = [
+const CODEX_SESSION_FIELDS: [&str; 29] = [
     "source",
     "username",
     "user_sid",
@@ -1637,6 +1667,7 @@ const CODEX_SESSION_FIELDS: [&str; 28] = [
     "agent_messages",
     "written_as_user",
     "tool_calls",
+    "commands_requested",
     "commands_run",
     "commands_failed",
     "patches_applied",
@@ -1675,8 +1706,11 @@ impl Parser for CodexSessions {
             // version, and by another only as the call to the tool and
             // what came back, which states the exit code.
             let (mut ended, mut ended_badly) = (0u64, 0u64);
+            // And by a third as an item for each command run, with its
+            // exit code.
+            let (mut run_items, mut run_items_badly) = (0u64, 0u64);
             let mut shell_calls: HashSet<String> = HashSet::new();
-            let (mut called, mut called_badly) = (0u64, 0u64);
+            let (mut called, mut called_ended, mut called_badly) = (0u64, 0u64, 0u64);
             let (mut session, mut thread) = (None, None);
             let (mut branch, mut commit, mut repository) = (None, None, None);
             let mut origin: Option<CodexOrigin> = None;
@@ -1726,6 +1760,16 @@ impl Parser for CodexSessions {
                     ("event_msg", Some("item_completed")) => match item {
                         Some("UserMessage") => asked_items += 1,
                         Some("AgentMessage") => answered_items += 1,
+                        Some("CommandExecution") => {
+                            run_items += 1;
+                            let code = payload
+                                .get("item")
+                                .and_then(|item| item.get("exit_code"))
+                                .and_then(Value::as_i64);
+                            if code.is_some_and(|code| code != 0) {
+                                run_items_badly += 1;
+                            }
+                        }
                         _ => {}
                     },
                     ("response_item", Some("message")) if of("role") == Some("user") => {
@@ -1747,8 +1791,13 @@ impl Parser for CodexSessions {
                     }
                     ("response_item", Some("function_call_output")) => {
                         let of_shell = of("call_id").is_some_and(|id| shell_calls.contains(id));
-                        if of_shell && codex_exit_code(of("output")).is_some_and(|code| code != 0) {
-                            called_badly += 1;
+                        // What came back states an exit code only if the
+                        // command ran to an end.
+                        if let Some(code) = codex_exit_code(of("output")).filter(|_| of_shell) {
+                            called_ended += 1;
+                            if code != 0 {
+                                called_badly += 1;
+                            }
                         }
                     }
                     ("event_msg", Some("exec_command_end")) => {
@@ -1796,11 +1845,14 @@ impl Parser for CodexSessions {
             put(&mut entry, "last_time", json!(last));
             put(&mut entry, "lines", json!(lines));
             let either = |events: u64, items: u64| if events > 0 { events } else { items };
-            put(
-                &mut entry,
-                "user_messages",
-                json!(either(asked, asked_items)),
-            );
+            // What a helper was asked was written by the session that
+            // started it, not typed by a person.
+            let asked = either(asked, asked_items);
+            let (asked, as_user) = match origin.parent {
+                Some(_) => (0, as_user + asked),
+                None => (asked, as_user),
+            };
+            put(&mut entry, "user_messages", json!(asked));
             put(
                 &mut entry,
                 "agent_messages",
@@ -1808,11 +1860,22 @@ impl Parser for CodexSessions {
             );
             put(&mut entry, "written_as_user", json!(as_user));
             put(&mut entry, "tool_calls", json!(calls));
-            put(&mut entry, "commands_run", json!(either(ended, called)));
+            put(&mut entry, "commands_requested", json!(called));
+            put(
+                &mut entry,
+                "commands_run",
+                json!(either(ended, either(run_items, called_ended))),
+            );
             put(
                 &mut entry,
                 "commands_failed",
-                json!(if ended > 0 { ended_badly } else { called_badly }),
+                json!(if ended > 0 {
+                    ended_badly
+                } else if run_items > 0 {
+                    run_items_badly
+                } else {
+                    called_badly
+                }),
             );
             put(&mut entry, "patches_applied", json!(patches));
             put(&mut entry, "thread_name", json!(thread));
@@ -2360,7 +2423,7 @@ mod tests {
         assert_eq!(session["output_tokens"], 68);
         // The copy of what was sent adds no call and no command.
         assert_eq!(session["tool_calls"], 2);
-        assert_eq!(session["commands_run"], 1);
+        assert_eq!(session["commands_requested"], 1);
         assert_eq!(session["files_named"], 1);
         assert_eq!(session["title"], "Add a page");
         assert_eq!(session["total_cost_usd"], 0.25);
@@ -2649,6 +2712,64 @@ mod tests {
             .parse(&[SourceFile::from_bytes(ROLLOUT, older)])
             .unwrap()[0];
         assert_eq!(session["tool_calls"], 3);
+        assert_eq!(session["commands_requested"], 2);
+        assert_eq!(session["commands_run"], 2);
+        assert_eq!(session["commands_failed"], 1);
+
+        // A command asked for and refused is requested and not run; and
+        // a version that records each command run as an item.
+        let refused = lines(&[
+            item(
+                "session_meta",
+                json!({"id": "refused", "cli_version": "0.119.0"}),
+            ),
+            item(
+                "response_item",
+                json!({"type": "function_call", "name": "shell_command", "call_id": "c1",
+                "arguments": "{\"command\":\"del x\"}"}),
+            ),
+            item(
+                "response_item",
+                json!({"type": "function_call_output", "call_id": "c1", "output": "rejected by the user"}),
+            ),
+            item(
+                "response_item",
+                json!({"type": "function_call", "name": "shell_command", "call_id": "c2",
+                "arguments": "{\"command\":\"dir\"}"}),
+            ),
+        ]);
+        let session = &CodexSessions
+            .parse(&[SourceFile::from_bytes(ROLLOUT, refused)])
+            .unwrap()[0];
+        assert_eq!(session["commands_requested"], 2);
+        assert_eq!(session["commands_run"], 0);
+        assert_eq!(session["commands_failed"], 0);
+        let as_items = lines(&[
+            item(
+                "session_meta",
+                json!({"id": "items", "cli_version": "0.200.0"}),
+            ),
+            // A script given to a tool is a call, and not a command.
+            item(
+                "response_item",
+                json!({"type": "custom_tool_call", "name": "exec", "call_id": "c1", "input": "const a = 1;"}),
+            ),
+            item(
+                "event_msg",
+                json!({"type": "item_completed", "item": {"type": "CommandExecution", "id": "e1",
+                "command": ["dir"], "exit_code": 0, "status": "completed"}}),
+            ),
+            item(
+                "event_msg",
+                json!({"type": "item_completed", "item": {"type": "CommandExecution", "id": "e2",
+                "command": ["type", "x"], "exit_code": 1, "status": "failed"}}),
+            ),
+        ]);
+        let session = &CodexSessions
+            .parse(&[SourceFile::from_bytes(ROLLOUT, as_items)])
+            .unwrap()[0];
+        assert_eq!(session["tool_calls"], 1);
+        assert_eq!(session["commands_requested"], 0);
         assert_eq!(session["commands_run"], 2);
         assert_eq!(session["commands_failed"], 1);
 
@@ -2694,7 +2815,9 @@ mod tests {
         assert_eq!(session["is_helper"], true);
         assert_eq!(session["parent_session_id"], "codex-session-1");
         assert_eq!(session["agent_role"], "explorer");
-        assert_eq!(session["user_messages"], 1);
+        // What it was asked came from the session that started it.
+        assert_eq!(session["user_messages"], 0);
+        assert_eq!(session["written_as_user"], 1);
         assert_eq!(session["agent_messages"], 1);
 
         // A file with nothing in it is still a session file.
@@ -2754,8 +2877,23 @@ mod tests {
         assert_eq!(written_time("2024-03-01T10:20:30.2501234Z"), Some(WHEN));
         assert_eq!(written_time("2024-03-01T05:20:30.250-05:00"), Some(WHEN));
         assert_eq!(written_time("2024-03-01T11:20:30.250+0100"), Some(WHEN));
+        assert_eq!(written_time("2024-03-01T15:20:30.250+05"), Some(WHEN));
+        assert_eq!(written_time("2024-03-01T04:50:30.250-0530"), Some(WHEN));
         assert_eq!(written_time("yesterday"), None);
         assert_eq!(written_time("2024-13-01T10:20:30Z"), None);
+        // A time that does not say its zone is not given as UTC.
+        assert_eq!(written_time("2024-03-01T10:20:30.250"), None);
+        assert_eq!(written_time("2024-03-01 10:20:30"), None);
+        // What follows the seconds is a zone or it is nothing.
+        for odd in [
+            "+5", "+0500x", "+05:0", "+99:00", "+05:99", " UTC", "+05-00",
+        ] {
+            assert_eq!(
+                written_time(&format!("2024-03-01T10:20:30{odd}")),
+                None,
+                "{odd}"
+            );
+        }
         assert_eq!(time_of(&json!(WHEN)), Some(WHEN));
         assert_eq!(time_of(&json!(1_709_288_430)), Some(1_709_288_430_000));
         assert_eq!(time_of(&json!(0)), None);
