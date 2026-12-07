@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%USERPROFILE%\\.gemini\\antigravity-cli\\conversation_summaries.db",
+        "%USERPROFILE%\\.gemini\\antigravity-cli\\conversation_summaries.db-journal",
         "%USERPROFILE%\\.gemini\\antigravity-cli\\conversation_summaries.db-wal"
       ],
       "module": "antigravity_conversations",

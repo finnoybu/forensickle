@@ -2251,14 +2251,15 @@ fn ntfs_piece(
         ntfs_paths(&config.source_paths, &mut outcome.messages)
     };
     // A database's log (the file named as it is with `-wal` after) is read
-    // with its database, not as a source of its own.
+    // with its database, not as a source of its own. So is the journal of
+    // a change to it that was not completed (`-journal`).
     // So is a file the parser says it reads beside each source (the key a
     // folder of logs is to be read with).
     let beside: &[&str] = parser.map_or(&[], |parser| parser.beside());
     let is_log = |path: &Path| {
-        path.to_string_lossy()
-            .to_ascii_lowercase()
-            .ends_with("-wal")
+        let lower = path.to_string_lossy().to_ascii_lowercase();
+        lower.ends_with("-wal")
+            || lower.ends_with("-journal")
             || path.file_name().is_some_and(|name| {
                 beside
                     .iter()
@@ -2505,7 +2506,10 @@ fn ntfs_piece(
                     // hashed and kept as the database was, and given to the
                     // parser with it. It is held until the parse is over.
                     let mut log_held = Vec::new();
-                    let mut wanted = vec![PathBuf::from(format!("{original_path}-wal"))];
+                    let mut wanted = vec![
+                        PathBuf::from(format!("{original_path}-wal")),
+                        PathBuf::from(format!("{original_path}-journal")),
+                    ];
                     if let Some(folder) = path.parent() {
                         wanted.extend(beside.iter().map(|name| folder.join(name)));
                     }

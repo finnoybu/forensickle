@@ -11,16 +11,22 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Web Data",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Web Data-journal",
         "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Web Data-wal",
         "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Web Data",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Web Data-journal",
         "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Web Data-wal",
         "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Web Data",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Web Data-journal",
         "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Web Data-wal",
         "%APPDATA%\\Opera Software\\Opera*\\Web Data",
+        "%APPDATA%\\Opera Software\\Opera*\\Web Data-journal",
         "%APPDATA%\\Opera Software\\Opera*\\Web Data-wal",
         "%APPDATA%\\Opera Software\\Opera*\\*\\Web Data",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\Web Data-journal",
         "%APPDATA%\\Opera Software\\Opera*\\*\\Web Data-wal",
         "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\formhistory.sqlite",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\formhistory.sqlite-journal",
         "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\formhistory.sqlite-wal"
       ],
       "module": "browser_autofill",

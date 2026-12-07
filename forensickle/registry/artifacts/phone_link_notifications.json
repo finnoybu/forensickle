@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\notifications.db",
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\notifications.db-journal",
         "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\notifications.db-wal"
       ],
       "module": "phone_link_notifications",

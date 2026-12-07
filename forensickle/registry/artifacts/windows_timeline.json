@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\ConnectedDevicesPlatform\\*\\ActivitiesCache.db",
+        "%LOCALAPPDATA%\\ConnectedDevicesPlatform\\*\\ActivitiesCache.db-journal",
         "%LOCALAPPDATA%\\ConnectedDevicesPlatform\\*\\ActivitiesCache.db-wal"
       ],
       "module": "windows_timeline",

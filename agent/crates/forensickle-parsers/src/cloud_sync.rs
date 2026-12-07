@@ -123,17 +123,7 @@ fn opened<'s>(sources: &'s [SourceFile], wanted: &[&str]) -> Result<Vec<Opened<'
         .iter()
         .filter(|s| wanted.contains(&file_name(s).as_str()))
     {
-        let wal_path = format!("{}-wal", source.original_path);
-        let wal = sources
-            .iter()
-            .find(|s| s.original_path.eq_ignore_ascii_case(&wal_path))
-            .map(bytes_of)
-            .transpose()?;
-        let file = source.open().map_err(|e| ParseError::Io {
-            path: source.original_path.clone(),
-            source: e,
-        })?;
-        out.push((source, Database::open(file, wal)));
+        out.push((source, crate::sqlite::open_beside(sources, source)?));
     }
     Ok(out)
 }

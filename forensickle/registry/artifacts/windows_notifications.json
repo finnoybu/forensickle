@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Microsoft\\Windows\\Notifications\\wpndatabase.db",
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\Notifications\\wpndatabase.db-journal",
         "%LOCALAPPDATA%\\Microsoft\\Windows\\Notifications\\wpndatabase.db-wal"
       ],
       "module": "windows_notifications",

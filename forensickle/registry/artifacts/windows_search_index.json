@@ -12,6 +12,7 @@
       "source_paths": [
         "%PROGRAMDATA%\\Microsoft\\Search\\Data\\Applications\\Windows\\Windows.edb",
         "%PROGRAMDATA%\\Microsoft\\Search\\Data\\Applications\\Windows\\Windows.db",
+        "%PROGRAMDATA%\\Microsoft\\Search\\Data\\Applications\\Windows\\Windows.db-journal",
         "%PROGRAMDATA%\\Microsoft\\Search\\Data\\Applications\\Windows\\Windows.db-wal"
       ],
       "module": "windows_search_index",

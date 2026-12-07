@@ -322,11 +322,10 @@ fn read_ese(source: &SourceFile, sink: &mut Sink<'_>) -> Result<u64, Stopped> {
 
 fn read_sqlite(
     source: &SourceFile,
-    wal: Option<Vec<u8>>,
+    database: Result<Sqlite<'_>, String>,
     sink: &mut Sink<'_>,
 ) -> Result<u64, Stopped> {
-    let file = source.open().map_err(|e| e.to_string())?;
-    let database = Sqlite::open(file, wal)?;
+    let database = database?;
     // Each property has a number; the rows name properties by it.
     let mut properties: HashMap<i64, String> = HashMap::new();
     database.rows(
@@ -416,19 +415,13 @@ impl Parser for WindowsSearchIndex {
         let lower = |source: &SourceFile| source.original_path.to_ascii_lowercase();
         let is_log = |source: &SourceFile| {
             let path = lower(source);
-            path.ends_with("-wal") || path.ends_with("-shm")
+            crate::sqlite::is_side_file(&path)
         };
         let mut items = 0u64;
         for source in sources.iter().filter(|source| !is_log(source)) {
             let sqlite = lower(source).ends_with(".db");
             let read = if sqlite {
-                let wal_path = format!("{}-wal", source.original_path);
-                let wal = sources
-                    .iter()
-                    .find(|s| s.original_path.eq_ignore_ascii_case(&wal_path))
-                    .map(crate::lnk::bytes_of)
-                    .transpose()?;
-                read_sqlite(source, wal, sink)
+                read_sqlite(source, crate::sqlite::open_beside(sources, source)?, sink)
             } else {
                 read_ese(source, sink)
             };

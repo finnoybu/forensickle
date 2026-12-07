@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\settings.db",
+        "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\settings.db-journal",
         "%LOCALAPPDATA%\\Packages\\Microsoft.YourPhone_8wekyb3d8bbwe\\LocalCache\\Indexed\\*\\System\\Database\\settings.db-wal"
       ],
       "module": "phone_link_apps",

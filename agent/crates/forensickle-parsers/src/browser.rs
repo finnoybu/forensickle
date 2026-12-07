@@ -91,26 +91,16 @@ use crate::{blank_on_disk, OnDisk, ParseError, Parser, SourceFile};
 /// A source, and its database or why it could not be opened.
 pub(crate) type Opened<'a> = (&'a SourceFile, Result<Database<'a>, String>);
 
-/// The databases among the sources, each opened with the log beside it.
+/// The databases among the sources, each opened with the log or the
+/// unfinished journal beside it.
 /// A database that cannot be opened is given with why.
 pub(crate) fn databases(sources: &[SourceFile]) -> Result<Vec<Opened<'_>>, ParseError> {
-    let is_log = |path: &str| {
-        let lower = path.to_ascii_lowercase();
-        lower.ends_with("-wal") || lower.ends_with("-shm") || lower.ends_with("-journal")
-    };
     let mut out = Vec::new();
-    for source in sources.iter().filter(|s| !is_log(&s.original_path)) {
-        let wal_path = format!("{}-wal", source.original_path);
-        let wal = sources
-            .iter()
-            .find(|s| s.original_path.eq_ignore_ascii_case(&wal_path))
-            .map(crate::lnk::bytes_of)
-            .transpose()?;
-        let io = |e| ParseError::Io {
-            path: source.original_path.clone(),
-            source: e,
-        };
-        out.push((source, Database::open(source.open().map_err(io)?, wal)));
+    for source in sources
+        .iter()
+        .filter(|s| !crate::sqlite::is_side_file(&s.original_path))
+    {
+        out.push((source, crate::sqlite::open_beside(sources, source)?));
     }
     Ok(out)
 }
@@ -366,10 +356,11 @@ impl Chromium {
         let fields = Self::fields();
         let mut pages: HashMap<i64, Page> = HashMap::new();
         let mut order = Vec::new();
-        database.rows("urls", &mut |_, row| {
-            let Some(id) = row.integer("id") else {
-                return Ok(());
-            };
+        // A row's `id` is the number the database gives the row. Where it
+        // cannot be read as a column, the row's number is used: a row is
+        // never left out for want of it.
+        database.rows("urls", &mut |number, row| {
+            let id = row.integer("id").unwrap_or(number);
             order.push(id);
             pages.insert(
                 id,
@@ -398,8 +389,9 @@ impl Chromium {
 
         let mut visits: Vec<ChromiumVisit> = Vec::new();
         if database.has_table("visits") {
-            database.rows("visits", &mut |_, row| {
-                if let (Some(id), Some(url)) = (row.integer("id"), row.integer("url")) {
+            database.rows("visits", &mut |number, row| {
+                let id = Some(row.integer("id").unwrap_or(number));
+                if let (Some(id), Some(url)) = (id, row.integer("url")) {
                     visits.push((
                         id,
                         url,
@@ -471,9 +463,9 @@ impl Chromium {
                     Ok(())
                 })?;
             }
-            database.rows("downloads", &mut |_, row| {
+            database.rows("downloads", &mut |number, row| {
                 let mut entry = blank(source, fields, Some("download"));
-                let id = row.integer("id");
+                let id = Some(row.integer("id").unwrap_or(number));
                 let text = |entry: &mut Map<String, Value>, field: &str, column: &str| {
                     entry.insert(field.into(), json!(row.text(column)));
                 };
@@ -710,8 +702,8 @@ impl Firefox {
         let fields = Self::fields();
         let mut places: HashMap<i64, Place> = HashMap::new();
         let flag = |row: &Row<'_>, column: &str| row.integer(column).map(|value| value != 0);
-        database.rows("moz_places", &mut |_, row| {
-            if let Some(id) = row.integer("id") {
+        database.rows("moz_places", &mut |number, row| {
+            if let Some(id) = Some(row.integer("id").unwrap_or(number)) {
                 places.insert(
                     id,
                     Place {
@@ -746,8 +738,9 @@ impl Firefox {
 
         let mut visits: Vec<FirefoxVisit> = Vec::new();
         if database.has_table("moz_historyvisits") {
-            database.rows("moz_historyvisits", &mut |_, row| {
-                if let (Some(id), Some(place)) = (row.integer("id"), row.integer("place_id")) {
+            database.rows("moz_historyvisits", &mut |number, row| {
+                let id = Some(row.integer("id").unwrap_or(number));
+                if let (Some(id), Some(place)) = (id, row.integer("place_id")) {
                     visits.push((
                         id,
                         place,

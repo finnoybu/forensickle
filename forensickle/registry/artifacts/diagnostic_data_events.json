@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%PROGRAMDATA%\\Microsoft\\Diagnosis\\EventTranscript\\EventTranscript.db",
+        "%PROGRAMDATA%\\Microsoft\\Diagnosis\\EventTranscript\\EventTranscript.db-journal",
         "%PROGRAMDATA%\\Microsoft\\Diagnosis\\EventTranscript\\EventTranscript.db-wal"
       ],
       "module": "diagnostic_data_events",

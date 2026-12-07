@@ -1,0 +1,4 @@
+# Test databases and what is kept beside them are bytes, never text.
+*.sqlite binary
+*.sqlite-journal binary
+*.sqlite-wal binary

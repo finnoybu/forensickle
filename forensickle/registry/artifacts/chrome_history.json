@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\History",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\History-journal",
         "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\History-wal"
       ],
       "module": "chrome_history",

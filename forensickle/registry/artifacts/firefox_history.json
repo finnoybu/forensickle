@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\places.sqlite",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\places.sqlite-journal",
         "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\places.sqlite-wal"
       ],
       "module": "firefox_history",

@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%CODEX_HOME%\\state_*.sqlite",
+        "%CODEX_HOME%\\state_*.sqlite-journal",
         "%CODEX_HOME%\\state_*.sqlite-wal"
       ],
       "module": "codex_threads",

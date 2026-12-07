@@ -11,8 +11,10 @@
     "windows": {
       "source_paths": [
         "%APPDATA%\\Opera Software\\Opera*\\History",
+        "%APPDATA%\\Opera Software\\Opera*\\History-journal",
         "%APPDATA%\\Opera Software\\Opera*\\History-wal",
         "%APPDATA%\\Opera Software\\Opera*\\*\\History",
+        "%APPDATA%\\Opera Software\\Opera*\\*\\History-journal",
         "%APPDATA%\\Opera Software\\Opera*\\*\\History-wal"
       ],
       "module": "opera_history",

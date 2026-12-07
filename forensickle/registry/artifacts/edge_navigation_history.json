@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\WebAssistDatabase",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\WebAssistDatabase-journal",
         "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\WebAssistDatabase-wal"
       ],
       "module": "edge_navigation_history",

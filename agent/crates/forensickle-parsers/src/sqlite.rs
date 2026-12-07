@@ -15,6 +15,22 @@
 //! itself would see it: each page from the log where the log has a
 //! committed copy of it, from the database file where it has not.
 //!
+//! Other programs keep the older way: before changing a page, the page as
+//! it was is copied to a journal beside the database (`-journal`), and the
+//! journal is cleared when the change is complete. A journal that still
+//! holds pages is a change that was never completed, part of which is in
+//! the database file. The pages are read from the journal, as SQLite puts
+//! them back before it reads, so that what is reported is what was there
+//! and not what was half written.
+//!
+//! A row holds only the columns its table had when the row was written. A
+//! column added to the table later is, for that row, the default the column
+//! was added with, and that is what is given for it. A column whose value is
+//! worked out from others each time it is read is not in the row at all.
+//!
+//! `parity/check_sqlite_reader.py` holds this reader against SQLite itself,
+//! on any database and on databases it makes.
+//!
 //! Only reading is done, and only what is needed to list a table's rows.
 //! Not read: rows deleted and not yet overwritten, the older copies of
 //! pages a log still holds, and tables kept without row numbers.
@@ -23,7 +39,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom};
 
-use crate::ReadSeek;
+use crate::{ParseError, ReadSeek, SourceFile};
 
 /// One value of a row.
 #[derive(Debug, Clone, PartialEq)]
@@ -78,6 +94,8 @@ struct Table {
     columns: Vec<String>,
     /// The column that is the row's own number, which a record leaves empty.
     row_number: Option<usize>,
+    /// What each column is in a row written before the column was added.
+    defaults: Vec<Option<Value>>,
 }
 
 pub(crate) struct Database<'a> {
@@ -91,6 +109,10 @@ pub(crate) struct Database<'a> {
     wal: Vec<u8>,
     /// Where in the log the newest committed copy of a page is.
     in_wal: HashMap<u32, usize>,
+    journal: Vec<u8>,
+    /// Where in an unfinished rollback journal a page is as it was before
+    /// the change that was never completed.
+    in_journal: HashMap<u32, usize>,
     tables: Vec<Table>,
 }
 
@@ -227,15 +249,134 @@ fn without_comments(sql: &str) -> String {
     out
 }
 
-/// The names of a table's columns, from the statement that created it, and
-/// which of them is the row's own number.
-fn columns(sql: &str) -> (Vec<String>, Option<usize>) {
-    let sql = &without_comments(sql);
-    let Some(open) = sql.find('(') else {
-        return (Vec::new(), None);
-    };
-    let body = &sql[open + 1..sql.rfind(')').unwrap_or(sql.len()).max(open + 1)];
-    // Split at the commas that are not inside brackets or quotes.
+/// A piece of the definition of a column or of a rule about a table.
+#[derive(Debug, Clone, PartialEq)]
+enum Token {
+    /// A bare word: a name, a type, a keyword, a number.
+    Word(String),
+    /// What is between quotes or square brackets, with a doubled quote
+    /// inside it put back as one.
+    Quoted(char, String),
+    /// What is between round brackets.
+    Group(String),
+}
+
+impl Token {
+    /// A bare word in capitals, to be compared with a keyword.
+    fn keyword(&self) -> Option<String> {
+        match self {
+            Token::Word(word) => Some(word.to_ascii_uppercase()),
+            _ => None,
+        }
+    }
+
+    fn is(&self, keyword: &str) -> bool {
+        matches!(self, Token::Word(word) if word.eq_ignore_ascii_case(keyword))
+    }
+}
+
+/// A definition taken apart. However it is spaced or broken over lines,
+/// and whatever its strings and bracketed expressions hold, a keyword is
+/// found only where it is one.
+fn tokens(text: &str) -> Vec<Token> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = Vec::new();
+    let mut at = 0;
+    while at < chars.len() {
+        let c = chars[at];
+        match c {
+            c if c.is_whitespace() => at += 1,
+            '\'' | '"' | '`' => {
+                let mut inner = String::new();
+                at += 1;
+                while at < chars.len() {
+                    if chars[at] == c {
+                        if chars.get(at + 1) == Some(&c) {
+                            inner.push(c);
+                            at += 2;
+                            continue;
+                        }
+                        break;
+                    }
+                    inner.push(chars[at]);
+                    at += 1;
+                }
+                at += 1;
+                out.push(Token::Quoted(c, inner));
+            }
+            '[' => {
+                let end = chars[at..]
+                    .iter()
+                    .position(|c| *c == ']')
+                    .map_or(chars.len(), |end| at + end);
+                out.push(Token::Quoted('[', chars[at + 1..end].iter().collect()));
+                at = end + 1;
+            }
+            '(' => {
+                let (mut depth, mut quote, mut end) = (0i32, None::<char>, chars.len());
+                for (index, c) in chars.iter().enumerate().skip(at) {
+                    match quote {
+                        Some(q) if *c == q => quote = None,
+                        Some(_) => {}
+                        None => match c {
+                            '\'' | '"' | '`' => quote = Some(*c),
+                            '(' => depth += 1,
+                            ')' => {
+                                depth -= 1;
+                                if depth == 0 {
+                                    end = index;
+                                    break;
+                                }
+                            }
+                            _ => {}
+                        },
+                    }
+                }
+                out.push(Token::Group(chars[at + 1..end].iter().collect()));
+                at = end + 1;
+            }
+            _ => {
+                let mut word = String::new();
+                while at < chars.len() {
+                    let c = chars[at];
+                    if c.is_whitespace() || matches!(c, '(' | ')' | '[' | '"' | '`') {
+                        break;
+                    }
+                    if c == '\'' {
+                        // `x'0a1b'` is bytes written out, and one word.
+                        if !word.eq_ignore_ascii_case("x") {
+                            break;
+                        }
+                        word.push(c);
+                        at += 1;
+                        while at < chars.len() && chars[at] != '\'' {
+                            word.push(chars[at]);
+                            at += 1;
+                        }
+                        if at < chars.len() {
+                            word.push('\'');
+                            at += 1;
+                        }
+                        break;
+                    }
+                    word.push(c);
+                    at += 1;
+                }
+                if word.is_empty() {
+                    // A bracket that closes nothing.
+                    at += 1;
+                } else {
+                    out.push(Token::Word(word));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// A statement's parts between the commas that are not inside brackets or
+/// quotes.
+fn top_level_parts(body: &str) -> Vec<&str> {
     let mut parts = Vec::new();
     let (mut depth, mut quote, mut start) = (0i32, None::<char>, 0);
     for (at, c) in body.char_indices() {
@@ -258,73 +399,294 @@ fn columns(sql: &str) -> (Vec<String>, Option<usize>) {
         }
     }
     parts.push(&body[start..]);
+    parts
+}
 
-    let mut names = Vec::new();
+/// How a column takes a value, from the type it was declared with, by
+/// SQLite's own rules.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Affinity {
+    Integer,
+    Text,
+    Blob,
+    Real,
+    Numeric,
+}
+
+fn affinity(declared: &str) -> Affinity {
+    let declared = declared.to_ascii_uppercase();
+    let has = |part: &str| declared.contains(part);
+    if has("INT") {
+        Affinity::Integer
+    } else if has("CHAR") || has("CLOB") || has("TEXT") {
+        Affinity::Text
+    } else if has("BLOB") || declared.trim().is_empty() {
+        Affinity::Blob
+    } else if has("REAL") || has("FLOA") || has("DOUB") {
+        Affinity::Real
+    } else {
+        Affinity::Numeric
+    }
+}
+
+/// The value a `DEFAULT` gives, where it is a plain one: a number, a
+/// string, bytes, NULL, TRUE or FALSE, bare or in brackets. One that has
+/// to be worked out (a time of the moment, an expression) is not known
+/// here and gives nothing.
+fn default_value(token: &Token) -> Option<Value> {
+    match token {
+        Token::Quoted('\'' | '"', text) => Some(Value::Text(text.clone())),
+        Token::Quoted(..) => None,
+        Token::Group(inside) => match tokens(inside).as_slice() {
+            [one] => default_value(one),
+            _ => None,
+        },
+        Token::Word(word) => {
+            let upper = word.to_ascii_uppercase();
+            match upper.as_str() {
+                "NULL" => return Some(Value::Null),
+                "TRUE" => return Some(Value::Integer(1)),
+                "FALSE" => return Some(Value::Integer(0)),
+                _ => {}
+            }
+            if let Some(hex) = upper
+                .strip_prefix("X'")
+                .and_then(|rest| rest.strip_suffix('\''))
+            {
+                if hex.len() % 2 != 0 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+                    return None;
+                }
+                return (0..hex.len())
+                    .step_by(2)
+                    .map(|at| u8::from_str_radix(&hex[at..at + 2], 16).ok())
+                    .collect::<Option<Vec<u8>>>()
+                    .map(Value::Blob);
+            }
+            let (sign, digits) = match upper.strip_prefix('-') {
+                Some(rest) => (-1i64, rest),
+                None => (1, upper.strip_prefix('+').unwrap_or(&upper)),
+            };
+            if let Some(hex) = digits.strip_prefix("0X") {
+                return i64::from_str_radix(hex, 16)
+                    .ok()
+                    .map(|value| Value::Integer(sign * value));
+            }
+            if !digits.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
+                return None;
+            }
+            match digits.parse::<i64>() {
+                Ok(value) => Some(Value::Integer(sign * value)),
+                Err(_) => digits
+                    .parse::<f64>()
+                    .ok()
+                    .map(|value| Value::Real(sign as f64 * value)),
+            }
+        }
+    }
+}
+
+/// A number with no sign before it, as it was written.
+fn number_as_written(token: &Token) -> Option<String> {
+    match token {
+        Token::Word(word) => {
+            let plain = word.starts_with(|c: char| c.is_ascii_digit() || c == '.')
+                && !word.to_ascii_uppercase().starts_with("0X")
+                && word.parse::<f64>().is_ok();
+            plain.then(|| word.clone())
+        }
+        Token::Group(inside) => match tokens(inside).as_slice() {
+            [one] => number_as_written(one),
+            _ => None,
+        },
+        Token::Quoted(..) => None,
+    }
+}
+
+/// A default as the column would hold it: a number given to a column of
+/// text is text, and text that is a number given to a column of numbers
+/// is that number.
+fn held_as(value: Value, affinity: Affinity) -> Value {
+    match (affinity, value) {
+        (Affinity::Text, Value::Integer(number)) => Value::Text(number.to_string()),
+        (Affinity::Text, Value::Real(number)) => Value::Text(format!("{number:?}")),
+        (Affinity::Integer | Affinity::Numeric | Affinity::Real, Value::Text(text)) => {
+            let trimmed = text.trim();
+            match (trimmed.parse::<i64>(), trimmed.parse::<f64>()) {
+                (Ok(number), _) if affinity == Affinity::Real => Value::Real(number as f64),
+                (Ok(number), _) => Value::Integer(number),
+                (_, Ok(number))
+                    if trimmed.starts_with(|c: char| c.is_ascii_digit() || "+-.".contains(c)) =>
+                {
+                    if affinity != Affinity::Real && number.fract() == 0.0 && number.abs() < 9.0e15
+                    {
+                        Value::Integer(number as i64)
+                    } else {
+                        Value::Real(number)
+                    }
+                }
+                _ => Value::Text(text),
+            }
+        }
+        (Affinity::Real, Value::Integer(number)) => Value::Real(number as f64),
+        (Affinity::Integer | Affinity::Numeric, Value::Real(number))
+            if number.fract() == 0.0 && number.abs() < 9.0e15 =>
+        {
+            Value::Integer(number as i64)
+        }
+        (_, value) => value,
+    }
+}
+
+/// What the statement that created a table says of its rows.
+#[derive(Debug, Default)]
+struct Shape {
+    /// The columns a record holds, in the order it holds them.
+    columns: Vec<String>,
+    /// Which of them is the row's own number.
+    row_number: Option<usize>,
+    /// What each column is where a record is too short to hold it: a
+    /// column added to the table after the row was written has no value in
+    /// the row, and SQLite gives the column's default.
+    defaults: Vec<Option<Value>>,
+}
+
+/// A table's columns, from the statement that created it.
+fn shape(sql: &str) -> Shape {
+    let sql = &without_comments(sql);
+    // The first round bracket that is not inside a quoted name.
+    let mut quote = None::<char>;
+    let open = sql.char_indices().find_map(|(at, c)| match quote {
+        Some(q) => {
+            if c == q || (q == '[' && c == ']') {
+                quote = None;
+            }
+            None
+        }
+        None if matches!(c, '"' | '\'' | '`' | '[') => {
+            quote = Some(c);
+            None
+        }
+        None => (c == '(').then_some(at),
+    });
+    let Some(open) = open else {
+        return Shape::default();
+    };
+    let body = &sql[open + 1..sql.rfind(')').unwrap_or(sql.len()).max(open + 1)];
+
+    struct Column {
+        name: String,
+        integer: bool,
+        default: Option<Value>,
+    }
+    let name_of = |token: &Token| match token {
+        Token::Word(word) => Some(word.clone()),
+        Token::Quoted(_, inner) => Some(inner.clone()),
+        Token::Group(_) => None,
+    };
+    let key_follows = |pair: &[Token]| pair[0].is("PRIMARY") && pair[1].is("KEY");
+    let mut columns: Vec<Column> = Vec::new();
     let mut row_number = None;
     let mut keyed: Option<String> = None;
     // The key's columns in order, as a rule about the table gives them, or
     // the one column declared as the key.
     let mut key_list: Option<Vec<String>> = None;
     let mut key_column: Option<String> = None;
-    for part in parts {
-        let part = part.trim();
-        let upper = part.to_ascii_uppercase();
-        let first_word = upper
-            .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-            .next()
-            .unwrap_or("");
+    for part in top_level_parts(body) {
+        let pieces = tokens(part);
+        let Some(first) = pieces.first() else {
+            continue;
+        };
         // A rule about the table, not a column. One naming a single column
         // as the key can make that column the row's number.
-        if matches!(
-            first_word,
-            "PRIMARY" | "UNIQUE" | "CHECK" | "FOREIGN" | "CONSTRAINT"
-        ) {
-            if let Some(at) = upper.find("PRIMARY KEY") {
-                let inside = part[at..]
-                    .split_once('(')
-                    .and_then(|(_, rest)| rest.split_once(')'))
-                    .map(|(inside, _)| inside);
-                if let Some(inside) = inside {
-                    key_list = Some(
-                        inside
-                            .split(',')
-                            .filter_map(|column| column.split_whitespace().next())
-                            .map(|name| unquoted(name).to_ascii_lowercase())
-                            .collect(),
-                    );
+        let rule = first.keyword().is_some_and(|word| {
+            matches!(
+                word.as_str(),
+                "PRIMARY" | "UNIQUE" | "CHECK" | "FOREIGN" | "CONSTRAINT"
+            )
+        });
+        if rule {
+            let key = pieces
+                .windows(2)
+                .position(key_follows)
+                .and_then(|at| pieces.get(at + 2));
+            if let Some(Token::Group(inside)) = key {
+                let list: Vec<String> = top_level_parts(inside)
+                    .into_iter()
+                    .filter_map(|column| tokens(column).first().and_then(name_of))
+                    .map(|name| name.to_ascii_lowercase())
+                    .collect();
+                if let [one] = list.as_slice() {
+                    keyed = Some(one.clone());
                 }
-                if let Some(inside) = inside.filter(|inside| !inside.contains(',')) {
-                    let name = inside.split_whitespace().next().unwrap_or("");
-                    keyed = Some(unquoted(name).to_ascii_lowercase());
-                }
+                key_list = Some(list);
             }
             continue;
         }
-        let (name, rest) = match part.chars().next() {
-            Some(q @ ('"' | '`' | '\'')) => match part[1..].find(q) {
-                Some(end) => (&part[1..1 + end], &part[end + 2..]),
-                None => (part, ""),
-            },
-            Some('[') => match part.find(']') {
-                Some(end) => (&part[1..end], &part[end + 1..]),
-                None => (part, ""),
-            },
-            _ => part.split_once(char::is_whitespace).unwrap_or((part, "")),
+        let Some(name) = name_of(first).filter(|name| !name.is_empty()) else {
+            continue;
         };
-        if name.is_empty() {
+        let rest = &pieces[1..];
+        // The type is what comes before the first rule about the column.
+        const RULES: [&str; 11] = [
+            "CONSTRAINT",
+            "PRIMARY",
+            "NOT",
+            "NULL",
+            "UNIQUE",
+            "CHECK",
+            "DEFAULT",
+            "COLLATE",
+            "REFERENCES",
+            "GENERATED",
+            "AS",
+        ];
+        let type_ends = rest
+            .iter()
+            .position(|token| {
+                token
+                    .keyword()
+                    .is_some_and(|word| RULES.contains(&word.as_str()))
+            })
+            .unwrap_or(rest.len());
+        let declared: Vec<String> = rest[..type_ends]
+            .iter()
+            .filter_map(Token::keyword)
+            .collect();
+        // A column whose value is worked out from the others each time it
+        // is read is not in the record at all, unless it is declared
+        // STORED.
+        let worked_out = rest
+            .windows(2)
+            .any(|pair| pair[0].is("AS") && matches!(pair[1], Token::Group(_)));
+        if worked_out && !rest.iter().any(|token| token.is("STORED")) {
             continue;
         }
-        let rest = rest.trim().to_ascii_uppercase();
         // Only a column declared exactly INTEGER and as the key is the
         // row's own number.
-        let declared = rest.split_whitespace().next().unwrap_or("");
-        if declared == "INTEGER" && rest.contains("PRIMARY KEY") {
-            row_number = Some(names.len());
+        let integer = declared.first().is_some_and(|word| word == "INTEGER");
+        let is_key = rest.windows(2).any(key_follows);
+        if integer && is_key {
+            row_number = Some(columns.len());
         }
-        if rest.contains("PRIMARY KEY") {
+        if is_key {
             key_column = Some(name.to_ascii_lowercase());
         }
-        names.push((name.to_string(), declared == "INTEGER"));
+        let held = affinity(&declared.join(" "));
+        let default = rest
+            .iter()
+            .position(|token| token.is("DEFAULT"))
+            .and_then(|at| rest.get(at + 1))
+            .and_then(|token| match number_as_written(token) {
+                // A column of text given a number holds the number as it
+                // was written, `1e3` and not `1000.0`.
+                Some(written) if held == Affinity::Text => Some(Value::Text(written)),
+                _ => default_value(token).map(|value| held_as(value, held)),
+            });
+        columns.push(Column {
+            name,
+            integer,
+            default,
+        });
     }
     // A table declared WITHOUT ROWID is kept in order of its key, and each
     // of its records has the key's columns first.
@@ -334,44 +696,171 @@ fn columns(sql: &str) -> (Vec<String>, Option<usize>) {
             Some(list) => list.clone(),
             None => key_column.into_iter().collect(),
         };
-        let mut ordered: Vec<String> = key
+        let mut order: Vec<usize> = key
             .iter()
             .filter_map(|wanted| {
-                names
+                columns
                     .iter()
-                    .find(|(name, _)| name.to_ascii_lowercase() == *wanted)
-                    .map(|(name, _)| name.clone())
+                    .position(|column| column.name.to_ascii_lowercase() == *wanted)
             })
             .collect();
-        for (name, _) in &names {
-            if !ordered.contains(name) {
-                ordered.push(name.clone());
+        for index in 0..columns.len() {
+            if !order.contains(&index) {
+                order.push(index);
             }
         }
-        return (ordered, None);
+        return Shape {
+            columns: order.iter().map(|at| columns[*at].name.clone()).collect(),
+            row_number: None,
+            defaults: order
+                .iter()
+                .map(|at| columns[*at].default.clone())
+                .collect(),
+        };
     }
     if row_number.is_none() {
         if let Some(keyed) = keyed {
-            row_number = names
+            row_number = columns
                 .iter()
-                .position(|(name, integer)| *integer && name.to_ascii_lowercase() == keyed);
+                .position(|column| column.integer && column.name.to_ascii_lowercase() == keyed);
         }
     }
-    (
-        names.into_iter().map(|(name, _)| name).collect(),
+    Shape {
+        defaults: columns
+            .iter()
+            .map(|column| column.default.clone())
+            .collect(),
+        columns: columns.into_iter().map(|column| column.name).collect(),
         row_number,
-    )
+    }
 }
 
-fn unquoted(name: &str) -> &str {
-    name.trim_matches(|c| matches!(c, '"' | '`' | '\'' | '[' | ']'))
+/// The names of a table's columns and which is the row's own number.
+#[cfg(test)]
+fn columns(sql: &str) -> (Vec<String>, Option<usize>) {
+    let shape = shape(sql);
+    (shape.columns, shape.row_number)
+}
+
+/// A rollback journal that was not finished with: the pages it holds as
+/// they were before a change that was never completed, each with where it
+/// starts, and how many pages the database had before that change.
+///
+/// A program that changes a database not kept with a write-ahead log
+/// first copies each page it is about to change into a journal beside the
+/// database (`-journal`), and clears the journal when the change is
+/// complete. A journal still holding pages means the change was not
+/// completed, and the database file holds part of it. SQLite itself puts
+/// the pages back before reading, and so is done here: read without it,
+/// the database shows a change that never happened.
+fn held_back(journal: &[u8], page_size: usize) -> (HashMap<u32, usize>, Option<u32>) {
+    const MAGIC: [u8; 8] = [0xd9, 0xd5, 0x05, 0xf9, 0x20, 0xa1, 0x63, 0xd7];
+    let mut found = HashMap::new();
+    let mut size = None;
+    let mut at = 0usize;
+    // A journal can hold several stretches, each with a header of its own.
+    while journal.get(at..at + 8) == Some(&MAGIC[..]) {
+        let count = be32(journal, at + 8).unwrap_or(0);
+        let nonce = be32(journal, at + 12).unwrap_or(0);
+        let sector = match be32(journal, at + 20) {
+            Some(0) | None => 512,
+            Some(sector) => sector as usize,
+        };
+        if be32(journal, at + 24).is_some_and(|stated| stated != 0 && stated as usize != page_size)
+        {
+            break;
+        }
+        if size.is_none() {
+            size = be32(journal, at + 16);
+        }
+        let record = 4 + page_size + 4;
+        let mut next = at + sector;
+        // A count of all ones says the stretch runs to the end of the file.
+        let most = if count == u32::MAX {
+            journal.len().saturating_sub(next) / record
+        } else {
+            count as usize
+        };
+        let mut read = 0;
+        while read < most {
+            let Some(held) = journal.get(next..next + record) else {
+                break;
+            };
+            let page = be32(held, 0).unwrap_or(0);
+            let data = &held[4..4 + page_size];
+            // The check is the header's number and every 200th byte.
+            let mut sum = nonce;
+            let mut index = page_size as i64 - 200;
+            while index > 0 {
+                sum = sum.wrapping_add(data[index as usize] as u32);
+                index -= 200;
+            }
+            if page == 0 || be32(held, 4 + page_size) != Some(sum) {
+                // What follows was never written whole.
+                let size = size.filter(|_| !found.is_empty());
+                return (found, size);
+            }
+            // The first copy of a page is the page as it was to begin with.
+            found.entry(page).or_insert(next + 4);
+            next += record;
+            read += 1;
+        }
+        if count == u32::MAX || sector == 0 {
+            break;
+        }
+        // The next header, if there is one, begins on the next sector.
+        at = next.div_ceil(sector) * sector;
+    }
+    let size = size.filter(|_| !found.is_empty());
+    (found, size)
+}
+
+/// True for a file kept beside a database and read with it, not as a
+/// database of its own: its write-ahead log, that log's index, or its
+/// rollback journal.
+pub(crate) fn is_side_file(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    lower.ends_with("-wal") || lower.ends_with("-shm") || lower.ends_with("-journal")
+}
+
+/// Opens the database a source is, with what is beside it among the
+/// sources: its write-ahead log, or the journal of a change to it that was
+/// not completed. The outer error is a file that could not be read; the
+/// inner one is a file that is not a database that can be read.
+pub(crate) fn open_beside<'a>(
+    sources: &'a [SourceFile],
+    source: &'a SourceFile,
+) -> Result<Result<Database<'a>, String>, ParseError> {
+    let beside = |ending: &str| {
+        let path = format!("{}{ending}", source.original_path);
+        sources
+            .iter()
+            .find(|s| s.original_path.eq_ignore_ascii_case(&path))
+            .map(crate::lnk::bytes_of)
+            .transpose()
+    };
+    let wal = beside("-wal")?;
+    let journal = beside("-journal")?;
+    let file = source.open().map_err(|e| ParseError::Io {
+        path: source.original_path.clone(),
+        source: e,
+    })?;
+    Ok(Database::open_with(file, wal, journal))
 }
 
 impl<'a> Database<'a> {
     /// Opens a database, with its write-ahead log if it has one.
-    pub(crate) fn open(
+    #[cfg(test)]
+    pub(crate) fn open(file: Box<dyn ReadSeek + 'a>, wal: Option<Vec<u8>>) -> Result<Self, String> {
+        Self::open_with(file, wal, None)
+    }
+
+    /// Opens a database with the files kept beside it: its write-ahead
+    /// log, or the rollback journal of a change that was not completed.
+    pub(crate) fn open_with(
         mut file: Box<dyn ReadSeek + 'a>,
         wal: Option<Vec<u8>>,
+        journal: Option<Vec<u8>>,
     ) -> Result<Self, String> {
         let mut header = [0u8; 100];
         let read = file
@@ -396,14 +885,25 @@ impl<'a> Database<'a> {
         let wal = wal.unwrap_or_default();
         let (in_wal, after_commit) = committed(&wal, page_size);
         let on_disk = length.div_ceil(page_size as u64) as u32;
+        // A database kept with a log has no journal, and the other way
+        // about; where a log was used, a journal is left alone.
+        let journal = journal.filter(|_| in_wal.is_empty()).unwrap_or_default();
+        let (in_journal, before_change) = held_back(&journal, page_size);
         let mut database = Database {
             file: RefCell::new(file),
             page_size,
             usable: page_size - reserved,
             encoding: be32(&header, 56).unwrap_or(1),
-            pages: after_commit.unwrap_or(on_disk).max(on_disk),
+            // Put back, the database is as long as it was before the
+            // change: pages the change added are not part of it.
+            pages: match before_change {
+                Some(before) if before > 0 => before,
+                _ => after_commit.unwrap_or(on_disk).max(on_disk),
+            },
             wal,
             in_wal,
+            journal,
+            in_journal,
             tables: Vec::new(),
         };
         // The first page's own copy in the log may say more than the file.
@@ -417,12 +917,13 @@ impl<'a> Database<'a> {
             if text(0) == Some("table") {
                 if let (Some(name), Some(root)) = (text(1), values.get(3).and_then(Value::integer))
                 {
-                    let (columns, row_number) = columns(text(4).unwrap_or(""));
+                    let shape = shape(text(4).unwrap_or(""));
                     listed.push(Table {
                         name: name.to_string(),
                         root: root as u32,
-                        columns,
-                        row_number,
+                        columns: shape.columns,
+                        row_number: shape.row_number,
+                        defaults: shape.defaults,
                     });
                 }
             }
@@ -438,6 +939,13 @@ impl<'a> Database<'a> {
         !self.in_wal.is_empty()
     }
 
+    /// True if a change that was never completed was put back from the
+    /// journal beside the database.
+    #[cfg(test)]
+    pub(crate) fn put_back(&self) -> bool {
+        !self.in_journal.is_empty()
+    }
+
     pub(crate) fn has_table(&self, name: &str) -> bool {
         self.table(name).is_some()
     }
@@ -449,8 +957,8 @@ impl<'a> Database<'a> {
     }
 
     /// Gives each row of a table to `each`, as its number and its values by
-    /// column name. A column added after a row was written is absent from
-    /// that row.
+    /// column name. A column added after a row was written is not in that
+    /// row, and has the default it was added with.
     pub(crate) fn rows(
         &self,
         name: &str,
@@ -480,6 +988,11 @@ impl<'a> Database<'a> {
         }
         if let Some(&at) = self.in_wal.get(&number) {
             if let Some(page) = self.wal.get(at..at + self.page_size) {
+                return Ok(page.to_vec());
+            }
+        }
+        if let Some(&at) = self.in_journal.get(&number) {
+            if let Some(page) = self.journal.get(at..at + self.page_size) {
                 return Ok(page.to_vec());
             }
         }
@@ -737,7 +1250,10 @@ impl Row<'_> {
             .columns
             .iter()
             .position(|name| name.eq_ignore_ascii_case(column))?;
-        self.values.get(index)
+        // A row written before the column was added does not hold it.
+        self.values
+            .get(index)
+            .or_else(|| self.table.defaults.get(index)?.as_ref())
     }
 
     /// The names of the table's columns, in their order.
@@ -756,7 +1272,7 @@ impl Row<'_> {
         match self.values.get(index) {
             Some(Value::Null) | None if self.table.row_number == Some(index) => Some(self.number),
             Some(value) => value.integer(),
-            None => None,
+            None => self.table.defaults.get(index)?.as_ref()?.integer(),
         }
     }
 
@@ -1062,12 +1578,13 @@ mod tests {
                     Some("{}".to_string()),
                     None,
                 ),
-                // Written before the later columns existed.
+                // Written before the later columns existed: `size` is the
+                // default it was added with, and the rest have none.
                 (
                     7,
                     Some(7),
                     Some("second".to_string()),
-                    None,
+                    Some(0),
                     None,
                     None,
                     None
@@ -1134,6 +1651,305 @@ mod tests {
         assert_eq!(names, ["id", "a", "b"]);
         assert_eq!(key, Some(0));
         assert_eq!(without_comments("a '--' b -- c"), "a '--' b \n");
+    }
+
+    /// Databases made by SQLite itself (`tests/data/make_sqlite_fixtures.py`),
+    /// and what SQLite reads from them.
+    const SHAPES: &[u8] = include_bytes!("../tests/data/shapes.sqlite");
+    const UNFINISHED: &[u8] = include_bytes!("../tests/data/unfinished.sqlite");
+    const UNFINISHED_JOURNAL: &[u8] = include_bytes!("../tests/data/unfinished.sqlite-journal");
+
+    fn made(data: &'static [u8], journal: Option<&[u8]>) -> Database<'static> {
+        Database::open_with(
+            Box::new(Cursor::new(data)),
+            None,
+            journal.map(<[u8]>::to_vec),
+        )
+        .unwrap()
+    }
+
+    /// Every row of a table, each as its values in the order asked for.
+    fn all(database: &Database<'_>, table: &str, columns: &[&str]) -> Vec<Vec<Value>> {
+        let mut out = Vec::new();
+        database
+            .rows(table, &mut |_, row| {
+                out.push(
+                    columns
+                        .iter()
+                        .map(|column| row.value(column).cloned().unwrap_or(Value::Null))
+                        .collect(),
+                );
+                Ok(())
+            })
+            .unwrap();
+        out
+    }
+
+    fn text(value: &str) -> Value {
+        Value::Text(value.to_string())
+    }
+
+    #[test]
+    fn a_row_written_before_a_column_was_added_has_the_columns_default() {
+        let database = made(SHAPES, None);
+        let columns = [
+            "name",
+            "count",
+            "label",
+            "ratio",
+            "below",
+            "flag",
+            "bytes",
+            "bracketed",
+            "as_text",
+            "as_number",
+            "empty",
+            "plain",
+            "quoted",
+        ];
+        let rows = all(&database, "grown", &columns);
+        // As SQLite reads them: the two rows written first hold only their
+        // names, and every other column is what it was added with.
+        let defaults = |name: &str| {
+            vec![
+                text(name),
+                Value::Integer(7),
+                text("none, yet"),
+                Value::Real(1.5),
+                Value::Integer(-3),
+                Value::Integer(1),
+                Value::Blob(vec![0x0a, 0x1b]),
+                Value::Integer(12),
+                text("5"),
+                Value::Integer(9),
+                Value::Null,
+                Value::Null,
+                text("it's"),
+            ]
+        };
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0], defaults("first"));
+        assert_eq!(rows[1], defaults("second"));
+        // A row written after has what was written.
+        assert_eq!(
+            rows[2],
+            vec![
+                text("third"),
+                Value::Integer(1),
+                text("set"),
+                Value::Real(2.5),
+                Value::Integer(4),
+                Value::Integer(0),
+                Value::Blob(vec![0xff]),
+                Value::Integer(2),
+                text("six"),
+                Value::Integer(3),
+                text("full"),
+                text("p"),
+                text("q"),
+            ]
+        );
+        // The ways of reading a value agree.
+        database
+            .rows("grown", &mut |number, row| {
+                assert_eq!(row.integer("id"), Some(number));
+                if number < 3 {
+                    assert_eq!(row.integer("count"), Some(7));
+                    assert_eq!(row.text("label").as_deref(), Some("none, yet"));
+                    assert_eq!(row.text("plain"), None);
+                }
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    #[test]
+    fn a_column_worked_out_when_read_does_not_shift_the_ones_after_it() {
+        let database = made(SHAPES, None);
+        // `area` and `short` are not in the row; `kept` is.
+        assert_eq!(
+            all(&database, "worked", &["width", "height", "kept", "note"]),
+            vec![vec![
+                Value::Integer(3),
+                Value::Integer(4),
+                Value::Integer(7),
+                text("after")
+            ]]
+        );
+        database
+            .rows("worked", &mut |_, row| {
+                assert_eq!(
+                    row.columns().collect::<Vec<_>>(),
+                    ["id", "width", "height", "kept", "note"]
+                );
+                assert_eq!(row.value("area"), None);
+                Ok(())
+            })
+            .unwrap();
+    }
+
+    #[test]
+    fn the_rows_number_is_found_however_its_key_is_declared() {
+        let database = made(SHAPES, None);
+        for table in ["spaced", "noted", "ruled"] {
+            let mut seen = Vec::new();
+            database
+                .rows(table, &mut |number, row| {
+                    seen.push((number, row.integer("id"), row.text("name")));
+                    Ok(())
+                })
+                .unwrap();
+            assert_eq!(
+                seen,
+                [
+                    (1, Some(1), Some("one".to_string())),
+                    (2, Some(2), Some("two".to_string()))
+                ],
+                "{table}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_keyword_inside_a_name_or_a_string_is_not_a_keyword() {
+        let database = made(SHAPES, None);
+        assert_eq!(
+            all(
+                &database,
+                "tricky",
+                &["primary key", "note", "as (x)", "last"]
+            ),
+            vec![vec![
+                text("a"),
+                text("PRIMARY KEY, (x)"),
+                Value::Integer(2),
+                text("z")
+            ]]
+        );
+    }
+
+    #[test]
+    fn a_change_that_was_never_completed_is_put_back_from_the_journal() {
+        let states = |database: &Database<'_>| {
+            let mut count: HashMap<String, usize> = HashMap::new();
+            let mut numbers = Vec::new();
+            database
+                .rows("entries", &mut |number, row| {
+                    *count.entry(row.text("state").unwrap()).or_default() += 1;
+                    numbers.push(number);
+                    Ok(())
+                })
+                .map(|()| (count, numbers))
+        };
+        // As SQLite reads it: the two hundred rows as they were.
+        let database = made(UNFINISHED, Some(UNFINISHED_JOURNAL));
+        assert!(database.put_back());
+        let (count, numbers) = states(&database).unwrap();
+        assert_eq!(count, HashMap::from([("as it was".to_string(), 200)]));
+        assert_eq!(numbers, (1..=200).collect::<Vec<i64>>());
+        // Every row whole: the text each was written with.
+        let rows = all(&database, "entries", &["filler"]);
+        for (at, row) in rows.iter().enumerate() {
+            assert_eq!(row[0], text(&format!("{at:04}{}", ".".repeat(116))));
+        }
+
+        // Without the journal the file shows what never happened, which is
+        // why the journal is collected and read.
+        let alone = made(UNFINISHED, None);
+        assert!(!alone.put_back());
+        let half_made = states(&alone)
+            .map(|(count, _)| count.contains_key("changed"))
+            .unwrap_or(true);
+        assert!(half_made);
+    }
+
+    #[test]
+    fn a_journal_that_is_not_one_changes_nothing() {
+        let whole = |journal: Option<&[u8]>| all(&made(SHAPES, journal), "spaced", &["id", "name"]);
+        let expected = whole(None);
+        // Cleared when its change was completed, emptied, or junk.
+        let mut cleared = UNFINISHED_JOURNAL.to_vec();
+        cleared[..28].fill(0);
+        for journal in [
+            &cleared[..],
+            &[][..],
+            b"left over",
+            &UNFINISHED_JOURNAL[..40],
+        ] {
+            let database = made(SHAPES, Some(journal));
+            assert!(!database.put_back());
+            assert_eq!(whole(Some(journal)), expected);
+        }
+        // One for a database of another page size is not this database's.
+        let mut other = UNFINISHED_JOURNAL.to_vec();
+        other[24..28].copy_from_slice(&4096u32.to_be_bytes());
+        assert!(!made(UNFINISHED, Some(&other)).put_back());
+        // A page whose check does not hold was never written whole, and
+        // nothing from it on is used. (The check is of a few bytes of the
+        // page, as SQLite's is; this is one of them.)
+        let mut torn = UNFINISHED_JOURNAL.to_vec();
+        torn[512 + 4 + 312] ^= 0xff;
+        let database = made(UNFINISHED, Some(&torn));
+        assert!(!database.put_back());
+        // Cut short anywhere, it is never a panic.
+        for end in (0..UNFINISHED_JOURNAL.len()).step_by(97) {
+            let database = made(UNFINISHED, Some(&UNFINISHED_JOURNAL[..end]));
+            let _ = database.rows("entries", &mut |_, _| Ok(()));
+        }
+    }
+
+    /// Writes out every row of a database as the reader reads it, for
+    /// `parity/check_sqlite_reader.py` to hold against what SQLite reads
+    /// from the same file:
+    ///
+    /// ```text
+    /// set FORENSICKLE_SQLITE=path\to\database
+    /// cargo test -p forensickle-parsers --lib written_out_for_comparison -- --ignored --nocapture
+    /// ```
+    #[test]
+    #[ignore = "reads the database named in FORENSICKLE_SQLITE"]
+    fn written_out_for_comparison() {
+        use serde_json::json;
+        let path = std::env::var("FORENSICKLE_SQLITE").expect("FORENSICKLE_SQLITE");
+        let beside = |ending: &str| std::fs::read(format!("{path}{ending}")).ok();
+        let file = std::fs::File::open(&path).unwrap();
+        let database =
+            Database::open_with(Box::new(file), beside("-wal"), beside("-journal")).unwrap();
+        for table in &database.tables {
+            println!(
+                "ROW {}",
+                json!({"table": table.name, "columns": table.columns, "keyed": table.row_number.is_some()})
+            );
+            let read = database.rows(&table.name, &mut |number, row| {
+                let values: Vec<serde_json::Value> = table
+                    .columns
+                    .iter()
+                    .enumerate()
+                    .map(|(at, column)| {
+                        if table.row_number == Some(at) {
+                            return json!(row.integer(column));
+                        }
+                        match row.value(column) {
+                            None | Some(Value::Null) => json!(null),
+                            Some(Value::Integer(value)) => json!(value),
+                            Some(Value::Real(value)) => json!({"real": format!("{value:?}")}),
+                            Some(Value::Text(value)) => json!(value),
+                            Some(Value::Blob(value)) => json!({
+                                "blob": value.iter().map(|b| format!("{b:02x}")).collect::<String>()
+                            }),
+                        }
+                    })
+                    .collect();
+                println!(
+                    "ROW {}",
+                    json!({"table": table.name, "number": number, "values": values})
+                );
+                Ok(())
+            });
+            if let Err(why) = read {
+                println!("ROW {}", json!({"table": table.name, "stopped": why}));
+            }
+        }
     }
 
     #[test]

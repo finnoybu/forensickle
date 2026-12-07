@@ -11,8 +11,10 @@
     "windows": {
       "source_paths": [
         "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb",
+        "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb-journal",
         "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb-wal",
         "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb",
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb-journal",
         "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb-wal"
       ],
       "module": "grok_build_messages",

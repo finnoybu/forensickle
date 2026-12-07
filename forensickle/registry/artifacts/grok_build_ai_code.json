@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%USERPROFILE%\\.cursor\\ai-tracking\\*.db",
+        "%USERPROFILE%\\.cursor\\ai-tracking\\*.db-journal",
         "%USERPROFILE%\\.cursor\\ai-tracking\\*.db-wal"
       ],
       "module": "grok_build_ai_code",

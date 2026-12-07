@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%CODEX_HOME%\\thread_history_*.sqlite",
+        "%CODEX_HOME%\\thread_history_*.sqlite-journal",
         "%CODEX_HOME%\\thread_history_*.sqlite-wal"
       ],
       "module": "codex_turns",

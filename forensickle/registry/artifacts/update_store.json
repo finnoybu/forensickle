@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%PROGRAMDATA%\\USOPrivate\\UpdateStore\\store.db",
+        "%PROGRAMDATA%\\USOPrivate\\UpdateStore\\store.db-journal",
         "%PROGRAMDATA%\\USOPrivate\\UpdateStore\\store.db-wal"
       ],
       "module": "update_store",

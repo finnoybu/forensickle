@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%USERPROFILE%\\.copilot\\session-store.db",
+        "%USERPROFILE%\\.copilot\\session-store.db-journal",
         "%USERPROFILE%\\.copilot\\session-store.db-wal"
       ],
       "module": "copilot_cli_store",

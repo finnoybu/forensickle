@@ -1096,6 +1096,19 @@ The browser and timeline databases (`chrome_history`, `edge_history`,
   with its newest visits and all of its downloads only in a 2.4 MB log,
   and one activity database had a log too; both matched the reference
   tools row for row.
+- **Held against SQLite itself.** `parity/check_sqlite_reader.py` reads a
+  database with the agent's reader and with SQLite, and reports every
+  table, row and value on which the two differ. It also makes databases of
+  the kinds that are easy to read wrongly and checks each: columns added to
+  a table that already had rows (an older row has the column's default,
+  not nothing), columns worked out when read (not in the row, so the
+  columns after them must not shift), the row number's column declared in
+  every way SQLite accepts, logs not yet folded in, and changes left half
+  made. For the last, the journal beside the database (`-journal`) is
+  collected and read with it, and the pages a change never finished with
+  are read as they were before it, as SQLite itself puts them back. 180
+  made databases, 552 tables, 47,079 rows and 277,150 values agreed
+  (2026-12-07).
 - **Chrome, Edge, Brave and Opera** are the same program underneath and
   keep the same database, read by the same code. One artifact each, with
   three kinds of record told apart by `record`: visits, downloads and

@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Microsoft\\OneDrive\\settings\\*\\SyncEngineDatabase.db",
+        "%LOCALAPPDATA%\\Microsoft\\OneDrive\\settings\\*\\SyncEngineDatabase.db-journal",
         "%LOCALAPPDATA%\\Microsoft\\OneDrive\\settings\\*\\SyncEngineDatabase.db-wal"
       ],
       "module": "onedrive_files",

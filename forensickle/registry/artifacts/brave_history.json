@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\History",
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\History-journal",
         "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\History-wal"
       ],
       "module": "brave_history",

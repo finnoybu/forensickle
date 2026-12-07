@@ -11,6 +11,7 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Collections\\collectionsSQLite",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Collections\\collectionsSQLite-journal",
         "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Collections\\collectionsSQLite-wal"
       ],
       "module": "edge_collections",

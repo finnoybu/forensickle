@@ -21,6 +21,7 @@
         "%APPDATA%\\Opera Software\\Opera*\\*\\Favicons",
         "%APPDATA%\\Opera Software\\Opera*\\*\\Favicons-journal",
         "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\favicons.sqlite",
+        "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\favicons.sqlite-journal",
         "%APPDATA%\\Mozilla\\Firefox\\Profiles\\*\\favicons.sqlite-wal"
       ],
       "module": "browser_favicons",
