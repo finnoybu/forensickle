@@ -1,0 +1,24 @@
+{
+  "artifact_id": "ollama_settings",
+  "display_name": "Ollama Settings",
+  "category": "AI Tools",
+  "description": "How the Ollama app is set and whose account it is signed in to: the model chosen, whether the server answers other machines, whether it may browse and use tools, and the account's name, email and plan. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Ollama\\db.sqlite",
+        "%LOCALAPPDATA%\\Ollama\\db.sqlite-wal"
+      ],
+      "module": "ollama_settings",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "account_activity"
+  ]
+}

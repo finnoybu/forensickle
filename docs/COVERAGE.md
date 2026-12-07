@@ -338,6 +338,14 @@ and for Claude Code, `claude_code_connector_logs`. The same paths under
 `%APPDATA%\Claude`, where a build not from the Store is thought to keep
 them, are in the definitions and have not been seen on a machine.
 
+Built 2026-12-07, Ollama (tier 1): `ollama_messages` and
+`ollama_settings` from the app's database, `ollama_history` (what is
+typed at its prompt in a terminal, which keeps no times),
+`ollama_models` and `ollama_logs`. Its key is added to the sign-in
+files, hashed and not read. Not yet done for Ollama: a machine where
+the models are kept somewhere other than the profile (`OLLAMA_MODELS`
+says where), and the model data itself, which is not collected.
+
 Not yet done for the desktop app, and backlogged:
 
 - Its ordinary conversations, settings and drafts, which it keeps in

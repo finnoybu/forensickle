@@ -179,9 +179,58 @@ fn committed(wal: &[u8], page_size: usize) -> (HashMap<u32, usize>, Option<u32>)
     (found, size)
 }
 
+/// A statement with its comments taken out: `-- to the end of the line`
+/// and `/* between these */`, where they are not inside quotes. A comment
+/// may hold a comma, a bracket or a quote, any of which would be taken
+/// for part of the statement.
+fn without_comments(sql: &str) -> String {
+    let mut out = String::with_capacity(sql.len());
+    let mut letters = sql.chars().peekable();
+    let mut quote = None::<char>;
+    while let Some(c) = letters.next() {
+        match quote {
+            Some(q) => {
+                out.push(c);
+                if c == q || (q == '[' && c == ']') {
+                    quote = None;
+                }
+            }
+            None => match (c, letters.peek()) {
+                ('-', Some('-')) => {
+                    for skipped in letters.by_ref() {
+                        if skipped == '\n' {
+                            break;
+                        }
+                    }
+                    out.push('\n');
+                }
+                ('/', Some('*')) => {
+                    letters.next();
+                    let mut last = ' ';
+                    for skipped in letters.by_ref() {
+                        if last == '*' && skipped == '/' {
+                            break;
+                        }
+                        last = skipped;
+                    }
+                    out.push(' ');
+                }
+                _ => {
+                    if matches!(c, '"' | '\'' | '`' | '[') {
+                        quote = Some(c);
+                    }
+                    out.push(c);
+                }
+            },
+        }
+    }
+    out
+}
+
 /// The names of a table's columns, from the statement that created it, and
 /// which of them is the row's own number.
 fn columns(sql: &str) -> (Vec<String>, Option<usize>) {
+    let sql = &without_comments(sql);
     let Some(open) = sql.find('(') else {
         return (Vec::new(), None);
     };
@@ -691,6 +740,11 @@ impl Row<'_> {
         self.values.get(index)
     }
 
+    /// The names of the table's columns, in their order.
+    pub(crate) fn columns(&self) -> impl Iterator<Item = &str> {
+        self.table.columns.iter().map(String::as_str)
+    }
+
     /// A whole number. The column that is the row's own number is stored
     /// empty and read from the row.
     pub(crate) fn integer(&self, column: &str) -> Option<i64> {
@@ -1072,6 +1126,14 @@ mod tests {
             None
         );
         assert_eq!(columns("CREATE TABLE t(a INT PRIMARY KEY)").1, None);
+        // A comment after a comma is not the next column's name, and what
+        // is in a comment is not part of the statement.
+        let (names, key) = columns(
+            "CREATE TABLE t (\n\tid INTEGER PRIMARY KEY, -- the row's (own), number\n\ta TEXT DEFAULT '--', /* was b, c */\n\tb BOOLEAN -- last\n)",
+        );
+        assert_eq!(names, ["id", "a", "b"]);
+        assert_eq!(key, Some(0));
+        assert_eq!(without_comments("a '--' b -- c"), "a '--' b \n");
     }
 
     #[test]

@@ -1,0 +1,22 @@
+{
+  "artifact_id": "ollama_history",
+  "display_name": "Ollama Prompt History",
+  "category": "AI Tools",
+  "description": "Each line typed at Ollama's prompt in a terminal. The file keeps no times. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.ollama\\history"
+      ],
+      "module": "ollama_history",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}

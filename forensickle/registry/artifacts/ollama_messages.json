@@ -1,0 +1,24 @@
+{
+  "artifact_id": "ollama_messages",
+  "display_name": "Ollama Conversations",
+  "category": "AI Tools",
+  "description": "Each message of each conversation held in the Ollama app's window: who said it, the words, the model, when, the tools it called and the files sent with it. What is typed at Ollama's prompt in a terminal is in Ollama Prompt History. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Ollama\\db.sqlite",
+        "%LOCALAPPDATA%\\Ollama\\db.sqlite-wal"
+      ],
+      "module": "ollama_messages",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

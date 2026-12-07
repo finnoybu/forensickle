@@ -1,0 +1,23 @@
+{
+  "artifact_id": "ollama_logs",
+  "display_name": "Ollama Logs",
+  "category": "AI Tools",
+  "description": "The Ollama app's and server's logs, a line to an entry: when, the level and message, and for each request made of the server its address, method, path and outcome. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Ollama\\*.log"
+      ],
+      "module": "ollama_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "network_activity"
+  ]
+}

@@ -57,6 +57,7 @@ mod ntfs_indexes;
 mod ntfs_logfile;
 mod ntfs_security;
 mod office;
+mod ollama;
 mod onedrive;
 mod prefetch;
 mod psreadline;
@@ -534,6 +535,11 @@ static PARSERS: &[&dyn Parser] = &[
     &ai_tool_stores::ClaudeCodeHelpers,
     &ai_tool_stores::ClaudeCodePlans,
     &ai_tool_stores::ClaudeCodeSettingsFiles,
+    &ollama::OLLAMA_MESSAGES,
+    &ollama::OLLAMA_SETTINGS,
+    &ollama::OllamaHistory,
+    &ollama::OllamaModels,
+    &ollama::OllamaLogs,
     &claude_desktop::ClaudeDesktopSessions,
     &claude_desktop::ClaudeDesktopLogs,
     &claude_desktop::ClaudeDesktopScheduledTasks,

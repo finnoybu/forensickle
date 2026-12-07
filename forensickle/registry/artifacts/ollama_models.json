@@ -1,0 +1,23 @@
+{
+  "artifact_id": "ollama_models",
+  "display_name": "Ollama Models",
+  "category": "AI Tools",
+  "description": "Each model fetched to the machine: the site it came from, its name and tag, its parts with their SHA-256 and size, and when it was fetched. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.ollama\\models\\manifests*\\**\\*"
+      ],
+      "module": "ollama_models",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_download"
+  ]
+}

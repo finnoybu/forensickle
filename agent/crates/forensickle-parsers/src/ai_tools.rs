@@ -1875,6 +1875,8 @@ impl Parser for AiToolCredentials {
                 Some("claude_code")
             } else if lower.contains("\\.codex\\") {
                 Some("codex")
+            } else if lower.contains("\\.ollama\\") {
+                Some("ollama")
             } else {
                 None
             };

@@ -44,7 +44,8 @@ ARTIFACTS = ("claude_code_messages", "claude_code_sessions", "claude_code_histor
              "claude_code_helpers", "claude_code_plans", "claude_code_settings_files",
              "claude_desktop_messages", "claude_desktop_transcripts", "claude_desktop_sessions",
              "claude_desktop_logs", "claude_desktop_scheduled_tasks", "claude_desktop_pending_uploads",
-             "claude_code_connector_logs")
+             "claude_code_connector_logs",
+             "ollama_messages", "ollama_settings", "ollama_history", "ollama_models", "ollama_logs")
 
 
 def entries(package, artifact):
@@ -1130,6 +1131,205 @@ def connector_logs(package, manifest):
     tally.check("entries", len(ours), lines, "the count")
     return tally.report()
 
+WRITTEN = re.compile(r"(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d):(\d\d)(?:\.(\d+))?(Z|z|[+-]\d\d:?\d\d)?$")
+
+
+def stored_millis(value):
+    """A time a database holds as text with its zone, or as a count of
+    seconds or milliseconds, as UTC milliseconds."""
+    if isinstance(value, int) and not isinstance(value, bool):
+        return None if value <= 0 else value if value >= 100_000_000_000 else value * 1000
+    found = WRITTEN.match(value.strip()) if isinstance(value, str) else None
+    if not found:
+        return None
+    import datetime
+    year, month, day, hour, minute, second = (int(found.group(i)) for i in range(1, 7))
+    try:
+        whole = datetime.datetime(year, month, day, hour, minute, second, tzinfo=datetime.timezone.utc)
+    except ValueError:
+        return None
+    zone, moved = found.group(8), 0
+    if zone and zone not in "Zz":
+        digits = zone[1:].replace(":", "")
+        moved = (int(digits[:2]) * 60 + int(digits[2:])) * (1 if zone[0] == "+" else -1)
+    fraction = int((found.group(7) or "0")[:3].ljust(3, "0"))
+    return int(whole.timestamp()) * 1000 + fraction - moved * 60_000
+
+
+def truth(value):
+    return None if value is None else bool(value)
+
+
+def ollama_database(package, manifest):
+    bad = 0
+    tally, seen = Tally("ollama_messages"), 0
+    ours = entries(package, "ollama_messages")
+    by_id = {(plain(e.get("source")), e.get("message_id")): e for e in ours if e.get("message_id") is not None}
+    for path, rows, (chats, calls, sent) in database_rows(package, manifest, "ollama_messages", "messages",
+                                                          ("chats", "tool_calls", "attachments")):
+        seen += 1
+        titles = {c["id"]: c for c in chats}
+        spoken = {r["chat_id"] for r in rows}
+        mine = [e for e in ours if plain(e.get("source")) == plain(path)]
+        tally.check("entries", len(mine), len(rows) + sum(1 for c in chats if c["id"] not in spoken), short(path))
+        empty = sorted(e.get("chat_id") for e in mine if e.get("message_id") is None)
+        tally.check("conversations with nothing said", empty, sorted(c["id"] for c in chats if c["id"] not in spoken),
+                    short(path))
+        for row in rows:
+            entry, place = by_id.get((plain(path), row["id"])), f"{short(path)} message {row['id']}"
+            tally.check("row has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            chat = titles.get(row["chat_id"], {})
+            tally.check("chat_id", entry.get("chat_id"), row["chat_id"], place)
+            tally.check("chat_title", entry.get("chat_title"), chat.get("title"), place)
+            tally.check("chat_created_at", entry.get("chat_created_at"), stored_millis(chat.get("created_at")), place)
+            for field, column in (("role", "role"), ("text", "content"), ("thinking", "thinking"),
+                                  ("model", "model_name"), ("tool_result", "tool_result")):
+                tally.check(field, entry.get(field), text_of(row.get(column)), place)
+            for field, column in (("model_cloud", "model_cloud"), ("model_ollama_host", "model_ollama_host"),
+                                  ("stream", "stream")):
+                tally.check(field, entry.get(field), truth(row.get(column)), place)
+            for field, column in (("created_at", "created_at"), ("updated_at", "updated_at"),
+                                  ("thinking_started_at", "thinking_time_start"),
+                                  ("thinking_ended_at", "thinking_time_end")):
+                tally.check(field, entry.get(field), stored_millis(row.get(column)), place)
+            tally.check("a time stored is a time given", entry.get("created_at") is not None,
+                        row.get("created_at") not in (None, "", 0), place)
+            want = [{"type": c["type"], "function_name": c["function_name"],
+                     "function_arguments": c["function_arguments"], "function_result": c["function_result"]}
+                    for c in calls if c["message_id"] == row["id"]]
+            tally.check("tool_calls", entry.get("tool_calls"), want or None, place)
+            want = []
+            for a in sent:
+                if a["message_id"] == row["id"]:
+                    data = a["data"].encode("utf-8") if isinstance(a["data"], str) else a["data"]
+                    want.append({"id": a["id"], "filename": a["filename"], "size": None if data is None else len(data),
+                                 "sha256": None if data is None else hashlib.sha256(data).hexdigest()})
+            tally.check("attachments", entry.get("attachments"), want or None, place)
+    bad += tally.report() if seen else 0
+
+    tally, seen = Tally("ollama_settings"), 0
+    ours = {plain(e.get("source")): e for e in entries(package, "ollama_settings")}
+    text_columns = ("device_id", "selected_model", "models", "working_dir", "remote", "think_level")
+    flags = ("expose", "browser", "agent", "tools", "airplane_mode", "turbo_enabled", "websearch_enabled",
+             "think_enabled", "auto_update_enabled")
+    numbers = ("context_length", "schema_version")
+    for path, rows, (users,) in database_rows(package, manifest, "ollama_settings", "settings", ("users",)):
+        seen += 1
+        entry, place = ours.get(plain(path)), short(path)
+        tally.check("rows", 1 if entry else 0, len(rows), place)
+        if entry is None or not rows:
+            continue
+        row, user = rows[0], users[0] if users else {}
+        for column in text_columns:
+            tally.check(column, entry.get(column), text_of(row.get(column)), place)
+        for column in flags:
+            tally.check(column, entry.get(column), truth(row.get(column)), place)
+        for column in numbers:
+            tally.check(column, entry.get(column), row.get(column), place)
+        tally.check("account_name", entry.get("account_name"), user.get("name"), place)
+        tally.check("account_email", entry.get("account_email"), user.get("email"), place)
+        tally.check("account_plan", entry.get("account_plan"), user.get("plan"), place)
+        tally.check("account_cached_at", entry.get("account_cached_at"), stored_millis(user.get("cached_at")), place)
+        rest = {k: v for k, v in row.items() if k not in text_columns + flags + numbers and not isinstance(v, bytes)}
+        tally.check("other", entry.get("other"), rest or None, place)
+    bad += tally.report() if seen else 0
+    return bad
+
+
+def ollama_history(package, manifest):
+    if not sources(manifest, "ollama_history"):
+        return 0
+    tally = Tally("ollama_history")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "ollama_history")}
+    lines = 0
+    for source, held in kept_files(package, manifest, "ollama_history"):
+        for number, line in enumerate(decoded(held).split("\n"), 1):
+            line = line.rstrip("\r")
+            if not line:
+                continue
+            lines += 1
+            entry = ours.get((plain(source["original_path"]), number))
+            tally.check("line has an entry", entry is not None, True, f"line {number}")
+            if entry is not None:
+                tally.check("text", entry.get("text"), line, f"line {number}")
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
+
+def ollama_model(tally, entry, source, held, place):
+    _, parts = parts_after(source["original_path"], "models")
+    if len(parts) >= 4:
+        tally.check("store", entry.get("store"), parts[0], place)
+        tally.check("registry", entry.get("registry"), parts[1], place)
+        tally.check("namespace", entry.get("namespace"), "/".join(parts[2:-2]) or None, place)
+        tally.check("model", entry.get("model"), parts[-2], place)
+        tally.check("tag", entry.get("tag"), parts[-1], place)
+    try:
+        said = json.loads(held)
+    except ValueError:
+        said = None
+    if not isinstance(said, dict):
+        tally.check("a file that is not a JSON object says so", bool(entry.get("error")), True, place)
+        return
+    tally.check("schema_version", entry.get("schema_version"), said.get("schemaVersion"), place)
+    tally.check("media_type", entry.get("media_type"), said.get("mediaType"), place)
+    config = said.get("config") if isinstance(said.get("config"), dict) else {}
+    tally.check("config_digest", entry.get("config_digest"), config.get("digest"), place)
+    layers = said.get("layers") if isinstance(said.get("layers"), list) else None
+    want = [{"media_type": l.get("mediaType"), "digest": l.get("digest"), "size": l.get("size")}
+            for l in layers] if layers is not None else None
+    tally.check("layers", entry.get("layers"), want, place)
+    sizes = [p["size"] for p in [config] + (layers or []) if isinstance(p.get("size"), int)]
+    tally.check("total_size", entry.get("total_size"), sum(sizes) if sizes else None, place)
+    rest = {k: v for k, v in said.items() if k not in ("schemaVersion", "mediaType", "config", "layers")}
+    tally.check("other", entry.get("other"), rest or None, place)
+
+
+LOGFMT = re.compile(r'([^\s="]+)=("((?:[^"\\]|\\.)*)"|\S*)')
+
+
+def ollama_logs(package, manifest):
+    if not sources(manifest, "ollama_logs"):
+        return 0
+    tally = Tally("ollama_logs")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "ollama_logs")}
+    lines = 0
+    for source, held in kept_files(package, manifest, "ollama_logs"):
+        path = source["original_path"]
+        for number, line in enumerate(decoded(held).split("\n"), 1):
+            line = line.rstrip("\r")
+            if not line.strip():
+                continue
+            lines += 1
+            entry, place = ours.get((plain(path), number)), f"{short(path)} line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("text", entry.get("text"), line, place)
+            want = dict.fromkeys(("timestamp", "level", "origin", "message", "time_written", "http_status",
+                                  "http_method", "http_path", "client", "duration"))
+            if line.startswith("[GIN] "):
+                parts = [p.strip() for p in line[6:].split("|")]
+                if len(parts) == 5:
+                    method, _, asked = parts[4].partition(" ")
+                    want.update(time_written=parts[0], http_status=int(parts[1]) if parts[1].isdigit() else None,
+                                duration=parts[2], client=parts[3], http_method=method,
+                                http_path=asked.strip().strip('"') or None)
+            elif line.startswith("time="):
+                said = {}
+                for name, raw, quoted in LOGFMT.findall(line):
+                    value = re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), quoted) \
+                        if raw.startswith('"') else raw
+                    said.setdefault(name, value)
+                want.update(timestamp=stored_millis(said.get("time")), level=said.get("level"),
+                            origin=said.get("source"), message=said.get("msg"))
+            for field, value in want.items():
+                tally.check(field, entry.get(field), value, place)
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
 
 def main():
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--totals"):
@@ -1211,6 +1411,10 @@ def main():
         bad += scheduled_tasks(package, manifest)
         bad += whole_files(package, manifest, "claude_desktop_pending_uploads", pending_upload)
         bad += connector_logs(package, manifest)
+        bad += ollama_database(package, manifest)
+        bad += ollama_history(package, manifest)
+        bad += whole_files(package, manifest, "ollama_models", ollama_model)
+        bad += ollama_logs(package, manifest)
     print("\nEVERY ARTIFACT AGREES WITH THE FILES IT WAS READ FROM" if not bad else f"\n{bad} DIFFERENCE(S)")
     return 1 if bad else 0
 
