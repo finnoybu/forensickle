@@ -1,0 +1,22 @@
+{
+  "artifact_id": "copilot_cli_checkpoints",
+  "display_name": "GitHub Copilot CLI Checkpoints",
+  "category": "AI Tools",
+  "description": "The summaries GitHub Copilot's coding agent writes of a session as it goes: each one's words, size, times and SHA-256. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.copilot\\session-state\\*\\checkpoints\\*.md"
+      ],
+      "module": "copilot_cli_checkpoints",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}

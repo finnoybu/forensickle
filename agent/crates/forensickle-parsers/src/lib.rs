@@ -31,6 +31,7 @@ mod certificates;
 mod cfb;
 mod claude_desktop;
 mod cloud_sync;
+mod copilot_cli;
 mod cryptnet_cache;
 mod defender;
 mod device_records;
@@ -549,6 +550,12 @@ static PARSERS: &[&dyn Parser] = &[
     &grok_build::GrokBuildTranscripts,
     &grok_build::GrokBuildToolOutputs,
     &grok_build::GrokBuildWorkspaces,
+    &copilot_cli::CopilotCliEvents,
+    &copilot_cli::CopilotCliSessions,
+    &copilot_cli::CopilotCliCheckpoints,
+    &copilot_cli::COPILOT_CLI_TODOS,
+    &copilot_cli::COPILOT_CLI_STORE,
+    &copilot_cli::CopilotCliLogs,
     &ollama::OLLAMA_MESSAGES,
     &ollama::OLLAMA_SETTINGS,
     &ollama::OllamaHistory,

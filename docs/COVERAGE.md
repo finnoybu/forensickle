@@ -378,6 +378,42 @@ search index of conversations, what each workspace's own database
 holds, and the tables of commits and summaries in `ai-tracking`, which
 were empty.
 
+Built 2026-12-07, GitHub Copilot's coding agent for the terminal, which
+was not on the list and was found on the machine these were built on,
+under `.copilot`: `copilot_cli_events`, `copilot_cli_sessions`,
+`copilot_cli_checkpoints`, `copilot_cli_todos`, `copilot_cli_store`
+and `copilot_cli_logs`. Not yet done for it: its settings and the
+small files it keeps under `%LOCALAPPDATA%\copilot`, the skills
+installed for it, and the tables of its index that were empty (usage,
+files and references by session).
+
+Looked at 2026-12-07 and not built, the two chat apps from the
+Microsoft Store:
+
+- ChatGPT's desktop app installs as the package `OpenAI.Codex`. After a
+  conversation it held four small logs and a browser's profile whose
+  stores of conversations (`IndexedDB`, `Local Storage`) are LevelDB
+  and held about 2 KB. The conversations are kept by the service. It
+  waits on a LevelDB reader, as the Claude desktop app's ordinary
+  conversations do. Whether its agent sessions are written under
+  `.codex`, which is read, has not been established.
+- Microsoft Copilot installs as the package
+  `Microsoft.MicrosoftOfficeHub`, the Microsoft 365 app under its new
+  name, so a search for a package named for Copilot does not find it.
+  After a conversation it held an embedded browser's profile
+  (`LocalState\EBWebView`) and nothing else of the user's: about 1.8 MB
+  of `Local Storage` and a little `IndexedDB`, both LevelDB. The
+  conversations are kept by the service. It waits on a LevelDB reader
+  too.
+- Both apps are a browser inside a window, and a profile of that kind
+  holds what a browser's does (history, cookies, sessions). Forensickle
+  reads those for the browsers themselves and not for a browser
+  embedded in another app.
+
+The view of AI conversation addresses from browser history, planned as
+a third tier, was dropped: every visit is already in the browser
+history artifacts, and picking them out is the analyst's filter.
+
 Not yet done for the desktop app, and backlogged:
 
 - Its ordinary conversations, settings and drafts, which it keeps in

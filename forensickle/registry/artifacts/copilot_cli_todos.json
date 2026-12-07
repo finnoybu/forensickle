@@ -1,0 +1,23 @@
+{
+  "artifact_id": "copilot_cli_todos",
+  "display_name": "GitHub Copilot CLI Task Lists",
+  "category": "AI Tools",
+  "description": "The list of tasks GitHub Copilot's coding agent kept for a session, with each task's state. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.copilot\\session-state\\*\\session.db",
+        "%USERPROFILE%\\.copilot\\session-state\\*\\session.db-wal"
+      ],
+      "module": "copilot_cli_todos",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}

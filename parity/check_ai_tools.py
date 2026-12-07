@@ -54,7 +54,9 @@ ARTIFACTS = ("claude_code_messages", "claude_code_sessions", "claude_code_histor
              "antigravity_steps", "antigravity_conversations", "antigravity_history", "antigravity_step_outputs",
              "antigravity_logs", "antigravity_settings",
              "grok_build_transcripts", "grok_build_tool_outputs", "grok_build_conversations",
-             "grok_build_messages", "grok_build_ai_code", "grok_build_workspaces")
+             "grok_build_messages", "grok_build_ai_code", "grok_build_workspaces",
+             "copilot_cli_events", "copilot_cli_sessions", "copilot_cli_checkpoints", "copilot_cli_todos",
+             "copilot_cli_store", "copilot_cli_logs")
 
 
 def entries(package, artifact):
@@ -329,7 +331,8 @@ def lines_artifact(package, manifest, artifact, expected, compare):
             want = expected(line, source["original_path"])
             for field, value in compare(entry).items():
                 tally.check(field, value, want[field], place)
-    print(f"\n{artifact}: {len(kept)} files kept in the package, {lines} lines")
+    if kept:
+        print(f"\n{artifact}: {len(kept)} files kept in the package, {lines} lines")
     return tally.report() if kept else 0
 
 
@@ -1719,6 +1722,252 @@ def grok_build_workspace(tally, entry, source, held, place):
     tally.check("workspace_id", entry.get("workspace_id"), source["original_path"].replace("/", "\\").split("\\")[-2],
                 place)
 
+EVENT_DATA = {"turnId": "turn_id", "interactionId": "interaction_id", "messageId": "message_id",
+              "requestId": "request_id", "role": "role", "content": "text", "transformedContent": "transformed_text",
+              "toolCallId": "tool_call_id", "toolName": "tool_name", "arguments": "arguments",
+              "toolRequests": "tool_requests", "success": "success", "outputTokens": "output_tokens",
+              "copilotVersion": "copilot_version", "agentMode": "agent_mode", "reasoningEffort": "reasoning_effort",
+              "hookType": "hook_type", "shutdownType": "shutdown_type", "codeChanges": "code_changes"}
+EVENT_INNER = {"result_text": ("result", "content"), "result_detail": ("result", "detailedContent"),
+               "error_code": ("error", "code"), "error_message": ("error", "message"), "cwd": ("context", "cwd"),
+               "git_root": ("context", "gitRoot"), "branch": ("context", "branch"),
+               "head_commit": ("context", "headCommit")}
+
+
+def copilot_given(data, name):
+    """The command lines or paths among what tools were given."""
+    found = []
+    own = data.get("arguments")
+    if isinstance(own, dict) and isinstance(own.get(name), str):
+        found.append(own[name])
+    for request in data.get("toolRequests") or []:
+        given = request.get("arguments") if isinstance(request, dict) else None
+        if isinstance(given, dict) and isinstance(given.get(name), str):
+            found.append(given[name])
+    return found
+
+
+def session_folder(path):
+    _, parts = parts_after(path, "session-state")
+    return parts[0] if len(parts) > 1 else None
+
+
+def copilot_events(package, manifest):
+    """Checks each event, and gives what each session's events add up to."""
+    counts = {}
+    if not sources(manifest, "copilot_cli_events"):
+        return 0, counts
+    tally = Tally("copilot_cli_events")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "copilot_cli_events")}
+    lines = 0
+    for source, _ in kept_files(package, manifest, "copilot_cli_events"):
+        path = source["original_path"]
+        mine = counts.setdefault((session_folder(path) or "").lower(), collections.Counter())
+        times, models, versions = [], [], []
+        for number, line in stored_lines(package, source["package_path"]):
+            lines += 1
+            mine["events"] += 1
+            entry, place = ours.get((plain(path), number)), f"{short(path)} line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("session_id", entry.get("session_id"), session_folder(path), place)
+            if not isinstance(line, dict):
+                tally.check("a line that is not an object is given whole", bool(entry.get("raw")), True, place)
+                continue
+            tally.check("id", entry.get("id"), line.get("id"), place)
+            tally.check("parent_id", entry.get("parent_id"), line.get("parentId"), place)
+            tally.check("timestamp", entry.get("timestamp"), stored_millis(line.get("timestamp")), place)
+            tally.check("type", entry.get("type"), line.get("type"), place)
+            if stored_millis(line.get("timestamp")) is not None:
+                times.append(stored_millis(line.get("timestamp")))
+            data = line.get("data") if isinstance(line.get("data"), dict) else {}
+            for stored, field in EVENT_DATA.items():
+                tally.check(field, entry.get(field), data.get(stored), place)
+            model = next((data[n] for n in ("model", "currentModel", "selectedModel") if isinstance(data.get(n), str)),
+                         None)
+            tally.check("model", entry.get("model"), model, place)
+            for field, where in EVENT_INNER.items():
+                tally.check(field, entry.get(field), dig(data, *where), place)
+            tally.check("commands", entry.get("commands") or [], copilot_given(data, "command"), place)
+            tally.check("file_paths", entry.get("file_paths") or [], copilot_given(data, "path"), place)
+            named = set(EVENT_DATA) | {"model", "result", "error", "context", "currentModel", "selectedModel"}
+            tally.check("other_fields", sorted(entry.get("other_fields") or []), sorted(set(data) - named), place)
+            kind = line.get("type")
+            mine["user_messages"] += kind == "user.message"
+            mine["assistant_messages"] += kind == "assistant.message"
+            mine["tool_calls"] += kind == "tool.execution_start"
+            mine["commands_run"] += kind == "tool.execution_start" and isinstance(dig(data, "arguments", "command"), str)
+            for name in ("model", "currentModel", "selectedModel"):
+                if isinstance(data.get(name), str) and data[name] not in models:
+                    models.append(data[name])
+            if isinstance(data.get("copilotVersion"), str) and data["copilotVersion"] not in versions:
+                versions.append(data["copilotVersion"])
+        mine["first_time"], mine["last_time"] = (min(times), max(times)) if times else (None, None)
+        mine["models"], mine["copilot_versions"] = models, versions
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report(), counts
+
+
+def yaml_top(words):
+    """`name: value` at the top of a small YAML file, read in its own way."""
+    held, running = {}, None
+    for line in words.splitlines():
+        indented = line[:1] in (" ", "\t")
+        if running is not None and (indented or not line.strip()):
+            held[running] = (held[running] + "\n" if held[running] else "") + line.strip()
+            continue
+        running = None
+        name, colon, value = line.partition(":")
+        name, value = name.strip(), value.strip()
+        if indented or not colon or not name or name[0] in "#-":
+            continue
+        if value in ("|", ">", "|-", ">-", "|+", ">+"):
+            running, held[name] = name, ""
+        elif len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            held[name] = value[1:-1]
+        else:
+            held[name] = value
+    return held
+
+
+def copilot_sessions(package, manifest, counts):
+    if not sources(manifest, "copilot_cli_sessions"):
+        return 0
+    tally = Tally("copilot_cli_sessions")
+    ours = {(e.get("session_id") or "").lower(): e for e in entries(package, "copilot_cli_sessions")}
+    seen = set()
+    for source, held in kept_files(package, manifest, "copilot_cli_sessions"):
+        path = source["original_path"]
+        session = (session_folder(path) or "").lower()
+        seen.add(session)
+        entry, place = ours.get(session), f"session {session[:8]}"
+        tally.check("session has an entry", entry is not None, True, place)
+        if entry is None:
+            continue
+        name = path.replace("/", "\\").rsplit("\\", 1)[-1].lower()
+        if name == "workspace.yaml":
+            said = yaml_top(decoded(held))
+            for field in ("name", "summary", "cwd", "git_root", "branch"):
+                tally.check(field, entry.get(field), said.get(field), place)
+            tally.check("user_named", entry.get("user_named"),
+                        {"true": True, "false": False}.get(said.get("user_named")), place)
+            count = said.get("summary_count", "")
+            tally.check("summary_count", entry.get("summary_count"),
+                        int(count) if count.lstrip("-").isdigit() else None, place)
+            for field in ("created_at", "updated_at"):
+                tally.check(field, entry.get(field), stored_millis(said.get(field)), place)
+        elif name == "vscode.metadata.json":
+            try:
+                said = json.loads(held)
+            except ValueError:
+                continue
+            tally.check("first_user_message", entry.get("first_user_message"), said.get("firstUserMessage"), place)
+            tally.check("origin", entry.get("origin"), said.get("origin"), place)
+            tally.check("archived", entry.get("archived"), said.get("archived"), place)
+        elif name == "events.jsonl" and session in counts:
+            for field, value in counts[session].items():
+                tally.check(field, entry.get(field), value, place)
+    tally.check("entries", len(ours), len(seen), "the count")
+    return tally.report()
+
+
+def copilot_checkpoint(tally, entry, source, held, place):
+    hashed_text(tally, entry, source, held, place)
+    name = source["original_path"].replace("/", "\\").rsplit("\\", 1)[-1]
+    tally.check("session_id", entry.get("session_id"), session_folder(source["original_path"]), place)
+    tally.check("name", entry.get("name"), name, place)
+    found = re.match(r"(\d+)-", name)
+    tally.check("number", entry.get("number"), int(found.group(1)) if found else None, place)
+
+
+def copilot_databases(package, manifest):
+    bad = 0
+    tally, seen = Tally("copilot_cli_todos"), 0
+    ours = {(plain(e.get("source")), e.get("todo_id")): e for e in entries(package, "copilot_cli_todos")}
+    for path, rows, (deps,) in database_rows(package, manifest, "copilot_cli_todos", "todos", ("todo_deps",)):
+        seen += 1
+        tally.check("rows", sum(1 for k in ours if k[0] == plain(path)), len(rows), short(path))
+        for row in rows:
+            entry, place = ours.get((plain(path), row["id"])), f"{short(path)} task {str(row['id'])[:10]}"
+            tally.check("row has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("session_id", entry.get("session_id"), session_folder(path), place)
+            for field, column in (("title", "title"), ("description", "description"), ("status", "status"),
+                                  ("created_written", "created_at"), ("updated_written", "updated_at")):
+                tally.check(field, entry.get(field), text_of(row.get(column)), place)
+            tally.check("depends_on", entry.get("depends_on"),
+                        [d["depends_on"] for d in deps if d["todo_id"] == row["id"]] or None, place)
+    bad += tally.report() if seen else 0
+
+    tally, seen = Tally("copilot_cli_store"), 0
+    ours = entries(package, "copilot_cli_store")
+    for path, rows, (turns,) in database_rows(package, manifest, "copilot_cli_store", "sessions", ("turns",)):
+        seen += 1
+        mine = [e for e in ours if plain(e.get("source")) == plain(path)]
+        tally.check("entries", len(mine), len(rows) + len(turns), short(path))
+        held = {e.get("session_id"): e for e in mine if e.get("record") == "session"}
+        for row in rows:
+            entry, place = held.get(row["id"]), f"session {str(row['id'])[:8]}"
+            tally.check("row has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            for column in ("cwd", "repository", "host_type", "branch", "summary"):
+                tally.check(column, entry.get(column), text_of(row.get(column)), place)
+            for column in ("created_at", "updated_at"):
+                tally.check(column, entry.get(column), stored_millis(row.get(column)), place)
+        held = {(e.get("session_id"), e.get("turn_index")): e for e in mine if e.get("record") == "turn"}
+        for row in turns:
+            entry, place = held.get((row["session_id"], row["turn_index"])), f"turn {row['turn_index']}"
+            tally.check("turn has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("user_message", entry.get("user_message"), text_of(row.get("user_message")), place)
+            tally.check("assistant_response", entry.get("assistant_response"),
+                        text_of(row.get("assistant_response")), place)
+            tally.check("timestamp", entry.get("timestamp"), stored_millis(row.get("timestamp")), place)
+            tally.check("a time stored is a time given", entry.get("timestamp") is not None,
+                        row.get("timestamp") not in (None, ""), place)
+    bad += tally.report() if seen else 0
+    return bad
+
+
+COPILOT_LOG = re.compile(r"(\S+) \[([^\]]{1,64})\] ?(?:\[([^\]]{1,64})\] ?)?(.*)$", re.S)
+
+
+def copilot_logs(package, manifest):
+    if not sources(manifest, "copilot_cli_logs"):
+        return 0
+    tally = Tally("copilot_cli_logs")
+    ours = {(plain(e.get("source")), e.get("line")): e for e in entries(package, "copilot_cli_logs")}
+    lines = 0
+    for source, held in kept_files(package, manifest, "copilot_cli_logs"):
+        path = source["original_path"]
+        named = re.match(r"process-(\d{12,})-(\d+)\.log$", path.replace("/", "\\").rsplit("\\", 1)[-1])
+        for number, line in enumerate(decoded(held).split("\n"), 1):
+            line = line.rstrip("\r")
+            if not line.strip():
+                continue
+            lines += 1
+            entry, place = ours.get((plain(path), number)), f"{short(path)} line {number}"
+            tally.check("line has an entry", entry is not None, True, place)
+            if entry is None:
+                continue
+            tally.check("text", entry.get("text"), line, place)
+            tally.check("started_at", entry.get("started_at"), int(named.group(1)) if named else None, place)
+            tally.check("pid", entry.get("pid"), int(named.group(2)) if named else None, place)
+            found = COPILOT_LOG.match(line)
+            when = stored_millis(line.split(" ", 1)[0]) if " " in line else None
+            found = found if found and when is not None else None
+            tally.check("timestamp", entry.get("timestamp"), when, place)
+            tally.check("level", entry.get("level"), found.group(2) if found else None, place)
+            tally.check("component", entry.get("component"), found.group(3) if found else None, place)
+            got, want = entry.get("message"), found.group(4) if found else None
+            tally.check("message", got if got != "" or want != "" else "", want, place)
+    tally.check("entries", len(ours), lines, "the count")
+    return tally.report()
+
 
 def main():
     global LIVE
@@ -1732,8 +1981,10 @@ def main():
             totals(package, manifest)
             return 0
         for artifact in ARTIFACTS:
-            state = manifest["artifacts"].get(artifact, {})
-            print(f"{artifact}: {state.get('status')}, {state.get('entries')} entries")
+            state = manifest["artifacts"].get(artifact)
+            # A package need not hold every artifact this checks.
+            if state is not None:
+                print(f"{artifact}: {state.get('status')}, {state.get('entries')} entries")
         bad += lines_artifact(
             package, manifest, "claude_code_messages", lambda line, path: claude_expected(line, helper_file(path)),
             lambda e: {"record": e.get("record"), "timestamp": e.get("timestamp"), "session_id": e.get("session_id"),
@@ -1817,6 +2068,12 @@ def main():
         bad += grok_build_ai_code(package, manifest)
         bad += whole_files(package, manifest, "grok_build_workspaces", grok_build_workspace)
         bad += grok_build_state(package, manifest)
+        differences, counts = copilot_events(package, manifest)
+        bad += differences
+        bad += copilot_sessions(package, manifest, counts)
+        bad += whole_files(package, manifest, "copilot_cli_checkpoints", copilot_checkpoint)
+        bad += copilot_databases(package, manifest)
+        bad += copilot_logs(package, manifest)
     print("\nEVERY ARTIFACT AGREES WITH THE FILES IT WAS READ FROM" if not bad else f"\n{bad} DIFFERENCE(S)")
     return 1 if bad else 0
 

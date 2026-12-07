@@ -1,0 +1,25 @@
+{
+  "artifact_id": "copilot_cli_sessions",
+  "display_name": "GitHub Copilot CLI Sessions",
+  "category": "AI Tools",
+  "description": "One entry for each session of GitHub Copilot's coding agent: its name and summary, the folder and repository, when it began and last changed, and how many requests, replies, tool calls and commands. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.copilot\\session-state\\*\\workspace.yaml",
+        "%USERPROFILE%\\.copilot\\session-state\\*\\vscode.metadata.json",
+        "%USERPROFILE%\\.copilot\\session-state\\*\\events.jsonl"
+      ],
+      "module": "copilot_cli_sessions",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "artifact_id": "copilot_cli_logs",
+  "display_name": "GitHub Copilot CLI Logs",
+  "category": "AI Tools",
+  "description": "The log of each time GitHub Copilot's coding agent ran, a line to an entry, with when it started and its process id from the log's name. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.copilot\\logs\\process-*.log"
+      ],
+      "module": "copilot_cli_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution"
+  ]
+}
