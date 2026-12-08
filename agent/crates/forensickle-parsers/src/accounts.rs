@@ -230,7 +230,7 @@ fn accounts(hive: &Hive) -> Result<Vec<Value>, hive::HiveError> {
     };
     // When each account was made: its name's key, whose unnamed value has
     // the account's number for a type.
-    let mut created: HashMap<String, i64> = HashMap::new();
+    let mut created: HashMap<String, Option<i64>> = HashMap::new();
     if let Some(names) = users.subkey("Names")? {
         for name in names.subkeys()? {
             created.insert(name.name().to_lowercase(), name.last_write());
@@ -294,8 +294,7 @@ fn accounts(hive: &Hive) -> Result<Vec<Value>, hive::HiveError> {
             "user_comment": v.and_then(|v| v_text(v, 0x30)),
             "created": username
                 .as_ref()
-                .and_then(|name| created.get(&name.to_lowercase()))
-                .filter(|time| **time != 0),
+                .and_then(|name| created.get(&name.to_lowercase()).copied().flatten()),
             "last_logon": f.and_then(|f| time_at(f, 0x08)),
             "last_password_change": f.and_then(|f| time_at(f, 0x18)),
             "expires": f.and_then(|f| time_at(f, 0x20)),
@@ -326,7 +325,7 @@ fn accounts(hive: &Hive) -> Result<Vec<Value>, hive::HiveError> {
             "surname": text("Surname"),
             "reset_data": text("ResetData"),
             "key_path": format!(r"SAM\Domains\Account\Users\{name}"),
-            "key_last_write": (written != 0).then_some(written),
+            "key_last_write": written,
             "error": (!wrong.is_empty()).then(|| wrong.join("; ")),
         }));
     }

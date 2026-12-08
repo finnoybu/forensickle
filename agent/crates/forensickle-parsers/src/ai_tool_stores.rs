@@ -167,9 +167,7 @@ type Sink<'a> = dyn FnMut(Value) -> Result<(), ParseError> + 'a;
 /// A time kept as seconds or as milliseconds since 1970. Codex keeps
 /// both, in columns that do not always say which.
 fn epoch(value: Option<i64>) -> Option<i64> {
-    value
-        .filter(|v| *v > 0)
-        .map(|v| if v >= 100_000_000_000 { v } else { v * 1000 })
+    value.and_then(crate::epoch::guessed)
 }
 
 /// The time of a row that may have it in milliseconds, in seconds or in
@@ -521,13 +519,43 @@ pub(crate) fn under<'p>(path: &'p str, folder: &str) -> Option<(String, Vec<&'p 
     Some((plain(&parts[..at].join("\\")), parts[at + 1..].to_vec()))
 }
 
+/// As [`under`], for Claude Code's `projects`: the folder its project
+/// folders are in. The settings folder can be moved to anywhere, and so
+/// to somewhere under another folder of that name, so the first
+/// `projects` of a path is not always the one. A project folder is named
+/// for the folder that was worked in, with every character that is not a
+/// letter or a digit made a dash: a drive and its colon and slash come
+/// out as a letter and two dashes, and a path from the root begins with
+/// a dash. The first `projects` followed by such a name is taken; if
+/// none is, the first.
+pub(crate) fn under_projects(path: &str) -> Option<(String, Vec<&str>)> {
+    let parts: Vec<&str> = path.split(['\\', '/']).collect();
+    let named_for_a_folder = |name: &str| {
+        let bytes = name.as_bytes();
+        bytes.first() == Some(&b'-')
+            || (bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && &bytes[1..3] == b"--")
+    };
+    let places: Vec<usize> = parts
+        .iter()
+        .enumerate()
+        .filter(|(_, part)| part.eq_ignore_ascii_case("projects"))
+        .map(|(at, _)| at)
+        .collect();
+    let at = places
+        .iter()
+        .copied()
+        .find(|at| parts.get(at + 1).is_some_and(|next| named_for_a_folder(next)))
+        .or(places.first().copied())?;
+    Some((plain(&parts[..at].join("\\")), parts[at + 1..].to_vec()))
+}
+
 /// The folder a transcript is kept under, and the session it is of: the
 /// file's own name, or for a helper's the folder it is under.
 fn transcript_of(path: &str) -> Option<(String, String)> {
     if !path.to_ascii_lowercase().ends_with(".jsonl") {
         return None;
     }
-    let (root, parts) = under(path, "projects")?;
+    let (root, parts) = under_projects(path)?;
     let session = match parts.as_slice() {
         [_project, file] => file_stem(file)?,
         [_project, session, ..] => session,
@@ -567,7 +595,10 @@ pub(crate) fn put_file(entry: &mut Entry, source: &SourceFile, keep: bool) -> Op
     put(entry, "changed", json!(source.changed));
     match hashed(source, keep) {
         Ok((size, digest, bytes)) => {
-            put(entry, "size", json!(source.size.unwrap_or(size)));
+            // Of the bytes read, as the hash is. The size the endpoint
+            // recorded is of the file as it was when it was listed, and
+            // a file being written to may have grown since.
+            put(entry, "size", json!(size));
             put(entry, "sha256", json!(digest));
             Some(bytes)
         }
@@ -823,21 +854,86 @@ struct Mention {
     recorded: bool,
 }
 
+/// The names of one session's kept outputs, to be found in a line.
+///
+/// A session with a handful of outputs has each name searched for. One
+/// with thousands would be searched thousands of times for every line,
+/// so its names are looked up instead: every stretch of the line as long
+/// as some name is tried against the names of that length. Either way a
+/// name is found wherever in the line it is.
+struct Names<'n> {
+    all: &'n [(String, String)],
+    /// By length, each name's place in `all`. Empty for a short list.
+    by_length: BTreeMap<usize, HashMap<&'n [u8], Vec<usize>>>,
+}
+
+impl<'n> Names<'n> {
+    /// More names than this are looked up.
+    const SEARCHED: usize = 16;
+
+    fn of(all: &'n [(String, String)]) -> Self {
+        let mut by_length: BTreeMap<usize, HashMap<&[u8], Vec<usize>>> = BTreeMap::new();
+        if all.len() > Self::SEARCHED {
+            for (at, (name, _)) in all.iter().enumerate() {
+                if !name.is_empty() {
+                    by_length
+                        .entry(name.len())
+                        .or_default()
+                        .entry(name.as_bytes())
+                        .or_default()
+                        .push(at);
+                }
+            }
+        }
+        Names { all, by_length }
+    }
+
+    /// Gives the path of each output whose name is in `line`, once.
+    fn found_in(&self, line: &str, each: &mut dyn FnMut(&'n String)) {
+        if self.all.len() <= Self::SEARCHED {
+            for (name, path) in self.all {
+                if line.contains(name.as_str()) {
+                    each(path);
+                }
+            }
+            return;
+        }
+        let bytes = line.as_bytes();
+        let mut found = std::collections::BTreeSet::new();
+        for (length, names) in &self.by_length {
+            for stretch in bytes.windows(*length) {
+                if let Some(places) = names.get(stretch) {
+                    found.extend(places.iter().copied());
+                }
+            }
+        }
+        for at in found {
+            each(&self.all[at].1);
+        }
+    }
+}
+
 /// Notes that a line names an output, and gives what is known of it.
+/// The line an entry is given is the first that names the output, until
+/// one `records` it (says where it was put, and for which call): then it
+/// is that one, so that the line, its time and the call it records are
+/// all of one line.
 fn name_it<'m>(
     said: &'m mut BTreeMap<String, Mention>,
     path: String,
     transcript: (usize, &str),
     number: u64,
     timestamp: Option<i64>,
+    records: bool,
 ) -> &'m mut Mention {
     let mention = said.entry(path).or_default();
-    if mention.times == 0 {
+    if mention.times == 0 || (records && !mention.recorded) {
         mention.named_in = Some(transcript.1.to_string());
         mention.line = Some(number);
         mention.timestamp = timestamp;
         mention.from = transcript.0;
     }
+    mention.recorded |= records;
     mention.times += 1;
     mention
 }
@@ -873,7 +969,7 @@ pub struct ClaudeCodeToolResults;
 
 /// A kept output's project, session and name, from where it is.
 fn result_place(path: &str) -> Option<(String, String, String)> {
-    let (_, parts) = under(path, "projects")?;
+    let (_, parts) = under_projects(path)?;
     match parts.as_slice() {
         [project, session, folder, name] if folder.eq_ignore_ascii_case("tool-results") => {
             Some((project.to_string(), session.to_string(), name.to_string()))
@@ -941,7 +1037,7 @@ impl Parser for ClaudeCodeToolResults {
             let Some((_, session, name)) = result_place(&source.original_path) else {
                 continue;
             };
-            let Some((root, _)) = under(&source.original_path, "projects") else {
+            let Some((root, _)) = under_projects(&source.original_path) else {
                 continue;
             };
             kept.insert(plain(&source.original_path), index);
@@ -955,7 +1051,7 @@ impl Parser for ClaudeCodeToolResults {
             let Some(key) = transcript_of(&source.original_path) else {
                 continue;
             };
-            let names = of_session.get(&key);
+            let names = Names::of(of_session.get(&key).map_or(&[], Vec::as_slice));
             marked_lines(
                 source,
                 &["tool-results", "persistedOutputPath"],
@@ -969,8 +1065,7 @@ impl Parser for ClaudeCodeToolResults {
                         .map(plain);
                     if let Some(path) = &recorded {
                         let mention =
-                            name_it(&mut said, path.clone(), transcript, number, timestamp);
-                        mention.recorded = true;
+                            name_it(&mut said, path.clone(), transcript, number, timestamp, true);
                         mention.recorded_size = line
                             .get("toolUseResult")
                             .and_then(|result| result.get("persistedOutputSize"))
@@ -984,11 +1079,11 @@ impl Parser for ClaudeCodeToolResults {
                             .find_map(|part| part.get("tool_use_id").and_then(Value::as_str))
                             .map(str::to_string);
                     }
-                    for (file, path) in names.into_iter().flatten() {
-                        if recorded.as_ref() != Some(path) && written.contains(file.as_str()) {
-                            name_it(&mut said, path.clone(), transcript, number, timestamp);
+                    names.found_in(written, &mut |path| {
+                        if recorded.as_ref() != Some(path) {
+                            name_it(&mut said, path.clone(), transcript, number, timestamp, false);
                         }
-                    }
+                    });
                 },
             )?;
         }
@@ -1324,20 +1419,10 @@ fn bracketed_time(line: &str) -> Option<&str> {
     shaped.then_some(stamp)
 }
 
-/// The text of a log, whichever way it is written: UTF-16 where it
-/// begins with that mark, and UTF-8 otherwise.
+/// The text of a log, whichever way it is written: UTF-16 in either
+/// byte order, with or without its mark, and UTF-8 otherwise.
 pub(crate) fn log_text(bytes: &[u8]) -> String {
-    match bytes {
-        [0xff, 0xfe, rest @ ..] => {
-            let units: Vec<u16> = rest
-                .chunks_exact(2)
-                .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
-                .collect();
-            String::from_utf16_lossy(&units)
-        }
-        [0xef, 0xbb, 0xbf, rest @ ..] => String::from_utf8_lossy(rest).into_owned(),
-        _ => String::from_utf8_lossy(bytes).into_owned(),
-    }
+    crate::text::decode(bytes)
 }
 
 /// The time a log line begins with, if it begins with one. It may be in
@@ -1471,7 +1556,7 @@ impl Parser for ClaudeCodeMemory {
         let mut entries = Vec::new();
         for source in sources {
             let mut entry = blank(source, &MEMORY_FIELDS);
-            let (_, parts) = under(&source.original_path, "projects").unwrap_or_default();
+            let (_, parts) = under_projects(&source.original_path).unwrap_or_default();
             put(&mut entry, "project", json!(parts.first()));
             // The note's name, with any folders it is under within
             // `memory`.
@@ -1553,7 +1638,7 @@ impl Parser for ClaudeCodeHelpers {
         let mut entries = Vec::new();
         for source in sources {
             let mut entry = blank(source, &HELPER_FIELDS);
-            let (_, parts) = under(&source.original_path, "projects").unwrap_or_default();
+            let (_, parts) = under_projects(&source.original_path).unwrap_or_default();
             if let [project, session, ..] = parts.as_slice() {
                 put(&mut entry, "project", json!(project));
                 put(&mut entry, "session_id", json!(session));
@@ -1684,7 +1769,7 @@ impl Parser for ClaudeCodeSettingsFiles {
             let stamp = name
                 .split(['.', '-'])
                 .filter_map(|part| part.parse::<i64>().ok())
-                .find(|count| *count >= 100_000_000_000);
+                .find(|count| crate::epoch::of(*count, crate::epoch::Unit::Millis).is_some());
             put(&mut entry, "backup_time", json!(stamp));
             if let Some(bytes) = put_file(&mut entry, source, true) {
                 match String::from_utf8(bytes) {
@@ -1704,6 +1789,116 @@ impl Parser for ClaudeCodeSettingsFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_outputs_line_time_and_call_are_all_of_the_line_that_records_it() {
+        let folder = format!("{HOME}\\projects\\D--work-site\\session-1\\tool-results");
+        let later = "2024-03-01T10:20:35.250Z";
+        let lines = [
+            // Named in passing first, and only then recorded.
+            json!({"type": "user", "timestamp": AT, "message": {"role": "user",
+                   "content": "it will go to tool-results/out-1.txt"}}),
+            json!({"type": "user", "timestamp": later,
+                   "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "call-1", "content": "too long"}]},
+                   "toolUseResult": {"persistedOutputPath": format!("{folder}\\out-1.txt"), "persistedOutputSize": 5}}),
+        ];
+        let text: Vec<String> = lines.iter().map(Value::to_string).collect();
+        let entries = ClaudeCodeToolResults
+            .parse(&[
+                SourceFile::from_bytes(
+                    format!("{HOME}\\projects\\D--work-site\\session-1.jsonl"),
+                    (text.join("\n") + "\n").into_bytes(),
+                ),
+                SourceFile::from_bytes(format!("{folder}\\out-1.txt"), b"hello".to_vec()),
+            ])
+            .unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["tool_use_id"], "call-1");
+        assert_eq!(entries[0]["line"], 2);
+        assert_eq!(entries[0]["timestamp"], WHEN + 5000);
+        assert_eq!(entries[0]["times_named"], 2);
+    }
+
+    #[test]
+    fn the_project_folders_are_found_in_a_settings_folder_under_another_projects() {
+        // The settings folder moved to under a folder named `projects`.
+        let moved = "D:\\projects\\kept\\settings\\projects\\D--work-site\\session-1";
+        let output = format!("{moved}\\tool-results\\out-1.txt");
+        let (root, parts) = under_projects(&output).unwrap();
+        assert_eq!(root, "d:\\projects\\kept\\settings");
+        assert_eq!(parts, ["D--work-site", "session-1", "tool-results", "out-1.txt"]);
+        let entries = ClaudeCodeToolResults
+            .parse(&[SourceFile::from_bytes(
+                format!("{moved}\\tool-results\\out-1.txt"),
+                b"hello".to_vec(),
+            )])
+            .unwrap();
+        assert_eq!(entries[0]["project"], "D--work-site");
+        assert_eq!(entries[0]["session_id"], "session-1");
+        // A project's own folder named `projects` is not taken for it,
+        // and nor is one below the project.
+        let note = format!("{HOME}\\projects\\-home-ada-projects\\memory\\projects\\note.md");
+        let (_, parts) = under_projects(&note).unwrap();
+        assert_eq!(parts, ["-home-ada-projects", "memory", "projects", "note.md"]);
+        // With nothing to tell by, the first is taken, as before.
+        let (root, _) = under_projects("C:\\x\\projects\\odd name\\file.jsonl").unwrap();
+        assert_eq!(root, "c:\\x");
+    }
+
+    #[test]
+    fn a_files_size_is_of_the_bytes_its_hash_is_of() {
+        // Listed at 3 bytes, and 5 by the time it was read.
+        let mut source = SourceFile::from_bytes(
+            format!("{HOME}\\projects\\D--work-site\\session-1\\tool-results\\out-1.txt"),
+            b"hello".to_vec(),
+        );
+        source.size = Some(3);
+        let entries = ClaudeCodeToolResults.parse(&[source]).unwrap();
+        assert_eq!(entries[0]["size"], 5);
+        let digest: String = Sha256::digest(b"hello").iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(entries[0]["sha256"], digest);
+    }
+
+    /// A made-up session with `outputs` kept outputs and as many lines
+    /// that each name one of them.
+    fn long_session(outputs: usize) -> Vec<SourceFile> {
+        let folder = format!("{HOME}\\projects\\D--work-site\\session-9\\tool-results");
+        let mut lines = Vec::new();
+        let mut sources = Vec::new();
+        for at in 0..outputs {
+            lines.push(json!({"type": "user", "timestamp": AT, "message": {"role": "user",
+                "content": format!("the output is in tool-results/made-up-{at:05}.txt, \
+                    with a good deal else said on the line beside it, as a real line has")}}));
+            sources.push(SourceFile::from_bytes(
+                format!("{folder}\\made-up-{at:05}.txt"),
+                b"kept".to_vec(),
+            ));
+        }
+        let text: Vec<String> = lines.iter().map(Value::to_string).collect();
+        sources.push(SourceFile::from_bytes(
+            format!("{HOME}\\projects\\D--work-site\\session-9.jsonl"),
+            (text.join("\n") + "\n").into_bytes(),
+        ));
+        sources
+    }
+
+    #[test]
+    fn a_session_of_thousands_of_outputs_is_matched_in_good_time() {
+        let sources = long_session(4000);
+        let began = std::time::Instant::now();
+        let entries = ClaudeCodeToolResults.parse(&sources).unwrap();
+        let took = began.elapsed();
+        eprintln!("4000 outputs and 4000 lines: {took:?}");
+        assert_eq!(entries.len(), 4000);
+        for (at, entry) in entries.iter().enumerate() {
+            assert_eq!(entry["state"], "kept", "{at}");
+            assert_eq!(entry["line"], at as u64 + 1);
+            assert_eq!(entry["times_named"], 1);
+        }
+        // Searching every line for every name took 16 million searches
+        // here. Looked up, it is far inside this even unoptimised.
+        assert!(took < std::time::Duration::from_secs(5), "{took:?}");
+    }
     use crate::sqlite::build::database;
     use crate::sqlite::Value as V;
 

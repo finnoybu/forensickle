@@ -15,7 +15,8 @@
         "Line"
       ],
       "record_tolerance": 0.02,
-      "value_tolerance": 0.01,
+      "value_tolerance": 0.0,
+      "value_tolerances": {"Details.ProcessImageName": 0.01},
       "include_ours": {
         "record": "^log line$",
         "type": "^(?!other$)"

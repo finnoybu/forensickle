@@ -307,8 +307,9 @@ fn entry(record: &[u8], offset: u64, source: &str) -> Option<Value> {
             .collect();
         String::from_utf16_lossy(&units)
     });
-    // A time past the year 9999 is not one.
-    let timestamp = (ticks <= 2_650_467_743_999_999_999).then(|| filetime_ms(ticks));
+    // A time past the year 9999 is not one, and neither is zero.
+    let timestamp =
+        (ticks != 0 && ticks <= 2_650_467_743_999_999_999).then(|| filetime_ms(ticks));
     Some(json!({
         "source": source,
         "offset": offset,
@@ -386,6 +387,16 @@ impl<R: Read> Window<R> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_record_with_no_time_has_none() {
+        let mut bytes = record(2, 0x1000, "report.docx", 0x100);
+        bytes[32..40].fill(0);
+        let (entries, _) = parse(bytes);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["timestamp"], Value::Null);
+        assert_eq!(entries[0]["name"], "report.docx");
+    }
 
     /// A record as Windows writes one.
     fn record(major: u16, usn: u64, name: &str, reasons: u32) -> Vec<u8> {

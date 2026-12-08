@@ -2,16 +2,17 @@
   "artifact_id": "outlook_data_files",
   "display_name": "Outlook Data Files",
   "category": "File and Folder Activity",
-  "description": "Every Outlook data file (PST, OST) in a user's profile: where it is, how large, its times, and what its header says of its layout and encoding. The mail in the files is not read.",
+  "description": "Every Outlook data file (PST, OST) in a user's profile: where it is, how large, its times, and what its header says of its layout and encoding. The mail in the files is not read. The files themselves are kept when a profile asks for this artifact's sources, and a mail file is often many gigabytes.",
   "can_parse": true,
-  "can_retain": false,
+  "can_retain": true,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
     "windows": {
       "source_paths": [],
       "module": "outlook_data_files",
-      "source_type": "live_data"
+      "source_type": "live_data",
+      "keeps_found_files": true
     }
   },
   "investigative_tags": [

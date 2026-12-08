@@ -55,11 +55,11 @@
 //!   other              every column with no field of its own, by name
 //!   error              what was wrong with a line or a file
 
-use std::io::{BufRead, BufReader, Read};
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 
+use crate::text::Lines;
 use crate::wer::iso_time;
 use crate::{ParseError, Parser, SourceFile};
 
@@ -84,37 +84,26 @@ fn read(
         path: source.original_path.clone(),
         source: e,
     };
-    let mut file = BufReader::new(source.open().map_err(io)?);
+    let mut file = Lines::new(source.open().map_err(io)?);
     let mut columns: Vec<String> = Vec::new();
     let (mut number, mut rows, mut unheaded) = (0u64, 0u64, false);
-    let mut raw = Vec::new();
-    loop {
-        raw.clear();
-        // A line at a time, and never more of one than a line can be.
-        let taken = file
-            .by_ref()
-            .take(LONGEST_LINE as u64)
-            .read_until(b'\n', &mut raw)
-            .map_err(io)?;
-        if taken == 0 {
-            break;
-        }
+    let mut text = String::new();
+    // A line at a time, and never more of one than a line can be. The
+    // logs are UTF-8; one written as UTF-16 is read as that.
+    while let Some(whole) = file.next(LONGEST_LINE, &mut text).map_err(io)? {
         number += 1;
-        if raw.len() >= LONGEST_LINE && !raw.ends_with(b"\n") {
+        if !whole {
             trouble(
                 Some(number),
                 "a line longer than a log's can be: reading stopped here".into(),
             )?;
             break;
         }
-        if number == 1 && raw.contains(&0) {
+        if number == 1 && text.contains('\0') {
             trouble(None, "this is not text, and so not a log".into())?;
             break;
         }
-        let text = String::from_utf8_lossy(&raw);
-        let line = text
-            .trim_end_matches(['\r', '\n'])
-            .trim_start_matches('\u{feff}');
+        let line = text.trim_start_matches('\u{feff}');
         if line.trim().is_empty() {
             continue;
         }

@@ -139,6 +139,12 @@ enum Command {
         /// Open the report in the default browser when it is written.
         #[arg(long)]
         open: bool,
+        /// For a report that is served: keep the index it is served from
+        /// when the report is closed, so that the same package opens at
+        /// once the next time. The index is in the temporary folder and
+        /// holds the package's entries; without this it is removed.
+        #[arg(long)]
+        keep_index: bool,
     },
     /// Write a package out as files, with every source back at the path
     /// it had on the endpoint, and check each against the hash the
@@ -327,8 +333,32 @@ fn run(cli: Cli) -> Result<(), String> {
                 ));
             }
             let (identity, history) = Identity::detect_with_history(&tenant_id);
-            let run = package::collect(&registry, &profile, &identity, history, &output)
-                .map_err(|e| format!("collection failed: {e}"))?;
+            // Ctrl-C asks the collection to stop: it finishes the
+            // artifacts under way and writes a package of what it has.
+            let stop = forensickle_core::interrupt::watch();
+            let mut told = false;
+            let run = package::collect_watched(
+                &registry,
+                &profile,
+                &identity,
+                history,
+                &output,
+                &mut |_| {
+                    if !told && stop.load(std::sync::atomic::Ordering::Relaxed) {
+                        told = true;
+                        eprintln!(
+                            "Stopping: the artifacts under way are finished and a package of \
+                             what was collected is written. Ctrl-C again ends the agent now, \
+                             and leaves an unfinished package for the next collection to remove."
+                        );
+                    }
+                },
+                stop,
+            )
+            .map_err(|e| format!("collection failed: {e}"))?;
+            if run.manifest.cancelled {
+                outln!("stopped before every artifact was collected: the package is incomplete");
+            }
 
             outln!(
                 "{:<26} {:<22} {:>8} {:>8}",
@@ -408,6 +438,7 @@ fn run(cli: Cli) -> Result<(), String> {
                 .map_err(|e| format!("cannot write {}: {e}", output.display()))?;
             let mut out = std::io::BufWriter::new(file);
             let mut count = 0u64;
+            forensickle_parsers::notes::take();
             parser
                 .parse_each(&sources, &mut |entry| {
                     serde_json::to_writer(&mut out, &entry)
@@ -419,6 +450,9 @@ fn run(cli: Cli) -> Result<(), String> {
                 })
                 .map_err(|e| e.to_string())?;
             out.flush().map_err(|e| e.to_string())?;
+            for note in forensickle_parsers::notes::take() {
+                outln!("note: {note}");
+            }
             outln!("{count} entries written to {}", output.display());
             Ok(())
         }
@@ -453,6 +487,10 @@ fn run(cli: Cli) -> Result<(), String> {
                 done.others,
                 to.display()
             );
+            outln!(
+                "{} of the sources given the times the manifest records for them",
+                done.timed
+            );
             for note in &done.notes {
                 outln!("note: {note}");
             }
@@ -473,15 +511,21 @@ fn run(cli: Cli) -> Result<(), String> {
             package,
             output,
             open,
+            keep_index,
         } => {
             // A package too large for one page is shown by the agent
             // itself, which hands the page its rows as they are asked
             // for. Asking for a file still writes one, where one can hold
             // the package's results.
             if output.is_none() && view::is_served(&package) {
-                return serve::serve(
+                // Ctrl-C, or closing the window, stops the serving, and
+                // the index is then removed unless it was asked for.
+                let stop = forensickle_core::interrupt::watch_with_close();
+                let served = serve::serve(
                     &package,
                     &registry,
+                    keep_index,
+                    stop,
                     &mut |progress| outln!("{progress}"),
                     &mut |address| {
                         outln!("report: {address}");
@@ -493,6 +537,9 @@ fn run(cli: Cli) -> Result<(), String> {
                         }
                     },
                 );
+                // What was to be done on the way out is done.
+                forensickle_core::interrupt::finished();
+                return served;
             }
             let written = write_report(&package, output, &registry)?;
             outln!("report: {}", written.display());

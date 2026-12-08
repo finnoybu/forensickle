@@ -223,8 +223,9 @@ pub(crate) fn load_hives_of<'a>(
         }) {
             logs.push((log.original_path.clone(), read(log)?));
         }
-        let hive = Hive::load(read(source)?, &logs)
+        let mut hive = Hive::load(read(source)?, &logs)
             .map_err(|e| ParseError::Malformed(format!("{}: {e}", source.original_path)))?;
+        hive.name = source.original_path.clone();
         hives.push((source, hive));
     }
     Ok(hives)

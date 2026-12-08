@@ -10,7 +10,8 @@
         "EntryNumber"
       ],
       "record_tolerance": 0.0,
-      "value_tolerance": 0.001,
+      "value_tolerance": 0.0,
+      "value_tolerances": {"TargetMFTEntryNumber": 0.001, "TargetMFTSequenceNumber": 0.001},
       "exclude_ours": {
         "list": [
           "custom"

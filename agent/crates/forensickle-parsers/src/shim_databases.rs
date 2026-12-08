@@ -412,7 +412,7 @@ struct Registered {
     kind: Option<u64>,
     runtime: Option<u64>,
     installed: Option<i64>,
-    written: i64,
+    written: Option<i64>,
     /// When it was recorded against each program, by the program's name in
     /// lower case.
     programs: HashMap<String, Option<i64>>,

@@ -85,6 +85,9 @@ pub(crate) struct Database<'a> {
     /// True if the owner had not finished writing when the file was copied.
     dirty: bool,
     tables: Vec<Table>,
+    /// What the database is called where damage in it is spoken of: the
+    /// path of its file.
+    name: String,
 }
 
 fn u16_at(data: &[u8], at: usize) -> Option<usize> {
@@ -112,7 +115,14 @@ const ROOT: u32 = 0x1;
 const LEAF: u32 = 0x2;
 
 impl<'a> Database<'a> {
-    pub(crate) fn open(mut file: Box<dyn ReadSeek + 'a>) -> Result<Self, String> {
+    #[cfg(test)]
+    pub(crate) fn open(file: Box<dyn ReadSeek + 'a>) -> Result<Self, String> {
+        Self::open_named(file, "")
+    }
+
+    /// Opens a database. `name` is what it is called in the notes of
+    /// damage found in it (see `walk`): the path of its file.
+    pub(crate) fn open_named(mut file: Box<dyn ReadSeek + 'a>, name: &str) -> Result<Self, String> {
         let mut header = [0u8; 668];
         let io = |e: std::io::Error| format!("cannot read the database: {e}");
         file.seek(SeekFrom::Start(0)).map_err(io)?;
@@ -134,6 +144,7 @@ impl<'a> Database<'a> {
             pages: (length / page_size as u64).saturating_sub(2) as u32,
             dirty: u32_at(&header, 52) == Some(2),
             tables: Vec::new(),
+            name: name.to_string(),
         };
         database.tables = database.catalog()?;
         Ok(database)
@@ -186,7 +197,7 @@ impl<'a> Database<'a> {
             .table(name)
             .ok_or_else(|| format!("the database has no table {name}"))?;
         let columns = self.columns(table);
-        self.walk(table.root, &mut |node, new_format| {
+        self.walk(table.root, &format!("table {name}"), &mut |node, new_format| {
             each(&Row {
                 database: self,
                 table,
@@ -274,20 +285,35 @@ impl<'a> Database<'a> {
 
     /// Every entry on the bottom pages of a tree, in order, with whether
     /// its page is of the format tagged columns are read in.
+    ///
+    /// A page that cannot be read, or that the tree reaches a second
+    /// time, costs what is on it and below it and nothing else: it is
+    /// passed over, the rest of the tree is read, and how many pages were
+    /// passed over is said in the parse's notes (see `notes`), under
+    /// `what`, the tree's name. Only a tree whose top page cannot be read
+    /// is an error, since nothing of it can then be given.
     fn walk(
         &self,
         root: u32,
+        what: &str,
         each: &mut dyn FnMut(&Node, bool) -> Result<(), String>,
     ) -> Result<(), String> {
         let mut stack = vec![root];
         let mut seen = HashSet::new();
+        let mut lost: Vec<String> = Vec::new();
         while let Some(number) = stack.pop() {
             if !seen.insert(number) {
-                return Err(format!(
-                    "page {number} is reached twice: the table is damaged"
-                ));
+                lost.push(format!("page {number} is reached twice"));
+                continue;
             }
-            let page = self.page(number)?;
+            let page = match self.page(number) {
+                Ok(page) => page,
+                Err(e) if number == root => return Err(e),
+                Err(e) => {
+                    lost.push(e);
+                    continue;
+                }
+            };
             if page.flags & LEAF != 0 {
                 for node in &page.nodes {
                     each(node, page.flags & 0x2000 != 0)?;
@@ -301,13 +327,25 @@ impl<'a> Database<'a> {
                 stack.extend(below.into_iter().rev());
             }
         }
+        if let Some(first) = lost.first() {
+            let place = if self.name.is_empty() {
+                what.to_string()
+            } else {
+                format!("{}: {what}", self.name)
+            };
+            crate::notes::add(format!(
+                "{place}: {} of its pages could not be read (the first: {first}); what the \
+                 others hold is given",
+                lost.len()
+            ));
+        }
         Ok(())
     }
 
     /// The tables and their columns, from the catalog on page 4.
     fn catalog(&self) -> Result<Vec<Table>, String> {
         let mut tables: Vec<(u32, Table)> = Vec::new();
-        self.walk(4, &mut |node, _| {
+        self.walk(4, "the list of tables", &mut |node, _| {
             let data = &node.data;
             let (Some(owner), Some(what), Some(id), Some(value)) = (
                 u32_at(data, 4),
@@ -435,14 +473,38 @@ impl<'a> Database<'a> {
         let size = size.ok_or("the value kept apart from its row was not found")?;
         pieces.sort_by_key(|(at, _)| *at);
         let mut out = Vec::with_capacity(size.min(1 << 24));
+        // A value with a piece missing is not given short as though it
+        // were whole: it is an error, and said in the parse's notes.
+        let short = |why: String| {
+            let place = if self.name.is_empty() {
+                format!("table {}", table.name)
+            } else {
+                format!("{}: table {}", self.name, table.name)
+            };
+            crate::notes::add(format!(
+                "{place}: a value kept apart from its row could not be put together ({why}); \
+                 it is left out"
+            ));
+            format!("the value kept apart from its row is not whole: {why}")
+        };
         for (index, (at, piece)) in pieces.iter().enumerate() {
             let until = pieces.get(index + 1).map_or(size, |(next, _)| *next);
             // A piece shorter than its share of the value is compressed.
             if piece.len() == until.saturating_sub(*at) {
                 out.extend_from_slice(piece);
             } else {
-                out.extend(decompress(piece)?);
+                out.extend(decompress(piece).map_err(|e| {
+                    short(format!(
+                        "the piece at {at} is neither its share of the value nor compressed: {e}"
+                    ))
+                })?);
             }
+        }
+        if out.len() != size {
+            return Err(short(format!(
+                "{} bytes of it were found and it is {size} bytes long",
+                out.len()
+            )));
         }
         Ok(out)
     }
@@ -1086,6 +1148,107 @@ pub(crate) mod build {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_value_with_a_piece_missing_is_an_error_and_not_a_short_value() {
+        let mut raw = sample();
+        // The one piece of the value numbered 9: its key is the number and
+        // where in the value the piece begins. Under another number it is
+        // no longer this value's.
+        let piece = [8, 0, 0, 0, 0, 9, 0, 0, 0, 0];
+        let at = raw
+            .windows(piece.len())
+            .position(|window| window == piece)
+            .expect("the piece is in the database");
+        raw[at + 5] = 7;
+        let (read, said) = crate::notes::taking(|| {
+            let database = Database::open_named(Box::new(Cursor::new(&raw)), "SRUDB.dat").unwrap();
+            let mut read = Vec::new();
+            database
+                .rows("things", &mut |row| {
+                    read.push((row.integer("Id"), row.values("Apart")));
+                    Ok(())
+                })
+                .unwrap();
+            read
+        });
+        assert_eq!(read[0].0, Some(7));
+        let error = read[0].1.as_ref().unwrap_err();
+        assert!(error.contains("0 bytes of it were found and it is 23 bytes long"), "{error}");
+        // The row that has no such value is not touched by it.
+        assert_eq!(read[1].1, Ok(Vec::new()));
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert!(said[0].starts_with("SRUDB.dat: table things: a value kept apart"));
+    }
+
+    /// `raw` with the tree on page `top` given a second level: its top
+    /// page now points to a copy of what it held, to a page that is not in
+    /// the database, and to another copy.
+    fn with_a_missing_page(raw: &[u8], top: usize) -> Vec<u8> {
+        const PAGE: usize = 4096;
+        let mut out = raw.to_vec();
+        let held = raw[(top + 1) * PAGE..(top + 2) * PAGE].to_vec();
+        let first = (out.len() / PAGE - 1) as u32;
+        out.extend(&held);
+        out.extend(&held);
+        // An entry of a page above the bottom: no key, and the page below.
+        let mut branch = vec![0u8; PAGE];
+        let mut body = vec![0u8; 16];
+        let mut tags = vec![(16u16, 0u16)];
+        for below in [first, 9_999, first + 1] {
+            tags.push((6, body.len() as u16));
+            body.extend([0, 0]);
+            body.extend(below.to_le_bytes());
+        }
+        branch[40..40 + body.len()].copy_from_slice(&body);
+        branch[32..34].copy_from_slice(&(body.len() as u16).to_le_bytes());
+        branch[34..36].copy_from_slice(&(tags.len() as u16).to_le_bytes());
+        branch[36..40].copy_from_slice(&ROOT.to_le_bytes());
+        for (index, (size, offset)) in tags.iter().enumerate() {
+            let at = PAGE - (index + 1) * 4;
+            branch[at..at + 2].copy_from_slice(&size.to_le_bytes());
+            branch[at + 2..at + 4].copy_from_slice(&offset.to_le_bytes());
+        }
+        out[(top + 1) * PAGE..(top + 2) * PAGE].copy_from_slice(&branch);
+        out
+    }
+
+    #[test]
+    fn a_page_that_cannot_be_read_costs_only_what_is_on_it() {
+        let ids = |database: &Database| {
+            let mut ids = Vec::new();
+            database
+                .rows("things", &mut |row| {
+                    ids.push(row.integer("Id"));
+                    Ok(())
+                })
+                .unwrap();
+            ids
+        };
+        // A page of the table: the rows of the pages either side of it
+        // are given, and the loss is said.
+        let raw = with_a_missing_page(&sample(), 5);
+        let (found, said) = crate::notes::taking(|| {
+            let database = Database::open_named(Box::new(Cursor::new(&raw)), "SRUDB.dat").unwrap();
+            ids(&database)
+        });
+        assert_eq!(found, [Some(7), Some(8), Some(7), Some(8)]);
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert!(said[0].starts_with("SRUDB.dat: table things: 1 of its pages could not be read"));
+        assert!(said[0].contains("page 9999 is not in the database"));
+
+        // A page of the list of tables: the tables the other pages list
+        // are still there.
+        let raw = with_a_missing_page(&sample(), 4);
+        let (found, said) = crate::notes::taking(|| {
+            let database = Database::open_named(Box::new(Cursor::new(&raw)), "SRUDB.dat").unwrap();
+            assert_eq!(database.table_names(), ["things", "things"]);
+            ids(&database)
+        });
+        assert_eq!(found, [Some(7), Some(8)]);
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert!(said[0].starts_with("SRUDB.dat: the list of tables: 1 of its pages"));
+    }
     use std::io::Cursor;
 
     fn sample() -> Vec<u8> {

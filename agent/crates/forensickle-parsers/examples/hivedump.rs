@@ -66,7 +66,7 @@ fn main() {
         }
         return;
     }
-    println!("{} (last write {})", key.name(), key.last_write());
+    println!("{} (last write {})", key.name(), key.last_write().unwrap_or_default());
     for value in key.values().expect("values") {
         println!(
             "  value {:?} type {} = {:?}",
@@ -82,7 +82,7 @@ fn main() {
         println!(
             "  {} (last write {}, {} subkeys)",
             sub.name(),
-            sub.last_write(),
+            sub.last_write().unwrap_or_default(),
             sub.subkey_count()
         );
         total += 1;

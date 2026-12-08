@@ -305,14 +305,7 @@ fn cookies(
             // Seconds since 1970, and in later versions milliseconds.
             entry.insert(
                 "expires".into(),
-                json!(row
-                    .integer("expiry")
-                    .filter(|expiry| *expiry > 0)
-                    .map(|expiry| if expiry > 100_000_000_000 {
-                        expiry
-                    } else {
-                        expiry.saturating_mul(1000)
-                    })),
+                json!(row.integer("expiry").and_then(crate::epoch::guessed)),
             );
             entry.insert("secure".into(), json!(flag(row.integer("isSecure"))));
             entry.insert("http_only".into(), json!(flag(row.integer("isHttpOnly"))));

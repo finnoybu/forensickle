@@ -3,7 +3,11 @@
 //! Patterns use `%VAR%` on Windows, a leading `~` on macOS and Linux, and
 //! `*` / `?` wildcards within a path segment. Per-user locations expand to
 //! every user profile on the machine, not just the account running the
-//! agent: an investigation needs all of them.
+//! agent: an investigation needs all of them. On Windows that is every
+//! folder in `Users` on the system drive, and every profile the machine's
+//! list of profiles has somewhere else: one kept on another drive, one
+//! under a profiles folder that was moved, and the profiles of the
+//! system's own accounts.
 //!
 //! Some programs keep their data in a folder of the user's profile unless
 //! an environment variable names another (`CLAUDE_CONFIG_DIR`,
@@ -28,13 +32,67 @@ pub struct Expansion {
 pub const RELOCATABLE: [(&str, &str); 2] =
     [("CLAUDE_CONFIG_DIR", ".claude"), ("CODEX_HOME", ".codex")];
 
+/// The folder profiles are in unless they were put elsewhere.
+pub fn users_folder(env: &dyn Fn(&str) -> Option<String>) -> String {
+    let drive = env("SYSTEMDRIVE").unwrap_or_else(|| "C:".to_string());
+    format!("{drive}\\Users")
+}
+
+/// The profile folders of this machine that are not in [`users_folder`],
+/// read once from its list of profiles.
+fn profiles_elsewhere() -> &'static [String] {
+    static ELSEWHERE: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    ELSEWHERE.get_or_init(|| {
+        let env = |name: &str| std::env::var(name).ok();
+        crate::profiles::Profiles::load()
+            .outside(&users_folder(&env))
+            .into_iter()
+            .map(|(folder, _)| folder)
+            .collect()
+    })
+}
+
+/// What a collection's log is to say of the profiles that are not in
+/// [`users_folder`]: that each is searched too, or that it cannot be.
+pub fn profile_notes(
+    profiles: &crate::profiles::Profiles,
+    env: &dyn Fn(&str) -> Option<String>,
+) -> Vec<String> {
+    let users = users_folder(env);
+    if let Some(error) = &profiles.error {
+        return vec![format!(
+            "the machine's list of profiles could not be read ({error}): per-user artifacts \
+             are looked for under {users} only, and a profile kept anywhere else is not collected"
+        )];
+    }
+    profiles
+        .outside(&users)
+        .into_iter()
+        .map(|(folder, sid)| match std::fs::read_dir(&folder) {
+            Ok(_) => format!(
+                "profile {sid} is at {folder}, outside {users}: per-user artifacts are looked for there too"
+            ),
+            Err(error) => format!(
+                "profile {sid} is at {folder}, outside {users}, and cannot be searched ({error}): \
+                 its per-user artifacts are not collected"
+            ),
+        })
+        .collect()
+}
+
 /// Expands every pattern for the platform this binary runs on.
 pub fn expand_all(patterns: &[String]) -> Expansion {
     let platform = Platform::current();
     let mut out = Expansion::default();
     for pattern in patterns {
         let env = |name: &str| std::env::var(name).ok();
-        match candidate_patterns_moved(pattern, platform, &env, &crate::user_env::values_of) {
+        match candidate_patterns_profiles(
+            pattern,
+            platform,
+            &env,
+            &crate::user_env::values_of,
+            profiles_elsewhere(),
+        ) {
             Ok(candidates) => {
                 for candidate in candidates {
                     let found = glob_reporting(&candidate, platform == Platform::Windows);
@@ -74,6 +132,20 @@ pub fn candidate_patterns_moved(
     env: &dyn Fn(&str) -> Option<String>,
     moved: &dyn Fn(&str) -> Vec<String>,
 ) -> Result<Vec<String>, String> {
+    candidate_patterns_profiles(pattern, platform, env, moved, &[])
+}
+
+/// As [`candidate_patterns_moved`], with `elsewhere` giving the profile
+/// folders that are not in the folder profiles are in by default. On
+/// Windows a per-user pattern expands to every folder there and to each
+/// of these.
+pub fn candidate_patterns_profiles(
+    pattern: &str,
+    platform: Platform,
+    env: &dyn Fn(&str) -> Option<String>,
+    moved: &dyn Fn(&str) -> Vec<String>,
+    elsewhere: &[String],
+) -> Result<Vec<String>, String> {
     // A pattern that begins with a variable that moves a program's data:
     // the usual folder in every profile, and each folder the variable
     // names, each expanded in turn. A folder that cannot be expanded is
@@ -104,8 +176,14 @@ pub fn candidate_patterns_moved(
         }
         let mut out = Vec::new();
         for root in roots {
-            let expanded = candidate_patterns(&format!("{root}{rest}"), platform, env)
-                .map_err(|reason| format!("{variable} names {root}: {reason}"))?;
+            let expanded = candidate_patterns_profiles(
+                &format!("{root}{rest}"),
+                platform,
+                env,
+                &|name| env(name).into_iter().collect(),
+                elsewhere,
+            )
+            .map_err(|reason| format!("{variable} names {root}: {reason}"))?;
             for candidate in expanded {
                 if !out.contains(&candidate) {
                     out.push(candidate);
@@ -116,29 +194,47 @@ pub fn candidate_patterns_moved(
     }
     match platform {
         Platform::Windows => {
-            let drive = env("SYSTEMDRIVE").unwrap_or_else(|| "C:".to_string());
-            let users = format!("{drive}\\Users\\*");
-            let mut out = String::new();
-            let mut rest = pattern;
-            while let Some(start) = rest.find('%') {
-                let Some(len) = rest[start + 1..].find('%') else {
-                    break;
-                };
-                let name = &rest[start + 1..start + 1 + len];
-                let value = match name.to_ascii_uppercase().as_str() {
-                    "USERPROFILE" => users.clone(),
-                    "APPDATA" => format!("{users}\\AppData\\Roaming"),
-                    "LOCALAPPDATA" => format!("{users}\\AppData\\Local"),
-                    upper => env(upper)
-                        .or_else(|| env(name))
-                        .ok_or_else(|| format!("environment variable %{name}% is not set"))?,
-                };
-                out.push_str(&rest[..start]);
-                out.push_str(&value);
-                rest = &rest[start + len + 2..];
+            // The pattern with `profile` for the user's folder, and
+            // whether it names anything of a user's at all.
+            let with = |profile: &str| -> Result<(String, bool), String> {
+                let mut out = String::new();
+                let mut rest = pattern;
+                let mut per_user = false;
+                while let Some(start) = rest.find('%') {
+                    let Some(len) = rest[start + 1..].find('%') else {
+                        break;
+                    };
+                    let name = &rest[start + 1..start + 1 + len];
+                    let upper = name.to_ascii_uppercase();
+                    per_user |= matches!(upper.as_str(), "USERPROFILE" | "APPDATA" | "LOCALAPPDATA");
+                    let value = match upper.as_str() {
+                        "USERPROFILE" => profile.to_string(),
+                        "APPDATA" => format!("{profile}\\AppData\\Roaming"),
+                        "LOCALAPPDATA" => format!("{profile}\\AppData\\Local"),
+                        upper => env(upper).or_else(|| env(name)).ok_or_else(|| {
+                            format!("environment variable %{name}% is not set")
+                        })?,
+                    };
+                    out.push_str(&rest[..start]);
+                    out.push_str(&value);
+                    rest = &rest[start + len + 2..];
+                }
+                out.push_str(rest);
+                Ok((out, per_user))
+            };
+            // Every folder where profiles are by default, then each
+            // profile the machine's list has somewhere else.
+            let (usual, per_user) = with(&format!("{}\\*", users_folder(env)))?;
+            let mut out = vec![usual];
+            if per_user {
+                for folder in elsewhere {
+                    let (there, _) = with(folder)?;
+                    if !out.iter().any(|known| known.eq_ignore_ascii_case(&there)) {
+                        out.push(there);
+                    }
+                }
             }
-            out.push_str(rest);
-            Ok(vec![out])
+            Ok(out)
         }
         Platform::Macos | Platform::Linux => {
             let Some(tail) = pattern.strip_prefix('~') else {
@@ -333,6 +429,89 @@ pub fn wildcard_match(pattern: &str, name: &str, case_insensitive: bool) -> bool
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn per_user_locations_cover_profiles_kept_outside_the_default_folder() {
+        let nowhere = |_: &str| Vec::new();
+        let elsewhere = [
+            "D:\\Profiles\\ada".to_string(),
+            "C:\\Windows\\ServiceProfiles\\LocalService".to_string(),
+        ];
+        let expanded = |pattern: &str| {
+            candidate_patterns_profiles(pattern, Platform::Windows, &win_env, &nowhere, &elsewhere)
+                .unwrap()
+        };
+        assert_eq!(
+            expanded("%APPDATA%\\Made-Up\\history.txt"),
+            [
+                "C:\\Users\\*\\AppData\\Roaming\\Made-Up\\history.txt",
+                "D:\\Profiles\\ada\\AppData\\Roaming\\Made-Up\\history.txt",
+                "C:\\Windows\\ServiceProfiles\\LocalService\\AppData\\Roaming\\Made-Up\\history.txt",
+            ]
+        );
+        assert_eq!(
+            expanded("%USERPROFILE%\\NTUSER.DAT"),
+            [
+                "C:\\Users\\*\\NTUSER.DAT",
+                "D:\\Profiles\\ada\\NTUSER.DAT",
+                "C:\\Windows\\ServiceProfiles\\LocalService\\NTUSER.DAT",
+            ]
+        );
+        assert_eq!(
+            expanded("%LOCALAPPDATA%\\Made-Up\\*.db")[1],
+            "D:\\Profiles\\ada\\AppData\\Local\\Made-Up\\*.db"
+        );
+        // What is not a user's is where it was, once.
+        assert_eq!(
+            expanded("%SYSTEMROOT%\\System32\\winevt\\Logs\\*.evtx"),
+            ["C:\\Windows\\System32\\winevt\\Logs\\*.evtx"]
+        );
+        // A program's folder that a variable can move is looked for in
+        // those profiles too.
+        assert_eq!(
+            expanded("%CODEX_HOME%\\auth.json"),
+            [
+                "C:\\Users\\*\\.codex\\auth.json",
+                "D:\\Profiles\\ada\\.codex\\auth.json",
+                "C:\\Windows\\ServiceProfiles\\LocalService\\.codex\\auth.json",
+            ]
+        );
+        // With no such profile, nothing changes.
+        assert_eq!(
+            candidate_patterns("%USERPROFILE%\\NTUSER.DAT", Platform::Windows, &win_env).unwrap(),
+            ["C:\\Users\\*\\NTUSER.DAT"]
+        );
+    }
+
+    #[test]
+    fn a_profile_outside_the_default_folder_is_named_and_one_that_cannot_be_searched_is_said() {
+        let there = std::env::temp_dir().join(format!(
+            "forensickle-made-up-profile-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&there).unwrap();
+        let gone = there.join("not-there");
+        let profiles = crate::profiles::Profiles::from_pairs([
+            ("C:\\Users\\ada".to_string(), "S-1-5-21-1-2-3-1001".to_string()),
+            (there.display().to_string(), "S-1-5-21-1-2-3-1002".to_string()),
+            (gone.display().to_string(), "S-1-5-21-1-2-3-1003".to_string()),
+        ]);
+        let notes = profile_notes(&profiles, &win_env);
+        assert_eq!(notes.len(), 2, "{notes:?}");
+        assert!(notes[0].contains("S-1-5-21-1-2-3-1002"));
+        assert!(notes[0].ends_with("per-user artifacts are looked for there too"));
+        assert!(notes[1].contains("S-1-5-21-1-2-3-1003"));
+        assert!(notes[1].contains("cannot be searched"), "{}", notes[1]);
+        assert!(notes[1].ends_with("its per-user artifacts are not collected"));
+        std::fs::remove_dir_all(&there).unwrap();
+
+        let mut unread = crate::profiles::Profiles::default();
+        unread.error = Some("made up".to_string());
+        let notes = profile_notes(&unread, &win_env);
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].contains("could not be read (made up)"));
+        assert!(notes[0].contains("C:\\Users only"));
+    }
 
     fn win_env(name: &str) -> Option<String> {
         match name {

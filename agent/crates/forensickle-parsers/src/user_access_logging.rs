@@ -184,7 +184,7 @@ fn role_names(sources: &[&SourceFile]) -> HashMap<String, String> {
     let mut names = HashMap::new();
     for source in sources {
         let Ok(file) = source.open() else { continue };
-        let Ok(database) = Database::open(file) else {
+        let Ok(database) = Database::open_named(file, &source.original_path) else {
             continue;
         };
         if !database.has_table("ROLE_IDS") {

@@ -13,6 +13,15 @@
 //! and is named in what `extract` returns: the caller reports it and the
 //! command fails.
 //!
+//! Each source is then given the times the manifest records for it on the
+//! endpoint: when it was last modified and last accessed and, on Windows,
+//! when it was created. A tool pointed at the extracted folder that shows
+//! file times then shows the endpoint's, and not the moment of
+//! extracting. The time a file's record last changed cannot be set by a
+//! program and is left as the file system gives it; the manifest has it.
+//! A time the manifest does not have is left as it is. A file whose times
+//! cannot be set is still written, and is said.
+//!
 //! A path on an endpoint can be longer than Windows takes by default.
 //! The folder extracted to is made a full path first, which on Windows is
 //! in the form that has no such limit, and each part of a source's path is
@@ -20,7 +29,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fs::File;
-use std::io::{BufReader, BufWriter, Write};
+use std::io::{BufReader, BufWriter};
 use std::path::{Path, PathBuf};
 
 use forensickle_core::hash;
@@ -36,6 +45,8 @@ pub struct Extracted {
     pub source_bytes: u64,
     /// Everything else: the manifest, the log, the report, the results.
     pub others: u64,
+    /// Sources given the times the manifest records for them.
+    pub timed: u64,
     /// Sources whose hash, as written, is not the one the manifest
     /// records: where each was written, with both hashes.
     pub differing: Vec<String>,
@@ -48,6 +59,44 @@ pub struct Extracted {
 struct Listed {
     original_path: String,
     sha256: String,
+    /// The times it had on the endpoint, in UTC epoch milliseconds.
+    modified: Option<i64>,
+    accessed: Option<i64>,
+    created: Option<i64>,
+}
+
+fn system_time(epoch_ms: i64) -> std::time::SystemTime {
+    let span = std::time::Duration::from_millis(epoch_ms.unsigned_abs());
+    if epoch_ms >= 0 {
+        std::time::UNIX_EPOCH + span
+    } else {
+        std::time::UNIX_EPOCH - span
+    }
+}
+
+/// Gives a file just written the times its source had. Whether any was
+/// set: none is where the manifest has none.
+fn set_times(file: &File, source: &Listed) -> std::io::Result<bool> {
+    let mut times = std::fs::FileTimes::new();
+    let mut any = false;
+    if let Some(modified) = source.modified {
+        times = times.set_modified(system_time(modified));
+        any = true;
+    }
+    if let Some(accessed) = source.accessed {
+        times = times.set_accessed(system_time(accessed));
+        any = true;
+    }
+    #[cfg(windows)]
+    if let Some(created) = source.created {
+        use std::os::windows::fs::FileTimesExt;
+        times = times.set_created(system_time(created));
+        any = true;
+    }
+    if any {
+        file.set_times(times)?;
+    }
+    Ok(any)
 }
 
 /// Where a kept file goes when extracted. One at `sources/...` goes to
@@ -126,6 +175,9 @@ pub fn extract(package: &Path, to: &Path, say: &mut dyn FnMut(&str)) -> Result<E
                 .or_insert_with(|| Listed {
                     original_path: original_path.to_string(),
                     sha256: source["sha256"].as_str().unwrap_or_default().to_string(),
+                    modified: source["modified"].as_i64(),
+                    accessed: source["accessed"].as_i64(),
+                    created: source["created"].as_i64(),
                 });
         }
     }
@@ -205,12 +257,22 @@ pub fn extract(package: &Path, to: &Path, say: &mut dyn FnMut(&str)) -> Result<E
         let mut out = BufWriter::new(out);
         let (sha256, size) =
             hash::copy_and_hash(&mut entry, &mut out).map_err(|e| format!("{name}: {e}"))?;
-        out.flush()
+        let out = out
+            .into_inner()
             .map_err(|e| format!("cannot write {}: {e}", path.display()))?;
         match source {
             Some(source) => {
                 done.sources += 1;
                 done.source_bytes += size;
+                // Last, once nothing more is written to it: writing is
+                // what sets a file's times.
+                match set_times(&out, source) {
+                    Ok(true) => done.timed += 1,
+                    Ok(false) => {}
+                    Err(e) => done.notes.push(format!(
+                        "{place}: written, but its times could not be set ({e})"
+                    )),
+                }
                 if !source.sha256.eq_ignore_ascii_case(&sha256) {
                     done.differing.push(format!(
                         "{place}: written with SHA-256 {sha256}, and the manifest records {}",
@@ -241,6 +303,57 @@ pub fn extract(package: &Path, to: &Path, say: &mut dyn FnMut(&str)) -> Result<E
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Write;
+
+    #[test]
+    fn a_source_is_given_the_times_it_had_on_the_endpoint() {
+        let dir = scratch("times");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("made_up.zip");
+        // 2021-03-04 05:06:07.089 UTC, and a day and two days before.
+        let modified = 1_614_834_367_089i64;
+        let (accessed, created) = (modified - 86_400_000, modified - 2 * 86_400_000);
+        let manifest = serde_json::json!({"artifacts": {"made_up": {"source_files": [
+            {"original_path": r"C:\made-up\timed.txt", "package_path": "sources/00/timed.txt",
+             "preserved": true, "sha256": sha(b"timed"),
+             "modified": modified, "accessed": accessed, "created": created},
+            {"original_path": r"C:\made-up\untimed.txt", "package_path": "sources/00/untimed.txt",
+             "preserved": true, "sha256": sha(b"untimed"),
+             "modified": null, "accessed": null, "created": null},
+        ]}}});
+        let mut zip = zip::ZipWriter::new(File::create(&path).unwrap());
+        for (name, bytes) in [
+            ("manifest.json", manifest.to_string().into_bytes()),
+            ("sources/00/timed.txt", b"timed".to_vec()),
+            ("sources/00/untimed.txt", b"untimed".to_vec()),
+        ] {
+            zip.start_file(name, SimpleFileOptions::default()).unwrap();
+            zip.write_all(&bytes).unwrap();
+        }
+        zip.finish().unwrap();
+
+        let began = std::time::SystemTime::now() - std::time::Duration::from_secs(5);
+        let to = dir.join("out");
+        let done = extract(&path, &to, &mut |_| {}).unwrap();
+        assert!(done.differing.is_empty(), "{:?}", done.differing);
+        assert!(done.notes.is_empty(), "{:?}", done.notes);
+        assert_eq!((done.sources, done.timed), (2, 1));
+        let to = std::fs::canonicalize(&to).unwrap();
+        let timed = std::fs::metadata(under(&to, "sources/C/made-up/timed.txt")).unwrap();
+        assert_eq!(timed.modified().unwrap(), system_time(modified));
+        assert_eq!(timed.accessed().unwrap(), system_time(accessed));
+        #[cfg(windows)]
+        assert_eq!(timed.created().unwrap(), system_time(created));
+        // Its bytes are still what the manifest says.
+        assert_eq!(
+            std::fs::read(under(&to, "sources/C/made-up/timed.txt")).unwrap(),
+            b"timed"
+        );
+        // With no time recorded, the file keeps the time it was written.
+        let untimed = std::fs::metadata(under(&to, "sources/C/made-up/untimed.txt")).unwrap();
+        assert!(untimed.modified().unwrap() >= began);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
     use zip::write::SimpleFileOptions;
 
     fn sha(bytes: &[u8]) -> String {

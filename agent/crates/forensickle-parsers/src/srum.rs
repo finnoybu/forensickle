@@ -695,7 +695,8 @@ pub(crate) fn each_database(
             source: e,
         })?;
         let outcome =
-            Database::open(file).and_then(|database| read(source, &database, &mut entries));
+            Database::open_named(file, &source.original_path)
+                .and_then(|database| read(source, &database, &mut entries));
         if let Err(reason) = outcome {
             entries.push(failed(source, reason));
         }

@@ -402,6 +402,19 @@ fn read(source: &SourceFile, names: &Names, sink: &mut Sink<'_>) -> Result<u64, 
             (u32_at(body, at + 24).unwrap_or(0) as usize, before)
         };
         if size <= 4 {
+            // A line with nothing in it is where writing stopped, unless
+            // something follows it: then lines may be going unread.
+            let after = body.get(at + head..).unwrap_or(&[]);
+            if after.iter().any(|b| *b != 0) {
+                stopped(
+                    format!(
+                        "after line {index} there is an empty line, and reading stopped there: \
+                         the {} bytes after it were not read",
+                        after.len()
+                    ),
+                    sink,
+                )?;
+            }
             break;
         }
         let Some(data) = body.get(at + head..at + head + size) else {
@@ -505,6 +518,35 @@ impl Parser for OneDriveLogs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_log_that_stops_at_an_empty_line_with_more_after_it_says_so() {
+        let mut file = header(3);
+        file.extend(line_v3(MARCH_MS, &[], &data("a.cpp", "First", &[])));
+        // A line that says it holds nothing, and a whole line after it.
+        let mut empty = vec![0xCC, 0xDD, 0xEE, 0xFF];
+        empty.extend([0u8; 28]);
+        file.extend(&empty);
+        let lost = line_v3(MARCH_MS + 9, &[], &data("b.cpp", "Second", &[]));
+        file.extend(&lost);
+        let source = SourceFile::from_bytes(format!(r"{FOLDER}\SyncEngine-made-up.odl"), file);
+        let entries = OneDriveLogs.parse(&[source]).unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["function"], "First");
+        let said = entries[1]["error"].as_str().unwrap();
+        assert!(said.contains("after line 1"), "{said}");
+        assert!(said.contains(&format!("{} bytes", lost.len())), "{said}");
+
+        // An empty line with nothing after it is the end, and no fault.
+        let mut file = header(3);
+        file.extend(line_v3(MARCH_MS, &[], &data("a.cpp", "First", &[])));
+        file.extend(&empty);
+        file.extend([0u8; 128]);
+        let source = SourceFile::from_bytes(format!(r"{FOLDER}\SyncEngine-made-up.odl"), file);
+        let entries = OneDriveLogs.parse(&[source]).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert!(entries[0]["error"].is_null());
+    }
     use aes::cipher::BlockEncrypt;
     use std::io::Write;
 

@@ -34,7 +34,10 @@
 //!                       the fields of the page they were typed into
 //!   password_saved      whether a password is stored (encrypted)
 //!   form_kind           `form`, `basic`, `digest`, `other` or
-//!                       `username_only`: how the site asked for it
+//!                       `username_only`: how the site asked for it. For
+//!                       Firefox, `form` or `http_authentication`: its
+//!                       file says that the site itself asked, and not
+//!                       whether that was basic or digest
 //!   how_saved           `form_submission` (saved when a form was sent),
 //!                       `generated` (made up by the browser),
 //!                       `api` (given by the site), `manually_added`,
@@ -317,7 +320,13 @@ fn firefox_logins(source: &SourceFile, all: &Value, entries: &mut Vec<Value>) {
         );
         entry.insert(
             "form_kind".into(),
-            json!(if realm.is_some() { "basic" } else { "form" }),
+            // A realm means the site asked with HTTP authentication. The
+            // file does not keep which scheme it asked with.
+            json!(if realm.is_some() {
+                "http_authentication"
+            } else {
+                "form"
+            }),
         );
         entry.insert("created".into(), json!(number(&login["timeCreated"])));
         entry.insert("last_used".into(), json!(number(&login["timeLastUsed"])));
@@ -718,6 +727,25 @@ impl Parser for BrowserSuggestions {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_firefox_sign_in_the_site_asked_for_does_not_claim_a_scheme() {
+        let source = SourceFile::from_bytes(
+            format!(r"{FIREFOX}\logins.json"),
+            serde_json::to_vec(&json!({"logins": [{
+                "id": 8, "hostname": "https://intranet.example.com", "httpRealm": "Staff only",
+                "formSubmitURL": null, "usernameField": "", "passwordField": "",
+                "encryptedUsername": "MDoEEPgAAAA=", "encryptedPassword": "MDoEEPgAAAB=",
+                "guid": "{1e6e}", "encType": 1, "timeCreated": NOV1_MS, "timeLastUsed": NOV1_MS,
+                "timePasswordChanged": NOV1_MS, "timesUsed": 1
+            }]}))
+            .unwrap(),
+        );
+        let entries = BrowserLogins.parse(&[source]).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["realm"], "Staff only");
+        assert_eq!(entries[0]["form_kind"], "http_authentication");
+    }
     use crate::assert_declared_fields;
     use crate::sqlite::build::database;
     use crate::sqlite::Value as V;

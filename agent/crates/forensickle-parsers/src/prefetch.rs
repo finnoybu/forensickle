@@ -335,8 +335,9 @@ impl Contents {
             (info(24)? as usize, info(28)? as usize, info(32)? as usize);
         for index in 0..layout.run_times {
             let ticks = u64_at(data, HEADER + layout.last_run + index * 8).ok_or_else(short)?;
-            // Unused places are zero; a single time is given whatever it is.
-            if ticks != 0 || layout.run_times == 1 {
+            // Unused places are zero, and zero is no time: where the one
+            // place a format has is zero, no run time is given.
+            if ticks != 0 {
                 self.runs.push(filetime_ms(ticks));
             }
         }
@@ -513,6 +514,26 @@ fn location_hash(path: &str, version: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_run_time_of_zero_is_no_run_time() {
+        // The two formats that hold one run time, with that time zero.
+        for version in [17u32, 23] {
+            let mut data = vec![0u8; HEADER + 160];
+            data[0..4].copy_from_slice(&version.to_le_bytes());
+            data[4..8].copy_from_slice(b"SCCA");
+            let size = data.len() as u32;
+            data[12..16].copy_from_slice(&size.to_le_bytes());
+            let name = wide("EDITOR.EXE");
+            data[16..16 + name.len()].copy_from_slice(&name);
+            let source = SourceFile::from_bytes(r"C:\Windows\Prefetch\EDITOR.EXE-00000001.pf", data);
+            let entry = &Prefetch.parse(&[source]).unwrap()[0];
+            assert_eq!(entry["error"], Value::Null, "format {version}");
+            assert_eq!(entry["format_version"], version);
+            assert_eq!(entry["last_run"], Value::Null, "format {version}");
+            assert_eq!(entry["previous_runs"], json!([]));
+        }
+    }
     use crate::xpress::build::{block, Piece};
 
     /// 2024-03-01 00:00:00 UTC.

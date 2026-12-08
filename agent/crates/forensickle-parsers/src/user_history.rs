@@ -286,7 +286,7 @@ impl Parser for RdpConnections {
                     let machine = &mut machines[index];
                     machine.username_hint = named("UsernameHint").and_then(hive::Value::string);
                     machine.cert_hash = named("CertHash").map(|value| hex(&value.data));
-                    machine.server_written = Some(server.last_write());
+                    machine.server_written = server.last_write();
                 }
             }
             let mut devices: HashMap<String, u64> = HashMap::new();
@@ -362,7 +362,7 @@ struct Listed<'a> {
     program: &'static str,
     list: &'a str,
     key_path: &'a str,
-    written: i64,
+    written: Option<i64>,
     value_name: &'a str,
     position: Option<u64>,
     path: String,
@@ -381,7 +381,7 @@ fn listed(user: &UserHive<'_>, found: Listed<'_>, entries: &mut Vec<Value>) {
     entry.insert("path".into(), json!(found.path));
     entry.insert(
         "last_used".into(),
-        json!(found.newest.then_some(found.written)),
+        json!(found.written.filter(|_| found.newest)),
     );
     entries.push(Value::Object(entry));
 }

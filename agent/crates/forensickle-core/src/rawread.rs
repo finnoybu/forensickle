@@ -781,6 +781,59 @@ pub fn open(_path: &std::path::Path) -> io::Result<Box<dyn Read>> {
     ))
 }
 
+/// A Windows path in the form that has no limit of 260 characters, for a
+/// path long enough to meet it: `\\?\` before a drive path, `\\?\UNC\`
+/// in place of the two backslashes of a share. A shorter path, one
+/// already in that form, a device's name and a path that does not start
+/// at a drive or a share are given back as they are.
+#[cfg_attr(not(any(windows, forensickle_typecheck)), allow(dead_code))]
+fn long_name(name: &str) -> String {
+    // Windows refuses a folder path sooner than a file path: 248.
+    const SHORT_ENOUGH: usize = 248;
+    if name.len() < SHORT_ENOUGH || name.starts_with(r"\\?\") || name.starts_with(r"\\.\") {
+        return name.to_string();
+    }
+    // In that form nothing is tidied: the separators must be backslashes.
+    let tidy = name.replace('/', "\\");
+    let bytes = tidy.as_bytes();
+    if let Some(share) = tidy.strip_prefix(r"\\") {
+        format!(r"\\?\UNC\{share}")
+    } else if bytes.len() > 2 && bytes[0].is_ascii_alphabetic() && &bytes[1..3] == br":\" {
+        format!(r"\\?\{tidy}")
+    } else {
+        name.to_string()
+    }
+}
+
+/// The volume named at the start of a path Windows gives with its volume
+/// by GUID (`\\?\Volume{...}\folder\file`): `\\?\Volume{...}`.
+#[cfg_attr(not(any(windows, forensickle_typecheck)), allow(dead_code))]
+fn volume_in(path: &str) -> Option<String> {
+    let end = path.find('}')?;
+    path.starts_with(r"\\?\Volume{")
+        .then(|| path[..=end].to_string())
+}
+
+/// How much of a file read from its volume is its own, or the refusal to
+/// read one for which that cannot be found. The clusters past that point
+/// hold whatever was on the disk before the file was given them, so a
+/// file is never read whole on the strength of its size alone. A file of
+/// no length has nothing past any point, and neither way of asking has an
+/// answer for one (a lock file a program holds open and never writes to):
+/// it is read as the empty file it is.
+#[cfg_attr(not(any(windows, forensickle_typecheck)), allow(dead_code))]
+fn known_valid(valid: Option<u64>, size: u64) -> io::Result<u64> {
+    if size == 0 {
+        return Ok(0);
+    }
+    valid.ok_or_else(|| {
+        io::Error::other(
+            "how much of the file has been written could not be found, so it is not read from \
+             the volume: what lies past that point on the disk is not the file's",
+        )
+    })
+}
+
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win {
@@ -794,7 +847,8 @@ mod win {
     };
     use windows_sys::Win32::Storage::FileSystem::{
         CreateFileW, FileStandardInfo, GetFileInformationByHandle, GetFileInformationByHandleEx,
-        GetVolumeNameForVolumeMountPointW, GetVolumePathNameW, ReadFile, SetFilePointerEx,
+        GetFinalPathNameByHandleW, GetVolumeNameForVolumeMountPointW, GetVolumePathNameW,
+        ReadFile, SetFilePointerEx,
         BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_COMPRESSED, FILE_ATTRIBUTE_ENCRYPTED,
         FILE_BEGIN, FILE_FLAG_BACKUP_SEMANTICS, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE,
         FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_STANDARD_INFO,
@@ -837,7 +891,7 @@ mod win {
     }
 
     fn open_handle(name: &str, access: u32) -> io::Result<Owned> {
-        let name = wide(name);
+        let name = wide(&super::long_name(name));
         // SAFETY: `name` is NUL-terminated and outlives the call.
         let handle = unsafe {
             CreateFileW(
@@ -859,7 +913,7 @@ mod win {
     /// The volume a file is on, as a name that opens the volume itself:
     /// `\\?\Volume{...}` with no trailing separator.
     fn volume_of(path: &str) -> io::Result<String> {
-        let path = wide(path);
+        let path = wide(&super::long_name(path));
         let mut mount = [0u16; 1024];
         let mut volume = [0u16; 64];
         // SAFETY: both buffers are live locals whose lengths are passed.
@@ -877,6 +931,38 @@ mod win {
             }
         }
         Ok(from_wide(&volume).trim_end_matches('\\').to_string())
+    }
+
+    /// The volume an open file is on, as a name that opens the volume
+    /// itself, asked of the file and not worked out from its path. A path
+    /// can go through a link to a folder on another volume: the file that
+    /// opens is then on that one, and that is where its clusters are.
+    fn volume_of_file(file: &Owned) -> io::Result<String> {
+        // `VOLUME_NAME_GUID`: the path with its volume given by its GUID.
+        const BY_GUID: u32 = 0x1;
+        let mut buffer = vec![0u16; 1024];
+        loop {
+            // SAFETY: the buffer is live and its length is passed.
+            let length = unsafe {
+                GetFinalPathNameByHandleW(
+                    file.0,
+                    buffer.as_mut_ptr(),
+                    buffer.len() as u32,
+                    BY_GUID,
+                )
+            } as usize;
+            if length == 0 {
+                return Err(io::Error::last_os_error());
+            }
+            // Too small a buffer is answered with the size needed.
+            if length >= buffer.len() {
+                buffer = vec![0u16; length + 1];
+                continue;
+            }
+            return super::volume_in(&from_wide(&buffer)).ok_or_else(|| {
+                io::Error::other("the path of the opened file does not name its volume")
+            });
+        }
     }
 
     /// See `super::disks_under`.
@@ -1398,7 +1484,11 @@ mod win {
         }
 
         let runs = runs_of(&file)?;
-        let volume = open_handle(&volume_of(&name)?, GENERIC_READ)?;
+        // The volume the opened file is on. Its path may say another (see
+        // `volume_of_file`); the path is gone by only if the file will not
+        // say.
+        let volume_name = volume_of_file(&file).or_else(|_| volume_of(&name))?;
+        let volume = open_handle(&volume_name, GENERIC_READ)?;
         if runs.is_empty() && size > 0 {
             // Small enough that NTFS keeps the contents inside the file's own
             // record: they are read from there.
@@ -1422,8 +1512,10 @@ mod win {
 
         let cluster_size = cluster_size(&volume)?;
 
-        let valid =
-            valid_length(&file, &volume, reference, size, &super::stream_of(path)).unwrap_or(size);
+        let valid = super::known_valid(
+            valid_length(&file, &volume, reference, size, &super::stream_of(path)),
+            size,
+        )?;
         RawFile::new(
             Source::Volume(Volume(volume)),
             runs,
@@ -1483,6 +1575,121 @@ mod win {
             let mut file = std::fs::File::create(path).unwrap();
             file.write_all(contents).unwrap();
             file.sync_all().unwrap();
+        }
+
+        /// Opens a file so that no other program may open it for reading,
+        /// writing or deleting, as a program that locks its file does.
+        fn held(path: &Path) -> std::fs::File {
+            use std::os::windows::fs::OpenOptionsExt;
+            std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(0)
+                .open(path)
+                .unwrap()
+        }
+
+        /// A file whose path is longer than Windows takes by default is
+        /// opened and placed on its volume, and (with the rights to open a
+        /// volume) read from it while another program has it locked.
+        #[test]
+        fn a_locked_file_with_a_long_path_is_read_from_the_volume() {
+            let dir = fresh_folder("long");
+            let mut folder = dir.clone();
+            for part in 0..6 {
+                folder = folder.join(format!("{part}-{}", "a".repeat(48)));
+            }
+            std::fs::create_dir_all(&folder).unwrap();
+            let path = folder.join("made-up.bin");
+            assert!(path.to_string_lossy().len() > 300);
+            let contents: Vec<u8> = (0..20_000u32).flat_map(u32::to_le_bytes).collect();
+            written_through(&path, &contents);
+            let lock = held(&path);
+            assert!(std::fs::read(&path).is_err(), "the file is locked");
+
+            let name = path.to_string_lossy();
+            let file = super::open_handle(&name, super::FILE_READ_ATTRIBUTES).unwrap();
+            let volume = super::volume_of_file(&file).unwrap();
+            assert_eq!(volume, super::volume_of(&name).unwrap());
+            assert!(volume.starts_with(r"\\?\Volume{") && volume.ends_with('}'));
+            drop(file);
+            if crate::privilege::is_elevated() == Some(true) {
+                let mut raw = Vec::new();
+                super::open(&path).unwrap().read_to_end(&mut raw).unwrap();
+                assert!(raw == contents, "the bytes read from the volume differ");
+            } else {
+                eprintln!("not elevated: a volume cannot be opened, so the file is not read");
+            }
+            drop(lock);
+            std::fs::remove_dir_all(&dir).unwrap();
+        }
+
+        /// A folder on a volume other than the one the temporary folder is
+        /// on, for a test to use and remove, if the machine has one that
+        /// can be written to.
+        fn folder_on_another_volume(name: &str) -> Option<std::path::PathBuf> {
+            let here = super::volume_of(&std::env::temp_dir().to_string_lossy()).ok()?;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |since| since.as_nanos());
+            ('C'..='Z').find_map(|letter| {
+                let root = format!(r"{letter}:\");
+                if super::volume_of(&root).ok().filter(|there| *there != here).is_none() {
+                    return None;
+                }
+                let folder = Path::new(&root)
+                    .join(format!("forensickle-{name}-{}-{now}", std::process::id()));
+                std::fs::create_dir_all(&folder).ok().map(|()| folder)
+            })
+        }
+
+        /// A file reached through a link to a folder on another volume is
+        /// placed on the volume it is on, not the one its path starts on,
+        /// and (with the rights to open a volume) read from there.
+        #[test]
+        fn a_file_reached_through_a_link_to_another_volume_is_read_from_its_own() {
+            let Some(there) = folder_on_another_volume("linked") else {
+                eprintln!("no second volume that can be written to, skipping");
+                return;
+            };
+            let dir = fresh_folder("link");
+            let link = dir.join("link");
+            let made = std::process::Command::new("cmd")
+                .args(["/c", "mklink", "/J"])
+                .arg(&link)
+                .arg(&there)
+                .output()
+                .unwrap();
+            assert!(made.status.success(), "the link could not be made: {made:?}");
+            let contents: Vec<u8> = (0..20_000u32).flat_map(|n| (n * 7).to_le_bytes()).collect();
+            written_through(&there.join("made-up.bin"), &contents);
+            let through = link.join("made-up.bin");
+            let lock = held(&through);
+
+            // The file itself says which volume it is on, and that is the
+            // one asked. Windows, asked by the path, follows the link and
+            // says the same, so neither way reads another volume's
+            // clusters; the link's own volume is not the answer.
+            let name = through.to_string_lossy();
+            let file = super::open_handle(&name, super::FILE_READ_ATTRIBUTES).unwrap();
+            let own = super::volume_of(&there.to_string_lossy()).unwrap();
+            let links = super::volume_of(&dir.to_string_lossy()).unwrap();
+            assert_ne!(own, links);
+            assert_eq!(super::volume_of_file(&file).unwrap(), own);
+            assert_eq!(super::volume_of(&name).unwrap(), own);
+            drop(file);
+            if crate::privilege::is_elevated() == Some(true) {
+                let mut raw = Vec::new();
+                super::open(&through).unwrap().read_to_end(&mut raw).unwrap();
+                assert!(raw == contents, "the bytes read from the volume differ");
+            } else {
+                eprintln!("not elevated: a volume cannot be opened, so the file is not read");
+            }
+            drop(lock);
+            // The link first, so that removing the folder it is in does
+            // not follow it.
+            std::fs::remove_dir(&link).unwrap();
+            std::fs::remove_dir_all(&dir).unwrap();
+            std::fs::remove_dir_all(&there).unwrap();
         }
 
         /// A file of a few bytes, which NTFS keeps inside its own record,
@@ -1719,6 +1926,52 @@ mod win {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_long_path_is_given_in_the_form_with_no_limit() {
+        let deep = format!(r"C:\Users\ada\{}\made-up.db", "folder\\".repeat(40));
+        assert!(deep.len() > 260);
+        assert_eq!(long_name(&deep), format!(r"\\?\{deep}"));
+        assert_eq!(
+            long_name(&deep.replace('\\', "/")),
+            format!(r"\\?\{deep}"),
+            "the form with no limit takes backslashes only"
+        );
+        let share = format!(r"\\server\share\{}x", "folder\\".repeat(40));
+        assert_eq!(long_name(&share), format!(r"\\?\UNC\{}", &share[2..]));
+        // Left as they are: a short path, one already in that form, a
+        // device, and a path that does not say where it starts.
+        for name in [
+            r"C:\Windows\System32\config\SYSTEM".to_string(),
+            format!(r"\\?\{deep}"),
+            format!(r"\\.\{}", "x".repeat(300)),
+            "folder\\".repeat(60),
+        ] {
+            assert_eq!(long_name(&name), name);
+        }
+    }
+
+    #[test]
+    fn the_volume_is_taken_from_the_start_of_a_path_that_names_it() {
+        let volume = r"\\?\Volume{01234567-89ab-cdef-0123-456789abcdef}";
+        assert_eq!(
+            volume_in(&format!(r"{volume}\Users\ada\made-up.db")).as_deref(),
+            Some(volume)
+        );
+        assert_eq!(volume_in(r"C:\Users\ada\{odd}\made-up.db"), None);
+        assert_eq!(volume_in(r"\\?\C:\Users\ada"), None);
+    }
+
+    #[test]
+    fn a_file_whose_valid_length_is_unknown_is_not_read_whole() {
+        assert_eq!(known_valid(Some(4096), 8192).unwrap(), 4096);
+        assert_eq!(known_valid(Some(0), 8192).unwrap(), 0);
+        // An empty file is read as empty, whether or not it was answered.
+        assert_eq!(known_valid(None, 0).unwrap(), 0);
+        let refused = known_valid(None, 8192).unwrap_err().to_string();
+        assert!(refused.contains("could not be found"), "{refused}");
+        assert!(refused.contains("not read from the volume"), "{refused}");
+    }
 
     /// A file record with one attribute before the unnamed $DATA, and the
     /// sector-end bytes swapped out as NTFS stores them.

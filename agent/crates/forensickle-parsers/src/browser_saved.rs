@@ -591,14 +591,9 @@ const COLLECTION_FIELDS: [&str; 36] = [
 ];
 
 /// A time Edge writes in seconds for some items and in milliseconds for
-/// the rest. A count of seconds this large would be after the year 5000.
+/// the rest.
 fn seconds_or_ms(value: Option<i64>) -> Option<i64> {
-    let value = value.filter(|value| *value > 0)?;
-    Some(if value < 100_000_000_000 {
-        value.saturating_mul(1000)
-    } else {
-        value
-    })
+    value.and_then(crate::epoch::guessed)
 }
 
 /// A whole number a column holds as one, or as one with a fraction.

@@ -90,7 +90,7 @@ use std::io::{BufReader, Read};
 use forensickle_core::Platform;
 use serde_json::{json, Value};
 
-use crate::hive::filetime_ms;
+use crate::hive::filetime;
 use crate::{ParseError, Parser, SourceFile};
 
 /// The table of the drive Windows is on, or of the other drives.
@@ -244,6 +244,7 @@ impl Parser for Mft {
                     }
                 };
                 totals.records += 1;
+                totals.torn_unreported += u64::from(record.torn_unreported);
                 if record.is_extension() {
                     totals.extensions += 1;
                     return Ok(());
@@ -273,6 +274,7 @@ impl Parser for Mft {
             "extension_records": totals.extensions,
             "damaged_records": totals.damaged,
             "unused_records": totals.unused,
+            "unused_records_failing_check": totals.torn_unreported,
         }))
     }
 }
@@ -289,6 +291,8 @@ struct Totals {
     extensions: u64,
     damaged: u64,
     unused: u64,
+    /// Records with no flags that have a sector without the check value.
+    torn_unreported: u64,
 }
 
 impl Totals {
@@ -366,6 +370,9 @@ struct Record {
     base: (u64, u16),
     attributes: Vec<Attribute>,
     errors: Vec<String>,
+    /// True for a record not in use with a sector that lacks the check
+    /// value: counted, and not reported on the entry (see `record`).
+    torn_unreported: bool,
 }
 
 #[derive(Clone)]
@@ -510,6 +517,7 @@ fn record(block: &mut [u8], index: u64) -> Slot {
         _ => return Slot::Unused,
     }
     let mut errors = Vec::new();
+    let mut torn_unreported = false;
     let word = |block: &[u8], at: usize| u16_at(block, at).unwrap_or(0);
     let flags = word(block, 0x16);
 
@@ -526,10 +534,21 @@ fn record(block: &mut [u8], index: u64) -> Slot {
             if at + 2 > block.len() {
                 break;
             }
-            if block[at..at + 2] != check && flags != 0 {
-                errors.push(format!(
-                    "sector {sector} of the record was not written whole"
-                ));
+            if block[at..at + 2] != check {
+                // A record with no flags (a deleted file's, or one never
+                // given to a file) is not reported on its entry: whether
+                // such records always carry the check value has not been
+                // shown on enough volumes, and a volume has a great many
+                // of them. They are counted in the summary
+                // (`unused_records_failing_check`), so that a table read
+                // from a real volume says which it is.
+                if flags != 0 {
+                    errors.push(format!(
+                        "sector {sector} of the record was not written whole"
+                    ));
+                } else {
+                    torn_unreported = true;
+                }
             }
             let saved = [block[list + sector * 2], block[list + sector * 2 + 1]];
             block[at..at + 2].copy_from_slice(&saved);
@@ -594,6 +613,7 @@ fn record(block: &mut [u8], index: u64) -> Slot {
         base: reference(u64_at(block, 0x20).unwrap_or(0)),
         attributes,
         errors,
+        torn_unreported,
     })
 }
 
@@ -683,7 +703,7 @@ fn entries_of(record: &Record, source: &str, drive: &str, folders: &Folders) -> 
         .first(LOGGED_UTILITY_STREAM)
         .map(|attribute| attribute.name.clone());
     let error = (!record.errors.is_empty()).then(|| record.errors.join("; "));
-    let ms = |ticks: Option<u64>| ticks.map(filetime_ms);
+    let ms = |ticks: Option<u64>| ticks.and_then(filetime);
     let whole_second = |ticks: Option<u64>| ticks.is_some_and(|t| (t / 10_000) % 1000 == 0);
 
     let mut entries = Vec::new();
@@ -731,10 +751,10 @@ fn entries_of(record: &Record, source: &str, drive: &str, folders: &Folders) -> 
                 "modified": ms(modified),
                 "record_changed": ms(time(16)),
                 "accessed": ms(time(24)),
-                "fn_created": filetime_ms(name.created),
-                "fn_modified": filetime_ms(name.modified),
-                "fn_record_changed": filetime_ms(name.record_changed),
-                "fn_accessed": filetime_ms(name.accessed),
+                "fn_created": filetime(name.created),
+                "fn_modified": filetime(name.modified),
+                "fn_record_changed": filetime(name.record_changed),
+                "fn_accessed": filetime(name.accessed),
                 "created_before_name": created.is_some_and(|created| created < name.created),
                 "usec_zeros": whole_second(created) || whole_second(modified),
                 "copied": matches!((created, modified), (Some(c), Some(m)) if m < c),
@@ -865,6 +885,65 @@ fn link_target(content: &[u8]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_record_not_in_use_that_fails_the_check_is_counted() {
+        // A deleted file's record, with the end of its first sector
+        // written over.
+        let mut deleted = file_record(
+            41,
+            2,
+            0,
+            (0, 0),
+            &[standard(MARCH, MARCH, 0x20), named(1, ROOT, "gone.txt", 1, MARCH)],
+        );
+        deleted[510..512].copy_from_slice(&[0xEE, 0xEE]);
+        let mut entries = Vec::new();
+        let summary = Mft("mft_system")
+            .parse_each(&[table(&[(41, deleted)])], &mut |entry| {
+                entries.push(entry);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(summary["unused_records_failing_check"], 1);
+        let gone = entries.iter().find(|e| e["name"] == "gone.txt").unwrap();
+        assert_eq!(gone["in_use"], false);
+        assert_eq!(gone["error"], Value::Null);
+    }
+
+    #[test]
+    fn a_time_of_zero_is_no_time() {
+        let record = file_record(
+            41,
+            1,
+            IN_USE,
+            (0, 0),
+            &[standard(0, 0, 0x20), named(1, ROOT, "blank.txt", 1, 0)],
+        );
+        let mut entries = Vec::new();
+        Mft("mft_system")
+            .parse_each(&[table(&[(41, record)])], &mut |entry| {
+                entries.push(entry);
+                Ok(())
+            })
+            .unwrap();
+        let blank = entries
+            .iter()
+            .find(|e| e["name"] == "blank.txt")
+            .expect("the record is read");
+        for field in [
+            "created",
+            "modified",
+            "record_changed",
+            "accessed",
+            "fn_created",
+            "fn_modified",
+            "fn_record_changed",
+            "fn_accessed",
+        ] {
+            assert_eq!(blank[field], Value::Null, "{field}");
+        }
+    }
 
     /// 2024-03-01 00:00:00 UTC.
     const MARCH: u64 = 133_537_248_000_000_000;

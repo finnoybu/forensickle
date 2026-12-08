@@ -271,7 +271,7 @@ fn actions(data: &[u8]) -> Actions {
 /// A task's key under `Tree`.
 struct Shown {
     path: String,
-    written: i64,
+    written: Option<i64>,
     index: Option<u64>,
     has_sd: bool,
 }

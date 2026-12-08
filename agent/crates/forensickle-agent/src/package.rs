@@ -42,6 +42,8 @@ use forensickle_core::plan::{resolve, ArtifactSetting, ParseOn, Profile, RunMode
 use forensickle_core::profiles::Profiles;
 use forensickle_core::registry::{PlatformConfig, SourceType};
 use forensickle_core::snapshot::{self, Snapshot};
+use crate::watch::Moving;
+use forensickle_core::envelope::read_method;
 use forensickle_core::space::{self, Guarded};
 use forensickle_core::{
     hash, paths, time, History, Identity, Platform, Registry, ResultEnvelope, SourceRecord,
@@ -77,6 +79,11 @@ pub struct Manifest {
     /// Whether the agent ran as Administrator or root. A run that did not
     /// is incomplete: see the notes on each artifact. Null if unknown.
     pub elevated: Option<bool>,
+    /// Whether the machine keeps files' last-access times, as the
+    /// collection found it set. Where it does, a source whose
+    /// `read_method` is `file` may have had that time set by being read.
+    /// Null where the system has no such setting or it could not be read.
+    pub last_access: Option<forensickle_core::last_access::LastAccess>,
     pub profile_name: String,
     /// UTC epoch milliseconds.
     pub started: i64,
@@ -137,15 +144,15 @@ pub struct Run {
     pub manifest: Manifest,
 }
 
-type Zip = ZipWriter<Guarded<BufWriter<File>>>;
+type Zip = ZipWriter<Moving<Guarded<BufWriter<File>>>>;
 
 /// A file of the package, in `folder`: writing to it stops before it
 /// takes the last of the drive's room.
 fn package_file(path: &Path, folder: &Path) -> io::Result<Zip> {
-    Ok(ZipWriter::new(Guarded::new(
+    Ok(ZipWriter::new(Moving::new(Guarded::new(
         BufWriter::new(File::create(path)?),
         folder,
-    )))
+    ))))
 }
 
 fn zip_err(e: zip::result::ZipError) -> io::Error {
@@ -503,6 +510,8 @@ struct State {
     recovery: crate::recover::Recovery,
 }
 
+/// `collect_watched` with nobody watching and nothing to stop it.
+#[cfg(test)]
 pub fn collect(
     registry: &Registry,
     profile: &Profile,
@@ -540,18 +549,120 @@ pub fn collect_watched(
     )
 }
 
-/// Whether a collection stopped because the drive it writes to was down
-/// to what is always left free on it.
-fn out_of_room(error: &io::Error) -> bool {
-    error.kind() == io::ErrorKind::StorageFull || error.to_string().contains("is always left free")
+/// A name in `folder` for a package called `base`, that no package there
+/// has and none being written there will have: `base.zip`, or with a
+/// number after it where that is taken. Names are stamped to the second,
+/// and a second collection in the same second must not replace the first.
+fn free_name(folder: &Path, base: &str) -> String {
+    (1u32..)
+        .map(|n| match n {
+            1 => format!("{base}.zip"),
+            n => format!("{base}-{n}.zip"),
+        })
+        .find(|name| {
+            !folder.join(name).exists() && !folder.join(format!("{name}.partial")).exists()
+        })
+        .expect("there is always a next number")
+}
+
+/// Whether no program has `path` open: it can be opened with no other use
+/// of it allowed. Only Windows can be asked this way; elsewhere nothing
+/// is known, and the answer is no.
+fn not_in_use(path: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(path)
+            .is_ok()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        false
+    }
+}
+
+/// Removes what a collection that was ended before it finished left in
+/// `folder`: unfinished packages (`.partial`), working files beside them,
+/// and folders a database was recovered in. Each is removed only if no
+/// program has it open, since another collection may be writing to the
+/// same folder; what is left is named. Returns what to say in the log.
+fn clear_leftovers(folder: &Path) -> Vec<String> {
+    let mine = format!("_{}_", std::process::id());
+    let mut said = Vec::new();
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return said;
+    };
+    for path in entries.flatten().map(|entry| entry.path()) {
+        let name = path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let is_dir = path.is_dir();
+        let unfinished = !is_dir
+            && ((name.starts_with("forensickle_") && name.ends_with(".partial"))
+                || (name.starts_with(".forensickle-") && name.ends_with(".tmp")));
+        let recovery =
+            is_dir && name.starts_with("forensickle_ese_") && !name[15..].starts_with(&mine);
+        if !unfinished && !recovery {
+            continue;
+        }
+        let free = if is_dir {
+            files_under(&path).iter().all(|file| not_in_use(file))
+        } else {
+            not_in_use(&path)
+        };
+        let removed = free
+            && if is_dir {
+                std::fs::remove_dir_all(&path).is_ok()
+            } else {
+                std::fs::remove_file(&path).is_ok()
+            };
+        said.push(if removed {
+            format!("removed {name}, left in the output folder by a collection that did not finish")
+        } else {
+            format!(
+                "{name} was left in the output folder by a collection that did not finish, or \
+                 belongs to one under way; it is not removed"
+            )
+        });
+    }
+    said.sort();
+    said
+}
+
+/// Every file in `folder`, however deep.
+fn files_under(folder: &Path) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    let mut waiting = vec![folder.to_path_buf()];
+    while let Some(next) = waiting.pop() {
+        for path in std::fs::read_dir(&next)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+        {
+            if path.is_dir() {
+                waiting.push(path);
+            } else {
+                files.push(path);
+            }
+        }
+    }
+    files
 }
 
 /// As `collect_watched`, on a machine with `cores` processors: how many
 /// lanes the work is shared between follows from it (see `lanes_for`).
 ///
-/// A collection is not started on a drive already down to its reserve,
-/// and one stopped for want of room takes its unfinished files with it:
-/// they are what is using the room.
+/// A collection is not started on a drive already down to its reserve.
+/// One that ends in an error, whatever the error, takes its unfinished
+/// files with it: a package under a temporary name is of no use to
+/// anyone, and where the error was want of room they are what is using
+/// it.
 #[allow(clippy::too_many_arguments)]
 fn collect_on(
     registry: &Registry,
@@ -574,7 +685,7 @@ fn collect_on(
     let run = collect_run(
         registry, profile, identity, history, output_dir, watch, cancel, cores,
     );
-    if run.as_ref().is_err_and(out_of_room) {
+    if run.is_err() {
         let working = format!(".forensickle-{}-", std::process::id());
         for path in listed(output_dir) {
             let name = path
@@ -607,10 +718,16 @@ fn collect_run(
     let collection_id = forensickle_core::guid::new_guid(started).map_err(io::Error::other)?;
     std::fs::create_dir_all(output_dir)?;
 
-    let file_name = format!(
-        "forensickle_{}_{}.zip",
-        safe_name(&identity.hostname),
-        time::utc_stamp(started)
+    // Before this collection makes files of its own: what an earlier one
+    // that was ended left behind.
+    let leftovers = clear_leftovers(output_dir);
+    let file_name = free_name(
+        output_dir,
+        &format!(
+            "forensickle_{}_{}",
+            safe_name(&identity.hostname),
+            time::utc_stamp(started)
+        ),
     );
     let package_path = output_dir.join(&file_name);
     // Written under a temporary name so an interrupted run can never be
@@ -634,6 +751,12 @@ fn collect_run(
         identity.hostname,
         platform.as_str()
     ));
+    // Profiles kept somewhere other than the usual folder are searched
+    // too; one that cannot be is said here, once, and not in every
+    // per-user artifact's notes.
+    for note in paths::profile_notes(&profiles, &|name| std::env::var(name).ok()) {
+        log.line(note);
+    }
     log.line(format!(
         "profile '{}', {} artifact(s); {}; writing to {}",
         profile.name,
@@ -645,6 +768,9 @@ fn collect_run(
         },
         output_dir.display()
     ));
+    for said in leftovers {
+        log.line(said);
+    }
     if let Some(free) = space::free(output_dir) {
         log.line(format!(
             "{} free on the drive written to; {} of it is always left free",
@@ -971,6 +1097,7 @@ fn collect_run(
         identity: identity.clone(),
         history,
         elevated: forensickle_core::privilege::is_elevated(),
+        last_access: forensickle_core::last_access::now(),
         profile_name: profile.name.clone(),
         started,
         finished: time::epoch_ms_now(),
@@ -979,6 +1106,14 @@ fn collect_run(
         report: crate::view::REPORT_NAME,
         artifacts,
     };
+    // What the collection cost the endpoint at its most, for whoever has
+    // to judge whether a machine can spare it.
+    if let Some(peak) = forensickle_live::peak_memory() {
+        log.line(format!(
+            "the most memory held at one time: {}",
+            space::size(peak)
+        ));
+    }
     log.line(if cancelled {
         "collection stopped before every artifact was collected"
     } else {
@@ -997,7 +1132,7 @@ fn collect_run(
 
     let mut inner = zip.finish().map_err(zip_err)?;
     inner.flush()?;
-    inner.get_ref().get_ref().sync_all()?;
+    inner.get_ref().get_ref().get_ref().sync_all()?;
     drop(inner);
     std::fs::rename(&partial_path, &package_path)?;
     Ok(Run {
@@ -1043,14 +1178,20 @@ fn log_outcome(log: &mut Log, artifact_id: &str, outcome: &mut Outcome) {
     for message in &outcome.messages {
         log.line(format!("{artifact_id}: note: {message}"));
     }
+    // The most memory held up to here: it only ever rises, so the artifact
+    // it rose at is the one that cost it (or one that ran beside it).
     log.line(format!(
-        "{artifact_id}: finished, {}{} in {:.1} s",
+        "{artifact_id}: finished, {}{} in {:.1} s{}",
         outcome.status,
         match outcome.entries {
             Some(entries) => format!(", {entries} entries"),
             None => String::new(),
         },
-        outcome.duration_ms as f64 / 1000.0
+        outcome.duration_ms as f64 / 1000.0,
+        match forensickle_live::peak_memory() {
+            Some(peak) => format!("; most memory held so far {}", space::size(peak)),
+            None => String::new(),
+        }
     ));
 }
 
@@ -1258,21 +1399,45 @@ fn run_tables(
             }
             work.turn.notify_all();
         };
-        let piece = ntfs_piece(
-            zip,
-            kept.as_deref_mut(),
-            id,
-            config,
-            parse_on,
-            collect_source,
-            host,
-            &mut log,
-            &mut written,
-            fresh,
-            false,
-            Some((unit.path.clone(), unit.number)),
-            &release,
-        );
+        // A fault in the work on one drive's table is that artifact's
+        // error, as it is for the artifacts worked on in groups (see
+        // `run_groups`). The other drives and the other tables are still
+        // read, and the package still has its manifest.
+        let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            ntfs_piece(
+                zip,
+                kept.as_deref_mut(),
+                id,
+                config,
+                parse_on,
+                collect_source,
+                host,
+                &mut log,
+                &mut written,
+                fresh,
+                false,
+                Some((unit.path.clone(), unit.number)),
+                &release,
+            )
+        }));
+        let piece = match ran {
+            Ok(piece) => piece,
+            Err(fault) => {
+                let mut outcome = faulted(parse_on, &*fault);
+                // An artifact of several drives says which one it was.
+                for message in &mut outcome.messages {
+                    *message = format!("{}: {message}", unit.path.display());
+                }
+                log.line(format!("{id}: {}", outcome.messages.join("; ")));
+                Ok(Piece {
+                    outcome,
+                    parts: Vec::new(),
+                    count: 0,
+                    summary: serde_json::Value::Null,
+                    parsed_any: false,
+                })
+            }
+        };
         // The disk is let go whatever came of it.
         release();
         let whole = {
@@ -1291,7 +1456,13 @@ fn run_tables(
             })
         };
         if let Some((pieces, notes, began)) = whole {
-            let mut outcome = table_outcome(zip, id, host, collect_source, pieces, notes, began)?;
+            let ran = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                table_outcome(zip, id, host, collect_source, pieces, notes, began)
+            }));
+            let mut outcome = match ran {
+                Ok(outcome) => outcome?,
+                Err(fault) => faulted(parse_on, &*fault),
+            };
             log_outcome(&mut log, id, &mut outcome);
             let _ = tell.send(Told::Finished(id.to_string(), Box::new(outcome)));
         }
@@ -1607,6 +1778,44 @@ fn run_artifact(
     host: &Host,
     state: &mut State,
 ) -> io::Result<Outcome> {
+    run_sources(
+        zip,
+        kept,
+        artifact_id,
+        config,
+        parse_on,
+        collect_source,
+        host,
+        state,
+        None,
+    )
+}
+
+/// `run_artifact`, or the same for the files `given` where the artifact
+/// found its files as it ran and no pattern names them.
+#[allow(clippy::too_many_arguments)]
+fn run_sources(
+    zip: &mut Zip,
+    kept: Option<&mut Zip>,
+    artifact_id: &str,
+    config: &PlatformConfig,
+    parse_on: ParseOn,
+    collect_source: bool,
+    host: &Host,
+    state: &mut State,
+    given: Option<Vec<PathBuf>>,
+) -> io::Result<Outcome> {
+    if config.source_type == SourceType::LiveData {
+        return run_live(
+            zip,
+            artifact_id,
+            config,
+            parse_on,
+            collect_source,
+            host,
+            state,
+        );
+    }
     let State {
         written,
         shared,
@@ -1635,9 +1844,6 @@ fn run_artifact(
         incomplete: false,
     };
 
-    if config.source_type == SourceType::LiveData {
-        return run_live(zip, artifact_id, identity, platform, outcome);
-    }
     // Reading the sources: stopped if it gets no further (see `watch`).
     let reading = crate::watch::Watch::start(
         format!("reading the sources of {artifact_id}"),
@@ -1701,7 +1907,14 @@ fn run_artifact(
         return Ok(outcome);
     }
 
-    let expansion = paths::expand_all(&on_every_drive(&config.source_paths));
+    let expansion = match given {
+        // Paths as found: none of them is a pattern.
+        Some(paths) => paths::Expansion {
+            paths,
+            unresolved: Vec::new(),
+        },
+        None => paths::expand_all(&on_every_drive(&config.source_paths)),
+    };
     outcome.messages.extend(expansion.unresolved);
 
     // Whether anything here will parse these sources decides how they are
@@ -1914,6 +2127,7 @@ fn run_artifact(
                     changed,
                     user_sid: user_sid.clone(),
                     read_from_volume,
+                    read_method: read_method(read_from_volume),
                     starts_at: None,
                     preserved: package_path.is_some(),
                     package_path,
@@ -2024,6 +2238,7 @@ fn run_artifact(
                 changed: None,
                 user_sid: None,
                 read_from_volume: copied.read_from_volume,
+                read_method: read_method(copied.read_from_volume),
                 starts_at: None,
                 preserved: package_path.is_some(),
                 package_path,
@@ -2065,12 +2280,12 @@ fn run_artifact(
                             outcome.status = "error";
                         }
                     }
-                    Ok((result_path, count, note)) => {
+                    Ok((result_path, count, notes)) => {
                         log.line(format!(
                             "{artifact_id}: {count} entries written in {:.1} s",
                             began.elapsed().as_secs_f64()
                         ));
-                        if let Some(note) = note {
+                        for note in notes {
                             log.line(format!("{artifact_id}: {note}"));
                             outcome.messages.push(note);
                         }
@@ -2091,7 +2306,8 @@ fn run_artifact(
                         outcome.status = "error";
                     }
                 }
-                Ok(mut entries) => {
+                Ok((mut entries, said)) => {
+                    outcome.messages.extend(said);
                     outcome.messages.extend(parser.remarks(&readable, &entries));
                     outcome
                         .messages
@@ -2184,6 +2400,8 @@ fn ntfs_finish(
         return Err(io::Error::other("an artifact with nothing done for it"));
     };
     for piece in pieces {
+        // What one drive's part lacks, the whole lacks.
+        outcome.incomplete |= piece.outcome.incomplete;
         outcome.source_files.extend(piece.outcome.source_files);
         for message in piece.outcome.messages {
             // What is said of the artifact as a whole is said once.
@@ -2249,6 +2467,13 @@ fn ntfs_piece(
     only: Option<(PathBuf, usize)>,
     read_done: &dyn Fn(),
 ) -> io::Result<Piece> {
+    #[cfg(test)]
+    if only
+        .as_ref()
+        .is_some_and(|(path, _)| path.to_string_lossy().contains("planted-fault"))
+    {
+        panic!("planted for the test");
+    }
     let parser = (parse_on == ParseOn::Endpoint)
         .then(|| forensickle_parsers::lookup(artifact_id, host.platform))
         .flatten();
@@ -2626,6 +2851,7 @@ fn ntfs_piece(
                                         changed: None,
                                         user_sid: None,
                                         read_from_volume: from_volume,
+                                        read_method: read_method(from_volume),
                                         starts_at: None,
                                         preserved: kept.is_some(),
                                         package_path: kept,
@@ -2680,7 +2906,9 @@ fn ntfs_piece(
                         ) -> Result<
                             (),
                             forensickle_parsers::ParseError,
-                        >| { parser.parse_each(&owned, give) },
+                        >| {
+                            forensickle_parsers::notes::taking(|| parser.parse_each(&owned, give))
+                        },
                         || {
                             forensickle_parsers::ParseError::Malformed(
                                 "the parse was stopped".into(),
@@ -2706,7 +2934,13 @@ fn ntfs_piece(
                     // A package that cannot be written to ends the run.
                     wrote?;
                     let result = match ran? {
-                        crate::watch::Parsed::Done(result) => result,
+                        crate::watch::Parsed::Done((result, said)) => {
+                            for note in said {
+                                log.line(format!("{original_path}: {note}"));
+                                outcome.messages.push(note);
+                            }
+                            result
+                        }
                         stopped_early => {
                             let why = match stopped_early {
                                 crate::watch::Parsed::Stalled(e) => format!("parsing {e}"),
@@ -2779,6 +3013,7 @@ fn ntfs_piece(
             changed: times.changed,
             user_sid: None,
             read_from_volume,
+            read_method: read_method(read_from_volume),
             starts_at: (skipped > 0).then_some(skipped),
             preserved: package_path.is_some(),
             package_path,
@@ -3067,9 +3302,10 @@ fn write_result(
     Ok(())
 }
 
-/// What `write_streamed` wrote: the result's path, how many entries, and a
-/// note when the parser was stopped before it finished.
-type Streamed = (String, u64, Option<String>);
+/// What `write_streamed` wrote: the result's path, how many entries, and
+/// what there is to note: that the parser was stopped before it finished,
+/// and whatever it said it could not read.
+type Streamed = (String, u64, Vec<String>);
 
 /// Parses sources already read, writing the entries to the package as the
 /// parser hands them over: one file of lines, and a result that names it.
@@ -3097,7 +3333,7 @@ fn write_streamed(
         move |give: &mut dyn FnMut(
             serde_json::Value,
         ) -> Result<(), forensickle_parsers::ParseError>| {
-            parser.parse_each(&owned, give)
+            forensickle_parsers::notes::taking(|| parser.parse_each(&owned, give))
         },
         || forensickle_parsers::ParseError::Malformed("the parse was stopped".into()),
         &mut |entry| {
@@ -3111,25 +3347,25 @@ fn write_streamed(
             Ok(())
         },
     )?;
-    let (mut summary, note) = match ran {
-        crate::watch::Parsed::Done(Ok(summary)) => (summary, None),
-        crate::watch::Parsed::Done(Err(e)) => {
+    let (mut summary, notes) = match ran {
+        crate::watch::Parsed::Done((Ok(summary), said)) => (summary, said),
+        crate::watch::Parsed::Done((Err(e), _)) => {
             // No half a result is left in the package.
             zip.abort_file().map_err(zip_err)?;
             return Ok(Err(e.to_string()));
         }
         crate::watch::Parsed::Stalled(e) => (
             serde_json::Value::Null,
-            Some(format!(
+            vec![format!(
                 "parsing {e}; the {count} entries it gave before that are in the package"
-            )),
+            )],
         ),
         crate::watch::Parsed::Failed => (
             serde_json::Value::Null,
-            Some(format!(
+            vec![format!(
                 "parsing stopped unexpectedly (the parser failed); the {count} entries it gave \
                  before that are in the package"
-            )),
+            )],
         ),
     };
     let mut parts = Vec::new();
@@ -3155,7 +3391,7 @@ fn write_streamed(
     zip.start_file(result_path.as_str(), options())
         .map_err(zip_err)?;
     serde_json::to_writer_pretty(&mut *zip, &envelope).map_err(io::Error::other)?;
-    Ok(Ok((result_path, count, note)))
+    Ok(Ok((result_path, count, notes)))
 }
 
 /// How long a parser that gives all its entries at once (and so has no
@@ -3172,18 +3408,22 @@ fn parse_watched(
     artifact_id: &str,
     parser: &'static dyn forensickle_parsers::Parser,
     sources: &[SourceFile],
-) -> io::Result<Result<Vec<serde_json::Value>, String>> {
+) -> io::Result<Result<(Vec<serde_json::Value>, Vec<String>), String>> {
     let parsing = crate::watch::Watch::start(format!("parsing {artifact_id}"), stall_limit() * 3);
     let owned = sources.to_vec();
     let ran = crate::watch::run_watched(
         &parsing,
-        move |_: &mut dyn FnMut(()) -> Result<(), ()>| parser.parse(&owned),
+        // With the entries, what the parser said it could not read (see
+        // `forensickle_parsers::notes`), taken on the thread it ran on.
+        move |_: &mut dyn FnMut(()) -> Result<(), ()>| {
+            forensickle_parsers::notes::taking(|| parser.parse(&owned))
+        },
         || (),
         &mut |()| Ok(()),
     )?;
     Ok(match ran {
-        crate::watch::Parsed::Done(Ok(entries)) => Ok(entries),
-        crate::watch::Parsed::Done(Err(e)) => Err(format!("parse failed: {e}")),
+        crate::watch::Parsed::Done((Ok(entries), said)) => Ok((entries, said)),
+        crate::watch::Parsed::Done((Err(e), _)) => Err(format!("parse failed: {e}")),
         crate::watch::Parsed::Stalled(e) => {
             Err(format!("parsing {e}; nothing it found is in the package"))
         }
@@ -3255,25 +3495,56 @@ fn answer_within<T: Send + 'static>(
 fn run_live(
     zip: &mut Zip,
     artifact_id: &str,
-    identity: &Identity,
-    platform: Platform,
-    mut outcome: Outcome,
+    config: &PlatformConfig,
+    parse_on: ParseOn,
+    collect_source: bool,
+    host: &Host,
+    state: &mut State,
 ) -> io::Result<Outcome> {
-    if outcome.parse_on != ParseOn::Endpoint {
+    let Host {
+        identity, platform, ..
+    } = *host;
+    let mut outcome = Outcome {
+        status: "no_sources",
+        parse_on,
+        entries: None,
+        result_path: None,
+        source_files: Vec::new(),
+        messages: Vec::new(),
+        duration_ms: 0,
+        incomplete: false,
+    };
+    // An artifact that finds its files as it runs has to run to find them,
+    // whether or not what it reads of them is wanted.
+    let keeping = collect_source && config.keeps_found_files;
+    if parse_on != ParseOn::Endpoint && !keeping {
         outcome.messages.push(
             "live data has no source to collect; it is only captured when parsed on the endpoint"
                 .to_string(),
         );
         return Ok(outcome);
     }
-    match forensickle_live::lookup(artifact_id, platform) {
+    let collector = forensickle_live::lookup(artifact_id, platform);
+    #[cfg(test)]
+    let collector = collector.or_else(|| tests::planted_collector(artifact_id));
+    match collector {
         None => {
             outcome.status = "collector_not_ported";
             outcome
                 .messages
                 .push("no Rust collector for this live artifact yet".to_string());
         }
-        Some(collector) => match answer_within(move || collector.collect(), STALL_LIMIT) {
+        Some(collector) => match answer_within(
+            move || {
+                collector.collect().map(|entries| {
+                    let found = keeping
+                        .then(|| collector.found_files(&entries))
+                        .flatten();
+                    (entries, found)
+                })
+            },
+            STALL_LIMIT,
+        ) {
             Err(Unanswered::Late) => {
                 outcome.status = "error";
                 outcome.messages.push(format!(
@@ -3292,25 +3563,253 @@ fn run_live(
                 outcome.status = "error";
                 outcome.messages.push(e.to_string());
             }
-            Ok(Ok(entries)) => {
-                write_result(
-                    zip,
-                    artifact_id,
-                    identity,
-                    Vec::new(),
-                    entries,
-                    &mut outcome,
-                )?;
-                outcome.status = "parsed";
+            Ok(Ok((entries, found))) => {
+                let mut records = Vec::new();
+                if let Some(found) = found {
+                    let wanted = found.len();
+                    let files = with_room(found, host.work_dir, &mut outcome.messages);
+                    if !files.is_empty() {
+                        let as_files = PlatformConfig {
+                            source_paths: Vec::new(),
+                            module: config.module.clone(),
+                            source_type: SourceType::File,
+                            keeps_found_files: false,
+                        };
+                        let copied = run_sources(
+                            zip,
+                            None,
+                            artifact_id,
+                            &as_files,
+                            ParseOn::None,
+                            true,
+                            host,
+                            state,
+                            Some(files),
+                        )?;
+                        outcome.messages.extend(copied.messages);
+                        outcome.incomplete |= copied.incomplete;
+                        records = copied.source_files;
+                    }
+                    if wanted > 0 {
+                        let size: u64 = records.iter().map(|record| record.size).sum();
+                        outcome.messages.push(format!(
+                            "{} of the {wanted} file(s) found are kept in the package: {}",
+                            records.len(),
+                            space::size(size)
+                        ));
+                    }
+                    outcome.source_files = records.clone();
+                }
+                let kept_some = !outcome.source_files.is_empty();
+                if parse_on == ParseOn::Endpoint {
+                    write_result(zip, artifact_id, identity, records, entries, &mut outcome)?;
+                    outcome.status = if kept_some {
+                        "parsed_and_collected"
+                    } else {
+                        "parsed"
+                    };
+                } else if kept_some {
+                    outcome.status = "collected";
+                }
             }
         },
     }
     Ok(outcome)
 }
 
+/// Of the files an artifact found, those that can be kept and leave the
+/// reserve free on the drive the package is written to, taken in the order
+/// found. There is no ceiling on the size of one file. Each one left out
+/// is named in `messages`, with its size.
+fn with_room(found: Vec<String>, work_dir: &Path, messages: &mut Vec<String>) -> Vec<PathBuf> {
+    let free = room_left(work_dir);
+    let mut taken: u64 = 0;
+    let mut files = Vec::new();
+    for path in found {
+        let size = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        let after = taken.saturating_add(size);
+        if free.is_some_and(|free| after.saturating_add(space::RESERVE) > free) {
+            messages.push(format!(
+                "{path} ({}) is not kept: with it, less than the reserve of {} would be left \
+                 free on the drive the package is written to",
+                space::size(size),
+                space::size(space::RESERVE)
+            ));
+            continue;
+        }
+        taken = after;
+        files.push(PathBuf::from(path));
+    }
+    files
+}
+
+/// The bytes free where the package is written, as `space::free` gives
+/// them. A test can say how many there are.
+fn room_left(work_dir: &Path) -> Option<u64> {
+    #[cfg(test)]
+    if let Some(said) = *tests::ROOM_LEFT.lock().unwrap() {
+        if work_dir.to_string_lossy().contains("found-files") {
+            return Some(said);
+        }
+    }
+    space::free(work_dir)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Stands in for a collector that finds files as it runs: it "finds"
+    /// what the test has said is there.
+    struct Planted;
+    static PLANTED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    pub(super) static ROOM_LEFT: std::sync::Mutex<Option<u64>> = std::sync::Mutex::new(None);
+
+    impl forensickle_live::LiveCollector for Planted {
+        fn artifact_id(&self) -> &'static str {
+            "finds_files"
+        }
+        fn platforms(&self) -> &'static [Platform] {
+            &[]
+        }
+        fn fields(&self) -> &'static [&'static str] {
+            &["path"]
+        }
+        fn collect(&self) -> Result<Vec<Value>, forensickle_live::LiveError> {
+            Ok(PLANTED
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|path| serde_json::json!({ "path": path }))
+                .collect())
+        }
+        fn found_files(&self, entries: &[Value]) -> Option<Vec<String>> {
+            Some(
+                entries
+                    .iter()
+                    .filter_map(|entry| entry["path"].as_str().map(str::to_string))
+                    .collect(),
+            )
+        }
+    }
+
+    pub(super) fn planted_collector(
+        artifact_id: &str,
+    ) -> Option<&'static dyn forensickle_live::LiveCollector> {
+        (artifact_id == "finds_files").then_some(&Planted as &dyn forensickle_live::LiveCollector)
+    }
+
+    /// The files an artifact finds as it runs are kept when a profile asks
+    /// for them, each with its hash; one there is no room for is named and
+    /// left; and a profile that does not ask keeps none.
+    #[test]
+    fn the_files_a_live_artifact_finds_are_kept_when_asked_for() {
+        let fx = fixture("found-files");
+        let mail = fx.dir.join("mail");
+        std::fs::create_dir_all(&mail).unwrap();
+        // A name with characters a pattern would take as its own.
+        let first = mail.join("made-up [archive] 100%.pst");
+        let second = mail.join("made-up.ost");
+        std::fs::write(&first, vec![7u8; 3000]).unwrap();
+        std::fs::write(&second, vec![9u8; 5000]).unwrap();
+        *PLANTED.lock().unwrap() = vec![
+            first.display().to_string(),
+            second.display().to_string(),
+        ];
+        let definition: forensickle_core::ArtifactDefinition =
+            serde_json::from_value(serde_json::json!({
+                "artifact_id": "finds_files", "display_name": "finds_files", "category": "Test",
+                "can_parse": true, "can_retain": true,
+                "platforms": { Platform::current().as_str(): {
+                    "source_type": "live_data", "keeps_found_files": true } }
+            }))
+            .unwrap();
+        let registry = Registry::from_definitions(vec![definition]).unwrap();
+        let profile = |parse, collect| Profile {
+            name: "found".into(),
+            artifacts: [(
+                "finds_files".to_string(),
+                ArtifactSetting {
+                    parse,
+                    collect,
+                    parse_location: None,
+                },
+            )]
+            .into_iter()
+            .collect(),
+        };
+        let run_with = |parse, collect, out: &str| {
+            collect_package(&registry, &profile(parse, collect), &fx, out)
+        };
+
+        // Asked for: both are kept, and are what was on the disk.
+        let run = run_with(true, Collect::Upload, "asked");
+        let outcome = &run.manifest.artifacts["finds_files"];
+        assert_eq!(outcome.status, "parsed_and_collected", "{:?}", outcome.messages);
+        assert_eq!(outcome.entries, Some(2));
+        assert_eq!(outcome.source_files.len(), 2);
+        let sizes: Vec<u64> = outcome.source_files.iter().map(|s| s.size).collect();
+        assert_eq!(sizes, vec![3000, 5000]);
+        for (record, bytes) in outcome.source_files.iter().zip([7u8, 9u8]) {
+            let held = read_entry(&run.package_path, record.package_path.as_ref().unwrap());
+            assert_eq!(held.len() as u64, record.size);
+            assert!(held.iter().all(|b| *b == bytes));
+            assert_eq!(record.sha256.len(), 64);
+        }
+        assert!(
+            outcome
+                .messages
+                .iter()
+                .any(|m| m.starts_with("2 of the 2 file(s) found are kept in the package")),
+            "{:?}",
+            outcome.messages
+        );
+
+        // Not asked for: read, and nothing kept.
+        let run = run_with(true, Collect::None, "not-asked");
+        let outcome = &run.manifest.artifacts["finds_files"];
+        assert_eq!(outcome.status, "parsed");
+        assert!(outcome.source_files.is_empty());
+
+        // Kept and not read: the files, and no result.
+        let run = run_with(false, Collect::Upload, "kept-only");
+        let outcome = &run.manifest.artifacts["finds_files"];
+        assert_eq!(outcome.status, "collected", "{:?}", outcome.messages);
+        assert_eq!(outcome.source_files.len(), 2);
+        assert!(outcome.result_path.is_none());
+
+        // Room for the first and not for both: the second is named and left.
+        *ROOM_LEFT.lock().unwrap() = Some(space::RESERVE + 4000);
+        let run = run_with(true, Collect::Upload, "no-room");
+        *ROOM_LEFT.lock().unwrap() = None;
+        let outcome = &run.manifest.artifacts["finds_files"];
+        assert_eq!(outcome.source_files.len(), 1);
+        assert_eq!(outcome.source_files[0].size, 3000);
+        assert!(
+            outcome
+                .messages
+                .iter()
+                .any(|m| m.contains("made-up.ost") && m.contains("is not kept")),
+            "{:?}",
+            outcome.messages
+        );
+        assert!(outcome
+            .messages
+            .iter()
+            .any(|m| m.starts_with("1 of the 2 file(s) found are kept")));
+        std::fs::remove_dir_all(&fx.dir).unwrap();
+    }
+
+    fn collect_package(registry: &Registry, profile: &Profile, fx: &Fixture, out: &str) -> Run {
+        collect(
+            registry,
+            profile,
+            &fx.identity,
+            History::default(),
+            &fx.dir.join(out),
+        )
+        .unwrap()
+    }
     use forensickle_core::plan::{ArtifactSetting, Collect};
     use serde_json::Value;
     use std::io::Read;
@@ -3637,6 +4136,101 @@ mod tests {
         let hosts = &run.manifest.artifacts["hosts_file"];
         assert_eq!(hosts.entries, Some(2));
         assert!(hosts.source_files[0].preserved);
+        // Opened in the ordinary way, and the package says so, with what
+        // the machine does to a file's last-access time when it is.
+        assert_eq!(hosts.source_files[0].read_method.as_deref(), Some("file"));
+        assert_eq!(
+            run.manifest.last_access.is_some(),
+            cfg!(windows),
+            "{:?}",
+            run.manifest.last_access
+        );
+        let written: serde_json::Value =
+            serde_json::from_slice(&read_entry(&run.package_path, "manifest.json")).unwrap();
+        assert!(written.get("last_access").is_some());
+        assert_eq!(
+            written["artifacts"]["hosts_file"]["source_files"][0]["read_method"],
+            "file"
+        );
+        assert!(entry_names(&run.package_path).contains(&"manifest.json".to_string()));
+        std::fs::remove_dir_all(&fx.dir).unwrap();
+    }
+
+    /// The same for the lanes that read each drive's file table: a fault
+    /// on one drive is said of the artifact, and the other drives and the
+    /// other artifacts are as they would have been.
+    #[test]
+    fn a_fault_on_one_drives_table_is_its_error_and_the_rest_is_collected() {
+        let fx = fixture("table_fault");
+        let platform = Platform::current().as_str();
+        let table = small_file_table();
+        let names = ["d-mft", "planted-fault-mft", "f-mft"];
+        for name in names {
+            std::fs::write(fx.dir.join(name), &table).unwrap();
+        }
+        let paths: Vec<String> = names
+            .iter()
+            .map(|name| format!("{}/{name}", fx.dir.display()))
+            .collect();
+        let hosts = fx.dir.join("etc/hosts");
+        let registry = Registry::from_definitions(vec![
+            serde_json::from_value(serde_json::json!({
+                "artifact_id": "mft_data", "display_name": "MFT", "category": "Test",
+                "can_parse": true, "can_retain": true, "parse_location": "client",
+                "platforms": { platform: {
+                    "source_paths": paths, "source_type": "ntfs_artifact" } }
+            }))
+            .unwrap(),
+            serde_json::from_value(serde_json::json!({
+                "artifact_id": "hosts_file", "display_name": "hosts", "category": "Test",
+                "can_parse": true, "can_retain": true, "parse_location": "client",
+                "platforms": { platform: {
+                    "source_paths": [hosts.display().to_string()],
+                    "source_type": "file" } }
+            }))
+            .unwrap(),
+        ])
+        .unwrap();
+        let setting = ArtifactSetting {
+            parse: true,
+            collect: Collect::Upload,
+            parse_location: None,
+        };
+        let profile = Profile {
+            name: "table_fault".into(),
+            artifacts: ["mft_data", "hosts_file"]
+                .iter()
+                .map(|id| (id.to_string(), setting))
+                .collect(),
+        };
+        let run = collect(
+            &registry,
+            &profile,
+            &fx.identity,
+            History::default(),
+            &fx.dir.join("out"),
+        )
+        .unwrap();
+        let tables = &run.manifest.artifacts["mft_data"];
+        assert!(tables.incomplete);
+        let said: Vec<&String> = tables
+            .messages
+            .iter()
+            .filter(|message| message.contains("planted for the test"))
+            .collect();
+        assert_eq!(said.len(), 1, "{:?}", tables.messages);
+        assert!(said[0].contains("planted-fault-mft"), "{said:?}");
+        // The drives either side of it were read and parsed.
+        let read: Vec<&str> = tables
+            .source_files
+            .iter()
+            .map(|source| source.original_path.rsplit('/').next().unwrap())
+            .collect();
+        assert_eq!(read, ["d-mft", "f-mft"]);
+        assert_eq!(tables.status, "parsed_and_collected");
+        assert!(tables.entries.is_some_and(|entries| entries > 0));
+        // The other artifact, and the package itself, are whole.
+        assert_eq!(run.manifest.artifacts["hosts_file"].entries, Some(2));
         assert!(entry_names(&run.package_path).contains(&"manifest.json".to_string()));
         std::fs::remove_dir_all(&fx.dir).unwrap();
     }
@@ -4038,6 +4632,115 @@ mod tests {
         assert_eq!(std::fs::read_dir(&out).unwrap().count(), 1);
     }
 
+    #[test]
+    fn a_package_never_takes_the_name_of_another() {
+        let fx = fixture("names");
+        let out = fx.dir.join("out");
+        std::fs::create_dir_all(&out).unwrap();
+        assert_eq!(free_name(&out, "forensickle_LAB_20240301T000000Z"), "forensickle_LAB_20240301T000000Z.zip");
+        // One finished and one being written have the first two names.
+        std::fs::write(out.join("forensickle_LAB_20240301T000000Z.zip"), b"").unwrap();
+        std::fs::write(out.join("forensickle_LAB_20240301T000000Z-2.zip.partial"), b"").unwrap();
+        assert_eq!(
+            free_name(&out, "forensickle_LAB_20240301T000000Z"),
+            "forensickle_LAB_20240301T000000Z-3.zip"
+        );
+        std::fs::remove_dir_all(&out).unwrap();
+
+        // Two collections one after the other into one folder, in the same
+        // second or not: both packages are there.
+        let run = || {
+            collect(
+                &fx.registry,
+                &profile(Collect::None),
+                &fx.identity,
+                History::default(),
+                &out,
+            )
+            .unwrap()
+        };
+        let (first, second) = (run(), run());
+        assert_ne!(first.package_path, second.package_path);
+        assert!(first.package_path.exists() && second.package_path.exists());
+        assert_eq!(std::fs::read_dir(&out).unwrap().count(), 2);
+        std::fs::remove_dir_all(&fx.dir).unwrap();
+    }
+
+    #[test]
+    fn a_collection_asked_to_stop_leaves_a_package_and_nothing_else() {
+        let fx = fixture("stopped");
+        let out = fx.dir.join("out");
+        // Asked before the first artifact, as Ctrl-C at the command line
+        // or the window's button asks: nothing is started.
+        let stop = std::sync::atomic::AtomicBool::new(true);
+        let run = collect_watched(
+            &fx.registry,
+            &profile(Collect::Upload),
+            &fx.identity,
+            History::default(),
+            &out,
+            &mut |_| {},
+            &stop,
+        )
+        .unwrap();
+        assert!(run.manifest.cancelled);
+        let left: Vec<PathBuf> = std::fs::read_dir(&out)
+            .unwrap()
+            .flatten()
+            .map(|entry| entry.path())
+            .collect();
+        assert_eq!(left, [run.package_path.clone()]);
+        let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
+        assert!(log.contains("collection stopped before every artifact was collected"));
+        std::fs::remove_dir_all(&fx.dir).unwrap();
+    }
+
+    #[test]
+    fn what_an_ended_collection_left_is_removed_by_the_next() {
+        let fx = fixture("leftovers");
+        let out = fx.dir.join("out");
+        let recovery = out.join("forensickle_ese_4000000000_1");
+        std::fs::create_dir_all(recovery.join("as_read")).unwrap();
+        std::fs::write(recovery.join("as_read").join("SRUDB.dat"), b"x").unwrap();
+        let partial = out.join("forensickle_LAB_20240301T000000Z.zip.partial");
+        let lane = out.join("forensickle_LAB_20240301T000000Z.zip.lane-1.partial");
+        let working = out.join(".forensickle-4000000000-7.tmp");
+        // One that a collection under way still has open, and a file that
+        // is nothing to do with any collection.
+        let busy = out.join("forensickle_LAB_20240302T000000Z.zip.partial");
+        let other = out.join("notes.txt");
+        for path in [&partial, &lane, &working, &busy, &other] {
+            std::fs::write(path, b"x").unwrap();
+        }
+        let held = File::open(&busy).unwrap();
+
+        let run = collect(
+            &fx.registry,
+            &profile(Collect::None),
+            &fx.identity,
+            History::default(),
+            &out,
+        )
+        .unwrap();
+        let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
+        assert!(other.exists() && busy.exists());
+        // Only Windows can say that no program has a file open; elsewhere
+        // what is found is named and left.
+        if cfg!(windows) {
+            for path in [&partial, &lane, &working, &recovery] {
+                assert!(!path.exists(), "{} is still there", path.display());
+            }
+            assert_eq!(log.matches("removed ").count(), 4, "{log}");
+        }
+        assert!(
+            log.contains("forensickle_LAB_20240302T000000Z.zip.partial was left in the output folder"),
+            "{log}"
+        );
+        assert!(!log.contains("notes.txt"));
+        drop(held);
+        std::fs::remove_dir_all(&fx.dir).unwrap();
+    }
+
     /// Gives an entry for each line of each source, or fails on a source
     /// that says to.
     struct Lines;
@@ -4070,6 +4773,12 @@ mod tests {
                 for line in text.lines() {
                     if line == "fail" {
                         return Err(forensickle_parsers::ParseError::Malformed("told to".into()));
+                    }
+                    // A part of the source that cannot be read: said, and
+                    // the rest gone on with.
+                    if line == "damaged" {
+                        forensickle_parsers::notes::add("a part could not be read");
+                        continue;
                     }
                     // Lost its way: hands over nothing more, and never ends.
                     if line == "hang" {
@@ -4107,7 +4816,16 @@ mod tests {
         let many = "one\ntwo\nthree\n".repeat(200_000);
         assert_eq!(
             run("some", &[source("one\ntwo\n"), source("three\n")]),
-            Ok(("results/some.json".to_string(), 3, None))
+            Ok(("results/some.json".to_string(), 3, Vec::new()))
+        );
+        // What a parser says it could not read comes back with its count.
+        assert_eq!(
+            run("part", &[source("one\ndamaged\ntwo\n")]),
+            Ok((
+                "results/part.json".to_string(),
+                2,
+                vec!["a part could not be read".to_string()]
+            ))
         );
         assert_eq!(run("many", &[source(&many)]).unwrap().1, 600_000);
         assert_eq!(run("none", &[source("")]).unwrap().1, 0);
@@ -4121,7 +4839,7 @@ mod tests {
         let (result, count, note) = run("stuck", &[source("one\ntwo\nhang\nthree\n")]).unwrap();
         TEST_STALL_LIMIT.with(|limit| limit.set(None));
         assert_eq!((result.as_str(), count), ("results/stuck.json", 2));
-        let note = note.unwrap();
+        let note = note.join("; ");
         assert!(note.contains(crate::watch::STALL_MARK), "{note}");
         assert!(
             note.contains("the 2 entries it gave before that are in the package"),
@@ -4661,6 +5379,7 @@ mod tests {
         assert_eq!(outcome.entries, Some(2));
         let record = &outcome.source_files[0];
         assert!(record.read_from_volume);
+        assert_eq!(record.read_method.as_deref(), Some("volume"));
         let packaged = read_entry(&run.package_path, record.package_path.as_ref().unwrap());
         assert_eq!(packaged, std::fs::read(&hosts).unwrap());
         assert_eq!(hash::hash_reader(&packaged[..]).unwrap().0, record.sha256);

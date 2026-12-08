@@ -11,7 +11,8 @@
         "Slot"
       ],
       "record_tolerance": 0.0,
-      "value_tolerance": 0.001,
+      "value_tolerance": 0.0,
+      "value_tolerances": {"MFTEntry": 0.001, "MFTSequenceNumber": 0.001},
       "fields": {
         "BagPath": "bag_path",
         "Slot": "slot",

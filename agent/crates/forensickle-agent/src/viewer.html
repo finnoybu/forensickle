@@ -412,6 +412,7 @@ function showOverview() {
     ${fact('Finished', manifest.finished ? fmtTime(manifest.finished) + ' UTC' : '')}
     ${fact('Duration', manifest.started && manifest.finished ? fmtDuration(manifest.finished - manifest.started) : '')}
     ${fact('Elevated', manifest.elevated == null ? 'unknown' : manifest.elevated ? 'yes' : 'no')}
+    ${fact('Last-access times', manifest.last_access ? manifest.last_access.meaning : 'unknown')}
     ${fact('Agent version', manifest.agent_version)}
     ${fact('Agent build', buildSaid(manifest.agent_build))}
   </dl></div></div>`;
@@ -631,9 +632,9 @@ function showTab(which) {
   } else {
     rows = (o.source_files || []).map(s => ({
       original_path: s.original_path, size: s.size, sha256: s.sha256, modified: s.modified, created: s.created,
-      accessed: s.accessed, changed: s.changed, user_sid: s.user_sid, read_from_volume: s.read_from_volume || null, starts_at: s.starts_at ?? null, preserved: s.preserved, package_path: s.package_path,
+      accessed: s.accessed, changed: s.changed, user_sid: s.user_sid, read_from_volume: s.read_from_volume || null, read_method: s.read_method ?? null, starts_at: s.starts_at ?? null, preserved: s.preserved, package_path: s.package_path,
     }));
-    columns = ['original_path', 'size', 'sha256', 'modified', 'created', 'accessed', 'changed', 'user_sid', 'read_from_volume', 'starts_at', 'preserved', 'package_path']
+    columns = ['original_path', 'size', 'sha256', 'modified', 'created', 'accessed', 'changed', 'user_sid', 'read_from_volume', 'read_method', 'starts_at', 'preserved', 'package_path']
       .filter(c => rows.some(r => r[c] !== null && r[c] !== undefined));
   }
   types = remote ? remote.kinds : scan ? (scanTypes[current] || {}) : detectTypes(rows, columns);

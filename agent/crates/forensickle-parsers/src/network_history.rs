@@ -384,6 +384,41 @@ impl Parser for NetworkHistory {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_profile_that_cannot_be_read_does_not_hide_the_others() {
+        let mut b = Builder::new();
+        let profile = |b: &mut Builder, guid: &str, name: &str| {
+            let values = [b.value("ProfileName", Data::Text(name))];
+            b.key(guid, 133_537_248_000_000_000, &values, &[])
+        };
+        let first = profile(&mut b, "{AAAAAAAA-0000-0000-0000-000000000001}", "Cafe Guest");
+        let second = profile(&mut b, "{BBBBBBBB-0000-0000-0000-000000000002}", "Hotel");
+        let third = profile(&mut b, "{CCCCCCCC-0000-0000-0000-000000000003}", "Airport");
+        let profiles = b.key("Profiles", 0, &[], &[first, second, third]);
+        let list = b.key("NetworkList", 0, &[], &[profiles]);
+        let version = b.key("CurrentVersion", 0, &[], &[list]);
+        let nt = b.key("Windows NT", 0, &[], &[version]);
+        let microsoft = b.key("Microsoft", 0, &[], &[nt]);
+        let root = b.key("ROOT", 0, &[], &[microsoft]);
+        let mut bytes = b.finish(root, 1, 1);
+        // The second profile's key is written over. Its cell is after the
+        // hive's 4096-byte header, and begins with its size.
+        let at = 4096 + second as usize + 4;
+        bytes[at..at + 2].copy_from_slice(b"xx");
+        let source = SourceFile::from_bytes(r"C:\Windows\System32\config\SOFTWARE", bytes);
+
+        let (entries, said) =
+            crate::notes::taking(|| NetworkHistory.parse(std::slice::from_ref(&source)).unwrap());
+        let names: Vec<&str> = entries
+            .iter()
+            .filter_map(|e| e["name"].as_str())
+            .collect();
+        assert_eq!(names, ["Cafe Guest", "Airport"]);
+        assert_eq!(said.len(), 1, "{said:?}");
+        assert!(said[0].starts_with(r"C:\Windows\System32\config\SOFTWARE: "));
+        assert!(said[0].contains("not every subkey could be read"));
+    }
     use crate::hive::build::{Builder, Data};
 
     fn systemtime(parts: [u16; 8]) -> Vec<u8> {

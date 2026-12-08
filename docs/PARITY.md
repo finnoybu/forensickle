@@ -83,11 +83,17 @@ is run:
   the transcripts kept in the package, which it reads a second time in
   its own way. It prints counts and positions, and nothing a transcript
   holds. With `--totals` it prints the totals it reads from the files
-  alone, to be set beside another reader's.
+  alone, to be set beside another reader's. For some artifacts that
+  second reading is independent of the parser's and for the rest it is
+  not: see "The AI tool artifacts: how far each check is independent".
 - `check_package.py <package.zip>` checks a package against its own
   manifest: every kept source is read out and hashed, and must have the
   hash the agent recorded when it read it from the endpoint, and every
   artifact has as many entries as it says.
+- `source_sizes.py <package.zip>` checks nothing. It lists the artifacts
+  of a package by the size of their largest source, with the most memory
+  the collection held at one time as the package's log records it: what
+  is needed to say which parsers cannot afford to hold a source whole.
 - `hive_check.py --ez-tools <folder>` checks that the registry hives the
   agent collects are whole: it collects the system hives, which are
   locked and so read from the volume, and has RECmd load each with its
@@ -1946,6 +1952,98 @@ beside the artifacts that read particular keys and say what they mean.
   and each Chrome shortcut was compared field by field (405 of 405 the
   same). No Firefox sign-ins were on the machine; Firefox's file is
   covered by the tests only.
+
+### The AI tool artifacts: how far each check is independent
+
+No other forensic tool reads these 50 artifacts, so each is held against the
+files it was read from by `parity/check_ai_tools.py`, which was written
+alongside the parsers. "Agrees with the files" in the table above does not
+mean the same thing for all of them. There are two kinds of check, and they
+differ in what they can catch.
+
+**Checked against an independent reading (19).** The check reads the source
+by other means than the parser does, so a fault in the parser's reading shows
+as a difference.
+
+- A database read through SQLite itself (Python's `sqlite3`), where the parser
+  uses Forensickle's own reader. The two share no code: `codex_threads`,
+  `codex_turns`, `codex_logs`, `codex_turn_items`, `ollama_messages`,
+  `ollama_settings`, `antigravity_conversations`, `grok_build_conversations`,
+  `grok_build_messages`, `grok_build_ai_code`, `copilot_cli_todos`,
+  `copilot_cli_store`. This is independent as far as rows and columns go. Where
+  a column holds a structure of its own (the JSON that Grok Build keeps a
+  conversation in), what the parser takes from inside it is restated by the
+  check, as for the artifacts under the next heading.
+- A file given whole, checked by its bytes: its size, its SHA-256 against both
+  the manifest and the kept copy, whether it is text and its words:
+  `ai_tool_credentials`, `claude_code_plans`, `claude_code_settings_files`,
+  `claude_desktop_pending_uploads`, `antigravity_step_outputs`,
+  `grok_build_tool_outputs`, `copilot_cli_checkpoints`. What an entry says of
+  a file beyond its bytes (the parts of an upload's name, the project a file
+  is under) is restated.
+
+**Checked against a restatement of the same reading (31).** The check reads
+the same file again and applies the same understanding of the format, written
+a second time by the same hand. It catches a slip in the parser (a line
+passed over, a field dropped, a count off by one). It cannot catch a
+misunderstanding of what a field means, because the check shares it.
+
+- Claude Code: `claude_code_messages`, `claude_code_sessions`,
+  `claude_code_history`, `claude_code_file_history`,
+  `claude_code_tool_results`, `claude_code_running_sessions`,
+  `claude_code_memory`, `claude_code_helpers`, `claude_code_connector_logs`.
+- Codex: `codex_events`, `codex_sessions`, `codex_history`,
+  `codex_session_names`, `codex_sandbox_logs`.
+- The Claude desktop app: `claude_desktop_messages`,
+  `claude_desktop_transcripts`, `claude_desktop_sessions`,
+  `claude_desktop_logs`, `claude_desktop_scheduled_tasks`.
+- Ollama: `ollama_history`, `ollama_models`, `ollama_logs`.
+- Antigravity: `antigravity_steps`, `antigravity_history`, `antigravity_logs`,
+  `antigravity_settings`.
+- Grok Build: `grok_build_transcripts`, `grok_build_workspaces`.
+- GitHub Copilot CLI: `copilot_cli_events`, `copilot_cli_sessions`,
+  `copilot_cli_logs`.
+
+Where one of these has an entry to a file (`claude_code_memory`,
+`claude_code_helpers`, `claude_desktop_sessions`,
+`claude_desktop_scheduled_tasks`, `ollama_models`, `antigravity_settings`,
+`grok_build_workspaces`, and the kept copies and outputs of
+`claude_code_file_history` and `claude_code_tool_results`), the file's size
+and hash are checked by its bytes, which is independent. The fields read out
+of it are not.
+
+One restated reading has been held against a separate one. The totals of
+`claude_code_sessions` and `codex_sessions` were counted from the same files
+by scripts written apart from both the parser and the check (the row "The AI
+tool artifacts, a second reader" above). That reading found six
+misunderstandings that the restatement had agreed with line for line. The
+other restated artifacts have had no such second reading, and should be read
+with that in mind.
+
+**How narrow the sample is.** Every parser here was written from, and has
+been run against, the files of one install of each tool, all on the one test
+machine. No package from a second machine has been checked.
+
+| Tool | Installs | Versions seen | What the install held |
+|---|---|---|---|
+| Claude Code | 1 | 5 (2.1.319 to 2.1.337) | 31 transcripts, run from VS Code and from a terminal |
+| Codex | 1 | 4 (0.119 to 0.174) | 11 session files, run from VS Code and from a terminal |
+| Claude desktop app | 1 | 1, not recorded | 17 agent sessions |
+| Ollama | 1 | 1, not recorded | One conversation of 6 messages and one with nothing said |
+| Antigravity CLI | 1 | 1, not recorded | One conversation of three requests |
+| Grok Build | 1 | 1, not recorded | One conversation |
+| GitHub Copilot CLI | 1 | 1, not recorded | Two sessions, held from VS Code |
+
+A format that changed between versions not in this table, a setting that
+moves or reshapes the files, and anything a tool writes only in use that this
+install never saw (a message with a file attached, a tool call of a kind not
+made here) are untested except on made-up data. This is why the family is
+marked experimental.
+
+`parity/tests/test_checkers.py` holds the checker itself to account: a
+made-up package that agrees must pass, the same package with a value changed
+or an entry missing must fail, and a package with nothing to compare is not
+reported as agreeing.
 
 ### Against Autopsy
 

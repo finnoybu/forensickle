@@ -20,7 +20,8 @@
 //! `grok_build_transcripts`: each line of each agent transcript.
 //!   project             the folder under `projects`, named for the
 //!                       folder the editor had open
-//!   conversation_id     the folder the transcript is in
+//!   conversation_id     the folder the transcript is in; none for a
+//!                       transcript that is in no folder of its own
 //!   line, role
 //!   type, status        of a line that marks the end of a turn
 //!   text                the words of the message's parts, one to a line
@@ -62,6 +63,17 @@
 //!   tool_name, tool_call_id, tool_index, tool_status, tool_params,
 //!   tool_raw_args, tool_result, tool_error
 //!                       of a tool call
+//!   other               whatever else the message holds, as stored. A
+//!                       field named above is not given again, and of
+//!                       an object one of them was taken from (the
+//!                       thinking, the model, the token counts, the tool
+//!                       call) what is left of it is given. There are
+//!                       many messages and most of what else they hold
+//!                       is empty, so a field that holds nothing (no
+//!                       value, an empty text, an empty list, an empty
+//!                       object) is left out: absent here means absent
+//!                       or empty in the database. A false or a zero is
+//!                       a value and is given.
 //!
 //! `grok_build_ai_code`: what the editor notes of code its AI wrote,
 //! from `ai-tracking`.
@@ -245,7 +257,7 @@ pub static GROK_BUILD_CONVERSATIONS: AppDatabase = AppDatabase {
     streamed: false,
 };
 
-const MESSAGE_FIELDS: [&str; 30] = [
+const MESSAGE_FIELDS: [&str; 31] = [
     "source",
     "username",
     "user_sid",
@@ -275,8 +287,83 @@ const MESSAGE_FIELDS: [&str; 30] = [
     "tool_raw_args",
     "tool_result",
     "tool_error",
+    "other",
     "error",
 ];
+
+/// Where each field of a message that is given as stored is in it.
+const MESSAGE_AS_STORED: [(&str, &[&str]); 18] = [
+    ("text", &["text"]),
+    ("thinking", &["thinking", "text"]),
+    ("thinking_duration_ms", &["thinkingDurationMs"]),
+    ("model", &["modelInfo", "modelName"]),
+    ("request_id", &["requestId"]),
+    ("checkpoint_id", &["checkpointId"]),
+    ("is_agentic", &["isAgentic"]),
+    ("unified_mode", &["unifiedMode"]),
+    ("input_tokens", &["tokenCount", "inputTokens"]),
+    ("output_tokens", &["tokenCount", "outputTokens"]),
+    ("tool_name", &["toolFormerData", "name"]),
+    ("tool_call_id", &["toolFormerData", "toolCallId"]),
+    ("tool_index", &["toolFormerData", "toolIndex"]),
+    ("tool_status", &["toolFormerData", "status"]),
+    ("tool_params", &["toolFormerData", "params"]),
+    ("tool_raw_args", &["toolFormerData", "rawArgs"]),
+    ("tool_result", &["toolFormerData", "result"]),
+    ("tool_error", &["toolFormerData", "error"]),
+];
+
+/// The fields of a message that are read for a field of their own in
+/// some other way than as stored.
+const MESSAGE_READ: [&str; 4] = ["type", "createdAt", "startedAtMs", "completedAtMs"];
+
+/// Whether a value holds nothing.
+fn holds_nothing(value: &Value) -> bool {
+    match value {
+        Value::Null => true,
+        Value::String(text) => text.is_empty(),
+        Value::Array(list) => list.is_empty(),
+        Value::Object(held) => held.is_empty(),
+        _ => false,
+    }
+}
+
+/// What a message holds beyond the fields it is given under: see the
+/// note on `other` at the head of this file.
+fn message_rest(said: &Value, bubble: &str) -> Option<Value> {
+    let all = said.as_object()?;
+    let mut rest = serde_json::Map::new();
+    for (name, value) in all {
+        if MESSAGE_READ.contains(&name.as_str()) {
+            continue;
+        }
+        // The message's own id, where it is the one its key has.
+        if name == "bubbleId" && value.as_str() == Some(bubble) {
+            continue;
+        }
+        // The fields taken from it: the value itself, or parts of it.
+        let taken: Vec<&str> = MESSAGE_AS_STORED
+            .iter()
+            .filter(|(_, path)| path[0] == name)
+            .map(|(_, path)| path.get(1).copied().unwrap_or(""))
+            .collect();
+        let left = match value {
+            _ if taken.contains(&"") => continue,
+            Value::Object(inner) if !taken.is_empty() => Value::Object(
+                inner
+                    .iter()
+                    .filter(|(part, _)| !taken.contains(&part.as_str()))
+                    .map(|(part, value)| (part.clone(), value.clone()))
+                    .collect(),
+            ),
+            other => other.clone(),
+        };
+        if !holds_nothing(&left) {
+            rest.insert(name.clone(), left);
+        }
+    }
+    (!rest.is_empty()).then_some(Value::Object(rest))
+}
 
 fn messages(
     database: &Database<'_>,
@@ -327,30 +414,12 @@ fn messages(
             "completed_at",
             json!(when(said.get("completedAtMs"))),
         );
-        for (field, path) in [
-            ("text", &["text"][..]),
-            ("thinking", &["thinking", "text"]),
-            ("thinking_duration_ms", &["thinkingDurationMs"]),
-            ("model", &["modelInfo", "modelName"]),
-            ("request_id", &["requestId"]),
-            ("checkpoint_id", &["checkpointId"]),
-            ("is_agentic", &["isAgentic"]),
-            ("unified_mode", &["unifiedMode"]),
-            ("input_tokens", &["tokenCount", "inputTokens"]),
-            ("output_tokens", &["tokenCount", "outputTokens"]),
-            ("tool_name", &["toolFormerData", "name"]),
-            ("tool_call_id", &["toolFormerData", "toolCallId"]),
-            ("tool_index", &["toolFormerData", "toolIndex"]),
-            ("tool_status", &["toolFormerData", "status"]),
-            ("tool_params", &["toolFormerData", "params"]),
-            ("tool_raw_args", &["toolFormerData", "rawArgs"]),
-            ("tool_result", &["toolFormerData", "result"]),
-            ("tool_error", &["toolFormerData", "error"]),
-        ] {
+        for (field, path) in MESSAGE_AS_STORED {
             if let Some(value) = at(&said, path) {
                 put(&mut entry, field, value.clone());
             }
         }
+        put(&mut entry, "other", json!(message_rest(&said, bubble)));
         give(entry)
     })
 }
@@ -388,13 +457,7 @@ fn ai_code(
     give: &mut Give<'_>,
 ) -> Result<(), String> {
     let counted = |row: &Row<'_>, column: &str| -> Option<i64> {
-        row.integer(column).filter(|count| *count > 0).map(|count| {
-            if count >= 100_000_000_000 {
-                count
-            } else {
-                count * 1000
-            }
-        })
+        row.integer(column).and_then(crate::epoch::guessed)
     };
     database.rows("ai_code_hashes", &mut |_, row| {
         let mut entry = blank();
@@ -486,8 +549,13 @@ impl Parser for GrokBuildTranscripts {
         let mut entries = Vec::new();
         for source in sources {
             let (project, rest) = project_of(&source.original_path);
-            // `agent-transcripts\<conversation>\<file>`.
-            let conversation = rest.get(1).map(|part| part.to_string());
+            // `agent-transcripts\<conversation>\<file>`. A file directly
+            // under `agent-transcripts` is in no conversation's folder,
+            // and its own name is not a conversation.
+            let conversation = match rest.as_slice() {
+                [_, conversation, _file, ..] => Some(conversation.to_string()),
+                _ => None,
+            };
             each_line(source, &mut |number, read, written| {
                 let mut entry = blank(source, &TRANSCRIPT_FIELDS);
                 put(&mut entry, "project", json!(project));
@@ -652,6 +720,79 @@ impl Parser for GrokBuildWorkspaces {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nothing_a_message_holds_is_left_out_but_what_is_empty() {
+        let message = json!({
+            "type": 2, "bubbleId": "b9", "text": "done", "createdAt": AT,
+            // Named fields' objects, with more in them than is named.
+            "thinking": {"text": "hm", "signature": "made-up"},
+            "modelInfo": {"modelName": "made-up"},
+            "tokenCount": {"inputTokens": 10, "outputTokens": 4},
+            "toolFormerData": {"name": "run_terminal", "status": "completed", "userDecision": "accepted"},
+            // What has no field of its own.
+            "codeBlocks": [{"uri": {"path": "/d:/work/page.html"}, "languageId": "html"}],
+            "isThought": false, "attachedFoldersCount": 0, "capabilityType": 15,
+            "context": {"selections": [], "notepads": []},
+            // What holds nothing.
+            "lints": [], "relevantFiles": [], "richText": "", "summary": null, "allThinkingBlocks": {}
+        });
+        let other_id = json!({"type": 1, "bubbleId": "not-the-keys", "text": "hello"});
+        let raw = database(&[(
+            "cursorDiskKV",
+            "CREATE TABLE cursorDiskKV (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB)",
+            vec![
+                (1, vec![text("bubbleId:comp-1:b9"), text(&message.to_string())]),
+                (2, vec![text("bubbleId:comp-1:b10"), text(&other_id.to_string())]),
+                (3, vec![text("bubbleId:comp-1:b11"), text(r#"{"type": 1, "bubbleId": "b11", "text": "hi"}"#)]),
+            ],
+        )]);
+        let entries = GROK_BUILD_MESSAGES
+            .parse(&[SourceFile::from_bytes(STATE, raw)])
+            .unwrap();
+        crate::assert_declared_fields("grok_build_messages", GROK_BUILD_MESSAGES.fields, &entries);
+        assert_eq!(
+            entries[0]["other"],
+            json!({
+                "thinking": {"signature": "made-up"},
+                "toolFormerData": {"userDecision": "accepted"},
+                "codeBlocks": [{"uri": {"path": "/d:/work/page.html"}, "languageId": "html"}],
+                "isThought": false, "attachedFoldersCount": 0, "capabilityType": 15,
+                "context": {"selections": [], "notepads": []}
+            })
+        );
+        // Every field of the message is in a named field or in `other`,
+        // or holds nothing.
+        let given = entries[0]["other"].as_object().unwrap();
+        for (name, value) in message.as_object().unwrap() {
+            let named = ["type", "bubbleId", "text", "createdAt", "modelInfo", "tokenCount"];
+            assert!(
+                named.contains(&name.as_str()) || given.contains_key(name) || holds_nothing(value),
+                "{name} is in no field"
+            );
+        }
+        assert_eq!(entries[0]["thinking"], "hm");
+        assert_eq!(entries[0]["tool_name"], "run_terminal");
+        // An id that is not the key's is kept; a message with nothing
+        // else has no `other`.
+        assert_eq!(entries[1]["other"], json!({"bubbleId": "not-the-keys"}));
+        assert_eq!(entries[2]["other"], Value::Null);
+    }
+
+    #[test]
+    fn a_transcript_in_no_folder_of_its_own_has_no_conversation() {
+        let line = json!({"role": "user", "message": {"content": [{"type": "text", "text": "hello"}]}});
+        let said = GrokBuildTranscripts
+            .parse(&[SourceFile::from_bytes(
+                "C:\\Users\\ada\\.cursor\\projects\\d-work\\agent-transcripts\\loose.jsonl",
+                (line.to_string() + "\n").into_bytes(),
+            )])
+            .unwrap();
+        assert_eq!(said.len(), 1);
+        assert_eq!(said[0]["project"], "d-work");
+        assert_eq!(said[0]["conversation_id"], Value::Null);
+        assert_eq!(said[0]["text"], "hello");
+    }
     use crate::sqlite::build::database;
     use crate::sqlite::Value as V;
 

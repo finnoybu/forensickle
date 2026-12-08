@@ -214,8 +214,9 @@ impl Parser for EventLogs {
                 block[got..].fill(0);
                 if &block[..8] == b"ElfChnk\0" {
                     totals.chunks += 1;
+                    totals.failing_checksum += u64::from(!checksums_hold(&block));
                     let mut chunk = Chunk::new(&block);
-                    each_record(
+                    totals.damaged_records += each_record(
                         &mut chunk,
                         number,
                         &source.original_path,
@@ -250,6 +251,8 @@ impl Parser for EventLogs {
             "events_not_read_whole": totals.unreadable,
             "recovered_events": totals.recovered,
             "damaged_chunks": totals.damaged_chunks,
+            "damaged_records": totals.damaged_records,
+            "chunks_failing_checksum": totals.failing_checksum,
             "kinds": totals.kinds,
         }))
     }
@@ -266,6 +269,11 @@ struct Totals {
     unreadable: u64,
     recovered: u64,
     damaged_chunks: u64,
+    /// Places where what should have been a record was not, and reading
+    /// went on from the next record found.
+    damaged_records: u64,
+    /// Chunks whose contents are not what their own checksums are of.
+    failing_checksum: u64,
 }
 
 /// Reads until `buffer` is full or there is no more.
@@ -298,28 +306,103 @@ fn u64_at(data: &[u8], at: usize) -> Result<u64, String> {
         .ok_or_else(|| "the event's data ends early".to_string())
 }
 
-/// Each record in a chunk, as an entry.
+/// Whether a chunk is what its two checksums are of: one of its header,
+/// one of its records. A log copied while Windows was writing to it can
+/// fail this in its newest chunk with nothing wrong with it; a chunk that
+/// fails it in a log at rest has been changed since it was written.
+fn checksums_hold(chunk: &[u8]) -> bool {
+    let crc = crate::notepad_state::crc32;
+    let free = u32_at(chunk, 48).unwrap_or(0) as usize;
+    if chunk.len() < CHUNK || !(RECORDS_AT..=CHUNK).contains(&free) {
+        return false;
+    }
+    // The header's is of its first 120 bytes and of what follows the
+    // checksum itself, up to the records.
+    let mut header = chunk[..120].to_vec();
+    header.extend_from_slice(&chunk[128..RECORDS_AT]);
+    u32_at(chunk, 124) == Ok(crc(&header))
+        && u32_at(chunk, 52) == Ok(crc(&chunk[RECORDS_AT..free]))
+}
+
+/// The size of the record that begins at `at`, if one could: it has a
+/// record's first bytes and a size that fits.
+fn record_at(chunk: &[u8], at: usize) -> Option<usize> {
+    if at + RECORD_HEADER + 4 > CHUNK || chunk[at..at + 4] != [0x2A, 0x2A, 0, 0] {
+        return None;
+    }
+    let size = u32_at(chunk, at + 4).ok()? as usize;
+    (size >= RECORD_HEADER + 4 && at + size <= CHUNK).then_some(size)
+}
+
+/// Each record in a chunk, as an entry. Returns how many times what should
+/// have been a record was not one, within the part of the chunk in use:
+/// each is an entry that says so, and reading goes on from the next
+/// record found.
 fn each_record(
     chunk: &mut Chunk,
     number: u64,
     source: &str,
     sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
-) -> Result<(), ParseError> {
+) -> Result<u64, ParseError> {
     // Where the chunk's own records end, and the number of its last one.
     // A log in use may hold newer records than its header has caught up
     // with; what lies past the end and is older was there before the chunk
     // was used again.
     let last_id = u64_at(chunk.b, 32).unwrap_or(u64::MAX);
     let free = u32_at(chunk.b, 48).unwrap_or(0) as usize;
+    // Where the part of the chunk in use ends. A chunk that does not say
+    // is taken to be in use to its end.
+    let used = if (RECORDS_AT..=CHUNK).contains(&free) {
+        free
+    } else {
+        CHUNK
+    };
+    let bytes = chunk.b;
+    let mut damaged = 0;
     let mut at = RECORDS_AT;
     while at + RECORD_HEADER + 4 <= CHUNK {
-        if chunk.b[at..at + 4] != [0x2A, 0x2A, 0, 0] {
-            break;
-        }
-        let size = u32_at(chunk.b, at + 4).unwrap_or(0) as usize;
-        if size < RECORD_HEADER + 4 || at + size > CHUNK {
-            break;
-        }
+        let Some(size) = record_at(bytes, at) else {
+            // Past the part in use, what is not a record is the end of
+            // what was left there. Within it, a record should be here:
+            // the next one is looked for, known by its first bytes and by
+            // its size, which a record repeats at its end.
+            if at >= used {
+                break;
+            }
+            let next = (at + 1..used).find(|&next| {
+                record_at(bytes, next)
+                    .is_some_and(|size| u32_at(bytes, next + size - 4) == Ok(size as u32))
+            });
+            let until = next.unwrap_or(used);
+            // Nothing but zeros is the unused end of a chunk, not damage.
+            if bytes[at..until].iter().any(|&b| b != 0) {
+                damaged += 1;
+                let mut entry = Map::new();
+                for field in FIELDS {
+                    entry.insert(field.to_string(), Value::Null);
+                }
+                entry.insert("source".into(), source.into());
+                entry.insert("chunk".into(), number.into());
+                entry.insert("recovered".into(), false.into());
+                entry.insert(
+                    "error".into(),
+                    format!(
+                        "what is at byte {at} of the chunk is not a record: {} bytes were \
+                         passed over, and any records in them are not read",
+                        until - at
+                    )
+                    .into(),
+                );
+                sink(Value::Object(entry))?;
+            }
+            match next {
+                Some(next) => {
+                    at = next;
+                    continue;
+                }
+                None => break,
+            }
+        };
         let record_number = u64_at(chunk.b, at + 8).unwrap_or(0);
         let written = u64_at(chunk.b, at + 16).unwrap_or(0);
         let recovered = free >= RECORDS_AT && at >= free && record_number <= last_id;
@@ -363,7 +446,7 @@ fn each_record(
         sink(Value::Object(entry))?;
         at += size;
     }
-    Ok(())
+    Ok(damaged)
 }
 
 // ---------------------------------------------------------------------
@@ -1317,6 +1400,56 @@ fn value_of(element: &Out, skip_attribute: Option<&str>) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Sets what a chunk says of itself as Windows does when it closes
+    /// one: where its records end, and the checksums of its two parts.
+    fn close(b: &mut Build) {
+        let free = b.b.len() as u32;
+        b.b[48..52].copy_from_slice(&free.to_le_bytes());
+        let records = crate::notepad_state::crc32(&b.b[RECORDS_AT..]);
+        b.b[52..56].copy_from_slice(&records.to_le_bytes());
+        let mut header = b.b[..120].to_vec();
+        header.extend_from_slice(&b.b[128..RECORDS_AT]);
+        let header = crate::notepad_state::crc32(&header);
+        b.b[124..128].copy_from_slice(&header.to_le_bytes());
+    }
+
+    #[test]
+    fn a_record_with_its_header_written_over_costs_only_itself() {
+        let mut b = Build::new();
+        let template = b.record(1, None, sign_in, &sign_in_values("alice", 1));
+        let second = b.b.len();
+        b.record(2, Some(template), |_| {}, &sign_in_values("bob", 2));
+        b.record(3, Some(template), |_| {}, &sign_in_values("carol", 3));
+        b.record(4, Some(template), |_| {}, &sign_in_values("dave", 4));
+        b.b[32..40].copy_from_slice(&4u64.to_le_bytes());
+        close(&mut b);
+        let log = b.log();
+
+        // As it was written, every record is read and the checksums hold.
+        let (entries, summary) = parse(log.clone());
+        assert_eq!(entries.len(), 4);
+        assert_eq!(summary["damaged_records"], 0);
+        assert_eq!(summary["chunks_failing_checksum"], 0);
+
+        // The second record's first bytes and size written over.
+        let mut damaged = log;
+        damaged[HEADER + second..HEADER + second + 8].fill(0xEE);
+        let (entries, summary) = parse(damaged);
+        let users: Vec<&str> = entries
+            .iter()
+            .filter_map(|e| e["data"]["TargetUserName"].as_str())
+            .collect();
+        assert_eq!(users, ["alice", "carol", "dave"]);
+        assert_eq!(entries.len(), 4);
+        let said = entries[1]["error"].as_str().unwrap();
+        assert!(said.contains("is not a record"), "{said}");
+        assert_eq!(entries[1]["chunk"], 0);
+        assert_eq!(entries[1]["record_number"], Value::Null);
+        assert_eq!(summary["damaged_records"], 1);
+        assert_eq!(summary["events_not_read_whole"], 1);
+        assert_eq!(summary["chunks_failing_checksum"], 1);
+    }
 
     #[test]
     fn values_are_written_as_windows_writes_them() {

@@ -10,6 +10,9 @@ event of that kind had.
 
 It reads the definitions from forensickle/registry/events/windows.json, so
 it checks them as they are now, whatever the package was written with.
+
+It ends in failure if any definition names a value none of its events had,
+and also if no definition had an event at all: then nothing was checked.
 """
 import collections
 import json
@@ -73,6 +76,13 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     definitions = json.loads((ROOT / "forensickle/registry/events/windows.json").read_text(encoding="utf-8"))
+    return check(sys.argv[1], definitions)
+
+
+def check(package_path, definitions):
+    """Holds `definitions` against the events of a package. Returns what to
+    exit with: 0 only if at least one definition had an event and every name
+    each such definition uses was filled by one of its events."""
     by_event = collections.defaultdict(list)
     for definition in definitions["events"]:
         by_event[(definition["channel"].lower(), definition["id"])].append(definition)
@@ -80,10 +90,11 @@ def main():
     seen = collections.Counter()
     filled = collections.Counter()
     total = labelled = 0
-    with zipfile.ZipFile(sys.argv[1]) as package:
+    with zipfile.ZipFile(package_path) as package:
         parts = [n for n in package.namelist() if re.fullmatch(r"results/event_logs\.\d+\.jsonl", n)]
         if not parts:
-            sys.exit("the package has no event log results")
+            print("the package has no event log results")
+            return 1
         for part in parts:
             with package.open(part) as lines:
                 for line in lines:
@@ -122,9 +133,15 @@ def main():
             shown = ", ".join(p + (f"[{i}]" if i is not None else "") + (f"~{k}" if k else "") for p, i, k in never)
             print(f"  {definition['channel']} {definition['id']} ({definition['label']}): "
                   f"{seen[mark]} events, never filled: {shown}")
+    if not seen:
+        # No definition was held against any event: nothing was found to be
+        # right, and it is not said that anything was.
+        print("NOTHING WAS CHECKED: no event in this package has a definition")
+        return 1
     print(f"\n{wrong} definition(s) name a value no event of theirs had" if wrong
           else "every name a definition uses was filled by at least one event")
+    return 1 if wrong else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

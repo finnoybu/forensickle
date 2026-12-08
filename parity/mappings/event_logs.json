@@ -16,7 +16,8 @@
         "RecordNumber"
       ],
       "record_tolerance": 0.0,
-      "value_tolerance": 0.0001,
+      "value_tolerance": 0.0,
+      "value_tolerances": {"Payload": 0.0001},
       "fields": {
         "SourceFile": "source",
         "ChunkNumber": "chunk",
@@ -97,7 +98,8 @@
         "RecordNumber"
       ],
       "record_tolerance": 0.0,
-      "value_tolerance": 1.0,
+      "value_tolerance": 0.0,
+      "value_tolerances": {"MapDescription": 1.0},
       "fields": {
         "SourceFile": "source",
         "ChunkNumber": "chunk",

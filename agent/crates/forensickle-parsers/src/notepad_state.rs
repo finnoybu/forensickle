@@ -120,8 +120,9 @@ const WINDOW_FIELDS: [&str; 14] = [
     "error",
 ];
 
-/// The checksum Notepad puts after each part of a file (CRC-32).
-fn crc32(data: &[u8]) -> u32 {
+/// The checksum Notepad puts after each part of a file (CRC-32). Event
+/// logs use the same one.
+pub(crate) fn crc32(data: &[u8]) -> u32 {
     let mut crc = !0u32;
     for &byte in data {
         crc ^= u32::from(byte);

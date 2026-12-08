@@ -172,7 +172,7 @@ fn item(stored: &str) -> Item {
 
 /// Where the user was in each Word document when it was closed, by the
 /// document's path in lower case: when, and where.
-type Closed = HashMap<String, (Option<String>, i64, Option<String>)>;
+type Closed = HashMap<String, (Option<String>, Option<i64>, Option<String>)>;
 
 struct List<'a> {
     version: &'a str,

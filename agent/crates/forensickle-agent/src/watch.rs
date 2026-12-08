@@ -104,6 +104,44 @@ pub fn watched(reader: Box<dyn Read>) -> Box<dyn Read> {
     }
 }
 
+/// Something written to, each write to which counts as the calling
+/// thread's work getting somewhere. A large source going slowly into the
+/// package is not stuck while its blocks keep landing.
+pub struct Moving<W> {
+    inner: W,
+}
+
+impl<W> Moving<W> {
+    pub fn new(inner: W) -> Self {
+        Moving { inner }
+    }
+
+    /// What is written to.
+    pub fn get_ref(&self) -> &W {
+        &self.inner
+    }
+}
+
+impl<W: io::Write> io::Write for Moving<W> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        let written = self.inner.write(buf)?;
+        if written > 0 {
+            keep_alive();
+        }
+        Ok(written)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.flush()
+    }
+}
+
+impl<W: io::Seek> io::Seek for Moving<W> {
+    fn seek(&mut self, to: io::SeekFrom) -> io::Result<u64> {
+        self.inner.seek(to)
+    }
+}
+
 /// Whether an error is a stopped piece of work.
 #[cfg(test)]
 pub fn is_stall(error: &io::Error) -> bool {
@@ -318,6 +356,35 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn writing_that_is_slow_but_moving_is_not_stopped() {
+        use std::io::Write;
+        let watch = Watch::start("writing a test file", Duration::from_millis(600));
+        let _current = set_current(&watch);
+        // Each block takes 200 ms to land; ten of them take far longer
+        // than the limit, and nothing is read or made meanwhile.
+        struct Slow(Vec<u8>);
+        impl Write for Slow {
+            fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+                std::thread::sleep(Duration::from_millis(200));
+                self.0.extend_from_slice(buf);
+                Ok(buf.len())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        let mut out = Moving::new(Slow(Vec::new()));
+        for _ in 0..10 {
+            out.write_all(&[7; 16]).unwrap();
+        }
+        assert_eq!(out.get_ref().0.len(), 160);
+        assert!(!watch.stopped());
+        // The same wait with nothing written is a stall.
+        std::thread::sleep(Duration::from_millis(1500));
+        assert!(watch.stopped());
+    }
 
     #[test]
     fn work_that_gets_nowhere_is_stopped_and_work_that_moves_is_not() {

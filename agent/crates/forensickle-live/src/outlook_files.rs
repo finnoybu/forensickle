@@ -11,6 +11,18 @@
 //! `.pst`, `.ost` or `.nst`. A file kept outside any profile is not found
 //! here; the file table (`mft`) lists every file on a volume by name.
 //!
+//! The files themselves are kept in the package when a profile asks for
+//! this artifact's sources, each with its hash as any kept source has. A
+//! mail file is often many gigabytes, and is a source like any other: the
+//! profile that keeps every source keeps these, and one that wants the
+//! rest without them names this artifact and says not to. There is no
+//! ceiling on a file's size. A file that would not
+//! leave the reserve free on the drive the package is written to is not
+//! kept, and the artifact's notes name it; the notes also say how much
+//! was kept. Outlook holds its files open while it runs: a file it will
+//! not share is read from the volume, as other locked sources are, and
+//! is then what was on the disk at that moment.
+//!
 //! One entry for each file. Entry fields:
 //!   path                 the file
 //!   user_sid             the account whose profile it is in
@@ -213,21 +225,27 @@ impl LiveCollector for OutlookFiles {
                 "the profile folders could not be listed: {error}"
             )));
         }
-        let mut folders: Vec<&str> = profiles.folders().collect();
+        // Each folder as the list of profiles writes it, so that a path
+        // found is the path as it is on the disk; compared in one case.
+        let mut folders: Vec<(String, &str)> = profiles
+            .as_listed()
+            .iter()
+            .map(|(folder, _)| (folder.to_lowercase().replace('/', "\\"), folder.as_str()))
+            .collect();
         folders.sort_unstable();
         // A profile inside another is reached through the outer one.
         let mut entries = Vec::new();
-        let mut searched: Vec<&str> = Vec::new();
-        for folder in folders {
+        let mut searched: Vec<String> = Vec::new();
+        for (lowered, folder) in folders {
             let inside = searched.iter().any(|outer| {
-                folder
-                    .strip_prefix(outer)
+                lowered
+                    .strip_prefix(outer.as_str())
                     .is_some_and(|rest| rest.starts_with('\\'))
             });
             if inside {
                 continue;
             }
-            searched.push(folder);
+            searched.push(lowered);
             let before = entries.len();
             find(Path::new(folder), 0, None, &mut entries);
             for entry in &mut entries[before..] {
@@ -239,6 +257,18 @@ impl LiveCollector for OutlookFiles {
             }
         }
         Ok(entries)
+    }
+
+    /// The files themselves can be kept: see the note at the head of
+    /// this file.
+    fn found_files(&self, entries: &[Value]) -> Option<Vec<String>> {
+        Some(
+            entries
+                .iter()
+                .filter_map(|entry| entry["path"].as_str())
+                .map(str::to_string)
+                .collect(),
+        )
     }
 }
 

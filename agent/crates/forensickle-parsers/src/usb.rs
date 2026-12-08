@@ -317,7 +317,7 @@ impl Parser for UsbStorage {
                     })
                     .collect();
                 by.sort_by_key(|(_, user, sid, _)| (user.clone(), sid.clone()));
-                let last_mounted = by.iter().map(|(.., time)| *time).max();
+                let last_mounted = by.iter().filter_map(|(.., time)| *time).max();
                 by.dedup_by_key(|(_, user, sid, _)| (user.clone(), sid.clone()));
                 let joined = |pick: fn(&Mounting) -> Option<&String>| {
                     let found: Vec<&str> = by
@@ -808,12 +808,12 @@ fn each_hive(
 
 /// One user's record of a volume: the volume's identifier in lower case,
 /// the user, their SID, and when the record was last written.
-type Mounting = (String, Option<String>, Option<String>, i64);
+type Mounting = (String, Option<String>, Option<String>, Option<i64>);
 
 /// A device as the portable-device list in the SOFTWARE hive has it.
 struct Portable {
     key_name: String,
-    last_write: i64,
+    last_write: Option<i64>,
     friendly_name: Option<String>,
 }
 
@@ -839,7 +839,7 @@ fn portable(hive: &Hive) -> Result<Vec<Portable>, hive::HiveError> {
 /// One key under a user's MountPoints2: something that user had mounted.
 struct MountPoint {
     name: String,
-    last_write: i64,
+    last_write: Option<i64>,
     label: Option<String>,
 }
 
@@ -957,7 +957,7 @@ fn devices<'h>(hive: &'h Hive, bus: &str) -> Result<Vec<Found<'h>>, hive::HiveEr
                     control_set: number,
                     device_key: device.name(),
                     instance_id: instance.name(),
-                    device_key_last_write: Some(device.last_write()),
+                    device_key_last_write: device.last_write(),
                     key: instance,
                     deleted: false,
                 });
@@ -989,7 +989,7 @@ fn devices<'h>(hive: &'h Hive, bus: &str) -> Result<Vec<Found<'h>>, hive::HiveEr
                     .open(deleted.parent.as_deref().unwrap_or_default())
                     .ok()
                     .flatten()
-                    .map(|key| key.last_write()),
+                    .and_then(|key| key.last_write()),
                 key,
                 deleted: true,
             });

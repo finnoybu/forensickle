@@ -452,7 +452,10 @@ fn read(source: &SourceFile, entries: &mut Vec<Value>) -> Result<(), ParseError>
 
     // The tables first: what is in them is current, and a block too long
     // for one page is whole only when read this way.
-    match Database::open(Box::new(std::io::Cursor::new(&data[..]))) {
+    match Database::open_named(
+        Box::new(std::io::Cursor::new(&data[..])),
+        &source.original_path,
+    ) {
         Ok(database) => {
             for (table, is_job) in [("Jobs", true), ("Files", false)] {
                 if !database.has_table(table) {

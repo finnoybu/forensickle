@@ -27,7 +27,7 @@ fn main() {
         "{} bytes, type {}, key written {}",
         value.data.len(),
         value.kind,
-        key.last_write()
+        key.last_write().unwrap_or_default()
     );
     for (row, bytes) in value.data.chunks(16).enumerate() {
         let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02x}")).collect();

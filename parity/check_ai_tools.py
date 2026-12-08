@@ -72,12 +72,35 @@ def entries(package, artifact):
     return found
 
 
+# The first second of 1990 and the last of 9999, as seconds since 1970.
+FIRST_SECOND, LAST_SECOND = 631_152_000, 253_402_300_799
+
+
+def counted(value, per_second=None):
+    """UTC epoch milliseconds from a count of seconds, milliseconds,
+    microseconds or nanoseconds. A count that falls between 1990 and 9999 in
+    one of these falls outside them in the others, so its size says which it
+    is; one in range in none is no time. With `per_second`, the unit is
+    known and is not guessed."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or value <= 0:
+        return None
+    if value >= 2 ** 63 - 1:
+        return None
+    for per in ([per_second] if per_second else [1, 1_000, 1_000_000, 1_000_000_000]):
+        if FIRST_SECOND * per <= int(value) <= min(LAST_SECOND * per, 2 ** 63 - 1):
+            if isinstance(value, float):
+                # Rounded to the nearest, a half going up.
+                return int(value * 1000 / per + 0.5)
+            return value * 1000 // per
+    return None
+
+
 def millis(value):
     """UTC epoch milliseconds from a time as text or as a count."""
     if isinstance(value, bool) or value is None:
         return None
     if isinstance(value, (int, float)):
-        return None if value <= 0 else int(value * 1000) if value < 100_000_000_000 else int(value)
+        return counted(value)
     match = re.fullmatch(r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(?:\.(\d+))?([Zz]|[+-]\d\d(?::?\d\d)?)?",
                          str(value).strip())
     if not match:
@@ -504,20 +527,36 @@ def parts_after(path, folder):
     return "\\".join(lowered[:at]), parts[at + 1:]
 
 
+def after_projects(path):
+    """As parts_after, for Claude Code's `projects`. The settings folder may
+    have been moved to under another folder of that name: the first that is
+    followed by a folder named as a project's is (a letter and two dashes,
+    or a dash to begin with) is taken, and failing that the first."""
+    parts = (path or "").replace("/", "\\").split("\\")
+    lowered = [p.lower() for p in parts]
+    places = [at for at, part in enumerate(lowered) if part == "projects"]
+    if not places:
+        return None, []
+    named = [at for at in places if at + 1 < len(parts)
+             and re.match(r"-|[A-Za-z]--", parts[at + 1])]
+    at = named[0] if named else places[0]
+    return "\\".join(lowered[:at]), parts[at + 1:]
+
+
 def transcript_session(path):
     """(the folder everything is kept in, the session) of a transcript."""
     if not plain(path).endswith(".jsonl"):
         return None
-    root, parts = parts_after(path, "projects")
+    root, parts = after_projects(path)
     if len(parts) == 2:
         return root, parts[1].rsplit(".", 1)[0].lower()
     return (root, parts[1].lower()) if len(parts) > 2 else None
 
 
 def seconds_or_ms(value):
-    if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
+    if not isinstance(value, int) or isinstance(value, bool):
         return None
-    return value if value >= 100_000_000_000 else value * 1000
+    return counted(value)
 
 
 # With --live, a source the package did not keep is read from where it
@@ -751,7 +790,7 @@ def tool_results(package, manifest):
     files = 0
     for source in recorded:
         path = source["original_path"]
-        root, parts = parts_after(path, "projects")
+        root, parts = after_projects(path)
         if transcript_session(path) is not None or len(parts) != 4 or parts[2].lower() != "tool-results":
             continue
         files += 1
@@ -1003,14 +1042,14 @@ def whole_text(tally, entry, source, held, place):
 def memory_note(tally, entry, source, held, place):
     words = hashed_text(tally, entry, source, held, place)
     tally.check("front_matter", entry.get("front_matter"), head_of(words) if words is not None else None, place)
-    _, parts = parts_after(source["original_path"], "projects")
+    _, parts = after_projects(source["original_path"])
     tally.check("project", entry.get("project"), parts[0] if parts else None, place)
     lowered = [p.lower() for p in parts]
     tally.check("name", entry.get("name"), "\\".join(parts[lowered.index("memory") + 1:]), place)
 
 
 def helper_file_entry(tally, entry, source, held, place):
-    _, parts = parts_after(source["original_path"], "projects")
+    _, parts = after_projects(source["original_path"])
     tally.check("session_id", entry.get("session_id"), parts[1] if len(parts) > 1 else None, place)
     try:
         said = json.loads(held)
@@ -1083,6 +1122,8 @@ def desktop_session(tally, entry, source, held, place):
     tools = said.get("enabledMcpTools")
     want = sorted(k for k, v in tools.items() if v is True) if isinstance(tools, dict) else None
     tally.check("enabled_tools", sorted(entry.get("enabled_tools") or []) or None, want or None, place)
+    # Every switch as stored: a tool switched off is not one never listed.
+    tally.check("tool_switches", entry.get("tool_switches"), tools, place)
     prompt = said.get("systemPrompt")
     tally.check("system_prompt", entry.get("system_prompt"), prompt, place)
     if prompt is not None:
@@ -1186,7 +1227,7 @@ def pending_upload(tally, entry, source, held, place):
     found = re.match(r"([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:-(\d+)(?=[_.]|$))?",
                      name)
     tally.check("upload_id", entry.get("upload_id"), found.group(1) if found else None, place)
-    stamp = int(found.group(2)) if found and found.group(2) and int(found.group(2)) >= 100_000_000_000 else None
+    stamp = int(found.group(2)) if found and found.group(2) and counted(int(found.group(2)), 1_000) else None
     tally.check("stamp", entry.get("stamp"), stamp, place)
 
 
@@ -1227,8 +1268,8 @@ WRITTEN = re.compile(r"(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d):(\d\d)(?:\.(\d+))?
 def stored_millis(value):
     """A time a database holds as text with its zone, or as a count of
     seconds or milliseconds, as UTC milliseconds."""
-    if isinstance(value, int) and not isinstance(value, bool):
-        return None if value <= 0 else value if value >= 100_000_000_000 else value * 1000
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return counted(value)
     found = WRITTEN.match(value.strip()) if isinstance(value, str) else None
     if not found:
         return None
@@ -1625,6 +1666,28 @@ MESSAGE_PATHS = {
     "tool_error": ("toolFormerData", "error")}
 
 
+def message_other(said, bubble):
+    """What a message holds beyond the fields it is given under: those are
+    left out, and of an object one of them was taken from, what is left of it
+    is given. So is the message's id where it is the one its key has, and
+    whatever holds nothing."""
+    whole = {"type", "createdAt", "startedAtMs", "completedAtMs"} | {w[0] for w in MESSAGE_PATHS.values() if len(w) == 1}
+    partly = collections.defaultdict(set)
+    for where in MESSAGE_PATHS.values():
+        if len(where) == 2:
+            partly[where[0]].add(where[1])
+    rest = {}
+    for name, value in said.items():
+        if name in whole or (name == "bubbleId" and value == bubble):
+            continue
+        if name in partly and isinstance(value, dict):
+            value = {k: v for k, v in value.items() if k not in partly[name]}
+        if value is None or (isinstance(value, (str, list, dict)) and not value):
+            continue
+        rest[name] = value
+    return rest or None
+
+
 def grok_build_state(package, manifest):
     """The editor's own database against the package: the copy the
     package kept or, with --live, the one on this machine."""
@@ -1677,6 +1740,8 @@ def grok_build_state(package, manifest):
             two.check("completed_at", entry.get("completed_at"), stored_millis(said.get("completedAtMs")), place)
             for field, where in MESSAGE_PATHS.items():
                 two.check(field, entry.get(field), dig(said, *where), place)
+            # Everything else the message holds that is not empty.
+            two.check("other", entry.get("other"), message_other(said, bubble), place)
             if said.get("type") == 1 and not slash and isinstance(said.get("text"), str) and said["text"].strip():
                 typed[composer].append(said["text"].strip())
     if seen:
@@ -1716,7 +1781,8 @@ def grok_build_transcripts(package, manifest):
             if entry is None:
                 continue
             tally.check("project", entry.get("project"), parts[0] if parts else None, place)
-            tally.check("conversation_id", entry.get("conversation_id"), parts[2] if len(parts) > 2 else None, place)
+            # project, `agent-transcripts`, the conversation's folder, the file.
+            tally.check("conversation_id", entry.get("conversation_id"), parts[2] if len(parts) > 3 else None, place)
             if not isinstance(line, dict):
                 tally.check("a line that is not an object is given whole", bool(entry.get("raw")), True, place)
                 continue

@@ -281,7 +281,7 @@ impl From<String> for Stopped {
 
 fn read_ese(source: &SourceFile, sink: &mut Sink<'_>) -> Result<u64, Stopped> {
     let file = source.open().map_err(|e| e.to_string())?;
-    let database = Ese::open(file)?;
+    let database = Ese::open_named(file, &source.original_path)?;
     let state = Some(if database.dirty() { "dirty" } else { "clean" });
     let table = "SystemIndex_PropertyStore";
     if !database.has_table(table) {

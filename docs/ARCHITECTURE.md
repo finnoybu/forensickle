@@ -323,9 +323,13 @@ A page cannot hold millions of rows. A package with an artifact that large is
 shown by the agent itself: it serves the same page to a browser on the same
 machine, and the page asks it for rows a screenful at a time, already
 searched, filtered and sorted, so every row is in the report. The agent first
-puts those entries into a SQLite database in the system's temporary folder,
-named for the package's hash, so the same package opens at once the next
-time. The package is never changed.
+puts those entries into a SQLite database in the system's temporary folder
+and says where it is. The database holds the package's entries, so it is
+removed when the report is closed (Ctrl-C, or closing the window).
+`view --keep-index` keeps it, so that the same package opens at once the next
+time; a kept database is used again only for a package with the same hash,
+and only if it still holds every row it was built with. The package is never
+changed.
 
 What is served is evidence. The agent listens on the machine's own address
 only, every address carries a key made for that run, and a request naming
@@ -485,6 +489,17 @@ was written of it to the package is taken back, and it is read again, whole,
 from the volume. Either way the source's record in the manifest says
 `read_from_volume`, and the log says why. Nothing is written, and no driver or
 shadow copy is needed.
+
+Every source's record also has `read_method`: `file` for one opened the
+ordinary way, `volume` for one read from the clusters of the volume. The two
+differ in what they can leave behind. Opening a file can set its last-access
+time, where Windows is set to keep those; reading the volume cannot. The
+manifest's `last_access` says how the machine was set when the collection ran:
+`setting` is the registry's `NtfsDisableLastAccessUpdate` as stored, and
+`meaning` says whether the times are kept and whether a person or Windows
+chose. It is null where the setting could not be read. A source's own
+`accessed` time is read before the agent opens the file, so it is the time as
+the agent found it either way.
 
 What an investigator should know about a file read this way: it is what was
 on the disk at that moment. Changes Windows was still holding in memory are

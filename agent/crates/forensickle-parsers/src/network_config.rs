@@ -306,7 +306,7 @@ fn adapters(hive: &Hive) -> Result<Vec<Value>, hive::HiveError> {
     for (number, set) in control_sets(hive)? {
         let set_name = set.name();
         // The interfaces, by GUID.
-        let mut kernels: BTreeMap<String, (Values, i64)> = BTreeMap::new();
+        let mut kernels: BTreeMap<String, (Values, Option<i64>)> = BTreeMap::new();
         if let Some(interfaces) = under(&set, r"Control\NetworkSetup2\Interfaces")? {
             for interface in interfaces.subkeys()? {
                 if let Some(kernel) = interface.subkey("Kernel")? {
@@ -318,7 +318,7 @@ fn adapters(hive: &Hive) -> Result<Vec<Value>, hive::HiveError> {
                 }
             }
         }
-        let fill = |object: &mut Map<String, Value>, kernel: Option<&(Values, i64)>| {
+        let fill = |object: &mut Map<String, Value>, kernel: Option<&(Values, Option<i64>)>| {
             let get = |name: &str| kernel.and_then(|(values, _)| values.text(name));
             object.insert("alias".into(), json!(get("IfAlias")));
             object.insert("description".into(), json!(get("IfDescr")));

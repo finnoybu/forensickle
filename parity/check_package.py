@@ -4,7 +4,8 @@ Every source the manifest says was kept is read out of the package and
 hashed, and the hash must be the one the agent recorded when it read the
 source from the endpoint. Every artifact whose entries are in files of
 lines must have as many lines as it says it has entries. Nothing is
-extracted: entries are read in a stream.
+extracted: entries are read in a stream. A package with neither a kept
+source nor such a file has nothing to check, and is not reported as agreeing.
 
     py parity\\check_package.py <package.zip>
 """
@@ -65,6 +66,11 @@ def check(package):
           f"{lines} lines of entries counted")
     for problem in problems:
         print("PROBLEM", problem)
+    if not problems and not sources and not lines:
+        # A package that keeps no source and has no entries in files of
+        # lines has nothing here to be held against. That is not agreement.
+        print("NOTHING WAS CHECKED: the package keeps no source and has no entries in files of lines")
+        return False
     print("the package agrees with its manifest" if not problems else f"{len(problems)} problem(s)")
     return not problems
 

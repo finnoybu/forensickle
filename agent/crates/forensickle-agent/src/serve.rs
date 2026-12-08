@@ -11,9 +11,11 @@
 //!
 //! To answer quickly the agent first puts every artifact's entries into a
 //! database of its own (SQLite, compiled in), in the system's temporary
-//! folder. The package is read and never changed. The database is named
-//! for the package's hash, so opening the same package again starts at
-//! once.
+//! folder. The package is read and never changed. The database holds
+//! the package's entries, so it is removed when the report is closed,
+//! unless it is asked to be kept (`view --keep-index`) so that the same
+//! package opens at once the next time. One that is kept is used again
+//! only for a package of the same hash, and only if it is whole.
 //!
 //! What is served is evidence, so:
 //! - the agent listens on this machine's own address only, and nothing
@@ -60,15 +62,23 @@ struct Served {
     key: String,
 }
 
-/// Serves the report for `package` until the process is stopped. `ready` is
-/// told the address once the report can be opened.
+/// Serves the report for `package` until `stop` is set (Ctrl-C at the
+/// command line sets it). `ready` is told the address once the report can
+/// be opened.
+///
+/// The index made to serve it holds the package's entries, in the
+/// system's temporary folder. It is removed when serving stops, unless
+/// `keep` asks for it to be left so that the same package opens at once
+/// the next time; either way `say` is told where it is.
 pub fn serve(
     package: &Path,
     registry: &Registry,
+    keep: bool,
+    stop: &std::sync::atomic::AtomicBool,
     say: &mut dyn FnMut(&str),
     ready: &mut dyn FnMut(&str),
 ) -> Result<(), String> {
-    let mut data = crate::view::frame(package, registry)?;
+    let data = crate::view::frame(package, registry)?;
     let sha256 = data["package"]["sha256"]
         .as_str()
         .unwrap_or_default()
@@ -77,7 +87,79 @@ pub fn serve(
         "forensickle-view-{}.sqlite",
         sha256.get(..16).unwrap_or("package")
     ));
-    let (tables, mut results) = index(package, &data, &database, say)?;
+    serve_from(package, data, &sha256, &database, keep, stop, say, ready)
+}
+
+/// As `serve`, given what `serve` works out for itself: the report's
+/// frame, the package's hash, and where the index goes.
+#[allow(clippy::too_many_arguments)]
+fn serve_from(
+    package: &Path,
+    mut data: Value,
+    sha256: &str,
+    database: &Path,
+    keep: bool,
+    stop: &std::sync::atomic::AtomicBool,
+    say: &mut dyn FnMut(&str),
+    ready: &mut dyn FnMut(&str),
+) -> Result<(), String> {
+    let indexed = index(package, &data, database, sha256, say);
+    let served = indexed.and_then(|indexed| {
+        say(&if keep {
+            format!(
+                "the index is {} and is kept when the report is closed: it holds the \
+                 package's entries, so delete it when it is no longer wanted",
+                database.display()
+            )
+        } else {
+            format!(
+                "the index is {} and is removed when the report is closed (--keep-index \
+                 keeps it, so that this package opens at once the next time)",
+                database.display()
+            )
+        });
+        answer_until(data.take(), indexed, database, stop, ready)
+    });
+    // However serving ended, an index that was not asked to be kept is
+    // not left behind.
+    if !keep {
+        say(&match remove_index(database) {
+            Ok(()) => "the index is removed".to_string(),
+            Err(e) => format!(
+                "the index could not be removed ({e}): delete {} yourself",
+                database.display()
+            ),
+        });
+    }
+    served
+}
+
+/// Removes the index, trying for a moment while the last request that was
+/// being answered lets go of it.
+fn remove_index(database: &Path) -> std::io::Result<()> {
+    let mut tries = 0;
+    loop {
+        match std::fs::remove_file(database) {
+            Ok(()) => return Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) if tries == 20 => return Err(e),
+            Err(_) => {
+                tries += 1;
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+        }
+    }
+}
+
+/// Answers requests for the report until `stop` is set.
+fn answer_until(
+    mut data: Value,
+    indexed: Indexed,
+    database: &Path,
+    stop: &std::sync::atomic::AtomicBool,
+    ready: &mut dyn FnMut(&str),
+) -> Result<(), String> {
+    let (tables, mut results) = indexed;
     // The page is told it is being served, and what each artifact's fields
     // hold, since it has no rows to work that out from.
     data["served"] = json!(true);
@@ -100,18 +182,31 @@ pub fn serve(
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
     let served = Arc::new(Served {
         page: crate::view::render(&data),
-        database,
+        database: database.to_path_buf(),
         tables,
         key,
     });
+    // Asked every so often whether to stop, between requests.
+    listener
+        .set_nonblocking(true)
+        .map_err(|e| format!("cannot listen on this machine: {e}"))?;
     ready(&format!("http://127.0.0.1:{port}/{}/", served.key));
-    for stream in listener.incoming() {
-        let Ok(stream) = stream else { continue };
+    while !stop.load(std::sync::atomic::Ordering::Relaxed) {
+        let stream = match listener.accept() {
+            Ok((stream, _)) => stream,
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                continue;
+            }
+            Err(_) => continue,
+        };
         let served = served.clone();
         std::thread::spawn(move || {
             // A request that cannot be answered is dropped; the browser
             // shows that it failed.
-            let _ = answer(stream, &served, port);
+            let _ = stream
+                .set_nonblocking(false)
+                .and_then(|()| answer(stream, &served, port));
         });
     }
     Ok(())
@@ -154,6 +249,7 @@ fn index(
     package: &Path,
     data: &Value,
     database: &Path,
+    sha256: &str,
     say: &mut dyn FnMut(&str),
 ) -> Result<Indexed, String> {
     let file = std::fs::File::open(package)
@@ -161,7 +257,7 @@ fn index(
     let mut archive = zip::ZipArchive::new(BufReader::new(file))
         .map_err(|e| format!("{} is not a Forensickle package: {e}", package.display()))?;
     let wanted = result_names(&archive);
-    if let Some(known) = already_indexed(database, &wanted) {
+    if let Some(known) = already_indexed(database, &wanted, sha256) {
         say("this package was indexed before; using that index");
         return Ok(known);
     }
@@ -342,8 +438,9 @@ fn index(
         tables.insert(artifact.clone(), table);
         results.insert(artifact, result);
     }
-    // Written last: a database without it was not finished.
-    db.execute("INSERT INTO meta VALUES ('', ?1, '')", [COMPLETE])
+    // Written last: a database without it was not finished. With it, the
+    // whole hash of the package the database was made from.
+    db.execute("INSERT INTO meta VALUES ('', ?1, ?2)", [COMPLETE, sha256])
         .map_err(failed)?;
     Ok((tables, results))
 }
@@ -439,7 +536,17 @@ fn more(
 
 /// The tables and results of a database an earlier viewing finished, if it
 /// was made for exactly the artifacts wanted now.
-fn already_indexed(database: &Path, wanted: &[(String, String)]) -> Option<Indexed> {
+/// The index an earlier viewing left at `database`, if it is this
+/// package's and is whole: it says it was finished, it was made from a
+/// package of this hash (its file's name carries only the start of the
+/// hash), it has the artifacts this package has results for, and each of
+/// its tables holds as many rows as it says. Anything else is not used,
+/// and the index is built again.
+fn already_indexed(
+    database: &Path,
+    wanted: &[(String, String)],
+    sha256: &str,
+) -> Option<Indexed> {
     let db = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
     let mut tables = BTreeMap::new();
     let mut results = Map::new();
@@ -459,7 +566,7 @@ fn already_indexed(database: &Path, wanted: &[(String, String)]) -> Option<Index
     for row in rows {
         let (artifact, described, result) = row.ok()?;
         if artifact.is_empty() {
-            complete = described == COMPLETE;
+            complete = described == COMPLETE && result == sha256;
             continue;
         }
         if !described.is_empty() {
@@ -471,7 +578,20 @@ fn already_indexed(database: &Path, wanted: &[(String, String)]) -> Option<Index
         && wanted
             .iter()
             .all(|(artifact, _)| results.contains_key(artifact));
-    (complete && same).then_some((tables, results))
+    if !(complete && same) {
+        return None;
+    }
+    for table in tables.values() {
+        let held: i64 = db
+            .query_row(&format!("SELECT count(*) FROM {}", table.name), (), |row| {
+                row.get(0)
+            })
+            .ok()?;
+        if u64::try_from(held).ok() != Some(table.rows) {
+            return None;
+        }
+    }
+    Some((tables, results))
 }
 
 fn describe(table: &Table) -> Value {
@@ -1322,7 +1442,7 @@ mod tests {
         let (dir, package, data) = package("all");
         let database = dir.join("index.sqlite");
         let mut said = Vec::new();
-        let (tables, results) = index(&package, &data, &database, &mut |line| {
+        let (tables, results) = index(&package, &data, &database, "made-up-hash", &mut |line| {
             said.push(line.to_string())
         })
         .unwrap();
@@ -1370,7 +1490,7 @@ mod tests {
         // Opened again, nothing is read a second time and the same is
         // given.
         said.clear();
-        let (again, results_again) = index(&package, &data, &database, &mut |line| {
+        let (again, results_again) = index(&package, &data, &database, "made-up-hash", &mut |line| {
             said.push(line.to_string())
         })
         .unwrap();
@@ -1378,6 +1498,30 @@ mod tests {
         assert_eq!(results_again, results);
         assert_eq!(again["small"].columns, served.tables["small"].columns);
         assert_eq!(again["large"].rows, 3);
+
+        // An index made from another package is not this one's, though
+        // the start of its hash, and so its file's name, be the same.
+        let again = |hash: &str| {
+            let mut said = Vec::new();
+            index(&package, &data, &database, hash, &mut |line| {
+                said.push(line.to_string())
+            })
+            .unwrap();
+            said
+        };
+        assert!(again("made-up-hash-of-another")[0].starts_with("indexing 3 artifacts"));
+        assert_eq!(
+            again("made-up-hash-of-another"),
+            ["this package was indexed before; using that index"]
+        );
+
+        // One that has lost rows since it was made is made again.
+        let db = Connection::open(&database).unwrap();
+        let table = &served.tables["large"].name;
+        db.execute(&format!("DELETE FROM {table} WHERE rowid = 1"), ())
+            .unwrap();
+        drop(db);
+        assert!(again("made-up-hash-of-another")[0].starts_with("indexing 3 artifacts"));
 
         // A database made by an earlier version, or for other artifacts,
         // is made again.
@@ -1388,12 +1532,65 @@ mod tests {
         )
         .unwrap();
         drop(db);
-        said.clear();
-        index(&package, &data, &database, &mut |line| {
-            said.push(line.to_string())
-        })
-        .unwrap();
-        assert!(said[0].starts_with("indexing 3 artifacts"), "{said:?}");
+        assert!(again("made-up-hash-of-another")[0].starts_with("indexing 3 artifacts"));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_index_is_removed_when_serving_stops_unless_it_is_asked_for() {
+        let (dir, package, data) = package("closing");
+        let database = dir.join("index.sqlite");
+        let serve = |keep: bool| {
+            let stop = std::sync::atomic::AtomicBool::new(false);
+            let (mut said, mut address) = (Vec::new(), String::new());
+            serve_from(
+                &package,
+                data.clone(),
+                "made-up-hash",
+                &database,
+                keep,
+                &stop,
+                &mut |line| said.push(line.to_string()),
+                // The report is open: the index is there, and the reader
+                // closes it at once.
+                &mut |at| {
+                    assert!(database.exists());
+                    address = at.to_string();
+                    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+                },
+            )
+            .unwrap();
+            assert!(address.starts_with("http://127.0.0.1:"));
+            said.join("\n")
+        };
+        // By default nothing is left, and the reader was told where it was.
+        let said = serve(false);
+        assert!(!database.exists());
+        let place = database.display().to_string();
+        assert!(said.contains(&place) && said.contains("is removed when the report is closed"));
+        assert!(said.ends_with("the index is removed"), "{said}");
+
+        // Asked for, it is kept, said to be, and used the next time.
+        let said = serve(true);
+        assert!(database.exists());
+        assert!(said.contains(&place) && said.contains("is kept when the report is closed"));
+        assert!(!said.contains("the index is removed"));
+        assert!(serve(true).starts_with("this package was indexed before"));
+
+        // A package that cannot be indexed leaves nothing either.
+        std::fs::remove_file(&database).unwrap();
+        let stop = std::sync::atomic::AtomicBool::new(true);
+        let failed = serve_from(
+            &dir.join("no_such.zip"),
+            data.clone(),
+            "made-up-hash",
+            &database,
+            false,
+            &stop,
+            &mut |_| {},
+            &mut |_| {},
+        );
+        assert!(failed.is_err() && !database.exists());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

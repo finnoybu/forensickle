@@ -81,6 +81,21 @@ pub(crate) fn username_from_path(path: &str) -> Option<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_history_saved_as_utf16_reads_as_its_utf8_copy_does() {
+        let text = "Get-Process\r\n\r\nSet-Content na\u{ef}ve.txt '\u{20ac}5'\r\nwhoami";
+        let read = |bytes: &[u8]| {
+            let source = crate::text::temp_source("psrl", PATH, bytes);
+            PsReadLine.parse(std::slice::from_ref(&source)).unwrap()
+        };
+        let plain = read(text.as_bytes());
+        assert_eq!(plain.len(), 4);
+        assert_eq!(plain[2]["command"], "Set-Content na\u{ef}ve.txt '\u{20ac}5'");
+        for bytes in crate::text::as_utf16(text) {
+            assert_eq!(read(&bytes), plain);
+        }
+    }
     use crate::text::temp_source;
 
     const PATH: &str =

@@ -267,15 +267,9 @@ fn said(value: &hive::Value, how: How) -> Option<String> {
                 offset.abs() % 60
             )
         }),
-        How::LastAccess => number.map(|setting| {
-            match setting & 3 {
-                0 => "kept (set by a person)",
-                1 => "not kept (set by a person)",
-                2 => "kept (left to Windows)",
-                _ => "not kept (left to Windows)",
-            }
-            .to_string()
-        }),
+        How::LastAccess => {
+            number.map(|setting| forensickle_core::last_access::meaning(setting as u32).to_string())
+        }
         How::DenyRemoteDesktop => {
             number.map(|denied| if denied == 0 { "allowed" } else { "refused" }.to_string())
         }
@@ -320,7 +314,7 @@ fn fact(
         "value_type": type_name(value.kind),
         "key_path": key_path,
         "value_name": value.name,
-        "key_last_write": (written != 0).then_some(written),
+        "key_last_write": written,
         "control_set": null,
         "current_control_set": null,
     }))
@@ -372,7 +366,7 @@ fn of_windows(category: &str, key_path: &str, key: &Key) -> Vec<Value> {
                 "value_type": null,
                 "key_path": key_path,
                 "value_name": null,
-                "key_last_write": (written != 0).then_some(written),
+                "key_last_write": written,
                 "control_set": null,
                 "current_control_set": null,
             }),

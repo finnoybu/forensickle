@@ -276,7 +276,7 @@ fn current_control_set(hive: &Hive) -> Option<u32> {
 
 /// A control set's number, when its cache was last written, the cache's
 /// bytes, and the slack after them.
-type Cache = (u32, i64, Vec<u8>, Vec<u8>);
+type Cache = (u32, Option<i64>, Vec<u8>, Vec<u8>);
 
 /// The cache in every control set that has one: the set's number, when the
 /// cache was last written, its bytes, and the slack after them.

@@ -282,7 +282,17 @@ for. None is started, and none is decided:
    (`browser_logins`, `browser_sessions`).
 3. **Outlook data files**: done 2026-12-06 (`outlook_data_files`), each
    OST and PST with its account, size and times. Reading the mail
-   inside is a separate question.
+   inside is a separate question. Added 2026-12-08: the files themselves
+   are kept in the package when a profile asks for the artifact's
+   sources (`"collect": "upload"`), each with its hash, and read from
+   the volume where Outlook holds one open. The `full` profile keeps
+   them, as it keeps every source, though one mail file is often many
+   gigabytes; a profile that wants the rest without them sets this
+   artifact's `collect` to `none`. The artifact's notes say how much was
+   kept. No ceiling is set on a file's size: a file is left
+   out, and named in the artifact's notes, only where keeping it would
+   leave less than the reserve free on the drive the package is written
+   to.
 4. **Teams**: what the client keeps on the machine, once that has been
    looked into.
 5. **Other antivirus vendors' logs**, which are collected and not parsed.
@@ -363,8 +373,13 @@ it does under `.gemini\antigravity-cli`: `antigravity_steps`,
 `antigravity_settings`. The sign-in file is added to the sign-in files.
 Not yet done for it: the database it keeps for
 each conversation, which holds each step in a packed form (the same
-steps are read from the transcript), and `.gemini\settings.json`,
-which may hold a key.
+steps are read from the transcript).
+
+Added 2026-12-08: `.gemini\settings.json`, the settings Gemini CLI and
+Antigravity CLI share, is one of the files of `antigravity_settings`,
+given as stored and kept when sources are kept. It may hold a key, as
+the sign-in files do. Its name in the results is `settings.json`; the
+Antigravity CLI's own is `antigravity-cli\settings.json`.
 
 Gemini CLI itself is backlogged. Since June 2026 it serves only
 organisations with a licence and paid keys, a personal account cannot

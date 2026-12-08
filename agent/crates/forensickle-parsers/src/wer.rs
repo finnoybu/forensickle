@@ -151,21 +151,9 @@ fn blank(source: &SourceFile, record: &str) -> Map<String, Value> {
 }
 
 /// Windows writes these files as UTF-16; anything else is taken as UTF-8.
+/// Either is read, in either byte order, with or without its mark.
 pub(crate) fn text_of(data: &[u8]) -> String {
-    let wide = |data: &[u8]| {
-        let units: Vec<u16> = data
-            .chunks_exact(2)
-            .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
-            .collect();
-        String::from_utf16_lossy(&units)
-    };
-    if let Some(rest) = data.strip_prefix(&[0xFF, 0xFE]) {
-        wide(rest)
-    } else if data.len() >= 4 && data[1] == 0 && data[3] == 0 {
-        wide(data)
-    } else {
-        String::from_utf8_lossy(data.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(data)).into_owned()
-    }
+    crate::text::decode(data)
 }
 
 /// A count of 100-nanosecond steps since 1601, as Windows writes a time,

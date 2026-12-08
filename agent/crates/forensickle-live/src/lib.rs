@@ -150,6 +150,15 @@ pub struct Volume {
     pub file_system: String,
 }
 
+/// The most memory this process has held at one time so far, in bytes.
+/// `None` where that cannot be found out, and anywhere but Windows.
+pub fn peak_memory() -> Option<u64> {
+    #[cfg(windows)]
+    return win::peak_memory();
+    #[cfg(not(windows))]
+    None
+}
+
 /// The fixed and removable drives of this machine, each with its volume's
 /// serial number and device. `None` anywhere but Windows.
 pub fn volumes() -> Option<Vec<Volume>> {
@@ -178,6 +187,12 @@ pub trait LiveCollector: Sync {
     /// Every field an entry carries, and no others. See `Parser::fields`.
     fn fields(&self) -> &'static [&'static str];
     fn collect(&self) -> Result<Vec<Value>, LiveError>;
+    /// For a collector that finds files as it goes: the files its entries
+    /// are of, which can be kept in a package as any source is. None for
+    /// a collector that reads the running system and no file.
+    fn found_files(&self, _entries: &[Value]) -> Option<Vec<String>> {
+        None
+    }
 }
 
 static COLLECTORS: &[&dyn LiveCollector] = &[

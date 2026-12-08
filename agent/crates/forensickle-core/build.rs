@@ -64,7 +64,8 @@ fn check(path: &std::path::Path, text: &str) {
         );
     }
     // `can_retain` says there is a file to copy, and nothing else: it is
-    // true exactly where some platform names source paths.
+    // true exactly where some platform names source paths, or says that
+    // it finds its files as it runs.
     let names_a_file = definition
         .get("platforms")
         .and_then(|platforms| platforms.as_object())
@@ -74,6 +75,10 @@ fn check(path: &std::path::Path, text: &str) {
                     .get("source_paths")
                     .and_then(|paths| paths.as_array())
                     .is_some_and(|paths| !paths.is_empty())
+                    || config
+                        .get("keeps_found_files")
+                        .and_then(|keeps| keeps.as_bool())
+                        .unwrap_or(false)
             })
         });
     assert_eq!(
@@ -81,7 +86,7 @@ fn check(path: &std::path::Path, text: &str) {
             .get("can_retain")
             .and_then(|value| value.as_bool()),
         Some(names_a_file),
-        "{name}: can_retain must be true where a platform names source paths, and only there"
+        "{name}: can_retain must be true where a platform names source paths or keeps the files it finds, and only there"
     );
 }
 

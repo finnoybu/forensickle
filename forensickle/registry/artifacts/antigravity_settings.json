@@ -2,7 +2,7 @@
   "artifact_id": "antigravity_settings",
   "display_name": "Antigravity Accounts and Trusted Folders",
   "category": "AI Tools",
-  "description": "The small files that say whose Google account Antigravity CLI and Gemini CLI use and which folders were trusted, each given as stored. Experimental.",
+  "description": "The small files that say whose Google account Antigravity CLI and Gemini CLI use, which folders were trusted and how each is set up, each given as stored. A settings file may hold a key. Experimental.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -13,6 +13,7 @@
         "%USERPROFILE%\\.gemini\\google_accounts.json",
         "%USERPROFILE%\\.gemini\\projects.json",
         "%USERPROFILE%\\.gemini\\trustedFolders.json",
+        "%USERPROFILE%\\.gemini\\settings.json",
         "%USERPROFILE%\\.gemini\\antigravity-cli\\settings.json"
       ],
       "module": "antigravity_settings",

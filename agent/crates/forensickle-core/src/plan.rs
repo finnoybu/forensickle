@@ -364,8 +364,22 @@ mod tests {
         for (id, s) in &p.artifacts {
             assert_eq!(
                 s.collect == Collect::Upload,
-                reg.get(id).unwrap().can_retain
+                reg.get(id).unwrap().can_retain,
+                "{id}"
             );
+        }
+        // The files an artifact finds as it runs are sources like any
+        // other: mail files are kept, however large.
+        let mail = reg.get("outlook_data_files").unwrap();
+        assert!(mail.can_retain);
+        assert_eq!(p.artifacts["outlook_data_files"].collect, Collect::Upload);
+        let asked = resolve(mail, p.artifacts["outlook_data_files"], RunMode::Standalone);
+        assert!(asked.collect_source);
+        assert_eq!(asked.parse_on, ParseOn::Endpoint);
+        // The profiles that keep no source keep none of these either.
+        let standard = Profile::builtin("standard", &reg, Platform::Windows).unwrap();
+        if let Some(setting) = standard.artifacts.get("outlook_data_files") {
+            assert_eq!(setting.collect, Collect::None);
         }
     }
 

@@ -39,6 +39,13 @@ pub struct SourceRecord {
     /// the system had not yet written out are not in them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub read_from_volume: bool,
+    /// How the bytes were read: `file`, opened in the ordinary way (which
+    /// can set the file's last-access time where the machine keeps those:
+    /// see the manifest's `last_access`), or `volume`, read from the
+    /// clusters of the volume without opening the file. Always given by
+    /// an agent that knows of it; absent from older packages.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_method: Option<String>,
     /// Where in the file the bytes read begin, when that is not its start.
     /// A change journal's beginning holds nothing (Windows gives the oldest
     /// part back to the volume), so it is passed over: `size` and `sha256`
@@ -50,6 +57,11 @@ pub struct SourceRecord {
     /// Where the source sits inside the package, when preserved.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub package_path: Option<String>,
+}
+
+/// The `read_method` of a source read from the volume, or not.
+pub fn read_method(from_volume: bool) -> Option<String> {
+    Some(if from_volume { "volume" } else { "file" }.to_string())
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

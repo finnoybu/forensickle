@@ -304,7 +304,7 @@ impl Of<'_> {
             "user": self.user,
             "user_sid": self.user_sid,
             "key_path": key_path,
-            "key_last_write": (written != 0).then_some(written),
+            "key_last_write": written,
             "subkeys": key.subkey_count(),
             "name": name,
             "value_type": kind,
@@ -385,8 +385,15 @@ impl Of<'_> {
         let mut waiting: Vec<(String, Key)> = vec![(String::new(), root)];
         while let Some((path, key)) = waiting.pop() {
             self.key(&path, &key, false, counts, sink)?;
-            match key.subkeys() {
-                Ok(subkeys) => {
+            match key.subkeys_and_damage() {
+                Ok((subkeys, lost)) => {
+                    // What could not be read of the key's subkeys is an
+                    // entry of its own, and the rest are still visited.
+                    if !lost.is_empty() {
+                        let said: Vec<String> = lost.iter().map(ToString::to_string).collect();
+                        let error = format!("subkeys: {}", said.join("; "));
+                        sink(self.entry(&path, &key, None, false, false, Some(&error)))?;
+                    }
                     // Last in is first out, so they are put in backwards
                     // and come out in the order the hive has them.
                     for subkey in subkeys.into_iter().rev() {

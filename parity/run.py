@@ -18,6 +18,7 @@ import os
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -41,11 +42,93 @@ def mapped_artifacts(reference: str) -> dict[str, dict[str, str]]:
     return found
 
 
+class Unreadable(Exception):
+    """Forensickle's result for an artifact is not there to be read, or cannot be."""
+
+
+def read_ours(package: Path, artifact: str) -> list[dict]:
+    """Forensickle's entries for an artifact, from a package. No entries is
+    an answer (the machine has none of what the artifact reads) only where
+    the package itself says so: its manifest lists the artifact, without an
+    error. A result that is missing where one should be, that is not what a
+    result is, or that cannot be read at all is `Unreadable`, which is a
+    failure and not an empty answer."""
+    try:
+        with zipfile.ZipFile(package) as held:
+            names = set(held.namelist())
+            manifest = json.loads(held.read("manifest.json"))
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
+        raise Unreadable(f"the package cannot be read ({error})") from error
+    outcome = (manifest.get("artifacts") or {}).get(artifact) if isinstance(manifest, dict) else None
+    if not isinstance(outcome, dict):
+        raise Unreadable("the package's manifest does not list the artifact")
+    if outcome.get("status") == "error":
+        said = "; ".join(str(m) for m in outcome.get("messages") or []) or "no reason given"
+        raise Unreadable(f"the agent could not collect it ({said})")
+    if f"results/{artifact}.json" not in names:
+        if outcome.get("entries"):
+            raise Unreadable(f"the manifest counts {outcome['entries']} entries and the package has no result")
+        return []
+    try:
+        return harness.load_ours(package, artifact)
+    except (harness.BadInput, OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
+        raise Unreadable(f"its result cannot be read ({error})") from error
+
+
+AT_PARITY = "AT PARITY"
+NOTHING = "NOTHING TO COMPARE"
+NOT_LOADED = "RESULT NOT LOADED"
+
+
+def passed(label: str, verdict: str, allow_empty: set[str]) -> bool:
+    """Whether one artifact's verdict counts towards a successful run. Only
+    parity does, and nothing to compare for an artifact named as known to be
+    empty on the machine: two tools that both found nothing have agreed, but
+    have shown nothing about any field. A label is the artifact, or the
+    artifact and one of its tables (`artifact.table`); naming the artifact
+    allows each of its tables."""
+    if verdict == AT_PARITY:
+        return True
+    return verdict.startswith(NOTHING) and bool({label, label.split(".", 1)[0]} & allow_empty)
+
+
+def summary(results: dict[str, str], allow_empty: set[str]) -> tuple[list[str], int]:
+    """The lines that close a run, and what it exits with: 0 only if every
+    artifact passed."""
+    lines = []
+    for label, verdict in results.items():
+        allowed = verdict.startswith(NOTHING) and passed(label, verdict, allow_empty)
+        lines.append(f"{label:<22} {verdict}{' (allowed by name)' if allowed else ''}")
+    counts = {
+        "at parity": sum(v == AT_PARITY for v in results.values()),
+        "below par": sum(v.startswith("BELOW PAR") for v in results.values()),
+        "nothing to compare": sum(v.startswith(NOTHING) for v in results.values()),
+        "result not loaded": sum(v.startswith(NOT_LOADED) for v in results.values()),
+        "not compared": sum(v.startswith("NOT COMPARED") for v in results.values()),
+    }
+    lines.append("")
+    lines.append(", ".join(f"{count} {what}" for what, count in counts.items()))
+    failed = [label for label, verdict in results.items() if not passed(label, verdict, allow_empty)]
+    unused = sorted(name for name in allow_empty
+                    if not any(v.startswith(NOTHING) and name in (label, label.split(".", 1)[0])
+                               for label, v in results.items()))
+    if unused:
+        lines.append(f"allowed to be empty and was not: {', '.join(unused)}")
+    if failed:
+        lines.append(f"NOT A SUCCESS: {len(failed)} of {len(results)} did not pass ({', '.join(failed)})")
+    elif not results:
+        lines.append("NOT A SUCCESS: nothing was compared")
+    return lines, 0 if results and not failed else 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--velociraptor", type=Path, required=True, help="path to the Velociraptor executable")
     parser.add_argument("--agent", type=Path, help="path to forensickle-agent (default: the release build)")
     parser.add_argument("--only", nargs="*", help="limit to these artifacts")
+    parser.add_argument("--allow-empty", nargs="*", default=[], metavar="ARTIFACT",
+                        help="artifacts known to have no records on this machine: for these, and only these, "
+                             "'nothing to compare' does not fail the run")
     args = parser.parse_args()
     sys.stdout.reconfigure(errors="replace")
 
@@ -119,33 +202,38 @@ def main() -> int:
             ran_already[run_key] = (theirs, ran)
         ran = ran_already[run_key][1]
         try:
-            have_ours = bool(harness.load_ours(package, artifact))
-        except harness.BadInput:
-            have_ours = False
-        if ran.returncode == 0 and theirs.stat().st_size == 0 and not have_ours:
+            ours = read_ours(package, artifact)
+        except Unreadable as error:
+            # Not the same as no records: nothing can be said of it at all.
+            results[label] = f"{NOT_LOADED}: {error}"
+            continue
+        if ran.returncode == 0 and theirs.stat().st_size == 0 and not ours:
             # Agreement of a kind, but it proves nothing about the fields.
-            results[label] = "NOTHING TO COMPARE: neither tool found a record on this machine"
+            results[label] = f"{NOTHING}: neither tool found a record on this machine"
             continue
         if ran.returncode != 0 or theirs.stat().st_size == 0:
             tail = ran.stderr.decode("utf-8", "replace").strip().splitlines()[-3:]
             results[label] = f"NOT COMPARED: Velociraptor produced nothing ({' / '.join(tail) or 'no message'})"
             continue
         try:
-            report = harness.compare(artifact, reference, harness.load_ours(package, artifact),
-                                     harness.load_theirs(theirs))
+            report = harness.compare(artifact, reference, ours, harness.load_theirs(theirs))
         except (harness.BadInput, OSError, json.JSONDecodeError) as error:
             results[label] = f"NOT COMPARED: {error}"
             continue
         (out / f"{label}.report.json").write_text(json.dumps(report, indent=2, default=str), encoding="utf-8")
         (out / f"{label}.report.txt").write_text(harness.render(report), encoding="utf-8")
         print("\n" + harness.render(report) + "\n")
-        results[label] = "AT PARITY" if report["at_parity"] else "BELOW PAR: " + "; ".join(report["reasons"])
+        if report.get("nothing_to_compare"):
+            # Both had records, and the mapping set every one of them aside.
+            results[label] = f"{NOTHING}: no record of either tool was left to compare"
+        else:
+            results[label] = AT_PARITY if report["at_parity"] else "BELOW PAR: " + "; ".join(report["reasons"])
 
     print("=" * 72)
-    for artifact, verdict in results.items():
-        print(f"{artifact:<22} {verdict}")
+    lines, code = summary(results, set(args.allow_empty))
+    print("\n".join(lines))
     print(f"\nreports and both tools' output: {out.relative_to(ROOT)}")
-    return 0 if all(v == "AT PARITY" or v.startswith("NOTHING") for v in results.values()) else 1
+    return code
 
 
 if __name__ == "__main__":

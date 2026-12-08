@@ -78,6 +78,9 @@ pub struct Hive {
     /// Hives from before Windows XP keep large values in one cell.
     splits_big_data: bool,
     pub replay: Replay,
+    /// What the hive is called where damage in it is spoken of: the path
+    /// of its file. Whoever loads it says.
+    pub name: String,
 }
 
 struct Header {
@@ -351,6 +354,7 @@ impl Hive {
             root,
             splits_big_data: head.minor_version > 3,
             replay,
+            name: String::new(),
         })
     }
 
@@ -494,7 +498,11 @@ impl Hive {
 /// Text stored as one byte per character or as UTF-16.
 fn text(bytes: &[u8], one_byte: bool) -> String {
     if one_byte {
-        // Windows-1252's first 256 code points are Latin-1's.
+        // Windows stores a name this way only when every character of it
+        // is below U+0100, and stores the low byte of each: so a byte is
+        // its own code point, whatever code page the machine uses. A
+        // name with a character outside that range (a curly quote, the
+        // euro sign) is stored as UTF-16.
         bytes.iter().map(|&b| b as char).collect()
     } else {
         let units: Vec<u16> = bytes
@@ -508,6 +516,12 @@ fn text(bytes: &[u8], one_byte: bool) -> String {
 /// A Windows timestamp (100 ns ticks since 1601) as UTC epoch milliseconds.
 pub fn filetime_ms(ticks: u64) -> i64 {
     (ticks / 10_000) as i64 - 11_644_473_600_000
+}
+
+/// The same, where zero may stand for "no time": Windows writes zero where
+/// it records none, and that is not midnight on the first day of 1601.
+pub fn filetime(ticks: u64) -> Option<i64> {
+    (ticks != 0).then(|| filetime_ms(ticks))
 }
 
 #[derive(Clone, Copy)]
@@ -632,54 +646,115 @@ impl<'h> Key<'h> {
             .collect()
     }
 
-    /// When the key was last written, UTC epoch milliseconds.
-    pub fn last_write(&self) -> i64 {
-        filetime_ms(u64_at(self.cell, 4).unwrap_or(0))
+    /// When the key was last written, UTC epoch milliseconds. A stored
+    /// time of zero is no time, and nothing is given for it.
+    pub fn last_write(&self) -> Option<i64> {
+        u64_at(self.cell, 4).and_then(filetime)
     }
 
     pub fn subkey_count(&self) -> u32 {
         u32_at(self.cell, 20).unwrap_or(0)
     }
 
+    /// The key's subkeys: those that can be read. One that cannot, or a
+    /// part of the list that cannot, costs only itself; what was lost is
+    /// said in the parse's notes (see `notes`), so the artifact reports
+    /// it. Only lists that could not be those of a hive at all are an
+    /// error.
     pub fn subkeys(&self) -> Result<Vec<Key<'h>>, HiveError> {
+        let (keys, lost) = self.subkeys_and_damage()?;
+        if !lost.is_empty() {
+            let place = match (self.hive.name.as_str(), self.path()) {
+                ("", path) => path,
+                (name, path) => format!("{name}: {path}"),
+            };
+            for problem in lost {
+                crate::notes::add(format!(
+                    "{place}: not every subkey could be read ({problem}); the others are given"
+                ));
+            }
+        }
+        Ok(keys)
+    }
+
+    /// The key's subkeys that can be read, and what stopped the reading of
+    /// any that cannot: for a caller that reports the damage itself.
+    pub fn subkeys_and_damage(&self) -> Result<(Vec<Key<'h>>, Vec<HiveError>), HiveError> {
         let count = self.subkey_count();
-        let mut offsets = Vec::new();
+        let (mut offsets, mut lost) = (Vec::new(), Vec::new());
         if count > 0 {
             let list = u32_at(self.cell, 28).unwrap_or(u32::MAX);
-            self.list(list, 0, &mut offsets)?;
+            self.list(list, 0, &mut offsets, &mut lost)?;
         }
         // A key is listed once; a hive that says otherwise is looping.
         let mut seen = HashSet::new();
-        offsets
-            .into_iter()
-            .filter(|offset| seen.insert(*offset))
-            .map(|offset| self.hive.key(offset))
-            .collect()
+        let mut keys = Vec::new();
+        for offset in offsets {
+            if seen.insert(offset) {
+                match self.hive.key(offset) {
+                    Ok(key) => keys.push(key),
+                    Err(e) => lost.push(e),
+                }
+            }
+        }
+        Ok((keys, lost))
+    }
+
+    /// The key's path from the root, or where that cannot be followed, its
+    /// name.
+    fn path(&self) -> String {
+        let at = (self.cell.as_ptr() as usize)
+            .checked_sub(self.hive.bins.as_ptr() as usize + 4)
+            .and_then(|at| u32::try_from(at).ok());
+        at.and_then(|at| self.hive.path_of(at))
+            .filter(|path| !path.is_empty())
+            .unwrap_or_else(|| self.name())
     }
 
     /// Gathers the key offsets in a subkey list, following lists of lists.
-    fn list(&self, offset: u32, depth: u32, out: &mut Vec<u32>) -> Result<(), HiveError> {
+    /// A list that cannot be read is put in `lost` and the rest gone on
+    /// with; an error is returned only for lists no hive could hold.
+    fn list(
+        &self,
+        offset: u32,
+        depth: u32,
+        out: &mut Vec<u32>,
+        lost: &mut Vec<HiveError>,
+    ) -> Result<(), HiveError> {
         if depth > MAX_LIST_DEPTH {
             return Err(damaged("subkey lists are nested too deeply"));
         }
-        let cell = self.hive.cell(offset)?;
-        let count = u16_at(cell, 2).ok_or_else(|| damaged("a subkey list is cut short"))? as usize;
+        let cell = match self.hive.cell(offset) {
+            Ok(cell) => cell,
+            Err(e) => {
+                lost.push(e);
+                return Ok(());
+            }
+        };
+        let Some(count) = u16_at(cell, 2) else {
+            lost.push(damaged("a subkey list is cut short"));
+            return Ok(());
+        };
         let (step, nested) = match cell.get(..2) {
             // Offset and a hash or name hint for each key.
             Some(b"lf") | Some(b"lh") => (8, false),
             Some(b"li") => (4, false),
             Some(b"ri") => (4, true),
             _ => {
-                return Err(damaged(format!(
+                lost.push(damaged(format!(
                     "the cell at {offset:#x} is not a subkey list"
-                )))
+                )));
+                return Ok(());
             }
         };
-        for index in 0..count {
-            let item = u32_at(cell, 4 + index * step)
-                .ok_or_else(|| damaged("a subkey list is cut short"))?;
+        for index in 0..count as usize {
+            // What the list names before it is cut short is still named.
+            let Some(item) = u32_at(cell, 4 + index * step) else {
+                lost.push(damaged("a subkey list is cut short"));
+                break;
+            };
             if nested {
-                self.list(item, depth + 1, out)?;
+                self.list(item, depth + 1, out, lost)?;
             } else {
                 out.push(item);
             }
@@ -1036,6 +1111,88 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_one_byte_name_is_read_a_byte_to_a_code_point() {
+        // What Windows stores is the low byte of each character, so 0x93
+        // is U+0093 and not the curly quote a code page would make of it.
+        assert_eq!(text(&[b'a', 0xE9, 0x93], true), "a\u{e9}\u{93}");
+        assert_eq!(text(&[0x1C, 0x20, 0xAC, 0x20], false), "\u{201c}\u{20ac}");
+    }
+
+    #[test]
+    fn a_subkey_that_cannot_be_read_costs_only_itself() {
+        let mut b = Builder::new();
+        let one = b.key("One", WRITTEN, &[], &[]);
+        let two = b.key("Two", WRITTEN, &[], &[]);
+        let three = b.key("Three", WRITTEN, &[], &[]);
+        let parent = b.key("Parent", WRITTEN, &[], &[one, two, three]);
+        let root = b.key("ROOT", WRITTEN, &[], &[parent]);
+        b.adopt(parent, root);
+        // The second is no longer a key.
+        let at = two as usize + 4;
+        b.bins[at..at + 2].copy_from_slice(b"xx");
+        let mut hive = Hive::load(b.finish(root, 1, 1), &[]).unwrap();
+        hive.name = r"C:\Windows\System32\config\SOFTWARE".to_string();
+        let parent = hive.open("Parent").unwrap().unwrap();
+
+        let (keys, lost) = parent.subkeys_and_damage().unwrap();
+        let names: Vec<String> = keys.iter().map(Key::name).collect();
+        assert_eq!(names, ["One", "Three"]);
+        assert_eq!(lost.len(), 1);
+
+        // Asked for the plain way, the others are given and the loss said.
+        let (keys, said) = crate::notes::taking(|| parent.subkeys().unwrap());
+        assert_eq!(keys.len(), 2);
+        assert_eq!(said.len(), 1);
+        assert!(said[0].starts_with(r"C:\Windows\System32\config\SOFTWARE: Parent: "));
+        assert!(said[0].contains("is not a key"), "{}", said[0]);
+        assert!(parent.subkey("Three").unwrap().is_some());
+    }
+
+    #[test]
+    fn a_list_of_lists_with_one_bad_list_gives_the_rest() {
+        let mut b = Builder::new();
+        let one = b.key("One", WRITTEN, &[], &[]);
+        let two = b.key("Two", WRITTEN, &[], &[]);
+        let parent = b.key("Parent", WRITTEN, &[], &[one]);
+        let list_of = |b: &mut Builder, kind: &[u8; 2], items: &[u32]| {
+            let mut cell = kind.to_vec();
+            cell.extend_from_slice(&(items.len() as u16).to_le_bytes());
+            for item in items {
+                cell.extend_from_slice(&item.to_le_bytes());
+            }
+            b.cell(&cell)
+        };
+        let good = list_of(&mut b, b"li", &[one]);
+        let bad = list_of(&mut b, b"zz", &[two]);
+        let more = list_of(&mut b, b"li", &[two]);
+        let lists = list_of(&mut b, b"ri", &[good, bad, 0x7fff_fff0, more]);
+        let at = parent as usize + 4;
+        b.bins[at + 0x14..at + 0x18].copy_from_slice(&2u32.to_le_bytes());
+        b.bins[at + 0x1c..at + 0x20].copy_from_slice(&lists.to_le_bytes());
+        let root = b.key("ROOT", WRITTEN, &[], &[parent]);
+        let hive = Hive::load(b.finish(root, 1, 1), &[]).unwrap();
+        let (keys, lost) = hive
+            .open("Parent")
+            .unwrap()
+            .unwrap()
+            .subkeys_and_damage()
+            .unwrap();
+        let names: Vec<String> = keys.iter().map(Key::name).collect();
+        assert_eq!(names, ["One", "Two"]);
+        assert_eq!(lost.len(), 2);
+    }
+
+    #[test]
+    fn a_time_of_zero_is_no_time() {
+        assert_eq!(filetime(0), None);
+        assert_eq!(filetime(WRITTEN), Some(1_767_323_045_678));
+        let mut b = Builder::new();
+        let root = b.key("ROOT", 0, &[], &[]);
+        let hive = Hive::load(b.finish(root, 1, 1), &[]).unwrap();
+        assert_eq!(hive.root().unwrap().last_write(), None);
+    }
+
+    #[test]
     fn a_value_taken_off_a_key_is_still_found_through_its_list() {
         let mut b = Builder::new();
         let kept = b.value("TEMP", Data::Text("C:\\Temp"));
@@ -1116,7 +1273,7 @@ mod tests {
         assert_eq!(names, ["Child", "Other"]);
 
         let child = hive.open(r"child").unwrap().expect("names ignore case");
-        assert_eq!(child.last_write(), 1_767_323_045_678);
+        assert_eq!(child.last_write(), Some(1_767_323_045_678));
         let values = child.values().unwrap();
         assert_eq!(values[0].string().as_deref(), Some("notepad.exe"));
         assert_eq!(values[1].number(), Some(201_216));

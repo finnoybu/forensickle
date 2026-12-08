@@ -1035,6 +1035,23 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
     fallbacks: dict[str, str] = ref.get("fallback_ours", {})
     record_tolerance = ref.get("record_tolerance", 0.0)
     value_tolerance = ref.get("value_tolerance", 0.0)
+    # The share of a single field's values that may differ: {"field": share}.
+    # A field named here is held to its own share and the rest to
+    # `value_tolerance`, so an allowance one awkward field needs is not
+    # given to the others.
+    field_tolerances: dict[str, float] = ref.get("value_tolerances", {})
+    # Fields in which a blank in the reference must be a blank in
+    # Forensickle: a list of fields, or "all". Without it a pair in which
+    # the reference has no value is not compared, since many tools leave
+    # out what they did not look for; with it, a value Forensickle reports
+    # where the reference has none is a difference.
+    blank_must_match = ref.get("blank_is_blank", [])
+    for name, named in (("value_tolerances", field_tolerances),
+                        ("blank_is_blank", [] if blank_must_match == "all" else blank_must_match)):
+        unknown = sorted(f for f in named if not fields.get(f))
+        if unknown:
+            raise BadInput(f"{name} of '{artifact}'/{reference} names field(s) that are not mapped: "
+                           f"{', '.join(unknown)}")
     # Where the reference writes a field with something Forensickle leaves
     # out (the name of a hive's top key at the start of every key's path):
     # {"field": [pattern, replacement]} rewrites the reference's.
@@ -1047,6 +1064,7 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
     # Records the reference tool creates by running: its own processes.
     # {"field": [values]} drops reference rows where the field has a value.
     excluded = 0
+    excluded_ours = 0
     for field, values in ref.get("exclude_theirs", {}).items():
         wanted = {str(v).casefold() for v in values}
         kept = [row for row in theirs if str(lookup(row, field)).casefold() not in wanted]
@@ -1064,10 +1082,12 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
                 excluded += len(theirs) - len(kept)
                 theirs = kept
             else:
+                # Counted as the reference's are: rows left out are rows
+                # not compared, whichever side they were on.
+                excluded_ours += len(ours) - len(kept)
                 ours = kept
     # Records Forensickle reports that the reference tool does not look for
     # (events recovered from a log that has wrapped): the same, for ours.
-    excluded_ours = 0
     for field, values in ref.get("exclude_ours", {}).items():
         wanted = {str(v).casefold() for v in values}
         kept = [row for row in ours if str(lookup(row, field)).casefold() not in wanted]
@@ -1157,9 +1177,10 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
             compared = equal = set_aside = 0
             samples = []
             condition = conditions.get(field)
+            strict_blank = blank_must_match == "all" or field in blank_must_match
             for a, b in pairs:
                 theirs_value = normalise(lookup(b, field), mode)
-                if theirs_value is None:
+                if theirs_value is None and not strict_blank:
                     continue  # the reference has nothing to compare against
                 if condition and normalise(lookup(a, fields[condition]), "path") != normalise(lookup(b, condition), "path"):
                     set_aside += 1
@@ -1177,6 +1198,10 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
                                     "theirs": lookup(b, field)})
             result["values"][field] = {"ours_field": fields[field], "mode": mode, "compared": compared,
                                        "equal": equal, "mismatches": samples}
+            if field in field_tolerances:
+                result["values"][field]["tolerance"] = field_tolerances[field]
+            if strict_blank:
+                result["values"][field]["blank_is_blank"] = True
             if condition:
                 result["values"][field]["set_aside"] = set_aside
                 result["values"][field]["condition"] = condition
@@ -1200,11 +1225,13 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
         if records["missed_fraction"] > record_tolerance:
             reasons.append(f"{records['only_theirs']} reference record(s) not found")
         for field, v in result["values"].items():
-            if v["compared"] and (v["compared"] - v["equal"]) / v["compared"] > value_tolerance:
+            allowed = field_tolerances.get(field, value_tolerance)
+            if v["compared"] and (v["compared"] - v["equal"]) / v["compared"] > allowed:
                 reasons.append(f"{field}: {v['compared'] - v['equal']} of {v['compared']} values differ")
     result["at_parity"] = not reasons
     result["reasons"] = reasons
-    result["tolerances"] = {"records": record_tolerance, "values": value_tolerance}
+    result["tolerances"] = {"records": record_tolerance, "values": value_tolerance,
+                            "fields": field_tolerances}
     return result
 
 
@@ -1229,17 +1256,22 @@ def render(r: dict) -> str:
                     f" ({100 * (1 - rec['missed_fraction']):.1f}% of theirs)"]
         out.append(f"  only in ours {rec['only_ours']}, only in theirs {rec['only_theirs']}"
                    f" (allowed: {100 * rec['tolerance']:.1f}%)")
-        if rec.get("excluded_theirs"):
-            out.append(f"  {rec['excluded_theirs']} reference record(s) set aside: the reference tool's own")
-        if rec.get("excluded_ours"):
-            out.append(f"  {rec['excluded_ours']} of Forensickle's record(s) set aside: of a kind the reference "
-                       "does not report")
+        # Both are always said, none included: what was left out of a
+        # comparison is part of what it found.
+        out.append(f"  left out by the mapping before comparing: {rec.get('excluded_ours', 0)} of Forensickle's "
+                   f"record(s), {rec.get('excluded_theirs', 0)} of the reference's")
         for key in rec["sample_only_theirs"]:
             out.append(f"    missing: {key}")
         out += ["", "VALUES   on matched records, where the reference has a value"]
         for field, v in r["values"].items():
             share = f"{100 * v['equal'] / v['compared']:.1f}%" if v["compared"] else "n/a"
-            out.append(f"  {field:<22} -> {v['ours_field']:<16} {v['equal']:>6} of {v['compared']:<6} equal  {share}")
+            terms = []
+            if "tolerance" in v:
+                terms.append(f"allowed to differ: {100 * v['tolerance']:g}%")
+            if v.get("blank_is_blank"):
+                terms.append("a blank must be a blank")
+            said = f"  ({'; '.join(terms)})" if terms else ""
+            out.append(f"  {field:<22} -> {v['ours_field']:<16} {v['equal']:>6} of {v['compared']:<6} equal  {share}{said}")
             if v.get("set_aside"):
                 out.append(f"      {v['set_aside']} not compared: {v['condition']} differs between the tools")
             for m in v["mismatches"]:

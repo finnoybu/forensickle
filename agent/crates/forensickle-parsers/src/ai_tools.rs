@@ -329,19 +329,15 @@ pub(crate) fn written_time(text: &str) -> Option<i64> {
     Some(seconds * 1000 + millis)
 }
 
-/// A time a line holds as text or as a count. A count too small to be of
-/// milliseconds in this century is one of seconds.
+/// A time a line holds as text or as a count. The unit of a count is
+/// told from its size, and one written with a fraction keeps it.
 pub(crate) fn time_of(value: &Value) -> Option<i64> {
     match value {
         Value::String(text) => written_time(text),
-        Value::Number(number) => {
-            let count = number.as_i64().filter(|count| *count > 0)?;
-            Some(if count < 100_000_000_000 {
-                count * 1000
-            } else {
-                count
-            })
-        }
+        Value::Number(number) => match number.as_i64() {
+            Some(count) => crate::epoch::guessed(count),
+            None => crate::epoch::guessed_number(number.as_f64()?),
+        },
         _ => None,
     }
 }

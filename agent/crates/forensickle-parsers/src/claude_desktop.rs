@@ -33,6 +33,10 @@
 //!   chrome_tab_group_id
 //!   mcp_servers         each connector set for the session, as stored
 //!   enabled_tools       the tools switched on
+//!   tool_switches       every tool the file records, each with the true
+//!                       or false stored for it, as stored: a tool
+//!                       recorded as switched off is here with false,
+//!                       and one the file never lists is not here
 //!   slash_commands      as stored
 //!   system_prompt       the instructions the session ran under, as
 //!                       stored
@@ -95,7 +99,7 @@ fn read_json(source: &SourceFile) -> Result<Value, String> {
         })
 }
 
-const SESSION_FIELDS: [&str; 40] = [
+const SESSION_FIELDS: [&str; 41] = [
     "source",
     "username",
     "user_sid",
@@ -129,6 +133,7 @@ const SESSION_FIELDS: [&str; 40] = [
     "chrome_tab_group_id",
     "mcp_servers",
     "enabled_tools",
+    "tool_switches",
     "slash_commands",
     "system_prompt",
     "system_prompt_length",
@@ -221,13 +226,18 @@ impl Parser for ClaudeDesktopSessions {
             if let Some(servers) = held.remove("remoteMcpServersConfig") {
                 put(&mut entry, "mcp_servers", servers);
             }
-            if let Some(Value::Object(tools)) = held.remove("enabledMcpTools") {
-                let on: Vec<&String> = tools
-                    .iter()
-                    .filter(|(_, value)| value.as_bool() == Some(true))
-                    .map(|(name, _)| name)
-                    .collect();
-                put(&mut entry, "enabled_tools", json!(on));
+            if let Some(switches) = held.remove("enabledMcpTools") {
+                if let Value::Object(tools) = &switches {
+                    let on: Vec<&String> = tools
+                        .iter()
+                        .filter(|(_, value)| value.as_bool() == Some(true))
+                        .map(|(name, _)| name)
+                        .collect();
+                    put(&mut entry, "enabled_tools", json!(on));
+                }
+                // As stored, whatever it is: the list above cannot tell
+                // a tool switched off from one never listed.
+                put(&mut entry, "tool_switches", switches);
             }
             // The prompt is given as stored, with its length and hash:
             // of text, its own bytes; of anything else, the JSON it was
@@ -503,7 +513,7 @@ impl Parser for ClaudeDesktopPendingUploads {
             let stamp = id
                 .and_then(|_| name.get(36..)?.strip_prefix('-'))
                 .and_then(|rest| rest.split(['_', '.']).next()?.parse::<i64>().ok())
-                .filter(|count| *count >= 100_000_000_000);
+                .filter(|count| crate::epoch::of(*count, crate::epoch::Unit::Millis).is_some());
             put(&mut entry, "stamp", json!(stamp));
             put_file(&mut entry, source, false);
             entries.push(Value::Object(entry));
@@ -705,6 +715,11 @@ mod tests {
                     "tools": [{"name": "a"}, {"name": "b"}], "instructions": "long"}])
         );
         assert_eq!(first["enabled_tools"], json!(["tool-a"]));
+        // The tool switched off is there, as switched off.
+        assert_eq!(
+            first["tool_switches"],
+            json!({"tool-a": true, "tool-b": false})
+        );
         assert_eq!(first["system_prompt"], "abc");
         assert_eq!(first["system_prompt_length"], 3);
         assert_eq!(

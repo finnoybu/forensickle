@@ -155,8 +155,7 @@ fn last_field<'a>(text: &'a str, label: &str) -> Option<&'a str> {
 /// one written as UTF-16 is read as that.
 fn lines_of(source: &SourceFile) -> Result<Vec<(usize, String)>, ParseError> {
     let data = bytes_of(source)?;
-    let wide = data.starts_with(&[0xFF, 0xFE]) || (data.len() >= 4 && data[1] == 0 && data[3] == 0);
-    if wide {
+    if crate::text::encoding_of(&data).0 != crate::text::Encoding::Utf8 {
         return Ok(text_of(&data)
             .lines()
             .enumerate()

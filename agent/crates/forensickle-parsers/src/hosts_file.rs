@@ -66,6 +66,17 @@ fn parse_line(line: &str, line_no: u64, source: &str) -> Option<Value> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_file_saved_as_utf16_reads_as_its_utf8_copy_does() {
+        let text = "# local names\r\n127.0.0.1   localhost\r\n\
+                    10.0.0.5\tevil.example.com login.example.com # caf\u{e9}\r\n";
+        let plain = parse_text(text.as_bytes());
+        assert_eq!(plain.len(), 2);
+        for bytes in crate::text::as_utf16(text) {
+            assert_eq!(parse_text(&bytes), plain);
+        }
+    }
+
     fn parse_text(text: &[u8]) -> Vec<Value> {
         let source = crate::text::temp_source("hosts", "/etc/hosts", text);
         let entries = HostsFile.parse(std::slice::from_ref(&source)).unwrap();

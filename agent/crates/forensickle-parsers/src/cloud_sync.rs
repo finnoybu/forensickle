@@ -130,6 +130,10 @@ fn opened<'s>(sources: &'s [SourceFile], wanted: &[&str]) -> Result<Vec<Opened<'
 
 /// Reads a table if the database has it; a table that stops being
 /// readable is an entry that says so.
+/// Reads a table's rows. A database without the table is not at fault
+/// (the tables have come and gone over the programs' versions), but a
+/// reader has to be able to tell "no rows" from "no table", so a note
+/// says which tables were not there.
 fn table(
     database: &Database<'_>,
     name: &str,
@@ -137,6 +141,9 @@ fn table(
     each: &mut dyn FnMut(i64, &Row<'_>),
 ) {
     if !database.has_table(name) {
+        crate::notes::add(format!(
+            "a sync database has no table `{name}`: nothing is given from it"
+        ));
         return;
     }
     let outcome = database.rows(name, &mut |number, row| {
@@ -665,6 +672,27 @@ impl Parser for GoogleDrive {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_database_without_a_table_says_which_and_gives_the_rest() {
+        let scopes = (
+            "od_ScopeInfo_Records",
+            "CREATE TABLE od_ScopeInfo_Records (scopeID TEXT PRIMARY KEY NOT NULL, webURL TEXT, lastKnownFolderPath TEXT)",
+            vec![(1, vec![text("ROOT1"), text("https://example.com/ada"), Cell::Null])],
+        );
+        let source = SourceFile::from_bytes(
+            r"C:\Users\ada\AppData\Local\Microsoft\OneDrive\settings\Personal\SyncEngineDatabase.db",
+            database(&[scopes]),
+        );
+        let (entries, said) = crate::notes::taking(|| OneDriveFiles.parse(&[source]).unwrap());
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["record"], "scope");
+        assert!(
+            said.iter().any(|note| note.contains("od_ClientFile_Records")),
+            "{said:?}"
+        );
+        assert!(!said.iter().any(|note| note.contains("od_ScopeInfo_Records")));
+    }
     use crate::sqlite::build::database;
 
     fn declared(fields: &[&str], entries: &[Value]) {

@@ -38,6 +38,20 @@ use windows_sys::Win32::System::Threading::{
 };
 use windows_sys::Win32::UI::Shell::GetUserProfileDirectoryW;
 
+/// The most memory this process has held at one time so far.
+pub fn peak_memory() -> Option<u64> {
+    // SAFETY: the handle is the pseudo-handle of this process, which needs
+    // no closing, and `memory` is a counter block of the size it is said
+    // to be.
+    unsafe {
+        let mut memory: PROCESS_MEMORY_COUNTERS = zeroed();
+        memory.cb = size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+        let own = windows_sys::Win32::System::Threading::GetCurrentProcess();
+        (K32GetProcessMemoryInfo(own, &mut memory, memory.cb) != 0)
+            .then_some(memory.PeakWorkingSetSize as u64)
+    }
+}
+
 /// 100-nanosecond intervals between 1601-01-01 and 1970-01-01.
 const UNIX_EPOCH_AS_FILETIME: u64 = 116_444_736_000_000_000;
 /// The longest path or command line Windows allows, in UTF-16 units.
@@ -531,6 +545,13 @@ pub fn privilege_attributes(attributes: u32) -> Vec<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_most_memory_held_is_found_and_is_no_less_than_what_is_held() {
+        let held = vec![1u8; 8 * 1024 * 1024];
+        let peak = peak_memory().unwrap();
+        assert!(peak >= held.len() as u64, "{peak}");
+    }
 
     #[test]
     fn filetimes_convert_to_unix_milliseconds() {

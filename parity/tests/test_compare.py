@@ -486,3 +486,79 @@ def test_resource_usage_values_compare_however_each_tool_writes_them():
     assert c["us_time_seconds"]("11/16/2021 19:18:00 +00:00") == c["us_time_seconds"](1637090280000)
     assert harness.normalise("-1", "number_or_minus_one") is None
     assert harness.normalise("0", "number_or_minus_one") == harness.normalise(0, "number_or_minus_one")
+
+
+def with_mapping(tmp_path, **changes):
+    """The widgets mapping with its `ref` reference changed."""
+    mapping = json.loads(json.dumps(MAPPING))
+    mapping["references"]["ref"].update(changes)
+    (tmp_path / "widgets.json").write_text(json.dumps(mapping), encoding="utf-8")
+
+
+def test_a_blank_in_the_reference_is_passed_over_unless_the_mapping_says_it_must_be_a_blank(tmp_path):
+    # The reference has no owner for the first widget; Forensickle names one.
+    theirs = [dict(THEIRS[0], Owner=None)] + THEIRS[1:]
+    report = harness.compare("widgets", "ref", OURS, theirs)
+    assert report["at_parity"], report["reasons"]
+    assert report["values"]["Owner"]["compared"] == 2, "the pair is not compared"
+
+    with_mapping(tmp_path, blank_is_blank=["Owner"])
+    report = harness.compare("widgets", "ref", OURS, theirs)
+    assert not report["at_parity"]
+    assert report["values"]["Owner"]["compared"] == 3
+    assert report["reasons"] == ["Owner: 1 of 3 values differ"]
+    assert "a blank must be a blank" in harness.render(report)
+    # Blank on both sides is no difference.
+    ours = [dict(OURS[0], user=None)] + OURS[1:]
+    assert harness.compare("widgets", "ref", ours, theirs)["at_parity"]
+
+    # Every field at once, and a field that is not mapped is refused.
+    with_mapping(tmp_path, blank_is_blank="all")
+    assert not harness.compare("widgets", "ref", OURS, theirs)["at_parity"]
+    with_mapping(tmp_path, blank_is_blank=["Colour"])
+    with pytest.raises(harness.BadInput):
+        harness.compare("widgets", "ref", OURS, theirs)
+
+
+def test_rows_a_filter_leaves_out_are_counted_on_both_sides(tmp_path):
+    with_mapping(tmp_path, include_ours={"path": "tools"}, include_theirs={"Path": "tools"})
+    report = harness.compare("widgets", "ref", OURS, THEIRS)
+    assert report["at_parity"], report["reasons"]
+    assert report["records"]["matched"] == 2
+    assert report["records"]["excluded_ours"] == 1
+    assert report["records"]["excluded_theirs"] == 1
+    assert ("left out by the mapping before comparing: 1 of Forensickle's record(s), 1 of the reference's"
+            in harness.render(report))
+    # With nothing left out, both counts are still said.
+    with_mapping(tmp_path)
+    assert ("left out by the mapping before comparing: 0 of Forensickle's record(s), 0 of the reference's"
+            in harness.render(harness.compare("widgets", "ref", OURS, THEIRS)))
+
+
+def test_an_allowance_for_one_field_is_not_an_allowance_for_the_others(tmp_path):
+    # One owner in three differs, and one path in three.
+    ours = [dict(OURS[0], user="someone else", path="C:\\Windows\\other.exe")] + OURS[1:]
+    with_mapping(tmp_path, value_tolerances={"Owner": 0.5})
+    report = harness.compare("widgets", "ref", ours, THEIRS)
+    assert report["reasons"] == ["Path: 1 of 3 values differ"], "the owner's allowance does not cover the path"
+    assert report["values"]["Owner"]["tolerance"] == 0.5
+    assert "allowed to differ: 50%" in harness.render(report)
+
+    # Past its own allowance a field is a difference all the same.
+    with_mapping(tmp_path, value_tolerances={"Owner": 0.1, "Path": 0.5})
+    assert harness.compare("widgets", "ref", ours, THEIRS)["reasons"] == ["Owner: 1 of 3 values differ"]
+    # A field with an allowance of its own is not held to the general one.
+    with_mapping(tmp_path, value_tolerance=0.5, value_tolerances={"Owner": 0.0})
+    assert harness.compare("widgets", "ref", ours, THEIRS)["reasons"] == ["Owner: 1 of 3 values differ"]
+    with_mapping(tmp_path, value_tolerances={"Colour": 0.5})
+    with pytest.raises(harness.BadInput):
+        harness.compare("widgets", "ref", ours, THEIRS)
+
+
+def test_every_allowance_in_the_mappings_names_fields_that_are_compared():
+    for path in sorted((Path(harness.__file__).parent / "mappings").glob("*.json")):
+        for name, ref in json.loads(path.read_text(encoding="utf-8")).get("references", {}).items():
+            for field in ref.get("value_tolerances", {}):
+                assert ref["fields"].get(field), f"{path.name}/{name}: {field} is not mapped"
+                assert ref.get("compare", {}).get(field) != "skip", f"{path.name}/{name}: {field} is not compared"
+                assert field not in ref.get("key", []), f"{path.name}/{name}: {field} is part of the key"

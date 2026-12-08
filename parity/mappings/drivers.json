@@ -13,7 +13,8 @@
         "PathName"
       ],
       "record_tolerance": 0.02,
-      "value_tolerance": 0.02,
+      "value_tolerance": 0.0,
+      "value_tolerances": {"Authenticode.Filename": 0.02, "Authenticode.ProgramName": 0.02, "Authenticode.PublisherLink": 0.02, "Authenticode.MoreInfoLink": 0.02, "Authenticode.SerialNumber": 0.02, "Authenticode.IssuerName": 0.02, "Authenticode.SubjectName": 0.02, "Authenticode.Timestamp": 0.02, "Authenticode.Trusted": 0.02},
       "include_theirs": {
         "_Source": "RunningDrivers$",
         "State": "^Running$"

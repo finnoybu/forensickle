@@ -6,7 +6,7 @@ use forensickle_parsers::hive::{Hive, Key};
 
 fn show(key: &Key<'_>, depth: usize, left: usize) {
     let pad = "  ".repeat(depth);
-    println!("{pad}[{}] {}", key.name(), key.last_write());
+    println!("{pad}[{}] {}", key.name(), key.last_write().unwrap_or_default());
     for value in key.values_readable() {
         let shown = value
             .string()
@@ -55,7 +55,7 @@ fn main() {
                 println!(
                     "DELETED under {parent}: [{}] {}",
                     found.key.name(),
-                    found.key.last_write()
+                    found.key.last_write().unwrap_or_default()
                 );
             }
         }

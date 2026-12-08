@@ -82,8 +82,8 @@ type Sink<'a> = dyn FnMut(Value) -> Result<(), ParseError> + 'a;
 pub(crate) fn stored_time(row: &Row<'_>, column: &str) -> Option<i64> {
     match row.cell(column)? {
         Cell::Text(text) => written_time(text.trim()),
-        Cell::Integer(count) if *count >= 100_000_000_000 => Some(*count),
-        Cell::Integer(count) if *count > 0 => count.checked_mul(1000),
+        Cell::Integer(count) => crate::epoch::guessed(*count),
+        Cell::Real(count) => crate::epoch::guessed_number(*count),
         _ => None,
     }
 }

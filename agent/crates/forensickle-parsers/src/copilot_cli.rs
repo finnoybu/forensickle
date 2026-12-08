@@ -853,7 +853,10 @@ impl Parser for CopilotCliLogs {
                 .into_iter()
                 .flatten()
                 .map(|part| part.parse::<i64>().ok());
-            let started = named.next().flatten().filter(|at| *at >= 100_000_000_000);
+            let started = named
+                .next()
+                .flatten()
+                .filter(|at| crate::epoch::of(*at, crate::epoch::Unit::Millis).is_some());
             let pid = started.and_then(|_| named.next().flatten());
             let text = match crate::lnk::bytes_of(source) {
                 Ok(bytes) => log_text(&bytes),

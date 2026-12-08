@@ -11,6 +11,9 @@
 pub struct Profiles {
     /// (folder, lower-cased with backslashes and no trailing separator; SID)
     folders: Vec<(String, String)>,
+    /// (folder as the list has it, with no trailing separator; SID), in
+    /// the order of the list.
+    as_listed: Vec<(String, String)>,
     /// Why the list is empty, when it could not be read.
     pub error: Option<String>,
 }
@@ -23,24 +26,54 @@ impl Profiles {
             Ok(list) => Profiles::from_pairs(list),
             Err(error) => Profiles {
                 folders: Vec::new(),
+                as_listed: Vec::new(),
                 error: Some(error),
             },
         }
     }
 
     pub fn from_pairs(list: impl IntoIterator<Item = (String, String)>) -> Profiles {
-        let mut folders: Vec<(String, String)> = list
+        let as_listed: Vec<(String, String)> = list
             .into_iter()
-            .map(|(folder, sid)| (normalise(&folder), sid))
+            .map(|(folder, sid)| {
+                let folder = folder.trim().trim_end_matches(['\\', '/']).to_string();
+                (folder, sid)
+            })
             .filter(|(folder, _)| !folder.is_empty())
+            .collect();
+        let mut folders: Vec<(String, String)> = as_listed
+            .iter()
+            .map(|(folder, sid)| (normalise(folder), sid.clone()))
             .collect();
         // Longest first, so a profile nested under another folder that is
         // also a profile resolves to the nearest one.
         folders.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then_with(|| a.cmp(b)));
         Profiles {
             folders,
+            as_listed,
             error: None,
         }
+    }
+
+    /// Every profile folder as the list has it, with its SID.
+    pub fn as_listed(&self) -> &[(String, String)] {
+        &self.as_listed
+    }
+
+    /// The profiles whose folder is not directly in `users` (the default
+    /// folder for profiles, `C:\Users`): one on another drive, one under a
+    /// profiles folder that was moved, and the profiles of the system's
+    /// own accounts, which Windows keeps under its own folder.
+    pub fn outside(&self, users: &str) -> Vec<(String, String)> {
+        let users = normalise(users);
+        self.as_listed
+            .iter()
+            .filter(|(folder, _)| {
+                let folder = normalise(folder);
+                folder.rsplit_once('\\').map(|(parent, _)| parent) != Some(users.as_str())
+            })
+            .cloned()
+            .collect()
     }
 
     /// Every profile folder, lower-cased and with backslashes.
@@ -200,6 +233,34 @@ mod win {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn profiles_outside_the_default_folder_are_told_apart() {
+        let p = Profiles::from_pairs([
+            ("C:\\Users\\ada".to_string(), "S-1-5-21-1-2-3-1001".to_string()),
+            ("D:\\Profiles\\Grace\\".to_string(), "S-1-5-21-1-2-3-1002".to_string()),
+            ("C:\\Users\\nested\\deeper".to_string(), "S-1-5-21-1-2-3-1003".to_string()),
+            (
+                "C:\\Windows\\ServiceProfiles\\LocalService".to_string(),
+                "S-1-5-19".to_string(),
+            ),
+        ]);
+        let outside: Vec<String> = p
+            .outside("c:\\users")
+            .into_iter()
+            .map(|(folder, _)| folder)
+            .collect();
+        // As the list writes them, and not the one in the default folder.
+        assert_eq!(
+            outside,
+            [
+                "D:\\Profiles\\Grace",
+                "C:\\Users\\nested\\deeper",
+                "C:\\Windows\\ServiceProfiles\\LocalService"
+            ]
+        );
+        assert_eq!(p.sid_for("d:/profiles/grace/x.txt"), Some("S-1-5-21-1-2-3-1002"));
+    }
 
     fn profiles() -> Profiles {
         Profiles::from_pairs([

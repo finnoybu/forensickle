@@ -84,6 +84,11 @@ pub struct PlatformConfig {
     pub module: String,
     #[serde(default = "default_source_type")]
     pub source_type: SourceType,
+    /// For an artifact read from the running system that finds files as it
+    /// goes (each user's mail files, wherever in a profile they are): the
+    /// files it finds can be kept, though no source path names them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keeps_found_files: bool,
 }
 
 /// The groups artifacts are listed under, in the order they are shown:
@@ -140,7 +145,8 @@ pub struct ArtifactDefinition {
     #[serde(default)]
     pub can_parse: bool,
     /// Whether there is a source file to keep in a package: true exactly
-    /// where a platform names source paths. Never assumed.
+    /// where a platform names source paths, or finds its files as it runs
+    /// (`keeps_found_files`). Never assumed.
     pub can_retain: bool,
     #[serde(default = "default_parse_location")]
     pub parse_location: ParseLocation,
