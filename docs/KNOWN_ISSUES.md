@@ -16,6 +16,7 @@ Where Windows stores no time (a value of zero), some artifacts report
   `usn_journal_data` and `usn_journal_system`.
 - **Workaround:** treat a time of 1601-01-01 in these fields as "not
   recorded".
+- **Issue:** #1
 
 ### KI-2: Text files saved as UTF-16 are not read correctly
 
@@ -25,6 +26,7 @@ unreadable entries, and no error is reported.
 - **Affects:** `hosts_file`, `psreadline`.
 - **Workaround:** the source file is in the package when sources are
   kept; open it directly.
+- **Issue:** #2
 
 ### KI-3: Some characters in registry names are wrong
 
@@ -36,6 +38,7 @@ quotes and the euro sign) are reported as control characters.
   stored as UTF-16, and all value data, are not affected.
 - **Workaround:** none in the results; the hive is in the package when
   sources are kept.
+- **Issue:** #3
 
 ### KI-4: One unreadable registry subkey hides its siblings
 
@@ -47,6 +50,7 @@ key as having none.
   `local_accounts`, `run_keys`, `mru_lists`, `bam` and `srum`.
 - **Workaround:** `registry_system` and `registry_user` report the read
   error for the key; check them when a hive is known to be damaged.
+- **Issue:** #4
 
 ### KI-5: One unreadable page ends an ESE table
 
@@ -59,6 +63,7 @@ table is read.
   `windows_search_index` (older format).
 - **Workaround:** none in the results; the database is in the package
   when sources are kept.
+- **Issue:** #5
 
 ### KI-6: A damaged event record ends its chunk
 
@@ -69,6 +74,7 @@ checksums are not verified.
 - **Affects:** damaged `.evtx` files only: `event_logs`.
 - **Workaround:** none in the results; the log is in the package when
   sources are kept.
+- **Issue:** #6
 
 ## Collection
 
@@ -81,6 +87,7 @@ is not collected, and the log does not mention it.
 - **Affects:** every per-user artifact, for such profiles only.
 - **Workaround:** add the profile's paths to a custom profile.
   `user_profiles` lists every profile and its folder.
+- **Issue:** #7
 
 ### KI-8: A stopped collection leaves working files behind
 
@@ -91,6 +98,7 @@ folder used to recover a database remain in the output folder.
 - **Affects:** interrupted collections only.
 - **Workaround:** delete the `.partial` files and any
   `forensickle_ese_*` folder from the output folder.
+- **Issue:** #8
 
 ### KI-9: Two packages made in the same second share a name
 
@@ -100,6 +108,7 @@ first.
 
 - **Affects:** back-to-back collections into one folder.
 - **Workaround:** use a different output folder for each collection.
+- **Issue:** #9
 
 ### KI-10: Locked files with paths over 260 characters are not read
 
@@ -109,6 +118,7 @@ artifact reports the error.
 
 - **Affects:** locked files with long paths only.
 - **Workaround:** none.
+- **Issue:** #10
 
 ### KI-11: Reading a file can update its last-access time
 
@@ -121,6 +131,7 @@ package is the one read before the file was opened.
   last-access updates are on.
 - **Workaround:** `system_info` reports the
   `NtfsDisableLastAccessUpdate` setting in force.
+- **Issue:** #11
 
 ## Viewing
 
@@ -132,6 +143,7 @@ data from the package and is not removed when the viewer closes.
 
 - **Affects:** the machine the package is viewed on.
 - **Workaround:** delete the file after viewing.
+- **Issue:** #12
 
 ## Platforms
 
@@ -143,3 +155,4 @@ pending.
 
 - **Affects:** macOS and Linux collections.
 - **Workaround:** sources are still collected when a profile keeps them.
+- **Issue:** #13
