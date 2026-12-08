@@ -3,7 +3,7 @@ name = "forensickle-tenant"
 version = "0.1.0"
 description = "Forensickle tenant server: ingests, verifies and stores collections for one organization"
 requires-python = ">=3.11"
-license = { text = "MIT" }
+license = { text = "AGPL-3.0-only" }
 dependencies = [
     "fastapi>=0.115",
     "python-multipart>=0.0.31",

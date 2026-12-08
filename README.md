@@ -155,7 +155,11 @@ The original Python prototype (a desktop app and collectors for Windows, macOS a
 
 ## License
 
-Distributed under the MIT License. See [`LICENSE`](LICENSE) for more information.
+Forensickle is free software, distributed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). You may use, study, change and share it under that license; if you distribute it, or let others use a changed version over a network, you must make the source of your version available under the same license. See [`LICENSE`](LICENSE) for the full terms.
+
+Copyright (C) 2023-2026 Finnoybu IP, LLC.
+
+Contributions are welcome under the terms in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ***
 [[top]]

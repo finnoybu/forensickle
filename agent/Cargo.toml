@@ -5,7 +5,7 @@ members = ["crates/forensickle-core", "crates/forensickle-parsers", "crates/fore
 [workspace.package]
 version = "0.3.0"
 edition = "2021"
-license = "MIT"
+license = "AGPL-3.0-only"
 repository = "https://github.com/finnoybu/forensickle"
 
 [workspace.dependencies]
