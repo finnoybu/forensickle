@@ -25,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compare as harness  # noqa: E402
+import layout  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 # One column can hold every file a program loaded.
@@ -225,7 +226,7 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
                       and s["original_path"].lower().replace("/", "\\").endswith(ending)]
             if not beside:
                 raise harness.BadInput(f"Forensickle did not keep the file ending {ending} that {tool} is given")
-            argument = str(extracted / beside[0]["package_path"])
+            argument = str(extracted / layout.restored(beside[0]))
         arguments.append(argument.replace("{tools}", str(tools)).replace("{root}", str(ROOT)))
     rows: list[dict] = []
     log = ""
@@ -234,7 +235,7 @@ def run_tool(tool: str, pattern: str, tools: Path, extracted: Path, sources: lis
         # One run on the folder the first file is in reads them all.
         wanted = wanted[:1]
     for number, source in enumerate(wanted):
-        local = str(extracted / source["package_path"])
+        local = str(extracted / layout.restored(source))
         if how.get("folder") == "sources":
             local = str(extracted / "sources")
         elif how.get("folder"):
@@ -356,10 +357,18 @@ def main() -> int:
         print(f"error: the agent failed: {collected.stderr.strip() or collected.stdout.strip()}", file=sys.stderr)
         return 2
     [package] = (out / "ours").glob("forensickle_*.zip")
+    # The other tools expect the endpoint's own folders, so the package is
+    # written out by the agent, which puts each source back where it was
+    # and checks it against the hash the manifest records.
     extracted = out / "extracted"
     with zipfile.ZipFile(package) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-        archive.extractall(extracted)
+    written = subprocess.run([str(agent), "extract", str(package), "--to", str(extracted)],
+                             capture_output=True, encoding="utf-8", errors="replace")
+    if written.returncode != 0:
+        print(f"error: the package could not be extracted: {written.stderr.strip() or written.stdout.strip()}",
+              file=sys.stderr)
+        return 2
 
     results = {}
     for artifact, ref in ((a, r) for a in artifacts for r in RUNNERS[a]):
@@ -394,7 +403,7 @@ def main() -> int:
                     again = out / f"{label}.same_bytes.jsonl"
                     ran = subprocess.run(
                         [str(agent), "parse", artifact, "--output", str(again),
-                         *(f"{s['original_path']}={extracted / s['package_path']}" for s in kept)],
+                         *(f"{s['original_path']}={extracted / layout.restored(s)}" for s in kept)],
                         capture_output=True, encoding="utf-8", errors="replace")
                     if ran.returncode != 0:
                         raise harness.BadInput(f"the agent could not parse the kept copy: {ran.stderr.strip()}")

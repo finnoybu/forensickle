@@ -598,10 +598,11 @@ function showArtifact(id) {
   notes.style.display = notes.children.length ? '' : 'none';
   const entries = (results[id] && results[id].entries) || [];
   showPackageState(id);
-  const count = large ? large.entry_count || 0 : id in results || !DATA.packed ? entries.length : o.entries || 0;
+  const asked = isAsked(id);
+  const count = large || asked ? results[id].entry_count || 0 : id in results || !DATA.packed ? entries.length : o.entries || 0;
   $('tab-entries').textContent = `Entries (${count.toLocaleString()})`;
   $('tab-sources').textContent = `Source files (${(o.source_files || []).length})`;
-  showTab(entries.length || large || packageState(id) || !(o.source_files || []).length ? 'entries' : 'sources');
+  showTab(entries.length || large || asked || packageState(id) || !(o.source_files || []).length ? 'entries' : 'sources');
 }
 function showTab(which) {
   tab = which;
@@ -615,11 +616,11 @@ function showTab(which) {
     rows = [];
     columns = (catalog[current] && catalog[current].fields) || [];
     scan = { id: current, query: null };
-  } else if (which === 'entries' && isLarge(current) && DATA.served) {
+  } else if (which === 'entries' && isAsked(current)) {
     // The agent has the rows; the page knows only the fields and what
     // each holds.
     rows = [];
-    columns = (catalog[current] && catalog[current].fields) || [];
+    columns = results[current].columns || (catalog[current] && catalog[current].fields) || [];
     remote = { id: current, asked: 0, view: null, failed: null, kinds: results[current].types || {} };
   } else if (which === 'entries') {
     rows = (results[current] && results[current].entries) || [];
@@ -670,6 +671,8 @@ function emptyMessage() {
   }
 }
 const isLarge = id => !!(results[id] && (results[id].entries_files || []).length);
+// Served by the agent, the page holds no artifact's rows: it asks for them.
+const isAsked = id => !!(DATA.served && results[id] && (isLarge(id) || results[id].served_rows));
 let remote = null;       // set while the rows shown are the agent's to give
 
 /* Draws the table again without asking for anything: the same rows, with

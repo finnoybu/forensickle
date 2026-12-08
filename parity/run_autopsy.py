@@ -39,6 +39,9 @@ import urllib.parse
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import layout  # noqa: E402
+
 
 def open_case(path):
     """Opens a copy of the case database at, or somewhere under, `path`."""
@@ -399,27 +402,33 @@ AREAS = (usb, prefetch, bam, shellbags, firefox, installed, shortcuts, jump_list
 def hashes(case, package):
     """How Autopsy's SHA-256 of each source agrees with the manifest's."""
     manifest = json.load(package.open("manifest.json"))
-    recorded = {}
+    recorded, kept = {}, set()
     for artifact in manifest["artifacts"].values():
         for source in artifact["source_files"]:
             if source.get("package_path"):
-                recorded[source["package_path"].lower()] = source["sha256"].lower()
+                # Autopsy may have been given the package as it is, or as
+                # the agent's `extract` writes it out, each source back at
+                # the path it had. A source is known by either place.
+                kept.add(source["package_path"].lower())
+                for place in (source["package_path"], layout.restored(source)):
+                    recorded[place.lower()] = (source["package_path"].lower(), source["sha256"].lower())
     same = different = unhashed = 0
     seen = set()
     for folder, name, sha256 in case.execute("select parent_path, name, sha256 from tsk_files"):
         path = ((folder or "") + (name or "")).lower()
-        at = path.find("sources/")
-        if at < 0 or path[at:] not in recorded or path[at:] in seen:
+        at = max(path.find("sources/"), path.find("sources_reread/"))
+        if at < 0 or path[at:] not in recorded or recorded[path[at:]][0] in seen:
             continue
-        seen.add(path[at:])
+        which, wanted = recorded[path[at:]]
+        seen.add(which)
         if not sha256:
             unhashed += 1
-        elif sha256.lower() == recorded[path[at:]]:
+        elif sha256.lower() == wanted:
             same += 1
         else:
             different += 1
     return {
-        "sources_in_package": len(recorded),
+        "sources_in_package": len(kept),
         "seen_by_autopsy": len(seen),
         "same_sha256": same,
         "different_sha256": different,

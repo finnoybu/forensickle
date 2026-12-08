@@ -1674,10 +1674,10 @@ impl App {
         match next {
             Some(0) => {
                 if let Some(package) = &package {
-                    if let Err(e) = show_report(package, &self.registry) {
+                    if let Err(e) = show_report(package) {
                         message(
                             "Report Error",
-                            &format!("The report could not be made: {e}"),
+                            &format!("The report could not be opened: {e}"),
                             true,
                         );
                     }
@@ -1701,36 +1701,13 @@ impl App {
     }
 }
 
-/// Writes the offline report beside the package and opens it. A package
-/// with an artifact too large for one page is served from here instead,
-/// for as long as this window is open.
-fn show_report(package: &Path, registry: &Registry) -> Result<(), String> {
-    if crate::view::has_large(package) {
-        message(
-            "Opening the report",
-            "This package holds an artifact with millions of entries. The report will open in \
-             your browser once they have been indexed, which can take a minute the first time. \
-             It stays available for as long as this window is open.",
-            false,
-        );
-        let (package, registry) = (package.to_path_buf(), registry.clone());
-        std::thread::spawn(move || {
-            let served = crate::serve::serve(&package, &registry, &mut |_| {}, &mut |address| {
-                let _ = crate::view::open_in_browser(address);
-            });
-            if let Err(e) = served {
-                message(
-                    "Report Error",
-                    &format!("The report could not be shown: {e}"),
-                    true,
-                );
-            }
-        });
-        return Ok(());
-    }
-    let page = crate::view::build(package, registry)?;
-    let report = package.with_extension("html");
-    std::fs::write(&report, page).map_err(|e| format!("{}: {e}", report.display()))?;
+/// Opens the report the package carries inside it (`report.html`), written
+/// out beside the package under the package's name. That report holds no
+/// entries of its own and reads them from the package once the reader
+/// opens it there, so it shows a package of any size and needs nothing
+/// left running.
+fn show_report(package: &Path) -> Result<(), String> {
+    let report = crate::view::unpack_report(package)?;
     crate::view::open_in_browser(&report).map_err(|e| e.to_string())
 }
 

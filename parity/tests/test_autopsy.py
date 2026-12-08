@@ -58,7 +58,7 @@ def package(results, sources=()):
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as z:
         manifest = {"agent_version": "0.3.1", "artifacts": {"registry_user": {"source_files": [
-            {"package_path": path, "sha256": sha256} for path, sha256 in sources
+            {"original_path": original, "package_path": path, "sha256": sha256} for original, path, sha256 in sources
         ]}}}
         z.writestr("manifest.json", json.dumps(manifest))
         for artifact, found in results.items():
@@ -85,8 +85,10 @@ def test_what_autopsy_has_is_looked_for_in_the_package(tmp_path):
         ("TSK_INSTALLED_PROG", {"PROG_NAME": "AddressBook", "DATETIME": 1700000000}),
         ("TSK_INSTALLED_PROG", {"PROG_NAME": "Maps &apos;Bern&apos; v.3", "DATETIME": 1700000000}),
     ], files=[
+        # One file as the agent's `extract` writes it out, at the path it
+        # had, and one as it is in the package.
         ("/LogicalFileSet1/sources/C/Users/ada/", "NTUSER.DAT", "AA11"),
-        ("/LogicalFileSet1/sources/C/Users/ada/", "ntuser.dat.LOG1", "ffff"),
+        ("/LogicalFileSet1/sources/00aa11bb22cc33dd/", "ntuser.dat.LOG1", "ffff"),
         ("/LogicalFileSet1/elsewhere/", "note.txt", "1234"),
     ])
     case_db, found = run_autopsy.open_case(folder)
@@ -103,8 +105,9 @@ def test_what_autopsy_has_is_looked_for_in_the_package(tmp_path):
         "installed_software": [{"display_name": "Viewer", "display_version": "2.1", "key_name": "{1}"},
                                {"display_name": "Maps 'Bern'", "display_version": "3", "key_name": "{2}"},
                                {"display_name": None, "display_version": None, "key_name": "AddressBook"}],
-    }, sources=[("sources/C/Users/ada/NTUSER.DAT", "aa11"), ("sources/C/Users/ada/NTUSER.DAT.LOG1", "bbbb"),
-                ("sources/C/Windows/x", "cccc")]))
+    }, sources=[("C:\\Users\\ada\\NTUSER.DAT", "sources/00aa11bb22cc33dd/NTUSER.DAT", "aa11"),
+                ("C:\\Users\\ada\\NTUSER.DAT.LOG1", "sources/00aa11bb22cc33dd/NTUSER.DAT.LOG1", "bbbb"),
+                ("C:\\Windows\\x", "sources/1122334455667788/x", "cccc")]))
 
     usb = area(report, "USB")
     assert (usb["autopsy"], usb["forensickle"], usb["both"], usb["forensickle_only"]) == (1, 2, 1, 1)

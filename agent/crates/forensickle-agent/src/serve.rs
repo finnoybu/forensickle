@@ -2,12 +2,14 @@
 //!
 //! A report written as one HTML file holds every row inside the page, which
 //! a browser manages for thousands of rows and not for millions. A file
-//! table has millions. So a package with an artifact that large is viewed
-//! through the agent: it shows the same page, and the page asks it for the
-//! rows it needs, a screenful at a time, already searched, filtered and
-//! sorted. Every row is then in the report.
+//! table has millions, and the results of a full collection together come
+//! to more than a browser will take in one page whatever each holds. So a
+//! package too large for one file is viewed through the agent: it shows
+//! the same page, with no rows in it, and the page asks for the rows it
+//! needs, a screenful at a time, already searched, filtered and sorted.
+//! Every row of every artifact is then in the report.
 //!
-//! To answer quickly the agent first puts the artifact's entries into a
+//! To answer quickly the agent first puts every artifact's entries into a
 //! database of its own (SQLite, compiled in), in the system's temporary
 //! folder. The package is read and never changed. The database is named
 //! for the package's hash, so opening the same package again starts at
@@ -47,6 +49,8 @@ struct Table {
     /// Fields that hold lists or objects, kept as JSON text.
     nested: Vec<bool>,
     rows: u64,
+    /// What each field has held, while the table is being filled.
+    seen: Vec<Seen>,
 }
 
 struct Served {
@@ -64,7 +68,7 @@ pub fn serve(
     say: &mut dyn FnMut(&str),
     ready: &mut dyn FnMut(&str),
 ) -> Result<(), String> {
-    let mut data = crate::view::build_data(package, registry)?;
+    let mut data = crate::view::frame(package, registry)?;
     let sha256 = data["package"]["sha256"]
         .as_str()
         .unwrap_or_default()
@@ -73,9 +77,9 @@ pub fn serve(
         "forensickle-view-{}.sqlite",
         sha256.get(..16).unwrap_or("package")
     ));
-    let tables = index(package, &data, &database, say)?;
-    // The page is told it is being served, and what each large artifact's
-    // fields hold, since it has no rows to work that out from.
+    let (tables, mut results) = index(package, &data, &database, say)?;
+    // The page is told it is being served, and what each artifact's fields
+    // hold, since it has no rows to work that out from.
     data["served"] = json!(true);
     for (artifact, table) in &tables {
         let types: Map<String, Value> = table
@@ -84,8 +88,11 @@ pub fn serve(
             .zip(&table.types)
             .map(|(column, kind)| (column.clone(), json!(kind)))
             .collect();
-        data["results"][artifact]["types"] = Value::Object(types);
+        if let Some(result) = results.get_mut(artifact) {
+            result["types"] = Value::Object(types);
+        }
     }
+    data["results"] = Value::Object(results);
     let key =
         forensickle_core::guid::new_guid(forensickle_core::time::epoch_ms_now())?.replace('-', "");
     let listener = TcpListener::bind(("127.0.0.1", 0))
@@ -110,176 +117,361 @@ pub fn serve(
     Ok(())
 }
 
-/// Puts the entries of every large artifact into the database, unless an
-/// earlier viewing of the same package already did.
+/// Each artifact's table, and what each one's result says apart from its
+/// entries.
+type Indexed = (BTreeMap<String, Table>, Map<String, Value>);
+
+/// What marks a database as finished, and as made the way this version
+/// makes one. A database without it, or with an earlier mark, is built
+/// again.
+const COMPLETE: &str = "complete, every artifact";
+
+/// The artifacts a package has results for, by the name of each one's
+/// result in the package.
+fn result_names<R: Read + std::io::Seek>(archive: &zip::ZipArchive<R>) -> Vec<(String, String)> {
+    let mut found: Vec<(String, String)> = archive
+        .file_names()
+        .filter_map(|name| name.ok())
+        .filter_map(|name| {
+            let artifact = name.strip_prefix("results/")?.strip_suffix(".json")?;
+            Some((artifact.to_string(), name.to_string()))
+        })
+        .collect();
+    found.sort();
+    found
+}
+
+/// Puts the entries of every artifact into the database, unless an earlier
+/// viewing of the same package already did, and gives back each artifact's
+/// table with what its result says apart from the entries.
+///
+/// No entry is put in the page. A page that held them all could not be
+/// opened once a package's results came to more than a browser will take
+/// in one script, which a full collection's do; and the page then shows,
+/// searches and sorts every artifact the same way, by asking for the rows.
+/// Results are read one at a time, so the largest is the most held at once.
 fn index(
     package: &Path,
     data: &Value,
     database: &Path,
     say: &mut dyn FnMut(&str),
-) -> Result<BTreeMap<String, Table>, String> {
-    let large: Vec<(String, Vec<String>)> = data["results"]
-        .as_object()
-        .into_iter()
-        .flatten()
-        .filter_map(|(artifact, result)| {
-            let parts: Vec<String> = result["entries_files"]
-                .as_array()?
-                .iter()
-                .filter_map(|part| part.as_str().map(str::to_string))
-                .collect();
-            (!parts.is_empty()).then(|| (artifact.clone(), parts))
-        })
-        .collect();
-    let mut tables = BTreeMap::new();
-    if large.is_empty() {
-        return Ok(tables);
-    }
-    let failed = |e: rusqlite::Error| format!("the viewer's database: {e}");
-    if let Some(known) = already_indexed(database, &large) {
+) -> Result<Indexed, String> {
+    let file = std::fs::File::open(package)
+        .map_err(|e| format!("cannot open {}: {e}", package.display()))?;
+    let mut archive = zip::ZipArchive::new(BufReader::new(file))
+        .map_err(|e| format!("{} is not a Forensickle package: {e}", package.display()))?;
+    let wanted = result_names(&archive);
+    if let Some(known) = already_indexed(database, &wanted) {
         say("this package was indexed before; using that index");
         return Ok(known);
     }
+    let failed = |e: rusqlite::Error| format!("the viewer's database: {e}");
     let _ = std::fs::remove_file(database);
     let mut db = Connection::open(database).map_err(failed)?;
     // Built once and never changed: nothing here needs to survive a crash,
     // since a database left unfinished is built again.
     db.execute_batch(
         "PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; PRAGMA temp_store = MEMORY;
-         CREATE TABLE meta (artifact TEXT PRIMARY KEY, described TEXT NOT NULL);",
+         CREATE TABLE meta (artifact TEXT PRIMARY KEY, described TEXT NOT NULL,
+                            result TEXT NOT NULL);",
     )
     .map_err(failed)?;
-    let file = std::fs::File::open(package)
-        .map_err(|e| format!("cannot open {}: {e}", package.display()))?;
-    let mut archive = zip::ZipArchive::new(BufReader::new(file))
-        .map_err(|e| format!("{} is not a Forensickle package: {e}", package.display()))?;
-    for (number, (artifact, parts)) in large.iter().enumerate() {
-        let columns: Vec<String> = data["catalog"][artifact]["fields"]
+    let declared = |artifact: &str| -> Vec<String> {
+        data["catalog"][artifact]["fields"]
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(|field| field.as_str().map(str::to_string))
+            .collect()
+    };
+    let mut tables = BTreeMap::new();
+    let mut results = Map::new();
+    // Artifacts whose entries are in files of their own, left until the
+    // rest have been read: an event log's messages may need the templates
+    // another artifact holds.
+    let mut large: Vec<(usize, String, Value)> = Vec::new();
+    let mut templates_held = Value::Null;
+    say(&format!(
+        "indexing {} artifacts so that every entry can be shown...",
+        wanted.len()
+    ));
+    for (number, (artifact, name)) in wanted.iter().enumerate() {
+        let mut result: Value = {
+            let entry = archive.by_name(name).map_err(|e| format!("{name}: {e}"))?;
+            serde_json::from_reader(BufReader::with_capacity(1 << 20, entry))
+                .map_err(|e| format!("{name}: {e}"))?
+        };
+        if result["entries_files"]
+            .as_array()
+            .is_some_and(|parts| !parts.is_empty())
+        {
+            large.push((number, artifact.clone(), result));
+            continue;
+        }
+        let entries = match result
+            .as_object_mut()
+            .and_then(|result| result.remove("entries"))
+        {
+            Some(Value::Array(entries)) => entries,
+            // Not a list: left as it is.
+            Some(other) => {
+                result["entries"] = other;
+                Vec::new()
+            }
+            None => Vec::new(),
+        };
+        if artifact == "event_message_catalog" {
+            templates_held = json!({ "messages": entries });
+        }
+        // The fields the artifact declares that an entry has, in the order
+        // declared, and then any other an entry has, in order of name.
+        let mut seen: std::collections::BTreeSet<&str> = std::collections::BTreeSet::new();
+        for entry in &entries {
+            if let Some(fields) = entry.as_object() {
+                seen.extend(fields.keys().map(String::as_str));
+            }
+        }
+        let fields = declared(artifact);
+        let mut columns: Vec<String> = fields
+            .iter()
+            .filter(|field| seen.contains(field.as_str()))
+            .cloned()
             .collect();
+        columns.extend(
+            seen.iter()
+                .filter(|field| !fields.iter().any(|known| known == *field))
+                .map(|field| field.to_string()),
+        );
         if columns.is_empty() {
+            // Nothing to make a table of: no entries, or none with fields.
+            result["entries"] = Value::Array(entries);
+            record(&db, artifact, None, &result).map_err(failed)?;
+            results.insert(artifact.clone(), result);
+            continue;
+        }
+        let table = fill(
+            &mut db,
+            &format!("a{number}"),
+            columns,
+            &mut entries
+                .iter()
+                .map(|entry| Ok(std::borrow::Cow::Borrowed(entry))),
+            None,
+        )?;
+        result["entry_count"] = json!(table.rows);
+        result["columns"] = json!(table.columns);
+        result["served_rows"] = json!(true);
+        record(&db, artifact, Some(&table), &result).map_err(failed)?;
+        tables.insert(artifact.clone(), table);
+        results.insert(artifact.clone(), result);
+    }
+    for (number, artifact, result) in large {
+        let columns = declared(&artifact);
+        if columns.is_empty() {
+            record(&db, &artifact, None, &result).map_err(failed)?;
+            results.insert(artifact, result);
             continue;
         }
         say(&format!(
-            "indexing {artifact} so that every entry can be shown ({} entries)...",
-            data["results"][artifact]["entry_count"]
+            "indexing {artifact} ({} entries)...",
+            result["entry_count"]
         ));
-        let name = format!("a{number}");
-        let listed: Vec<String> = (0..columns.len()).map(|n| format!("c{n}")).collect();
-        db.execute_batch(&format!("CREATE TABLE {name} ({});", listed.join(", ")))
-            .map_err(failed)?;
+        let parts: Vec<String> = result["entries_files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|part| part.as_str().map(str::to_string))
+            .collect();
         // Event logs collected on Windows carry their message templates;
         // each event's message is put together here, so it is shown,
         // searched and sorted like any other field.
         // Where they were parsed away from the machine, the templates the
         // machine's catalog gave stand in.
-        let summary = &data["results"][artifact]["summary"];
-        let catalog;
-        let held = if summary["messages"].is_array() {
-            summary
+        let held = if result["summary"]["messages"].is_array() {
+            &result["summary"]
         } else {
-            catalog = json!({"messages": data["results"]["event_message_catalog"]["entries"]});
-            &catalog
+            &templates_held
         };
         let templates = forensickle_parsers::event_messages::templates(held);
-        let mut seen = vec![Seen::default(); columns.len()];
-        let mut rows = 0u64;
-        let transaction = db.transaction().map_err(failed)?;
-        {
-            let marks = vec!["?"; columns.len()].join(", ");
-            let mut insert = transaction
-                .prepare(&format!("INSERT INTO {name} VALUES ({marks})"))
-                .map_err(failed)?;
-            for part in parts {
-                let entry = archive
-                    .by_name(part)
-                    .map_err(|_| format!("{part} is missing from the package"))?;
-                for line in BufReader::with_capacity(1 << 20, entry).lines() {
-                    let line = line.map_err(|e| format!("{part} cannot be read: {e}"))?;
-                    if line.trim().is_empty() {
-                        continue;
-                    }
-                    let mut entry: Value = serde_json::from_str(&line)
-                        .map_err(|e| format!("{part} holds a line that is not an entry: {e}"))?;
-                    if !templates.is_empty() && entry["message"].is_null() {
-                        let message =
-                            forensickle_parsers::event_messages::template_for(&templates, &entry)
-                                .and_then(|template| {
-                                    forensickle_parsers::event_messages::render(
-                                        template,
-                                        &entry["data"],
-                                    )
-                                });
-                        if let Some(message) = message {
-                            entry["message"] = message.into();
-                        }
-                    }
-                    let values = columns.iter().enumerate().map(|(n, column)| {
-                        let value = &entry[column];
-                        seen[n].note(value);
-                        stored(value)
+        let with_message = |entry: &mut Value| {
+            if !templates.is_empty() && entry["message"].is_null() {
+                let message = forensickle_parsers::event_messages::template_for(&templates, entry)
+                    .and_then(|template| {
+                        forensickle_parsers::event_messages::render(template, &entry["data"])
                     });
-                    insert.execute(params_from_iter(values)).map_err(failed)?;
-                    rows += 1;
+                if let Some(message) = message {
+                    entry["message"] = message.into();
                 }
             }
-        }
-        let table = Table {
-            name,
-            types: columns
-                .iter()
-                .zip(&seen)
-                .map(|(column, seen)| seen.kind(column))
-                .collect(),
-            nested: seen.iter().map(|seen| seen.nested).collect(),
-            columns,
-            rows,
         };
-        transaction
-            .execute(
-                "INSERT INTO meta VALUES (?1, ?2)",
-                (artifact, describe(&table).to_string()),
-            )
-            .map_err(failed)?;
-        transaction.commit().map_err(failed)?;
+        // Every line of every file, one entry to a line.
+        let mut table: Option<Table> = None;
+        for part in &parts {
+            let entry = archive
+                .by_name(part)
+                .map_err(|_| format!("{part} is missing from the package"))?;
+            let mut lines = BufReader::with_capacity(1 << 20, entry)
+                .lines()
+                .filter_map(|line| match line {
+                    Err(e) => Some(Err(format!("{part} cannot be read: {e}"))),
+                    Ok(line) if line.trim().is_empty() => None,
+                    Ok(line) => Some(
+                        serde_json::from_str::<Value>(&line)
+                            .map(std::borrow::Cow::Owned)
+                            .map_err(|e| format!("{part} holds a line that is not an entry: {e}")),
+                    ),
+                });
+            let name = format!("a{number}");
+            table = Some(match table.take() {
+                None => fill(
+                    &mut db,
+                    &name,
+                    columns.clone(),
+                    &mut lines,
+                    Some(&with_message),
+                )?,
+                Some(before) => more(&mut db, before, &mut lines, Some(&with_message))?,
+            });
+        }
+        let Some(table) = table else {
+            record(&db, &artifact, None, &result).map_err(failed)?;
+            results.insert(artifact, result);
+            continue;
+        };
+        record(&db, &artifact, Some(&table), &result).map_err(failed)?;
         tables.insert(artifact.clone(), table);
+        results.insert(artifact, result);
     }
     // Written last: a database without it was not finished.
-    db.execute("INSERT INTO meta VALUES ('', 'complete')", ())
+    db.execute("INSERT INTO meta VALUES ('', ?1, '')", [COMPLETE])
         .map_err(failed)?;
-    Ok(tables)
+    Ok((tables, results))
 }
 
-/// The tables of a database an earlier viewing finished, if it holds
-/// exactly the artifacts wanted now.
-fn already_indexed(
-    database: &Path,
-    large: &[(String, Vec<String>)],
-) -> Option<BTreeMap<String, Table>> {
+/// Writes down an artifact's table, if it has one, and what its result
+/// says apart from its entries.
+fn record(
+    db: &Connection,
+    artifact: &str,
+    table: Option<&Table>,
+    result: &Value,
+) -> rusqlite::Result<usize> {
+    db.execute(
+        "INSERT INTO meta VALUES (?1, ?2, ?3)",
+        (
+            artifact,
+            table
+                .map(|table| describe(table).to_string())
+                .unwrap_or_default(),
+            result.to_string(),
+        ),
+    )
+}
+
+/// Entries to put into a table: ones already held, or ones read a line at
+/// a time, any of which may fail to be read.
+type Entries<'a> = dyn Iterator<Item = Result<std::borrow::Cow<'a, Value>, String>> + 'a;
+
+/// Makes the table `name` with a column for each of `columns` and puts
+/// `entries` into it. `each`, if there is one, is given every entry before
+/// it is stored.
+fn fill(
+    db: &mut Connection,
+    name: &str,
+    columns: Vec<String>,
+    entries: &mut Entries,
+    each: Option<&dyn Fn(&mut Value)>,
+) -> Result<Table, String> {
+    let failed = |e: rusqlite::Error| format!("the viewer's database: {e}");
+    let listed: Vec<String> = (0..columns.len()).map(|n| format!("c{n}")).collect();
+    db.execute_batch(&format!("CREATE TABLE {name} ({});", listed.join(", ")))
+        .map_err(failed)?;
+    let table = Table {
+        name: name.to_string(),
+        types: Vec::new(),
+        nested: Vec::new(),
+        seen: vec![Seen::default(); columns.len()],
+        columns,
+        rows: 0,
+    };
+    more(db, table, entries, each)
+}
+
+/// Puts more entries into a table already made.
+fn more(
+    db: &mut Connection,
+    mut table: Table,
+    entries: &mut Entries,
+    each: Option<&dyn Fn(&mut Value)>,
+) -> Result<Table, String> {
+    let failed = |e: rusqlite::Error| format!("the viewer's database: {e}");
+    let transaction = db.transaction().map_err(failed)?;
+    {
+        let marks = vec!["?"; table.columns.len()].join(", ");
+        let mut insert = transaction
+            .prepare(&format!("INSERT INTO {} VALUES ({marks})", table.name))
+            .map_err(failed)?;
+        for entry in entries {
+            let mut entry = entry?;
+            if let Some(each) = each {
+                each(entry.to_mut());
+            }
+            let seen = &mut table.seen;
+            let values = table.columns.iter().enumerate().map(|(n, column)| {
+                let value = &entry[column];
+                seen[n].note(value);
+                stored(value)
+            });
+            insert.execute(params_from_iter(values)).map_err(failed)?;
+            table.rows += 1;
+        }
+    }
+    transaction.commit().map_err(failed)?;
+    table.types = table
+        .columns
+        .iter()
+        .zip(&table.seen)
+        .map(|(column, seen)| seen.kind(column))
+        .collect();
+    table.nested = table.seen.iter().map(|seen| seen.nested).collect();
+    Ok(table)
+}
+
+/// The tables and results of a database an earlier viewing finished, if it
+/// was made for exactly the artifacts wanted now.
+fn already_indexed(database: &Path, wanted: &[(String, String)]) -> Option<Indexed> {
     let db = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
     let mut tables = BTreeMap::new();
+    let mut results = Map::new();
     let mut complete = false;
-    let mut all = db.prepare("SELECT artifact, described FROM meta").ok()?;
+    let mut all = db
+        .prepare("SELECT artifact, described, result FROM meta")
+        .ok()?;
     let rows = all
         .query_map((), |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
         })
         .ok()?;
     for row in rows {
-        let (artifact, described) = row.ok()?;
+        let (artifact, described, result) = row.ok()?;
         if artifact.is_empty() {
-            complete = described == "complete";
-        } else {
-            tables.insert(artifact, described_table(&described)?);
+            complete = described == COMPLETE;
+            continue;
         }
+        if !described.is_empty() {
+            tables.insert(artifact.clone(), described_table(&described)?);
+        }
+        results.insert(artifact, serde_json::from_str(&result).ok()?);
     }
-    let wanted = large
-        .iter()
-        .all(|(artifact, _)| tables.contains_key(artifact));
-    (complete && wanted && tables.len() == large.len()).then_some(tables)
+    let same = results.len() == wanted.len()
+        && wanted
+            .iter()
+            .all(|(artifact, _)| results.contains_key(artifact));
+    (complete && same).then_some((tables, results))
 }
 
 fn describe(table: &Table) -> Value {
@@ -316,6 +508,7 @@ fn described_table(text: &str) -> Option<Table> {
             .map(|item| item.as_bool().unwrap_or(false))
             .collect(),
         rows: value["rows"].as_u64()?,
+        seen: Vec::new(),
     })
 }
 
@@ -915,6 +1108,7 @@ mod tests {
             nested: seen.iter().map(|s| s.nested).collect(),
             columns,
             rows: entries.len() as u64,
+            seen: Vec::new(),
         };
         assert_eq!(
             table.types,
@@ -1062,6 +1256,145 @@ mod tests {
         assert!(rows(&served, &asked).is_err());
         assert_eq!(ask(&served, "a=files&s=path;DROP&n=99999")["matched"], 5);
         let _ = std::fs::remove_file(database);
+    }
+
+    /// A package of made-up results: one artifact with its entries in its
+    /// result, one with none, and one with its entries in files of their
+    /// own.
+    fn package(name: &str) -> (PathBuf, PathBuf, Value) {
+        use zip::write::SimpleFileOptions;
+        let dir = std::env::temp_dir().join(format!(
+            "forensickle-serve-{name}-{}",
+            forensickle_core::guid::new_guid(forensickle_core::time::epoch_ms_now()).unwrap()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("made_up.zip");
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+        let mut put = |name: &str, text: String| {
+            zip.start_file(name, SimpleFileOptions::default()).unwrap();
+            zip.write_all(text.as_bytes()).unwrap();
+        };
+        put(
+            "manifest.json",
+            json!({"artifacts": {"small": {}, "none": {}, "large": {}}}).to_string(),
+        );
+        put(
+            "results/small.json",
+            json!({"artifact_id": "small", "summary": {"kept": 1}, "entries": [
+                {"name": "made-up-name", "size": 2, "extra": true},
+                {"name": "another", "size": 10, "tags": ["a"]},
+            ]})
+            .to_string(),
+        );
+        put(
+            "results/none.json",
+            json!({"artifact_id": "none", "entries": []}).to_string(),
+        );
+        put(
+            "results/large.json",
+            json!({"artifact_id": "large", "entry_count": 3,
+                   "entries_files": ["results/large.1.jsonl", "results/large.2.jsonl"]})
+            .to_string(),
+        );
+        put(
+            "results/large.1.jsonl",
+            format!(
+                "{}\n\n{}\n",
+                json!({"path": "a", "size": 1}),
+                json!({"path": "b", "size": 2})
+            ),
+        );
+        put(
+            "results/large.2.jsonl",
+            format!("{}\n", json!({"path": "c", "size": 3})),
+        );
+        zip.finish().unwrap();
+        let data = json!({"catalog": {
+            "small": {"fields": ["size", "name", "never_seen"]},
+            "none": {"fields": ["x"]},
+            "large": {"fields": ["path", "size"]},
+        }});
+        (dir, path, data)
+    }
+
+    #[test]
+    fn every_artifact_is_indexed_and_no_entry_is_left_for_the_page() {
+        let (dir, package, data) = package("all");
+        let database = dir.join("index.sqlite");
+        let mut said = Vec::new();
+        let (tables, results) = index(&package, &data, &database, &mut |line| {
+            said.push(line.to_string())
+        })
+        .unwrap();
+        assert_eq!(tables.keys().collect::<Vec<_>>(), ["large", "small"]);
+
+        // Entries held in a result: a column for each declared field one
+        // of them has, in the order declared, then any other.
+        let small = &tables["small"];
+        assert_eq!(small.columns, ["size", "name", "extra", "tags"]);
+        assert_eq!(small.types, ["number", "string", "boolean", "string"]);
+        assert_eq!(small.rows, 2);
+        assert_eq!(results["small"]["entry_count"], 2);
+        assert_eq!(results["small"]["served_rows"], true);
+        assert_eq!(results["small"]["columns"], json!(small.columns));
+        // What else the result says is kept, and its entries are not.
+        assert_eq!(results["small"]["summary"], json!({"kept": 1}));
+        assert!(results["small"].get("entries").is_none());
+        assert!(!Value::Object(results.clone())
+            .to_string()
+            .contains("made-up-name"));
+        // An artifact with no entries has no table, and says so itself.
+        assert_eq!(results["none"]["entries"], json!([]));
+        // Entries in files of their own: every line of every file.
+        assert_eq!(tables["large"].rows, 3);
+        assert_eq!(tables["large"].columns, ["path", "size"]);
+
+        let served = Served {
+            page: String::new(),
+            database: database.clone(),
+            tables,
+            key: "key".into(),
+        };
+        let found = ask(&served, "a=small&s=size&d=desc");
+        assert_eq!(found["matched"], 2);
+        assert_eq!(found["rows"][0]["name"], "another");
+        assert_eq!(found["rows"][0]["tags"], json!(["a"]));
+        assert_eq!(found["rows"][1]["extra"], true);
+        assert_eq!(ask(&served, "a=small&q=made-up")["matched"], 1);
+        assert_eq!(
+            ask(&served, "a=large&s=size&d=desc")["rows"][0]["path"],
+            "c"
+        );
+        assert!(rows(&served, &parameters("a=none")).is_err());
+
+        // Opened again, nothing is read a second time and the same is
+        // given.
+        said.clear();
+        let (again, results_again) = index(&package, &data, &database, &mut |line| {
+            said.push(line.to_string())
+        })
+        .unwrap();
+        assert_eq!(said, ["this package was indexed before; using that index"]);
+        assert_eq!(results_again, results);
+        assert_eq!(again["small"].columns, served.tables["small"].columns);
+        assert_eq!(again["large"].rows, 3);
+
+        // A database made by an earlier version, or for other artifacts,
+        // is made again.
+        let db = Connection::open(&database).unwrap();
+        db.execute(
+            "UPDATE meta SET described = 'complete' WHERE artifact = ''",
+            (),
+        )
+        .unwrap();
+        drop(db);
+        said.clear();
+        index(&package, &data, &database, &mut |line| {
+            said.push(line.to_string())
+        })
+        .unwrap();
+        assert!(said[0].starts_with("indexing 3 artifacts"), "{said:?}");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

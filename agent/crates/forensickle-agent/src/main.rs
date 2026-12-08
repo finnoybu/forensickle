@@ -5,8 +5,10 @@
 //! scheduled and on-demand tasks, streamed upload) builds on the same core.
 
 mod enrich;
+mod extract;
 #[cfg(feature = "gui")]
 mod gui;
+mod layout;
 mod package;
 mod recover;
 mod serve;
@@ -120,10 +122,11 @@ enum Command {
         /// Each source as `<path it had on the endpoint>=<file to read>`.
         sources: Vec<String>,
     },
-    /// Show the report for a package. For most packages that is one
+    /// Show the report for a package. For a small package that is one
     /// self-contained HTML file, written beside the package. A package with
-    /// an artifact of millions of entries is served from this command to a
-    /// browser on this machine, so that every entry can be shown.
+    /// an artifact of millions of entries, or with more results than one
+    /// page can hold, is served from this command to a browser on this
+    /// machine, so that every entry can be shown.
     View {
         /// A package written by `collect`.
         package: PathBuf,
@@ -136,6 +139,23 @@ enum Command {
         /// Open the report in the default browser when it is written.
         #[arg(long)]
         open: bool,
+    },
+    /// Write a package out as files, with every source back at the path
+    /// it had on the endpoint, and check each against the hash the
+    /// manifest records for it.
+    ///
+    /// Inside a package the sources are under short names, so that any
+    /// program can open it. This puts them where a tool that expects the
+    /// original folder layout will look: `C:\Windows\x` is written to
+    /// `sources\C\Windows\x` in the folder given. Paths longer than
+    /// Windows takes by default are written all the same.
+    Extract {
+        /// A package written by `collect`.
+        package: PathBuf,
+        /// The folder to write to. It must be empty or not yet there. A
+        /// short path leaves more room for the tools that will read it.
+        #[arg(short, long, value_name = "DIR")]
+        to: PathBuf,
     },
 }
 
@@ -337,7 +357,21 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             outln!("\npackage: {}", run.package_path.display());
             if report {
-                let written = write_report(&run.package_path, None, &registry)?;
+                // A report saved as one file holds every result, and past a
+                // size no browser opens it. The package's own report, which
+                // reads the results from the package, is written then.
+                let too_large = view::one_file_size(&run.package_path)
+                    .is_some_and(|size| size > view::ONE_FILE_LIMIT);
+                let written = if too_large {
+                    outln!(
+                        "note: the results are more than a report saved as one file can hold. \
+                         This is the report the package carries: open the package from it, or \
+                         run `view` on the package."
+                    );
+                    view::unpack_report(&run.package_path)?
+                } else {
+                    write_report(&run.package_path, None, &registry)?
+                };
                 outln!("report:  {}", written.display());
             }
             Ok(())
@@ -410,15 +444,41 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
+        Command::Extract { package, to } => {
+            let done = extract::extract(&package, &to, &mut |progress| outln!("{progress}"))?;
+            outln!(
+                "{} sources ({} bytes) and {} other files written to {}",
+                done.sources,
+                done.source_bytes,
+                done.others,
+                to.display()
+            );
+            for note in &done.notes {
+                outln!("note: {note}");
+            }
+            if done.differing.is_empty() {
+                outln!("Every source has the SHA-256 the manifest records for it.");
+                Ok(())
+            } else {
+                for line in &done.differing {
+                    outln!("DIFFERS: {line}");
+                }
+                Err(format!(
+                    "{} of the sources do not agree with the manifest",
+                    done.differing.len()
+                ))
+            }
+        }
         Command::View {
             package,
             output,
             open,
         } => {
-            // A package with an artifact too large for one page is shown
-            // by the agent itself, which hands the page its rows as they
-            // are asked for. Asking for a file still writes one.
-            if output.is_none() && view::has_large(&package) {
+            // A package too large for one page is shown by the agent
+            // itself, which hands the page its rows as they are asked
+            // for. Asking for a file still writes one, where one can hold
+            // the package's results.
+            if output.is_none() && view::is_served(&package) {
                 return serve::serve(
                     &package,
                     &registry,

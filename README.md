@@ -46,8 +46,8 @@ The sections below say how it works, what it collects and how each artifact was 
 ## How It Works
 
 - **Agent.** A single native program, written in [Rust](https://www.rust-lang.org/), that runs on the endpoint. It can run on its own from a command prompt, or (planned) as a managed agent that reports to a server.
-- **Package.** Each run produces one zip file holding a manifest, the parsed results, a report, and any source files that were collected. Every source file is hashed, and collected files keep the folder path they had on the endpoint, so other forensic tools can be pointed at an extracted package.
-- **Offline report.** Every package carries its own report, `report.html`. Open it from the zip in any browser, with no server and no internet connection, then point it at the package to read the entries. The agent can also turn a package into one self-contained HTML file.
+- **Package.** Each run produces one zip file holding a manifest, the parsed results, a report, and any source files that were collected. Every source file is hashed. Inside the package each collected file is stored under its own name, in a folder named for the folder it came from, which keeps every name short enough for any program that opens zip files; the manifest records the full path each one had. The agent's `extract` command writes a package out with every file back at the path it had on the endpoint, so other forensic tools can be pointed at it.
+- **Offline report.** Every package carries its own report, `report.html`. Open it from the zip in any browser, with no server and no internet connection, then point it at the package to read the entries. The **View Results** button in the window opens this report. For a small package the agent can also write one self-contained HTML file, and it can serve the report of a package of any size to a browser on the same machine.
 - **Tenant server.** (Prototype) Receives packages, verifies them against their manifest, and stores them per organization.
 - **Registration server.** (Planned) Tells a new agent which tenant it belongs to and how to reach it.
 
@@ -100,6 +100,22 @@ A package is evidence, and it holds what the machine held. Handle it as you woul
 - **Records of AI tools** give requests, replies, commands and their output whole. A key or password typed into a command, or printed by one, is in the results. The copies an assistant keeps of files it edited are kept too, and can include a settings file with keys in it.
 - **Nothing is held back.** Where there is a file, the agent can parse it, keep a copy of it, or both, and its results give what the file says. That includes the sign-in files of AI tools, Claude Code's settings files, the Claude desktop app's session files, the database where Grok Build keeps its conversations beside its keys, and the account files of Antigravity: the results give them whole, live keys and tokens among them, and a package that keeps sources holds the files. The only artifacts with no source to keep are those read from the running system, such as the process list, which are written to no file.
 
+### Opening and extracting a package
+
+A package is an ordinary zip file and opens in any program that reads them. Its layout:
+
+- `manifest.json`, `collection.log` and `report.html` at the top.
+- `results/`, one file for each parsed artifact.
+- `sources/<folder>/<file name>`, the collected files. `<folder>` is the first sixteen hexadecimal digits of the SHA-256 of the path of the folder the file was in, written with `/` between its parts, the drive as its letter alone, and in small letters for a Windows endpoint (`C:\Windows\System32\config` is hashed as `c/windows/system32/config`). Files that sat together on the endpoint sit together in the package: a registry hive beside its logs, a database beside its journal.
+
+The folders are named this way because paths on an endpoint are often longer than the 260 characters many Windows programs accept, and a package that mirrored those paths could not be opened in full by them. To get the original layout back, use the agent:
+
+```
+forensickle-agent extract <package> --to D:\case
+```
+
+This writes every source to `sources\<drive>\<original path>` under the folder you name, however long the path, hashes each file as it is written, and tells you if any does not match the SHA-256 the manifest records. Extract to a short path: the tools you run afterwards may have limits of their own.
+
 ## Getting Started
 
 The short version is [Get Started Quick](#get-started-quick), above. In more detail: you need a current [Rust toolchain](https://rustup.rs/) (run `rustup update` if the build asks for a newer one). Python 3 is needed only for the demo, the comparison tools and the prototype server.
@@ -129,6 +145,9 @@ forensickle-agent profile triage           Print a collection profile you can ed
 forensickle-agent collect --profile triage --output <folder> --report
                                            Run a collection, write the package and its report
 forensickle-agent view <package> --open    Show the report for an existing package
+forensickle-agent extract <package> --to <folder>
+                                           Write a package out as files, each source back at the
+                                           path it had, and check every one against its hash
 forensickle-agent identity                 Show how this machine identifies itself
 ```
 

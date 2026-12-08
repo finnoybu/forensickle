@@ -195,7 +195,8 @@ results/<artifact>.json   one result envelope per parsed artifact
 results/<artifact>.<n>.jsonl
                           the entries of an artifact with too many to hold at
                           once, one to a line, a file for each source
-sources/<original path>   collected source files
+sources/<folder>/<name>   collected source files, each under its own name
+                          in a folder named for the folder it was in
 ```
 
 `collection.log` is the agent's own account of the run: every source it
@@ -205,13 +206,33 @@ gathered can be examined with the evidence. The notes on each artifact in
 the manifest are kept for what an investigator needs in order to read the
 results; the telling of what was done is in the log.
 
-A collected source keeps the path it had on the endpoint, with the drive
-letter as a folder: `C:\Windows\System32\config\SAM` is
-`sources/C/Windows/System32/config/SAM`. An extracted package therefore has
-the folder layout that third-party tools expect, and a registry hive sits
-beside its transaction logs. When two artifacts name the same file it is kept
-once. If the file changed between the two reads, the second read is kept as
-well, under `sources_reread/<artifact>/`, and the manifest says so.
+A collected source is stored under its own name, in a folder named for the
+folder it was in on the endpoint: the first sixteen hexadecimal digits of the
+SHA-256 of that folder's path. The path is written for hashing with `/`
+between its parts and the drive as its letter alone, and in small letters
+where the endpoint takes no notice of case, so `C:\Windows\System32\config\SAM`
+is `sources/<hash of "c/windows/system32/config">/SAM`. Two folders of one
+collection whose hashes begin alike are told apart by eight more digits. Files
+that lay together stay together, so a registry hive sits beside its
+transaction logs. The manifest records, for every source, the path it had
+(`original_path`) and where it is in the package (`package_path`).
+
+Paths are not mirrored in the package because they can be far longer than the
+260 characters that many programs for opening archives accept on Windows: such
+a program shows an error for a package with longer names in it and hides those
+files. A full collection of one test machine held 341 such sources, the longest
+of 500 characters. With this layout the longest name in that collection would
+be under 200.
+
+`forensickle-agent extract <package> --to <folder>` writes a package out with
+every source back at the path it had, the drive letter as a folder:
+`sources/C/Windows/System32/config/SAM`. That is the layout third-party tools
+expect. It writes paths of any length, hashes each source as it is written,
+and reports any that does not have the SHA-256 the manifest records.
+
+When two artifacts name the same file it is kept once. If the file changed
+between the two reads, the second read is kept as well, under
+`sources_reread/<artifact>/`, and the manifest says so.
 
 Sources are streamed from the endpoint into the package and hashed in the same
 pass. Nothing is staged on the endpoint, and the package is written under a
@@ -389,6 +410,19 @@ nothing from the network, so it can be copied to removable media and opened
 on any machine with a browser, with no tenant and no Forensickle installed.
 The package is read and never changed; the report records the package's
 SHA-256 so the two can be tied together.
+
+One file can hold only so much. A browser gives up on a page whose data runs
+to several hundred megabytes: a page of 740 MiB was seen to open with nothing
+in it. So where a package's results, manifest and log together come to more
+than 100 MiB, or it has an artifact whose entries are in files of their own,
+`view` does not write a file. It serves the report to a browser on the same
+machine instead: the page then holds no entries at all and asks the agent for
+the rows it shows, a screenful at a time, for every artifact. Asked for a file
+all the same (`--output`), it refuses a package past that size and says why.
+
+The window's View Results button opens the report the package carries
+(below), written out beside the package. It needs nothing left running and
+shows a package of any size.
 
 The report shows the collection overview (endpoint, profile, whether the run
 was elevated, and each artifact's outcome with its notes), and for each

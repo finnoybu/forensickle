@@ -33,9 +33,43 @@ pub fn build(path: &Path, registry: &Registry) -> Result<String, String> {
     Ok(render(&build_data(path, registry)?))
 }
 
-/// Everything the report's page is given: the manifest, each artifact's
-/// result, the agent's log, and what the registry says of each artifact.
-pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
+/// The most the results, manifest and log of a package may come to, in
+/// bytes as they are written in the page, for a report saved as one file.
+/// A browser gives up on a page somewhere past this: one of 740 MiB was
+/// seen to open with nothing in it, and one of 21 MiB to open as it
+/// should. Past this size the package is shown by the agent (see `serve`),
+/// which puts no entries in the page.
+pub const ONE_FILE_LIMIT: u64 = 100 * 1024 * 1024;
+
+/// How much a report saved as one file would hold of the package at
+/// `path`: its results, its manifest and its log, as they are written.
+pub fn one_file_size(path: &Path) -> Option<u64> {
+    let file = File::open(path).ok()?;
+    let mut archive = zip::ZipArchive::new(BufReader::new(file)).ok()?;
+    let mut size = 0u64;
+    for index in 0..archive.len() {
+        let entry = archive.by_index_raw(index).ok()?;
+        let name = entry.name().ok()?;
+        if name == "manifest.json"
+            || name == "collection.log"
+            || (name.starts_with("results/") && name.ends_with(".json"))
+        {
+            size += entry.size();
+        }
+    }
+    Some(size)
+}
+
+/// Whether the package is shown by the agent and not as one file: it holds
+/// an artifact whose entries are in files of their own, or its results
+/// together are more than one page can hold.
+pub fn is_served(path: &Path) -> bool {
+    has_large(path) || one_file_size(path).is_some_and(|size| size > ONE_FILE_LIMIT)
+}
+
+/// What the report's page is given apart from the results: the manifest,
+/// the agent's log, and what the registry says of each artifact.
+pub fn frame(path: &Path, registry: &Registry) -> Result<Value, String> {
     let (sha256, size) =
         hash::hash_file(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
     let file = File::open(path).map_err(|e| format!("cannot open {}: {e}", path.display()))?;
@@ -50,23 +84,6 @@ pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
             path.display()
         ));
     }
-
-    let mut results = BTreeMap::new();
-    let names: Vec<String> = archive
-        .file_names()
-        .filter_map(|name| name.ok().map(|name| name.into_owned()))
-        .collect();
-    for name in names {
-        let Some(artifact_id) = name
-            .strip_prefix("results/")
-            .and_then(|rest| rest.strip_suffix(".json"))
-        else {
-            continue;
-        };
-        let result = read_json(&mut archive, &name).map_err(|e| format!("{name}: {e}"))?;
-        results.insert(artifact_id.to_string(), result);
-    }
-
     let catalog = catalog(&manifest, registry);
 
     // The agent's own account of the run, where the package has one.
@@ -87,10 +104,66 @@ pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
             "size": size,
         },
         "manifest": manifest,
-        "results": results,
+        "results": {},
         "catalog": catalog,
         "groups": forensickle_core::GROUPS,
     }))
+}
+
+/// Everything the page of a report saved as one file is given: the frame,
+/// and each artifact's result with its entries. Refused for a package
+/// whose results are more than one page can hold.
+pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
+    if let Some(size) = one_file_size(path).filter(|size| *size > ONE_FILE_LIMIT) {
+        return Err(format!(
+            "the results in {} come to {} MiB, more than a report saved as one file can hold \
+             ({} MiB). Show it with the agent instead: forensickle-agent view <package>, \
+             without --output",
+            path.display(),
+            size / (1024 * 1024),
+            ONE_FILE_LIMIT / (1024 * 1024)
+        ));
+    }
+    let mut data = frame(path, registry)?;
+    let file = File::open(path).map_err(|e| format!("cannot open {}: {e}", path.display()))?;
+    let mut archive = zip::ZipArchive::new(BufReader::new(file))
+        .map_err(|e| format!("{} is not a Forensickle package: {e}", path.display()))?;
+    let mut results = BTreeMap::new();
+    let names: Vec<String> = archive
+        .file_names()
+        .filter_map(|name| name.ok().map(|name| name.into_owned()))
+        .collect();
+    for name in names {
+        let Some(artifact_id) = name
+            .strip_prefix("results/")
+            .and_then(|rest| rest.strip_suffix(".json"))
+        else {
+            continue;
+        };
+        let result = read_json(&mut archive, &name).map_err(|e| format!("{name}: {e}"))?;
+        results.insert(artifact_id.to_string(), result);
+    }
+    data["results"] = json!(results);
+    Ok(data)
+}
+
+/// Writes the report a package carries inside it out beside the package,
+/// under the package's name with `.html`, and says where. It is the file
+/// as the package holds it.
+pub fn unpack_report(package: &Path) -> Result<std::path::PathBuf, String> {
+    let file =
+        File::open(package).map_err(|e| format!("cannot open {}: {e}", package.display()))?;
+    let mut archive = zip::ZipArchive::new(BufReader::new(file))
+        .map_err(|e| format!("{} is not a Forensickle package: {e}", package.display()))?;
+    let mut entry = archive
+        .by_name(REPORT_NAME)
+        .map_err(|_| format!("{} holds no {REPORT_NAME}", package.display()))?;
+    let report = package.with_extension("html");
+    let mut out =
+        File::create(&report).map_err(|e| format!("cannot write {}: {e}", report.display()))?;
+    std::io::copy(&mut entry, &mut out)
+        .map_err(|e| format!("cannot write {}: {e}", report.display()))?;
+    Ok(report)
 }
 
 /// The report a package carries inside it, made from the package's

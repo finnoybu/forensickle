@@ -25,11 +25,12 @@
 //!   results/<artifact>.<n>.jsonl  the entries of an artifact with too many
 //!                             to hold at once, one to a line, a file for
 //!                             each source
-//!   sources/<original path>   collected source files, each at the path it
-//!                             had on the endpoint (`C:\Windows\x` is
-//!                             `sources/C/Windows/x`), so tools that expect
-//!                             the original folder layout can be pointed at
-//!                             an extracted package
+//!   sources/<folder>/<name>   collected source files, each under its own
+//!                             name, in a folder named for the folder it
+//!                             was in on the endpoint (see `layout`). The
+//!                             manifest says where each one was, and
+//!                             `extract` puts them back there, for tools
+//!                             that expect the original folder layout
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs::File;
@@ -46,6 +47,8 @@ use forensickle_core::{
     hash, paths, time, History, Identity, Platform, Registry, ResultEnvelope, SourceRecord,
 };
 use forensickle_parsers::{Content, SourceFile};
+
+use crate::layout;
 use serde::Serialize;
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
@@ -172,49 +175,6 @@ fn safe_name(name: &str) -> String {
     }
 }
 
-/// Where a source goes inside the package: under `sources/`, at the path it
-/// had on the endpoint. A drive letter becomes a folder (`C:\Windows\x` is
-/// `sources/C/Windows/x`) and a network path sits under `UNC/`. Names are
-/// kept as they are apart from characters a file name cannot hold.
-fn mirror(original_path: &str) -> String {
-    let unified = original_path.replace('\\', "/");
-    let (prefix, rest) = match unified.strip_prefix("//") {
-        // `\\?\C:\x` and `\\.\C:\x` are local paths; anything else that
-        // starts with two separators names a server.
-        Some(rest) => match rest.strip_prefix("?/").or_else(|| rest.strip_prefix("./")) {
-            Some(local) => ("", local),
-            None => ("UNC/", rest),
-        },
-        None => ("", unified.as_str()),
-    };
-    let mut entry = format!("sources/{prefix}");
-    for part in rest.split('/') {
-        let part = part.trim_end_matches(':');
-        if part.is_empty() || part == "." {
-            continue;
-        }
-        let cleaned: String = part
-            .chars()
-            .map(|c| {
-                if c.is_control() || matches!(c, ':' | '*' | '?' | '"' | '<' | '>' | '|') {
-                    '_'
-                } else {
-                    c
-                }
-            })
-            .collect();
-        // A name of dots alone would climb out of the package when extracted.
-        if cleaned.chars().all(|c| c == '.') {
-            entry.push('_');
-        } else {
-            entry.push_str(&cleaned);
-        }
-        entry.push('/');
-    }
-    entry.pop();
-    entry
-}
-
 /// The sources already written to the package, by package path, with the
 /// hash and size of each. Two artifacts can name the same file; it is kept
 /// once when both read the same bytes.
@@ -230,8 +190,17 @@ struct Written {
     claims: Claims,
 }
 
-/// Package paths taken, by any lane, with the lane that took each.
-type Claims = std::sync::Arc<std::sync::Mutex<HashMap<String, usize>>>;
+/// What every lane of a collection has taken between them.
+#[derive(Default)]
+struct Taken {
+    /// Package paths, each with the lane that took it.
+    paths: HashMap<String, usize>,
+    /// The name each folder of the endpoint has in the package, by that
+    /// name, with the folder it stands for.
+    folders: HashMap<String, String>,
+}
+
+type Claims = std::sync::Arc<std::sync::Mutex<Taken>>;
 
 impl Written {
     #[cfg(test)]
@@ -262,6 +231,32 @@ impl Written {
         self.entries.get(&self.key(entry))
     }
 
+    /// Where the file at `original_path` goes in the package:
+    /// `sources/<folder>/<name>`, the folder named by the start of the
+    /// hash of the folder it was in (see `layout`). Two folders whose
+    /// hashes start alike are told apart by more of the hash, so that no
+    /// two folders of the endpoint are ever one folder of the package.
+    fn stored(&self, original_path: &str) -> String {
+        let (folder, name) = layout::folder_key(original_path, self.ignore_case);
+        let hash = layout::folder_hash(&folder);
+        let mut claims = self
+            .claims
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut digits = layout::FOLDER_DIGITS;
+        loop {
+            let named = &hash[..digits.min(hash.len())];
+            match claims.folders.get(named) {
+                Some(taken) if *taken != folder && digits < hash.len() => digits += 8,
+                Some(_) => return format!("sources/{named}/{name}"),
+                None => {
+                    claims.folders.insert(named.to_string(), folder);
+                    return format!("sources/{named}/{name}");
+                }
+            }
+        }
+    }
+
     /// A path in the package nothing has been written to yet, for a file
     /// from `mirrored`: that path itself, or one to the side of it where an
     /// earlier reading of the file is already there.
@@ -274,7 +269,7 @@ impl Written {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         let mut mine = |entry: &str| {
             self.get(entry).is_none()
-                && *claims.entry(self.key(entry)).or_insert(self.lane) == self.lane
+                && *claims.paths.entry(self.key(entry)).or_insert(self.lane) == self.lane
         };
         if mine(mirrored) {
             return mirrored.to_string();
@@ -1774,7 +1769,7 @@ fn run_artifact(
         let mut snapshot: Option<Rc<Snapshot>> = None;
         // A file an earlier artifact already put in the package is written
         // to one side first, and kept only if this read differs from that one.
-        let mirrored = mirror(&original_path);
+        let mirrored = written.stored(&original_path);
         let earlier = written.get(&mirrored).cloned();
         let entry = collect_source.then(|| written.free(&mirrored, artifact_id));
         // A file another program has locked part of opens the ordinary way
@@ -2004,7 +1999,7 @@ fn run_artifact(
         }
         outcome.messages.extend(recovered.messages);
         for copied in recovered.logs {
-            let mirrored = mirror(&copied.original_path);
+            let mirrored = written.stored(&copied.original_path);
             let mut package_path = None;
             if collect_source {
                 match written.place(&mirrored, artifact_id, &copied.sha256) {
@@ -2401,7 +2396,7 @@ fn ntfs_piece(
             // it goes straight into the package, or is only hashed.
             None => {
                 let read = if collect_source {
-                    let entry = written.free(&mirror(&original_path), artifact_id);
+                    let entry = written.free(&written.stored(&original_path), artifact_id);
                     zip.start_file(entry.as_str(), options()).map_err(zip_err)?;
                     package_path = Some(entry);
                     hash::copy_and_hash(reader, &mut *zip)
@@ -2494,7 +2489,11 @@ fn ntfs_piece(
                     if collect_source && room {
                         let began = std::time::Instant::now();
                         // Another artifact may have kept this file already.
-                        match written.place(&mirror(&original_path), artifact_id, &taken.sha256) {
+                        match written.place(
+                            &written.stored(&original_path),
+                            artifact_id,
+                            &taken.sha256,
+                        ) {
                             Err(first) => {
                                 log.line(format!(
                                     "{original_path}: already in the package as {first}, with \
@@ -2577,7 +2576,7 @@ fn ntfs_piece(
                                 let mut kept = None;
                                 if collect_source && first_time {
                                     match written.place(
-                                        &mirror(&log_name),
+                                        &written.stored(&log_name),
                                         artifact_id,
                                         &log_taken.sha256,
                                     ) {
@@ -3466,24 +3465,57 @@ mod tests {
     }
 
     #[test]
-    fn sources_keep_the_path_they_had_on_the_endpoint() {
+    fn a_source_is_stored_under_its_name_in_a_folder_named_for_its_own() {
+        let written = Written::new(Platform::Windows);
+        let folder = &layout::folder_hash("c/windows/system32/config")[..16];
         assert_eq!(
-            mirror(r"C:\Windows\System32\config\SAM"),
-            "sources/C/Windows/System32/config/SAM"
+            written.stored(r"C:\Windows\System32\config\SAM"),
+            format!("sources/{folder}/SAM")
+        );
+        // What lay beside it is beside it, however the folder was spelled.
+        assert_eq!(
+            written.stored(r"\\?\c:\WINDOWS\system32\CONFIG\SAM.LOG1"),
+            format!("sources/{folder}/SAM.LOG1")
+        );
+        // The same name in another folder is in another folder.
+        assert_ne!(
+            written.stored(r"C:\Users\ada\NTUSER.DAT"),
+            written.stored(r"C:\Users\bob\NTUSER.DAT")
+        );
+        // A stream's name cannot hide, and a long path is no longer a long
+        // name.
+        assert!(written
+            .stored(r"C:\a\b.txt:secret")
+            .ends_with("/b.txt_secret"));
+        let deep = format!(
+            r"C:\{}\x.jsonl",
+            "folder\\".repeat(60).trim_end_matches('\\')
         );
         assert_eq!(
-            mirror(r"C:\Users\Sam Smith\NTUSER.DAT"),
-            "sources/C/Users/Sam Smith/NTUSER.DAT"
+            written.stored(&deep).len(),
+            "sources/".len() + 16 + "/x.jsonl".len()
         );
-        assert_eq!(mirror("/etc/hosts"), "sources/etc/hosts");
-        assert_eq!(mirror(r"\\?\C:\$MFT"), "sources/C/$MFT");
+    }
+
+    #[test]
+    fn two_folders_whose_hashes_start_alike_are_told_apart() {
+        let written = Written::new(Platform::Linux);
+        let hash = layout::folder_hash("etc");
+        // Another folder is already known by the digits `etc` would take.
+        written
+            .claims
+            .lock()
+            .unwrap()
+            .folders
+            .insert(hash[..16].to_string(), "somewhere/else".to_string());
+        let stored = written.stored("/etc/hosts");
+        assert_eq!(stored, format!("sources/{}/hosts", &hash[..24]));
+        // And it is found there again, by any lane.
+        let other = Written::for_lane(Platform::Linux, 1, written.claims.clone());
         assert_eq!(
-            mirror(r"\\server\share\a.txt"),
-            "sources/UNC/server/share/a.txt"
+            other.stored("/etc/passwd"),
+            format!("sources/{}/passwd", &hash[..24])
         );
-        // Nothing can climb out of the package or hide a stream name.
-        assert_eq!(mirror("/a/../../b"), "sources/a/_/_/b");
-        assert_eq!(mirror(r"C:\a\b.txt:secret"), "sources/C/a/b.txt_secret");
     }
 
     /// Three artifacts that all read the hosts file: one with a parser, two
@@ -4655,13 +4687,17 @@ mod tests {
         assert!(record.preserved);
         assert_eq!(
             record.package_path.as_deref(),
-            Some(mirror(&record.original_path).as_str())
+            Some(
+                format!(
+                    "sources/{}/hosts",
+                    &layout::folder_hash(
+                        &layout::folder_key(&record.original_path, cfg!(windows)).0
+                    )[..16]
+                )
+                .as_str()
+            )
         );
-        assert!(record
-            .package_path
-            .as_ref()
-            .unwrap()
-            .ends_with("/etc/hosts"));
+        assert!(record.package_path.as_ref().unwrap().ends_with("/hosts"));
         let packaged = read_entry(&run.package_path, record.package_path.as_ref().unwrap());
         assert_eq!(packaged, std::fs::read(fx.dir.join("etc/hosts")).unwrap());
         assert_eq!(hash::hash_reader(&packaged[..]).unwrap().0, record.sha256);
