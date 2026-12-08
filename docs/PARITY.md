@@ -96,6 +96,16 @@ is run:
   against the events of a real package: a definition that names a value
   no event of its kind has is reported.
 
+The other tools are given a package written out by `forensickle-agent extract`,
+which puts every kept source back at the path it had on the endpoint. Until
+2026-12-08 a package held its sources at those paths itself; since then it
+holds each under its own name in a folder named for the folder it was in (see
+ARCHITECTURE). Both whole-package checks were run again on packages in the
+new layout that day, with the results they had before it: `run_zimmerman.py`
+compared the same 104 artifacts or tables and found every one at parity, and
+`check_ai_tools.py` found all 50 AI-tool artifacts in agreement with the files
+kept. The dates in the tables below are those of each artifact's own check.
+
 Not built yet: `forensickle-agent list` does not show a `validated` state.
 
 ## Where the ported artifacts stand
