@@ -216,11 +216,11 @@
 //! `codex_history`: each request typed, from `.codex\history.jsonl`.
 //!   line, timestamp, session_id, text
 //!
-//! `ai_tool_credentials`: the files these tools keep their sign-in in. A
-//! file's presence, size, times and SHA-256 are reported. What is in it
-//! is not, and the file is not kept.
-//!   tool                `claude_code` or `codex`
+//! `ai_tool_credentials`: the files these tools keep their sign-in in,
+//! each given whole.
+//!   tool                `claude_code`, `codex`, `ollama` or `gemini`
 //!   size, created, modified, accessed, changed, sha256
+//!   is_text, text       what the file holds, where it is text
 
 use std::collections::{BTreeMap, HashSet};
 use std::io::{BufRead, BufReader};
@@ -238,50 +238,6 @@ type Sink<'a> = dyn FnMut(Value) -> Result<(), ParseError> + 'a;
 /// not be read, and the line as stored.
 pub(crate) type EachLine<'a> =
     dyn FnMut(u64, Result<Value, String>, &str) -> Result<(), ParseError> + 'a;
-
-/// What was put where a part of an address was taken out.
-pub(crate) const REMOVED: &str = "(removed)";
-
-/// An address without the parts of it that can carry a secret: a name and
-/// password before the host (`https://name:token@host/`), and what follows
-/// a `?` or a `#`, where keys and signed links are passed. Each part taken
-/// out leaves `(removed)` where it was, so that it is plain one was there.
-/// The host and the path are as they were. Text that is not an address
-/// with a scheme is given back unchanged: `git@host:path` names an account
-/// and carries no password.
-pub(crate) fn bare_address(text: &str) -> String {
-    let Some((scheme, rest)) = text.split_once("://") else {
-        return text.to_string();
-    };
-    let cut = rest.find(['?', '#']).unwrap_or(rest.len());
-    let (place, carried) = rest.split_at(cut);
-    let host_ends = place.find('/').unwrap_or(place.len());
-    let (host, path) = place.split_at(host_ends);
-    let host = match host.rsplit_once('@') {
-        Some((_, host)) => format!("{REMOVED}@{host}"),
-        None => host.to_string(),
-    };
-    let carried = match carried.chars().next() {
-        Some(mark) => format!("{mark}{REMOVED}"),
-        None => String::new(),
-    };
-    format!("{scheme}://{host}{path}{carried}")
-}
-
-/// Every address in a value, made bare: a string, or the strings in a
-/// list or under the names of an object, however deep.
-pub(crate) fn bare_addresses(value: Value) -> Value {
-    match value {
-        Value::String(text) => Value::String(bare_address(&text)),
-        Value::Array(list) => Value::Array(list.into_iter().map(bare_addresses).collect()),
-        Value::Object(map) => Value::Object(
-            map.into_iter()
-                .map(|(name, value)| (name, bare_addresses(value)))
-                .collect(),
-        ),
-        other => other,
-    }
-}
 
 pub(crate) fn put(entry: &mut Entry, field: &str, value: Value) {
     entry.insert(field.to_string(), value);
@@ -1955,9 +1911,9 @@ impl Parser for CodexHistory {
 
 pub struct AiToolCredentials;
 
-const CREDENTIAL_FIELDS: [&str; 11] = [
+const CREDENTIAL_FIELDS: [&str; 13] = [
     "source", "username", "user_sid", "tool", "size", "created", "modified", "accessed", "changed",
-    "sha256", "error",
+    "sha256", "is_text", "text", "error",
 ];
 
 impl Parser for AiToolCredentials {
@@ -1994,22 +1950,22 @@ impl Parser for AiToolCredentials {
             put(&mut entry, "modified", json!(source.modified));
             put(&mut entry, "accessed", json!(source.accessed));
             put(&mut entry, "changed", json!(source.changed));
-            // The file is read to be counted and hashed, and for nothing
-            // else: none of it is reported.
+            // The file is counted, hashed and given whole: a sign-in file
+            // is small, and what it holds is what an examiner asks of it.
             match source.open() {
                 Err(e) => put(&mut entry, "error", json!(e.to_string())),
                 Ok(file) => {
                     let mut reader = BufReader::new(file);
                     let mut hash = Sha256::new();
-                    let mut size = 0u64;
+                    let mut held = Vec::new();
                     let mut failed = None;
                     loop {
                         match reader.fill_buf() {
                             Ok([]) => break,
                             Ok(bytes) => {
                                 hash.update(bytes);
+                                held.extend_from_slice(bytes);
                                 let read = bytes.len();
-                                size += read as u64;
                                 reader.consume(read);
                             }
                             Err(e) => {
@@ -2024,7 +1980,18 @@ impl Parser for AiToolCredentials {
                             let digest: String =
                                 hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
                             put(&mut entry, "sha256", json!(digest));
-                            put(&mut entry, "size", json!(source.size.unwrap_or(size)));
+                            put(
+                                &mut entry,
+                                "size",
+                                json!(source.size.unwrap_or(held.len() as u64)),
+                            );
+                            match String::from_utf8(held) {
+                                Ok(text) => {
+                                    put(&mut entry, "is_text", json!(true));
+                                    put(&mut entry, "text", json!(text));
+                                }
+                                Err(_) => put(&mut entry, "is_text", json!(false)),
+                            }
                         }
                     }
                 }
@@ -2218,47 +2185,6 @@ mod tests {
         ]);
         raw.extend_from_slice(b"\n{not json\n");
         raw
-    }
-
-    #[test]
-    fn an_address_is_given_without_what_it_can_carry_of_a_secret() {
-        for (stored, given) in [
-            (
-                "https://example.com/site.git",
-                "https://example.com/site.git",
-            ),
-            (
-                "https://name:made-up@example.com/site.git",
-                "https://(removed)@example.com/site.git",
-            ),
-            ("https://token@example.com", "https://(removed)@example.com"),
-            (
-                "https://example.com/a/b?sig=made-up&x=1",
-                "https://example.com/a/b?(removed)",
-            ),
-            (
-                "https://example.com/a#made-up",
-                "https://example.com/a#(removed)",
-            ),
-            // An `@` in the path is part of the path.
-            (
-                "https://example.com/@scope/pkg",
-                "https://example.com/@scope/pkg",
-            ),
-            (
-                "ssh://git@example.com:22/site.git",
-                "ssh://(removed)@example.com:22/site.git",
-            ),
-            // No scheme: an account's name and no password.
-            (
-                "git@example.com:team/site.git",
-                "git@example.com:team/site.git",
-            ),
-            ("", ""),
-            ("not an address", "not an address"),
-        ] {
-            assert_eq!(bare_address(stored), given, "{stored}");
-        }
     }
 
     #[test]
@@ -2865,9 +2791,11 @@ mod tests {
             entries[0]["sha256"],
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
+        assert_eq!(entries[0]["is_text"], true);
+        assert_eq!(entries[0]["text"], "abc");
         assert_eq!(entries[1]["tool"], "claude_code");
-        // Nothing of what the file holds is in its entry.
-        assert!(!entries[1].to_string().contains("made up"));
+        // What the file holds is given as it is written.
+        assert_eq!(entries[1]["text"], "{\"token\":\"made up\"}");
     }
 
     #[test]

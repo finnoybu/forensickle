@@ -4,7 +4,7 @@
   "category": "System and Software",
   "description": "How each physical disk is divided, read from the disk itself: every partition with its type, place and size, and what its first sector says it holds, including partitions Windows gives no drive letter and volumes encrypted with BitLocker.",
   "can_parse": true,
-  "can_retain": true,
+  "can_retain": false,
   "parse_location": "client",
   "timeout": 120,
   "platforms": {

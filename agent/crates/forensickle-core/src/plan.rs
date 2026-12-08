@@ -61,16 +61,6 @@ const STANDARD_EXTRA: &[&str] = &[
 
 pub const BUILTIN_PROFILES: &[&str] = &["triage", "standard", "full"];
 
-/// Artifacts no built-in profile collects, not even `full`: they are
-/// collected only by a profile that names them.
-///
-/// `dpapi_keys` are the keys Windows protects each user's saved secrets
-/// with. A package that holds them beside the browsers' sign-in databases
-/// holds what is needed, with the user's password, to recover every saved
-/// password. That is sometimes exactly what an investigation needs, and it
-/// is for whoever runs the collection to decide, not a default.
-pub const ASKED_FOR_BY_NAME: &[&str] = &["dpapi_keys"];
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RunMode {
     /// One-shot run with no tenant. Everything is written to a package file.
@@ -164,7 +154,6 @@ impl Profile {
                 registry
                     .for_platform(platform)
                     .map(|a| a.artifact_id.as_str())
-                    .filter(|id| !ASKED_FOR_BY_NAME.contains(id))
                     .collect(),
                 true,
             ),
@@ -287,11 +276,12 @@ impl ResolvedTask {
 
 /// Applies the artifact's capabilities and the run mode to a profile setting.
 ///
-/// * An artifact that cannot be parsed, or cannot be retained, never is.
+/// * An artifact with no parser is never parsed, and one with no file to
+///   copy is never collected.
 /// * Standalone runs parse on the endpoint: there is no tenant to do it.
 /// * Parsing on the server needs the source there, so it forces collection
-///   and the tenant keeps what was uploaded. An artifact that cannot be
-///   retained is parsed on the endpoint instead, and its source stays there.
+///   and the tenant keeps what was uploaded. An artifact with no file to
+///   send is read on the endpoint instead, where what it reads is.
 pub fn resolve(def: &ArtifactDefinition, setting: ArtifactSetting, mode: RunMode) -> ResolvedTask {
     let mut collect_source = def.can_retain && setting.collect == Collect::Upload;
     let parse_on = if !(setting.parse && def.can_parse) {
@@ -302,9 +292,8 @@ pub fn resolve(def: &ArtifactDefinition, setting: ArtifactSetting, mode: RunMode
             (RunMode::Standalone, _) | (RunMode::Managed, ParseLocation::Client) => {
                 ParseOn::Endpoint
             }
-            // What may not be kept never leaves the endpoint, whatever a
-            // profile asks: it is parsed there, where only what the parser
-            // gives of it is written down.
+            // With no file to send there is nothing for a server to
+            // parse: it is read on the endpoint, whatever a profile asks.
             (RunMode::Managed, ParseLocation::Server) if !def.can_retain => ParseOn::Endpoint,
             (RunMode::Managed, ParseLocation::Server) => {
                 collect_source = true;
@@ -366,18 +355,12 @@ mod tests {
     fn full_profile_collects_everything_that_can_be_retained() {
         let reg = reg();
         let p = Profile::builtin("full", &reg, Platform::Windows).unwrap();
-        // All but what has to be asked for by name.
+        // Every artifact of the platform, with none held back.
         assert_eq!(
             p.artifacts.len(),
-            reg.for_platform(Platform::Windows).count() - ASKED_FOR_BY_NAME.len()
+            reg.for_platform(Platform::Windows).count()
         );
-        for name in BUILTIN_PROFILES {
-            let p = Profile::builtin(name, &reg, Platform::Windows).unwrap();
-            for id in ASKED_FOR_BY_NAME {
-                assert!(reg.get(id).is_some(), "{id} is an artifact");
-                assert!(!p.artifacts.contains_key(*id), "{name} has {id}");
-            }
-        }
+        assert!(p.artifacts.contains_key("dpapi_keys"));
         for (id, s) in &p.artifacts {
             assert_eq!(
                 s.collect == Collect::Upload,
@@ -436,7 +419,7 @@ mod tests {
     }
 
     #[test]
-    fn what_may_not_be_kept_is_never_collected_whatever_is_asked() {
+    fn what_has_no_file_is_never_collected_whatever_is_asked() {
         let reg = reg();
         let mut def = reg.get("event_logs").unwrap().clone();
         def.can_retain = false;
@@ -452,7 +435,7 @@ mod tests {
                 assert_eq!(task.parse_on, ParseOn::Endpoint, "{mode:?}");
             }
         }
-        // And every artifact the registry says is not to be kept.
+        // And every artifact the registry says has no file to keep.
         for def in reg.iter().filter(|def| !def.can_retain) {
             for mode in [RunMode::Managed, RunMode::Standalone] {
                 let task = resolve(def, asks_for_the_server, mode);

@@ -4,7 +4,7 @@
   "category": "System and Software",
   "description": "The drivers and other modules the kernel has loaded at the moment of collection, from the kernel's own list, each with its file hashed and its signature checked.",
   "can_parse": true,
-  "can_retain": true,
+  "can_retain": false,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {

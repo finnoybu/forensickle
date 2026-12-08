@@ -4,7 +4,7 @@
   "category": "System and Software",
   "description": "Linux open file descriptors and network sockets for running processes via lsof.",
   "can_parse": true,
-  "can_retain": true,
+  "can_retain": false,
   "parse_location": "client",
   "timeout": 120,
   "platforms": {

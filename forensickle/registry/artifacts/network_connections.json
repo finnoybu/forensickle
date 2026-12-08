@@ -4,7 +4,7 @@
   "category": "Network",
   "description": "Live snapshot of active network connections including local and remote addresses, ports, and owning processes.",
   "can_parse": true,
-  "can_retain": true,
+  "can_retain": false,
   "parse_location": "client",
   "timeout": 120,
   "platforms": {

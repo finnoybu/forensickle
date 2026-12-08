@@ -144,12 +144,12 @@
 //!   name, size, created, modified, accessed, changed, sha256, text
 //!
 //! `claude_code_settings_files`: a shell's environment as Claude Code
-//! saved it, and the dated copies it keeps of its settings. Either may
-//! hold a secret, so each is counted and hashed, nothing in it is
-//! reported, and it is never kept in a package.
+//! saved it, and the dated copies it keeps of its settings, each given
+//! whole.
 //!   kind                shell_snapshot or settings_backup
 //!   name, backup_time, size, created, modified, accessed, changed,
 //!   sha256
+//!   is_text, text       what the file holds, where it is text
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader};
 
@@ -292,12 +292,6 @@ fn threads(
         let id = row.string("id");
         for column in THREAD_TEXT {
             let stored = row.string(column);
-            // The address of a repository can be written with the name and
-            // token used to reach it, which are not given.
-            let stored = match column {
-                "git_origin_url" => stored.map(|address| crate::ai_tools::bare_address(&address)),
-                _ => stored,
-            };
             put(&mut entry, column, json!(stored));
         }
         put(
@@ -1634,7 +1628,7 @@ impl Parser for ClaudeCodePlans {
     }
 }
 
-const SETTINGS_FILE_FIELDS: [&str; 13] = [
+const SETTINGS_FILE_FIELDS: [&str; 15] = [
     "source",
     "username",
     "user_sid",
@@ -1647,13 +1641,14 @@ const SETTINGS_FILE_FIELDS: [&str; 13] = [
     "accessed",
     "changed",
     "sha256",
+    "is_text",
+    "text",
     "error",
 ];
 
-/// Files that may hold a secret among much else: a shell's environment as
-/// Claude Code saved it, and dated copies of its settings. As with the
-/// sign-in files, they are counted and hashed and nothing in them is
-/// reported.
+/// A shell's environment as Claude Code saved it, and dated copies of its
+/// settings. As with the sign-in files, each is counted, hashed and given
+/// whole.
 pub struct ClaudeCodeSettingsFiles;
 
 impl Parser for ClaudeCodeSettingsFiles {
@@ -1691,7 +1686,15 @@ impl Parser for ClaudeCodeSettingsFiles {
                 .filter_map(|part| part.parse::<i64>().ok())
                 .find(|count| *count >= 100_000_000_000);
             put(&mut entry, "backup_time", json!(stamp));
-            put_file(&mut entry, source, false);
+            if let Some(bytes) = put_file(&mut entry, source, true) {
+                match String::from_utf8(bytes) {
+                    Ok(text) => {
+                        put(&mut entry, "is_text", json!(true));
+                        put(&mut entry, "text", json!(text));
+                    }
+                    Err(_) => put(&mut entry, "is_text", json!(false)),
+                }
+            }
             entries.push(Value::Object(entry));
         }
         Ok(entries)
@@ -2320,7 +2323,7 @@ mod tests {
     }
 
     #[test]
-    fn settings_files_are_hashed_and_nothing_in_them_is_reported() {
+    fn settings_files_are_hashed_and_given_whole() {
         let entries = ClaudeCodeSettingsFiles
             .parse(&[
                 SourceFile::from_bytes(
@@ -2340,7 +2343,9 @@ mod tests {
         );
         assert_eq!(entries[0]["kind"], "settings_backup");
         assert_eq!(entries[0]["backup_time"], WHEN);
-        assert!(!entries[0].to_string().contains("made up"));
+        assert_eq!(entries[0]["is_text"], true);
+        assert_eq!(entries[0]["text"], "{\"key\":\"made up\"}");
+        assert_eq!(entries[1]["text"], "abc");
         assert_eq!(entries[1]["kind"], "shell_snapshot");
         assert_eq!(entries[1]["backup_time"], WHEN);
         assert_eq!(entries[1]["size"], 3);

@@ -2,9 +2,9 @@
   "artifact_id": "claude_desktop_sessions",
   "display_name": "Claude Desktop Sessions",
   "category": "AI Tools",
-  "description": "The file the Claude desktop app keeps for each agent session: its title and first request, the account, the folders it was given, the sites it was allowed to reach, the connectors set for it and the files it was seen to make. The file holds the session's system prompt and connector settings, so it is never kept in a package: the prompt is given by its length and hash, and addresses without anything after a question mark or any name before the host. Experimental.",
+  "description": "The file the Claude desktop app keeps for each agent session: its title and first request, the account, the folders it was given, the sites it was allowed to reach, the connectors set for it, the files it was seen to make and the system prompt it ran under, with whatever else the file holds, as stored. Experimental.",
   "can_parse": true,
-  "can_retain": false,
+  "can_retain": true,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {

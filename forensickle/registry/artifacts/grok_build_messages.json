@@ -2,9 +2,9 @@
   "artifact_id": "grok_build_messages",
   "display_name": "Grok Build Messages",
   "category": "AI Tools",
-  "description": "Each message of each Grok Build (formerly Cursor) conversation from its own database, with its times, model and tokens, and each tool call with what it was given and what it gave back. The database also holds keys, so only named fields are read and it is never kept in a package. Experimental.",
+  "description": "Each message of each Grok Build (formerly Cursor) conversation from its own database, with its times, model and tokens, and each tool call with what it was given and what it gave back. Experimental.",
   "can_parse": true,
-  "can_retain": false,
+  "can_retain": true,
   "parse_location": "client",
   "timeout": 900,
   "platforms": {

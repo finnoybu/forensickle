@@ -4,7 +4,7 @@
   "category": "File and Folder Activity",
   "description": "Every Outlook data file (PST, OST) in a user's profile: where it is, how large, its times, and what its header says of its layout and encoding. The mail in the files is not read.",
   "can_parse": true,
-  "can_retain": true,
+  "can_retain": false,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {

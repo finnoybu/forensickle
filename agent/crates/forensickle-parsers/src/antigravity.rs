@@ -62,10 +62,7 @@
 //! `antigravity_settings`: the small files that say whose account is in
 //! use and which folders were trusted, each given whole.
 //!   name                the file
-//!   content             what it holds, as stored, of what such a file
-//!                       has been seen to hold
-//!   not_given           the names of anything else in it: a name not seen
-//!                       before is named and its value left in the file
+//!   content             what it holds, as stored
 //!   file_created, file_modified
 
 use std::collections::HashSet;
@@ -602,58 +599,12 @@ impl Parser for AntigravityLogs {
     }
 }
 
-/// What each of these files has been seen to hold, by its name under
-/// `.gemini`: the names at its top, or `None` where the names are folders
-/// and each says in a word how far it is trusted.
-const SETTINGS_SEEN: [(&str, Option<&[&str]>); 4] = [
-    ("google_accounts.json", Some(&["active", "old"])),
-    ("projects.json", Some(&["projects"])),
-    (
-        "antigravity-cli\\settings.json",
-        Some(&["trustedWorkspaces"]),
-    ),
-    ("trustedFolders.json", None),
-];
-
-/// A settings file's content with only what such a file has been seen to
-/// hold, and the names of whatever else was in it. A program's settings
-/// can come to hold keys (a server to connect to, with its token), and a
-/// name not seen before is not assumed to be harmless: it is named, and
-/// its value is left in the file.
-fn seen_only(name: &str, content: Value) -> (Value, Vec<String>) {
-    let Value::Object(held) = content else {
-        return (content, Vec::new());
-    };
-    let seen = SETTINGS_SEEN
-        .iter()
-        .find(|(file, _)| file.eq_ignore_ascii_case(name))
-        .map(|(_, names)| *names);
-    let mut given = serde_json::Map::new();
-    let mut not_given = Vec::new();
-    for (key, value) in held {
-        let known = match seen {
-            // A file not seen before: nothing in it is known.
-            None => false,
-            Some(Some(names)) => names.contains(&key.as_str()),
-            // Folders, each with a word.
-            Some(None) => value.is_string(),
-        };
-        if known {
-            given.insert(key, value);
-        } else {
-            not_given.push(key);
-        }
-    }
-    (Value::Object(given), not_given)
-}
-
-const SETTING_FIELDS: [&str; 9] = [
+const SETTING_FIELDS: [&str; 8] = [
     "source",
     "username",
     "user_sid",
     "name",
     "content",
-    "not_given",
     "file_created",
     "file_modified",
     "error",
@@ -695,13 +646,7 @@ impl Parser for AntigravitySettings {
                     serde_json::from_slice::<Value>(&bytes).map_err(|e| format!("not JSON: {e}"))
                 });
             match read {
-                Ok(content) => {
-                    let (content, not_given) = seen_only(&name, content);
-                    put(&mut entry, "content", content);
-                    if !not_given.is_empty() {
-                        put(&mut entry, "not_given", json!(not_given));
-                    }
-                }
+                Ok(content) => put(&mut entry, "content", content),
                 Err(reason) => put(&mut entry, "error", json!(reason)),
             }
             entries.push(Value::Object(entry));
@@ -886,8 +831,7 @@ mod tests {
                     br#"{"active":"ada@example.com","old":[]}"#.to_vec(),
                 ),
                 SourceFile::from_bytes(format!("{CLI}\\settings.json"), b"{".to_vec()),
-                // Names not seen before, in a file that is known and in
-                // one that is not, and a folder whose word is not a word.
+                // Whatever else such a file holds is given with the rest.
                 SourceFile::from_bytes(
                     "C:\\Users\\ada\\.gemini\\google_accounts.json",
                     br#"{"active":"ada@example.com","refreshToken":"made-up-token"}"#.to_vec(),
@@ -902,16 +846,19 @@ mod tests {
                 ),
             ])
             .unwrap();
-        assert_eq!(settings[0]["not_given"], Value::Null);
-        assert_eq!(settings[2]["content"], json!({"active": "ada@example.com"}));
-        assert_eq!(settings[2]["not_given"], json!(["refreshToken"]));
-        assert_eq!(settings[3]["content"], json!({}));
-        assert_eq!(settings[3]["not_given"], json!(["mcpServers"]));
-        assert_eq!(settings[4]["content"], json!({"D:\\work": "TRUST_FOLDER"}));
-        assert_eq!(settings[4]["not_given"], json!(["D:\\odd"]));
-        assert!(!Value::Array(settings.clone())
-            .to_string()
-            .contains("made-up-token"));
+        // Each is given as stored, whatever it holds.
+        assert_eq!(
+            settings[2]["content"],
+            json!({"active": "ada@example.com", "refreshToken": "made-up-token"})
+        );
+        assert_eq!(
+            settings[3]["content"],
+            json!({"mcpServers": {"mail": {"env": {"KEY": "made-up-token"}}}})
+        );
+        assert_eq!(
+            settings[4]["content"],
+            json!({"D:\\work": "TRUST_FOLDER", "D:\\odd": {"key": "made-up-token"}})
+        );
         crate::assert_declared_fields("antigravity_settings", &SETTING_FIELDS, &settings);
         assert_eq!(settings[0]["name"], "google_accounts.json");
         assert_eq!(settings[0]["content"]["active"], "ada@example.com");

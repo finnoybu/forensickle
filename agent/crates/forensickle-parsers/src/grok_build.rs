@@ -12,9 +12,10 @@
 //! has each message with its times, model and tokens, and each
 //! conversation with what it changed. That database also holds keys the
 //! editor uses to encrypt what it sends, and in older versions the
-//! sign-in itself, so it is read for the fields named here and no
-//! others, nothing of it is given whole, and it is never kept in a
-//! package.
+//! sign-in itself. A conversation is given whole, its keys with it; what
+//! the database holds outside its conversations and messages is not
+//! parsed here, and is in the database, which is kept like any other
+//! source.
 //!
 //! `grok_build_transcripts`: each line of each agent transcript.
 //!   project             the folder under `projects`, named for the
@@ -45,6 +46,7 @@
 //!   draft_text          what was typed and not yet sent
 //!   bubbles             how many messages the conversation lists
 //!   sub_composer_ids, subagent_composer_ids, todos
+//!   other               whatever else the conversation holds, as stored
 //!
 //! `grok_build_messages`: each message, and each part of one, that the
 //! database holds (`bubbleId:<conversation>:<message>`).
@@ -104,7 +106,7 @@ fn at<'v>(value: &'v Value, path: &[&str]) -> Option<&'v Value> {
     path.iter().try_fold(value, |inner, name| inner.get(name))
 }
 
-const CONVERSATION_FIELDS: [&str; 30] = [
+const CONVERSATION_FIELDS: [&str; 31] = [
     "source",
     "username",
     "user_sid",
@@ -134,11 +136,12 @@ const CONVERSATION_FIELDS: [&str; 30] = [
     "sub_composer_ids",
     "subagent_composer_ids",
     "todos",
+    "other",
     "error",
 ];
 
 /// A conversation's fields that are given as stored, and under what
-/// name. No other field of a conversation is given: two of them are keys.
+/// name. Whatever else it holds is given in `other`.
 const CONVERSATION_AS_STORED: [(&str, &str); 18] = [
     ("name", "name"),
     ("subtitle", "subtitle"),
@@ -213,6 +216,24 @@ fn conversations(
                 .and_then(Value::as_array)
                 .map(Vec::len)),
         );
+        // The rest, as stored. What a field above is only a part or a
+        // count of (the model's settings, the workspace, the list of
+        // messages) is here whole.
+        if let Value::Object(all) = &said {
+            let rest: serde_json::Map<String, Value> = all
+                .iter()
+                .filter(|(name, _)| {
+                    !CONVERSATION_AS_STORED
+                        .iter()
+                        .any(|(stored, _)| stored == name)
+                        && !["createdAt", "lastUpdatedAt", "text"].contains(&name.as_str())
+                })
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect();
+            if !rest.is_empty() {
+                put(&mut entry, "other", Value::Object(rest));
+            }
+        }
         give(entry)
     })
 }
@@ -652,7 +673,7 @@ mod tests {
             "newlyCreatedFiles": [{"uri": {"path": "/d:/work/page.html"}}],
             "workspaceIdentifier": {"id": "ws-1", "uri": {"path": "/d:/work"}},
             "text": "not sent yet", "fullConversationHeadersOnly": [{"bubbleId": "b1"}, {"bubbleId": "b2"}],
-            "blobEncryptionKey": "a key that must not be given", "somethingNew": "nor this"
+            "blobEncryptionKey": "a made-up key", "somethingNew": "and this"
         });
         let asked = json!({"type": 1, "bubbleId": "b1", "text": "add a page", "createdAt": AT, "isAgentic": true,
                            "tokenCount": {"inputTokens": 0, "outputTokens": 0}});
@@ -699,7 +720,7 @@ mod tests {
     }
 
     #[test]
-    fn a_conversation_gives_its_named_fields_and_none_of_its_keys() {
+    fn a_conversation_gives_its_named_fields_and_the_rest_as_stored() {
         let entries = GROK_BUILD_CONVERSATIONS
             .parse(&[SourceFile::from_bytes(STATE, state())])
             .unwrap();
@@ -726,8 +747,19 @@ mod tests {
         assert_eq!(one["workspace_id"], "ws-1");
         assert_eq!(one["draft_text"], "not sent yet");
         assert_eq!(one["bubbles"], 2);
-        let given = one.to_string();
-        assert!(!given.contains("must not be given") && !given.contains("nor this"));
+        // Everything else it holds, its keys among it, and whole what a
+        // field above is a part or a count of.
+        assert_eq!(
+            one["other"],
+            json!({
+                "composerId": "comp-1",
+                "modelConfig": {"modelName": "made-up"},
+                "workspaceIdentifier": {"id": "ws-1", "uri": {"path": "/d:/work"}},
+                "fullConversationHeadersOnly": [{"bubbleId": "b1"}, {"bubbleId": "b2"}],
+                "blobEncryptionKey": "a made-up key",
+                "somethingNew": "and this"
+            })
+        );
     }
 
     #[test]

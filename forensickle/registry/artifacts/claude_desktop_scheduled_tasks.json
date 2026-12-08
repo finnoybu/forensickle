@@ -2,9 +2,9 @@
   "artifact_id": "claude_desktop_scheduled_tasks",
   "display_name": "Claude Desktop Scheduled Tasks",
   "category": "AI Tools",
-  "description": "What the Claude desktop app is set to run on a schedule: the instructions written for each task, and the tasks the app lists. To find the lists it reads every file the app keeps for a session, which hold more than tasks, so its sources are never kept in a package: each task's instructions are given whole, with their hash. Experimental.",
+  "description": "What the Claude desktop app is set to run on a schedule: the instructions written for each task, given whole with their hash, and the tasks the app lists. To find the lists it reads every file the app keeps for a session. Experimental.",
   "can_parse": true,
-  "can_retain": false,
+  "can_retain": true,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {

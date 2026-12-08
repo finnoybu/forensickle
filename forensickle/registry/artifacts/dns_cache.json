@@ -4,7 +4,7 @@
   "category": "Network",
   "description": "Windows DNS resolver cache containing recently resolved domain names and their IP addresses.",
   "can_parse": true,
-  "can_retain": true,
+  "can_retain": false,
   "parse_location": "client",
   "timeout": 120,
   "platforms": {

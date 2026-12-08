@@ -4,7 +4,7 @@
   "category": "Program Execution",
   "description": "Live snapshot of running processes including PIDs, parent PIDs, command lines, and resource usage.",
   "can_parse": true,
-  "can_retain": true,
+  "can_retain": false,
   "parse_location": "client",
   "timeout": 120,
   "platforms": {

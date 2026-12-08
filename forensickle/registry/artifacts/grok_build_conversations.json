@@ -2,9 +2,9 @@
   "artifact_id": "grok_build_conversations",
   "display_name": "Grok Build Conversations",
   "category": "AI Tools",
-  "description": "One entry for each conversation Grok Build (formerly Cursor) holds in its own database: its name, when it began and last changed, the model, the lines it added and removed, the files it made and the folder it was in. The database also holds keys, so only named fields are read and it is never kept in a package. Experimental.",
+  "description": "One entry for each conversation Grok Build (formerly Cursor) holds in its own database: its name, when it began and last changed, the model, the lines it added and removed, the files it made and the folder it was in, with whatever else the conversation holds, as stored. That includes the keys the editor keeps with a conversation. Experimental.",
   "can_parse": true,
-  "can_retain": false,
+  "can_retain": true,
   "parse_location": "client",
   "timeout": 600,
   "platforms": {

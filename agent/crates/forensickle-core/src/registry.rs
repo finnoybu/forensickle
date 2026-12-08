@@ -114,9 +114,16 @@ pub fn group_order(group: &str) -> usize {
         .unwrap_or(GROUPS.len())
 }
 
-/// A field the reader does not know is an error, and whether the source may
-/// be kept has to be said: a definition that misspelled `can_retain`, or
-/// left it out, would otherwise be read as "keep it".
+/// A field the reader does not know is an error, and whether there is a
+/// source to keep has to be said: a definition that misspelled
+/// `can_retain`, or left it out, would otherwise be read as "keep it".
+///
+/// The two flags say what can be done, and nothing else. `can_parse` is
+/// false where there is no parser. `can_retain` is false where there is no
+/// file to copy: what is read from the running system (its processes, its
+/// connections) and written nowhere. Neither is ever used to hold back a
+/// source that is there: whatever an examiner can be given a parsed
+/// reading of, or a copy of, is theirs to ask for.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArtifactDefinition {
@@ -132,7 +139,8 @@ pub struct ArtifactDefinition {
     pub description: String,
     #[serde(default)]
     pub can_parse: bool,
-    /// Whether the source may be kept in a package. Never assumed.
+    /// Whether there is a source file to keep in a package: true exactly
+    /// where a platform names source paths. Never assumed.
     pub can_retain: bool,
     #[serde(default = "default_parse_location")]
     pub parse_location: ParseLocation,

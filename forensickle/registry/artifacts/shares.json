@@ -4,7 +4,7 @@
   "category": "Network",
   "description": "Every folder, printer and pipe this machine shares, the hidden administrative ones included, with the path each leads to.",
   "can_parse": true,
-  "can_retain": true,
+  "can_retain": false,
   "parse_location": "client",
   "timeout": 120,
   "platforms": {

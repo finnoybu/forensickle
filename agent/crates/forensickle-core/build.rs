@@ -44,8 +44,9 @@ fn main() {
 
 /// Stops the build on a definition that could not be relied on: one that
 /// is not JSON, is named for another artifact than its file, or does not
-/// say in so many words whether it can be parsed and whether its source
-/// may be kept. Found here, and not on an endpoint.
+/// say in so many words whether it can be parsed and whether it has a
+/// source to keep, or says it has one to keep where it names no file (or
+/// the other way about). Found here, and not on an endpoint.
 fn check(path: &std::path::Path, text: &str) {
     let name = path.display();
     let definition: serde_json::Value =
@@ -62,6 +63,26 @@ fn check(path: &std::path::Path, text: &str) {
             "{name}: {flag} must be true or false"
         );
     }
+    // `can_retain` says there is a file to copy, and nothing else: it is
+    // true exactly where some platform names source paths.
+    let names_a_file = definition
+        .get("platforms")
+        .and_then(|platforms| platforms.as_object())
+        .is_some_and(|platforms| {
+            platforms.values().any(|config| {
+                config
+                    .get("source_paths")
+                    .and_then(|paths| paths.as_array())
+                    .is_some_and(|paths| !paths.is_empty())
+            })
+        });
+    assert_eq!(
+        definition
+            .get("can_retain")
+            .and_then(|value| value.as_bool()),
+        Some(names_a_file),
+        "{name}: can_retain must be true where a platform names source paths, and only there"
+    );
 }
 
 /// Works out which build this is and hands it to the compiler: the count

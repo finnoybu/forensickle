@@ -251,9 +251,11 @@ are parsed for everything but the passwords (and, for Firefox, the user
 names, which it encrypts too).
 
 A package that holds both holds what is needed, with the user's password,
-to recover every password the user saved. So `dpapi_keys` is in no built-in
-profile, not even the full one: it is collected only when it is ticked or
-named in a profile. The README says the same to whoever handles a package.
+to recover every password the user saved. Until 2026-12-07 `dpapi_keys` was
+in no built-in profile for that reason. It is now collected like any other
+artifact: the full profile has it, and any profile can name it. No source
+that is there is held back from an examiner; the README says what a package
+can hold to whoever handles one.
 
 Not collected, and why:
 
@@ -329,8 +331,9 @@ session.
 Built 2026-12-06, the rest of what was found on the machine these were
 built on: `claude_code_memory`, `claude_code_helpers`,
 `claude_code_plans` and `claude_code_settings_files` (a shell's saved
-environment and dated copies of the settings, hashed and not read, as
-the sign-in files are), and `codex_turn_items`, `codex_session_names`
+environment and dated copies of the settings; hashed and not read when
+built, and since 2026-12-07 given whole and kept, as the sign-in files
+are), and `codex_turn_items`, `codex_session_names`
 and `codex_sandbox_logs`.
 
 Built 2026-12-07, the Claude desktop app (tier 2), from the Store build
@@ -348,7 +351,7 @@ Built 2026-12-07, Ollama (tier 1): `ollama_messages` and
 `ollama_settings` from the app's database, `ollama_history` (what is
 typed at its prompt in a terminal, which keeps no times),
 `ollama_models` and `ollama_logs`. Its key is added to the sign-in
-files, hashed and not read. Not yet done for Ollama: a machine where
+files. Not yet done for Ollama: a machine where
 the models are kept somewhere other than the profile (`OLLAMA_MODELS`
 says where), and the model data itself, which is not collected.
 
@@ -357,8 +360,8 @@ the terminal, which took the place of Gemini CLI in 2026 and keeps what
 it does under `.gemini\antigravity-cli`: `antigravity_steps`,
 `antigravity_conversations`, `antigravity_history`,
 `antigravity_step_outputs`, `antigravity_logs` and
-`antigravity_settings`. The sign-in file is added to the sign-in files,
-hashed and not read. Not yet done for it: the database it keeps for
+`antigravity_settings`. The sign-in file is added to the sign-in files.
+Not yet done for it: the database it keeps for
 each conversation, which holds each step in a packed form (the same
 steps are read from the transcript), and `.gemini\settings.json`,
 which may hold a key.
@@ -369,15 +372,29 @@ sign in to it, and so nothing could be made on the machine these were
 built on to check a reading against. A machine used before then may
 still hold its conversations, under `.gemini\tmp`.
 
+Changed 2026-12-07, for every artifact above: no source that is there
+is held back. The two things a definition says of itself mean one thing
+each: an artifact cannot be parsed where there is no parser for it, and
+its source cannot be kept where there is no file to copy (what is read
+from the running system). The sign-in files, the settings files, the
+desktop app's session files, the Antigravity account files and Grok
+Build's database, none of which was kept before, are now kept when a
+profile asks, and what is parsed from them is given as stored: the
+sign-in and settings files whole, a session's system prompt and its
+connectors as stored, and addresses as written. PARITY says which of
+these readings have been checked again since.
+
 Built 2026-12-07, Grok Build (tier 1), the code editor that was Cursor
 until it was renamed on 2026-11-30. Its folders still carry the old
 name, and the artifacts read those: `grok_build_transcripts`,
 `grok_build_tool_outputs`, `grok_build_conversations`,
 `grok_build_messages`, `grok_build_ai_code` and
 `grok_build_workspaces`. The editor's own database (`state.vscdb`)
-holds keys beside the conversations, and in older versions the sign-in,
-so the two artifacts read from it take named fields only and the
-database is never kept in a package. Not yet done for it, and
+holds keys beside the conversations, and in older versions the sign-in.
+When built, the two artifacts read from it took named fields only and
+the database was never kept. Since 2026-12-07 the database is kept like
+any other source and a conversation is given whole, its keys with it.
+Not yet done for it, and
 backlogged: the state of files before the agent changed them
 (`checkpoints`), the editor's own history of files, its logs, the
 search index of conversations, what each workspace's own database

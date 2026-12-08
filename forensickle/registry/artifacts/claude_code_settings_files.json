@@ -2,9 +2,9 @@
   "artifact_id": "claude_code_settings_files",
   "display_name": "Claude Code Settings Copies",
   "category": "AI Tools",
-  "description": "A shell's environment as Claude Code saved it, and the dated copies it keeps of its settings: that each is there, its size, its times and its SHA-256. What is in them is not reported, and the files are never kept in a package.",
+  "description": "A shell's environment as Claude Code saved it, and the dated copies it keeps of its settings: each with its size, its times, its SHA-256 and what it holds, given whole where it is text. Either can hold a key or a token.",
   "can_parse": true,
-  "can_retain": false,
+  "can_retain": true,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {

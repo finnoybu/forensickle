@@ -4,7 +4,7 @@
   "category": "System and Software",
   "description": "Every handle every process has open at the moment of collection: the files, registry keys, pipes, mutexes and other processes each one is holding, by name where they have one.",
   "can_parse": true,
-  "can_retain": true,
+  "can_retain": false,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {

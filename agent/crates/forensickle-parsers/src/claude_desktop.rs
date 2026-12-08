@@ -31,16 +31,15 @@
 //!   fs_detected_files   files the app saw the session make, as stored
 //!   memory_enabled, plugins_enabled, skills_enabled, host_loop_mode,
 //!   chrome_tab_group_id
-//!   mcp_servers         each connector set for the session: its name,
-//!                       address, id and how many tools it offers
+//!   mcp_servers         each connector set for the session, as stored
 //!   enabled_tools       the tools switched on
 //!   slash_commands      as stored
+//!   system_prompt       the instructions the session ran under, as
+//!                       stored
 //!   system_prompt_length, system_prompt_sha256
-//!                       the instructions the session ran under are long
-//!                       and the app's own, so their length and hash are
-//!                       given and the words are not
-//!   not_given           the names of fields the file has that are not
-//!                       reported: long text of the app's own
+//!                       their length in bytes and their hash: of the
+//!                       text itself, or where they are not stored as
+//!                       text, of the JSON they were written as
 //!   other               whatever else the file holds, as stored
 //!   file_modified
 //!
@@ -131,9 +130,9 @@ const SESSION_FIELDS: [&str; 40] = [
     "mcp_servers",
     "enabled_tools",
     "slash_commands",
+    "system_prompt",
     "system_prompt_length",
     "system_prompt_sha256",
-    "not_given",
     "other",
     "file_modified",
     "error",
@@ -173,16 +172,6 @@ const SESSION_AS_STORED: [(&str, &str); 27] = [
     ("slashCommands", "slash_commands"),
 ];
 
-/// Fields that are long text of the app's own and say nothing of what
-/// was done: named in `not_given`, and left in the file.
-const SESSION_NOT_GIVEN: [&str; 5] = [
-    "coworkSyspromptMap",
-    "spVariantPrompts",
-    "memoryGuidelinesTemplate",
-    "systemPromptRendererAppends",
-    "orgCliExecPolicies",
-];
-
 pub struct ClaudeDesktopSessions;
 
 impl Parser for ClaudeDesktopSessions {
@@ -218,13 +207,6 @@ impl Parser for ClaudeDesktopSessions {
             };
             for (stored, field) in SESSION_AS_STORED {
                 if let Some(value) = held.remove(stored) {
-                    // Addresses the session may fetch are given without
-                    // what they carry after a `?`, or a name before the
-                    // host.
-                    let value = match field {
-                        "web_fetch_allowed_urls" => crate::ai_tools::bare_addresses(value),
-                        _ => value,
-                    };
                     put(&mut entry, field, value);
                 }
             }
@@ -236,19 +218,8 @@ impl Parser for ClaudeDesktopSessions {
                     put(&mut entry, field, json!(time_of(&value)));
                 }
             }
-            if let Some(Value::Array(servers)) = held.remove("remoteMcpServersConfig") {
-                let named: Vec<Value> = servers
-                    .iter()
-                    .map(|server| {
-                        json!({
-                            "name": server.get("name"),
-                            "url": server.get("url").cloned().map(crate::ai_tools::bare_addresses),
-                            "uuid": server.get("uuid"),
-                            "tools": server.get("tools").and_then(Value::as_array).map(Vec::len),
-                        })
-                    })
-                    .collect();
-                put(&mut entry, "mcp_servers", json!(named));
+            if let Some(servers) = held.remove("remoteMcpServersConfig") {
+                put(&mut entry, "mcp_servers", servers);
             }
             if let Some(Value::Object(tools)) = held.remove("enabledMcpTools") {
                 let on: Vec<&String> = tools
@@ -258,9 +229,9 @@ impl Parser for ClaudeDesktopSessions {
                     .collect();
                 put(&mut entry, "enabled_tools", json!(on));
             }
-            // The prompt is given by its length and hash whatever it is
-            // stored as: text as its own bytes, anything else as the JSON
-            // it was written as.
+            // The prompt is given as stored, with its length and hash:
+            // of text, its own bytes; of anything else, the JSON it was
+            // written as.
             if let Some(prompt) = held.remove("systemPrompt").filter(|p| !p.is_null()) {
                 let bytes = match &prompt {
                     Value::String(text) => text.clone().into_bytes(),
@@ -272,40 +243,10 @@ impl Parser for ClaudeDesktopSessions {
                     .collect();
                 put(&mut entry, "system_prompt_length", json!(bytes.len()));
                 put(&mut entry, "system_prompt_sha256", json!(digest));
+                put(&mut entry, "system_prompt", prompt);
             }
-            let mut left_out: Vec<String> = SESSION_NOT_GIVEN
-                .into_iter()
-                .filter(|name| held.remove(*name).is_some())
-                .map(str::to_string)
-                .collect();
-            // A name not seen before that speaks of a prompt, a key or a
-            // token is named and not given: what is new is not assumed to
-            // be harmless.
-            let guarded: Vec<String> = held
-                .keys()
-                .filter(|name| {
-                    let name = name.to_ascii_lowercase();
-                    [
-                        "prompt",
-                        "token",
-                        "secret",
-                        "password",
-                        "apikey",
-                        "api_key",
-                        "credential",
-                    ]
-                    .iter()
-                    .any(|word| name.contains(word))
-                })
-                .cloned()
-                .collect();
-            for name in guarded {
-                held.remove(&name);
-                left_out.push(name);
-            }
-            if !left_out.is_empty() {
-                put(&mut entry, "not_given", json!(left_out));
-            }
+            // Everything else the file holds is given as stored, whatever
+            // it is named.
             if !held.is_empty() {
                 put(&mut entry, "other", Value::Object(held));
             }
@@ -675,59 +616,52 @@ mod tests {
     const DATA: &str = "C:\\Users\\ada\\AppData\\Local\\Claude-Data\\app";
 
     #[test]
-    fn what_a_session_file_could_give_away_is_not_given() {
+    fn a_session_file_is_given_as_it_is_stored() {
+        let stored = json!({
+            "sessionId": "local_2",
+            // A prompt that is not text is given as stored all the same.
+            "systemPrompt": [{"type": "text", "text": "made-up prompt"}],
+            "webFetchAllowedUrls": [
+                "https://example.com/feed?key=made-up-key#part",
+                "https://name:made-up-token@example.com/path",
+                "example.com/plain"
+            ],
+            "remoteMcpServersConfig": [{"name": "Mail", "uuid": "u-1",
+                "url": "https://name:made-up-token@example.com/mcp?access=made-up-key"}],
+            // Names not seen before, whatever they speak of.
+            "plannerPromptOverride": "made-up prompt",
+            "connectorAccessToken": "made-up-token",
+            "memoryGuidelinesTemplate": "long",
+            "somethingNew": 1
+        });
         let file = SourceFile::from_bytes(
             format!("{DATA}\\local-agent-mode-sessions\\a\\b\\local_2.json"),
-            json!({
-                "sessionId": "local_2",
-                // A prompt that is not text is still only its length and hash.
-                "systemPrompt": [{"type": "text", "text": "made-up prompt"}],
-                "webFetchAllowedUrls": [
-                    "https://example.com/feed?key=made-up-key#part",
-                    "https://name:made-up-token@example.com/path",
-                    "example.com/plain"
-                ],
-                "remoteMcpServersConfig": [{"name": "Mail", "uuid": "u-1",
-                    "url": "https://name:made-up-token@example.com/mcp?access=made-up-key"}],
-                // Names not seen before that speak of a secret.
-                "plannerPromptOverride": "made-up prompt",
-                "connectorAccessToken": "made-up-token",
-                "somethingNew": 1
-            })
-            .to_string()
-            .into_bytes(),
+            stored.to_string().into_bytes(),
         );
         let entries = ClaudeDesktopSessions.parse(&[file]).unwrap();
         crate::assert_declared_fields("claude_desktop_sessions", &SESSION_FIELDS, &entries);
         let entry = &entries[0];
         let written = r#"[{"text":"made-up prompt","type":"text"}]"#;
         assert_eq!(entry["system_prompt_length"], written.len());
+        assert_eq!(entry["system_prompt"], stored["systemPrompt"]);
         assert_eq!(
             entry["web_fetch_allowed_urls"],
-            json!([
-                "https://example.com/feed?(removed)",
-                "https://(removed)@example.com/path",
-                "example.com/plain"
-            ])
+            stored["webFetchAllowedUrls"]
         );
+        assert_eq!(entry["mcp_servers"], stored["remoteMcpServersConfig"]);
         assert_eq!(
-            entry["mcp_servers"][0]["url"],
-            "https://(removed)@example.com/mcp?(removed)"
+            entry["other"],
+            json!({
+                "plannerPromptOverride": "made-up prompt",
+                "connectorAccessToken": "made-up-token",
+                "memoryGuidelinesTemplate": "long",
+                "somethingNew": 1
+            })
         );
-        assert_eq!(
-            entry["not_given"],
-            json!(["connectorAccessToken", "plannerPromptOverride"])
-        );
-        assert_eq!(entry["other"], json!({"somethingNew": 1}));
-        // Nothing made up as a secret is anywhere in what is given.
-        let all = entry.to_string();
-        for secret in ["made-up prompt", "made-up-token", "made-up-key"] {
-            assert!(!all.contains(secret), "{secret}");
-        }
     }
 
     #[test]
-    fn a_session_file_is_read_and_its_long_text_is_left_in_the_file() {
+    fn a_session_file_is_read_field_by_field() {
         let mut file = SourceFile::from_bytes(
             format!("{DATA}\\local-agent-mode-sessions\\a\\b\\local_1.json"),
             json!({
@@ -767,18 +701,21 @@ mod tests {
         assert_eq!(first["fs_detected_files"][0]["fileName"], "page.html");
         assert_eq!(
             first["mcp_servers"],
-            json!([{"name": "Mail", "url": "https://example.com/mcp", "uuid": "u-1", "tools": 2}])
+            json!([{"name": "Mail", "url": "https://example.com/mcp", "uuid": "u-1",
+                    "tools": [{"name": "a"}, {"name": "b"}], "instructions": "long"}])
         );
         assert_eq!(first["enabled_tools"], json!(["tool-a"]));
+        assert_eq!(first["system_prompt"], "abc");
         assert_eq!(first["system_prompt_length"], 3);
         assert_eq!(
             first["system_prompt_sha256"],
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
-        assert_eq!(first["not_given"], json!(["memoryGuidelinesTemplate"]));
-        assert_eq!(first["other"], json!({"somethingNew": 1}));
+        assert_eq!(
+            first["other"],
+            json!({"memoryGuidelinesTemplate": "long", "somethingNew": 1})
+        );
         assert_eq!(first["file_modified"], WHEN);
-        assert!(!first.to_string().contains("long"));
         assert_eq!(entries[1]["error"], "not a JSON object");
     }
 
