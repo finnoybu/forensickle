@@ -70,10 +70,176 @@ impl Replay {
     }
 }
 
+/// A hive's contents: everything after the header block.
+///
+/// A hive given outright holds them as one run of bytes, changed in place
+/// by its logs. A hive given bytes that someone else holds as well reads
+/// them where they are, so that a hive of hundreds of megabytes is not
+/// held twice to be read. What its logs change is then held apart, a whole
+/// bin at a time: a cell never crosses from one bin to the next, so every
+/// cell is still one run of bytes, in the shared file or in a changed bin.
+enum Bins {
+    Owned(Vec<u8>),
+    Shared {
+        file: std::sync::Arc<Vec<u8>>,
+        len: usize,
+        /// The stretches a log changed, each with where it starts, in
+        /// order and apart from one another.
+        changed: Vec<(usize, Vec<u8>)>,
+    },
+}
+
+impl Bins {
+    fn len(&self) -> usize {
+        match self {
+            Bins::Owned(bins) => bins.len(),
+            Bins::Shared { len, .. } => *len,
+        }
+    }
+
+    /// The bytes in `range`, where the hive has them as one run.
+    fn get(&self, range: std::ops::Range<usize>) -> Option<&[u8]> {
+        match self {
+            Bins::Owned(bins) => bins.get(range),
+            Bins::Shared { file, len, changed } => {
+                if range.start > range.end || range.end > *len {
+                    return None;
+                }
+                let next = changed.partition_point(|(start, _)| *start <= range.start);
+                if let Some((start, bytes)) = next.checked_sub(1).map(|i| &changed[i]) {
+                    if range.start < start + bytes.len() {
+                        return bytes.get(range.start - start..range.end - start);
+                    }
+                }
+                if changed
+                    .get(next)
+                    .is_some_and(|(start, _)| range.end > *start)
+                {
+                    return None;
+                }
+                file.get(BASE + range.start..BASE.checked_add(range.end)?)
+            }
+        }
+    }
+
+    fn u32_at(&self, at: usize) -> Option<u32> {
+        u32_at(self.get(at..at.checked_add(4)?)?, 0)
+    }
+}
+
+/// Stretches put in order, with those that touch or overlap made one.
+fn merged(mut spans: Vec<(usize, usize)>) -> Vec<(usize, usize)> {
+    spans.retain(|(start, end)| start < end);
+    spans.sort_unstable();
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for (start, end) in spans {
+        match out.last_mut() {
+            Some(last) if start <= last.1 => last.1 = last.1.max(end),
+            _ => out.push((start, end)),
+        }
+    }
+    out
+}
+
+/// The stretches `spans` of a hive's contents as they are once `writes`
+/// have been made in order: `base` where nothing was written, and nothing
+/// but zeros past its end.
+fn filled(
+    base: &[u8],
+    spans: &[(usize, usize)],
+    writes: &[(usize, &[u8])],
+) -> Vec<(usize, Vec<u8>)> {
+    let mut out: Vec<(usize, Vec<u8>)> = spans
+        .iter()
+        .map(|&(start, end)| {
+            let mut bytes = vec![0u8; end - start];
+            if start < base.len() {
+                let have = base.len().min(end) - start;
+                bytes[..have].copy_from_slice(&base[start..start + have]);
+            }
+            (start, bytes)
+        })
+        .collect();
+    for (offset, page) in writes {
+        let Some(at) = out
+            .partition_point(|(start, _)| start <= offset)
+            .checked_sub(1)
+        else {
+            continue;
+        };
+        let (start, bytes) = &mut out[at];
+        let from = offset - *start;
+        if from < bytes.len() {
+            let take = page.len().min(bytes.len() - from);
+            bytes[from..from + take].copy_from_slice(&page[..take]);
+        }
+    }
+    out
+}
+
+/// What has to be held apart of a shared hive for `writes` to be made to
+/// it: every bin a write touches, whole, as it is after them. `len` is how
+/// much the hive holds once they are made. `None` where the bins cannot be
+/// told apart (the hive is damaged) or most of the hive is touched: the
+/// hive is then copied whole, as one given outright is.
+fn held_apart(
+    file: &std::sync::Arc<Vec<u8>>,
+    writes: &[(usize, &[u8])],
+    len: usize,
+) -> Option<Vec<(usize, Vec<u8>)>> {
+    let base = &file[BASE..];
+    let dirty = merged(
+        writes
+            .iter()
+            .map(|(offset, page)| (*offset, offset + page.len()))
+            .collect(),
+    );
+    if dirty.is_empty() {
+        return Some(Vec::new());
+    }
+    // The hive as it is after the writes, to find where its bins now are.
+    let after = Bins::Shared {
+        file: file.clone(),
+        len,
+        changed: filled(base, &dirty, writes),
+    };
+    let mut apart = Vec::new();
+    let mut bin = 0usize;
+    while bin < len {
+        let head = after.get(bin..bin.checked_add(12)?)?;
+        let size = u32_at(head, 8)? as usize;
+        let end = bin.checked_add(size)?;
+        if &head[..4] != b"hbin" || size < 32 || end > len {
+            return None;
+        }
+        let next = dirty.partition_point(|(_, dirty_end)| *dirty_end <= bin);
+        if dirty.get(next).is_some_and(|(start, _)| *start < end) {
+            apart.push((bin, end));
+        }
+        bin = end;
+    }
+    let apart = merged(apart);
+    let held: usize = apart.iter().map(|(start, end)| end - start).sum();
+    if held > len / 2 {
+        return None;
+    }
+    Some(filled(base, &apart, writes))
+}
+
+/// Makes a log's writes to a hive's contents, which grow to take them.
+fn write_pages(bins: &mut Vec<u8>, pages: &[(usize, &[u8])]) {
+    for (offset, page) in pages {
+        let end = offset + page.len();
+        if end > bins.len() {
+            bins.resize(end, 0);
+        }
+        bins[*offset..end].copy_from_slice(page);
+    }
+}
+
 /// A hive held in memory, with its logs already replayed.
 pub struct Hive {
-    /// The hive's contents: everything after the header block.
-    bins: Vec<u8>,
+    bins: Bins,
     root: u32,
     /// Hives from before Windows XP keep large values in one cell.
     splits_big_data: bool,
@@ -236,15 +402,85 @@ impl Hive {
     /// logs given with it. Each log is its file name and its bytes; a hive
     /// with no logs to hand is read as it stands.
     pub fn load(primary: Vec<u8>, logs: &[(String, Vec<u8>)]) -> Result<Hive, HiveError> {
-        let head = header(&primary)?;
-        if primary.len() < BASE {
+        let logs: Vec<(&str, &[u8])> = logs
+            .iter()
+            .map(|(name, log)| (name.as_str(), log.as_slice()))
+            .collect();
+        Hive::load_from(Ok(primary), &logs)
+    }
+
+    /// The same, from bytes someone else holds as well. They are copied
+    /// only if a log changes them.
+    pub fn load_shared(
+        primary: std::sync::Arc<Vec<u8>>,
+        logs: &[(String, Vec<u8>)],
+    ) -> Result<Hive, HiveError> {
+        let logs: Vec<(&str, &[u8])> = logs
+            .iter()
+            .map(|(name, log)| (name.as_str(), log.as_slice()))
+            .collect();
+        Hive::load_from(Err(primary), &logs)
+    }
+
+    /// Loads a hive from the sources of an artifact: `primary` with the
+    /// logs beside it, each read where it is if it is already in memory.
+    /// Neither the hive nor a log is copied to be read; only the bins a
+    /// log changes are.
+    pub(crate) fn load_source(
+        primary: &crate::SourceFile,
+        logs: &[&crate::SourceFile],
+    ) -> Result<Result<Hive, HiveError>, crate::ParseError> {
+        let mut held = Vec::new();
+        for log in logs {
+            let whole = log.whole().map_err(|e| crate::ParseError::Io {
+                path: log.original_path.clone(),
+                source: e,
+            })?;
+            held.push((log.original_path.as_str(), whole));
+        }
+        let logs: Vec<(&str, &[u8])> = held.iter().map(|(name, log)| (*name, &**log)).collect();
+        Ok(match &primary.content {
+            crate::Content::Bytes(shared) => Hive::load_from(Err(shared.clone()), &logs),
+            crate::Content::File(_) => Hive::load_from(
+                Ok(primary.read_whole().map_err(|e| crate::ParseError::Io {
+                    path: primary.original_path.clone(),
+                    source: e,
+                })?),
+                &logs,
+            ),
+        })
+    }
+
+    /// `primary` is the hive's file: `Ok` where it is the hive's to keep,
+    /// `Err` where it is shared.
+    fn load_from(
+        primary: Result<Vec<u8>, std::sync::Arc<Vec<u8>>>,
+        logs: &[(&str, &[u8])],
+    ) -> Result<Hive, HiveError> {
+        let file: &[u8] = match &primary {
+            Ok(own) => own,
+            Err(shared) => shared,
+        };
+        let head = header(file)?;
+        if file.len() < BASE {
             return Err(HiveError::NotAHive("it is too short"));
         }
         if head.file_type != 0 {
             return Err(HiveError::NotAHive("it is a transaction log, not a hive"));
         }
-        let mut bins = primary;
-        bins.drain(..BASE);
+        // How much the file holds after its header.
+        let held = file.len() - BASE;
+        // The contents where they can be written to: at once where the file
+        // is the hive's own, and where it is shared only when a log first
+        // writes to them.
+        let mut writes: Vec<(usize, &[u8])> = Vec::new();
+        let (mut changed, shared) = match primary {
+            Ok(mut own) => {
+                own.drain(..BASE);
+                (Some(own), None)
+            }
+            Err(shared) => (None, Some(shared)),
+        };
         let mut bins_size = head.bins_size as usize;
         let mut root = head.root;
 
@@ -280,7 +516,7 @@ impl Hive {
             // larger than itself and its logs together. An entry that
             // writes further out than that is damage, and is not followed
             // into gigabytes of nothing.
-            let most = bins.len() + logs.iter().map(|(_, log)| log.len()).sum::<usize>();
+            let most = held + logs.iter().map(|(_, log)| log.len()).sum::<usize>();
             let mut next = None;
             for (name, entries, log_root) in usable {
                 let mut applied: Option<AppliedLog> = None;
@@ -306,16 +542,15 @@ impl Hive {
                         break;
                     }
                     bins_size = entry.bins_size as usize;
-                    for (offset, page) in &entry.pages {
-                        let end = offset + page.len();
-                        if end > bins.len() {
-                            bins.resize(end, 0);
-                        }
-                        bins[*offset..end].copy_from_slice(page);
+                    match &mut changed {
+                        Some(bins) => write_pages(bins, &entry.pages),
+                        // A shared hive is written to once it is known
+                        // which of its bins the writes touch.
+                        None => writes.extend(entry.pages.iter().copied()),
                     }
                     next = Some(entry.sequence.wrapping_add(1));
                     let log = applied.get_or_insert(AppliedLog {
-                        name: name.clone(),
+                        name: name.to_string(),
                         entries: 0,
                         first_sequence: entry.sequence,
                         last_sequence: entry.sequence,
@@ -339,16 +574,40 @@ impl Hive {
             }
         }
 
-        if bins_size > bins.len() {
+        let written_to = writes
+            .iter()
+            .map(|(offset, page)| offset + page.len())
+            .max()
+            .unwrap_or(0);
+        let length = changed.as_ref().map_or(held.max(written_to), Vec::len);
+        if bins_size > length {
             // Bins the header counts but the file does not hold. What is
             // there is still read.
             replay.notes.push(format!(
-                "the hive says it holds {bins_size} bytes but only {} were collected",
-                bins.len()
+                "the hive says it holds {bins_size} bytes but only {length} were collected"
             ));
-        } else {
-            bins.truncate(bins_size);
         }
+        let length = length.min(bins_size);
+        let bins = match (changed, shared) {
+            (Some(mut own), _) => {
+                own.truncate(length);
+                Bins::Owned(own)
+            }
+            (None, Some(file)) => match held_apart(&file, &writes, length) {
+                Some(changed) => Bins::Shared {
+                    file,
+                    len: length,
+                    changed,
+                },
+                None => {
+                    let mut own = file[BASE..].to_vec();
+                    write_pages(&mut own, &writes);
+                    own.truncate(length);
+                    Bins::Owned(own)
+                }
+            },
+            (None, None) => Bins::Owned(Vec::new()),
+        };
         Ok(Hive {
             bins,
             root,
@@ -358,10 +617,25 @@ impl Hive {
         })
     }
 
+    /// How a hive loaded from shared bytes holds what its logs changed:
+    /// how many stretches it holds apart and how many bytes they come to.
+    /// `None` for a hive that has a copy of its own of all of it.
+    pub fn held_apart(&self) -> Option<(usize, usize)> {
+        match &self.bins {
+            Bins::Owned(_) => None,
+            Bins::Shared { changed, .. } => Some((
+                changed.len(),
+                changed.iter().map(|(_, bytes)| bytes.len()).sum(),
+            )),
+        }
+    }
+
     /// The contents of the cell at `offset`, without its size.
     fn cell(&self, offset: u32) -> Result<&[u8], HiveError> {
         let at = offset as usize;
-        let size = u32_at(&self.bins, at)
+        let size = self
+            .bins
+            .u32_at(at)
             .ok_or_else(|| damaged(format!("a cell at {offset:#x} is outside the hive")))?
             as i32;
         // A cell in use has its size stored negated.
@@ -379,7 +653,11 @@ impl Hive {
         if cell.len() < 76 || &cell[..2] != b"nk" {
             return Err(damaged(format!("the cell at {offset:#x} is not a key")));
         }
-        Ok(Key { hive: self, cell })
+        Ok(Key {
+            hive: self,
+            cell,
+            at: offset,
+        })
     }
 
     pub fn root(&self) -> Result<Key<'_>, HiveError> {
@@ -422,7 +700,7 @@ impl Hive {
         let mut found = Vec::new();
         let mut bin = 0usize;
         while self.bins.get(bin..bin + 4) == Some(b"hbin".as_slice()) {
-            let size = u32_at(&self.bins, bin + 8).unwrap_or(0) as usize;
+            let size = self.bins.u32_at(bin + 8).unwrap_or(0) as usize;
             let Some(end) = bin
                 .checked_add(size)
                 .filter(|end| size >= 32 && *end <= self.bins.len())
@@ -430,7 +708,7 @@ impl Hive {
                 break;
             };
             let mut cell = bin + 32;
-            while let Some(stored) = u32_at(&self.bins, cell) {
+            while let Some(stored) = self.bins.u32_at(cell) {
                 let length = (stored as i32).unsigned_abs() as usize;
                 if length < 8 || cell + length > end {
                     break;
@@ -453,17 +731,18 @@ impl Hive {
         while at + 4 + 76 < to {
             if self.bins.get(at + 4..at + 6) == Some(b"nk".as_slice()) {
                 // The size the cell had, where it is still there to read.
-                let own = (u32_at(&self.bins, at).unwrap_or(0) as i32).unsigned_abs() as usize;
+                let own = (self.bins.u32_at(at).unwrap_or(0) as i32).unsigned_abs() as usize;
                 let limit = if own >= 80 && at + own <= to {
                     at + own
                 } else {
                     to
                 };
-                let key = Key {
+                let key = self.bins.get(at + 4..limit).map(|cell| Key {
                     hive: self,
-                    cell: &self.bins[at + 4..limit],
-                };
-                if key.is_plausible() {
+                    cell,
+                    at: at as u32,
+                });
+                if let Some(key) = key.filter(Key::is_plausible) {
                     let parent = self.path_of(u32_at(key.cell, 16).unwrap_or(u32::MAX));
                     found.push(DeletedKey { key, parent });
                 }
@@ -479,7 +758,7 @@ impl Hive {
         let mut names = Vec::new();
         let mut seen = HashSet::new();
         while offset != self.root {
-            let in_use = (u32_at(&self.bins, offset as usize)? as i32) < 0;
+            let in_use = (self.bins.u32_at(offset as usize)? as i32) < 0;
             if !seen.insert(offset) || names.len() > 512 {
                 return None;
             }
@@ -528,6 +807,8 @@ pub fn filetime(ticks: u64) -> Option<i64> {
 pub struct Key<'h> {
     hive: &'h Hive,
     cell: &'h [u8],
+    /// Where the key's cell is in the hive.
+    at: u32,
 }
 
 /// Deleted keys, by where the key each was under is in the hive.
@@ -553,7 +834,7 @@ impl Hive {
 impl<'h> Key<'h> {
     /// Where the key is in the hive, as the keys under it refer to it.
     pub(crate) fn offset(&self) -> u32 {
-        (self.cell.as_ptr() as usize - self.hive.bins.as_ptr() as usize - 4) as u32
+        self.at
     }
 
     /// The key named `name` under this one: by this key's own list of
@@ -630,7 +911,7 @@ impl<'h> Key<'h> {
                 }
                 seen.push(offset);
                 // A free cell has its size stored as it is, not negated.
-                let free = (u32_at(&self.hive.bins, offset as usize)? as i32) > 0;
+                let free = (self.hive.bins.u32_at(offset as usize)? as i32) > 0;
                 let value = self.value(offset).ok()?;
                 let named = !value.name.is_empty()
                     && value.name.len() <= 512
@@ -703,10 +984,8 @@ impl<'h> Key<'h> {
     /// The key's path from the root, or where that cannot be followed, its
     /// name.
     fn path(&self) -> String {
-        let at = (self.cell.as_ptr() as usize)
-            .checked_sub(self.hive.bins.as_ptr() as usize + 4)
-            .and_then(|at| u32::try_from(at).ok());
-        at.and_then(|at| self.hive.path_of(at))
+        self.hive
+            .path_of(self.at)
             .filter(|path| !path.is_empty())
             .unwrap_or_else(|| self.name())
     }
@@ -1283,6 +1562,187 @@ mod tests {
         assert!(hive.open(r"Child\Missing").unwrap().is_none());
     }
 
+    /// A hive given as bytes someone else holds is read where it is, and
+    /// is copied only when a log has something to write to it. Either way
+    /// it reads as the same hive given outright does, and the bytes it was
+    /// given are as they were.
+    #[test]
+    fn a_shared_hive_is_copied_only_if_a_log_changes_it() {
+        use std::sync::Arc;
+        let names = |hive: &Hive| -> Vec<String> {
+            let subkeys = hive.root().unwrap().subkeys().unwrap();
+            subkeys.iter().map(|key| key.name()).collect()
+        };
+
+        // Clean: nothing to replay, so nothing is copied.
+        let clean = Arc::new(sample(9, 9));
+        let hive = Hive::load_shared(clean.clone(), &[]).unwrap();
+        assert!(matches!(hive.bins, Bins::Shared { .. }));
+        assert_eq!(
+            names(&hive),
+            names(&Hive::load(clean.to_vec(), &[]).unwrap())
+        );
+        assert_eq!(names(&hive), ["Child", "Other"]);
+
+        // Caught mid-write with no log to hand: still nothing to copy.
+        let torn = Arc::new(sample(10, 9));
+        let hive = Hive::load_shared(torn.clone(), &[]).unwrap();
+        assert!(hive.replay.incomplete());
+        assert!(matches!(hive.bins, Bins::Shared { .. }));
+
+        // With a log that renames a key: the hive has its own copy, reads
+        // as the hive given outright does, and the shared bytes are as
+        // they were.
+        let before = torn.to_vec();
+        let bins = (torn.len() - BASE) as u32;
+        let at = torn[BASE..].windows(5).position(|w| w == b"Other").unwrap();
+        let start = at / PAGE * PAGE;
+        let mut page = torn[BASE + start..BASE + start + PAGE].to_vec();
+        page[at - start..at - start + 5].copy_from_slice(b"Final");
+        let logs = [(
+            "x.LOG1".to_string(),
+            build::log(10, bins, &[vec![(start as u32, page)]]),
+        )];
+        let hive = Hive::load_shared(torn.clone(), &logs).unwrap();
+        assert!(matches!(hive.bins, Bins::Owned(_)));
+        assert_eq!(names(&hive), ["Child", "Final"]);
+        assert_eq!(
+            names(&hive),
+            names(&Hive::load(before.clone(), &logs).unwrap())
+        );
+        assert_eq!(*torn, before);
+    }
+
+    /// Everything a hive can be asked for, as text: each key with when it
+    /// was written and its values, and the deleted keys.
+    fn everything(hive: &Hive) -> Vec<String> {
+        fn under(key: &Key, path: &str, out: &mut Vec<String>) {
+            out.push(format!(
+                "{path} {:?} at {:#x}",
+                key.last_write(),
+                key.offset()
+            ));
+            for value in key.values().unwrap() {
+                out.push(format!(
+                    "{path} = {} {:?} {:?}",
+                    value.name, value.data, value.slack
+                ));
+            }
+            for subkey in key.subkeys().unwrap() {
+                under(&subkey, &format!("{path}\\{}", subkey.name()), out);
+            }
+        }
+        let mut out = Vec::new();
+        under(&hive.root().unwrap(), "", &mut out);
+        for deleted in hive.deleted_keys() {
+            out.push(format!(
+                "deleted {:?} {}",
+                deleted.parent,
+                deleted.key.name()
+            ));
+        }
+        out
+    }
+
+    /// A shared hive of several bins holds apart only the bins its logs
+    /// change, and reads as the same hive given outright does: whichever
+    /// bin is changed, and where a log makes the hive longer.
+    #[test]
+    fn a_shared_hive_holds_apart_only_the_bins_a_log_changes() {
+        use std::sync::Arc;
+        // The sample's one bin, then eight more that are free space.
+        let mut file = sample(10, 9);
+        let first = file.len() - BASE;
+        for n in 0..8usize {
+            let mut bin = vec![0u8; PAGE];
+            bin[..4].copy_from_slice(b"hbin");
+            bin[4..8].copy_from_slice(&((first + n * PAGE) as u32).to_le_bytes());
+            bin[8..12].copy_from_slice(&(PAGE as u32).to_le_bytes());
+            bin[32..36].copy_from_slice(&((PAGE - 32) as u32).to_le_bytes());
+            file.extend_from_slice(&bin);
+        }
+        let bins = (file.len() - BASE) as u32;
+        let root = u32::from_le_bytes(file[36..40].try_into().unwrap());
+        file[..BASE].copy_from_slice(&build::base_block(0, 10, 9, root, bins));
+        let shared = Arc::new(file.clone());
+
+        // A page of free space that holds what is left of a deleted key:
+        // the sample's key "Other", cell and all.
+        let at = file[BASE..].windows(5).position(|w| w == b"Other").unwrap();
+        let other = file[BASE..]
+            .windows(2)
+            .take(at)
+            .rposition(|w| w == b"nk")
+            .unwrap()
+            - 4;
+        let size = i32::from_le_bytes(file[BASE + other..BASE + other + 4].try_into().unwrap());
+        let cell = &file[BASE + other..BASE + other + size.unsigned_abs() as usize];
+        let free_page = |n: usize| {
+            let start = first + n * PAGE;
+            let mut page = file[BASE + start..BASE + start + PAGE].to_vec();
+            page[40..40 + cell.len()].copy_from_slice(cell);
+            (start as u32, page)
+        };
+        // The page that holds "Other", with it renamed.
+        let start = at / PAGE * PAGE;
+        let mut renamed = file[BASE + start..BASE + start + PAGE].to_vec();
+        renamed[at - start..at - start + 5].copy_from_slice(b"Final");
+        // A bin more than the hive had.
+        let mut grown = file[BASE + first..BASE + first + PAGE].to_vec();
+        grown[4..8].copy_from_slice(&bins.to_le_bytes());
+
+        // What each case is, its log's entries, how long the hive is after
+        // them, and how many stretches are then held apart.
+        type Entries = Vec<Vec<(u32, Vec<u8>)>>;
+        let cases: [(&str, Entries, u32, usize); 4] = [
+            ("one free bin", vec![vec![free_page(3)]], bins, 1),
+            (
+                "two bins side by side and one apart, in two entries",
+                vec![
+                    vec![free_page(1), free_page(6)],
+                    vec![free_page(2), free_page(6)],
+                ],
+                bins,
+                2,
+            ),
+            // Most of the hive is the first bin: it is copied whole.
+            (
+                "the bin the keys are in",
+                vec![vec![(start as u32, renamed)]],
+                bins,
+                0,
+            ),
+            (
+                "a bin more",
+                vec![vec![(bins, grown), free_page(0)]],
+                bins + PAGE as u32,
+                2,
+            ),
+        ];
+        for (what, entries, size_after, apart) in cases {
+            let logs = [("x.LOG1".to_string(), build::log(10, size_after, &entries))];
+            let outright = Hive::load(file.clone(), &logs).unwrap();
+            let hive = Hive::load_shared(shared.clone(), &logs).unwrap();
+            assert_eq!(hive.replay.applied, outright.replay.applied, "{what}");
+            assert_eq!(everything(&hive), everything(&outright), "{what}");
+            assert_eq!(hive.bins.len(), outright.bins.len(), "{what}");
+            match &hive.bins {
+                Bins::Shared { changed, .. } => assert_eq!(changed.len(), apart, "{what}"),
+                Bins::Owned(_) => assert_eq!(apart, 0, "{what}"),
+            }
+            assert_eq!(*shared, file, "{what}");
+        }
+        // The deleted key was found in the free space a log wrote.
+        let logs = [(
+            "x.LOG1".to_string(),
+            build::log(10, bins, &[vec![free_page(3)]]),
+        )];
+        let hive = Hive::load_shared(shared.clone(), &logs).unwrap();
+        assert!(everything(&hive)
+            .iter()
+            .any(|line| line.starts_with("deleted") && line.ends_with("Other")));
+    }
+
     #[test]
     fn replays_logs_in_order_over_a_hive_caught_mid_write() {
         let file = sample(10, 9);
@@ -1363,6 +1823,30 @@ mod tests {
                     for key in root.subkeys().unwrap_or_default() {
                         let _ = key.name();
                         let _ = key.values();
+                    }
+                }
+            }
+        }
+        // The same of a shared hive that a log writes to, with the damage
+        // in the hive, where its bins say how long they are, or in the log.
+        let file = sample(10, 9);
+        let bins = (file.len() - BASE) as u32;
+        let page = file[BASE..BASE + PAGE].to_vec();
+        let log = build::log(10, bins, &[vec![(0, page)]]);
+        for at in (0..600).step_by(7) {
+            let mut bad = file.clone();
+            bad[BASE + at % 64] ^= 0xFF;
+            let mut bad_log = log.clone();
+            bad_log[SECTOR + at] ^= 0xFF;
+            for (hive, log) in [(&bad, &log), (&file, &bad_log), (&bad, &bad_log)] {
+                let logs = [("x.LOG1".to_string(), log.clone())];
+                if let Ok(hive) = Hive::load_shared(std::sync::Arc::new(hive.clone()), &logs) {
+                    let _ = hive.deleted_keys();
+                    if let Ok(root) = hive.root() {
+                        for key in root.subkeys().unwrap_or_default() {
+                            let _ = key.name();
+                            let _ = key.values();
+                        }
                     }
                 }
             }

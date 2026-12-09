@@ -89,7 +89,28 @@ impl LiveCollector for Handles {
         &FIELDS
     }
 
+    fn streamed(&self) -> bool {
+        true
+    }
+
     fn collect(&self) -> Result<Vec<Value>, LiveError> {
+        let mut entries = Vec::new();
+        self.collect_each(&mut |entry| {
+            entries.push(entry);
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+
+    /// The handles are held as they were found, which is small, and each
+    /// is made into an entry only as it is handed over: the entries of a
+    /// few hundred thousand handles, held at once, are hundreds of
+    /// megabytes.
+    #[cfg_attr(not(windows), allow(unused_variables))]
+    fn collect_each(
+        &self,
+        sink: &mut dyn FnMut(Value) -> Result<(), LiveError>,
+    ) -> Result<(), LiveError> {
         #[cfg(windows)]
         {
             let found = crate::win_handles::handles()
@@ -103,7 +124,7 @@ impl LiveCollector for Handles {
                 .into_iter()
                 .map(|volume| (volume.device, volume.letter))
                 .collect();
-            Ok(entries(&found, &processes, &volumes))
+            each_entry(&found, &processes, &volumes, sink)
         }
         #[cfg(not(windows))]
         Err(LiveError::Failed(
@@ -123,17 +144,34 @@ fn drive_path(name: &str, volumes: &[(String, String)]) -> Option<String> {
     })
 }
 
-#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+/// Every handle as an entry, all at once.
+#[cfg(test)]
 fn entries(
     found: &[Found],
     processes: &HashMap<u32, (String, Option<String>)>,
     volumes: &[(String, String)],
 ) -> Vec<Value> {
+    let mut entries = Vec::new();
+    each_entry(found, processes, volumes, &mut |entry| {
+        entries.push(entry);
+        Ok(())
+    })
+    .expect("nothing refuses an entry here");
+    entries
+}
+
+/// Gives each handle to `sink` as an entry, by process and then by number.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+fn each_entry(
+    found: &[Found],
+    processes: &HashMap<u32, (String, Option<String>)>,
+    volumes: &[(String, String)],
+    sink: &mut dyn FnMut(Value) -> Result<(), LiveError>,
+) -> Result<(), LiveError> {
     let mut found: Vec<&Found> = found.iter().collect();
     found.sort_by_key(|handle| (handle.pid, handle.handle));
-    found
-        .into_iter()
-        .map(|handle| {
+    for handle in found {
+        let entry = {
             let process = processes.get(&handle.pid);
             let is_file = handle.kind.as_deref() == Some("File");
             json!({
@@ -160,8 +198,10 @@ fn entries(
                 "object": (handle.object != 0).then(|| format!("0x{:016x}", handle.object)),
                 "note": handle.note,
             })
-        })
-        .collect()
+        };
+        sink(entry)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

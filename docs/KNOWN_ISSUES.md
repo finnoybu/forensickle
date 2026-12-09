@@ -28,18 +28,6 @@ unreadable entries, and no error is reported.
   kept; open it directly.
 - **Issue:** #2
 
-### KI-3: Some characters in registry names are wrong
-
-Key and value names that Windows stores one byte to a character are read
-as Latin-1. Characters in the range 0x80 to 0x9F (for example curly
-quotes and the euro sign) are reported as control characters.
-
-- **Affects:** key and value names in all registry artifacts. Names
-  stored as UTF-16, and all value data, are not affected.
-- **Workaround:** none in the results; the hive is in the package when
-  sources are kept.
-- **Issue:** #3
-
 ### KI-4: One unreadable registry subkey hides its siblings
 
 If one subkey of a key cannot be read, the whole list of that key's

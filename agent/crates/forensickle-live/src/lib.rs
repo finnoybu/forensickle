@@ -187,6 +187,24 @@ pub trait LiveCollector: Sync {
     /// Every field an entry carries, and no others. See `Parser::fields`.
     fn fields(&self) -> &'static [&'static str];
     fn collect(&self) -> Result<Vec<Value>, LiveError>;
+    /// True for a collector with more entries than should be held at once
+    /// (every handle of every process is hundreds of thousands). Whoever
+    /// runs it then calls `collect_each` and writes the entries as they
+    /// come. See `Parser::streamed`.
+    fn streamed(&self) -> bool {
+        false
+    }
+    /// Gives each entry to `sink` as it is made. What `sink` returns as an
+    /// error ends the collecting and is returned.
+    fn collect_each(
+        &self,
+        sink: &mut dyn FnMut(Value) -> Result<(), LiveError>,
+    ) -> Result<(), LiveError> {
+        for entry in self.collect()? {
+            sink(entry)?;
+        }
+        Ok(())
+    }
     /// For a collector that finds files as it goes: the files its entries
     /// are of, which can be kept in a package as any source is. None for
     /// a collector that reads the running system and no file.

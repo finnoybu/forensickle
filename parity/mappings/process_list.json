@@ -4,12 +4,16 @@
     "velociraptor": {
       "source": "Windows.System.Pslist",
       "collect": "velociraptor.exe artifacts collect Windows.System.Pslist --format=json",
-      "notes": "Checked against full runs of Velociraptor 0.77.4 on 2026-11-29. Groups and privileges are covered but not compared value for value: Velociraptor reports them as maps keyed by SID and by name, Forensickle as lists. Certificate names are compared by content, not rendering: Forensickle keeps the string Windows produces, and Velociraptor omits the values of attributes it has no name for. Velociraptor drops a leading zero from serial numbers. A system file can be listed in several catalogs; signer details are compared only where both tools read the same one.",
+      "notes": "Checked against full runs of Velociraptor 0.77.4 on 2026-11-29. Groups and privileges are covered but not compared value for value: Velociraptor reports them as maps keyed by SID and by name, Forensickle as lists. Certificate names are compared by content, not rendering: Forensickle keeps the string Windows produces, and Velociraptor omits the values of attributes it has no name for. Velociraptor drops a leading zero from serial numbers. A system file can be listed in several catalogs; signer details are compared only where both tools read the same one. Two fields are allowed to differ and no others. CommandLine: a process that has split its own command line with NULs is read to the first of them by Velociraptor and whole by Forensickle. TokenIsElevated: where a token cannot be opened Velociraptor says false and Forensickle says nothing. Processes start and end between the two readings, more of them when other artifacts are collected in the same run, so one in twenty of the reference's may be missing. In a run on 2026-12-08, 3 command lines of 376 and one elevation of 420 differed and nothing else, and 8 of the reference's 428 processes were not found.",
       "key": [
         "Pid"
       ],
-      "record_tolerance": 0.02,
-      "value_tolerance": 0.02,
+      "record_tolerance": 0.05,
+      "value_tolerance": 0.0,
+      "value_tolerances": {
+        "CommandLine": 0.02,
+        "TokenIsElevated": 0.01
+      },
       "fields": {
         "Pid": "pid",
         "Ppid": "parent_pid",

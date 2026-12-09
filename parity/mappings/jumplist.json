@@ -66,7 +66,7 @@
         "MRU": "number",
         "EntryNumber": "text",
         "CreationTime": "time_seconds",
-        "LastModified": "time_seconds",
+        "LastModified": "time_seconds_or_unset",
         "Hostname": "text",
         "MacAddress": "mac",
         "Path": "before_arrow",
@@ -113,7 +113,8 @@
         "JLECmd is run on the copies Forensickle kept, so the times it gives for the jump list file itself are the copies' and are not compared.",
         "Where a shortcut's steps do not lead to a file or folder (a control panel page, the results of a search, a name kept as a reference into a program), each tool has its own name for the place and the path is not compared; the rest of the shortcut is.",
         "For a shortcut with no steps JLECmd writes the share and the rest of the path in this column; Forensickle gives that as target_path, which is compared in its place.",
-        "A file on a drive that is not NTFS has no file table record. The number stored in its place is read differently by the two tools for three entries on one exFAT drive of the test machine, which the tolerance allows."
+        "A file on a drive that is not NTFS has no file table record. The number stored in its place is read differently by the two tools for three entries on one exFAT drive of the test machine, which the tolerance allows.",
+        "An entry whose table row holds no time of last use: JLECmd writes the first day of 1601 and Forensickle gives nothing. Such a time is taken as no time and not compared. One entry of 5,782 was like this on 2026-12-08."
       ],
       "fallback_ours": {
         "TargetIDAbsolutePath": "target_path"

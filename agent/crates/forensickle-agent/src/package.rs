@@ -38,12 +38,12 @@ use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
+use crate::watch::Moving;
+use forensickle_core::envelope::read_method;
 use forensickle_core::plan::{resolve, ArtifactSetting, ParseOn, Profile, RunMode};
 use forensickle_core::profiles::Profiles;
 use forensickle_core::registry::{PlatformConfig, SourceType};
 use forensickle_core::snapshot::{self, Snapshot};
-use crate::watch::Moving;
-use forensickle_core::envelope::read_method;
 use forensickle_core::space::{self, Guarded};
 use forensickle_core::{
     hash, paths, time, History, Identity, Platform, Registry, ResultEnvelope, SourceRecord,
@@ -1871,7 +1871,8 @@ fn run_sources(
         config.source_type,
         SourceType::File | SourceType::EseDatabase | SourceType::SqliteDatabase
     ) && parse_on == ParseOn::Endpoint
-        && forensickle_parsers::lookup(artifact_id, platform).is_some_and(|p| p.streamed())
+        && forensickle_parsers::lookup(artifact_id, platform)
+            .is_some_and(|p| p.streamed() && !p.together())
     {
         return run_ntfs(
             zip,
@@ -3534,12 +3535,16 @@ fn run_live(
                 .messages
                 .push("no Rust collector for this live artifact yet".to_string());
         }
+        // A collector with too many entries to hold writes them as it
+        // makes them. One that finds files has to be asked for them once
+        // it is done, so it is not run this way.
+        Some(collector) if collector.streamed() && parse_on == ParseOn::Endpoint && !keeping => {
+            write_live_streamed(zip, artifact_id, identity, collector, &mut outcome)?;
+        }
         Some(collector) => match answer_within(
             move || {
                 collector.collect().map(|entries| {
-                    let found = keeping
-                        .then(|| collector.found_files(&entries))
-                        .flatten();
+                    let found = keeping.then(|| collector.found_files(&entries)).flatten();
                     (entries, found)
                 })
             },
@@ -3615,6 +3620,86 @@ fn run_live(
         },
     }
     Ok(outcome)
+}
+
+/// Runs a collector that hands its entries over one at a time, writing
+/// them to the package as they come: one file of lines and a result that
+/// names it, as `write_streamed` leaves for a parser. A collector that
+/// hands nothing over for `STALL_LIMIT`, or fails, leaves nothing of the
+/// artifact in the package, as one that answers all at once does.
+fn write_live_streamed(
+    zip: &mut Zip,
+    artifact_id: &str,
+    identity: &Identity,
+    collector: &'static dyn forensickle_live::LiveCollector,
+    outcome: &mut Outcome,
+) -> io::Result<()> {
+    let part = format!("results/{artifact_id}.1.jsonl");
+    zip.start_file(part.as_str(), options()).map_err(zip_err)?;
+    let mut count = 0u64;
+    let mut pending: Vec<u8> = Vec::with_capacity(PENDING + 64 * 1024);
+    let collecting = crate::watch::Watch::start(format!("collecting {artifact_id}"), stall_limit());
+    let ran = crate::watch::run_watched(
+        &collecting,
+        move |give: &mut dyn FnMut(
+            serde_json::Value,
+        ) -> Result<(), forensickle_live::LiveError>| { collector.collect_each(give) },
+        || forensickle_live::LiveError::Failed("the collecting was stopped".into()),
+        &mut |entry| {
+            serde_json::to_writer(&mut pending, &entry).map_err(io::Error::other)?;
+            pending.push(b'\n');
+            count += 1;
+            if pending.len() >= PENDING {
+                zip.write_all(&pending)?;
+                pending.clear();
+            }
+            Ok(())
+        },
+    )?;
+    let failed = match ran {
+        crate::watch::Parsed::Done(Ok(())) => None,
+        crate::watch::Parsed::Done(Err(e)) => Some(e.to_string()),
+        crate::watch::Parsed::Stalled(_) => Some(format!(
+            "the system had not answered after {} s, so this artifact was left; nothing of it \
+             is in the package",
+            stall_limit().as_secs()
+        )),
+        crate::watch::Parsed::Failed => {
+            Some("reading it stopped unexpectedly; nothing of it is in the package".into())
+        }
+    };
+    if let Some(why) = failed {
+        // No half a result is left in the package.
+        zip.abort_file().map_err(zip_err)?;
+        outcome.status = "error";
+        outcome.messages.push(why);
+        return Ok(());
+    }
+    let mut parts = Vec::new();
+    if count == 0 {
+        zip.abort_file().map_err(zip_err)?;
+    } else {
+        zip.write_all(&pending)?;
+        parts.push(part);
+    }
+    let result_path = format!("results/{artifact_id}.json");
+    let mut envelope = ResultEnvelope::new(
+        artifact_id,
+        identity,
+        ParseOn::Endpoint,
+        time::epoch_ms_now(),
+        Vec::new(),
+        Vec::new(),
+    );
+    envelope.entries_files = parts;
+    envelope.entry_count = Some(count);
+    zip.start_file(result_path.as_str(), options())
+        .map_err(zip_err)?;
+    serde_json::to_writer_pretty(&mut *zip, &envelope).map_err(io::Error::other)?;
+    outcome.entries = Some(count as usize);
+    outcome.result_path = Some(result_path);
+    outcome.status = "parsed";
+    Ok(())
 }
 
 /// Of the files an artifact found, those that can be kept and leave the
@@ -3693,10 +3778,126 @@ mod tests {
         }
     }
 
+    /// A collector that hands its entries over one at a time: as many as
+    /// `HANDED` says, and then an error if `HANDS_FAIL` is set.
+    struct HandsOver;
+    static HANDED: std::sync::Mutex<u64> = std::sync::Mutex::new(0);
+    static HANDS_FAIL: std::sync::Mutex<bool> = std::sync::Mutex::new(false);
+
+    impl forensickle_live::LiveCollector for HandsOver {
+        fn artifact_id(&self) -> &'static str {
+            "hands_over"
+        }
+        fn platforms(&self) -> &'static [Platform] {
+            &[]
+        }
+        fn fields(&self) -> &'static [&'static str] {
+            &["number"]
+        }
+        fn streamed(&self) -> bool {
+            true
+        }
+        fn collect(&self) -> Result<Vec<Value>, forensickle_live::LiveError> {
+            unreachable!("a collector that hands its entries over is asked for them that way")
+        }
+        fn collect_each(
+            &self,
+            sink: &mut dyn FnMut(Value) -> Result<(), forensickle_live::LiveError>,
+        ) -> Result<(), forensickle_live::LiveError> {
+            for number in 0..*HANDED.lock().unwrap() {
+                sink(serde_json::json!({ "number": number }))?;
+            }
+            if *HANDS_FAIL.lock().unwrap() {
+                return Err(forensickle_live::LiveError::Failed(
+                    "it could not be read".into(),
+                ));
+            }
+            Ok(())
+        }
+    }
+
     pub(super) fn planted_collector(
         artifact_id: &str,
     ) -> Option<&'static dyn forensickle_live::LiveCollector> {
-        (artifact_id == "finds_files").then_some(&Planted as &dyn forensickle_live::LiveCollector)
+        match artifact_id {
+            "finds_files" => Some(&Planted as &dyn forensickle_live::LiveCollector),
+            "hands_over" => Some(&HandsOver as &dyn forensickle_live::LiveCollector),
+            _ => None,
+        }
+    }
+
+    /// A collector that hands its entries over has them written as lines,
+    /// with a result that names the file and counts them. One with nothing
+    /// to hand over leaves a result and no file of lines, and one that
+    /// fails part-way leaves nothing of itself in the package.
+    #[test]
+    fn a_live_artifact_that_hands_its_entries_over_is_written_as_they_come() {
+        let fx = fixture("hands-over");
+        let definition: forensickle_core::ArtifactDefinition =
+            serde_json::from_value(serde_json::json!({
+                "artifact_id": "hands_over", "display_name": "hands_over", "category": "Test",
+                "can_parse": true, "can_retain": false,
+                "platforms": { Platform::current().as_str(): { "source_type": "live_data" } }
+            }))
+            .unwrap();
+        let registry = Registry::from_definitions(vec![definition]).unwrap();
+        let profile = Profile {
+            name: "hands".into(),
+            artifacts: [(
+                "hands_over".to_string(),
+                ArtifactSetting {
+                    parse: true,
+                    collect: Collect::None,
+                    parse_location: None,
+                },
+            )]
+            .into_iter()
+            .collect(),
+        };
+        let lines = "results/hands_over.1.jsonl";
+        let result = "results/hands_over.json";
+
+        *HANDED.lock().unwrap() = 5000;
+        let run = collect_package(&registry, &profile, &fx, "some");
+        let outcome = &run.manifest.artifacts["hands_over"];
+        assert_eq!(outcome.status, "parsed", "{:?}", outcome.messages);
+        assert_eq!(outcome.entries, Some(5000));
+        assert_eq!(outcome.result_path.as_deref(), Some(result));
+        let held = read_entry(&run.package_path, lines);
+        let numbers: Vec<u64> = std::str::from_utf8(&held)
+            .unwrap()
+            .lines()
+            .map(|line| {
+                serde_json::from_str::<Value>(line).unwrap()["number"]
+                    .as_u64()
+                    .unwrap()
+            })
+            .collect();
+        assert_eq!(numbers, (0..5000).collect::<Vec<u64>>());
+        let envelope: Value =
+            serde_json::from_slice(&read_entry(&run.package_path, result)).unwrap();
+        assert_eq!(envelope["entries_files"], serde_json::json!([lines]));
+        assert_eq!(envelope["entry_count"], 5000);
+
+        *HANDED.lock().unwrap() = 0;
+        let run = collect_package(&registry, &profile, &fx, "none");
+        let outcome = &run.manifest.artifacts["hands_over"];
+        assert_eq!(outcome.status, "parsed");
+        assert_eq!(outcome.entries, Some(0));
+        let names = entry_names(&run.package_path);
+        assert!(names.iter().any(|name| name == result));
+        assert!(!names.iter().any(|name| name == lines));
+
+        *HANDED.lock().unwrap() = 3;
+        *HANDS_FAIL.lock().unwrap() = true;
+        let run = collect_package(&registry, &profile, &fx, "failed");
+        *HANDS_FAIL.lock().unwrap() = false;
+        let outcome = &run.manifest.artifacts["hands_over"];
+        assert_eq!(outcome.status, "error");
+        assert_eq!(outcome.messages, ["it could not be read"]);
+        assert!(outcome.result_path.is_none());
+        let names = entry_names(&run.package_path);
+        assert!(!names.iter().any(|name| name == result || name == lines));
     }
 
     /// The files an artifact finds as it runs are kept when a profile asks
@@ -3712,10 +3913,7 @@ mod tests {
         let second = mail.join("made-up.ost");
         std::fs::write(&first, vec![7u8; 3000]).unwrap();
         std::fs::write(&second, vec![9u8; 5000]).unwrap();
-        *PLANTED.lock().unwrap() = vec![
-            first.display().to_string(),
-            second.display().to_string(),
-        ];
+        *PLANTED.lock().unwrap() = vec![first.display().to_string(), second.display().to_string()];
         let definition: forensickle_core::ArtifactDefinition =
             serde_json::from_value(serde_json::json!({
                 "artifact_id": "finds_files", "display_name": "finds_files", "category": "Test",
@@ -3745,7 +3943,11 @@ mod tests {
         // Asked for: both are kept, and are what was on the disk.
         let run = run_with(true, Collect::Upload, "asked");
         let outcome = &run.manifest.artifacts["finds_files"];
-        assert_eq!(outcome.status, "parsed_and_collected", "{:?}", outcome.messages);
+        assert_eq!(
+            outcome.status, "parsed_and_collected",
+            "{:?}",
+            outcome.messages
+        );
         assert_eq!(outcome.entries, Some(2));
         assert_eq!(outcome.source_files.len(), 2);
         let sizes: Vec<u64> = outcome.source_files.iter().map(|s| s.size).collect();
@@ -4637,10 +4839,17 @@ mod tests {
         let fx = fixture("names");
         let out = fx.dir.join("out");
         std::fs::create_dir_all(&out).unwrap();
-        assert_eq!(free_name(&out, "forensickle_LAB_20240301T000000Z"), "forensickle_LAB_20240301T000000Z.zip");
+        assert_eq!(
+            free_name(&out, "forensickle_LAB_20240301T000000Z"),
+            "forensickle_LAB_20240301T000000Z.zip"
+        );
         // One finished and one being written have the first two names.
         std::fs::write(out.join("forensickle_LAB_20240301T000000Z.zip"), b"").unwrap();
-        std::fs::write(out.join("forensickle_LAB_20240301T000000Z-2.zip.partial"), b"").unwrap();
+        std::fs::write(
+            out.join("forensickle_LAB_20240301T000000Z-2.zip.partial"),
+            b"",
+        )
+        .unwrap();
         assert_eq!(
             free_name(&out, "forensickle_LAB_20240301T000000Z"),
             "forensickle_LAB_20240301T000000Z-3.zip"
@@ -4733,7 +4942,9 @@ mod tests {
             assert_eq!(log.matches("removed ").count(), 4, "{log}");
         }
         assert!(
-            log.contains("forensickle_LAB_20240302T000000Z.zip.partial was left in the output folder"),
+            log.contains(
+                "forensickle_LAB_20240302T000000Z.zip.partial was left in the output folder"
+            ),
             "{log}"
         );
         assert!(!log.contains("notes.txt"));

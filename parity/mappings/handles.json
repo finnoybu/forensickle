@@ -11,14 +11,18 @@
       ],
       "notes": [
         "Velociraptor is asked for the handles to files, sections and registry keys, which is what its artifact offers. Forensickle lists every kind; only those three are compared.",
-        "Handles are opened and closed all the time and the two tools run one after the other, so some handles are in one list and not the other, and a number can have been given to something else in between. The tolerances allow for that."
+        "Handles are opened and closed all the time and the two tools run one after the other, so some handles are in one list and not the other, and a number can have been given to something else in between. So one in a hundred of the matched handles may differ in what kind of thing it is and in its name; the process it belongs to must be the same. In a run on 2026-12-08, of 33,388 matched handles one name differed and nothing else, and 0.4% of the reference's handles were not found."
       ],
       "key": [
         "ProcPid",
         "Handle"
       ],
       "record_tolerance": 0.15,
-      "value_tolerance": 0.05,
+      "value_tolerance": 0.0,
+      "value_tolerances": {
+        "Type": 0.01,
+        "Name": 0.01
+      },
       "include_ours": {
         "type": "^(File|Section|Key)$"
       },

@@ -63,7 +63,6 @@
 //!                     before where the undo data says
 
 use std::collections::{HashMap, HashSet};
-use std::io::Read;
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
@@ -410,8 +409,10 @@ fn attribute_names(data: &[u8]) -> HashMap<u16, String> {
     names
 }
 
-/// The NTFS part of a client record.
-struct Ntfs {
+/// The NTFS part of a client record. What it writes and what it undoes
+/// are read where they are in the record and not copied out of it: a log
+/// has a million records and more.
+struct Ntfs<'a> {
     redo: u16,
     undo: u16,
     redo_length: u16,
@@ -423,20 +424,20 @@ struct Ntfs {
     target_block_size: u16,
     target_vcn: i64,
     lcns: Vec<i64>,
-    redo_data: Vec<u8>,
-    undo_data: Vec<u8>,
+    redo_data: &'a [u8],
+    undo_data: &'a [u8],
 }
 
-fn slice(
-    data: &[u8],
+fn slice<'a>(
+    data: &'a [u8],
     offset: usize,
     length: usize,
     what: &str,
     lsn: u64,
     problems: &mut Vec<String>,
-) -> Vec<u8> {
+) -> &'a [u8] {
     if length == 0 || offset >= data.len() {
-        return Vec::new();
+        return &[];
     }
     let end = if offset + length > data.len() {
         problems.push(format!(
@@ -447,10 +448,10 @@ fn slice(
     } else {
         offset + length
     };
-    data[offset..end].to_vec()
+    &data[offset..end]
 }
 
-fn ntfs(data: &[u8], lsn: u64, problems: &mut Vec<String>) -> Ntfs {
+fn ntfs<'a>(data: &'a [u8], lsn: u64, problems: &mut Vec<String>) -> Ntfs<'a> {
     let count = u16_at(data, 14) as usize;
     let mut lcns = Vec::new();
     for i in 0..count {
@@ -497,7 +498,7 @@ fn ntfs(data: &[u8], lsn: u64, problems: &mut Vec<String>) -> Ntfs {
     }
 }
 
-impl Ntfs {
+impl Ntfs<'_> {
     fn on_file_record(&self) -> bool {
         ON_FILE_RECORDS.contains(&self.redo) || ON_FILE_RECORDS.contains(&self.undo)
     }
@@ -524,7 +525,7 @@ impl Ntfs {
             .then(|| {
                 let first = u16_at(&self.redo_data, 0x14);
                 let number = (first >= 0x38).then(|| u64::from(u32_at(&self.redo_data, 0x2C)));
-                (self.redo_data.as_slice(), number)
+                (self.redo_data, number)
             })
     }
 }
@@ -1108,12 +1109,9 @@ impl Parser for NtfsLogFile {
                 path: source.original_path.clone(),
                 source: e,
             };
-            let mut bytes = Vec::new();
-            source
-                .open()
-                .map_err(io)?
-                .read_to_end(&mut bytes)
-                .map_err(io)?;
+            // Read where it is: the records are taken out of it into the
+            // log below, and it is let go of before they are decoded.
+            let bytes = source.whole().map_err(io)?;
             let log = match read_log(&bytes) {
                 Ok(log) => log,
                 Err(why) => {

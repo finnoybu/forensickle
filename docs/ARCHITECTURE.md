@@ -194,7 +194,10 @@ report.html               the report, made from the manifest and the log; it
 results/<artifact>.json   one result envelope per parsed artifact
 results/<artifact>.<n>.jsonl
                           the entries of an artifact with too many to hold at
-                          once, one to a line, a file for each source
+                          once, one to a line, written as they are read: a
+                          file for each source, or one file where the entries
+                          come from the running system or from sources that
+                          have to be read together
 sources/<folder>/<name>   collected source files, each under its own name
                           in a folder named for the folder it was in
 ```
@@ -507,6 +510,13 @@ not in it, and the file may have changed while it was read. A hive collected
 this way is like one from a machine that lost power, so each hive's
 transaction logs (`.LOG1`, `.LOG2`) are collected with it.
 
+A hive is read from the copy that was collected and no second copy of it is
+made. Where its logs change it, only the blocks they change (a hive is made
+of blocks of 4,096 bytes or a multiple of that, and nothing in it lies
+across two) are held apart with the changes made in them, and everything
+else is read where it is. A hive whose blocks cannot be told apart, or more
+than half of which the logs change, is copied whole as before.
+
 A file small enough that NTFS keeps its contents inside its own record (up
 to about 700 bytes: lock files, small settings) has no clusters of its own;
 its contents are read from that record, which is on the volume too.
@@ -770,20 +780,24 @@ target/release/forensickle-agent list
 target/release/forensickle-agent collect --profile triage --output E:\cases\001
 ```
 
-Four development aids are built as examples of the parsers' crate, for
+Five development aids are built as examples of the parsers' crate, for
 looking at a file the way the parsers read it:
 
 ```
 cargo run --release -p forensickle-parsers --example hivedump -- <hive> [--key PATH] [log ...]
 cargo run --release -p forensickle-parsers --example hivetree -- <hive> <key path> <depth> [log ...]
 cargo run --release -p forensickle-parsers --example hivevalue -- <hive> <key path> <value name> [log ...]
+cargo run --release -p forensickle-parsers --example hiveshared -- <folder>
 cargo run --release -p forensickle-parsers --example parse -- <artifact> <original path>=<local file> ...
 ```
 
 `hivedump` loads a hive with its logs and says what replaying them did;
 `hivetree` prints a key and what is under it; `hivevalue` prints one value
 in full, as hex beside text, for working out a layout that is not
-published; `parse` runs one parser over files on disk.
+published; `hiveshared` checks that every hive under a folder reads the
+same from a shared copy, with only the changed blocks held apart, as it does
+copied whole, and prints counts only; `parse` runs one parser over files on
+disk.
 
 Every build knows which it is. The version's third number is the count of
 commits behind the source it was built from, so it goes up with each commit

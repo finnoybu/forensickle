@@ -4,13 +4,13 @@
     "velociraptor": {
       "source": "Windows.System.DNSCache",
       "collect": "velociraptor.exe artifacts collect Windows.System.DNSCache --format=json",
-      "notes": "Column names taken from the published artifact, not yet checked against real output. Velociraptor reads the cache through WMI and reports a readable label and the raw number for record type, status and section. Time to live counts down, so it is not compared.",
+      "notes": "Column names taken from the published artifact, not yet checked against real output. Velociraptor reads the cache through WMI and reports a readable label and the raw number for record type, status and section. Time to live counts down, so it is not compared. A record is known by its name and what it holds, and nothing else about it changes between the two readings, so no field is allowed to differ: in a run on 2026-12-08 all 32 records matched and every value was equal. Names come and go from the cache, which the allowance for records covers.",
       "key": [
         "Name",
         "Record"
       ],
       "record_tolerance": 0.1,
-      "value_tolerance": 0.02,
+      "value_tolerance": 0.0,
       "fields": {
         "Name": "entry",
         "Record": "record",

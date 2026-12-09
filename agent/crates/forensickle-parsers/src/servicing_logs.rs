@@ -62,7 +62,6 @@ use std::collections::HashMap;
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 
-use crate::lnk::bytes_of;
 use crate::wer::text_of;
 use crate::{ParseError, Parser, SourceFile};
 
@@ -152,32 +151,71 @@ fn last_field<'a>(text: &'a str, label: &str) -> Option<&'a str> {
 }
 
 /// The lines of a log, each with its number from 1. The logs are UTF-8;
-/// one written as UTF-16 is read as that.
-fn lines_of(source: &SourceFile) -> Result<Vec<(usize, String)>, ParseError> {
-    let data = bytes_of(source)?;
+/// one written as UTF-16 is read as that. A log is hundreds of megabytes
+/// on a machine that has been serviced for years, so it is read where it
+/// is and its lines are made into text one at a time, as they are asked
+/// for.
+fn lines_of(source: &SourceFile) -> Result<LinesOf<'_>, ParseError> {
+    let data = source.whole().map_err(|e| ParseError::Io {
+        path: source.original_path.clone(),
+        source: e,
+    })?;
     if crate::text::encoding_of(&data).0 != crate::text::Encoding::Utf8 {
-        return Ok(text_of(&data)
+        let lines: Vec<(usize, String)> = text_of(&data)
             .lines()
             .enumerate()
             .map(|(at, line)| (at + 1, line.to_string()))
-            .collect());
+            .collect();
+        return Ok(LinesOf::Read(lines.into_iter()));
     }
-    let data = data.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&data);
-    Ok(data
-        .split(|&b| b == b'\n')
-        .enumerate()
-        // Only lines that begin with a year can be entries; the rest are
-        // not worth turning into text.
-        .filter(|(_, line)| line.first().is_some_and(u8::is_ascii_digit))
-        .map(|(at, line)| {
-            (
-                at + 1,
-                String::from_utf8_lossy(line)
-                    .trim_end_matches('\r')
-                    .to_string(),
-            )
-        })
-        .collect())
+    let at = if data.starts_with(&[0xEF, 0xBB, 0xBF]) {
+        3
+    } else {
+        0
+    };
+    Ok(LinesOf::Utf8 {
+        data,
+        at,
+        number: 0,
+    })
+}
+
+enum LinesOf<'a> {
+    /// A log that had to be turned into text whole.
+    Read(std::vec::IntoIter<(usize, String)>),
+    /// A log in UTF-8: its bytes, where the next line starts, and how
+    /// many lines have been passed.
+    Utf8 {
+        data: std::borrow::Cow<'a, [u8]>,
+        at: usize,
+        number: usize,
+    },
+}
+
+impl Iterator for LinesOf<'_> {
+    type Item = (usize, String);
+
+    fn next(&mut self) -> Option<(usize, String)> {
+        match self {
+            LinesOf::Read(lines) => lines.next(),
+            LinesOf::Utf8 { data, at, number } => {
+                while *at < data.len() {
+                    let rest = &data[*at..];
+                    let end = rest.iter().position(|&b| b == b'\n').unwrap_or(rest.len());
+                    let line = &rest[..end];
+                    *at += end + 1;
+                    *number += 1;
+                    // Only lines that begin with a year can be entries; the
+                    // rest are not worth turning into text.
+                    if line.first().is_some_and(u8::is_ascii_digit) {
+                        let text = String::from_utf8_lossy(line);
+                        return Some((*number, text.trim_end_matches('\r').to_string()));
+                    }
+                }
+                None
+            }
+        }
+    }
 }
 
 fn blank(source: &SourceFile, fields: &[&str], line: usize, time: &str) -> Map<String, Value> {
@@ -460,6 +498,37 @@ mod tests {
 
     const CBS: &str = r"C:\Windows\Logs\CBS\CBS.log";
     const DISM: &str = r"C:\Windows\Logs\DISM\dism.log";
+
+    /// Lines are numbered from 1 by where they are in the file, whatever
+    /// is between them, and only those that begin with a digit are given:
+    /// with either line ending, with or without a mark at the start or a
+    /// line ending at the end, and in UTF-16 as well.
+    #[test]
+    fn lines_are_given_one_at_a_time_with_their_numbers() {
+        let text = "2024-03-01 first\r\n  continued\n\n2024-03-02 second\r\nx\n2024-03-03 third";
+        let wanted = vec![
+            (1, "2024-03-01 first".to_string()),
+            (4, "2024-03-02 second".to_string()),
+            (6, "2024-03-03 third".to_string()),
+        ];
+        let read = |bytes: Vec<u8>| -> Vec<(usize, String)> {
+            let source = SourceFile::from_bytes("C:/Windows/Logs/CBS/CBS.log", bytes);
+            lines_of(&source).unwrap().collect()
+        };
+        assert_eq!(read(text.as_bytes().to_vec()), wanted);
+        assert_eq!(read(format!("{text}\n").into_bytes()), wanted);
+        let mut marked = vec![0xEF, 0xBB, 0xBF];
+        marked.extend_from_slice(text.as_bytes());
+        assert_eq!(read(marked), wanted);
+        assert!(read(Vec::new()).is_empty());
+        // UTF-16 is turned into text whole, and every line of it is given.
+        let mut wide = vec![0xFF, 0xFE];
+        wide.extend(text.encode_utf16().flat_map(u16::to_le_bytes));
+        let lines = read(wide);
+        assert_eq!(lines.len(), 6);
+        assert_eq!(lines[0], wanted[0]);
+        assert_eq!(lines[3], wanted[1]);
+    }
 
     #[test]
     fn a_log_line_is_split_into_time_writer_and_message() {

@@ -53,10 +53,10 @@ mod lnk;
 mod machine;
 mod mft;
 mod mru;
-pub mod notes;
 mod network_config;
 mod network_history;
 mod notepad_state;
+pub mod notes;
 mod ntfs_boot;
 mod ntfs_indexes;
 mod ntfs_logfile;
@@ -148,6 +148,23 @@ impl SourceFile {
         SourceFile::with_content(original_path, Content::Bytes(bytes.into()))
     }
 
+    /// The whole source: where it is, if it is already in memory, and
+    /// read into a buffer of exactly its size if it is a file.
+    pub fn whole(&self) -> io::Result<std::borrow::Cow<'_, [u8]>> {
+        match &self.content {
+            Content::Bytes(bytes) => Ok(std::borrow::Cow::Borrowed(bytes.as_slice())),
+            Content::File(path) => std::fs::read(path).map(std::borrow::Cow::Owned),
+        }
+    }
+
+    /// The whole source, in a buffer of exactly its size.
+    pub fn read_whole(&self) -> io::Result<Vec<u8>> {
+        match &self.content {
+            Content::Bytes(bytes) => Ok(bytes.to_vec()),
+            Content::File(path) => std::fs::read(path),
+        }
+    }
+
     /// Opens the source at its start.
     pub fn open(&self) -> io::Result<Box<dyn ReadSeek + '_>> {
         Ok(match &self.content {
@@ -195,6 +212,12 @@ pub trait Parser: Sync {
     /// (a file table has one for every file on a drive). Whoever runs the
     /// parser then calls `parse_each` and writes the entries as they come.
     fn streamed(&self) -> bool {
+        false
+    }
+    /// True for a streamed artifact whose sources have to be read together
+    /// and cannot be worked through one at a time: one of them is needed to
+    /// read another (a hive that names what a database's rows refer to).
+    fn together(&self) -> bool {
         false
     }
     /// For a streamed artifact, files to read with each source when they

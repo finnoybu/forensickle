@@ -53,8 +53,6 @@
 //! be megabytes of hex in an entry nobody can read; those are cut to their
 //! first 4 KiB, with their size and hash, and are whole in the kept hive.
 
-use std::io::Read;
-
 use forensickle_core::Platform;
 use serde_json::{json, Value};
 
@@ -432,28 +430,16 @@ fn read_all(sources: &[SourceFile], sink: &mut Sink) -> Result<Value, ParseError
         let lower = path.to_ascii_lowercase();
         lower.ends_with(".log1") || lower.ends_with(".log2") || lower.ends_with(".log")
     };
-    let bytes = |source: &SourceFile| -> Result<Vec<u8>, ParseError> {
-        let io = |e| ParseError::Io {
-            path: source.original_path.clone(),
-            source: e,
-        };
-        let mut bytes = Vec::new();
-        source
-            .open()
-            .map_err(io)?
-            .read_to_end(&mut bytes)
-            .map_err(io)?;
-        Ok(bytes)
-    };
     let mut counts = Counts::default();
     for source in sources.iter().filter(|s| !is_log(&s.original_path)) {
         let prefix = format!("{}.", source.original_path.to_ascii_lowercase());
-        let mut logs = Vec::new();
-        for log in sources.iter().filter(|s| {
-            is_log(&s.original_path) && s.original_path.to_ascii_lowercase().starts_with(&prefix)
-        }) {
-            logs.push((log.original_path.clone(), bytes(log)?));
-        }
+        let logs: Vec<&SourceFile> = sources
+            .iter()
+            .filter(|s| {
+                is_log(&s.original_path)
+                    && s.original_path.to_ascii_lowercase().starts_with(&prefix)
+            })
+            .collect();
         let name = source
             .original_path
             .rsplit(['\\', '/'])
@@ -471,7 +457,10 @@ fn read_all(sources: &[SourceFile], sink: &mut Sink) -> Result<Value, ParseError
                 .or_else(|| system.then(|| "S-1-5-18".to_string())),
             user,
         };
-        match Hive::load(bytes(source)?, &logs) {
+        // What is already in memory is read where it is: only the bins a
+        // log changes are copied.
+        let loaded = Hive::load_source(source, &logs)?;
+        match loaded {
             Ok(hive) => {
                 of.state = hive_state(&hive);
                 counts.hives += 1;

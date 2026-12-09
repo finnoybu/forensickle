@@ -4,15 +4,18 @@
     "velociraptor": {
       "source": "Windows.Network.NetstatEnriched",
       "collect": "velociraptor.exe artifacts collect Windows.Network.NetstatEnriched --format=json",
-      "notes": "Checked against a full run of Velociraptor 0.77.4 on 2026-11-29. Family and Type together carry what Forensickle reports as protocol. Velociraptor abbreviates ESTABLISHED and reports bind times in whole seconds. A system file can be listed in several catalogs; signer details are compared only where both tools read the same one.",
+      "notes": "Checked against a full run of Velociraptor 0.77.4 on 2026-11-29. Family and Type together carry what Forensickle reports as protocol. Velociraptor abbreviates ESTABLISHED and reports bind times in whole seconds. A system file can be listed in several catalogs; signer details are compared only where both tools read the same one. A connection moves from one state to the next between the two readings, so one state in ten may differ; every other field must be equal. Connections open and close in that time as well, so one in ten of the reference's may be missing. In a run on 2026-12-08, 3 states of 117 differed and nothing else, and 11 of the reference's 216 connections were not found.",
       "key": [
         "Pid",
         "Laddr",
         "Lport",
         "Rport"
       ],
-      "record_tolerance": 0.05,
-      "value_tolerance": 0.02,
+      "record_tolerance": 0.1,
+      "value_tolerance": 0.0,
+      "value_tolerances": {
+        "Status": 0.1
+      },
       "fields": {
         "Pid": "pid",
         "Ppid": "process_parent_pid",

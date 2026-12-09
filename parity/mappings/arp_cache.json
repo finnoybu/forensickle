@@ -3,13 +3,17 @@
   "references": {
     "velociraptor": {
       "source": "Windows.Network.ArpCache",
-      "notes": "The table changes from second to second, so a tenth of the records may differ between the two readings and one value in twenty of each field. Velociraptor writes a neighbour once for each address its interface has; the first of each is compared. LocalAddress and HardwareAddr are the interface's own addresses, which Forensickle does not report with each neighbour.",
+      "notes": "The table changes from second to second, so a tenth of the records may differ between the two readings. A neighbour found in both can have changed state in between, and gained or lost its hardware address with it, so one value in twenty of those two fields may differ; every other field must be equal. In a run on 2026-12-08 one state in 132 differed and nothing else. Velociraptor writes a neighbour once for each address its interface has; the first of each is compared. LocalAddress and HardwareAddr are the interface's own addresses, which Forensickle does not report with each neighbour.",
       "key": [
         "InterfaceIndex",
         "RemoteAddress"
       ],
       "record_tolerance": 0.1,
-      "value_tolerance": 0.05,
+      "value_tolerance": 0.0,
+      "value_tolerances": {
+        "State": 0.05,
+        "RemoteMACAddress": 0.05
+      },
       "fields": {
         "InterfaceIndex": "interface_index",
         "RemoteAddress": "address",

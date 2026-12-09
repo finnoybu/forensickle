@@ -47,7 +47,6 @@
 //! read yet.
 
 use std::collections::BTreeMap;
-use std::io::Read;
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
@@ -197,19 +196,6 @@ pub(crate) fn load_hives_of<'a>(
         let lower = path.to_ascii_lowercase();
         lower.ends_with(".log1") || lower.ends_with(".log2") || lower.ends_with(".log")
     };
-    let read = |source: &SourceFile| -> Result<Vec<u8>, ParseError> {
-        let io = |e| ParseError::Io {
-            path: source.original_path.clone(),
-            source: e,
-        };
-        let mut bytes = Vec::new();
-        source
-            .open()
-            .map_err(io)?
-            .read_to_end(&mut bytes)
-            .map_err(io)?;
-        Ok(bytes)
-    };
     let mut hives = Vec::new();
     for source in sources
         .iter()
@@ -217,13 +203,17 @@ pub(crate) fn load_hives_of<'a>(
         .filter(|s| !is_log(&s.original_path))
     {
         let prefix = format!("{}.", source.original_path.to_ascii_lowercase());
-        let mut logs = Vec::new();
-        for log in sources.iter().filter(|s| {
-            is_log(&s.original_path) && s.original_path.to_ascii_lowercase().starts_with(&prefix)
-        }) {
-            logs.push((log.original_path.clone(), read(log)?));
-        }
-        let mut hive = Hive::load(read(source)?, &logs)
+        let logs: Vec<&SourceFile> = sources
+            .iter()
+            .copied()
+            .filter(|s| {
+                is_log(&s.original_path)
+                    && s.original_path.to_ascii_lowercase().starts_with(&prefix)
+            })
+            .collect();
+        // What is already in memory is read where it is: only the bins a
+        // log changes are copied.
+        let mut hive = Hive::load_source(source, &logs)?
             .map_err(|e| ParseError::Malformed(format!("{}: {e}", source.original_path)))?;
         hive.name = source.original_path.clone();
         hives.push((source, hive));

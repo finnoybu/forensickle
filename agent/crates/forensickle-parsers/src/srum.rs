@@ -563,15 +563,21 @@ impl Srum {
         entry
     }
 
+    /// Gives each row to `sink` as an entry. What is wrong with the
+    /// database is the inner error, which the caller makes an entry of;
+    /// what `sink` refuses is the outer one, and ends the reading.
     fn read(
         &self,
         source: &SourceFile,
         database: &Database<'_>,
         names: &Names,
-        entries: &mut Vec<Value>,
-    ) -> Result<(), String> {
+        sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<Result<(), String>, ParseError> {
         let state = if database.dirty() { "dirty" } else { "clean" };
-        let map = id_map(database)?;
+        let map = match id_map(database) {
+            Ok(map) => map,
+            Err(reason) => return Ok(Err(reason)),
+        };
         let tables: Vec<String> = if self.tables.is_empty() {
             // Every provider's table is named with a GUID in braces.
             database
@@ -589,6 +595,7 @@ impl Srum {
                 .collect()
         };
         for table in tables {
+            let mut refused = None;
             let outcome = database.rows(&table, &mut |row| {
                 let mut entry = self.blank(source, state);
                 entry.insert("table".into(), json!(table));
@@ -646,19 +653,24 @@ impl Srum {
                 if self.tables.is_empty() {
                     entry.insert("values".into(), json!(other_values(row)));
                 }
-                entries.push(Value::Object(entry));
-                Ok(())
+                sink(Value::Object(entry)).map_err(|e| {
+                    refused = Some(e);
+                    String::new()
+                })
             });
+            if let Some(refused) = refused {
+                return Err(refused);
+            }
             // A table that stops being readable part way keeps what was
             // read, and says where it stopped.
             if let Err(reason) = outcome {
                 let mut entry = self.blank(source, state);
                 entry.insert("table".into(), json!(table));
                 entry.insert("error".into(), json!(reason));
-                entries.push(Value::Object(entry));
+                sink(Value::Object(entry))?;
             }
         }
-        Ok(())
+        Ok(Ok(()))
     }
 }
 
@@ -694,9 +706,8 @@ pub(crate) fn each_database(
             path: source.original_path.clone(),
             source: e,
         })?;
-        let outcome =
-            Database::open_named(file, &source.original_path)
-                .and_then(|database| read(source, &database, &mut entries));
+        let outcome = Database::open_named(file, &source.original_path)
+            .and_then(|database| read(source, &database, &mut entries));
         if let Err(reason) = outcome {
             entries.push(failed(source, reason));
         }
@@ -719,6 +730,31 @@ impl Parser for Srum {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        self.parse_each(sources, &mut |entry| {
+            entries.push(entry);
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+
+    /// The database has a row for every program for every hour it has
+    /// kept, which is hundreds of thousands of entries: too many to hold.
+    fn streamed(&self) -> bool {
+        true
+    }
+
+    /// The rows name accounts and networks by number, and the names are
+    /// in the SOFTWARE hive, which is another of the sources.
+    fn together(&self) -> bool {
+        true
+    }
+
+    fn parse_each(
+        &self,
+        sources: &[SourceFile],
+        sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<Value, ParseError> {
         // The SOFTWARE hive comes along for the names it has; the rows are
         // reported without them if it cannot be read.
         let is_hive = |source: &SourceFile| {
@@ -732,16 +768,25 @@ impl Parser for Srum {
             .ok()
             .and_then(|hives| hives.first().map(|(_, hive)| names(hive)))
             .unwrap_or_default();
-        each_database(
-            &databases,
-            |source, database, entries| self.read(source, database, &names, entries),
-            |source, reason| {
+        for source in databases {
+            let file = source.open().map_err(|e| ParseError::Io {
+                path: source.original_path.clone(),
+                source: e,
+            })?;
+            let outcome = match Database::open_named(file, &source.original_path) {
+                Ok(database) => self.read(source, &database, &names, sink)?,
+                Err(reason) => Err(reason),
+            };
+            // A database that cannot be opened or read is an entry that
+            // says so, after whatever was read of it.
+            if let Err(reason) = outcome {
                 let mut entry = self.blank(source, "");
                 entry.insert("database_state".into(), Value::Null);
                 entry.insert("error".into(), json!(reason));
-                Value::Object(entry)
-            },
-        )
+                sink(Value::Object(entry))?;
+            }
+        }
+        Ok(Value::Null)
     }
 }
 
@@ -1016,6 +1061,38 @@ mod tests {
         assert_eq!(alone[0]["database_state"], "clean");
         assert_eq!(alone[0]["user_sid"], "S-1-5-21-1-2-3-1001");
         assert_eq!(alone[0]["user_name"], Value::Null);
+    }
+
+    /// The rows are handed over one at a time, and whoever takes them can
+    /// stop the reading: what it refuses is the error, and no more rows
+    /// are read.
+    #[test]
+    fn rows_are_handed_over_as_they_are_read_and_a_refusal_ends_it() {
+        let sources = [srudb(false), software()];
+        assert!(APP_RESOURCE_USAGE.streamed());
+        let mut given = Vec::new();
+        APP_RESOURCE_USAGE
+            .parse_each(&sources, &mut |entry| {
+                given.push(entry);
+                Ok(())
+            })
+            .unwrap();
+        assert_eq!(given, APP_RESOURCE_USAGE.parse(&sources).unwrap());
+        assert_eq!(given.len(), 3);
+
+        let mut taken = 0;
+        let refused = APP_RESOURCE_USAGE.parse_each(&sources, &mut |_| {
+            taken += 1;
+            if taken == 2 {
+                return Err(ParseError::Malformed("no more".into()));
+            }
+            Ok(())
+        });
+        assert_eq!(
+            refused.unwrap_err().to_string(),
+            ParseError::Malformed("no more".into()).to_string()
+        );
+        assert_eq!(taken, 2);
     }
 
     #[test]
