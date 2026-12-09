@@ -41,7 +41,9 @@ pub fn now() -> Option<LastAccess> {
 #[cfg(windows)]
 fn read() -> Option<u32> {
     use windows_sys::Win32::Foundation::ERROR_SUCCESS;
-    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD};
+    use windows_sys::Win32::System::Registry::{
+        RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD,
+    };
 
     let wide = |text: &str| -> Vec<u16> { text.encode_utf16().chain(std::iter::once(0)).collect() };
     let key = wide("SYSTEM\\CurrentControlSet\\Control\\FileSystem");
@@ -69,9 +71,111 @@ fn read() -> Option<u32> {
     None
 }
 
+/// Opens a file of the endpoint for reading without its last-access time
+/// being set by what is read from it.
+///
+/// Windows sets a file's last-access time when it is read, where the
+/// machine keeps those times, unless it is told for that handle to leave
+/// the time alone. Telling it takes the right to write the file's
+/// attributes, so the file is opened with that right beside the right to
+/// read: nothing is written to the file or to its attributes. Where the
+/// file cannot be opened that way (no such right, or a volume that cannot
+/// be written to) it is opened to read only, as it was before, and the
+/// time may then be set. Elsewhere than on Windows this is `File::open`.
+pub fn open(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Foundation::{FILETIME, GENERIC_READ};
+        use windows_sys::Win32::Storage::FileSystem::{SetFileTime, FILE_WRITE_ATTRIBUTES};
+
+        let with_attributes = std::fs::OpenOptions::new()
+            .access_mode(GENERIC_READ | FILE_WRITE_ATTRIBUTES)
+            .open(path);
+        if let Ok(file) = with_attributes {
+            // Both halves all ones: "leave this time as it is for
+            // whatever is done through this handle".
+            let leave = FILETIME {
+                dwLowDateTime: u32::MAX,
+                dwHighDateTime: u32::MAX,
+            };
+            // SAFETY: the handle is that of the file just opened, which
+            // lives past the call, and the pointer is to a live local.
+            // A refusal leaves the file as readable as it was.
+            unsafe {
+                SetFileTime(
+                    file.as_raw_handle().cast(),
+                    std::ptr::null(),
+                    &leave,
+                    std::ptr::null(),
+                );
+            }
+            return Ok(file);
+        }
+    }
+    std::fs::File::open(path)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A file read through `open` keeps the last-access time it had. The
+    /// same file read in the ordinary way is the check that the machine
+    /// sets these times at all: where it does not, nothing is shown and
+    /// the test says so.
+    #[test]
+    #[cfg(windows)]
+    fn a_file_read_through_open_keeps_its_last_access_time() {
+        use std::io::Read;
+        use std::time::{Duration, SystemTime};
+
+        let dir = std::env::temp_dir().join(format!("fs-last-access-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("read.txt");
+        std::fs::write(&path, vec![b'a'; 64 * 1024]).unwrap();
+        // Long ago, so that a time set now is plainly another.
+        let then = SystemTime::now() - Duration::from_secs(40 * 24 * 60 * 60);
+        let set = || {
+            let file = std::fs::OpenOptions::new().write(true).open(&path).unwrap();
+            file.set_times(std::fs::FileTimes::new().set_accessed(then))
+                .unwrap();
+        };
+        let accessed = || std::fs::metadata(&path).unwrap().accessed().unwrap();
+        let near = |a: SystemTime, b: SystemTime| {
+            a.duration_since(b)
+                .or_else(|_| b.duration_since(a))
+                .unwrap()
+                < Duration::from_secs(60)
+        };
+
+        set();
+        assert!(near(accessed(), then), "the time was set to begin with");
+        let mut contents = Vec::new();
+        open(&path).unwrap().read_to_end(&mut contents).unwrap();
+        assert_eq!(contents.len(), 64 * 1024);
+        let after_ours = accessed();
+
+        set();
+        contents.clear();
+        std::fs::File::open(&path)
+            .unwrap()
+            .read_to_end(&mut contents)
+            .unwrap();
+        let after_ordinary = accessed();
+        let _ = std::fs::remove_dir_all(&dir);
+
+        if near(after_ordinary, then) {
+            eprintln!("this machine does not set last-access times: nothing was shown");
+            return;
+        }
+        assert!(
+            near(after_ours, then),
+            "the time moved by {:?}",
+            after_ours.duration_since(then)
+        );
+    }
 
     #[test]
     fn the_low_two_bits_say_whether_the_times_are_kept_and_who_chose() {

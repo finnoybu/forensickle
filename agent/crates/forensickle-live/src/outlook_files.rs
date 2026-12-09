@@ -161,7 +161,7 @@ fn describe(path: &Path, kind: &str, sid: Option<&str>) -> Value {
         }
         Err(e) => wrong.push(format!("its size and times could not be read: {e}")),
     }
-    let read = std::fs::File::open(path)
+    let read = forensickle_core::last_access::open(path)
         .and_then(|file| {
             let mut start = Vec::new();
             file.take(1024).read_to_end(&mut start)?;

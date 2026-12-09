@@ -507,9 +507,16 @@ shadow copy is needed.
 
 Every source's record also has `read_method`: `file` for one opened the
 ordinary way, `volume` for one read from the clusters of the volume. The two
-differ in what they can leave behind. Opening a file can set its last-access
-time, where Windows is set to keep those; reading the volume cannot. The
-manifest's `last_access` says how the machine was set when the collection ran:
+differ in what they can leave behind. Reading a file the ordinary way sets
+its last-access time, where Windows is set to keep those; reading the volume
+cannot. So a file opened the ordinary way is opened with Windows told to
+leave that time alone for whatever is read through that opening
+(`forensickle-core/src/last_access.rs`). Telling it takes the right to
+write the file's attributes, so the file is opened with that right beside
+the right to read; nothing is written to the file or its attributes. Where a
+file cannot be opened that way (the account has no such right, or the volume
+cannot be written to) it is opened to read only, and its time may then be
+set. The manifest's `last_access` says how the machine was set when the collection ran:
 `setting` is the registry's `NtfsDisableLastAccessUpdate` as stored, and
 `meaning` says whether the times are kept and whether a person or Windows
 chose. It is null where the setting could not be read. A source's own
@@ -651,8 +658,8 @@ endpoint, which is what lets the same parser read an uploaded hive on a
 tenant; there the `on_disk_*` fields stay empty. Each distinct path is read
 once in a collection, however many artifacts name it, so every artifact
 reports the same reading of a file; up to eight files are read at a time.
-Reading a file can update its last-access time on a volume where Windows
-keeps that up to date.
+The files are opened so that reading them does not set their last-access
+times (see `read_method` above).
 
 Shortcuts, jump lists, the recycle bin and Zone.Identifier streams name
 files a user opened, deleted or downloaded, which can be any size. Those

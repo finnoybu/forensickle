@@ -65,7 +65,8 @@ pub fn open(path: &Path) -> io::Result<File> {
     if is_cloud_only(path) {
         return Err(io::Error::other(CloudOnly));
     }
-    File::open(path)
+    // Without its last-access time being set by the reading.
+    crate::last_access::open(path)
 }
 
 /// What a directory entry says of a file, read without opening it.

@@ -136,6 +136,14 @@ pub enum Content {
 pub trait ReadSeek: Read + Seek {}
 impl<T: Read + Seek> ReadSeek for T {}
 
+/// A whole file, read without its last-access time being set by it.
+fn read_file(path: &std::path::Path) -> io::Result<Vec<u8>> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    forensickle_core::last_access::open(path)?.read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+
 impl SourceFile {
     /// A source to be read from a file: an uploaded copy on a tenant, or a
     /// source too large for the agent to hold in memory.
@@ -153,7 +161,7 @@ impl SourceFile {
     pub fn whole(&self) -> io::Result<std::borrow::Cow<'_, [u8]>> {
         match &self.content {
             Content::Bytes(bytes) => Ok(std::borrow::Cow::Borrowed(bytes.as_slice())),
-            Content::File(path) => std::fs::read(path).map(std::borrow::Cow::Owned),
+            Content::File(path) => read_file(path).map(std::borrow::Cow::Owned),
         }
     }
 
@@ -161,7 +169,7 @@ impl SourceFile {
     pub fn read_whole(&self) -> io::Result<Vec<u8>> {
         match &self.content {
             Content::Bytes(bytes) => Ok(bytes.to_vec()),
-            Content::File(path) => std::fs::read(path),
+            Content::File(path) => read_file(path),
         }
     }
 
@@ -169,7 +177,7 @@ impl SourceFile {
     pub fn open(&self) -> io::Result<Box<dyn ReadSeek + '_>> {
         Ok(match &self.content {
             Content::Bytes(bytes) => Box::new(Cursor::new(bytes.as_slice())),
-            Content::File(path) => Box::new(std::fs::File::open(path)?),
+            Content::File(path) => Box::new(forensickle_core::last_access::open(path)?),
         })
     }
 

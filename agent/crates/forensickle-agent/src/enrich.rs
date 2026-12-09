@@ -481,7 +481,12 @@ impl Stores {
             .flat_map(|entries| entries.filter_map(Result::ok))
             .filter_map(|entry| {
                 let folder = entry.path();
-                let manifest = std::fs::read_to_string(folder.join(MANIFEST)).ok()?;
+                let mut manifest = String::new();
+                std::io::Read::read_to_string(
+                    &mut forensickle_core::last_access::open(&folder.join(MANIFEST)).ok()?,
+                    &mut manifest,
+                )
+                .ok()?;
                 Some(SystemApp {
                     name: identity(&manifest, "Name")?,
                     version: identity(&manifest, "Version")?,
