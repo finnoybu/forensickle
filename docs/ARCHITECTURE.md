@@ -262,6 +262,18 @@ volume's tables are read one at a time. A disk is let go as soon as a
 table has been read from it, while what was read is still being parsed and
 written, so the next table on that disk does not wait for that.
 
+Working side by side costs memory, since each lane holds what its artifact
+is holding. Measured on a test machine with four NTFS drives on 2026-12-09:
+the agent holds 11 to 13 MiB before it reads anything, an artifact read from
+registry hives 270 to 300 MiB (the hives as collected and little more), and
+each drive's `$LogFile` or folder indexes about 230 MiB while it is parsed,
+so those two artifacts hold about 900 MiB with four drives at once. A
+collection of the full profile held 1.7 GiB at its most, where it had held
+2.1 to 2.5 GiB before a hive stopped being held twice and the larger
+artifacts began writing their entries as they read them. The collection log
+says the most memory held at one time, and `parity/source_sizes.py` prints
+it beside the sizes of a package's largest sources.
+
 Every folder's index (`ntfs_indexes`) needs the drive's whole file table to
 find the folders. Where the file table is collected too, the copy of it
 read for `mft_system` or `mft_data` is kept for the indexes, which wait for
