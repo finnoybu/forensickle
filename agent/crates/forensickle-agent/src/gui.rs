@@ -10,7 +10,7 @@
 //! what it produces is the same package.
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::Arc;
@@ -155,6 +155,7 @@ enum Page {
     Artifacts,
     Progress,
     Complete,
+    Report,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -198,6 +199,29 @@ struct Done {
 struct Ended {
     package: PathBuf,
     cancelled: bool,
+}
+
+/// What the thread serving a report sends back.
+enum Shown {
+    Said(String),
+    Ready(String),
+    Ended(Result<(), String>),
+}
+
+/// A report being served from this window to a browser on this machine.
+struct Viewing {
+    package: PathBuf,
+    events: Receiver<Shown>,
+    /// Set to stop the serving, which then removes the index it made.
+    stop: Arc<AtomicBool>,
+    thread: std::thread::JoinHandle<()>,
+    /// What has been said of the work so far.
+    lines: Vec<String>,
+    /// Where the report is, once it can be opened.
+    address: Option<String>,
+    ended: Option<Result<(), String>>,
+    /// The page to go back to when the report is closed.
+    back: Page,
 }
 
 struct Running {
@@ -265,6 +289,10 @@ struct App {
     outcome: Option<Result<Ended, String>>,
     /// How long the last collection took.
     took: Option<Duration>,
+    /// The report being shown, if one is.
+    viewing: Option<Viewing>,
+    /// Reports that were closed and are still putting their index away.
+    closing: Vec<std::thread::JoinHandle<()>>,
 }
 
 /// Opens the window and stays until it is closed.
@@ -278,6 +306,9 @@ pub fn run(registry: Registry) -> Result<(), String> {
         ) {
             Ok(()) => return Ok(()),
             Err(e) if e.kind() == std::io::ErrorKind::Unsupported => {}
+            // Asked and refused: the window still opens, to view a package
+            // that was collected elsewhere. It says it cannot collect.
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {}
             Err(e) => return Err(format!("{e}. Forensickle needs them to collect")),
         }
     }
@@ -553,6 +584,8 @@ impl App {
             finished: Vec::new(),
             outcome: None,
             took: None,
+            viewing: None,
+            closing: Vec::new(),
         }
     }
 
@@ -670,10 +703,87 @@ impl App {
         self.page = Page::Progress;
     }
 
+    /// Serves the report of `package` from this window and opens it in the
+    /// browser once it is ready. The page shown meanwhile says how far the
+    /// work has got.
+    fn start_viewing(&mut self, ctx: &egui::Context, package: PathBuf) {
+        self.stop_viewing();
+        // A report just closed may still be putting its index away, and
+        // the same package would be given the same index.
+        self.closing.retain(|thread| !thread.is_finished());
+        if !self.closing.is_empty() {
+            message(
+                "Report",
+                "The last report is still being closed. Try again in a moment.",
+                false,
+            );
+            return;
+        }
+        let (send, events) = mpsc::channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let (registry, path) = (self.registry.clone(), package.clone());
+        let (stopped, repaint) = (stop.clone(), ctx.clone());
+        let thread = std::thread::spawn(move || {
+            let tell = |shown: Shown| {
+                let _ = send.send(shown);
+                repaint.request_repaint();
+            };
+            let served = crate::serve::serve(
+                &path,
+                &registry,
+                false,
+                &stopped,
+                &mut |progress| tell(Shown::Said(progress.to_string())),
+                &mut |address| {
+                    // Closed while it was being made ready: nothing is opened.
+                    if stopped.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    tell(Shown::Ready(address.to_string()));
+                    if let Err(e) = crate::view::open_in_browser(address) {
+                        tell(Shown::Said(format!(
+                            "it could not be opened for you ({e}); open that address in a browser"
+                        )));
+                    }
+                },
+            );
+            tell(Shown::Ended(served));
+        });
+        self.viewing = Some(Viewing {
+            package,
+            events,
+            stop,
+            thread,
+            lines: Vec::new(),
+            address: None,
+            ended: None,
+            back: self.page,
+        });
+        self.page = Page::Report;
+    }
+
+    /// Stops serving the report, if one is served. The index it made is
+    /// removed by the thread that made it, which is kept until it has.
+    fn stop_viewing(&mut self) {
+        if let Some(viewing) = self.viewing.take() {
+            viewing.stop.store(true, Ordering::Relaxed);
+            self.closing.push(viewing.thread);
+        }
+    }
+
     /// Takes in whatever the background threads have sent.
     fn receive(&mut self) {
         if let Ok(machine) = self.machine_events.try_recv() {
             self.machine = Some(machine);
+        }
+        if let Some(viewing) = &mut self.viewing {
+            while let Ok(shown) = viewing.events.try_recv() {
+                match shown {
+                    Shown::Said(line) => viewing.lines.push(line),
+                    Shown::Ready(address) => viewing.address = Some(address),
+                    Shown::Ended(result) => viewing.ended = Some(result),
+                }
+            }
         }
         let Some(running) = &mut self.running else {
             return;
@@ -906,8 +1016,19 @@ impl eframe::App for App {
                 Page::Artifacts => self.artifact_page(ui, p),
                 Page::Progress => self.progress_page(ui, p),
                 Page::Complete => self.complete_page(ui, p),
+                Page::Report => self.report_page(ui, p),
             }
         });
+    }
+
+    /// The window is closing. A report still served is stopped, and the
+    /// program waits for each index to be removed: an index holds a
+    /// package's entries and is not to be left behind.
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        self.stop_viewing();
+        for thread in self.closing.drain(..) {
+            let _ = thread.join();
+        }
     }
 }
 
@@ -1071,6 +1192,24 @@ impl App {
                             .small()
                             .color(WARNING),
                         );
+                    }
+                    ui.add_space(PAD_OUTER);
+                    ui.label(
+                        RichText::new("Or read the report of a collection already made.")
+                            .color(p.muted),
+                    );
+                    ui.add_space(PAD_SMALL);
+                    if outline(ui, "View a Package...", Vec2::new(240.0, 36.0)) {
+                        let mut dialog = rfd::FileDialog::new()
+                            .set_title("Select a Forensickle Package")
+                            .add_filter("Forensickle package", &["zip"]);
+                        let folder = PathBuf::from(self.output_dir.trim());
+                        if folder.is_dir() {
+                            dialog = dialog.set_directory(folder);
+                        }
+                        if let Some(package) = dialog.pick_file() {
+                            self.start_viewing(ui.ctx(), package);
+                        }
                     }
                 });
             });
@@ -1673,14 +1812,8 @@ impl App {
             });
         match next {
             Some(0) => {
-                if let Some(package) = &package {
-                    if let Err(e) = show_report(package) {
-                        message(
-                            "Report Error",
-                            &format!("The report could not be opened: {e}"),
-                            true,
-                        );
-                    }
+                if let Some(package) = package {
+                    self.start_viewing(ui.ctx(), package);
                 }
             }
             Some(1) => {
@@ -1699,16 +1832,114 @@ impl App {
             _ => {}
         }
     }
-}
 
-/// Opens the report the package carries inside it (`report.html`), written
-/// out beside the package under the package's name. That report holds no
-/// entries of its own and reads them from the package once the reader
-/// opens it there, so it shows a package of any size and needs nothing
-/// left running.
-fn show_report(package: &Path) -> Result<(), String> {
-    let report = crate::view::unpack_report(package)?;
-    crate::view::open_in_browser(&report).map_err(|e| e.to_string())
+    // ------------------------------------------------------------------
+    // Report: a package's report, served from this window to the browser
+    // ------------------------------------------------------------------
+    fn report_page(&mut self, ui: &mut egui::Ui, p: Palette) {
+        let Some(viewing) = &self.viewing else {
+            self.page = Page::Start;
+            return;
+        };
+        let failure = match &viewing.ended {
+            Some(Err(e)) => Some(e.clone()),
+            _ => None,
+        };
+        let served = viewing.ended.is_none() && viewing.address.is_some();
+        let mut next = None;
+        egui::Panel::bottom("report-nav")
+            .frame(egui::Frame::new().inner_margin(Margin {
+                left: PAD_OUTER as i8,
+                right: PAD_OUTER as i8,
+                top: 0,
+                bottom: PAD_OUTER as i8,
+            }))
+            .show_separator_line(false)
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    let width = 180.0 + 140.0 + 16.0;
+                    ui.allocate_ui(Vec2::new(width, 34.0), |ui| {
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 16.0;
+                            if primary(ui, "Open in Browser", Vec2::new(180.0, 32.0), served) {
+                                next = Some(0);
+                            }
+                            if outline(ui, "Close Report", Vec2::new(140.0, 32.0)) {
+                                next = Some(1);
+                            }
+                        });
+                    });
+                });
+            });
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().inner_margin(Margin::symmetric(PAD_OUTER as i8, 0)))
+            .show(ui, |ui| {
+                ui.vertical_centered(|ui| {
+                    ui.add_space(PAD_OUTER);
+                    match (&failure, served) {
+                        (Some(_), _) => {
+                            ui.label(bold("The Report Could Not Be Shown", 18.0).color(ERROR));
+                        }
+                        (None, true) => {
+                            ui.label(
+                                bold("The Report Is Open in Your Browser", 18.0).color(SUCCESS),
+                            );
+                            ui.add_space(PAD_INNER);
+                            ui.label(
+                                "It is served from this window. Keep Forensickle open while \
+                                 you read it, and close the report here when you are done.",
+                            );
+                        }
+                        (None, false) => {
+                            ui.label(bold("Preparing the Report...", 18.0));
+                            ui.add_space(PAD_INNER);
+                            ui.spinner();
+                            ui.add_space(PAD_SMALL);
+                            ui.label(
+                                RichText::new(
+                                    "Every entry is indexed first, so that the report can \
+                                     search and sort them. A large package takes a few minutes.",
+                                )
+                                .color(p.muted),
+                            );
+                        }
+                    }
+                    ui.label(
+                        RichText::new(format!("Package: {}", viewing.package.display()))
+                            .small()
+                            .color(p.muted),
+                    );
+                    if let Some(failure) = &failure {
+                        ui.label(RichText::new(failure).color(ERROR));
+                    }
+                    ui.add_space(PAD_INNER);
+                });
+                let lines: Vec<(Color32, String)> = viewing
+                    .lines
+                    .iter()
+                    .map(|line| (p.muted, line.clone()))
+                    .collect();
+                egui::Frame::new()
+                    .inner_margin(Margin {
+                        bottom: PAD_INNER as i8,
+                        ..Margin::ZERO
+                    })
+                    .show(ui, |ui| log_box(ui, p, "report-log", &lines, true));
+            });
+        match next {
+            Some(0) => {
+                if let Some(address) = &viewing.address {
+                    let _ = crate::view::open_in_browser(address);
+                }
+            }
+            Some(1) => {
+                let back = viewing.back;
+                self.stop_viewing();
+                self.page = back;
+            }
+            _ => {}
+        }
+    }
 }
 
 fn message(title: &str, text: &str, error: bool) {
