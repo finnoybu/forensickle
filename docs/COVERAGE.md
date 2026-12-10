@@ -420,12 +420,13 @@ holds keys beside the conversations, and in older versions the sign-in.
 When built, the two artifacts read from it took named fields only and
 the database was never kept. Since 2026-12-07 the database is kept like
 any other source and a conversation is given whole, its keys with it.
+Built 2026-12-10: `grok_build_state`, every other key of that database
+and of each workspace's own, each with its value as stored.
 Not yet done for it, and
 backlogged: the state of files before the agent changed them
 (`checkpoints`), the editor's own history of files, its logs, the
-search index of conversations, what each workspace's own database
-holds, and the tables of commits and summaries in `ai-tracking`, which
-were empty.
+search index of conversations, and the tables of commits and summaries
+in `ai-tracking`, which were empty.
 
 Built 2026-12-07, GitHub Copilot's coding agent for the terminal, which
 was not on the list and was found on the machine these were built on,

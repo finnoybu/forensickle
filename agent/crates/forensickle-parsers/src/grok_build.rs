@@ -13,9 +13,8 @@
 //! conversation with what it changed. That database also holds keys the
 //! editor uses to encrypt what it sends, and in older versions the
 //! sign-in itself. A conversation is given whole, its keys with it; what
-//! the database holds outside its conversations and messages is not
-//! parsed here, and is in the database, which is kept like any other
-//! source.
+//! the database holds outside its conversations and messages is given by
+//! `grok_build_state`, a key to an entry, as stored.
 //!
 //! `grok_build_transcripts`: each line of each agent transcript.
 //!   project             the folder under `projects`, named for the
@@ -83,6 +82,20 @@
 //!   conversation_id, model, timestamp, created_at
 //!   git_path, composer_id, deleted_at
 //!
+//! `grok_build_state`: every other key of the editor's databases, the
+//! one for all its windows and the one of each workspace. They are the
+//! editor's settings and what it remembers between runs: what was open,
+//! what was last used, what each extension stored, and among them keys
+//! and sign-ins.
+//!   workspace_id        the folder a workspace's database is in; none
+//!                       for the database of all windows
+//!   table               `ItemTable` or `cursorDiskKV`
+//!   key
+//!   size, sha256        of the value as stored
+//!   is_text, value      whether the value is text, and the value where
+//!                       it is; one that is not is in the database, which
+//!                       is kept as a source
+//!
 //! `grok_build_workspaces`: which folder each of the editor's workspace
 //! stores is of, from `workspace.json`.
 //!   workspace_id        the folder the file is in
@@ -92,6 +105,7 @@
 
 use forensickle_core::Platform;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 use crate::ai_tool_stores::{file_name, put_file, under};
 use crate::ai_tools::{blank, each_line, put, time_of};
@@ -431,6 +445,87 @@ pub static GROK_BUILD_MESSAGES: AppDatabase = AppDatabase {
     streamed: true,
 };
 
+const STATE_FIELDS: [&str; 11] = [
+    "source",
+    "username",
+    "user_sid",
+    "workspace_id",
+    "table",
+    "key",
+    "size",
+    "sha256",
+    "is_text",
+    "value",
+    "error",
+];
+
+/// The two tables the editor keeps keys and values in.
+const STATE_TABLES: [&str; 2] = ["ItemTable", "cursorDiskKV"];
+
+/// Every key that is not a conversation or a message, with its value as
+/// stored.
+fn state(
+    database: &Database<'_>,
+    blank: &dyn Fn() -> Entry,
+    give: &mut Give<'_>,
+) -> Result<(), String> {
+    for table in STATE_TABLES {
+        if !database.has_table(table) {
+            continue;
+        }
+        database.rows(table, &mut |_, row| {
+            let Some(key) = row.string("key") else {
+                return Ok(());
+            };
+            if table == "cursorDiskKV"
+                && (key.starts_with("composerData:") || key.starts_with("bubbleId:"))
+            {
+                return Ok(());
+            }
+            let mut entry = blank();
+            let workspace = entry
+                .get("source")
+                .and_then(Value::as_str)
+                .and_then(|path| under(path, "workspaceStorage"))
+                .and_then(|(_, rest)| (rest.len() > 1).then(|| rest[0].to_string()));
+            put(&mut entry, "workspace_id", json!(workspace));
+            put(&mut entry, "table", json!(table));
+            put(&mut entry, "key", json!(key));
+            let (bytes, text): (&[u8], Option<&str>) = match row.cell("value") {
+                Some(Cell::Text(text)) => (text.as_bytes(), Some(text.as_str())),
+                Some(Cell::Blob(bytes)) => (bytes.as_slice(), std::str::from_utf8(bytes).ok()),
+                Some(Cell::Null) | None => (&[], None),
+                Some(_) => {
+                    // A number, which the editor does not write here:
+                    // given as its digits.
+                    let digits = row.string("value").unwrap_or_default();
+                    put(&mut entry, "size", json!(digits.len()));
+                    put(&mut entry, "is_text", json!(true));
+                    put(&mut entry, "value", json!(digits));
+                    return give(entry);
+                }
+            };
+            let digest: String = Sha256::digest(bytes)
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect();
+            put(&mut entry, "size", json!(bytes.len()));
+            put(&mut entry, "sha256", json!(digest));
+            put(&mut entry, "is_text", json!(text.is_some()));
+            put(&mut entry, "value", json!(text));
+            give(entry)
+        })?;
+    }
+    Ok(())
+}
+
+pub static GROK_BUILD_STATE: AppDatabase = AppDatabase {
+    id: "grok_build_state",
+    fields: &STATE_FIELDS,
+    read: state,
+    streamed: true,
+};
+
 const CODE_FIELDS: [&str; 17] = [
     "source",
     "username",
@@ -742,9 +837,21 @@ mod tests {
             "cursorDiskKV",
             "CREATE TABLE cursorDiskKV (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB)",
             vec![
-                (1, vec![text("bubbleId:comp-1:b9"), text(&message.to_string())]),
-                (2, vec![text("bubbleId:comp-1:b10"), text(&other_id.to_string())]),
-                (3, vec![text("bubbleId:comp-1:b11"), text(r#"{"type": 1, "bubbleId": "b11", "text": "hi"}"#)]),
+                (
+                    1,
+                    vec![text("bubbleId:comp-1:b9"), text(&message.to_string())],
+                ),
+                (
+                    2,
+                    vec![text("bubbleId:comp-1:b10"), text(&other_id.to_string())],
+                ),
+                (
+                    3,
+                    vec![
+                        text("bubbleId:comp-1:b11"),
+                        text(r#"{"type": 1, "bubbleId": "b11", "text": "hi"}"#),
+                    ],
+                ),
             ],
         )]);
         let entries = GROK_BUILD_MESSAGES
@@ -765,7 +872,14 @@ mod tests {
         // or holds nothing.
         let given = entries[0]["other"].as_object().unwrap();
         for (name, value) in message.as_object().unwrap() {
-            let named = ["type", "bubbleId", "text", "createdAt", "modelInfo", "tokenCount"];
+            let named = [
+                "type",
+                "bubbleId",
+                "text",
+                "createdAt",
+                "modelInfo",
+                "tokenCount",
+            ];
             assert!(
                 named.contains(&name.as_str()) || given.contains_key(name) || holds_nothing(value),
                 "{name} is in no field"
@@ -781,7 +895,8 @@ mod tests {
 
     #[test]
     fn a_transcript_in_no_folder_of_its_own_has_no_conversation() {
-        let line = json!({"role": "user", "message": {"content": [{"type": "text", "text": "hello"}]}});
+        let line =
+            json!({"role": "user", "message": {"content": [{"type": "text", "text": "hello"}]}});
         let said = GrokBuildTranscripts
             .parse(&[SourceFile::from_bytes(
                 "C:\\Users\\ada\\.cursor\\projects\\d-work\\agent-transcripts\\loose.jsonl",
@@ -901,6 +1016,48 @@ mod tests {
                 "somethingNew": "and this"
             })
         );
+    }
+
+    #[test]
+    fn every_other_key_is_given_with_its_value_as_stored() {
+        let workspace =
+            r"C:\Users\ada\AppData\Roaming\Cursor\User\workspaceStorage\ws-1\state.vscdb";
+        let items = database(&[(
+            "ItemTable",
+            "CREATE TABLE ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB)",
+            vec![
+                (1, vec![text("history.recent"), text("[\"one\"]")]),
+                (2, vec![text("a.blob"), V::Blob(vec![0xff, 0x00])]),
+            ],
+        )]);
+        let entries = GROK_BUILD_STATE
+            .parse(&[
+                SourceFile::from_bytes(STATE, state()),
+                SourceFile::from_bytes(workspace, items),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("grok_build_state", GROK_BUILD_STATE.fields, &entries);
+        // Of the six keys of the first database, the conversation and its
+        // four messages are other artifacts'; the rest is here.
+        assert_eq!(entries.len(), 3);
+        assert_eq!(entries[0]["table"], "cursorDiskKV");
+        assert_eq!(entries[0]["key"], "agentKv:blob:00ff");
+        assert_eq!(entries[0]["workspace_id"], Value::Null);
+        assert_eq!(entries[0]["size"], 3);
+        assert_eq!(entries[0]["is_text"], true);
+        assert_eq!(entries[0]["value"], "\u{1}\u{2}\u{3}");
+        assert_eq!(entries[1]["table"], "ItemTable");
+        assert_eq!(entries[1]["workspace_id"], "ws-1");
+        assert_eq!(entries[1]["key"], "history.recent");
+        assert_eq!(entries[1]["value"], "[\"one\"]");
+        assert_eq!(
+            entries[1]["sha256"],
+            "79b2a602ceb42ef0c50814dc8e90274ab9c06e8fc8fab32355703f1dd6ccb452"
+        );
+        assert_eq!(entries[2]["key"], "a.blob");
+        assert_eq!(entries[2]["is_text"], false);
+        assert_eq!(entries[2]["value"], Value::Null);
+        assert_eq!(entries[2]["size"], 2);
     }
 
     #[test]

@@ -1,0 +1,28 @@
+{
+  "artifact_id": "grok_build_state",
+  "display_name": "Grok Build Stored Settings and State",
+  "category": "AI Tools",
+  "description": "Every key of Grok Build's own databases that is not a conversation or a message: the editor's settings and what it remembers between runs, for all its windows and for each workspace, each key with its value as stored. Keys and sign-ins are among them: guard these results as you would the files. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb",
+        "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb-journal",
+        "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb-wal",
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb",
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb-journal",
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb-wal"
+      ],
+      "module": "grok_build_state",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

@@ -53,7 +53,7 @@ ARTIFACTS = ("claude_code_messages", "claude_code_sessions", "claude_code_histor
              "antigravity_steps", "antigravity_conversations", "antigravity_history", "antigravity_step_outputs",
              "antigravity_logs", "antigravity_settings",
              "grok_build_transcripts", "grok_build_tool_outputs", "grok_build_conversations",
-             "grok_build_messages", "grok_build_ai_code", "grok_build_workspaces",
+             "grok_build_messages", "grok_build_ai_code", "grok_build_workspaces", "grok_build_state",
              "copilot_cli_events", "copilot_cli_sessions", "copilot_cli_checkpoints", "copilot_cli_todos",
              "copilot_cli_store", "copilot_cli_logs")
 
@@ -1773,6 +1773,43 @@ def grok_build_state(package, manifest):
     return bad
 
 
+def grok_build_other_keys(package, manifest):
+    """Every key of the editor's databases that is not a conversation or a
+    message, read by SQLite itself, against `grok_build_state`: that each
+    has an entry, with the size and hash of its value and, where the value
+    is text, the value."""
+    ours = {(plain(e.get("source")), e.get("table"), e.get("key")): e for e in entries(package, "grok_build_state")}
+    tally, seen, expected = Tally("grok_build_state"), 0, 0
+    for path, items, (pairs,) in database_rows(package, manifest, "grok_build_state", "ItemTable", ("cursorDiskKV",)):
+        seen += 1
+        for table, rows in (("ItemTable", items), ("cursorDiskKV", pairs)):
+            for number, row in enumerate(rows, 1):
+                key, value = row.get("key"), row.get("value")
+                if not isinstance(key, str):
+                    continue
+                if table == "cursorDiskKV" and key.startswith(("composerData:", "bubbleId:")):
+                    continue
+                expected += 1
+                entry, place = ours.get((plain(path), table, key)), f"{short(path)}, {table}, key {number}"
+                tally.check("key has an entry", entry is not None, True, place)
+                if entry is None:
+                    continue
+                held = value.encode("utf-8") if isinstance(value, str) else value if isinstance(value, bytes)                     else b"" if value is None else str(value).encode("utf-8")
+                try:
+                    words = held.decode("utf-8") if value is not None else None
+                except ValueError:
+                    words = None
+                tally.check("size", entry.get("size"), len(held), place)
+                if isinstance(value, (str, bytes)):
+                    tally.check("sha256", entry.get("sha256"), hashlib.sha256(held).hexdigest(), place)
+                tally.check("is_text", bool(entry.get("is_text")), words is not None, place)
+                tally.check("value", entry.get("value"), words, place)
+    if not seen:
+        return 0
+    tally.check("no entry without a key", len(ours), expected, "the count")
+    return tally.report()
+
+
 def grok_build_transcripts(package, manifest):
     if not sources(manifest, "grok_build_transcripts"):
         return 0
@@ -2193,6 +2230,7 @@ def main():
         bad += grok_build_ai_code(package, manifest)
         bad += whole_files(package, manifest, "grok_build_workspaces", grok_build_workspace)
         bad += grok_build_state(package, manifest)
+        bad += grok_build_other_keys(package, manifest)
         differences, counts = copilot_events(package, manifest)
         bad += differences
         bad += copilot_sessions(package, manifest, counts)

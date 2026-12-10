@@ -65,7 +65,7 @@ The sections below say how it works, what it collects and how each artifact was 
 | Area | State |
 | --- | --- |
 | Artifact definitions | 275 defined across Windows, macOS and Linux |
-| Windows artifacts parsed on the endpoint | 228 of 234, listed by group below |
+| Windows artifacts parsed on the endpoint | 229 of 235, listed by group below |
 | macOS and Linux artifacts parsed | Process list, network connections and the hosts file. The rest are collected and not yet parsed |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor, Autopsy or more than one of them. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md) |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables, every folder's index on both drives and the whole registry, took 3 minutes 2 seconds (2026-12-04); most of that is reading the folders' indexes on its hard disk |

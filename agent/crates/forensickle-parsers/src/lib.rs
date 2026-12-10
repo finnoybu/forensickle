@@ -580,6 +580,7 @@ static PARSERS: &[&dyn Parser] = &[
     &grok_build::GROK_BUILD_CONVERSATIONS,
     &grok_build::GROK_BUILD_MESSAGES,
     &grok_build::GROK_BUILD_AI_CODE,
+    &grok_build::GROK_BUILD_STATE,
     &grok_build::GrokBuildTranscripts,
     &grok_build::GrokBuildToolOutputs,
     &grok_build::GrokBuildWorkspaces,
