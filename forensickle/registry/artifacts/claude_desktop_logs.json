@@ -14,7 +14,11 @@
         "%LOCALAPPDATA%\\Claude\\Logs\\*.log",
         "%LOCALAPPDATA%\\Claude\\Logs\\*.log.*",
         "%APPDATA%\\Claude\\logs\\*.log",
-        "%PROGRAMDATA%\\Claude\\Logs\\*.log"
+        "%PROGRAMDATA%\\Claude\\Logs\\*.log",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Local\\Claude-Data\\*\\logs\\*.log",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Local\\Claude\\Logs\\*.log",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Local\\Claude\\Logs\\*.log.*",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Roaming\\Claude\\logs\\*.log"
       ],
       "module": "claude_desktop_logs",
       "source_type": "file"

@@ -86,6 +86,12 @@ is run:
   alone, to be set beside another reader's. For some artifacts that
   second reading is independent of the parser's and for the rest it is
   not: see "The AI tool artifacts: how far each check is independent".
+- `check_session_shapes.py <package.zip>` looks in the transcripts a
+  package kept for the shapes that four counting rules of the Codex and
+  Claude Code session summaries could get wrong, and says how often each
+  is there and which versions of each tool wrote the files. It prints
+  counts, versions and the names of fields, and nothing a transcript
+  holds.
 - `check_package.py <package.zip>` checks a package against its own
   manifest: every kept source is read out and hashed, and must have the
   hash the agent recorded when it read it from the endpoint, and every

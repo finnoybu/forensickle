@@ -11,7 +11,9 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Claude-Data\\*\\local-agent-mode-sessions\\**\\*.jsonl",
-        "%APPDATA%\\Claude\\local-agent-mode-sessions\\**\\*.jsonl"
+        "%APPDATA%\\Claude\\local-agent-mode-sessions\\**\\*.jsonl",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Local\\Claude-Data\\*\\local-agent-mode-sessions\\**\\*.jsonl",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Roaming\\Claude\\local-agent-mode-sessions\\**\\*.jsonl"
       ],
       "module": "claude_desktop_transcripts",
       "source_type": "file"

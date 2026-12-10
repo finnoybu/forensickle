@@ -598,6 +598,7 @@ static PARSERS: &[&dyn Parser] = &[
     &claude_desktop::ClaudeDesktopLogs,
     &claude_desktop::ClaudeDesktopScheduledTasks,
     &claude_desktop::ClaudeDesktopPendingUploads,
+    &claude_desktop::ClaudeDesktopStateFiles,
     &claude_desktop::ClaudeCodeConnectorLogs,
     &ai_tools::ClaudeCodeMessages {
         id: "claude_code_messages",

@@ -569,3 +569,104 @@ fn write_report(
     std::fs::write(&output, page).map_err(|e| format!("cannot write {}: {e}", output.display()))?;
     Ok(output)
 }
+
+#[cfg(test)]
+mod pending_parsers {
+    use forensickle_core::{Platform, Registry};
+
+    /// The artifacts marked as parsable on a platform that have no parser
+    /// there yet. Windows has none. macOS and Linux wait until Windows is
+    /// finished: when a parser is written for one of these, its name comes
+    /// out of the list, and the test below says so if it is left in.
+    const MACOS: &[&str] = &[
+        "brave_history",
+        "chrome_history",
+        "core_analytics",
+        "cron_jobs",
+        "ds_store",
+        "edge_history",
+        "environment_vars",
+        "firefox_history",
+        "install_log",
+        "installed_apps",
+        "knowledgec",
+        "launch_agents",
+        "launch_daemons",
+        "login_items",
+        "network_history",
+        "opera_history",
+        "quarantine_events",
+        "recent_items",
+        "safari_history",
+        "shell_history",
+        "spotlight_shortcuts",
+        "tcc_database",
+        "unified_log",
+    ];
+    const LINUX: &[&str] = &[
+        "at_jobs",
+        "auditd",
+        "auth_log",
+        "authorized_keys",
+        "brave_history",
+        "chrome_history",
+        "cron_jobs",
+        "dns_config",
+        "docker_containers",
+        "environment_vars",
+        "firefox_history",
+        "firewall_rules",
+        "freedesktop_trash",
+        "initd_scripts",
+        "installed_packages",
+        "kernel_modules",
+        "known_hosts",
+        "ld_preload",
+        "login_records",
+        "mount_info",
+        "network_history",
+        "open_files",
+        "opera_history",
+        "package_manager_logs",
+        "pam_config",
+        "shell_configs",
+        "shell_history",
+        "ssh_config",
+        "syslog",
+        "system_info",
+        "systemd_journal",
+        "systemd_services",
+        "systemd_timers",
+        "xdg_autostart",
+    ];
+
+    /// A definition that says an artifact can be parsed on a platform has
+    /// a parser there, or is one of those known to be waiting for one.
+    #[test]
+    fn a_definition_claims_a_parser_only_where_there_is_one_or_it_is_known_to_wait() {
+        let registry = Registry::embedded().unwrap();
+        for (platform, waiting) in [
+            (Platform::Windows, &[][..]),
+            (Platform::Macos, MACOS),
+            (Platform::Linux, LINUX),
+        ] {
+            let mut without: Vec<String> = registry
+                .for_platform(platform)
+                .filter(|def| def.can_parse)
+                .filter(|def| {
+                    forensickle_parsers::lookup(&def.artifact_id, platform).is_none()
+                        && forensickle_live::lookup(&def.artifact_id, platform).is_none()
+                })
+                .map(|def| def.artifact_id.clone())
+                .collect();
+            without.sort();
+            assert_eq!(
+                without,
+                waiting,
+                "on {}: the artifacts marked as parsable that have no parser are not the ones \
+                 listed as waiting for one",
+                platform.as_str()
+            );
+        }
+    }
+}

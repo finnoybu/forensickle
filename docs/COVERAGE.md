@@ -354,8 +354,19 @@ Claude Code's transcripts and are read by the same code),
 `claude_desktop_sessions`, `claude_desktop_logs`,
 `claude_desktop_scheduled_tasks` and `claude_desktop_pending_uploads`;
 and for Claude Code, `claude_code_connector_logs`. The same paths under
-`%APPDATA%\Claude`, where a build not from the Store is thought to keep
-them, are in the definitions and have not been seen on a machine.
+`%APPDATA%\Claude` are in the definitions and have not been seen on a
+machine.
+
+Checked 2026-12-09 against a second install, from the Microsoft Store,
+which keeps the same folders inside the app's package folder
+(`%LOCALAPPDATA%\Packages\AnthropicPBC.Claude_*\LocalCache`): the
+definitions now name them there too, and `claude_desktop_sessions` also
+reads the session files of the app's Code tab. Built 2026-12-10:
+`claude_desktop_state_files`, the app's own settings and state given
+whole (some hold a token), and the app's cookie stores and keys added to
+`ai_tool_credentials`. Still unread: its ordinary conversations (cached
+in LevelDB stores), the browser engine's caches, and the disks of the
+virtual machine it runs agent sessions in.
 
 Built 2026-12-07, Ollama (tier 1): `ollama_messages` and
 `ollama_settings` from the app's database, `ollama_history` (what is

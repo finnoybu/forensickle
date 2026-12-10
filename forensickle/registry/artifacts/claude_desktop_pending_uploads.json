@@ -11,7 +11,9 @@
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\Claude-Data\\*\\pending-uploads\\*",
-        "%APPDATA%\\Claude\\pending-uploads\\*"
+        "%APPDATA%\\Claude\\pending-uploads\\*",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Local\\Claude-Data\\*\\pending-uploads\\*",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Roaming\\Claude\\pending-uploads\\*"
       ],
       "module": "claude_desktop_pending_uploads",
       "source_type": "file"

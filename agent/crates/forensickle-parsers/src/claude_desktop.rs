@@ -9,16 +9,48 @@
 //!
 //! No reference tool reads any of this, so these artifacts are
 //! experimental. The app's ordinary conversations are not among them: it
-//! keeps those in LevelDB stores, which nothing here reads yet. Files
-//! that hold a key or a token (`.audit-key`, the cookie store, the SSH
-//! state) are not read at all.
+//! keeps those in LevelDB stores, which nothing here reads yet. The
+//! files that hold a key (`.audit-key`, the cookie stores, the key those
+//! are sealed with, a link key) are given by `ai_tool_credentials`, and
+//! the app's own settings and state by `claude_desktop_state_files`. What
+//! is left unread is the browser engine's caches, the copy the app keeps
+//! of Claude Code, and the disks of the virtual machine it runs agent
+//! sessions in.
+//!
+//! Where the app keeps its files depends on how it was installed, and the
+//! definitions name each place. Checked on two installs on Windows
+//! (2026-12-09):
+//!   from the downloaded installer
+//!                       `%LOCALAPPDATA%\Claude-Data\<a folder>\` for
+//!                       sessions, transcripts, pending uploads and logs,
+//!                       and `%LOCALAPPDATA%\Claude\Logs`. All six
+//!                       artifacts were seen with sources.
+//!   from the Microsoft Store
+//!                       Windows keeps a Store app's files inside the
+//!                       app's own package folder:
+//!                       `%LOCALAPPDATA%\Packages\AnthropicPBC.Claude_*\
+//!                       LocalCache\Roaming\Claude\` for sessions and
+//!                       `...\LocalCache\Local\Claude\Logs` for logs. The
+//!                       folders under it have the names the other
+//!                       install uses. Logs, scheduled tasks and the
+//!                       sessions of the Code tab were seen with sources.
+//!                       The install could run no agent session of its
+//!                       own and had nothing waiting to be sent, so
+//!                       messages, transcripts and pending uploads found
+//!                       nothing there and their paths under the package
+//!                       are by likeness.
+//!   on both             `%PROGRAMDATA%\Claude\Logs`.
+//! `%APPDATA%\Claude\` itself, where an app not from the Store would keep
+//! what the Store one keeps under `LocalCache\Roaming`, was on neither.
 //!
 //! Every artifact's entries begin with `source`, `username` and
 //! `user_sid` and end with `error`. Times are UTC epoch milliseconds
 //! unless said otherwise.
 //!
 //! `claude_desktop_sessions`: the file the app keeps for each agent
-//! session, beside the session's folder.
+//! session, beside the session's folder, and the file of the same kind it
+//! keeps for each session of its Code tab (under `claude-code-sessions`),
+//! whose `cli_session_id` is the Claude Code transcript of that session.
 //!   session_id, cli_session_id, title, initial_message
 //!   created_at, last_activity_at, cwd, model, session_type
 //!   account_name, email_address
@@ -65,6 +97,13 @@
 //!   front_matter, text  of a skill
 //!   task                of a schedule, as stored
 //!   size, created, modified, sha256
+//!
+//! `claude_desktop_state_files`: the app's own settings and state, each
+//! file given as stored.
+//!   folder              the folder of the app's data folder it is in;
+//!                       nothing for a file in the data folder itself
+//!   name, size, created, modified, accessed, changed, sha256
+//!   is_text, text       whether it is text, and what it holds where it is
 //!
 //! `claude_desktop_pending_uploads`: files waiting to be sent.
 //!   name, upload_id, stamp
@@ -522,6 +561,77 @@ impl Parser for ClaudeDesktopPendingUploads {
     }
 }
 
+const STATE_FILE_FIELDS: [&str; 14] = [
+    "source", "username", "user_sid", "folder", "name", "size", "created", "modified", "accessed",
+    "changed", "sha256", "is_text", "text", "error",
+];
+
+/// The folder of the app's data folder a file is in: `sentry` for
+/// `...\Claude-Data\<a folder>\sentry\session.json`, nothing for a file in
+/// the data folder itself. The data folder is the one under `Claude-Data`,
+/// or a folder named `Claude`.
+fn state_folder(path: &str) -> Option<String> {
+    let parts: Vec<&str> = path.split(['\\', '/']).collect();
+    let is = |part: &str, name: &str| part.eq_ignore_ascii_case(name);
+    let start = parts
+        .iter()
+        .rposition(|part| is(part, "Claude-Data"))
+        .map(|at| at + 2)
+        .or_else(|| {
+            parts
+                .iter()
+                .rposition(|part| is(part, "Claude"))
+                .map(|at| at + 1)
+        })?;
+    let inside = parts.get(start..parts.len().saturating_sub(1))?;
+    inside.first().map(|first| first.to_string())
+}
+
+/// The app's own settings and state: small files, most of them JSON,
+/// that say how the app was set, which account and device it knew, what
+/// it was in the middle of and what it last did. Each is counted, hashed
+/// and given whole where it is text, as stored: their fields change from
+/// one version of the app to the next.
+pub struct ClaudeDesktopStateFiles;
+
+impl Parser for ClaudeDesktopStateFiles {
+    fn artifact_id(&self) -> &'static str {
+        "claude_desktop_state_files"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Windows]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &STATE_FILE_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let mut entry = blank(source, &STATE_FILE_FIELDS);
+            put(
+                &mut entry,
+                "folder",
+                json!(state_folder(&source.original_path)),
+            );
+            put(&mut entry, "name", json!(file_name(&source.original_path)));
+            if let Some(bytes) = put_file(&mut entry, source, true) {
+                match String::from_utf8(bytes) {
+                    Ok(text) => {
+                        put(&mut entry, "is_text", json!(true));
+                        put(&mut entry, "text", json!(text));
+                    }
+                    Err(_) => put(&mut entry, "is_text", json!(false)),
+                }
+            }
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
 const CONNECTOR_LOG_FIELDS: [&str; 13] = [
     "source",
     "username",
@@ -813,6 +923,34 @@ mod tests {
             ])
             .unwrap();
         crate::assert_declared_fields("claude_desktop_pending_uploads", &UPLOAD_FIELDS, &uploads);
+
+        // The app's own state: each file whole, with the folder it is in.
+        let store =
+            r"C:\Users\ada\AppData\Local\Packages\AnthropicPBC.Claude_x\LocalCache\Roaming\Claude";
+        let state = ClaudeDesktopStateFiles
+            .parse(&[
+                SourceFile::from_bytes(
+                    format!(r"{DATA}\config.json"),
+                    b"{\"locale\":\"en\"}".to_vec(),
+                ),
+                SourceFile::from_bytes(format!(r"{DATA}\sentry\queue\one"), vec![0xff, 0x00]),
+                SourceFile::from_bytes(
+                    format!(r"{store}\local-agent-mode-sessions\a\b\remote-session-spaces.json"),
+                    b"{\"entries\":[]}".to_vec(),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("claude_desktop_state_files", &STATE_FILE_FIELDS, &state);
+        assert_eq!(state[0]["folder"], Value::Null);
+        assert_eq!(state[0]["name"], "config.json");
+        assert_eq!(state[0]["is_text"], true);
+        assert_eq!(state[0]["text"], "{\"locale\":\"en\"}");
+        assert_eq!(state[0]["size"], 15);
+        assert_eq!(state[1]["folder"], "sentry");
+        assert_eq!(state[1]["is_text"], false);
+        assert_eq!(state[1]["text"], Value::Null);
+        assert_eq!(state[2]["folder"], "local-agent-mode-sessions");
+        assert_eq!(state[2]["name"], "remote-session-spaces.json");
         assert_eq!(
             uploads[0]["upload_id"],
             "01234567-89ab-cdef-0123-456789abcdef"

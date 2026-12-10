@@ -37,6 +37,8 @@
 //!                         notice            a note of the program's own
 //!                         program_output    a command's output, put into
 //!                                           the conversation
+//!                         interruption      the program's note that a
+//!                                           person stopped a request
 //!                         compact_summary   the program's summary of what
 //!                                           was said before
 //!                         helper_task       the task a session gave to a
@@ -523,6 +525,14 @@ fn typed(text: Option<&str>, origin: Option<&str>) -> bool {
             .is_none_or(|tag| !HARNESS_TAGS.contains(&tag))
 }
 
+/// What Claude Code writes as the user, and nothing else on the line, when
+/// a person stops a request. It carries no tag and none of the marks of a
+/// line a program wrote, so it is known by its words.
+const INTERRUPTIONS: [&str; 2] = [
+    "[Request interrupted by user]",
+    "[Request interrupted by user for tool use]",
+];
+
 /// Who a `user` or `assistant` line is from. Claude Code writes much into
 /// the conversation as the user that no person typed: what a tool gave
 /// back, its own notices, a summary of what was said before, and the task
@@ -566,6 +576,8 @@ fn speaker(
                     "notice"
                 } else if origin.is_some_and(|kind| kind != "human") {
                     "notification"
+                } else if first_text.is_some_and(|text| INTERRUPTIONS.contains(&text.trim())) {
+                    "interruption"
                 } else if !typed(first_text, origin) {
                     "program_output"
                 } else if matches!(
@@ -1938,6 +1950,11 @@ impl Parser for AiToolCredentials {
                 Some("ollama")
             } else if lower.contains("\\.gemini\\") {
                 Some("gemini")
+            } else if lower.contains("\\claude-data\\")
+                || lower.contains("\\roaming\\claude\\")
+                || lower.contains("\\anthropicpbc.claude_")
+            {
+                Some("claude_desktop")
             } else {
                 None
             };
@@ -2245,6 +2262,24 @@ mod tests {
             entries[6]["tool_results"][0]["content_types"],
             json!(["image"])
         );
+
+        // The note that a request was stopped is the program's, with or
+        // without the marks of a line a person typed; the same words in
+        // the middle of what a person wrote are that person's.
+        let said = |text: &str| {
+            let line = json!({"type": "user", "origin": {"kind": "human"}});
+            speaker(&line, false, &[json!({"type": "text"})], Some(text))
+        };
+        assert_eq!(said("[Request interrupted by user]"), Some("interruption"));
+        assert_eq!(
+            said("[Request interrupted by user for tool use] "),
+            Some("interruption")
+        );
+        assert_eq!(
+            said("why did it say [Request interrupted by user]"),
+            Some("human")
+        );
+        assert!(!is_person(said("[Request interrupted by user]")));
 
         // What was written as the user and typed by no one.
         let speakers: Vec<&str> = entries[7..14]

@@ -47,6 +47,7 @@ ARTIFACTS = ("claude_code_messages", "claude_code_sessions", "claude_code_histor
              "claude_code_helpers", "claude_code_plans", "claude_code_settings_files",
              "claude_desktop_messages", "claude_desktop_transcripts", "claude_desktop_sessions",
              "claude_desktop_logs", "claude_desktop_scheduled_tasks", "claude_desktop_pending_uploads",
+             "claude_desktop_state_files",
              "claude_code_connector_logs",
              "ollama_messages", "ollama_settings", "ollama_history", "ollama_models", "ollama_logs",
              "antigravity_steps", "antigravity_conversations", "antigravity_history", "antigravity_step_outputs",
@@ -147,6 +148,11 @@ def joined(content):
     return None
 
 
+# What Claude Code writes as the user, and nothing else, when a person stops
+# a request.
+INTERRUPTIONS = ("[Request interrupted by user]", "[Request interrupted by user for tool use]")
+
+
 def claude_speaker(line, helper_file, blocks, first):
     """Who a user or assistant line is from. Claude Code writes much into
     the conversation as the user that no person typed."""
@@ -168,6 +174,8 @@ def claude_speaker(line, helper_file, blocks, first):
         return "notice"
     if origin not in (None, "human"):
         return "notification"
+    if isinstance(first, str) and first.strip() in INTERRUPTIONS:
+        return "interruption"
     if tag in HARNESS_TAGS:
         return "program_output"
     if tag in ("command-name", "command-message"):
@@ -2154,6 +2162,7 @@ def main():
         bad += whole_files(package, manifest, "claude_code_helpers", helper_file_entry)
         bad += whole_files(package, manifest, "claude_code_plans", hashed_text)
         bad += whole_files(package, manifest, "claude_code_settings_files", whole_text)
+        bad += whole_files(package, manifest, "claude_desktop_state_files", whole_text)
         desktop = lambda line, path: desktop_expected(line, helper_file(path))
         bad += lines_artifact(
             package, manifest, "claude_desktop_messages", desktop,
