@@ -2028,7 +2028,25 @@ with that in mind.
 
 **How narrow the sample is.** Every parser here was written from, and has
 been run against, the files of one install of each tool, all on the one test
-machine. No package from a second machine has been checked.
+machine. No package from a second machine has been checked against
+another tool's reading.
+
+A second machine has been collected from once (2026-12-11), to see that the
+agent runs where it was not written: Windows 10 (build 19045) with the `full`
+profile, where the test machine runs Windows 11. All 236 artifacts of the
+profile ended without a failure or a timeout, in 518 seconds: 149 parsed and
+kept, 18 parsed from the running system, 3 kept unparsed and 66 with nothing
+to read. `check_package.py` agreed with the manifest on 3,520 kept sources
+and 3,777,785 lines of entries. Of 3.86 million entries, 49 carry an error,
+all of two kinds that are expected: a process whose modules Windows would
+not give, and an event provider that could not be opened. This shows the
+agent ran and that the package is whole. It does not show that what was
+parsed is right: nothing from this package was set beside a reference tool.
+`dns_cache` gave no entries, the machine having been asleep for some hours
+before it was woken to run the collection. It was then checked on both
+machines against Windows' own count, taken in the same minute after three
+names were looked up: 10 entries where `Get-DnsClientCache` listed 10 on
+Windows 10, and 46 where it listed 46 on Windows 11.
 
 | Tool | Installs | Versions seen | What the install held |
 |---|---|---|---|
