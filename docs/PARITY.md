@@ -2046,6 +2046,17 @@ install never saw (a message with a file attached, a tool call of a kind not
 made here) are untested except on made-up data. This is why the family is
 marked experimental.
 
+One gap of this kind has been narrowed from another side. Codex publishes its
+source, so how each version writes a session file can be read from the code
+where no file of that version is to be had. How a command is recorded was
+read at several releases between 0.20 and 0.174, and the counting of
+`commands_requested`, `commands_run` and `commands_failed` in `codex_sessions`
+was corrected to it (2026-12-11): a command is counted once by the id of its
+call, whether the file holds the event that ends it, the item that records
+it, the answer to its call, or a mix of them. The shapes were written as
+made-up sessions, on which the parser and `parity/check_ai_tools.py` agree.
+No session file of the older versions has been read.
+
 `parity/tests/test_checkers.py` holds the checker itself to account: a
 made-up package that agrees must pass, the same package with a value changed
 or an entry missing must fail, and a package with nothing to compare is not

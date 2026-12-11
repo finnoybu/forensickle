@@ -255,8 +255,51 @@ def codex_command(arguments):
         given = json.loads(arguments) if isinstance(arguments, str) else None
     except ValueError:
         return None
-    command = given.get("command") if isinstance(given, dict) else None
+    # Most tools name it `command`, and `exec_command` names it `cmd`.
+    command = (given["command"] if "command" in given else given.get("cmd")) if isinstance(given, dict) else None
     return command if isinstance(command, list) else [command] if isinstance(command, str) else None
+
+
+def codex_local_command(payload):
+    """The command of a `local_shell_call`, as an older Codex wrote it."""
+    action = payload.get("action") if isinstance(payload.get("action"), dict) else {}
+    return action["command"] if isinstance(action.get("command"), list) else None
+
+
+def codex_exec_header(output):
+    """The lines `exec_command` and `write_stdin` put in front of a
+    command's output, up to the one that says `Output:`."""
+    output = output.lstrip()
+    if not output.startswith(("Chunk ID:", "Wall time:")):
+        return []
+    header = []
+    for line in output.splitlines()[:8]:
+        if line.rstrip() == "Output:":
+            break
+        header.append(line.rstrip())
+    return header
+
+
+def codex_running(output):
+    """The number a command still running was given."""
+    lead = "Process running with session ID "
+    if not isinstance(output, str):
+        return None
+    return next((line[len(lead):].strip() for line in codex_exec_header(output) if line.startswith(lead)), None)
+
+
+def codex_waits_on(payload):
+    """The number of the running command a call to `write_stdin` names."""
+    if payload.get("type") != "function_call" or payload.get("name") != "write_stdin":
+        return None
+    try:
+        given = json.loads(payload.get("arguments")) if isinstance(payload.get("arguments"), str) else None
+    except ValueError:
+        return None
+    process = given.get("session_id") if isinstance(given, dict) else None
+    if isinstance(process, bool) or not isinstance(process, (str, int)):
+        return None
+    return str(process)
 
 
 def codex_exit(output):
@@ -273,6 +316,10 @@ def codex_exit(output):
             return None
         code = (read.get("metadata") or {}).get("exit_code") if isinstance(read, dict) else None
         return code if isinstance(code, int) and not isinstance(code, bool) else None
+    for line in codex_exec_header(output):
+        match = re.match(r"Process exited with code (-?\d+)", line)
+        if match:
+            return int(match.group(1))
     return None
 
 
@@ -289,6 +336,7 @@ def codex_expected(line):
     kind, record = payload.get("type"), line.get("type")
     output = payload.get("output") if isinstance(payload.get("output"), str) else None
     command = payload.get("command") if isinstance(payload.get("command"), list) else codex_command(payload.get("arguments"))
+    command = command if command is not None else codex_local_command(payload)
     exit_code = payload.get("exit_code") if isinstance(payload.get("exit_code"), int) else codex_exit(output)
     source = payload.get("source")
     return {
@@ -300,8 +348,15 @@ def codex_expected(line):
         "injected": (lead_tag(text) in CODEX_INJECTED) if kind == "message" and payload.get("role") == "user" else None,
         "session_source": (source if isinstance(source, str) else next(iter(source), None) if isinstance(source, dict) else None)
         if record == "session_meta" else None,
-        "shell_call": kind in ("function_call", "custom_tool_call") and payload.get("name") in CODEX_SHELLS
-        and codex_command(payload.get("arguments")) is not None,
+        "shell_call": (kind in ("function_call", "custom_tool_call") and payload.get("name") in CODEX_SHELLS
+                       and codex_command(payload.get("arguments")) is not None)
+        or (kind == "local_shell_call" and codex_local_command(payload) is not None),
+        # An older Codex gave a call to its shell an id under either name.
+        "shell_id": payload.get("call_id") or (payload.get("id") if kind == "local_shell_call" else None),
+        "running": codex_running(output), "waits_on": codex_waits_on(payload),
+        "command_source": source if isinstance(source, str) else None,
+        "item_id": item.get("id") if isinstance(item.get("id"), str) else None,
+        "item_status": item.get("status"), "item_source": item.get("source"),
         "item_exit_code": item.get("exit_code") if isinstance(item.get("exit_code"), int)
         and not isinstance(item.get("exit_code"), bool) else None,
         # The session that started a helper, from the first line that says what the session is.
@@ -465,13 +520,46 @@ def codex_counts(found):
     times = [f["timestamp"] for f in found if f["timestamp"] is not None]
     of = lambda record, kinds: sum(1 for f in found if f["record"] == record and f["kind"] in kinds)
     items = lambda kind: sum(1 for f in found if f["kind"] == "item_completed" and f["item_type"] == kind)
-    ended = of("event_msg", ("exec_command_end",))
-    shells = {f["call_id"] for f in found if f["shell_call"]}
     called = sum(1 for f in found if f["shell_call"])
-    run_items = [f for f in found if f["kind"] == "item_completed" and f["item_type"] == "CommandExecution"]
-    # A call whose answer states an exit code ran to an end.
-    answered = [f for f in found if f["kind"] == "function_call_output" and f["call_id"] in shells
-                and f["exit_code"] is not None]
+    # A command that ran to an end is written as an event, as an item, and
+    # as the answer to its call, in any mix of the three. Each carries the
+    # id of the call, so each command is counted once.
+    ran, unnamed = {}, []
+    shells, running, waits = set(), {}, {}
+
+    def note(call, code):
+        if isinstance(call, str):
+            ran[call] = ran[call] if ran.get(call) is not None else code
+        else:
+            unnamed.append(code)
+
+    for f in found:
+        interaction = "unified_exec_interaction"
+        if f["record"] == "event_msg" and f["kind"] == "exec_command_end":
+            if f["command_source"] != interaction:
+                note(f["call_id"], f["exit_code"])
+        elif f["record"] == "event_msg" and f["kind"] == "item_completed" and f["item_type"] == "CommandExecution":
+            # An item is written for a command that was refused as well.
+            if f["item_status"] != "declined" and f["item_source"] != interaction:
+                note(f["item_id"], f["item_exit_code"])
+        elif f["record"] != "response_item":
+            continue
+        elif f["shell_call"]:
+            if isinstance(f["shell_id"], str):
+                shells.add(f["shell_id"])
+        elif f["waits_on"] is not None and isinstance(f["call_id"], str):
+            waits[f["call_id"]] = f["waits_on"]
+        elif f["kind"] == "function_call_output" and isinstance(f["call_id"], str):
+            # A call whose answer states an exit code ran to an end. One
+            # still running is ended by a later answer, which names it.
+            if f["call_id"] in shells:
+                if f["exit_code"] is not None:
+                    note(f["call_id"], f["exit_code"])
+                elif f["running"] is not None:
+                    running[f["running"]] = f["call_id"]
+            elif f["call_id"] in waits and f["exit_code"] is not None:
+                note(running.get(waits[f["call_id"]], f["call_id"]), f["exit_code"])
+    codes = list(ran.values()) + unnamed
     # What a helper was asked came from the session that started it.
     first = next((f for f in found if f["is_meta"]), None)
     helper = bool(first and isinstance(first["parent"], (str, int)) and not isinstance(first["parent"], bool))
@@ -481,12 +569,10 @@ def codex_counts(found):
         "user_messages": 0 if helper else asked,
         "agent_messages": of("event_msg", ("agent_message",)) or items("AgentMessage"),
         "written_as_user": injected + (asked if helper else 0),
-        "tool_calls": of("response_item", ("function_call", "custom_tool_call")),
+        "tool_calls": of("response_item", ("function_call", "custom_tool_call", "local_shell_call")),
         "commands_requested": called,
-        "commands_run": ended or len(run_items) or len(answered),
-        "commands_failed": sum(1 for f in found if f["kind"] == "exec_command_end" and f["exit_code"] not in (None, 0))
-        if ended else sum(1 for f in run_items if f["item_exit_code"] not in (None, 0))
-        if run_items else sum(1 for f in answered if f["exit_code"] != 0),
+        "commands_run": len(codes),
+        "commands_failed": sum(1 for code in codes if code not in (None, 0)),
         "first_time": min(times) if times else None,
         "last_time": max(times) if times else None,
     }

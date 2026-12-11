@@ -207,11 +207,12 @@
 //!                       commands the file records as having run to an
 //!                       end, and those of them that ended with an exit
 //!                       code other than 0: from the events that say a
-//!                       command ended or, in a file that has none, from
-//!                       the items that record each command run or, in a
-//!                       file with neither, from the calls whose answer
-//!                       states an exit code. A call that was refused,
-//!                       or never answered, is requested and not run
+//!                       command ended, the items that record each
+//!                       command run, and the calls whose answer states
+//!                       an exit code. A command written in more than
+//!                       one of these ways is counted once, by the id of
+//!                       its call. A call that was refused, or never
+//!                       answered, is requested and not run
 //!   patches_applied, thread_name
 //!   records             how many lines there are of each kind
 //!
@@ -224,7 +225,7 @@
 //!   size, created, modified, accessed, changed, sha256
 //!   is_text, text       what the file holds, where it is text
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufRead, BufReader};
 
 use forensickle_core::Platform;
@@ -1342,33 +1343,111 @@ const CODEX_SHELLS: [&str; 5] = [
 ];
 
 /// The command a call to a tool was given, from the arguments Codex
-/// stores as JSON in text: a list of words, or one line.
+/// stores as JSON in text: a list of words, or one line. Most tools name
+/// it `command`, and `exec_command` names it `cmd`.
 fn codex_command(arguments: Option<&str>) -> Option<Value> {
     let given: Value = serde_json::from_str(arguments?).ok()?;
-    match given.get("command")? {
+    match given.get("command").or_else(|| given.get("cmd"))? {
         Value::Array(words) => Some(json!(words)),
         Value::String(line) => Some(json!([line])),
         _ => None,
     }
 }
 
-/// The exit code a tool's output states: at its start, as `Exit code: 1`,
-/// or inside it where the output is JSON.
+/// The command of a `local_shell_call`, the form an older Codex wrote a
+/// call to its shell in: a list of words under `action`.
+fn codex_local_command(payload: &Value) -> Option<Value> {
+    payload
+        .get("action")?
+        .get("command")
+        .filter(|command| command.is_array())
+        .cloned()
+}
+
+/// The lines `exec_command` and `write_stdin` put in front of a
+/// command's output: which piece it is, how long it took, how the
+/// process ended or the number it still runs under, then `Output:`.
+fn codex_exec_header(output: &str) -> impl Iterator<Item = &str> {
+    let known = output.starts_with("Chunk ID:") || output.starts_with("Wall time:");
+    output
+        .lines()
+        .take(if known { 8 } else { 0 })
+        .map(str::trim_end)
+        .take_while(|line| *line != "Output:")
+}
+
+/// The number a command still running was given, from the answer of the
+/// call that started it.
+fn codex_running(output: Option<&str>) -> Option<&str> {
+    codex_exec_header(output?.trim_start())
+        .find_map(|line| line.strip_prefix("Process running with session ID "))
+        .map(str::trim)
+}
+
+/// The number at the start of a text, with a sign or without.
+fn leading_number(text: &str) -> Option<i64> {
+    let end = text
+        .char_indices()
+        .find(|(at, c)| !(c.is_ascii_digit() || (*at == 0 && *c == '-')))
+        .map_or(text.len(), |(at, _)| at);
+    text[..end].parse().ok()
+}
+
+/// The exit code a tool's output states: at its start, as `Exit code: 1`;
+/// inside it where the output is JSON; or, from `exec_command` and
+/// `write_stdin`, as `Process exited with code 1` in the lines put in
+/// front of the output.
 fn codex_exit_code(output: Option<&str>) -> Option<i64> {
     let output = output?.trim_start();
     if let Some(rest) = output.strip_prefix("Exit code:") {
-        let rest = rest.trim_start();
-        let end = rest
-            .char_indices()
-            .find(|(at, c)| !(c.is_ascii_digit() || (*at == 0 && *c == '-')))
-            .map_or(rest.len(), |(at, _)| at);
-        return rest[..end].parse().ok();
+        return leading_number(rest.trim_start());
     }
     if output.starts_with('{') {
         let read: Value = serde_json::from_str(output).ok()?;
         return read.get("metadata")?.get("exit_code")?.as_i64();
     }
-    None
+    codex_exec_header(output)
+        .find_map(|line| line.strip_prefix("Process exited with code "))
+        .and_then(leading_number)
+}
+
+/// The commands a session file records as having run to an end. One
+/// command can be written three times over: as an event when it ends, as
+/// an item, and as the answer to the call that asked for it. All three
+/// carry the id of that call, so a command is counted once however many
+/// of them a file holds, and a file that holds events for some of its
+/// commands and only answers for the rest loses none.
+#[derive(Default)]
+struct CodexRan {
+    /// The exit code of each, where one is stated, by the id of the call.
+    by_call: HashMap<String, Option<i64>>,
+    /// Those recorded with no id, and those of them that failed.
+    unnamed: u64,
+    unnamed_badly: u64,
+}
+
+impl CodexRan {
+    fn note(&mut self, call: Option<&str>, code: Option<i64>) {
+        match call {
+            Some(call) => {
+                let known = self.by_call.entry(call.to_string()).or_insert(code);
+                *known = known.or(code);
+            }
+            None => {
+                self.unnamed += 1;
+                self.unnamed_badly += u64::from(code.is_some_and(|code| code != 0));
+            }
+        }
+    }
+
+    fn count(&self) -> u64 {
+        self.by_call.len() as u64 + self.unnamed
+    }
+
+    fn failed(&self) -> u64 {
+        let badly = |code: &&Option<i64>| code.is_some_and(|code| code != 0);
+        self.by_call.values().filter(badly).count() as u64 + self.unnamed_badly
+    }
 }
 
 /// How long a command took: as milliseconds outright, or from seconds and
@@ -1538,6 +1617,7 @@ impl Parser for CodexEvents {
                         .filter(|command| command.is_array())
                         .cloned()
                         .or_else(|| codex_command(of("arguments").as_deref()))
+                        .or_else(|| codex_local_command(payload))
                         .unwrap_or(Value::Null),
                 );
                 put(&mut entry, "arguments", json!(arguments));
@@ -1667,14 +1747,19 @@ impl Parser for CodexSessions {
                 (0u64, 0u64, 0u64, 0u64);
             let mut as_user = 0u64;
             // A command run is written as an event when it ends by one
-            // version, and by another only as the call to the tool and
-            // what came back, which states the exit code.
-            let (mut ended, mut ended_badly) = (0u64, 0u64);
-            // And by a third as an item for each command run, with its
-            // exit code.
-            let (mut run_items, mut run_items_badly) = (0u64, 0u64);
+            // version, by another as an item, and by all of them as the
+            // call to the tool and what came back, which states the exit
+            // code. A file can hold more than one of these for the same
+            // command, and need not hold the same ones throughout.
+            let mut ran = CodexRan::default();
             let mut shell_calls: HashSet<String> = HashSet::new();
-            let (mut called, mut called_ended, mut called_badly) = (0u64, 0u64, 0u64);
+            let mut called = 0u64;
+            // A command still running when its call was answered: the
+            // number it runs under, and the call that started it. A
+            // later call to `write_stdin` names the number, and its
+            // answer is where the exit code is stated.
+            let mut running: HashMap<String, String> = HashMap::new();
+            let mut waits: HashMap<String, String> = HashMap::new();
             let (mut session, mut thread) = (None, None);
             let (mut branch, mut commit, mut repository) = (None, None, None);
             let mut origin: Option<CodexOrigin> = None;
@@ -1725,13 +1810,16 @@ impl Parser for CodexSessions {
                         Some("UserMessage") => asked_items += 1,
                         Some("AgentMessage") => answered_items += 1,
                         Some("CommandExecution") => {
-                            run_items += 1;
-                            let code = payload
-                                .get("item")
-                                .and_then(|item| item.get("exit_code"))
-                                .and_then(Value::as_i64);
-                            if code.is_some_and(|code| code != 0) {
-                                run_items_badly += 1;
+                            let of_item = |name: &str| payload.get("item")?.get(name);
+                            let text = |name: &str| of_item(name).and_then(Value::as_str);
+                            // An item is written for a command that was
+                            // refused as well, and for what was typed
+                            // into one already running.
+                            let not_run = text("status") == Some("declined")
+                                || text("source") == Some("unified_exec_interaction");
+                            if !not_run {
+                                let code = of_item("exit_code").and_then(Value::as_i64);
+                                ran.note(text("id"), code);
                             }
                         }
                         _ => {}
@@ -1752,24 +1840,56 @@ impl Parser for CodexSessions {
                             called += 1;
                             shell_calls.extend(of("call_id").map(str::to_string));
                         }
-                    }
-                    ("response_item", Some("function_call_output")) => {
-                        let of_shell = of("call_id").is_some_and(|id| shell_calls.contains(id));
-                        // What came back states an exit code only if the
-                        // command ran to an end.
-                        if let Some(code) = codex_exit_code(of("output")).filter(|_| of_shell) {
-                            called_ended += 1;
-                            if code != 0 {
-                                called_badly += 1;
+                        if of("name") == Some("write_stdin") {
+                            let given: Option<Value> =
+                                of("arguments").and_then(|given| serde_json::from_str(given).ok());
+                            let process = given.as_ref().and_then(|given| given.get("session_id"));
+                            let process = match process {
+                                Some(Value::String(process)) => Some(process.clone()),
+                                Some(Value::Number(process)) => Some(process.to_string()),
+                                _ => None,
+                            };
+                            if let (Some(call), Some(process)) = (of("call_id"), process) {
+                                waits.insert(call.to_string(), process);
                             }
                         }
                     }
-                    ("event_msg", Some("exec_command_end")) => {
-                        ended += 1;
-                        let code = payload.get("exit_code").and_then(Value::as_i64);
-                        if code.is_some_and(|code| code != 0) {
-                            ended_badly += 1;
+                    // An older Codex wrote a call to its shell as a
+                    // record of its own kind.
+                    ("response_item", Some("local_shell_call")) => {
+                        calls += 1;
+                        if codex_local_command(payload).is_some() {
+                            called += 1;
+                            shell_calls.extend(of("call_id").or(of("id")).map(str::to_string));
                         }
+                    }
+                    ("response_item", Some("function_call_output")) => {
+                        let call = of("call_id");
+                        let output = of("output");
+                        // What came back states an exit code only if the
+                        // command ran to an end.
+                        if let Some(call) = call.filter(|call| shell_calls.contains(*call)) {
+                            if let Some(code) = codex_exit_code(output) {
+                                ran.note(Some(call), Some(code));
+                            } else if let Some(process) = codex_running(output) {
+                                running.insert(process.to_string(), call.to_string());
+                            }
+                        } else if let Some(process) = call.and_then(|call| waits.get(call)) {
+                            // The command belongs to the call that
+                            // started it, where the file holds that call.
+                            if let Some(code) = codex_exit_code(output) {
+                                let started = running.get(process).map(String::as_str);
+                                ran.note(started.or(call), Some(code));
+                            }
+                        }
+                    }
+                    // What was typed into a command already running is
+                    // not a command.
+                    ("event_msg", Some("exec_command_end"))
+                        if of("source") != Some("unified_exec_interaction") =>
+                    {
+                        let code = payload.get("exit_code").and_then(Value::as_i64);
+                        ran.note(of("call_id"), code);
                     }
                     ("event_msg", Some("patch_apply_end")) => {
                         if payload.get("success").and_then(Value::as_bool) == Some(true) {
@@ -1825,22 +1945,8 @@ impl Parser for CodexSessions {
             put(&mut entry, "written_as_user", json!(as_user));
             put(&mut entry, "tool_calls", json!(calls));
             put(&mut entry, "commands_requested", json!(called));
-            put(
-                &mut entry,
-                "commands_run",
-                json!(either(ended, either(run_items, called_ended))),
-            );
-            put(
-                &mut entry,
-                "commands_failed",
-                json!(if ended > 0 {
-                    ended_badly
-                } else if run_items > 0 {
-                    run_items_badly
-                } else {
-                    called_badly
-                }),
-            );
+            put(&mut entry, "commands_run", json!(ran.count()));
+            put(&mut entry, "commands_failed", json!(ran.failed()));
             put(&mut entry, "patches_applied", json!(patches));
             put(&mut entry, "thread_name", json!(thread));
             put(&mut entry, "records", json!(records));
@@ -2784,6 +2890,172 @@ mod tests {
         assert_eq!(empty["lines"], 0);
         assert_eq!(empty["session_id"], Value::Null);
         assert_eq!(empty["commands_run"], 0);
+    }
+
+    #[test]
+    fn a_codex_command_is_counted_once_whichever_way_it_is_written() {
+        let summary = |made: Vec<u8>| {
+            CodexSessions
+                .parse(&[SourceFile::from_bytes(ROLLOUT, made)])
+                .unwrap()
+                .remove(0)
+        };
+        let call = |name: &str, id: &str, arguments: &str| {
+            item(
+                "response_item",
+                json!({"type": "function_call", "name": name, "call_id": id, "arguments": arguments}),
+            )
+        };
+        let answer = |id: &str, output: &str| {
+            item(
+                "response_item",
+                json!({"type": "function_call_output", "call_id": id, "output": output}),
+            )
+        };
+
+        // A session begun by a version that writes no event when a
+        // command ends, and carried on by one that does: the event is
+        // there for the later command only.
+        let carried_on = summary(lines(&[
+            item(
+                "session_meta",
+                json!({"id": "carried-on", "cli_version": "0.90.0"}),
+            ),
+            call("shell_command", "c1", "{\"command\":\"dir\"}"),
+            answer("c1", "Exit code: 3\nWall time: 1 seconds\nOutput:\nno"),
+            call("shell_command", "c2", "{\"command\":\"ver\"}"),
+            item(
+                "event_msg",
+                json!({"type": "exec_command_end", "call_id": "c2", "turn_id": "t2",
+                "command": ["ver"], "exit_code": 0}),
+            ),
+            answer("c2", "Exit code: 0\nWall time: 1 seconds\nOutput:\nok"),
+        ]));
+        assert_eq!(carried_on["commands_requested"], 2);
+        assert_eq!(carried_on["commands_run"], 2);
+        assert_eq!(carried_on["commands_failed"], 1);
+
+        // `exec_command` names its command `cmd`, and states how the
+        // process ended after the time it took.
+        let unified = summary(lines(&[
+            item("session_meta", json!({"id": "unified", "cli_version": "0.80.0"})),
+            call("exec_command", "c1", "{\"cmd\":\"dir\",\"yield_time_ms\":1000}"),
+            answer(
+                "c1",
+                "Chunk ID: a1b2c3\nWall time: 0.1000 seconds\nProcess exited with code 0\nOutput:\nok",
+            ),
+            call("exec_command", "c2", "{\"cmd\":\"type x\"}"),
+            answer(
+                "c2",
+                "Wall time: 0.1000 seconds\nProcess exited with code 1\nOriginal token count: 4\nOutput:\nno",
+            ),
+            // Still running when its call was answered, and ended by
+            // the time it was looked at again.
+            call("exec_command", "c3", "{\"cmd\":\"build\"}"),
+            answer(
+                "c3",
+                "Chunk ID: d4e5f6\nWall time: 10.0000 seconds\nProcess running with session ID 4242\nOutput:\n",
+            ),
+            call("write_stdin", "c4", "{\"session_id\":4242,\"chars\":\"\"}"),
+            answer(
+                "c4",
+                "Chunk ID: a7b8c9\nWall time: 5.0000 seconds\nProcess exited with code 2\nOutput:\nfailed",
+            ),
+            // Never looked at again: requested, and not known to have ended.
+            call("exec_command", "c5", "{\"cmd\":\"serve\"}"),
+            answer(
+                "c5",
+                "Wall time: 10.0000 seconds\nProcess running with session ID 4343\nOutput:\n",
+            ),
+            // What a command printed is not how it ended.
+            call("exec_command", "c6", "{\"cmd\":\"echo\"}"),
+            answer(
+                "c6",
+                "Wall time: 0.1000 seconds\nProcess exited with code 0\nOutput:\nProcess exited with code 7",
+            ),
+        ]));
+        assert_eq!(unified["tool_calls"], 6);
+        assert_eq!(unified["commands_requested"], 5);
+        assert_eq!(unified["commands_run"], 4);
+        assert_eq!(unified["commands_failed"], 2);
+        let entries = CodexEvents
+            .parse(&[SourceFile::from_bytes(
+                ROLLOUT,
+                lines(&[
+                    call("exec_command", "c1", "{\"cmd\":\"type x\"}"),
+                    answer(
+                        "c1",
+                        "Wall time: 0.1000 seconds\nProcess exited with code 1\nOutput:\nno",
+                    ),
+                    item(
+                        "response_item",
+                        json!({"type": "local_shell_call", "call_id": "c2", "status": "completed",
+                        "action": {"type": "exec", "command": ["cmd", "/c", "dir"]}}),
+                    ),
+                    answer("c2", "A line.\nProcess exited with code 5\nOutput:\n"),
+                ]),
+            )])
+            .unwrap();
+        assert_eq!(entries[0]["command"], json!(["type x"]));
+        assert_eq!(entries[1]["exit_code"], 1);
+        assert_eq!(entries[2]["command"], json!(["cmd", "/c", "dir"]));
+        assert_eq!(entries[3]["exit_code"], Value::Null);
+
+        // An older Codex: a call to the shell is a record of its own kind.
+        let local = summary(lines(&[
+            item(
+                "session_meta",
+                json!({"id": "local", "cli_version": "0.31.0"}),
+            ),
+            item(
+                "response_item",
+                json!({"type": "local_shell_call", "call_id": "c1", "status": "completed",
+                "action": {"type": "exec", "command": ["cmd", "/c", "dir"]}}),
+            ),
+            answer(
+                "c1",
+                "{\"output\":\"no\",\"metadata\":{\"exit_code\":1,\"duration_seconds\":0.1}}",
+            ),
+        ]));
+        assert_eq!(local["tool_calls"], 1);
+        assert_eq!(local["commands_requested"], 1);
+        assert_eq!(local["commands_run"], 1);
+        assert_eq!(local["commands_failed"], 1);
+
+        // A newer Codex writes the item and the answer for one command,
+        // and an item for a command that was refused.
+        let both = summary(lines(&[
+            item(
+                "session_meta",
+                json!({"id": "both", "cli_version": "0.174.0"}),
+            ),
+            call("exec_command", "c1", "{\"cmd\":\"dir\"}"),
+            item(
+                "event_msg",
+                json!({"type": "item_completed", "item": {"type": "CommandExecution", "id": "c1",
+                "command": ["dir"], "source": "unified_exec_startup", "exit_code": 1, "status": "failed"}}),
+            ),
+            answer(
+                "c1",
+                "Wall time: 0.1000 seconds\nProcess exited with code 1\nOutput:\nno",
+            ),
+            call("exec_command", "c2", "{\"cmd\":\"del x\"}"),
+            item(
+                "event_msg",
+                json!({"type": "item_completed", "item": {"type": "CommandExecution", "id": "c2",
+                "command": ["del", "x"], "source": "unified_exec_startup", "status": "declined"}}),
+            ),
+            answer("c2", "rejected by the user"),
+            // A command the person ran: no call asked for it.
+            item(
+                "event_msg",
+                json!({"type": "item_completed", "item": {"type": "CommandExecution", "id": "u1",
+                "command": ["ver"], "source": "user_shell", "exit_code": 0, "status": "completed"}}),
+            ),
+        ]));
+        assert_eq!(both["commands_requested"], 2);
+        assert_eq!(both["commands_run"], 2);
+        assert_eq!(both["commands_failed"], 1);
     }
 
     #[test]
