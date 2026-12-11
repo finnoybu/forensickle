@@ -19,14 +19,18 @@
     },
     "macos": {
       "source_paths": [
-        "~/Library/Application Support/Firefox/Profiles/*/places.sqlite"
+        "~/Library/Application Support/Firefox/Profiles/*/places.sqlite",
+        "~/Library/Application Support/Firefox/Profiles/*/places.sqlite-journal",
+        "~/Library/Application Support/Firefox/Profiles/*/places.sqlite-wal"
       ],
       "module": "firefox_history",
       "source_type": "sqlite_database"
     },
     "linux": {
       "source_paths": [
-        "~/.mozilla/firefox/*/places.sqlite"
+        "~/.mozilla/firefox/*/places.sqlite",
+        "~/.mozilla/firefox/*/places.sqlite-journal",
+        "~/.mozilla/firefox/*/places.sqlite-wal"
       ],
       "module": "firefox_history",
       "source_type": "sqlite_database"

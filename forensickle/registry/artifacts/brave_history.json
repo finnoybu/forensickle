@@ -19,14 +19,18 @@
     },
     "macos": {
       "source_paths": [
-        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/History"
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/History",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/History-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/History-wal"
       ],
       "module": "brave_history",
       "source_type": "sqlite_database"
     },
     "linux": {
       "source_paths": [
-        "~/.config/BraveSoftware/Brave-Browser/*/History"
+        "~/.config/BraveSoftware/Brave-Browser/*/History",
+        "~/.config/BraveSoftware/Brave-Browser/*/History-journal",
+        "~/.config/BraveSoftware/Brave-Browser/*/History-wal"
       ],
       "module": "brave_history",
       "source_type": "sqlite_database"

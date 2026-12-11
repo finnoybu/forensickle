@@ -19,7 +19,9 @@
     },
     "macos": {
       "source_paths": [
-        "~/Library/Application Support/Microsoft Edge/*/History"
+        "~/Library/Application Support/Microsoft Edge/*/History",
+        "~/Library/Application Support/Microsoft Edge/*/History-journal",
+        "~/Library/Application Support/Microsoft Edge/*/History-wal"
       ],
       "module": "edge_history",
       "source_type": "sqlite_database"

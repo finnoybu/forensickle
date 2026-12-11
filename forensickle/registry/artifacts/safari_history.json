@@ -10,7 +10,9 @@
   "platforms": {
     "macos": {
       "source_paths": [
-        "~/Library/Safari/History.db"
+        "~/Library/Safari/History.db",
+        "~/Library/Safari/History.db-journal",
+        "~/Library/Safari/History.db-wal"
       ],
       "module": "safari_history",
       "source_type": "sqlite_database"

@@ -11,7 +11,11 @@
     "macos": {
       "source_paths": [
         "~/Library/Application Support/com.apple.TCC/TCC.db",
-        "/Library/Application Support/com.apple.TCC/TCC.db"
+        "~/Library/Application Support/com.apple.TCC/TCC.db-journal",
+        "~/Library/Application Support/com.apple.TCC/TCC.db-wal",
+        "/Library/Application Support/com.apple.TCC/TCC.db",
+        "/Library/Application Support/com.apple.TCC/TCC.db-journal",
+        "/Library/Application Support/com.apple.TCC/TCC.db-wal"
       ],
       "module": "tcc_database",
       "source_type": "sqlite_database"

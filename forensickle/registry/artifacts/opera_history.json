@@ -23,7 +23,11 @@
     "macos": {
       "source_paths": [
         "~/Library/Application Support/com.operasoftware.Opera*/History",
-        "~/Library/Application Support/com.operasoftware.Opera*/*/History"
+        "~/Library/Application Support/com.operasoftware.Opera*/History-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/History-wal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/History",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/History-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/History-wal"
       ],
       "module": "opera_history",
       "source_type": "sqlite_database"
@@ -31,7 +35,11 @@
     "linux": {
       "source_paths": [
         "~/.config/opera*/History",
-        "~/.config/opera*/*/History"
+        "~/.config/opera*/History-journal",
+        "~/.config/opera*/History-wal",
+        "~/.config/opera*/*/History",
+        "~/.config/opera*/*/History-journal",
+        "~/.config/opera*/*/History-wal"
       ],
       "module": "opera_history",
       "source_type": "sqlite_database"

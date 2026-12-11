@@ -574,7 +574,8 @@ impl Parser for Chromium {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        // The databases are the same on macOS; only the folder differs.
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -648,7 +649,8 @@ const VISIT_TYPES: [&str; 9] = [
     "reload",
 ];
 
-/// `file:///C:/Users/a/My%20file.zip` as `C:\Users\a\My file.zip`.
+/// `file:///C:/Users/a/My%20file.zip` as `C:\Users\a\My file.zip`, and
+/// `file:///Users/a/My%20file.zip` as `/Users/a/My file.zip`.
 fn uri_path(uri: &str) -> Option<String> {
     let rest = uri.strip_prefix("file:///")?;
     let mut bytes = Vec::with_capacity(rest.len());
@@ -670,7 +672,15 @@ fn uri_path(uri: &str) -> Option<String> {
             }
         }
     }
-    Some(String::from_utf8_lossy(&bytes).replace('/', "\\"))
+    let path = String::from_utf8_lossy(&bytes);
+    // A drive letter first is a Windows path. Anything else is a path
+    // from the root of a system that writes them with `/`.
+    let drive = path.as_bytes();
+    if drive.len() >= 2 && drive[0].is_ascii_alphabetic() && drive[1] == b':' {
+        Some(path.replace('/', "\\"))
+    } else {
+        Some(format!("/{path}"))
+    }
 }
 
 /// A visit as stored: itself, its page, when, the visit it came from and
@@ -864,7 +874,8 @@ impl Parser for Firefox {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        // The databases are the same on macOS; only the folder differs.
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -888,6 +899,36 @@ mod tests {
     use super::*;
     use crate::sqlite::build::database;
     use crate::sqlite::Value as V;
+
+    /// What macOS differs in: where the databases are, and how a path is
+    /// written. The databases themselves are the same.
+    #[test]
+    fn a_profile_on_macos_is_named_as_one_on_windows_is() {
+        let source = SourceFile::from_bytes(
+            "/Users/ada/Library/Application Support/Google/Chrome/Profile 1/History",
+            Vec::new(),
+        );
+        let entry = origin(&source);
+        assert_eq!(entry["username"], "ada");
+        assert_eq!(entry["profile"], "Profile 1");
+        for id in ["chrome_history", "edge_history", "brave_history", "opera_history", "firefox_history"] {
+            assert!(crate::lookup(id, Platform::Macos).is_some(), "{id}");
+            assert!(crate::lookup(id, Platform::Linux).is_none(), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_file_address_is_given_as_the_path_its_system_writes() {
+        assert_eq!(
+            uri_path("file:///C:/Users/ada/Downloads/my%20tool.zip").as_deref(),
+            Some("C:\\Users\\ada\\Downloads\\my tool.zip")
+        );
+        assert_eq!(
+            uri_path("file:///Users/ada/Downloads/my%20tool.zip").as_deref(),
+            Some("/Users/ada/Downloads/my tool.zip")
+        );
+        assert_eq!(uri_path("https://example.org/tool.zip"), None);
+    }
 
     fn text(value: &str) -> V {
         V::Text(value.to_string())

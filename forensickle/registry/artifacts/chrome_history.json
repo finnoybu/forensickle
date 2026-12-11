@@ -19,14 +19,18 @@
     },
     "macos": {
       "source_paths": [
-        "~/Library/Application Support/Google/Chrome/*/History"
+        "~/Library/Application Support/Google/Chrome/*/History",
+        "~/Library/Application Support/Google/Chrome/*/History-journal",
+        "~/Library/Application Support/Google/Chrome/*/History-wal"
       ],
       "module": "chrome_history",
       "source_type": "sqlite_database"
     },
     "linux": {
       "source_paths": [
-        "~/.config/google-chrome/*/History"
+        "~/.config/google-chrome/*/History",
+        "~/.config/google-chrome/*/History-journal",
+        "~/.config/google-chrome/*/History-wal"
       ],
       "module": "chrome_history",
       "source_type": "sqlite_database"

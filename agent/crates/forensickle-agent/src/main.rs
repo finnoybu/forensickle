@@ -580,14 +580,10 @@ mod pending_parsers {
     /// finished: when a parser is written for one of these, its name comes
     /// out of the list, and the test below says so if it is left in.
     const MACOS: &[&str] = &[
-        "brave_history",
-        "chrome_history",
         "core_analytics",
         "cron_jobs",
         "ds_store",
-        "edge_history",
         "environment_vars",
-        "firefox_history",
         "install_log",
         "installed_apps",
         "knowledgec",
@@ -595,7 +591,6 @@ mod pending_parsers {
         "launch_daemons",
         "login_items",
         "network_history",
-        "opera_history",
         "quarantine_events",
         "recent_items",
         "safari_history",
