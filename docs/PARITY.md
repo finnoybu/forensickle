@@ -1,11 +1,13 @@
 # Parity standard
 
 Forensickle's collected data must be on par with Eric Zimmerman's tools and
-Velociraptor. This document says what that means,
+Velociraptor on Windows, and with Velociraptor, mac_apt, osquery and Apple's
+own commands on macOS. This document says what that means,
 how it is checked, and where each ported artifact stands.
 
 It is about the artifacts Forensickle has. What the reference tools read
-that Forensickle does not is in `docs/COVERAGE.md`.
+that Forensickle does not is in `docs/COVERAGE.md` for Windows and in
+`docs/COVERAGE_MACOS.md` for macOS.
 
 ## What "on par" means
 
@@ -27,10 +29,21 @@ time:
 |---|---|---|
 | On-disk Windows artifacts (Prefetch, Amcache, ShimCache, registry, MFT, USN, LNK, Jump Lists, Recycle Bin, SRUM, event logs, ShellBags) | Zimmerman's tools | Velociraptor |
 | Live state (processes, sockets, DNS cache, ARP, sessions) | Velociraptor | none |
-| macOS and Linux artifacts | Velociraptor | none |
+| macOS live state (processes, sockets, signed-in users, mounts) | Velociraptor | osquery |
+| macOS files on disk (property lists, SQLite databases, the shared file lists, FSEvents, the Spotlight store) | mac_apt | Velociraptor, where it has the artifact |
+| macOS sources Apple alone defines (the unified log, the background task list, the keychain) | Apple's own commands on the same machine (`log show`, `sfltool`, `security`) | mac_apt |
+| Linux artifacts | Velociraptor | none |
 
 Zimmerman's tools parse files and have no equivalent for live state, so
 Velociraptor is the reference there.
+
+The macOS references were chosen on 2026-12-11. mac_apt is to macOS what
+Zimmerman's tools are to Windows: it reads the files themselves, one plugin
+to a source, and can be run on a package's kept sources once
+`forensickle-agent extract` has written them out. osquery answers from the
+running system, as Velociraptor does. No macOS artifact has been compared
+with any of them yet, and the harness below has no mapping for mac_apt,
+osquery or Apple's commands.
 
 ## The rule
 
