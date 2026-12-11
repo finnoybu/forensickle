@@ -3,8 +3,11 @@
 //! A collection that is not elevated is not a smaller collection, it is a
 //! misleading one: locked files are missing, most processes have no path or
 //! owner, and the machine cannot be identified. So the agent does not run
-//! one. Started without the rights it needs, it asks for them (the Windows
-//! consent prompt, or `sudo`) and runs again with the same arguments.
+//! one. Started without the rights it needs, it asks for them and runs
+//! again with the same arguments. At a command line that is the Windows
+//! consent prompt, or `sudo`. For the window it is the consent prompt on
+//! Windows and the system's own password dialog on macOS; Linux has no one
+//! dialog to ask through, and the window says to start it with `sudo`.
 //!
 //! On Windows an elevated program gets its own console, so the elevated
 //! copy writes what it prints to a file and the first copy shows it.
@@ -89,6 +92,27 @@ fn quote_windows_argument(argument: &str) -> String {
     quoted
 }
 
+/// The AppleScript that starts `program` with `args` as root and returns
+/// without waiting for it. Each argument is quoted for the shell the
+/// script runs, and the whole command for the script it is written in.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn macos_script(program: &str, args: &[OsString]) -> String {
+    let shell_quote = |text: &str| format!("'{}'", text.replace('\'', "'\\''"));
+    let mut command = shell_quote(program);
+    for arg in args {
+        command.push(' ');
+        command.push_str(&shell_quote(&arg.to_string_lossy()));
+    }
+    // Its output goes nowhere and it is left running, or the script would
+    // wait for the window to be closed.
+    command.push_str(" >/dev/null 2>&1 &");
+    let in_script = command.replace('\\', "\\\\").replace('"', "\\\"");
+    format!(
+        "do shell script \"{in_script}\" with prompt \"Forensickle needs administrator rights \
+         to collect from this Mac.\" with administrator privileges"
+    )
+}
+
 #[cfg(not(windows))]
 mod imp {
     use std::ffi::OsString;
@@ -118,6 +142,44 @@ mod imp {
         Ok(())
     }
 
+    /// macOS has a dialog of its own for this, which takes a password or
+    /// a fingerprint: AppleScript's `do shell script ... with administrator
+    /// privileges`. The script starts this program as root, leaves it
+    /// running and returns, so the copy that asked can close.
+    #[cfg(target_os = "macos")]
+    pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
+        let program = std::env::current_exe()?;
+        let script = super::macos_script(&program.to_string_lossy(), args);
+        // By its whole path: the system's own, and not one of that name
+        // put where this program would find it first.
+        let output = Command::new("/usr/bin/osascript")
+            .arg("-e")
+            .arg(script)
+            .output()
+            .map_err(|e| {
+                io::Error::new(
+                    e.kind(),
+                    format!("could not ask for administrator rights: {e}"),
+                )
+            })?;
+        if output.status.success() {
+            return Ok(());
+        }
+        let said = String::from_utf8_lossy(&output.stderr);
+        // -128 is AppleScript's "the person cancelled".
+        if said.contains("-128") {
+            return Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "administrator rights were not given",
+            ));
+        }
+        Err(io::Error::other(format!(
+            "could not get administrator rights: {}",
+            said.trim()
+        )))
+    }
+
+    #[cfg(not(target_os = "macos"))]
     pub fn start_elevated(_args: &[OsString]) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
@@ -323,6 +385,20 @@ mod win {
 #[cfg(test)]
 mod tests {
     use super::quote_windows_argument as quote;
+
+    #[test]
+    fn the_macos_script_quotes_for_the_shell_and_then_for_the_script() {
+        let script = super::macos_script(
+            "/Users/ada/My Tools/forensickle-agent",
+            &["--registry".into(), "/tmp/it's \"here\"".into()],
+        );
+        assert_eq!(
+            script,
+            "do shell script \"'/Users/ada/My Tools/forensickle-agent' '--registry' \
+             '/tmp/it'\\\\''s \\\"here\\\"' >/dev/null 2>&1 &\" with prompt \"Forensickle needs \
+             administrator rights to collect from this Mac.\" with administrator privileges"
+        );
+    }
 
     #[test]
     fn arguments_survive_being_put_back_on_a_windows_command_line() {
