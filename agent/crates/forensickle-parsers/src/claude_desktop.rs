@@ -19,7 +19,11 @@
 //! the state of its window, in `Local Storage`, `Session Storage` and
 //! the other object stores of `IndexedDB`), the browser engine's caches,
 //! the copy the app keeps of Claude Code, and the disks of the virtual
-//! machine it runs agent sessions in.
+//! machine it runs agent sessions in. One of those disks holds what the
+//! sessions worked on, and `claude_desktop_session_disk` keeps a copy of
+//! it for whoever asks: it is gigabytes, so it is in no built-in profile,
+//! and nothing here reads inside it. The others are the machine's own
+//! system and are not collected.
 //!
 //! Where the app keeps its files depends on how it was installed, and the
 //! definitions name each place. Checked on two installs on Windows

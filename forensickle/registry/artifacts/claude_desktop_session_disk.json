@@ -1,0 +1,27 @@
+{
+  "artifact_id": "claude_desktop_session_disk",
+  "display_name": "Claude Desktop Session Disk",
+  "category": "AI Tools",
+  "description": "The disk of the virtual machine the Claude desktop app runs its agent sessions in that holds what the sessions worked on: the files they made, fetched and changed. A virtual disk of gigabytes, kept whole and not read; an examiner mounts the copy with other tools. In no built-in profile because of its size: collected only where a config file names it or it is ticked in the window. Experimental.",
+  "can_parse": false,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 3600,
+  "only_when_asked": true,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Claude-Data\\*\\vm_bundles\\*\\sessiondata.vhdx",
+        "%APPDATA%\\Claude\\vm_bundles\\*\\sessiondata.vhdx",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Local\\Claude-Data\\*\\vm_bundles\\*\\sessiondata.vhdx",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Roaming\\Claude\\vm_bundles\\*\\sessiondata.vhdx"
+      ],
+      "module": "claude_desktop_session_disk",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "execution"
+  ]
+}

@@ -159,6 +159,13 @@ pub struct ArtifactDefinition {
     pub platforms: BTreeMap<Platform, PlatformConfig>,
     #[serde(default)]
     pub investigative_tags: Vec<String>,
+    /// Left out of every built-in profile, `full` among them: it is run
+    /// only where a config file or the window names it. For a source so
+    /// large that taking it without being asked would swamp a collection
+    /// (a virtual machine's disk). Nothing is held back by this: whoever
+    /// asks for it gets it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub only_when_asked: bool,
 }
 
 fn default_timeout() -> u64 {

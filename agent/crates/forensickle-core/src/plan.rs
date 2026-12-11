@@ -153,6 +153,7 @@ impl Profile {
             "full" => (
                 registry
                     .for_platform(platform)
+                    .filter(|a| !a.only_when_asked)
                     .map(|a| a.artifact_id.as_str())
                     .collect(),
                 true,
@@ -355,10 +356,13 @@ mod tests {
     fn full_profile_collects_everything_that_can_be_retained() {
         let reg = reg();
         let p = Profile::builtin("full", &reg, Platform::Windows).unwrap();
-        // Every artifact of the platform, with none held back.
+        // Every artifact of the platform, with none held back but those
+        // that are run only when asked for.
         assert_eq!(
             p.artifacts.len(),
-            reg.for_platform(Platform::Windows).count()
+            reg.for_platform(Platform::Windows)
+                .filter(|def| !def.only_when_asked)
+                .count()
         );
         assert!(p.artifacts.contains_key("dpapi_keys"));
         for (id, s) in &p.artifacts {
@@ -381,6 +385,26 @@ mod tests {
         if let Some(setting) = standard.artifacts.get("outlook_data_files") {
             assert_eq!(setting.collect, Collect::None);
         }
+    }
+
+    #[test]
+    fn an_artifact_run_only_when_asked_is_in_no_profile_and_is_kept_when_named() {
+        let reg = reg();
+        let disk = reg.get("claude_desktop_session_disk").unwrap();
+        assert!(disk.only_when_asked && disk.can_retain && !disk.can_parse);
+        for name in BUILTIN_PROFILES {
+            let p = Profile::builtin(name, &reg, Platform::Windows).unwrap();
+            assert!(!p.artifacts.contains_key(&disk.artifact_id), "{name}");
+        }
+        // A config file that names it gets it.
+        let asked = Profile::from_json(
+            r#"{"forensickle_config": true, "version": "2.0", "artifacts":
+                {"claude_desktop_session_disk": {"parse": false, "collect": "upload"}}}"#,
+            "test",
+        )
+        .unwrap();
+        let setting = asked.artifacts["claude_desktop_session_disk"];
+        assert!(resolve(disk, setting, RunMode::Standalone).collect_source);
     }
 
     #[test]

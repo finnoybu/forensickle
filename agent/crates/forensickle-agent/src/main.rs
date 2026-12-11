@@ -261,10 +261,11 @@ fn run(cli: Cli) -> Result<(), String> {
                     (true, forensickle_core::ParseLocation::Client) => "endpoint",
                     (true, forensickle_core::ParseLocation::Server) => "server",
                 };
-                let parser = match (def.can_parse, has_parser) {
-                    (false, _) => "n/a (collect only)",
-                    (true, true) => "ported",
-                    (true, false) => "pending",
+                let parser = match (def.can_parse, has_parser, def.only_when_asked) {
+                    (false, _, true) => "n/a (collect only, and only when asked)",
+                    (false, _, false) => "n/a (collect only)",
+                    (true, true, _) => "ported",
+                    (true, false, _) => "pending",
                 };
                 outln!(
                     "{:<26} {:<34} {:<9} {}",

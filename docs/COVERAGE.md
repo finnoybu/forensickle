@@ -385,8 +385,29 @@ since the engine deletes it (32 of those). Field by field the reading
 is checked on made-up data only: nothing else reads this cache to
 compare with. Still unread:
 the rest of what the app keeps in LevelDB (drafts and the state of its
-window), the browser engine's caches, and the disks of the virtual
-machine it runs agent sessions in.
+window), the browser engine's caches, and the system disks of the
+virtual machine it runs agent sessions in.
+
+Built 2026-12-10 too: `claude_desktop_session_disk`, a copy of the one
+disk of that virtual machine that holds what the sessions worked on
+(`vm_bundles\claudevm.bundle\sessiondata.vhdx` in the app's data
+folder). A file a session made and never copied out is nowhere else.
+The disk was 2.4 GB on the machine it was seen on and grows with use,
+so the artifact is the first that is run only when asked for: it is in
+no built-in profile, `full` among them, and is collected where a config
+file names it or it is ticked in the window. It is collect only. It
+goes into the package in one pass and is never held in memory, and
+nothing reads inside it: an examiner mounts the copy with other tools.
+The machine's other disks, about 12 GB, are its own system (a kernel,
+a root file system, the tools put into it) and are not collected.
+Checked 2026-12-11 on one machine: the disk of 2.4 GB was collected in
+19 seconds into a package of 568 MB, the copy had the size and the hash
+recorded for it and began as a virtual disk does, and the file was not
+locked, so it was read as a file. Not checked: a collection while a
+session is at work. The copy is of the file as it was read, and a disk
+its machine was writing to at that moment may not be whole inside; and
+where the file is locked it is read from the volume, as any locked
+source is.
 
 Built 2026-12-07, Ollama (tier 1): `ollama_messages` and
 `ollama_settings` from the app's database, `ollama_history` (what is
