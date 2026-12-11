@@ -364,9 +364,29 @@ definitions now name them there too, and `claude_desktop_sessions` also
 reads the session files of the app's Code tab. Built 2026-12-10:
 `claude_desktop_state_files`, the app's own settings and state given
 whole (some hold a token), and the app's cookie stores and keys added to
-`ai_tool_credentials`. Still unread: its ordinary conversations (cached
-in LevelDB stores), the browser engine's caches, and the disks of the
-virtual machine it runs agent sessions in.
+`ai_tool_credentials`. Built 2026-12-10 too:
+`claude_desktop_cached_conversations`, the copies the app caches of its
+ordinary conversations, which the service keeps. They are in the
+`IndexedDB` store of the browser engine the app is built on, a LevelDB
+store, and Forensickle now reads LevelDB itself. Each cached
+conversation is given with when it was fetched and last opened, each
+conversation the app recorded as deleted with when, and each message
+with its sender, its times, its text and its content as stored. Records
+that were replaced or removed and are still in the store's files are
+read as well, so a message changed or removed since may still be given.
+A long conversation is kept in a file of its own beside the store, and
+is read from there. The store and those files are kept when sources are
+kept. The reading was checked in shape against one install: all 21
+conversations cached there were read, 7 of them from files of their
+own, with 304 messages, and the records still in the files of
+conversations since deleted gave 17 messages more. An older record
+whose value was in a file of its own says only that the file is gone,
+since the engine deletes it (32 of those). Field by field the reading
+is checked on made-up data only: nothing else reads this cache to
+compare with. Still unread:
+the rest of what the app keeps in LevelDB (drafts and the state of its
+window), the browser engine's caches, and the disks of the virtual
+machine it runs agent sessions in.
 
 Built 2026-12-07, Ollama (tier 1): `ollama_messages` and
 `ollama_settings` from the app's database, `ollama_history` (what is
@@ -443,9 +463,10 @@ Microsoft Store:
 - ChatGPT's desktop app installs as the package `OpenAI.Codex`. After a
   conversation it held four small logs and a browser's profile whose
   stores of conversations (`IndexedDB`, `Local Storage`) are LevelDB
-  and held about 2 KB. The conversations are kept by the service. It
-  waits on a LevelDB reader, as the Claude desktop app's ordinary
-  conversations do. Whether its agent sessions are written under
+  and held about 2 KB. The conversations are kept by the service. There
+  is a LevelDB reader now (built for the Claude desktop app's cached
+  conversations), and nothing yet reads this app's stores with it.
+  Whether its agent sessions are written under
   `.codex`, which is read, has not been established.
 - Microsoft Copilot installs as the package
   `Microsoft.MicrosoftOfficeHub`, the Microsoft 365 app under its new
@@ -453,8 +474,8 @@ Microsoft Store:
   After a conversation it held an embedded browser's profile
   (`LocalState\EBWebView`) and nothing else of the user's: about 1.8 MB
   of `Local Storage` and a little `IndexedDB`, both LevelDB. The
-  conversations are kept by the service. It waits on a LevelDB reader
-  too.
+  conversations are kept by the service. Nothing yet reads its stores
+  either.
 - Both apps are a browser inside a window, and a profile of that kind
   holds what a browser's does (history, cookies, sessions). Forensickle
   reads those for the browsers themselves and not for a browser
@@ -466,10 +487,12 @@ history artifacts, and picking them out is the analyst's filter.
 
 Not yet done for the desktop app, and backlogged:
 
-- Its ordinary conversations, settings and drafts, which it keeps in
-  LevelDB stores (`IndexedDB`, `Local Storage`, `Session Storage`).
-  Forensickle has no LevelDB reader. Until it has, a conversation held
-  in the app's chat and not in an agent session is not covered.
+- The drafts and the state of its window, which it keeps in LevelDB
+  stores (`Local Storage`, `Session Storage`, and the object stores of
+  `IndexedDB` other than the two that cache conversations). The cached
+  conversations themselves are read (see above). A conversation the
+  app never cached, or whose cached copy the store has since tidied
+  away, is with the service and not on the machine.
 - Its own settings (`claude_desktop_config.json` and the files beside
   it), which hold the folders each kind of session was granted.
 - Never read: the `.audit-key` beside each session's record, the cookie

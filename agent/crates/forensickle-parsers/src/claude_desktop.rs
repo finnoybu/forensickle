@@ -8,14 +8,18 @@
 //! here is the rest.
 //!
 //! No reference tool reads any of this, so these artifacts are
-//! experimental. The app's ordinary conversations are not among them: it
-//! keeps those in LevelDB stores, which nothing here reads yet. The
+//! experimental. The app's ordinary conversations are kept by the
+//! service, and the copies of them the app caches in a LevelDB store are
+//! read by `claude_desktop_cached_conversations` (see
+//! `claude_desktop_conversations`). The
 //! files that hold a key (`.audit-key`, the cookie stores, the key those
 //! are sealed with, a link key) are given by `ai_tool_credentials`, and
 //! the app's own settings and state by `claude_desktop_state_files`. What
-//! is left unread is the browser engine's caches, the copy the app keeps
-//! of Claude Code, and the disks of the virtual machine it runs agent
-//! sessions in.
+//! is left unread is the rest of the app's LevelDB stores (drafts and
+//! the state of its window, in `Local Storage`, `Session Storage` and
+//! the other object stores of `IndexedDB`), the browser engine's caches,
+//! the copy the app keeps of Claude Code, and the disks of the virtual
+//! machine it runs agent sessions in.
 //!
 //! Where the app keeps its files depends on how it was installed, and the
 //! definitions name each place. Checked on two installs on Windows

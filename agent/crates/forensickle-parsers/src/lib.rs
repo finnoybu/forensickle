@@ -30,6 +30,7 @@ mod browser_traces;
 mod certificates;
 mod cfb;
 mod claude_desktop;
+mod claude_desktop_conversations;
 mod cloud_sync;
 mod copilot_cli;
 mod cryptnet_cache;
@@ -49,6 +50,7 @@ mod hosts_file;
 mod ie_history;
 mod installed_software;
 mod jumplist;
+pub mod leveldb;
 mod lnk;
 mod machine;
 mod mft;
@@ -98,6 +100,7 @@ mod user_profiles;
 mod userassist;
 mod usn;
 mod w3c;
+pub mod web_storage;
 mod wer;
 mod windows_search_index;
 mod xpress;
@@ -601,6 +604,7 @@ static PARSERS: &[&dyn Parser] = &[
     &claude_desktop::ClaudeDesktopPendingUploads,
     &claude_desktop::ClaudeDesktopStateFiles,
     &claude_desktop::ClaudeCodeConnectorLogs,
+    &claude_desktop_conversations::ClaudeDesktopCachedConversations,
     &ai_tools::ClaudeCodeMessages {
         id: "claude_code_messages",
         desktop: false,

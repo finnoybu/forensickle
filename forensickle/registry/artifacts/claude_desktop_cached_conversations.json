@@ -1,0 +1,29 @@
+{
+  "artifact_id": "claude_desktop_cached_conversations",
+  "display_name": "Claude Desktop Cached Conversations",
+  "category": "AI Tools",
+  "description": "The copies the Claude desktop app keeps on the machine of the conversations it has shown: each conversation with when it was fetched, last opened and, where the app recorded it, deleted, and each message with who sent it, when, its text and its content as stored. Read from the app's IndexedDB store, with the records that were replaced or removed and are still in the store's files. Experimental.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Claude-Data\\*\\IndexedDB\\*.indexeddb.leveldb\\*",
+        "%LOCALAPPDATA%\\Claude-Data\\*\\IndexedDB\\*.indexeddb.blob\\*\\*\\*",
+        "%APPDATA%\\Claude\\IndexedDB\\*.indexeddb.leveldb\\*",
+        "%APPDATA%\\Claude\\IndexedDB\\*.indexeddb.blob\\*\\*\\*",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Local\\Claude-Data\\*\\IndexedDB\\*.indexeddb.leveldb\\*",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Local\\Claude-Data\\*\\IndexedDB\\*.indexeddb.blob\\*\\*\\*",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Roaming\\Claude\\IndexedDB\\*.indexeddb.leveldb\\*",
+        "%LOCALAPPDATA%\\Packages\\AnthropicPBC.Claude_*\\LocalCache\\Roaming\\Claude\\IndexedDB\\*.indexeddb.blob\\*\\*\\*"
+      ],
+      "module": "claude_desktop_cached_conversations",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}
