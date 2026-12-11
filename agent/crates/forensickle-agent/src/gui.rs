@@ -892,7 +892,8 @@ fn outline(ui: &mut egui::Ui, text: impl Into<egui::WidgetText>, size: Vec2) -> 
 /// Where packages go unless the person chooses elsewhere: the folder the
 /// agent was started from. It is usually run from removable media brought
 /// to the machine, and writing there keeps the collection off the drives
-/// being examined. Where that folder cannot be found, a Forensickle folder
+/// being examined. For a macOS application it is the folder the
+/// application is in. Where that folder cannot be found, a Forensickle folder
 /// in the person's Documents, wherever Windows has it.
 fn default_output_dir() -> PathBuf {
     capital_drive(beside(std::env::current_exe().ok()).unwrap_or_else(|| {
@@ -923,9 +924,21 @@ fn capital_drive(path: PathBuf) -> PathBuf {
     path
 }
 
-/// The folder a program at `program` is in, if it is in one.
+/// The folder a program at `program` is in, if it is in one. A program
+/// inside a macOS application (`Forensickle.app/Contents/MacOS/...`) is
+/// in the folder the application is in: that is what was brought to the
+/// machine, and nothing is to be written inside the application.
 fn beside(program: Option<PathBuf>) -> Option<PathBuf> {
-    let folder = program?.parent()?.to_path_buf();
+    let mut folder = program?.parent()?.to_path_buf();
+    let in_application = folder.ends_with("Contents/MacOS")
+        && folder
+            .ancestors()
+            .nth(2)
+            .and_then(|app| app.extension())
+            .is_some_and(|extension| extension == "app");
+    if in_application {
+        folder = folder.ancestors().nth(3)?.to_path_buf();
+    }
     (!folder.as_os_str().is_empty()).then_some(folder)
 }
 
@@ -1969,6 +1982,25 @@ fn thousands(number: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_program_inside_an_application_is_beside_the_application() {
+        use std::path::PathBuf;
+        let beside = |path: &str| super::beside(Some(PathBuf::from(path)));
+        assert_eq!(
+            beside("/Volumes/CASE/Forensickle.app/Contents/MacOS/forensickle-agent"),
+            Some(PathBuf::from("/Volumes/CASE"))
+        );
+        assert_eq!(
+            beside("/Volumes/CASE/tools/forensickle-agent"),
+            Some(PathBuf::from("/Volumes/CASE/tools"))
+        );
+        // A folder that only looks like the inside of one is itself.
+        assert_eq!(
+            beside("/data/Contents/MacOS/forensickle-agent"),
+            Some(PathBuf::from("/data/Contents/MacOS"))
+        );
+    }
+
     use super::*;
 
     #[test]

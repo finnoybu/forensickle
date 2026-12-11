@@ -38,3 +38,6 @@ dist/
 forensickle_*.zip
 forensickle_*.zip.*
 *.partial
+
+# macOS Finder
+.DS_Store
