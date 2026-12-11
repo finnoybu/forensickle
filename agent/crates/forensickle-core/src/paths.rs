@@ -292,6 +292,10 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
         // symlink_metadata: a dangling link is still evidence that exists.
         match base.symlink_metadata() {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            // A wildcard earlier in the pattern matched a file, and the
+            // pattern went on to name something inside it. There is
+            // nothing inside a file, so this names nothing.
+            Err(e) if e.kind() == std::io::ErrorKind::NotADirectory => {}
             // Ok, or present but not readable by this account. The second is
             // kept so the attempt to read it is made and its failure recorded.
             _ => found.paths.push(base.to_path_buf()),
@@ -361,6 +365,8 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
         // (Windows calls this "the directory name is invalid", error 267.)
         Err(e) if matches!(e.raw_os_error(), Some(267)) && cfg!(windows) => return,
         Err(_) if dir.is_file() => return,
+        // The same, where the file is further up the path than `dir`.
+        Err(e) if e.kind() == std::io::ErrorKind::NotADirectory => return,
         // A link that refuses to be listed. Windows keeps such links for old
         // programs (`C:\Users\All Users`, `C:\ProgramData\Desktop`) and
         // denies everyone the right to list them; what they point at is
@@ -704,6 +710,27 @@ mod tests {
         std::fs::remove_file(root.join("home/notes.txt")).unwrap();
         let missing = glob_reporting(&format!("{}/home/*/missing", root.display()), false);
         assert_eq!(missing, Expansion::default(), "absent is not an error");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// A folder of users' folders also holds files (macOS keeps one in
+    /// `/Users`, and another in `/Applications`). A pattern that goes on
+    /// past a wildcard names nothing inside them, and that is not an error.
+    #[test]
+    fn a_file_a_wildcard_matched_is_passed_over_when_the_pattern_goes_on() {
+        let root =
+            std::env::temp_dir().join(format!("forensickle-glob-file-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("ada/Library/Logs")).unwrap();
+        std::fs::write(root.join("ada/.history"), b"x").unwrap();
+        std::fs::write(root.join("ada/Library/Logs/one.log"), b"x").unwrap();
+        std::fs::write(root.join("a-file"), b"x").unwrap();
+        for pattern in ["*/.history", "*/Library/Logs/*.log", "*/Library/*/*.log"] {
+            let found = glob_reporting(&format!("{}/{pattern}", root.display()), false);
+            assert_eq!(found.paths.len(), 1, "{pattern}: {:?}", found.paths);
+            assert!(found.paths[0].starts_with(root.join("ada")));
+            assert!(found.unresolved.is_empty(), "{pattern}: {:?}", found.unresolved);
+        }
         std::fs::remove_dir_all(&root).unwrap();
     }
 
