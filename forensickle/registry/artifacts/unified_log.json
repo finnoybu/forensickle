@@ -10,8 +10,9 @@
   "platforms": {
     "macos": {
       "source_paths": [
-        "/private/var/db/diagnostics/*.tracev3",
-        "/private/var/db/uuidtext/*"
+        "/private/var/db/diagnostics/**/*.tracev3",
+        "/private/var/db/diagnostics/timesync/*.timesync",
+        "/private/var/db/uuidtext/*/*"
       ],
       "module": "unified_log",
       "source_type": "file"

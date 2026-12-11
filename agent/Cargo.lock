@@ -970,6 +970,7 @@ version = "0.3.0"
 dependencies = [
  "forensickle-core",
  "forensickle-parsers",
+ "libc",
  "netstat2",
  "serde_json",
  "sysinfo",

@@ -4422,15 +4422,21 @@ mod tests {
             .collect();
         assert_eq!(said.len(), 1, "{:?}", tables.messages);
         assert!(said[0].contains("planted-fault-mft"), "{said:?}");
-        // The drives either side of it were read and parsed.
+        // The drives either side of it were read.
         let read: Vec<&str> = tables
             .source_files
             .iter()
             .map(|source| source.original_path.rsplit('/').next().unwrap())
             .collect();
         assert_eq!(read, ["d-mft", "f-mft"]);
-        assert_eq!(tables.status, "parsed_and_collected");
-        assert!(tables.entries.is_some_and(|entries| entries > 0));
+        // The file table has a parser on Windows alone. Elsewhere the
+        // drives either side are kept all the same, and nothing is parsed.
+        if forensickle_parsers::lookup("mft_data", Platform::current()).is_some() {
+            assert_eq!(tables.status, "parsed_and_collected");
+            assert!(tables.entries.is_some_and(|entries| entries > 0));
+        } else {
+            assert_eq!(tables.status, "collected");
+        }
         // The other artifact, and the package itself, are whole.
         assert_eq!(run.manifest.artifacts["hosts_file"].entries, Some(2));
         assert!(entry_names(&run.package_path).contains(&"manifest.json".to_string()));

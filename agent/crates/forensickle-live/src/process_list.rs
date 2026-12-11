@@ -300,6 +300,38 @@ fn gather_windows() -> Result<Vec<Entry>, LiveError> {
         .collect())
 }
 
+/// How many threads a process has, where the process library does not
+/// say. On macOS it lists a process's threads for no process, so the
+/// kernel is asked. It answers for the caller's own processes, and for
+/// every process when the caller is root.
+#[cfg(target_os = "macos")]
+fn thread_count(pid: u32) -> Option<u32> {
+    let mut info = std::mem::MaybeUninit::<libc::proc_taskinfo>::zeroed();
+    let size = std::mem::size_of::<libc::proc_taskinfo>() as libc::c_int;
+    // SAFETY: the buffer is one `proc_taskinfo` and `size` is its size, so
+    // the kernel writes no further than it.
+    let written = unsafe {
+        libc::proc_pidinfo(
+            pid as libc::c_int,
+            libc::PROC_PIDTASKINFO,
+            0,
+            info.as_mut_ptr().cast(),
+            size,
+        )
+    };
+    if written != size {
+        return None;
+    }
+    // SAFETY: the kernel filled the whole structure.
+    let info = unsafe { info.assume_init() };
+    u32::try_from(info.pti_threadnum).ok()
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
+fn thread_count(_pid: u32) -> Option<u32> {
+    None
+}
+
 #[cfg(not(windows))]
 fn gather_portable() -> Result<Vec<Entry>, LiveError> {
     use crate::processes::{command_line, Snapshot};
@@ -333,7 +365,10 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
                 terminated: None,
                 state: Some(p.status().to_string().to_lowercase()),
                 memory: Some(p.memory()),
-                threads: p.tasks().map(|tasks| tasks.len() as u32 + 1),
+                threads: p
+                    .tasks()
+                    .map(|tasks| tasks.len() as u32 + 1)
+                    .or_else(|| thread_count(p.pid().as_u32())),
                 cpu_time_ms: Some(p.accumulated_cpu_time()),
                 bytes_read: Some(disk.total_read_bytes),
                 bytes_write: Some(disk.total_written_bytes),
