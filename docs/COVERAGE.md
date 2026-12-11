@@ -257,6 +257,24 @@ artifact: the full profile has it, and any profile can name it. No source
 that is there is held back from an examiner; the README says what a package
 can hold to whoever handles one.
 
+Decided (2026-12-11): Forensickle does not decrypt saved passwords,
+cookies or payment cards, on the endpoint or from a package. The reasons:
+
+- From a package alone it cannot be done. The keys collected are
+  themselves locked with a key made from the user's password, so the
+  agent would have to be handed that password, its hash, or a domain's
+  backup key. Those are for the examiner to hold, and not for a triage
+  tool to take in.
+- On the endpoint it could be done without a password while the user is
+  signed in, and that is the reason not to: an agent that hands out
+  working passwords and session tokens is a different kind of tool, and
+  a package holding them would be far more costly to lose.
+- An examiner who has the authority and the password is not held back.
+  The package keeps the encrypted stores and the keys, and other tools
+  recover the secrets from those.
+
+The saved sign-ins go on being given by presence or length only.
+
 Not collected, and why:
 
 - `$T`, the log of Transactional NTFS, which few programs use and which
