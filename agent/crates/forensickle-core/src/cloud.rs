@@ -37,7 +37,7 @@ pub fn held_elsewhere(attributes: u32) -> bool {
 
 /// Whether the file at `path` is a placeholder whose contents a cloud
 /// service holds. Found without opening it. False where it cannot be told
-/// (no file there, or not Windows).
+/// (no file there, or a system that has no such mark).
 pub fn is_cloud_only(path: &Path) -> bool {
     imp::attributes(path).is_some_and(held_elsewhere)
 }
@@ -79,7 +79,7 @@ pub struct Entry {
 }
 
 /// The size and times of the file at `path`, from its directory entry.
-/// `None` where it cannot be read, or not on Windows.
+/// `None` where it cannot be read.
 pub fn entry(path: &Path) -> Option<Entry> {
     imp::entry(path)
 }
@@ -87,7 +87,61 @@ pub fn entry(path: &Path) -> Option<Entry> {
 #[cfg(windows)]
 use win as imp;
 
-#[cfg(not(windows))]
+/// Whether `path` is on a volume of this machine's own, and not one
+/// another machine serves (a network share). Asked of the nearest folder
+/// above it that exists, so a file that is gone can still be placed.
+/// `None` where it cannot be told; on Windows the drive letters say.
+pub fn on_a_local_volume(path: &Path) -> Option<bool> {
+    imp::on_a_local_volume(path)
+}
+
+#[cfg(target_os = "macos")]
+mod imp {
+    use std::os::macos::fs::MetadataExt;
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
+
+    /// macOS marks a file whose contents iCloud or another file provider
+    /// holds as "dataless". Reading one has the system fetch it.
+    const SF_DATALESS: u32 = 0x4000_0000;
+
+    /// In the terms of the Windows attributes, so one test serves both.
+    pub fn attributes(path: &Path) -> Option<u32> {
+        let flags = std::fs::symlink_metadata(path).ok()?.st_flags();
+        Some(if flags & SF_DATALESS != 0 {
+            super::RECALL_ON_DATA_ACCESS
+        } else {
+            0
+        })
+    }
+
+    pub fn entry(path: &Path) -> Option<super::Entry> {
+        let metadata = std::fs::symlink_metadata(path).ok()?;
+        Some(super::Entry {
+            size: metadata.len(),
+            created: metadata.created().ok().map(crate::time::epoch_ms),
+            accessed: metadata.accessed().ok().map(crate::time::epoch_ms),
+            modified: metadata.modified().ok().map(crate::time::epoch_ms),
+        })
+    }
+
+    pub fn on_a_local_volume(path: &Path) -> Option<bool> {
+        let there = path.ancestors().find(|p| p.symlink_metadata().is_ok())?;
+        let name = std::ffi::CString::new(there.as_os_str().as_bytes()).ok()?;
+        // SAFETY: `name` is a live C string and `stat` a live local of the
+        // type the call fills in.
+        let flags = unsafe {
+            let mut stat: libc::statfs = std::mem::zeroed();
+            if libc::statfs(name.as_ptr(), &mut stat) != 0 {
+                return None;
+            }
+            stat.f_flags
+        };
+        Some(flags & libc::MNT_LOCAL as u32 != 0)
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod imp {
     use std::path::Path;
 
@@ -96,6 +150,10 @@ mod imp {
     }
 
     pub fn entry(_path: &Path) -> Option<super::Entry> {
+        None
+    }
+
+    pub fn on_a_local_volume(_path: &Path) -> Option<bool> {
         None
     }
 }
@@ -163,6 +221,20 @@ mod win {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn a_file_on_this_disk_is_local_and_not_held_elsewhere() {
+        let path = std::env::temp_dir().join(format!("forensickle-local-{}", std::process::id()));
+        std::fs::write(&path, b"abc").unwrap();
+        let gone = path.with_extension("gone");
+        assert_eq!(super::on_a_local_volume(&path), Some(true));
+        // Placed by the folder it would be in.
+        assert_eq!(super::on_a_local_volume(&gone), Some(true));
+        assert!(!super::is_cloud_only(&path));
+        assert_eq!(super::entry(&path).map(|e| e.size), Some(3));
+        std::fs::remove_file(&path).unwrap();
+    }
+
     use super::*;
 
     #[test]

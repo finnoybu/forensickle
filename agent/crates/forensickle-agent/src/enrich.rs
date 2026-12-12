@@ -235,6 +235,15 @@ fn apply_with(
                 continue;
             }
             (Some(PathBuf::from(path)), None)
+        } else if cfg!(not(windows)) && path.starts_with('/') && !path.contains('\t') {
+            // A whole path as macOS and Linux write one. A volume another
+            // machine serves is not looked on, as a network drive is not.
+            let target = PathBuf::from(path);
+            if forensickle_core::cloud::on_a_local_volume(&target) == Some(false) {
+                elsewhere += 1;
+                continue;
+            }
+            (Some(target), None)
         } else if let (Some(stores), Some(wanted)) = (stores, Wanted::of(entry)) {
             let installed = packages
                 .entry(wanted.key())
@@ -1007,6 +1016,31 @@ mod tests {
                 .any(|n| n.starts_with("2 entries name a file on a drive that is not")),
             "{notes:?}"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_whole_path_as_macos_and_linux_write_one_is_looked_up() {
+        let dir = std::env::temp_dir().join(format!("forensickle-posix-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("report.pdf");
+        std::fs::write(&file, b"abc").unwrap();
+        let mut entries = vec![
+            blank(&file.display().to_string()),
+            blank(&dir.join("gone.pdf").display().to_string()),
+            blank("Downloads/report.pdf"),
+        ];
+        apply_with(&mut entries, &SPEC, None, None);
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(entries[0]["on_disk_found"], true);
+        assert_eq!(entries[0]["on_disk_size"], 3);
+        assert_eq!(
+            entries[0]["on_disk_sha256"],
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert_eq!(entries[1]["on_disk_found"], false);
+        // Not a whole path: there is nowhere to look.
+        assert!(entries[2]["on_disk_found"].is_null());
     }
 
     #[test]
