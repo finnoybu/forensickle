@@ -376,7 +376,9 @@ def main() -> int:
         # An artifact compared a table at a time is named with the table.
         label = artifact if ref == "zimmerman" else f"{artifact}.{ref[len('zimmerman_'):]}"
         print(f"\n--- {label}: {outcome.get('status')}, {outcome.get('entries')} entries")
-        for note in outcome.get("messages", []):
+        for problem in outcome.get("messages", []):
+            print(f"  problem: {problem}")
+        for note in outcome.get("notes", []):
             print(f"  note: {note}")
         theirs_dir = out / f"{label}.zimmerman"
         theirs_dir.mkdir()

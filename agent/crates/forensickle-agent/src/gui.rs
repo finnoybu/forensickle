@@ -191,7 +191,8 @@ struct Done {
     status: &'static str,
     entries: Option<usize>,
     duration_ms: i64,
-    notes: usize,
+    /// How many things went wrong or were left out, as its outcome says.
+    problems: usize,
     /// Some of its work was stopped because it had got no further.
     incomplete: bool,
 }
@@ -664,7 +665,7 @@ impl App {
                             status: outcome.status,
                             entries: outcome.entries,
                             duration_ms: outcome.duration_ms,
-                            notes: outcome.messages.len(),
+                            problems: outcome.messages.len(),
                             incomplete: outcome.incomplete,
                         },
                         index,
@@ -1831,8 +1832,11 @@ impl App {
                             " [{} ms]",
                             thousands(done.duration_ms.max(0) as usize)
                         ));
-                        if done.notes > 0 {
-                            line.push_str(&format!(", {} note(s) in the report", done.notes));
+                        if done.problems > 0 {
+                            line.push_str(&format!(
+                                ", {} problem(s) noted in the report",
+                                done.problems
+                            ));
                         }
                         let colour = if done.incomplete {
                             ERROR

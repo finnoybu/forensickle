@@ -64,9 +64,12 @@ pub struct Recovered {
     pub logs: Vec<LogFile>,
     /// For the collection's log: what was done, step by step.
     pub log: Vec<String>,
-    /// For the artifact's own messages: what a reader of the results
-    /// should know.
+    /// For the artifact's own messages: what went wrong, which a reader
+    /// of the results has to weigh.
     pub messages: Vec<String>,
+    /// For the artifact's notes: what was done, so that the results are
+    /// read rightly.
+    pub notes: Vec<String>,
 }
 
 /// Opens a file on the endpoint, saying whether it had to be read from the
@@ -187,6 +190,7 @@ impl Recovery {
             all.logs.extend(one.logs);
             all.log.extend(one.log);
             all.messages.extend(one.messages);
+            all.notes.extend(one.notes);
         }
         all
     }
@@ -385,7 +389,7 @@ fn recover_folder(
                 made.display(),
                 began.elapsed().as_secs_f64()
             ));
-            out.messages.push(format!(
+            out.notes.push(format!(
                 "{named} was in use when it was copied. Its {} log files were replayed into a \
                  working copy by Windows' own esentutl before it was read, so the rows include \
                  changes Windows had not yet written to the database",
@@ -559,7 +563,11 @@ mod tests {
                 std::fs::read(given.join("SRU.log")).unwrap(),
                 b"newestwritten\n"
             );
-            assert_eq!((done.log.len(), done.messages.len()), (1, 1));
+            // Recovered: nothing went wrong, and what was done is noted.
+            assert_eq!(
+                (done.log.len(), done.messages.len(), done.notes.len()),
+                (1, 0, 1)
+            );
             let folder = local.parent().unwrap();
             asked = std::fs::read_to_string(folder.join("asked")).unwrap();
             had = std::fs::read_to_string(folder.join("had")).unwrap();

@@ -213,9 +213,9 @@ def print_outcomes(manifest: dict) -> None:
         print(f"  {artifact_id:<20} {outcome['status']:<22} {entries:>7} {len(sources):>7} {kept:>5}")
         messages = outcome["messages"]
         for message in messages[:2]:
-            print(f"      note: {message[:110]}")
+            print(f"      problem: {message[:110]}")
         if len(messages) > 2:
-            print(f"      ... and {len(messages) - 2} more notes in manifest.json")
+            print(f"      ... and {len(messages) - 2} more in manifest.json")
 
 
 def main() -> None:

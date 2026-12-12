@@ -108,6 +108,10 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
 .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .notes { flex-shrink: 0; margin-top: 12px; border: 1px solid var(--warn); background: rgba(224,161,0,0.07); border-radius: 8px; padding: 10px 14px; max-height: 120px; overflow-y: auto; line-height: 1.5; }
 .notes li { margin-left: 16px; overflow-wrap: anywhere; }
+.reading { flex-shrink: 0; margin-top: 8px; line-height: 1.5; }
+.reading summary { cursor: pointer; color: var(--text-muted); }
+.reading ul { margin: 6px 0 0; max-height: 120px; overflow-y: auto; }
+.reading li { margin-left: 16px; overflow-wrap: anywhere; }
 .bar { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; flex-shrink: 0; flex-wrap: wrap; }
 .tabs { display: flex; gap: 2px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 6px; padding: 2px; }
 .tab { border: 0; background: none; color: var(--text-muted); padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; }
@@ -183,6 +187,7 @@ th .unit { color: var(--text-muted); font-weight: 400; font-size: 11px; margin-l
         </div>
       </div>
       <ul class="notes" id="a-notes"></ul>
+      <details class="reading" id="a-reading"><summary id="a-reading-title"></summary><ul id="a-reading-list"></ul></details>
       <div id="need-package" class="banner info"></div>
       <div class="bar">
         <div class="tabs"><button class="tab" id="tab-entries" type="button"></button><button class="tab" id="tab-sources" type="button"></button></div>
@@ -327,9 +332,10 @@ function buildNav() {
       item.dataset.artifact = id;
       const dot = document.createElement('span');
       const kind = statusOf(o)[1];
-      // A green dot means nothing needs reading; notes always do.
+      // A green dot means nothing went wrong: `messages` are what did.
+      // What only explains the results (`notes`) does not colour it.
       dot.className = 'dot ' + (kind !== 'ok' ? kind : (o.messages || []).length ? 'warn' : '');
-      if ((o.messages || []).length) item.title = 'Has notes';
+      if ((o.messages || []).length) item.title = 'Has problems noted';
       const name = document.createElement('span');
       name.className = 'name';
       // Inside a family, its name is not said again on every line.
@@ -393,7 +399,7 @@ function showOverview() {
     <div class="card"><div class="v">${entries.toLocaleString()}</div><div class="l">Parsed entries</div></div>
     <div class="card"><div class="v">${sources.toLocaleString()}</div><div class="l">Source files examined</div></div>
     <div class="card"><div class="v">${preserved.toLocaleString()}</div><div class="l">Source files preserved</div></div>
-    <div class="card"><div class="v">${noted}</div><div class="l">Artifacts with notes</div></div>
+    <div class="card"><div class="v">${noted}</div><div class="l">Artifacts with problems noted</div></div>
   </div>`;
   html += `<div class="two-col"><div><h3>Endpoint</h3><dl class="facts">
     ${fact('Hostname', identity.hostname)}
@@ -442,7 +448,7 @@ function showOverview() {
     ${fact('Report generated', DATA.generated ? fmtTime(DATA.generated) + ' UTC' : '')}
   </dl>`;
   }
-  html += `<h3>Artifacts</h3><div class="table-wrap"><table><thead><tr><th>Artifact</th><th>Status</th><th class="num">Entries</th><th class="num">Sources</th><th class="num">Preserved</th><th class="num">Time taken</th><th>Notes</th></tr></thead><tbody>`;
+  html += `<h3>Artifacts</h3><div class="table-wrap"><table><thead><tr><th>Artifact</th><th>Status</th><th class="num">Entries</th><th class="num">Sources</th><th class="num">Preserved</th><th class="num">Time taken</th><th>Problems noted</th></tr></thead><tbody>`;
   ids.sort((a, b) => title(a).localeCompare(title(b))).forEach(id => {
     const o = outcomes[id];
     const src = o.source_files || [];
@@ -460,7 +466,7 @@ function showOverview() {
       `<pre class="mono" style="white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.5;margin:8px 0 0">${esc(DATA.log)}</pre></details>`;
   }
   if (pending) {
-    html += `<p class="muted" style="margin-top:12px;line-height:1.5">${pending} artifact${pending > 1 ? 's were' : ' was'} requested that this version of the agent cannot yet parse or collect. Nothing was skipped silently: each is listed above with the reason.</p>`;
+    html += `<p class="muted" style="margin-top:12px;line-height:1.5">${pending} artifact${pending > 1 ? 's were' : ' was'} requested that this version of the agent cannot yet parse or collect. Nothing was skipped silently: each is listed above by its status, and its own page says why.</p>`;
   }
   const view = $('overview');
   view.innerHTML = html;
@@ -589,6 +595,10 @@ function showArtifact(id) {
   const notes = $('a-notes');
   notes.innerHTML = '';
   (o.messages || []).forEach(m => { const li = document.createElement('li'); li.textContent = m; notes.appendChild(li); });
+  // Beside what went wrong, and out of its way: how to read what is there.
+  const reading = $('a-reading-list');
+  reading.innerHTML = '';
+  (o.notes || []).forEach(m => { const li = document.createElement('li'); li.textContent = m; reading.appendChild(li); });
   // An artifact with too many entries to hold in a page keeps them in
   // files of their own. Served by the agent, the page asks for them a
   // screenful at a time; opened as a file, it has the parser's counts.
@@ -598,9 +608,12 @@ function showArtifact(id) {
     li.textContent = 'Counts: ' + Object.entries(large.summary)
       .filter(([, v]) => typeof v === 'number')
       .map(([k, v]) => `${k.replace(/_/g, ' ')} ${typeof v === 'number' ? v.toLocaleString() : v}`).join('; ');
-    notes.appendChild(li);
+    reading.appendChild(li);
   }
   notes.style.display = notes.children.length ? '' : 'none';
+  $('a-reading').style.display = reading.children.length ? '' : 'none';
+  $('a-reading').open = false;
+  $('a-reading-title').textContent = `How to read this (${reading.children.length})`;
   const entries = (results[id] && results[id].entries) || [];
   showPackageState(id);
   const asked = isAsked(id);

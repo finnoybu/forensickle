@@ -63,7 +63,10 @@ def read_ours(package: Path, artifact: str) -> list[dict]:
     if not isinstance(outcome, dict):
         raise Unreadable("the package's manifest does not list the artifact")
     if outcome.get("status") == "error":
-        said = "; ".join(str(m) for m in outcome.get("messages") or []) or "no reason given"
+        # Packages made before the two were told apart have only messages.
+        said = "; ".join(
+            str(m) for m in (outcome.get("messages") or []) + (outcome.get("notes") or [])
+        ) or "no reason given"
         raise Unreadable(f"the agent could not collect it ({said})")
     if f"results/{artifact}.json" not in names:
         if outcome.get("entries"):

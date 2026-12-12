@@ -134,9 +134,16 @@ pub struct Outcome {
     pub entries: Option<usize>,
     pub result_path: Option<String>,
     pub source_files: Vec<SourceRecord>,
-    /// Anything the investigator should know: unreadable files, patterns
-    /// that could not be expanded, work that was skipped and why.
+    /// What went wrong or was left out: unreadable files, patterns that
+    /// could not be expanded, work that was stopped, a parse that failed.
+    /// These are what an investigator has to weigh before relying on the
+    /// artifact.
     pub messages: Vec<String>,
+    /// How to read what is there: what the agent did by its own rules and
+    /// what the results do and do not say (a place passed over because it
+    /// could hold nothing, what a lookup found, a file too large to hash,
+    /// an artifact no parser reads yet). Nothing here went wrong.
+    pub notes: Vec<String>,
     pub duration_ms: i64,
     /// True when some of the artifact's work was stopped because it had got
     /// no further for `STALL_LIMIT` (see `watch`): what it gathered before
@@ -1021,6 +1028,7 @@ fn collect_run(
                     result_path: None,
                     source_files: Vec::new(),
                     messages: Vec::new(),
+                    notes: Vec::new(),
                     duration_ms: 0,
                     incomplete: false,
                 };
@@ -1186,7 +1194,10 @@ fn log_outcome(log: &mut Log, artifact_id: &str, outcome: &mut Outcome) {
         ));
     }
     for message in &outcome.messages {
-        log.line(format!("{artifact_id}: note: {message}"));
+        log.line(format!("{artifact_id}: problem: {message}"));
+    }
+    for note in &outcome.notes {
+        log.line(format!("{artifact_id}: note: {note}"));
     }
     // The most memory held up to here: it only ever rises, so the artifact
     // it rose at is the one that cost it (or one that ran beside it).
@@ -1388,6 +1399,7 @@ fn run_tables(
             result_path: None,
             source_files: Vec::new(),
             messages: Vec::new(),
+            notes: Vec::new(),
             duration_ms: 0,
             incomplete: false,
         };
@@ -1493,7 +1505,11 @@ fn table_outcome(
     let pieces = pieces.into_iter().map(|(_, piece)| piece).collect();
     let mut outcome = ntfs_finish(zip, id, host, collect_source, pieces)?;
     // What was found out while the sources were listed comes first.
-    outcome.messages.splice(0..0, notes);
+    let (passed_over, wrong): (Vec<String>, Vec<String>) = notes
+        .into_iter()
+        .partition(|note| note.ends_with(PASSED_OVER));
+    outcome.messages.splice(0..0, wrong);
+    outcome.notes.splice(0..0, passed_over);
     if outcome.source_files.is_empty() && went_wrong(&outcome.messages) {
         outcome.status = "error";
     }
@@ -1520,6 +1536,7 @@ fn faulted(parse_on: ParseOn, fault: &(dyn std::any::Any + Send)) -> Outcome {
              holds of it, if anything, is not complete. This is a fault in the agent and \
              not in the machine it was run on"
         )],
+        notes: Vec::new(),
         duration_ms: 0,
         incomplete: true,
     }
@@ -1633,6 +1650,7 @@ fn run_groups(
                 result_path: None,
                 source_files: Vec::new(),
                 messages: vec![format!("not a known artifact on {}", platform.as_str())],
+                notes: Vec::new(),
                 duration_ms: 0,
                 incomplete: false,
             },
@@ -1850,6 +1868,7 @@ fn run_sources(
         result_path: None,
         source_files: Vec::new(),
         messages: Vec::new(),
+        notes: Vec::new(),
         duration_ms: 0,
         incomplete: false,
     };
@@ -1911,7 +1930,7 @@ fn run_sources(
     ) {
         outcome.status = "collector_not_ported";
         let kind = serde_json::to_value(config.source_type).unwrap_or_default();
-        outcome.messages.push(format!(
+        outcome.notes.push(format!(
             "source type '{}' needs a collection method the Rust agent does not have yet",
             kind.as_str().unwrap_or("unknown")
         ));
@@ -1926,7 +1945,7 @@ fn run_sources(
         },
         None => paths::expand_all(&on_every_drive(&config.source_paths)),
     };
-    outcome.messages.extend(expansion.unresolved);
+    sort_said(&mut outcome, expansion.unresolved);
 
     // Whether anything here will parse these sources decides how they are
     // read: once into a snapshot if so, straight into the package if not.
@@ -2120,7 +2139,7 @@ fn run_sources(
                         zip.abort_file().map_err(zip_err)?;
                         package_path = Some(first.clone());
                     } else {
-                        outcome.messages.push(format!(
+                        outcome.notes.push(format!(
                             "{original_path} changed since an earlier artifact collected it; \
                              this read is kept as {entry}"
                         ));
@@ -2160,7 +2179,7 @@ fn run_sources(
                     let content = match &taken.held {
                         snapshot::Held::Memory(bytes) => Content::Bytes(bytes.clone()),
                         snapshot::Held::Spilled(file) => {
-                            outcome.messages.push(format!(
+                            outcome.notes.push(format!(
                                 "{original_path} is too large to hold in memory and was copied \
                                  to a temporary file in {} while it was parsed",
                                 work_dir.display()
@@ -2223,6 +2242,7 @@ fn run_sources(
             log.line(line);
         }
         outcome.messages.extend(recovered.messages);
+        outcome.notes.extend(recovered.notes);
         for copied in recovered.logs {
             let mirrored = written.stored(&copied.original_path);
             let mut package_path = None;
@@ -2274,7 +2294,7 @@ fn run_sources(
         match parser {
             None => {
                 outcome
-                    .messages
+                    .notes
                     .push("no Rust parser for this artifact yet".to_string());
                 if !collect_source {
                     outcome.status = "parser_not_ported";
@@ -2319,10 +2339,10 @@ fn run_sources(
                 }
                 Ok((mut entries, said)) => {
                     outcome.messages.extend(said);
-                    outcome.messages.extend(parser.remarks(&readable, &entries));
-                    outcome
-                        .messages
-                        .extend(crate::enrich::apply(&mut entries, &parser.endpoint()));
+                    outcome.notes.extend(parser.remarks(&readable, &entries));
+                    let looked = crate::enrich::apply(&mut entries, &parser.endpoint());
+                    outcome.messages.extend(looked.problems);
+                    outcome.notes.extend(looked.notes);
                     let sources = outcome.source_files.clone();
                     write_result(zip, artifact_id, identity, sources, entries, &mut outcome)?;
                     outcome.status = if collect_source {
@@ -2420,6 +2440,11 @@ fn ntfs_finish(
                 outcome.messages.push(message);
             }
         }
+        for note in piece.outcome.notes {
+            if !outcome.notes.contains(&note) {
+                outcome.notes.push(note);
+            }
+        }
         parts.extend(piece.parts);
         count += piece.count;
         add_counts(&mut summary, piece.summary);
@@ -2490,7 +2515,7 @@ fn ntfs_piece(
         .flatten();
     if parser.is_none() && parse_on == ParseOn::Endpoint {
         outcome
-            .messages
+            .notes
             .push("no Rust parser for this artifact yet".to_string());
     }
     // Reading the tables: stopped if it gets no further (see `watch`).
@@ -2509,14 +2534,17 @@ fn ntfs_piece(
         vec![path.clone()]
     } else if ordinary_files {
         let expansion = paths::expand_all(&on_every_drive(&config.source_paths));
-        outcome.messages.extend(expansion.unresolved);
+        sort_said(&mut outcome, expansion.unresolved);
         expansion
             .paths
             .into_iter()
             .filter(|path| !path.metadata().is_ok_and(|m| !m.is_file()))
             .collect()
     } else {
-        ntfs_paths(&config.source_paths, &mut outcome.messages)
+        let mut said = Vec::new();
+        let paths = ntfs_paths(&config.source_paths, &mut said);
+        sort_said(&mut outcome, said);
+        paths
     };
     // A database's log (the file named as it is with `-wal` after) is read
     // with its database, not as a source of its own. So is the journal of
@@ -3149,6 +3177,18 @@ fn on_every_drive(patterns: &[String]) -> Vec<String> {
 /// held nothing: an explanation, not something that went wrong.
 const PASSED_OVER: &str = " and was passed over";
 
+/// Puts what was said while an artifact's sources were listed where it
+/// belongs: a place passed over is a note, anything else went wrong.
+fn sort_said(outcome: &mut Outcome, said: impl IntoIterator<Item = String>) {
+    for one in said {
+        if one.ends_with(PASSED_OVER) {
+            outcome.notes.push(one);
+        } else {
+            outcome.messages.push(one);
+        }
+    }
+}
+
 /// True if any of an artifact's notes says something failed. With no
 /// sources read, that makes its outcome an error; notes that only explain
 /// why there was nothing to read do not.
@@ -3522,6 +3562,7 @@ fn run_live(
         result_path: None,
         source_files: Vec::new(),
         messages: Vec::new(),
+        notes: Vec::new(),
         duration_ms: 0,
         incomplete: false,
     };
@@ -3529,7 +3570,7 @@ fn run_live(
     // whether or not what it reads of them is wanted.
     let keeping = collect_source && config.keeps_found_files;
     if parse_on != ParseOn::Endpoint && !keeping {
-        outcome.messages.push(
+        outcome.notes.push(
             "live data has no source to collect; it is only captured when parsed on the endpoint"
                 .to_string(),
         );
@@ -3542,7 +3583,7 @@ fn run_live(
         None => {
             outcome.status = "collector_not_ported";
             outcome
-                .messages
+                .notes
                 .push("no Rust collector for this live artifact yet".to_string());
         }
         // A collector with too many entries to hold writes them as it
@@ -3602,16 +3643,23 @@ fn run_live(
                             Some(files),
                         )?;
                         outcome.messages.extend(copied.messages);
+                        outcome.notes.extend(copied.notes);
                         outcome.incomplete |= copied.incomplete;
                         records = copied.source_files;
                     }
                     if wanted > 0 {
                         let size: u64 = records.iter().map(|record| record.size).sum();
-                        outcome.messages.push(format!(
+                        // All of them kept is how it should be; fewer is not.
+                        let said = format!(
                             "{} of the {wanted} file(s) found are kept in the package: {}",
                             records.len(),
                             space::size(size)
-                        ));
+                        );
+                        if records.len() == wanted {
+                            outcome.notes.push(said);
+                        } else {
+                            outcome.messages.push(said);
+                        }
                     }
                     outcome.source_files = records.clone();
                 }
@@ -3970,7 +4018,7 @@ mod tests {
         }
         assert!(
             outcome
-                .messages
+                .notes
                 .iter()
                 .any(|m| m.starts_with("2 of the 2 file(s) found are kept in the package")),
             "{:?}",
@@ -4823,11 +4871,13 @@ mod tests {
         // of the artifact as a whole, however many drives said it.
         let said = |what: &str| outcome.messages.iter().filter(|m| m.contains(what)).count();
         assert_eq!(said("e-mft"), 1, "{:?}", outcome.messages);
+        assert_eq!(outcome.messages.len(), 1, "{:?}", outcome.messages);
+        // That nothing here reads the tables yet is a note, not a problem.
         assert_eq!(
-            outcome.messages.len(),
-            if cfg!(windows) { 1 } else { 2 },
+            outcome.notes.len(),
+            if cfg!(windows) { 0 } else { 1 },
             "{:?}",
-            outcome.messages
+            outcome.notes
         );
         assert_eq!(log.matches("mft_data: started").count(), 1, "{log}");
         assert_eq!(log.matches("mft_data: finished").count(), 1, "{log}");
@@ -5032,6 +5082,7 @@ mod tests {
             result_path: None,
             source_files: Vec::new(),
             messages: Vec::new(),
+            notes: Vec::new(),
             duration_ms: 0,
             incomplete: false,
         };

@@ -205,9 +205,27 @@ sources/<folder>/<name>   collected source files, each under its own name
 `collection.log` is the agent's own account of the run: every source it
 opened and how it was read, its size and hash, how long each step took, and
 anything that went wrong. It is in the package so that how the evidence was
-gathered can be examined with the evidence. The notes on each artifact in
-the manifest are kept for what an investigator needs in order to read the
+gathered can be examined with the evidence. What the manifest says of each
+artifact is kept for what an investigator needs in order to read the
 results; the telling of what was done is in the log.
+
+The manifest says it in two lists, so that what needs weighing is not lost
+among what only explains:
+
+- `messages` is what went wrong or was left out: a file that could not be
+  read, a pattern that could not be expanded, work that was stopped, a parse
+  that failed, a file found and not hashed because it could not be opened.
+- `notes` is how to read what is there, where nothing went wrong: a place
+  passed over because it could hold nothing, how many of the files the
+  entries name were looked up and found, a file past the size that is
+  hashed, a database brought up to date from its logs, an artifact that no
+  parser reads yet.
+
+The report colours an artifact and counts it by its `messages` alone, and
+shows its `notes` on the artifact's own page under "How to read this". The
+log has both, each marked as what it is. A package made before the two were
+told apart has everything in `messages`; the manifest's version did not
+change, since a reader that knows nothing of `notes` loses nothing it had.
 
 A collected source is stored under its own name, in a folder named for the
 folder it was in on the endpoint: the first sixteen hexadecimal digits of the

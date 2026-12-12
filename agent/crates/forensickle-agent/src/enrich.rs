@@ -46,15 +46,35 @@ struct Found {
     cloud_only: bool,
 }
 
+/// What a lookup has to say for the manifest: what went wrong or was left
+/// out (`problems`), and how to read what it filled in (`notes`).
+#[derive(Debug, Default)]
+pub struct Said {
+    pub problems: Vec<String>,
+    pub notes: Vec<String>,
+}
+
+impl Said {
+    fn and(&mut self, more: Said) {
+        self.problems.extend(more.problems);
+        self.notes.extend(more.notes);
+    }
+}
+
+/// `1 path`, `2 paths`.
+fn counted(count: usize, one: &str) -> String {
+    format!("{count} {one}{}", if count == 1 { "" } else { "s" })
+}
+
 /// Adds to parsed entries what only the endpoint can: the files they name
 /// as they are now, whether a service is running, and the words behind a
-/// name stored as a reference. Returns notes for the manifest.
-pub fn apply(entries: &mut [Value], endpoint: &Endpoint) -> Vec<String> {
-    let mut notes = Vec::new();
+/// name stored as a reference. Returns what to say of it in the manifest.
+pub fn apply(entries: &mut [Value], endpoint: &Endpoint) -> Said {
+    let mut notes = Said::default();
     // First, so that a file lookup can use the drive paths this fills in.
     if !endpoint.volume_paths.is_empty() {
         if let Some(volumes) = forensickle_live::volumes() {
-            notes.extend(drive_paths(entries, endpoint.volume_paths, &volumes));
+            notes.and(drive_paths(entries, endpoint.volume_paths, &volumes));
         }
     }
     // Only this machine's own drives are looked on: a path on any other
@@ -70,7 +90,7 @@ pub fn apply(entries: &mut [Value], endpoint: &Endpoint) -> Vec<String> {
         });
     for spec in endpoint.files {
         let stores = spec.packages.then(Stores::here).flatten();
-        notes.extend(apply_with(entries, spec, stores.as_ref(), local.as_deref()));
+        notes.and(apply_with(entries, spec, stores.as_ref(), local.as_deref()));
     }
     if !endpoint.texts.is_empty() {
         resolve_texts(entries, endpoint.texts, forensickle_live::indirect_text);
@@ -79,7 +99,7 @@ pub fn apply(entries: &mut [Value], endpoint: &Endpoint) -> Vec<String> {
     // service manager shows is the last word.
     if endpoint.services {
         if let Some(states) = forensickle_live::service_states() {
-            notes.extend(service_states(entries, states));
+            notes.and(service_states(entries, states));
         }
     }
     notes
@@ -89,10 +109,15 @@ pub fn apply(entries: &mut [Value], endpoint: &Endpoint) -> Vec<String> {
 fn service_states(
     entries: &mut [Value],
     states: Result<HashMap<String, forensickle_live::ServiceStatus>, String>,
-) -> Vec<String> {
+) -> Said {
     let states = match states {
         Ok(states) => states,
-        Err(reason) => return vec![format!("{reason}, so no service has its state")],
+        Err(reason) => {
+            return Said {
+                problems: vec![format!("{reason}, so no service has its state")],
+                notes: Vec::new(),
+            }
+        }
     };
     let (mut asked, mut known) = (0u32, 0u32);
     for entry in entries.iter_mut() {
@@ -119,10 +144,13 @@ fn service_states(
         );
         object.insert("controls_accepted".into(), json!(status.controls_accepted));
     }
-    vec![format!(
-        "the service manager was asked about the {asked} entries in the control set in use and \
-         knows {known} of them; state is as it was at collection time"
-    )]
+    Said {
+        problems: Vec::new(),
+        notes: vec![format!(
+            "the service manager was asked about the {asked} entries in the control set in use \
+             and knows {known} of them; state is as it was at collection time"
+        )],
+    }
 }
 
 /// Where a path starts with a volume, finds the drive that volume is on
@@ -132,7 +160,7 @@ fn drive_paths(
     entries: &mut [Value],
     fields: &[(&str, &str)],
     volumes: &[forensickle_live::Volume],
-) -> Vec<String> {
+) -> Said {
     let mut notes = Vec::new();
     for (from, to) in fields {
         let (mut named, mut placed) = (0u32, 0u32);
@@ -152,7 +180,10 @@ fn drive_paths(
              drive letter for now, and are given with it in {to}"
         ));
     }
-    notes
+    Said {
+        problems: Vec::new(),
+        notes,
+    }
 }
 
 /// A path recorded with its volume, as a path on one of this machine's
@@ -210,7 +241,7 @@ fn apply_with(
     spec: &OnDisk,
     stores: Option<&Stores>,
     local: Option<&[String]>,
-) -> Vec<String> {
+) -> Said {
     let mut elsewhere = 0u32;
     let field = |suffix: &str| format!("{}_{suffix}", spec.prefix);
     let mut packages: HashMap<String, Installed> = HashMap::new();
@@ -327,13 +358,16 @@ fn apply_with(
             }
         }
     }
-    let mut notes: Vec<String> = stall.into_iter().collect();
+    // A lookup that was stopped is a problem; the rest say how to read
+    // what was filled in.
+    let mut problems: Vec<String> = stall.into_iter().collect();
+    let mut notes: Vec<String> = Vec::new();
     if !seen.is_empty() {
         notes.push(format!(
-            "{} distinct paths in {} were looked up on this machine; a file{} was found at {}. The \
-             {} fields describe those files as they are now, which is not necessarily as they \
-             were when the entry was recorded",
-            seen.len(),
+            "{} in {} looked up on this machine; a file{} was found at {}. The {} fields \
+             describe each file as it is now, which may not be as it was when the entry was \
+             recorded",
+            counted(seen.len(), "distinct path"),
             spec.path,
             if seen.values().flatten().any(|f| f.folder) {
                 " or folder"
@@ -345,7 +379,7 @@ fn apply_with(
         ));
     }
     if unreadable > 0 {
-        notes.push(format!(
+        problems.push(format!(
             "{unreadable} of the {found_count} entries whose file was found could not have it \
              hashed (in use or access denied)"
         ));
@@ -384,7 +418,7 @@ fn apply_with(
     }
     if let Some(Err(reason)) = stores.map(|s| s.listing.as_ref()) {
         if !packages.is_empty() {
-            notes.push(format!(
+            problems.push(format!(
                 "{} could not be listed ({reason}), so package_installed_versions is empty \
                  for every entry",
                 stores
@@ -393,7 +427,7 @@ fn apply_with(
             ));
         }
     }
-    notes
+    Said { problems, notes }
 }
 
 /// The file in a package's folder that describes it.
@@ -1007,7 +1041,7 @@ mod tests {
     fn a_file_on_a_drive_not_this_machines_own_is_not_looked_for() {
         // No file is touched: the drive is not among those given as local.
         let mut entries = vec![blank(r"Z:\share\tool.exe"), blank(r"Q:\x.exe")];
-        let notes = apply_with(&mut entries, &SPEC, None, Some(&["C:".to_string()]));
+        let notes = apply_with(&mut entries, &SPEC, None, Some(&["C:".to_string()])).notes;
         assert!(entries[0]["on_disk_found"].is_null());
         assert!(entries[1]["on_disk_found"].is_null());
         assert!(
@@ -1063,7 +1097,7 @@ mod tests {
             blank("a\tb"),
             blank(&format!(r"\\?\{present}")),
         ];
-        let notes = apply_with(&mut entries, &SPEC, None, None);
+        let notes = apply_with(&mut entries, &SPEC, None, None).notes;
         assert_eq!(entries[4]["on_disk_sha1"], entries[0]["on_disk_sha1"]);
         assert_eq!(entries[0]["on_disk_found"], true);
         assert_eq!(entries[0]["on_disk_size"], 3);
@@ -1081,7 +1115,7 @@ mod tests {
             "not a path, not looked for"
         );
         assert!(
-            notes[0].starts_with("2 distinct paths in path"),
+            notes[0].starts_with("2 distinct paths in path looked up"),
             "{notes:?}"
         );
         // The times the file system keeps, beside the hashes.
@@ -1179,7 +1213,7 @@ mod tests {
             shell,
             stale_shell,
         ];
-        let notes = apply_with(&mut entries, &SPEC, Some(&stores), None);
+        let notes = apply_with(&mut entries, &SPEC, Some(&stores), None).notes;
 
         let both = "Contoso.App_1.0.0.0_neutral__abc123; Contoso.App_2.0.0.0_x64__abc123";
         // Installed, under the architecture the cache recorded.
@@ -1224,7 +1258,7 @@ mod tests {
             ..Stores::at(apps, dir.join("none"))
         };
         let mut entries = vec![packaged("2.0.0.0", "x64")];
-        let notes = apply_with(&mut entries, &SPEC, Some(&unlisted), None);
+        let notes = apply_with(&mut entries, &SPEC, Some(&unlisted), None).problems;
         assert_eq!(entries[0]["package_installed"], true);
         assert_eq!(entries[0]["package_installed_versions"], Value::Null);
         assert!(notes
@@ -1294,7 +1328,7 @@ mod tests {
             ("disk".to_string(), status(1, 0)),
             ("gone".to_string(), status(4, 9)),
         ]);
-        let notes = service_states(&mut entries, Ok(states));
+        let notes = service_states(&mut entries, Ok(states)).notes;
         assert_eq!(entries[0]["state"], "running");
         assert_eq!(entries[0]["process_id"], 1234);
         assert_eq!(entries[0]["controls_accepted"], 5);
@@ -1310,7 +1344,7 @@ mod tests {
             notes[0].contains("3 entries") && notes[0].contains("knows 2"),
             "{notes:?}"
         );
-        let notes = service_states(&mut entries, Err("access denied".into()));
+        let notes = service_states(&mut entries, Err("access denied".into())).problems;
         assert_eq!(notes, ["access denied, so no service has its state"]);
     }
 
@@ -1342,7 +1376,7 @@ mod tests {
             json!({"p": null, "f": null}),
             json!({"p": r"\VOLUME{broken", "f": null}),
         ];
-        let notes = drive_paths(&mut entries, &[("p", "f")], &volumes);
+        let notes = drive_paths(&mut entries, &[("p", "f")], &volumes).notes;
         let placed: Vec<&Value> = entries.iter().map(|e| &e["f"]).collect();
         assert_eq!(placed[0], r"C:\WINDOWS\SYSTEM32\CMD.EXE");
         assert_eq!(placed[1], r"D:\DEV\A.EXE");
