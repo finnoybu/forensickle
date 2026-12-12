@@ -29,7 +29,19 @@
 //! database is the machine's and one is each user's. One entry for each
 //! answer. Entry fields:
 //!   source, username, user_sid
-//!   scope               `system` for the machine's database, or `user`
+//!   scope               `system` for the machine's database, or `user`.
+//!                       macOS 27 keeps a user's in a container under
+//!                       `/private/var/containers`, whose path does not
+//!                       name the user, so `username` is empty for it
+//!   record              `permission`, or `database` for a line of
+//!                       `REG.db`, the list macOS 27 keeps beside the
+//!                       machine's database of the permissions databases
+//!                       there are
+//!   registered_path, first_seen, last_seen, trusted
+//!                       for a `database`: where it is, when macOS first
+//!                       and last saw it, and whether it trusts it. A
+//!                       user's is in a container no program can read, so
+//!                       this line is what a collection has of it
 //!   service             what was asked for, as macOS names it
 //!   service_name        the same in the words System Settings uses, for
 //!                       those known
@@ -102,7 +114,10 @@ fn blank(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
     entry.insert("username".into(), json!(user));
     entry.insert("user_sid".into(), json!(source.user_sid));
     if fields.contains(&"scope") {
-        let scope = if user.is_some() { "user" } else { "system" };
+        // macOS 27 keeps a user's permissions in a container of the
+        // system's, whose path does not say whose it is.
+        let users = user.is_some() || source.original_path.contains("/ProtectedSystem/");
+        let scope = if users { "user" } else { "system" };
         entry.insert("scope".into(), json!(scope));
     }
     entry
@@ -224,11 +239,16 @@ impl Parser for QuarantineEvents {
 
 pub struct Permissions;
 
-const PERMISSION_FIELDS: [&str; 34] = [
+const PERMISSION_FIELDS: [&str; 39] = [
     "source",
     "username",
     "user_sid",
     "scope",
+    "record",
+    "registered_path",
+    "first_seen",
+    "last_seen",
+    "trusted",
     "service",
     "service_name",
     "client",
@@ -326,8 +346,37 @@ impl Permissions {
         database: &Database<'_>,
         entries: &mut Vec<Value>,
     ) -> Result<(), String> {
+        // `REG.db`, beside the machine's database, is the list macOS
+        // keeps of the permissions databases there are.
+        if database.has_table("registry") && !database.has_table("access") {
+            return database.rows("registry", &mut |_, row: &Row<'_>| {
+                let mut entry = blank(source, &PERMISSION_FIELDS);
+                // Seconds, counted from 2001 or from 1970: a number of
+                // this size from 1970 would be a time before 2018.
+                let time = |column: &str| match row.cell(column) {
+                    Some(Cell::Real(seconds)) if *seconds > 1.5e9 => {
+                        Some((*seconds * 1000.0).round() as i64)
+                    }
+                    Some(Cell::Integer(seconds)) if *seconds > 1_500_000_000 => {
+                        Some(seconds.saturating_mul(1000))
+                    }
+                    cell => mac(cell),
+                };
+                entry.insert("record".into(), json!("database"));
+                entry.insert("registered_path".into(), json!(row.string("abs_path")));
+                entry.insert("first_seen".into(), json!(time("first_seen")));
+                entry.insert("last_seen".into(), json!(time("last_seen")));
+                entry.insert(
+                    "trusted".into(),
+                    json!(row.integer("trusted").map(|trusted| trusted != 0)),
+                );
+                entries.push(Value::Object(entry));
+                Ok(())
+            });
+        }
         database.rows("access", &mut |_, row: &Row<'_>| {
             let mut entry = blank(source, &PERMISSION_FIELDS);
+            entry.insert("record".into(), json!("permission"));
             let service = row.string("service");
             let client = row.string("client");
             let by_path = row.integer("client_type") == Some(1);
@@ -655,12 +704,40 @@ mod tests {
                 SourceFile::from_bytes("/Library/Application Support/com.apple.TCC/TCC.db", raw),
                 SourceFile::from_bytes(
                     "/Users/ada/Library/Application Support/com.apple.TCC/TCC.db",
+                    older.clone(),
+                ),
+                SourceFile::from_bytes(
+                    "/private/var/containers/Data/ProtectedSystem/0A1B2C3D/Data/Library/Application Support/com.apple.TCC/TCC.db",
                     older,
+                ),
+                SourceFile::from_bytes(
+                    "/Library/Application Support/com.apple.TCC/REG.db",
+                    database(&[(
+                        "registry",
+                        "CREATE TABLE registry (abs_path TEXT NOT NULL, first_seen REAL NOT NULL, last_seen REAL NOT NULL, trusted INTEGER NOT NULL, PRIMARY KEY (abs_path))",
+                        vec![
+                            (1, vec![text("/private/var/containers/Data/ProtectedSystem/0A1B2C3D/Data/Library/Application Support/com.apple.TCC/TCC.db"), V::Real(MARCH_MAC), V::Real(MARCH_MS as f64 / 1000.0), V::Integer(1)]),
+                        ],
+                    )]),
                 ),
             ])
             .unwrap();
         crate::assert_declared_fields("tcc_database", Permissions.fields(), &entries);
-        assert_eq!(entries.len(), 3);
+        assert_eq!(entries.len(), 5);
+        let listed = &entries[4];
+        assert_eq!(listed["record"], "database");
+        assert_eq!(listed["scope"], "system");
+        assert!(listed["registered_path"]
+            .as_str()
+            .unwrap()
+            .ends_with("com.apple.TCC/TCC.db"));
+        assert_eq!(listed["first_seen"], MARCH_MS);
+        assert_eq!(listed["last_seen"], MARCH_MS);
+        assert_eq!(listed["trusted"], true);
+        assert_eq!(listed["service"], Value::Null);
+        assert_eq!(entries[0]["record"], "permission");
+        assert_eq!(entries[3]["scope"], "user");
+        assert_eq!(entries[3]["username"], Value::Null);
 
         let helper = &entries[0];
         assert_eq!(helper["scope"], "system");

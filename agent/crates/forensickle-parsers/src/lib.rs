@@ -21,6 +21,7 @@ mod amcache;
 mod antigravity;
 mod app_databases;
 mod bam;
+mod biome;
 mod bits;
 mod bookmarks;
 mod browser;
@@ -438,6 +439,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_databases::QuarantineEvents,
     &mac_databases::Permissions,
     &mac_databases::KnowledgeC,
+    &biome::Biome,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

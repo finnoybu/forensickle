@@ -17,8 +17,10 @@ a list of work to do more than a record of work done. Since 2026-12-12
 the history of Chrome, Edge, Brave, Opera, Firefox and Safari is parsed
 on macOS, and so are launch agents, launch daemons and installed
 applications, which a reader of property lists made possible, and
-quarantine events, the permissions database and `knowledgeC.db`. Those
-rows say so. No macOS artifact has yet been compared
+quarantine events, the permissions database and `knowledgeC.db`. Biome
+was added as a definition of its own, the 29th for macOS, and is read
+record by record, with each value under its field's number and no
+field named yet. Those rows say so. No macOS artifact has yet been compared
 with a reference as `docs/PARITY.md` asks, so "Covered" here says the
 source is read, not that the reading has been checked against another
 tool's.
@@ -64,12 +66,12 @@ not read.
 
 What the counts say:
 
-- **Fifteen artifacts are covered:** `process_list`,
+- **Sixteen artifacts are covered:** `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `quarantine_events`,
-  `tcc_database` and `knowledgec`.
+  `tcc_database`, `knowledgec` and `biome`.
   Everything else Forensickle has for macOS is defined and not parsed.
 - **The 28 definitions name the right sources.** Every tool here reads
   most of them. What the tools agree on and Forensickle lacks is listed
@@ -142,9 +144,11 @@ In the order they are proposed:
    ExecPolicy and KextPolicy databases, XProtect's files and the
    database of its behavior service, Gatekeeper's last rejection, crash
    reports.
-8. **What the system keeps of what was done.** Biome first: since macOS
-   13 it holds much of what `knowledgeC.db` held, so `knowledgec` alone
-   reads less on a current Mac each year. Then the network use database,
+8. **What the system keeps of what was done.** Biome is read record
+   by record since 2026-12-12; what each field of each stream means is
+   still to be named. Since macOS 13 it holds much of what
+   `knowledgeC.db` held, and the machine's own `knowledgeC.db` is in a
+   folder macOS keeps from every program. Then the network use database,
    the power log, Screen Time, Notification Center, saved application
    state, document revisions, the Trash, Finder's recent folders, the
    Dock, and the Spotlight store.
@@ -175,6 +179,7 @@ confirmed on a collection run with both.
 | `launch_agents` | Corrected 2026-12-12: `/System/Library/LaunchAgents` is now named beside each user's and the machine's |
 | `ds_store` | Names four folders. The reference tools read every folder's, and the Trash's above all |
 | `installed_apps` | Corrected 2026-12-12: it named `/Applications` one level down only. It now also names `/System/Applications`, a folder inside either, a user's own `Applications` folder, and `InstallHistory.plist` |
+| `tcc_database` | Corrected 2026-12-12: macOS 27 moved each user's database to `/private/var/containers/Data/ProtectedSystem/<UUID>/Data/Library/Application Support/com.apple.TCC/`, and the old folder is gone. The definition names both, and `REG.db` beside the machine's database, the list macOS keeps of the permissions databases there are, read as `database` records. The container is refused to a program run as root with Full Disk Access (seen on macOS 27.2), so only the machine's database is read there, and the artifact says so |
 | `shell_history` | Names four history files. The session files zsh and bash keep under `.zsh_sessions` and `.bash_sessions` are not named, nor is fish's history |
 | `environment_vars` | Marked as parsed from files and names none for macOS |
 
@@ -282,7 +287,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `filesharing` | Windows only: `shares` |
 | `msoffice` | Windows only: `office_mru` |
 | `trash` | Not covered: `ds_store` names four folders and the Trash is not one of them |
-| `akd`, `applist`, `ard`, `asl`, `biome`, `calculator`, `callhistory`, `cfurl_cache`, `crashreporter`, `dockitems`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `imessage`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `sudo_lastrun`, `terminalstate`, `utmpx`, `wifi_intelligence`, `xprotect` | Not covered |
+| `biome` | Covered: `biome`, without the names of each stream's fields |
+| `akd`, `applist`, `ard`, `asl`, `calculator`, `callhistory`, `cfurl_cache`, `crashreporter`, `dockitems`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `imessage`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `sudo_lastrun`, `terminalstate`, `utmpx`, `wifi_intelligence`, `xprotect` | Not covered |
 
 ## osquery
 
@@ -388,7 +394,8 @@ a pattern.
 | `files/browsers/vivaldi`, `files/browsers/cache` | Not covered |
 | `files/system/macos_system_extensions`, `files/system/macos_emond`, `files/system/macos_privilegedhelpertools`, `files/system/macos_security_agent_plugins`, `files/system/macos_scripting_additions`, `files/system/startup_items`, `system/systemextensionsctl`, `system/kextstat`, `system/launchctl`, `system/sfltool`, `system/profiles`, `system/security_authorizationdb` | Not covered: persistence outside launch agents and cron |
 | `files/system/xprotect`, `system/spctl`, `system/csrutil` | Not covered: XProtect, Gatekeeper and System Integrity Protection |
-| `files/system/biome`, `files/system/powerlog`, `files/system/network_application_usage`, `files/system/saved_application_state`, `files/system/trash`, `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
+| `files/system/biome` | Covered: `biome`, without the names of each stream's fields |
+| `files/system/powerlog`, `files/system/network_application_usage`, `files/system/saved_application_state`, `files/system/trash`, `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
 | `files/logs/macos`, `files/logs/wazuh`, `files/logs/apache`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs |
 | `files/ssh/authorized_keys`, `files/ssh/known_hosts`, `files/ssh/config`, `files/ssh/environment`, `files/ssh/rc`, `files/ssh/public_keys`, `files/system/rhosts`, `system/sshd` | Not covered: SSH |

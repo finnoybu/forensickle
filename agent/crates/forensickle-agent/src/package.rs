@@ -1168,6 +1168,7 @@ enum Told {
 /// Says in the log what an artifact came to: each source, each note, and
 /// the outcome.
 fn log_outcome(log: &mut Log, artifact_id: &str, outcome: &mut Outcome) {
+    outcome.messages = sealed_folders(std::mem::take(&mut outcome.messages));
     // Work stopped anywhere in the artifact says so in its notes.
     if outcome
         .messages
@@ -3177,6 +3178,40 @@ fn on_every_drive(patterns: &[String]) -> Vec<String> {
 /// held nothing: an explanation, not something that went wrong.
 const PASSED_OVER: &str = " and was passed over";
 
+/// Folders macOS keeps from every program but its own, whatever rights
+/// the program has: root is refused, and so is one with Full Disk Access.
+const SEALED_FOLDERS: [&str; 2] = [
+    "/private/var/db/CoreDuet/Knowledge",
+    // Where macOS 27 keeps each user's permissions database.
+    "/private/var/containers/Data/ProtectedSystem",
+];
+
+/// Says once, and in words that tell a reader what to do, that a folder
+/// macOS keeps from every program was refused. Each file in it is refused
+/// with the same bare error, which reads as if granting something would
+/// help; nothing would.
+fn sealed_folders(messages: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for message in messages {
+        let sealed = SEALED_FOLDERS.iter().find(|folder| {
+            (message.contains(&format!("{folder}/")) || message.contains(&format!("{folder}:")))
+                && message.contains("(os error 1)")
+        });
+        let message = match sealed {
+            Some(folder) => format!(
+                "macOS keeps {folder} from every program but its own, with Full Disk Access \
+                 or without, so nothing in it was read. What it holds can be had only from \
+                 an image of the disk"
+            ),
+            None => message,
+        };
+        if !out.contains(&message) {
+            out.push(message);
+        }
+    }
+    out
+}
+
 /// Puts what was said while an artifact's sources were listed where it
 /// belongs: a place passed over is a note, anything else went wrong.
 fn sort_said(outcome: &mut Outcome, said: impl IntoIterator<Item = String>) {
@@ -3800,6 +3835,24 @@ fn room_left(work_dir: &Path) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_folder_macos_keeps_from_everything_is_said_once_and_plainly() {
+        let said = sealed_folders(vec![
+            "cannot read /private/var/db/CoreDuet/Knowledge/knowledgeC.db: Operation not permitted (os error 1)".to_string(),
+            "cannot read /private/var/db/CoreDuet/Knowledge/knowledgeC.db-wal: Operation not permitted (os error 1)".to_string(),
+            "cannot read /Users/ada/Library/Safari/History.db: Operation not permitted (os error 1)".to_string(),
+            "cannot list /private/var/containers/Data/ProtectedSystem: Operation not permitted (os error 1)".to_string(),
+            "cannot read /private/var/db/CoreDuet/Knowledge/knowledgeC.db: No such file or directory (os error 2)".to_string(),
+        ]);
+        assert_eq!(said.len(), 4, "{said:?}");
+        assert!(
+            said[2].starts_with("macOS keeps /private/var/containers/Data/ProtectedSystem from")
+        );
+        assert!(said[0].starts_with("macOS keeps /private/var/db/CoreDuet/Knowledge from"));
+        assert!(said[1].contains("History.db"));
+        assert!(said[3].contains("os error 2"));
+    }
+
     use super::*;
 
     /// Stands in for a collector that finds files as it runs: it "finds"

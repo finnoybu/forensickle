@@ -2,7 +2,7 @@
   "artifact_id": "tcc_database",
   "display_name": "TCC Database",
   "category": "System and Software",
-  "description": "macOS Transparency, Consent, and Control database tracking application permission grants and denials.",
+  "description": "macOS Transparency, Consent, and Control databases: each answer to what a program may use, for the machine and for each user. macOS 27 keeps a user's database in a system container, which is named here beside the older place.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -13,9 +13,13 @@
         "~/Library/Application Support/com.apple.TCC/TCC.db",
         "~/Library/Application Support/com.apple.TCC/TCC.db-journal",
         "~/Library/Application Support/com.apple.TCC/TCC.db-wal",
+        "/private/var/containers/Data/ProtectedSystem/*/Data/Library/Application Support/com.apple.TCC/TCC.db",
+        "/private/var/containers/Data/ProtectedSystem/*/Data/Library/Application Support/com.apple.TCC/TCC.db-journal",
+        "/private/var/containers/Data/ProtectedSystem/*/Data/Library/Application Support/com.apple.TCC/TCC.db-wal",
         "/Library/Application Support/com.apple.TCC/TCC.db",
         "/Library/Application Support/com.apple.TCC/TCC.db-journal",
-        "/Library/Application Support/com.apple.TCC/TCC.db-wal"
+        "/Library/Application Support/com.apple.TCC/TCC.db-wal",
+        "/Library/Application Support/com.apple.TCC/REG.db"
       ],
       "module": "tcc_database",
       "source_type": "sqlite_database"

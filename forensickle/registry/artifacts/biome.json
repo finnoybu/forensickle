@@ -1,0 +1,25 @@
+{
+  "artifact_id": "biome",
+  "display_name": "Biome",
+  "category": "Program Execution",
+  "description": "macOS Biome streams: the record of application use, device state, notifications and other activity that macOS 13 and later keep in place of most of KnowledgeC, for each user and for the machine, with what came from the person's other devices.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Biome/streams/**/*",
+        "/private/var/db/biome/streams/**/*"
+      ],
+      "module": "biome",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity",
+    "device_usage"
+  ]
+}
