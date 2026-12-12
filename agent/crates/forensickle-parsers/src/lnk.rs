@@ -789,7 +789,9 @@ pub(crate) fn file_fields(source: &SourceFile) -> Map<String, Value> {
 
 /// A file a user opened may be very large. One past this size is found and
 /// described but not hashed, so that a collection is not held up reading it.
-pub(crate) const USER_FILE_HASH_LIMIT: u64 = 256 * 1024 * 1024;
+/// The same for every profile for now; it may become a profile's setting,
+/// so that a quick collection reads less and a full one reads everything.
+pub(crate) const USER_FILE_HASH_LIMIT: u64 = 2 * 1024 * 1024 * 1024;
 
 pub struct LnkFiles;
 

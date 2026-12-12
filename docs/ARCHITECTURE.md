@@ -664,7 +664,7 @@ times (see `read_method` above).
 Shortcuts, jump lists, the recycle bin and Zone.Identifier streams name
 files a user opened, deleted or downloaded, which can be any size. Those
 are looked up the same way, with two differences: a folder at the path is
-reported as found (with no size or hashes), and a file larger than 256 MiB
+reported as found (with no size or hashes), and a file larger than 2 GiB
 is found and described but not hashed, so that one disk image in a
 Downloads folder does not hold a collection up. The artifact's notes say
 how many were passed over. A path on a network share is never looked up,

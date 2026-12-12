@@ -1160,7 +1160,7 @@ The browser and timeline databases (`chrome_history`, `edge_history`,
   the text among what was copied to the clipboard, decoded.
 - **Downloads are looked up on the machine**: whether the file is still at
   the path the browser saved it to, its size, times and hashes (no hashes
-  for a file over 256 MiB).
+  for a file over 2 GiB).
 - A browser that is running holds its database open. The agent reads it
   anyway, from the volume where Windows refuses, as it does a registry
   hive.
@@ -1214,7 +1214,7 @@ The shortcut family (`lnk_files`, `jumplist`, `recycle_bin`,
 - **The file a record names** is looked up on the machine by all five:
   whether it is there, its times, size and hashes, and for a shortcut
   whether the size and modified time it recorded still hold. A file larger
-  than 256 MiB is found and described but not hashed.
+  than 2 GiB is found and described but not hashed.
 - Where a shortcut's steps do not lead to a file or folder (a control panel
   page, the results of a search, a name kept as a reference into a
   program), each tool has its own name for the place; that one column is
