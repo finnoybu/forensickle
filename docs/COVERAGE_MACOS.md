@@ -13,7 +13,12 @@ artifacts and what each says it reads were taken. No code of theirs is
 used.
 
 It was written before any macOS parser beyond the first three, so it is
-a list of work to do more than a record of work done.
+a list of work to do more than a record of work done. Since 2026-12-12
+the history of Chrome, Edge, Brave, Opera and Firefox is parsed on
+macOS, and those rows say so. No macOS artifact has yet been compared
+with a reference as `docs/PARITY.md` asks, so "Covered" here says the
+source is read, not that the reading has been checked against another
+tool's.
 
 Each item is one of:
 
@@ -39,14 +44,14 @@ Each item is one of:
 
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
-| Velociraptor's own macOS artifacts (28) | 4 | 7 | 2 | 10 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 0 | 7 | 1 | 14 | 5 |
-| mac_apt plugins for macOS (58) | 0 | 13 | 6 | 39 | 0 |
+| Velociraptor's own macOS artifacts (28) | 5 | 6 | 2 | 10 | 5 |
+| Velociraptor's exchange, macOS artifacts (27) | 1 | 6 | 1 | 14 | 5 |
+| mac_apt plugins for macOS (58) | 2 | 11 | 6 | 39 | 0 |
 | osquery tables that a Mac has (158) | 4 | 10 | 22 | 92 | 30 |
-| UAC artifacts for macOS (231) | 3 | 25 | 24 | 155 | 24 |
-| Aftermath modules (33) | 3 | 14 | 1 | 12 | 3 |
+| UAC artifacts for macOS (231) | 8 | 20 | 24 | 155 | 24 |
+| Aftermath modules (33) | 7 | 10 | 1 | 12 | 3 |
 | APOLLO databases a Mac has (14) | 0 | 4 | 0 | 10 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 1 | 27 | 16 | 143 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 6 | 22 | 16 | 143 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -56,9 +61,10 @@ not read.
 
 What the counts say:
 
-- **Three artifacts are covered:** `process_list`, `network_connections`
-  and `hosts_file`. Everything else Forensickle has for macOS is defined
-  and not parsed.
+- **Eight artifacts are covered:** `process_list`, `network_connections`,
+  `hosts_file`, and the history of five browsers (`chrome_history`,
+  `edge_history`, `brave_history`, `opera_history`, `firefox_history`).
+  Everything else Forensickle has for macOS is defined and not parsed.
 - **The 28 definitions name the right sources.** Every tool here reads
   most of them. What the tools agree on and Forensickle lacks is listed
   under "The gaps that matter most".
@@ -98,12 +104,11 @@ In the order they are proposed:
 1. **Correct the definitions that name a wrong or old path.** Listed
    under "Definitions to check" below. A definition that matches no file
    collects nothing, whatever parser is written for it.
-2. **Parse what is defined.** The 23 definitions of KI-13. Property
-   lists first (`launch_agents`, `launch_daemons`, `installed_apps`,
-   `network_history`), since one reader serves them all; then the SQLite
-   databases, whose reader exists (`safari_history`, the four Chromium
-   histories, `firefox_history`, `quarantine_events`, `tcc_database`,
-   `knowledgec`); then text (`shell_history`, `cron_jobs`,
+2. **Parse what is defined.** The 18 definitions of KI-13 that are
+   left. Property lists first (`launch_agents`, `launch_daemons`,
+   `installed_apps`, `network_history`), since one reader serves them
+   all; then the SQLite databases, whose reader exists (`safari_history`,
+   `quarantine_events`, `tcc_database`, `knowledgec`); then text (`shell_history`, `cron_jobs`,
    `install_log`); then the formats that each need a reader of their own
    (`unified_log`, `recent_items`, `login_items`, `ds_store`,
    `core_analytics`, `spotlight_shortcuts`).
@@ -173,7 +178,7 @@ evidence on a Mac. The process list it compares with is its own
 
 | Artifact | Status |
 |---|---|
-| `Applications.Chrome.History` | Defined, not parsed: `chrome_history`, `brave_history`, `edge_history`, `opera_history` |
+| `Applications.Chrome.History` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history` |
 | `Applications.MRU` | Not covered: Finder's recent folders. `recent_items` reads the shared file lists, which are another source |
 | `Detection.Autoruns` | Defined, not parsed: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items`. Not read: launch agents under `/System/Library`, scripting additions, startup items, emond rules, periodic scripts, `rc.common`, the list of disabled launchd jobs, and the login items of older versions |
 | `Detection.InstallHistory` | Not covered: `install_log` and `installed_apps` read the install log and the receipts, not `InstallHistory.plist` |
@@ -213,7 +218,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 
 | Artifact | Status |
 |---|---|
-| `Applications.Firefox.History` | Defined, not parsed: `firefox_history` |
+| `Applications.Firefox.History` | Covered: `firefox_history` |
 | `Applications.Safari.History` | Defined, not parsed: `safari_history` |
 | `Applications.KnowledgeC` | Defined, not parsed: `knowledgec` |
 | `Network.RecentWifiNetworks` | Defined, not parsed: `network_history` |
@@ -251,8 +256,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 |---|---|
 | `airport_preferences` | Defined, not parsed: `network_history`. The Wi-Fi agent's own preference file is not named |
 | `autostart` | Defined, not parsed: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items`. The other places it looks are in the Velociraptor table above, under `Detection.Autoruns` |
-| `chrome` | Defined, not parsed: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History only. Its top sites, downloads, sessions and extensions are read on Windows (`browser_sessions`, `browser_extensions`). Arc, Island and Vivaldi are not named |
-| `firefox` | Defined, not parsed: `firefox_history`. Its extensions are read on Windows (`browser_extensions`) |
+| `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read on Windows (`browser_sessions`, `browser_extensions`). Arc, Island and Vivaldi are not named |
+| `firefox` | Covered: `firefox_history`. Its extensions are read on Windows (`browser_extensions`) |
 | `safari` | Defined, not parsed: `safari_history`. History only. Downloads, bookmarks, top sites, extensions and the last session are not read |
 | `fsevents` | Defined, not parsed: `fsevents`. Kept and not read |
 | `keychains` | Defined, not parsed: `keychain`. Kept and not read |
@@ -344,8 +349,9 @@ a pattern.
 |---|---|
 | `process/ps`, `process/hash_running_processes` | Covered: `process_list` |
 | `network/netstat` | Covered: `network_connections` |
-| `files/browsers/chrome`, `files/browsers/brave`, `files/browsers/edge`, `files/browsers/opera` | Defined, not parsed: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History only: UAC takes each browser's whole profile |
-| `files/browsers/firefox`, `files/browsers/safari` | Defined, not parsed: `firefox_history`, `safari_history`. History only |
+| `files/browsers/chrome`, `files/browsers/brave`, `files/browsers/edge`, `files/browsers/opera` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History only: UAC takes each browser's whole profile |
+| `files/browsers/firefox` | Covered: `firefox_history`. History only |
+| `files/browsers/safari` | Defined, not parsed: `safari_history`. History only |
 | `files/system/tcc` | Defined, not parsed: `tcc_database` |
 | `files/system/quarantine_events` | Defined, not parsed: `quarantine_events` |
 | `files/system/knowledgec` | Defined, not parsed: `knowledgec` |
@@ -415,8 +421,9 @@ Out of scope:
 |---|---|
 | `Processes`, `Pids` | Covered: `process_list` |
 | `NetworkConnections` | Covered: `network_connections` |
-| `Chrome`, `Brave`, `Edge` | Defined, not parsed: `chrome_history`, `brave_history`, `edge_history` |
-| `Firefox`, `Safari` | Defined, not parsed: `firefox_history`, `safari_history` |
+| `Chrome`, `Brave`, `Edge` | Covered: `chrome_history`, `brave_history`, `edge_history` |
+| `Firefox` | Covered: `firefox_history` |
+| `Safari` | Defined, not parsed: `safari_history` |
 | `LSQuarantine` | Defined, not parsed: `quarantine_events` |
 | `TCC` | Defined, not parsed: `tcc_database` |
 | `ShellHistoryAndProfiles` | Defined, not parsed: `shell_history`. The shells' startup files are not named |
@@ -479,7 +486,8 @@ and settings.
 | `MacOSContentsInfoPlistFile` | Defined, not parsed: `installed_apps` |
 | `MacOSApplicationsRecentItems` | Defined, not parsed: `recent_items` |
 | `BashShellHistoryFile`, `BourneShellHistoryFile`, `ZShellHistoryFile`, `ShellHistoryFile`, `RootUserShellHistory` | Defined, not parsed: `shell_history` |
-| `BrowserHistory`, `ChromiumBasedBrowsersHistoryDatabaseFile`, `FirefoxHistory`, `FirefoxDownloads`, `OperaHistoryFile`, `SafariHistory`, `SafariHistorySQLiteDatabaseFile`, `SafariHistoryPlistFile` | Defined, not parsed: `chrome_history`, `brave_history`, `edge_history`, `opera_history`, `firefox_history`, `safari_history` |
+| `BrowserHistory`, `ChromiumBasedBrowsersHistoryDatabaseFile`, `FirefoxHistory`, `FirefoxDownloads`, `OperaHistoryFile` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`, `firefox_history` |
+| `SafariHistory`, `SafariHistorySQLiteDatabaseFile`, `SafariHistoryPlistFile` | Defined, not parsed: `safari_history` |
 | `ChromiumBasedBrowsersCookiesDatabaseFile`, `ChromiumBasedBrowsersExtensions`, `ChromiumBasedBrowsersFaviconsDatabaseFile`, `ChromiumBasedBrowsersLoginDataDatabaseFile`, `ChromiumBasedBrowsersWebDataDatabaseFile`, `FirefoxCookies`, `FirefoxAddOns` | Windows only: `browser_cookies`, `browser_extensions`, `browser_favicons`, `browser_logins`, `browser_autofill` |
 | `MacOSBluetoothPlistFile` | Windows only: `bluetooth_devices` |
 | `MacOSSystemVersionPlistFile` | Windows only: `system_info` |
