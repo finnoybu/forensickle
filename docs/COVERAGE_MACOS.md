@@ -19,8 +19,8 @@ on macOS, and so are launch agents, launch daemons and installed
 applications, which a reader of property lists made possible, and
 quarantine events, the permissions database and `knowledgeC.db`. Biome
 was added as a definition of its own, the 29th for macOS, and is read
-record by record, with each value under its field's number and no
-field named yet. Those rows say so. No macOS artifact has yet been compared
+record by record, with each value under its field's number; the values
+of some 30 streams are also named, from what they hold on macOS 27.2. Those rows say so. No macOS artifact has yet been compared
 with a reference as `docs/PARITY.md` asks, so "Covered" here says the
 source is read, not that the reading has been checked against another
 tool's.
@@ -145,8 +145,8 @@ In the order they are proposed:
    database of its behavior service, Gatekeeper's last rejection, crash
    reports.
 8. **What the system keeps of what was done.** Biome is read record
-   by record since 2026-12-12; what each field of each stream means is
-   still to be named. Since macOS 13 it holds much of what
+   by record since 2026-12-12; the values of some 30
+   streams are named, and the other streams' are still to be. Since macOS 13 it holds much of what
    `knowledgeC.db` held, and the machine's own `knowledgeC.db` is in a
    folder macOS keeps from every program. Then the network use database,
    the power log, Screen Time, Notification Center, saved application
@@ -287,7 +287,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `filesharing` | Windows only: `shares` |
 | `msoffice` | Windows only: `office_mru` |
 | `trash` | Not covered: `ds_store` names four folders and the Trash is not one of them |
-| `biome` | Covered: `biome`, without the names of each stream's fields |
+| `biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `akd`, `applist`, `ard`, `asl`, `calculator`, `callhistory`, `cfurl_cache`, `crashreporter`, `dockitems`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `imessage`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `sudo_lastrun`, `terminalstate`, `utmpx`, `wifi_intelligence`, `xprotect` | Not covered |
 
 ## osquery
@@ -394,7 +394,7 @@ a pattern.
 | `files/browsers/vivaldi`, `files/browsers/cache` | Not covered |
 | `files/system/macos_system_extensions`, `files/system/macos_emond`, `files/system/macos_privilegedhelpertools`, `files/system/macos_security_agent_plugins`, `files/system/macos_scripting_additions`, `files/system/startup_items`, `system/systemextensionsctl`, `system/kextstat`, `system/launchctl`, `system/sfltool`, `system/profiles`, `system/security_authorizationdb` | Not covered: persistence outside launch agents and cron |
 | `files/system/xprotect`, `system/spctl`, `system/csrutil` | Not covered: XProtect, Gatekeeper and System Integrity Protection |
-| `files/system/biome` | Covered: `biome`, without the names of each stream's fields |
+| `files/system/biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `files/system/powerlog`, `files/system/network_application_usage`, `files/system/saved_application_state`, `files/system/trash`, `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
 | `files/logs/macos`, `files/logs/wazuh`, `files/logs/apache`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs |

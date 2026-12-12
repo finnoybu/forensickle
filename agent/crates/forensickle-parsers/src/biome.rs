@@ -46,6 +46,12 @@
 //!   time_2              the second time a version 1 record carries
 //!   size                the payload's length
 //!   checksum_ok         true if the payload matches its checksum
+//!   event_time, event_end_time
+//!                       when what the record is about happened, for a
+//!                       stream whose fields are named below. `time` is
+//!                       when the record was written, which is later
+//!   event               the values whose meaning is known, by name; see
+//!                       below. Empty for a stream not named yet
 //!   fields              the payload's values, each under its field's
 //!                       number. Text is text, a message inside is read
 //!                       the same way, and other bytes are hexadecimal,
@@ -54,6 +60,57 @@
 //!   error               why a file or a payload could not be read
 //!
 //! Times are UTC epoch milliseconds.
+//!
+//! The names in `event` are this parser's own. Apple publishes none, so
+//! each was given from what the field holds in records of macOS 27.2, and
+//! only where that was plain; a field left out of `event` is still in
+//! `fields`. The streams named:
+//!   App.InFocus         `starting` (true as an application comes to the
+//!                       front, false as it leaves), `bundle_id`,
+//!                       `version`, `build`
+//!   ScreenTime.AppUsage, App.MediaUsage
+//!                       `starting`, `bundle_id`
+//!   App.WebUsage        `usage_id`, `url`, `domain`, `bundle_id`
+//!   App.MenuItem        `bundle_id`, `menu_item` (the item chosen; a
+//!                       list where it is inside a menu)
+//!   App.Intent          `bundle_id`, `intent_kind`, `intent`
+//!   Safari.Navigations  `domain`, `url`, `region`
+//!   Safari.PageLoad     `region`
+//!                       (neither Safari stream has an `event_time`: the
+//!                       time each record carries is up to half an hour
+//!                       after the record was written and the same for
+//!                       many records, so it is the end of a span of
+//!                       time and not when the page was opened. It is in
+//!                       `fields`, and `time` is the nearer of the two)
+//!   Notification.Usage, Notification.Delivery
+//!                       `bundle_id`, `notification_id`
+//!   Device.Display.Backlight   `state_code`
+//!   Device.ScreenLocked `locked`
+//!   Device.ExternalDisplay.DisplayConnected   `connected`, `display_id`
+//!   Device.Power.PluggedIn   `plugged_in`
+//!   Device.Power.LowPowerMode, Device.Wireless.BluetoothPowerEnabled,
+//!   Device.Display.TrueTone   `enabled`
+//!   Device.TimeZone     `seconds_from_gmt`, `time_zone`
+//!   Device.BootSession  `boot_session_id`
+//!   Device.Metadata     `os_build`
+//!   Device.Networking.TLS   `host`
+//!   Activity.Level      `level_code`
+//!   LocalAuthentication.UI.Dialogs
+//!                       `right` (what was asked for), `requested_by`
+//!   Screenshots.Screenshot   `path`
+//!   OSAnalytics.Stability.Crash
+//!                       `incident_id`, `process`, `exception_type`,
+//!                       `signal`, `exception_subtype`,
+//!                       `responsible_process`, `responsible_bundle_id`
+//!   _DKEvent.*          events in the shape `knowledgeC.db` had:
+//!                       `knowledge_stream`, `value` (the application or
+//!                       the address), `uuid`, with `event_time` and
+//!                       `event_end_time`
+//! and, for a record in a `tombstone` folder, whatever its stream, which
+//! notes a removal and not an event: `target` (the file or the record
+//! removed from), `offset`, `length`, `reason_code`, `removed_by` (the
+//! program that removed it), `policy` (`delete-web-history`, where one is
+//! given), with `event_time` the time of the removal.
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
@@ -64,7 +121,7 @@ use crate::{ParseError, Parser, SourceFile};
 
 pub struct Biome;
 
-const FIELDS: [&str; 17] = [
+const FIELDS: [&str; 20] = [
     "source",
     "username",
     "user_sid",
@@ -80,12 +137,260 @@ const FIELDS: [&str; 17] = [
     "time_2",
     "size",
     "checksum_ok",
+    "event_time",
+    "event_end_time",
+    "event",
     "fields",
     "error",
 ];
 
 /// How deep a message inside a message is followed.
 const DEPTH: usize = 12;
+
+/// How a named value is kept.
+#[derive(Clone, Copy)]
+enum Kind {
+    /// As it is.
+    Plain,
+    /// A number that is 0 or 1, as true or false.
+    Flag,
+    /// Seconds since 2001, to go in `event_time`.
+    Cocoa,
+    /// Seconds since 1970, to go in `event_time`.
+    Unix,
+    /// Seconds since 2001, to go in `event_end_time`.
+    CocoaEnd,
+}
+
+/// A value of a stream's records whose meaning is known: where it is, by
+/// the numbers of the fields down to it, and what it is called.
+type Named = (&'static [&'static str], &'static str, Kind);
+
+/// A record in a `tombstone` folder, whatever its stream.
+const TOMBSTONE: &[Named] = &[
+    (&["1"], "target", Kind::Plain),
+    (&["2"], "offset", Kind::Plain),
+    (&["3"], "length", Kind::Plain),
+    (&["4"], "reason_code", Kind::Plain),
+    (&["5"], "removed_by", Kind::Plain),
+    (&["6"], "", Kind::Cocoa),
+    (&["7"], "policy", Kind::Plain),
+];
+
+/// An event in the shape `knowledgeC.db` had, in the `_DKEvent` streams.
+const KNOWLEDGE: &[Named] = &[
+    (&["1", "1"], "knowledge_stream", Kind::Plain),
+    (&["2"], "", Kind::Cocoa),
+    (&["3"], "", Kind::CocoaEnd),
+    (&["4", "3"], "value", Kind::Plain),
+    (&["5"], "uuid", Kind::Plain),
+];
+
+const STARTING: &[Named] = &[
+    (&["1"], "starting", Kind::Flag),
+    (&["2"], "", Kind::Unix),
+    (&["3"], "bundle_id", Kind::Plain),
+];
+
+const ENABLED: &[Named] = &[(&["1"], "enabled", Kind::Flag)];
+
+/// The values named in each stream.
+const STREAMS: &[(&str, &[Named])] = &[
+    (
+        "App.InFocus",
+        &[
+            (&["3"], "starting", Kind::Flag),
+            (&["4"], "", Kind::Cocoa),
+            (&["6"], "bundle_id", Kind::Plain),
+            (&["9"], "version", Kind::Plain),
+            (&["10"], "build", Kind::Plain),
+        ],
+    ),
+    ("ScreenTime.AppUsage", STARTING),
+    (
+        "App.MediaUsage",
+        &[
+            (&["1"], "starting", Kind::Flag),
+            (&["2"], "bundle_id", Kind::Plain),
+            (&["6"], "", Kind::Unix),
+        ],
+    ),
+    (
+        "App.WebUsage",
+        &[
+            (&["1"], "usage_id", Kind::Plain),
+            (&["2"], "", Kind::Cocoa),
+            (&["4"], "url", Kind::Plain),
+            (&["5"], "domain", Kind::Plain),
+            (&["6"], "bundle_id", Kind::Plain),
+        ],
+    ),
+    (
+        "App.MenuItem",
+        &[
+            (&["1"], "bundle_id", Kind::Plain),
+            (&["3"], "menu_item", Kind::Plain),
+        ],
+    ),
+    (
+        "App.Intent",
+        &[
+            (&["1"], "", Kind::Cocoa),
+            (&["2"], "bundle_id", Kind::Plain),
+            (&["3"], "intent_kind", Kind::Plain),
+            (&["4"], "intent", Kind::Plain),
+        ],
+    ),
+    (
+        "Safari.Navigations",
+        &[
+            (&["1"], "domain", Kind::Plain),
+            (&["5"], "region", Kind::Plain),
+            (&["8"], "url", Kind::Plain),
+        ],
+    ),
+    ("Safari.PageLoad", &[(&["6"], "region", Kind::Plain)]),
+    (
+        "Notification.Usage",
+        &[
+            (&["2"], "", Kind::Cocoa),
+            (&["4"], "bundle_id", Kind::Plain),
+            (&["5"], "notification_id", Kind::Plain),
+        ],
+    ),
+    (
+        "Notification.Delivery",
+        &[
+            (&["1"], "notification_id", Kind::Plain),
+            (&["2"], "bundle_id", Kind::Plain),
+            (&["3"], "", Kind::Unix),
+        ],
+    ),
+    (
+        "Device.Display.Backlight",
+        &[
+            (&["1"], "", Kind::Cocoa),
+            (&["2"], "state_code", Kind::Plain),
+        ],
+    ),
+    ("Device.ScreenLocked", &[(&["1"], "locked", Kind::Flag)]),
+    (
+        "Device.ExternalDisplay.DisplayConnected",
+        &[
+            (&["1"], "connected", Kind::Flag),
+            (&["3"], "display_id", Kind::Plain),
+        ],
+    ),
+    (
+        "Device.Power.PluggedIn",
+        &[(&["1"], "plugged_in", Kind::Flag)],
+    ),
+    ("Device.Power.LowPowerMode", ENABLED),
+    ("Device.Wireless.BluetoothPowerEnabled", ENABLED),
+    ("Device.Display.TrueTone", ENABLED),
+    (
+        "Device.TimeZone",
+        &[
+            (&["1"], "seconds_from_gmt", Kind::Plain),
+            (&["2"], "time_zone", Kind::Plain),
+        ],
+    ),
+    (
+        "Device.BootSession",
+        &[(&["1"], "boot_session_id", Kind::Plain)],
+    ),
+    ("Device.Metadata", &[(&["2"], "os_build", Kind::Plain)]),
+    ("Device.Networking.TLS", &[(&["1"], "host", Kind::Plain)]),
+    ("Activity.Level", &[(&["1"], "level_code", Kind::Plain)]),
+    (
+        "LocalAuthentication.UI.Dialogs",
+        &[
+            (&["1"], "right", Kind::Plain),
+            (&["2"], "requested_by", Kind::Plain),
+        ],
+    ),
+    (
+        "Screenshots.Screenshot",
+        &[(&["1", "4", "1"], "path", Kind::Plain)],
+    ),
+    (
+        "OSAnalytics.Stability.Crash",
+        &[
+            (&["1"], "incident_id", Kind::Plain),
+            (&["2"], "process", Kind::Plain),
+            (&["6", "2"], "exception_type", Kind::Plain),
+            (&["6", "3"], "signal", Kind::Plain),
+            (&["6", "4"], "exception_subtype", Kind::Plain),
+            (&["8"], "responsible_process", Kind::Plain),
+            (&["9"], "responsible_bundle_id", Kind::Plain),
+        ],
+    ),
+];
+
+/// The values named for a record of this stream from this place.
+fn named(stream: Option<&str>, origin: Option<&str>) -> &'static [Named] {
+    let stream = stream.unwrap_or_default();
+    if origin == Some("tombstone") {
+        TOMBSTONE
+    } else if stream.starts_with("_DKEvent.") {
+        KNOWLEDGE
+    } else {
+        STREAMS
+            .iter()
+            .find(|(name, _)| *name == stream)
+            .map_or(&[], |(_, named)| *named)
+    }
+}
+
+/// Fills in `event`, `event_time` and `event_end_time` from a record's
+/// values.
+fn name_event(entry: &mut Map<String, Value>, fields: &Map<String, Value>, named: &[Named]) {
+    let mut event = Map::new();
+    for (path, name, kind) in named {
+        let mut at = fields.get(path[0]);
+        for step in &path[1..] {
+            // Where a field comes more than once, the first.
+            at = at
+                .map(|value| {
+                    value
+                        .as_array()
+                        .and_then(|list| list.first())
+                        .unwrap_or(value)
+                })
+                .and_then(|value| value.get(*step));
+        }
+        let Some(value) = at else { continue };
+        let seconds = value.as_f64();
+        match kind {
+            Kind::Plain => {
+                event.insert((*name).to_string(), value.clone());
+            }
+            Kind::Flag => {
+                let flag = match value.as_u64() {
+                    Some(0) => json!(false),
+                    Some(1) => json!(true),
+                    _ => value.clone(),
+                };
+                event.insert((*name).to_string(), flag);
+            }
+            Kind::Cocoa => {
+                entry.insert("event_time".into(), json!(seconds.and_then(mac_time)));
+            }
+            Kind::CocoaEnd => {
+                entry.insert("event_end_time".into(), json!(seconds.and_then(mac_time)));
+            }
+            Kind::Unix => {
+                let time = seconds
+                    .filter(|seconds| seconds.is_finite() && (0.0..1.0e11).contains(seconds))
+                    .map(|seconds| (seconds * 1000.0).round() as i64);
+                entry.insert("event_time".into(), json!(time));
+            }
+        }
+    }
+    if !event.is_empty() {
+        entry.insert("event".into(), Value::Object(event));
+    }
+}
 
 /// One record of a file.
 struct Record<'a> {
@@ -446,6 +751,8 @@ impl Parser for Biome {
                 );
                 match message(record.payload, 0) {
                     Some(fields) => {
+                        let [_, stream, origin, _] = placed(&source.original_path);
+                        name_event(&mut entry, &fields, named(stream, origin));
                         entry.insert("fields".into(), Value::Object(fields));
                     }
                     None => {
@@ -574,6 +881,10 @@ mod tests {
         assert_eq!(entries[0]["time_2"], MARCH_MS + 1000);
         assert_eq!(entries[3]["time_2"], Value::Null);
 
+        // Nothing is named in a stream this parser does not know.
+        assert_eq!(entries[3]["event"], Value::Null);
+        assert_eq!(entries[3]["event_time"], Value::Null);
+
         assert_eq!(entries[0]["scope"], "user");
         assert_eq!(entries[0]["username"], "ada");
         assert_eq!(entries[0]["access"], "restricted");
@@ -585,6 +896,126 @@ mod tests {
         assert_eq!(entries[3]["stream"], "Device.Power");
         assert_eq!(entries[3]["origin"], "remote");
         assert_eq!(entries[3]["device"], "0A1B2C3D");
+    }
+
+    /// A message of fields given as (number, value).
+    enum Put<'a> {
+        Number(u64),
+        Real(f64),
+        Text(&'a str),
+        Inside(Vec<(u8, Put<'a>)>),
+    }
+
+    fn put(fields: &[(u8, Put<'_>)]) -> Vec<u8> {
+        let mut out = Vec::new();
+        for (number, value) in fields {
+            match value {
+                Put::Number(n) => {
+                    out.push(number << 3);
+                    let mut n = *n;
+                    while n >= 0x80 {
+                        out.push((n as u8 & 0x7f) | 0x80);
+                        n >>= 7;
+                    }
+                    out.push(n as u8);
+                }
+                Put::Real(real) => {
+                    out.push(number << 3 | 1);
+                    out.extend(real.to_le_bytes());
+                }
+                Put::Text(text) => {
+                    out.extend([number << 3 | 2, text.len() as u8]);
+                    out.extend(text.bytes());
+                }
+                Put::Inside(inner) => {
+                    let inner = put(inner);
+                    out.extend([number << 3 | 2, inner.len() as u8]);
+                    out.extend(inner);
+                }
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn the_values_of_a_known_stream_are_named_and_its_time_is_the_events() {
+        let focus = put(&[
+            (2, Put::Number(1)),
+            (3, Put::Number(1)),
+            (4, Put::Real(MARCH_MAC - 5.0)),
+            (6, Put::Text("com.example.notes")),
+            (9, Put::Text("4.2")),
+            (10, Put::Text("4201")),
+        ]);
+        let usage = put(&[
+            (1, Put::Number(0)),
+            (2, Put::Real(MARCH_MS as f64 / 1000.0)),
+            (3, Put::Text("com.example.notes")),
+        ]);
+        let knowledge = put(&[
+            (1, Put::Inside(vec![(1, Put::Text("/app/inFocus"))])),
+            (2, Put::Real(MARCH_MAC)),
+            (3, Put::Real(MARCH_MAC + 30.0)),
+            (4, Put::Inside(vec![(3, Put::Text("com.example.notes"))])),
+            (5, Put::Text("0A1B2C3D")),
+        ]);
+        let removed = put(&[
+            (1, Put::Text("730000000000001")),
+            (2, Put::Number(516_528)),
+            (3, Put::Number(106)),
+            (4, Put::Number(2)),
+            (5, Put::Text("ScreenTimeAgent")),
+            (6, Put::Real(MARCH_MAC)),
+            (7, Put::Text("delete-web-history")),
+        ]);
+        let user = "/Users/ada/Library/Biome/streams/restricted/";
+        let machine = "/private/var/db/biome/streams/restricted/";
+        let file = |payload: &[u8]| file_2(&[(1, payload)]);
+        let entries = Biome
+            .parse(&[
+                SourceFile::from_bytes(format!("{user}App.InFocus/local/1"), file(&focus)),
+                SourceFile::from_bytes(format!("{user}ScreenTime.AppUsage/local/1"), file(&usage)),
+                SourceFile::from_bytes(
+                    format!("{machine}_DKEvent.App.InFocus/local/1"),
+                    file(&knowledge),
+                ),
+                SourceFile::from_bytes(
+                    format!("{user}App.WebUsage/local/tombstone/1"),
+                    file(&removed),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("biome", Biome.fields(), &entries);
+
+        assert_eq!(entries[0]["event_time"], MARCH_MS - 5000);
+        assert_eq!(
+            entries[0]["event"],
+            json!({"starting": true, "bundle_id": "com.example.notes", "version": "4.2", "build": "4201"})
+        );
+        // What is not named is still there under its number.
+        assert_eq!(entries[0]["fields"]["2"], 1);
+
+        assert_eq!(entries[1]["event_time"], MARCH_MS);
+        assert_eq!(
+            entries[1]["event"],
+            json!({"starting": false, "bundle_id": "com.example.notes"})
+        );
+
+        assert_eq!(entries[2]["event_time"], MARCH_MS);
+        assert_eq!(entries[2]["event_end_time"], MARCH_MS + 30_000);
+        assert_eq!(
+            entries[2]["event"],
+            json!({"knowledge_stream": "/app/inFocus", "value": "com.example.notes", "uuid": "0A1B2C3D"})
+        );
+
+        // In a tombstone folder a record is a removal, whatever the stream.
+        assert_eq!(entries[3]["origin"], "tombstone");
+        assert_eq!(entries[3]["event_time"], MARCH_MS);
+        assert_eq!(
+            entries[3]["event"],
+            json!({"target": "730000000000001", "offset": 516_528, "length": 106, "reason_code": 2,
+                   "removed_by": "ScreenTimeAgent", "policy": "delete-web-history"})
+        );
     }
 
     #[test]
