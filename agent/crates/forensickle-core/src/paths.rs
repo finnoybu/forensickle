@@ -101,7 +101,14 @@ pub fn expand_all(patterns: &[String]) -> Expansion {
                             out.paths.push(path);
                         }
                     }
-                    out.unresolved.extend(found.unresolved);
+                    // Several patterns often pass through one folder (a
+                    // database, its journal and its log): a folder that
+                    // cannot be listed is said once.
+                    for note in found.unresolved {
+                        if !out.unresolved.contains(&note) {
+                            out.unresolved.push(note);
+                        }
+                    }
                 }
             }
             Err(reason) => out.unresolved.push(format!("{pattern}: {reason}")),
@@ -805,11 +812,16 @@ mod tests {
         }
 
         let listed = glob_reporting(&format!("{}/locked/*", root.display()), false);
+        let twice = expand_all(&[
+            format!("{}/locked/*/History", root.display()),
+            format!("{}/locked/*/History-journal", root.display()),
+        ]);
         let literal = glob_reporting(&format!("{}/locked/SYSTEM", root.display()), false);
 
         std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).unwrap();
         std::fs::remove_dir_all(&root).unwrap();
         if enforced {
+            assert_eq!(twice.unresolved.len(), 1, "{:?}", twice.unresolved);
             assert!(listed.paths.is_empty());
             assert!(
                 listed.unresolved[0].starts_with("cannot list "),

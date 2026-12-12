@@ -276,6 +276,8 @@ struct App {
     page: Page,
     tab: Tab,
     elevated: Option<bool>,
+    /// On macOS, whether the system has given Full Disk Access.
+    disk_access: Option<bool>,
     output_dir: String,
     choice: Option<&'static str>,
     profile_name: String,
@@ -573,6 +575,7 @@ impl App {
             page: Page::Start,
             tab: Tab::Collector,
             elevated,
+            disk_access: forensickle_core::privilege::full_disk_access(),
             output_dir,
             choice: None,
             profile_name: "custom".to_string(),
@@ -1205,6 +1208,29 @@ impl App {
                             .small()
                             .color(WARNING),
                         );
+                    }
+                    if self.disk_access == Some(false) {
+                        ui.add_space(PAD_SMALL);
+                        ui.label(
+                            RichText::new(forensickle_core::privilege::NEEDS_DISK_ACCESS)
+                                .small()
+                                .color(WARNING),
+                        );
+                        ui.add_space(PAD_SMALL);
+                        if outline(
+                            ui,
+                            "Open Full Disk Access Settings...",
+                            Vec2::new(240.0, 30.0),
+                        ) {
+                            if let Err(e) = forensickle_core::privilege::open_disk_access_settings()
+                            {
+                                message("Forensickle", &e.to_string(), true);
+                            }
+                        }
+                        ui.add_space(4.0);
+                        if outline(ui, "Check Again", Vec2::new(240.0, 30.0)) {
+                            self.disk_access = forensickle_core::privilege::full_disk_access();
+                        }
                     }
                     ui.add_space(PAD_OUTER);
                     ui.label(

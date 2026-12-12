@@ -377,6 +377,9 @@ function showOverview() {
   if (manifest.elevated === false) {
     html += `<div class="banner warn"><strong>This collection is incomplete.</strong> The agent ran without administrator or root rights, so locked system files, other users' profiles, and the path, owner and hashes of most processes could not be read.</div>`;
   }
+  if (manifest.full_disk_access === false) {
+    html += `<div class="banner warn"><strong>This collection is incomplete.</strong> macOS had not given the agent Full Disk Access, so it refused what it protects even from root: the histories of browsers, the privacy and activity databases, recent items, and files in Desktop, Documents and Downloads. The notes on each artifact say what was refused.</div>`;
+  }
   const stopped = ids.filter(id => outcomes[id].incomplete).length;
   const failed = problems - stopped;
   if (stopped) {
@@ -412,6 +415,7 @@ function showOverview() {
     ${fact('Finished', manifest.finished ? fmtTime(manifest.finished) + ' UTC' : '')}
     ${fact('Duration', manifest.started && manifest.finished ? fmtDuration(manifest.finished - manifest.started) : '')}
     ${fact('Elevated', manifest.elevated == null ? 'unknown' : manifest.elevated ? 'yes' : 'no')}
+    ${manifest.full_disk_access == null ? '' : fact('Full Disk Access', manifest.full_disk_access ? 'yes' : 'no')}
     ${fact('Last-access times', manifest.last_access ? manifest.last_access.meaning : 'unknown')}
     ${fact('Agent version', manifest.agent_version)}
     ${fact('Agent build', buildSaid(manifest.agent_build))}

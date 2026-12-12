@@ -58,7 +58,7 @@ The sections below say how it works, what it collects and how each artifact was 
 - **No dependence on Windows to read its own files.** Registry hives are parsed directly, with their transaction logs replayed, so the same parser runs on the endpoint or on a server.
 - **Locked files included.** Files the operating system holds open, such as registry hives, are read directly from the volume. Such a read sees what is on the disk: what a program wrote in the last moments, and Windows still holds in memory, is not in it. The agent does not force it to the disk, because that would be a change to the endpoint.
 - **Data on par with established tools.** Each artifact is compared, field by field and on the same machine, against established forensic tools before it is considered done. See [docs/PARITY.md](docs/PARITY.md).
-- **Elevated runs only.** A collection always runs with administrator rights, and asks for them if started without.
+- **Elevated runs only.** A collection always runs with administrator rights, and asks for them if started without. On macOS that is not enough by itself: the system keeps some files from every program, root included, until the person gives it Full Disk Access in System Settings (Privacy & Security). The agent checks for it when it starts, says so if it is missing, and opens that list on request. Give it to Forensickle, or to the terminal the agent is run from. A collection made without it goes on, and its manifest and report say so.
 
 ## Current State
 

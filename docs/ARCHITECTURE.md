@@ -444,7 +444,7 @@ The window's View Results button opens the report the package carries
 shows a package of any size.
 
 The report shows the collection overview (endpoint, profile, whether the run
-was elevated, and each artifact's outcome with its notes), and for each
+was elevated, on macOS whether it had Full Disk Access (`full_disk_access`, absent where it cannot be told), and each artifact's outcome with its notes), and for each
 artifact its entries and its source files with their hashes and timestamps.
 Tables can be searched, filtered per column, sorted, and trimmed to chosen
 columns; selecting a row shows every field in full. Times are shown in UTC.

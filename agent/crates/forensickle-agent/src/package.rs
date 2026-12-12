@@ -79,6 +79,12 @@ pub struct Manifest {
     /// Whether the agent ran as Administrator or root. A run that did not
     /// is incomplete: see the notes on each artifact. Null if unknown.
     pub elevated: Option<bool>,
+    /// On macOS, whether the system had given the agent Full Disk Access.
+    /// A run without it was refused what macOS protects even from root:
+    /// see the notes on each artifact. Absent where it could not be told
+    /// or the system has no such thing.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub full_disk_access: Option<bool>,
     /// Whether the machine keeps files' last-access times, as the
     /// collection found it set. Where it does, a source whose
     /// `read_method` is `file` may have had that time set by being read.
@@ -768,6 +774,9 @@ fn collect_run(
         },
         output_dir.display()
     ));
+    if forensickle_core::privilege::full_disk_access() == Some(false) {
+        log.line(forensickle_core::privilege::NEEDS_DISK_ACCESS);
+    }
     for said in leftovers {
         log.line(said);
     }
@@ -1097,6 +1106,7 @@ fn collect_run(
         identity: identity.clone(),
         history,
         elevated: forensickle_core::privilege::is_elevated(),
+        full_disk_access: forensickle_core::privilege::full_disk_access(),
         last_access: forensickle_core::last_access::now(),
         profile_name: profile.name.clone(),
         started,

@@ -333,6 +333,12 @@ fn run(cli: Cli) -> Result<(), String> {
                     platform.as_str()
                 ));
             }
+            if forensickle_core::privilege::full_disk_access() == Some(false) {
+                eprintln!(
+                    "warning: {} The collection goes on without it.",
+                    forensickle_core::privilege::NEEDS_DISK_ACCESS
+                );
+            }
             let (identity, history) = Identity::detect_with_history(&tenant_id);
             // Ctrl-C asks the collection to stop: it finishes the
             // artifacts under way and writes a package of what it has.
