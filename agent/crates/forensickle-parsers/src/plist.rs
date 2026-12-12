@@ -350,6 +350,18 @@ fn xml(bytes: &[u8]) -> Result<Plist, String> {
             text = after;
         }
     }
+    // The same file writes `<plist version=1.0>`; nothing in that tag is
+    // needed either.
+    let bare;
+    if let Some((_, after)) = text
+        .trim_start()
+        .strip_prefix("<plist")
+        .filter(|rest| rest.starts_with(|c: char| c == '>' || c.is_whitespace()))
+        .and_then(|rest| rest.split_once('>'))
+    {
+        bare = format!("<plist>{after}");
+        text = &bare;
+    }
     let options = roxmltree::ParsingOptions {
         allow_dtd: true,
         ..roxmltree::ParsingOptions::default()
@@ -638,7 +650,7 @@ mod tests {
         assert_eq!(read(xml.as_bytes()).unwrap(), sample());
 
         // A first line macOS accepts and XML does not.
-        let loose = "<?xml version=1.0 encoding=UTF-8?>\n<!DOCTYPE plist PUBLIC -//Apple//DTD PLIST 1.0//EN http://www.apple.com/DTDs/PropertyList-1.0.dtd>\n<plist version=\"1.0\"><array><string>a</string></array></plist>";
+        let loose = "<?xml version=1.0 encoding=UTF-8?>\n<!DOCTYPE plist PUBLIC -//Apple//DTD PLIST 1.0//EN http://www.apple.com/DTDs/PropertyList-1.0.dtd>\n<plist version=1.0>\n<array><string>a</string></array></plist>";
         assert_eq!(read(loose.as_bytes()).unwrap(), texts(&["a"]));
     }
 

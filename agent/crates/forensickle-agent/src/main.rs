@@ -591,14 +591,11 @@ mod pending_parsers {
         "ds_store",
         "environment_vars",
         "install_log",
-        "knowledgec",
         "login_items",
         "network_history",
-        "quarantine_events",
         "recent_items",
         "shell_history",
         "spotlight_shortcuts",
-        "tcc_database",
         "unified_log",
     ];
     const LINUX: &[&str] = &[

@@ -16,7 +16,8 @@ It was written before any macOS parser beyond the first three, so it is
 a list of work to do more than a record of work done. Since 2026-12-12
 the history of Chrome, Edge, Brave, Opera, Firefox and Safari is parsed
 on macOS, and so are launch agents, launch daemons and installed
-applications, which a reader of property lists made possible. Those
+applications, which a reader of property lists made possible, and
+quarantine events, the permissions database and `knowledgeC.db`. Those
 rows say so. No macOS artifact has yet been compared
 with a reference as `docs/PARITY.md` asks, so "Covered" here says the
 source is read, not that the reading has been checked against another
@@ -63,11 +64,12 @@ not read.
 
 What the counts say:
 
-- **Twelve artifacts are covered:** `process_list`,
+- **Fifteen artifacts are covered:** `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
-  `launch_daemons` and `installed_apps`.
+  `launch_daemons`, `installed_apps`, `quarantine_events`,
+  `tcc_database` and `knowledgec`.
   Everything else Forensickle has for macOS is defined and not parsed.
 - **The 28 definitions name the right sources.** Every tool here reads
   most of them. What the tools agree on and Forensickle lacks is listed
@@ -108,12 +110,12 @@ In the order they are proposed:
 1. **Correct the definitions that name a wrong or old path.** Listed
    under "Definitions to check" below. A definition that matches no file
    collects nothing, whatever parser is written for it.
-2. **Parse what is defined.** The 14 definitions of KI-13 that are
+2. **Parse what is defined.** The 11 definitions of KI-13 that are
    left. The reader of property lists is written and serves
    `launch_agents`, `launch_daemons` and `installed_apps`;
    `network_history` and `login_items` can use it once their definitions
-   name the right files. Then the SQLite databases, whose reader exists
-   (`quarantine_events`, `tcc_database`, `knowledgec`); then text
+   name the right files. The SQLite databases are parsed
+   (`quarantine_events`, `tcc_database`, `knowledgec`). Next is text
    (`shell_history`, `cron_jobs`,
    `install_log`); then the formats that each need a reader of their own
    (`unified_log`, `recent_items`, `login_items`, `ds_store`,
@@ -194,8 +196,8 @@ evidence on a Mac. The process list it compares with is its own
 | `System.Dock` | Not covered |
 | `System.Packages` | Covered: `installed_apps`. Velociraptor asks `system_profiler`; the definition reads each application's `Info.plist` and the receipts |
 | `System.Plist` | Not covered: Any preference file, given a pattern. Nothing in Forensickle reads every preference file as `registry_system` reads every key |
-| `System.QuarantineEvents` | Defined, not parsed: `quarantine_events` |
-| `System.TCC` | Defined, not parsed: `tcc_database` |
+| `System.QuarantineEvents` | Covered: `quarantine_events` |
+| `System.TCC` | Covered: `tcc_database` |
 | `System.TimeMachine` | Not covered |
 | `System.Users` | Not covered: `local_accounts` is for Windows |
 | `System.Wifi` | Defined, not parsed: `network_history` |
@@ -226,7 +228,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 |---|---|
 | `Applications.Firefox.History` | Covered: `firefox_history` |
 | `Applications.Safari.History` | Covered: `safari_history` |
-| `Applications.KnowledgeC` | Defined, not parsed: `knowledgec` |
+| `Applications.KnowledgeC` | Covered: `knowledgec` |
 | `Network.RecentWifiNetworks` | Defined, not parsed: `network_history` |
 | `Sys.BashHistory` | Defined, not parsed: `shell_history`. The shells' session files are not named |
 | `UnifiedLogParser`, `UnifiedLogHunter` | Defined, not parsed: `unified_log` |
@@ -267,10 +269,10 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `safari` | Covered: `safari_history`. History and downloads. Bookmarks, top sites, extensions and the last session are not read |
 | `fsevents` | Defined, not parsed: `fsevents`. Kept and not read |
 | `keychains` | Defined, not parsed: `keychain`. Kept and not read |
-| `quarantine` | Defined, not parsed: `quarantine_events`. Gatekeeper's last rejection is not read |
+| `quarantine` | Covered: `quarantine_events`. Gatekeeper's last rejection is not read |
 | `recentitems` | Defined, not parsed: `recent_items`. The shared file lists only. Finder's recent searches and places are not read |
 | `spotlightshortcuts` | Defined, not parsed: `spotlight_shortcuts` |
-| `tcc` | Defined, not parsed: `tcc_database` |
+| `tcc` | Covered: `tcc_database` |
 | `term_sessions` | Defined, not parsed: `shell_history`. The session files are not named |
 | `unifiedlogexport` | Defined, not parsed: `unified_log` |
 | `basicinfo` | Windows only: `system_info` |
@@ -358,9 +360,9 @@ a pattern.
 | `files/browsers/chrome`, `files/browsers/brave`, `files/browsers/edge`, `files/browsers/opera` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History only: UAC takes each browser's whole profile |
 | `files/browsers/firefox` | Covered: `firefox_history`. History only |
 | `files/browsers/safari` | Covered: `safari_history`. History and downloads |
-| `files/system/tcc` | Defined, not parsed: `tcc_database` |
-| `files/system/quarantine_events` | Defined, not parsed: `quarantine_events` |
-| `files/system/knowledgec` | Defined, not parsed: `knowledgec` |
+| `files/system/tcc` | Covered: `tcc_database` |
+| `files/system/quarantine_events` | Covered: `quarantine_events` |
+| `files/system/knowledgec` | Covered: `knowledgec` |
 | `files/system/coreanalytics` | Defined, not parsed: `core_analytics` |
 | `files/system/ds_store` | Defined, not parsed: `ds_store`. Four folders are named; UAC looks in every folder |
 | `files/system/macos_mru` | Defined, not parsed: `recent_items` |
@@ -430,8 +432,8 @@ Out of scope:
 | `Chrome`, `Brave`, `Edge` | Covered: `chrome_history`, `brave_history`, `edge_history` |
 | `Firefox` | Covered: `firefox_history` |
 | `Safari` | Covered: `safari_history` |
-| `LSQuarantine` | Defined, not parsed: `quarantine_events` |
-| `TCC` | Defined, not parsed: `tcc_database` |
+| `LSQuarantine` | Covered: `quarantine_events` |
+| `TCC` | Covered: `tcc_database` |
 | `ShellHistoryAndProfiles` | Defined, not parsed: `shell_history`. The shells' startup files are not named |
 | `LogFiles` | Defined, not parsed: `install_log`. The install log only |
 | `UnifiedLog` | Defined, not parsed: `unified_log` |
@@ -455,10 +457,10 @@ database, since a database is what Forensickle would read.
 
 | Database | Status |
 |---|---|
-| `knowledgeC.db` | Defined, not parsed: `knowledgec`. 32 of its queries |
+| `knowledgeC.db` | Covered: `knowledgec`. 32 of its queries |
 | `History.db` | Covered: `safari_history` |
-| `TCC.db` | Defined, not parsed: `tcc_database` |
-| `QuarantineEventsV2` | Defined, not parsed: `quarantine_events` |
+| `TCC.db` | Covered: `tcc_database` |
+| `QuarantineEventsV2` | Covered: `quarantine_events` |
 | `CurrentPowerlog.PLSQL` | Not covered: 39 queries: what the power log says of applications, the display, the network and the battery |
 | `ExecPolicy`, `KextPolicy` | Not covered: what Gatekeeper and the kernel were asked to allow |
 | `interactionC.db` | Not covered: who was contacted, by which application |
@@ -481,12 +483,12 @@ and settings.
 | `MacOSAirportPreferencesPlistFile` | Defined, not parsed: `network_history` |
 | `MacOSCoreAnalyticsFile` | Defined, not parsed: `core_analytics` |
 | `MacOSCronTabs` | Defined, not parsed: `cron_jobs` |
-| `MacOSDuetKnowledgeCSQLiteDatabaseFile` | Defined, not parsed: `knowledgec` |
+| `MacOSDuetKnowledgeCSQLiteDatabaseFile` | Covered: `knowledgec` |
 | `MacOSFSEventsFile` | Defined, not parsed: `fsevents`. Kept and not read |
 | `MacOSInstallationLogFile` | Defined, not parsed: `install_log` |
 | `MacOSLaunchAgentsPlistFile`, `MacOSLaunchDaemonsPlistFile` | Covered: `launch_agents`, `launch_daemons` |
-| `MacOSQuarantineEventsSQLiteDatabaseFile` | Defined, not parsed: `quarantine_events` |
-| `MacOSTCCSQLiteDatabaseFile` | Defined, not parsed: `tcc_database` |
+| `MacOSQuarantineEventsSQLiteDatabaseFile` | Covered: `quarantine_events` |
+| `MacOSTCCSQLiteDatabaseFile` | Covered: `tcc_database` |
 | `MacOSUnifiedLogging` | Defined, not parsed: `unified_log` |
 | `MacOSUserKeychainFile` | Defined, not parsed: `keychain`. Kept and not read |
 | `MacOSContentsInfoPlistFile` | Covered: `installed_apps` |

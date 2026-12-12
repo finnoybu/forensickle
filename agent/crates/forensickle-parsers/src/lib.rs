@@ -54,6 +54,7 @@ mod launchd;
 pub mod leveldb;
 mod lnk;
 mod mac_apps;
+mod mac_databases;
 mod machine;
 mod mft;
 mod mru;
@@ -434,6 +435,9 @@ static PARSERS: &[&dyn Parser] = &[
     &launchd::LaunchItems("launch_agents"),
     &launchd::LaunchItems("launch_daemons"),
     &mac_apps::InstalledApps,
+    &mac_databases::QuarantineEvents,
+    &mac_databases::Permissions,
+    &mac_databases::KnowledgeC,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,
