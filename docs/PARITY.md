@@ -2061,6 +2061,19 @@ machines against Windows' own count, taken in the same minute after three
 names were looked up: 10 entries where `Get-DnsClientCache` listed 10 on
 Windows 10, and 46 where it listed 46 on Windows 11.
 
+Code that every platform shares was then changed while the macOS parsers
+were written, on a Mac where the Windows parts cannot be built: how far a
+user's file is hashed, how a wildcard in a path is matched, how a database is
+kept with its log files, and how an artifact's notes are told apart from its
+errors. The result was built and collected with on the Windows 11 test
+machine (2026-12-12, the `full` profile). All 236 artifacts ended without a
+failure or a timeout, and `check_package.py` agreed with the manifest on
+10,752 kept sources and 26,041,641 lines of entries. Set beside a package
+taken two days before with the older build, no artifact changed status and
+none lost sources in a way the machine's own use does not explain; the
+larger differences were each followed to a change on the machine (a new
+servicing log, logs a program had rotated away, a table a browser trims).
+
 | Tool | Installs | Versions seen | What the install held |
 |---|---|---|---|
 | Claude Code | 1 | 5 (2.1.319 to 2.1.337) | 31 transcripts, run from VS Code and from a terminal |
