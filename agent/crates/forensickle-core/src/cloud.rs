@@ -195,6 +195,12 @@ mod win {
         (ticks > 0).then(|| ticks / 10_000 - 11_644_473_600_000)
     }
 
+    /// The drive letters say which drives are this machine's own (see
+    /// `enrich`), so nothing is told here.
+    pub fn on_a_local_volume(_path: &Path) -> Option<bool> {
+        None
+    }
+
     pub fn entry(path: &Path) -> Option<super::Entry> {
         let name = wide(path);
         // SAFETY: `name` is NUL-terminated and outlives the call; `data` is
