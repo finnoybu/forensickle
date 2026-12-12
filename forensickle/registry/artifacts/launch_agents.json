@@ -2,7 +2,7 @@
   "artifact_id": "launch_agents",
   "display_name": "Launch Agents",
   "category": "Persistence",
-  "description": "macOS LaunchAgent plist files that run programs on user login.",
+  "description": "macOS LaunchAgent plist files that run programs when a user signs in: each user's own, the machine's and those macOS ships.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -11,7 +11,8 @@
     "macos": {
       "source_paths": [
         "~/Library/LaunchAgents/*.plist",
-        "/Library/LaunchAgents/*.plist"
+        "/Library/LaunchAgents/*.plist",
+        "/System/Library/LaunchAgents/*.plist"
       ],
       "module": "launch_agents",
       "source_type": "file"

@@ -79,7 +79,7 @@
 //! `safari_history` (macOS):
 //!   source, username, user_sid
 //!   profile             `Default`, or the folder of a Safari profile
-//!   record              `visit` or `cleared`
+//!   record              `visit`, `download` or `cleared`
 //! for a visit (a page Safari knows and has no visit left for is one entry
 //! with the visit's fields empty):
 //!   item_id, url        the page
@@ -103,6 +103,18 @@
 //!                       start where everything up to the end was
 //!   url                 the one page removed, where Safari kept its address
 //!   generation
+//! for a download, from `Downloads.plist` beside the databases. Safari
+//! keeps the list for a day, until the session ends or until the person
+//! clears it, as its settings say, so a download not listed may still
+//! have happened:
+//!   download_id         Safari's own name for the download
+//!   url                 where the file came from
+//!   target_path         where it was saved, with `~` written out
+//!   received_bytes, total_bytes
+//!   start_time, end_time   when it was added to the list, and finished
+//!   remove_when_done    true if Safari was to drop it from the list
+//!   sandbox_identifier  as Safari keeps it
+//!   on_disk_*           the file at `target_path` now
 //!
 //! `error` says why a database could not be read. Times are UTC epoch
 //! milliseconds.
@@ -925,7 +937,7 @@ impl Parser for Firefox {
 
 pub struct Safari;
 
-const SAFARI_FIELDS: [&str; 27] = [
+const SAFARI_FIELDS: [&str; 45] = [
     "source",
     "username",
     "user_sid",
@@ -952,7 +964,25 @@ const SAFARI_FIELDS: [&str; 27] = [
     "score",
     "cleared_from",
     "cleared_to",
+    "download_id",
+    "target_path",
+    "received_bytes",
+    "total_bytes",
+    "start_time",
+    "end_time",
+    "remove_when_done",
+    "sandbox_identifier",
     "error",
+    "on_disk_found",
+    "on_disk_size",
+    "on_disk_modified",
+    "on_disk_created",
+    "on_disk_accessed",
+    "on_disk_changed",
+    "on_disk_md5",
+    "on_disk_sha1",
+    "on_disk_sha256",
+    "on_disk_unchanged",
 ];
 
 /// Safari's times: seconds since the start of 2001, with a fraction.
@@ -1123,6 +1153,90 @@ impl Safari {
     }
 }
 
+impl Safari {
+    /// The downloads Safari lists in `Downloads.plist`.
+    fn downloads(source: &SourceFile, entries: &mut Vec<Value>) -> Result<(), ParseError> {
+        use crate::plist::Plist;
+        let blank = |record: Option<&str>| {
+            let mut entry = blank(source, Self::fields(), record);
+            blank_on_disk(&mut entry);
+            entry
+        };
+        let bytes = source.whole().map_err(|error| ParseError::Io {
+            path: source.original_path.clone(),
+            source: error,
+        })?;
+        let list = match crate::plist::read(&bytes) {
+            Ok(list) => list,
+            Err(reason) => {
+                let mut entry = blank(None);
+                entry.insert("error".into(), json!(reason));
+                entries.push(Value::Object(entry));
+                return Ok(());
+            }
+        };
+        let home = username_from_path(&source.original_path).map(|name| format!("/Users/{name}"));
+        for download in list.get("DownloadHistory").map_or(&[][..], Plist::list) {
+            let text = |key: &str| download.get(key).and_then(Plist::text);
+            // An older Safari wrote the path from the person's own folder.
+            let path =
+                text("DownloadEntryPath").map(|path| match (path.strip_prefix('~'), &home) {
+                    (Some(rest), Some(home)) if rest.is_empty() || rest.starts_with('/') => {
+                        format!("{home}{rest}")
+                    }
+                    _ => path.to_string(),
+                });
+            let mut entry = blank(Some("download"));
+            // Which profile it was downloaded in, where Safari says.
+            match text("DownloadEntryProfileUUIDStringKey") {
+                Some("DefaultProfile") | None => {}
+                Some(profile) => {
+                    entry.insert("profile".into(), json!(profile));
+                }
+            }
+            entry.insert("download_id".into(), json!(text("DownloadEntryIdentifier")));
+            entry.insert("url".into(), json!(text("DownloadEntryURL")));
+            entry.insert("target_path".into(), json!(path));
+            entry.insert(
+                "received_bytes".into(),
+                json!(download
+                    .get("DownloadEntryProgressBytesSoFar")
+                    .and_then(Plist::integer)),
+            );
+            entry.insert(
+                "total_bytes".into(),
+                json!(download
+                    .get("DownloadEntryProgressTotalToLoad")
+                    .and_then(Plist::integer)),
+            );
+            entry.insert(
+                "start_time".into(),
+                json!(download
+                    .get("DownloadEntryDateAddedKey")
+                    .and_then(Plist::time)),
+            );
+            entry.insert(
+                "end_time".into(),
+                json!(download
+                    .get("DownloadEntryDateFinishedKey")
+                    .and_then(Plist::time)),
+            );
+            entry.insert(
+                "remove_when_done".into(),
+                json!(download
+                    .get("DownloadEntryRemoveWhenDoneKey")
+                    .and_then(Plist::boolean)),
+            );
+            entry.insert(
+                "sandbox_identifier".into(),
+                json!(text("DownloadEntrySandboxIdentifier")),
+            );
+            entries.push(Value::Object(entry));
+        }
+        Ok(())
+    }
+}
+
 impl Parser for Safari {
     fn artifact_id(&self) -> &'static str {
         "safari_history"
@@ -1137,10 +1251,16 @@ impl Parser for Safari {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let mut entries = each_database(sources, Self::fields(), Self::read)?;
+        // The list of downloads is a property list among the databases.
+        let (lists, databases): (Vec<SourceFile>, Vec<SourceFile>) = sources
+            .iter()
+            .cloned()
+            .partition(|source| source.original_path.ends_with(".plist"));
+        let mut entries = each_database(&databases, Self::fields(), Self::read)?;
+        for list in &lists {
+            Self::downloads(list, &mut entries)?;
+        }
         for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
-            // No file is looked up for Safari, so none of those fields.
-            entry.retain(|name, _| Self::fields().contains(&name.as_str()));
             // The database of the profile every Safari has is in the
             // `Safari` folder itself; the others are in folders of their own.
             if entry["profile"] == "Safari" {
@@ -1148,6 +1268,13 @@ impl Parser for Safari {
             }
         }
         Ok(entries)
+    }
+
+    fn endpoint(&self) -> crate::Endpoint {
+        crate::Endpoint {
+            files: &DOWNLOAD_LOOKUP,
+            ..crate::Endpoint::default()
+        }
     }
 }
 
@@ -1271,6 +1398,60 @@ mod tests {
         crate::assert_declared_fields("safari_history", Safari.fields(), &other);
         assert_eq!(other[0]["profile"], "0A1B2C3D");
         assert!(other[0]["error"].is_string());
+    }
+
+    #[test]
+    fn safari_downloads_are_read_from_the_list_beside_the_databases() {
+        use crate::plist::build::{binary, dict, text};
+        use crate::plist::Plist;
+        let list = binary(&dict(&[(
+            "DownloadHistory",
+            Plist::List(vec![
+                dict(&[
+                    ("DownloadEntryIdentifier", text("0A1B2C3D-0000")),
+                    ("DownloadEntryURL", text("https://example.org/tool.zip")),
+                    ("DownloadEntryPath", text("~/Downloads/tool.zip")),
+                    ("DownloadEntryProgressBytesSoFar", Plist::Integer(4096)),
+                    ("DownloadEntryProgressTotalToLoad", Plist::Integer(4096)),
+                    ("DownloadEntryDateAddedKey", Plist::Date(Some(MARCH_MS))),
+                    (
+                        "DownloadEntryDateFinishedKey",
+                        Plist::Date(Some(MARCH_MS + 2000)),
+                    ),
+                    ("DownloadEntryRemoveWhenDoneKey", Plist::Bool(false)),
+                    ("DownloadEntryProfileUUIDStringKey", text("DefaultProfile")),
+                ]),
+                dict(&[
+                    ("DownloadEntryPath", text("/Volumes/Work/notes.pdf")),
+                    ("DownloadEntryProfileUUIDStringKey", text("0A1B2C3D")),
+                ]),
+            ]),
+        )]));
+        let entries = Safari
+            .parse(&[
+                SourceFile::from_bytes("/Users/ada/Library/Safari/Downloads.plist", list),
+                SourceFile::from_bytes(
+                    "/Users/ada/Library/Safari/Downloads.plist",
+                    b"nothing".to_vec(),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("safari_history", Safari.fields(), &entries);
+        assert_eq!(entries.len(), 3);
+        assert_eq!(entries[0]["record"], "download");
+        assert_eq!(entries[0]["username"], "ada");
+        assert_eq!(entries[0]["profile"], "Default");
+        assert_eq!(entries[0]["url"], "https://example.org/tool.zip");
+        assert_eq!(entries[0]["target_path"], "/Users/ada/Downloads/tool.zip");
+        assert_eq!(entries[0]["received_bytes"], 4096);
+        assert_eq!(entries[0]["start_time"], MARCH_MS);
+        assert_eq!(entries[0]["end_time"], MARCH_MS + 2000);
+        assert_eq!(entries[0]["remove_when_done"], false);
+        assert_eq!(entries[1]["profile"], "0A1B2C3D");
+        assert_eq!(entries[1]["target_path"], "/Volumes/Work/notes.pdf");
+        assert_eq!(entries[1]["url"], Value::Null);
+        assert_eq!(entries[2]["record"], Value::Null);
+        assert!(entries[2]["error"].is_string());
     }
 
     #[test]

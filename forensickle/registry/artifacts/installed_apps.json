@@ -2,7 +2,7 @@
   "artifact_id": "installed_apps",
   "display_name": "Installed Applications",
   "category": "System and Software",
-  "description": "macOS installed applications from /Applications and system installer receipts.",
+  "description": "macOS installed applications, from each application's Info.plist, with the installer's receipts and its history of what was installed and when.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -11,7 +11,12 @@
     "macos": {
       "source_paths": [
         "/Applications/*/Contents/Info.plist",
-        "/var/db/receipts/*.plist"
+        "/Applications/*/*/Contents/Info.plist",
+        "/System/Applications/*/Contents/Info.plist",
+        "/System/Applications/*/*/Contents/Info.plist",
+        "~/Applications/*/Contents/Info.plist",
+        "/var/db/receipts/*.plist",
+        "/Library/Receipts/InstallHistory.plist"
       ],
       "module": "installed_apps",
       "source_type": "file"

@@ -50,8 +50,10 @@ mod hosts_file;
 mod ie_history;
 mod installed_software;
 mod jumplist;
+mod launchd;
 pub mod leveldb;
 mod lnk;
+mod mac_apps;
 mod machine;
 mod mft;
 mod mru;
@@ -66,6 +68,7 @@ mod ntfs_security;
 mod office;
 mod ollama;
 mod onedrive;
+mod plist;
 mod prefetch;
 mod psreadline;
 mod quarantine;
@@ -428,6 +431,9 @@ static PARSERS: &[&dyn Parser] = &[
     &browser::Chromium("opera_history"),
     &browser::Firefox,
     &browser::Safari,
+    &launchd::LaunchItems("launch_agents"),
+    &launchd::LaunchItems("launch_daemons"),
+    &mac_apps::InstalledApps,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

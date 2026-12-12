@@ -15,7 +15,9 @@ used.
 It was written before any macOS parser beyond the first three, so it is
 a list of work to do more than a record of work done. Since 2026-12-12
 the history of Chrome, Edge, Brave, Opera, Firefox and Safari is parsed
-on macOS, and those rows say so. No macOS artifact has yet been compared
+on macOS, and so are launch agents, launch daemons and installed
+applications, which a reader of property lists made possible. Those
+rows say so. No macOS artifact has yet been compared
 with a reference as `docs/PARITY.md` asks, so "Covered" here says the
 source is read, not that the reading has been checked against another
 tool's.
@@ -61,10 +63,11 @@ not read.
 
 What the counts say:
 
-- **Nine artifacts are covered:** `process_list`, `network_connections`,
-  `hosts_file`, and the history of six browsers (`chrome_history`,
-  `edge_history`, `brave_history`, `opera_history`, `firefox_history`,
-  `safari_history`).
+- **Twelve artifacts are covered:** `process_list`,
+  `network_connections`, `hosts_file`, the history of six browsers
+  (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
+  `firefox_history`, `safari_history`), `launch_agents`,
+  `launch_daemons` and `installed_apps`.
   Everything else Forensickle has for macOS is defined and not parsed.
 - **The 28 definitions name the right sources.** Every tool here reads
   most of them. What the tools agree on and Forensickle lacks is listed
@@ -105,10 +108,11 @@ In the order they are proposed:
 1. **Correct the definitions that name a wrong or old path.** Listed
    under "Definitions to check" below. A definition that matches no file
    collects nothing, whatever parser is written for it.
-2. **Parse what is defined.** The 17 definitions of KI-13 that are
-   left. Property lists first (`launch_agents`, `launch_daemons`,
-   `installed_apps`, `network_history`), since one reader serves them
-   all; then the SQLite databases, whose reader exists
+2. **Parse what is defined.** The 14 definitions of KI-13 that are
+   left. The reader of property lists is written and serves
+   `launch_agents`, `launch_daemons` and `installed_apps`;
+   `network_history` and `login_items` can use it once their definitions
+   name the right files. Then the SQLite databases, whose reader exists
    (`quarantine_events`, `tcc_database`, `knowledgec`); then text
    (`shell_history`, `cron_jobs`,
    `install_log`); then the formats that each need a reader of their own
@@ -132,7 +136,7 @@ In the order they are proposed:
    rules, periodic scripts, login and logout hooks, authorization
    plugins, privileged helper tools, scripting additions, launchd's list
    of disabled jobs, `at` jobs, and the shells' startup files.
-7. **What ran and what was let run.** `InstallHistory.plist`, the
+7. **What ran and what was let run.** The
    ExecPolicy and KextPolicy databases, XProtect's files and the
    database of its behavior service, Gatekeeper's last rejection, crash
    reports.
@@ -166,9 +170,9 @@ confirmed on a collection run with both.
 | `network_history` | `com.apple.wifi.known-networks.plist` was not there; the airport preferences were |
 | `spotlight_shortcuts` | The named file was not there. A folder `com.apple.spotlight` was |
 | `fsevents` | `/.fseventsd` could not be seen without root. Velociraptor also names `/System/Volumes/Data/.fseventsd`, which is where a current Mac keeps the data volume's events |
-| `launch_agents` | Names each user's and the machine's. `/System/Library/LaunchAgents` is not named, though `launch_daemons` names its counterpart |
+| `launch_agents` | Corrected 2026-12-12: `/System/Library/LaunchAgents` is now named beside each user's and the machine's |
 | `ds_store` | Names four folders. The reference tools read every folder's, and the Trash's above all |
-| `installed_apps` | Names `/Applications` one level down. Applications in `/System/Applications`, in a folder inside `/Applications` and in a user's own `Applications` folder are not named |
+| `installed_apps` | Corrected 2026-12-12: it named `/Applications` one level down only. It now also names `/System/Applications`, a folder inside either, a user's own `Applications` folder, and `InstallHistory.plist` |
 | `shell_history` | Names four history files. The session files zsh and bash keep under `.zsh_sessions` and `.bash_sessions` are not named, nor is fish's history |
 | `environment_vars` | Marked as parsed from files and names none for macOS |
 
@@ -182,13 +186,13 @@ evidence on a Mac. The process list it compares with is its own
 |---|---|
 | `Applications.Chrome.History` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history` |
 | `Applications.MRU` | Not covered: Finder's recent folders. `recent_items` reads the shared file lists, which are another source |
-| `Detection.Autoruns` | Defined, not parsed: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items`. Not read: launch agents under `/System/Library`, scripting additions, startup items, emond rules, periodic scripts, `rc.common`, the list of disabled launchd jobs, and the login items of older versions |
-| `Detection.InstallHistory` | Not covered: `install_log` and `installed_apps` read the install log and the receipts, not `InstallHistory.plist` |
+| `Detection.Autoruns` | Covered in part: `launch_agents`, `launch_daemons`. Defined, not parsed: `cron_jobs`, `login_items`. Not read: scripting additions, startup items, emond rules, periodic scripts, `rc.common`, the list of disabled launchd jobs, and the login items of older versions |
+| `Detection.InstallHistory` | Covered: `installed_apps`, which reads `InstallHistory.plist` with the receipts |
 | `Forensics.AppleDoubleZip` | Not covered |
 | `Forensics.FSEvents` | Defined, not parsed: `fsevents`. Kept and not read. The definition does not name the data volume's folder |
 | `Network.Netstat` | Covered: `network_connections` |
 | `System.Dock` | Not covered |
-| `System.Packages` | Defined, not parsed: `installed_apps`. Velociraptor asks `system_profiler`; the definition reads each application's `Info.plist` and the receipts |
+| `System.Packages` | Covered: `installed_apps`. Velociraptor asks `system_profiler`; the definition reads each application's `Info.plist` and the receipts |
 | `System.Plist` | Not covered: Any preference file, given a pattern. Nothing in Forensickle reads every preference file as `registry_system` reads every key |
 | `System.QuarantineEvents` | Defined, not parsed: `quarantine_events` |
 | `System.TCC` | Defined, not parsed: `tcc_database` |
@@ -229,7 +233,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Applications.Cache` | Not covered: The `Cache.db` each application keeps of what it fetched |
 | `Applications.NetworkUsage` | Not covered |
 | `Applications.Notes` | Not covered |
-| `Applications.Safari.Downloads` | Not covered |
+| `Applications.Safari.Downloads` | Covered: `safari_history`, as its `download` records |
 | `Applications.SavedState` | Not covered |
 | `Forensics.ASL` | Not covered |
 | `Network.ApplicationLayerFirewall` | Not covered |
@@ -257,10 +261,10 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | Plugin | Status |
 |---|---|
 | `airport_preferences` | Defined, not parsed: `network_history`. The Wi-Fi agent's own preference file is not named |
-| `autostart` | Defined, not parsed: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items`. The other places it looks are in the Velociraptor table above, under `Detection.Autoruns` |
+| `autostart` | Covered in part: `launch_agents`, `launch_daemons`. Defined, not parsed: `cron_jobs`, `login_items`. The other places it looks are in the Velociraptor table above, under `Detection.Autoruns` |
 | `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read on Windows (`browser_sessions`, `browser_extensions`). Arc, Island and Vivaldi are not named |
 | `firefox` | Covered: `firefox_history`. Its extensions are read on Windows (`browser_extensions`) |
-| `safari` | Covered: `safari_history`. History only. Downloads, bookmarks, top sites, extensions and the last session are not read |
+| `safari` | Covered: `safari_history`. History and downloads. Bookmarks, top sites, extensions and the last session are not read |
 | `fsevents` | Defined, not parsed: `fsevents`. Kept and not read |
 | `keychains` | Defined, not parsed: `keychain`. Kept and not read |
 | `quarantine` | Defined, not parsed: `quarantine_events`. Gatekeeper's last rejection is not read |
@@ -276,7 +280,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `filesharing` | Windows only: `shares` |
 | `msoffice` | Windows only: `office_mru` |
 | `trash` | Not covered: `ds_store` names four folders and the Trash is not one of them |
-| `akd`, `applist`, `ard`, `asl`, `biome`, `calculator`, `callhistory`, `cfurl_cache`, `crashreporter`, `dockitems`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `imessage`, `inetaccounts`, `installhistory`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `sudo_lastrun`, `terminalstate`, `utmpx`, `wifi_intelligence`, `xprotect` | Not covered |
+| `akd`, `applist`, `ard`, `asl`, `biome`, `calculator`, `callhistory`, `cfurl_cache`, `crashreporter`, `dockitems`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `imessage`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `sudo_lastrun`, `terminalstate`, `utmpx`, `wifi_intelligence`, `xprotect` | Not covered |
 
 ## osquery
 
@@ -289,8 +293,8 @@ only about a file the query names (`file`, `hash` and the like).
 |---|---|
 | `processes`, `process_open_sockets`, `listening_ports` | Covered: `process_list`, `network_connections` |
 | `etc_hosts` | Covered: `hosts_file` |
-| `apps`, `package_receipts` | Defined, not parsed: `installed_apps` |
-| `launchd`, `startup_items` | Defined, not parsed: `launch_agents`, `launch_daemons`, `login_items` |
+| `apps`, `package_receipts` | Covered: `installed_apps` |
+| `launchd`, `startup_items` | Covered in part: `launch_agents`, `launch_daemons`. Defined, not parsed: `login_items` |
 | `crontab` | Defined, not parsed: `cron_jobs` |
 | `shell_history` | Defined, not parsed: `shell_history` |
 | `unified_log` | Defined, not parsed: `unified_log` |
@@ -353,7 +357,7 @@ a pattern.
 | `network/netstat` | Covered: `network_connections` |
 | `files/browsers/chrome`, `files/browsers/brave`, `files/browsers/edge`, `files/browsers/opera` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History only: UAC takes each browser's whole profile |
 | `files/browsers/firefox` | Covered: `firefox_history`. History only |
-| `files/browsers/safari` | Covered: `safari_history`. History only |
+| `files/browsers/safari` | Covered: `safari_history`. History and downloads |
 | `files/system/tcc` | Defined, not parsed: `tcc_database` |
 | `files/system/quarantine_events` | Defined, not parsed: `quarantine_events` |
 | `files/system/knowledgec` | Defined, not parsed: `knowledgec` |
@@ -361,11 +365,11 @@ a pattern.
 | `files/system/ds_store` | Defined, not parsed: `ds_store`. Four folders are named; UAC looks in every folder |
 | `files/system/macos_mru` | Defined, not parsed: `recent_items` |
 | `files/system/keychain` | Defined, not parsed: `keychain` |
-| `files/system/job_scheduler` | Defined, not parsed: `cron_jobs`, `launch_agents`, `launch_daemons` |
+| `files/system/job_scheduler` | Covered in part: `launch_agents`, `launch_daemons`. Defined, not parsed: `cron_jobs` |
 | `files/system/macos_btm` | Defined, not parsed: `login_items`. The definition names the file older versions kept |
 | `files/logs/macos_unified_logs`, `logs/log_collect` | Defined, not parsed: `unified_log` |
 | `files/logs/var_log` | Defined, not parsed: `install_log`. The install log only, of everything under `/var/log` |
-| `files/packages/installed_applications`, `packages/macos_applications`, `packages/pkgutil` | Defined, not parsed: `installed_apps` |
+| `files/packages/installed_applications`, `packages/macos_applications`, `packages/pkgutil` | Covered: `installed_apps` |
 | `files/shell/bash`, `files/shell/zsh`, `files/shell/common` | Defined, not parsed: `shell_history`. History files. The shells' startup files and session files are not named |
 | `system/env` | Defined, not parsed: `environment_vars`. Defined with no source named for macOS |
 | `files/system/system_version`, `system/sw_vers`, `system/uname`, `system/uptime`, `system/date`, `network/hostname`, `hardware/hostinfo` | Windows only: `system_info` |
@@ -431,7 +435,7 @@ Out of scope:
 | `ShellHistoryAndProfiles` | Defined, not parsed: `shell_history`. The shells' startup files are not named |
 | `LogFiles` | Defined, not parsed: `install_log`. The install log only |
 | `UnifiedLog` | Defined, not parsed: `unified_log` |
-| `LaunchItems`, `Cron`, `LoginItems` | Defined, not parsed: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items` |
+| `LaunchItems`, `Cron`, `LoginItems` | Covered in part: `launch_agents`, `launch_daemons`. Defined, not parsed: `cron_jobs`, `login_items` |
 | `BTM` | Defined, not parsed: `login_items`. The definition names the file older versions kept |
 | `SystemRecon` | Windows only: `system_info` |
 | `Arc`, `Slack` | Not covered |
@@ -480,16 +484,16 @@ and settings.
 | `MacOSDuetKnowledgeCSQLiteDatabaseFile` | Defined, not parsed: `knowledgec` |
 | `MacOSFSEventsFile` | Defined, not parsed: `fsevents`. Kept and not read |
 | `MacOSInstallationLogFile` | Defined, not parsed: `install_log` |
-| `MacOSLaunchAgentsPlistFile`, `MacOSLaunchDaemonsPlistFile` | Defined, not parsed: `launch_agents`, `launch_daemons` |
+| `MacOSLaunchAgentsPlistFile`, `MacOSLaunchDaemonsPlistFile` | Covered: `launch_agents`, `launch_daemons` |
 | `MacOSQuarantineEventsSQLiteDatabaseFile` | Defined, not parsed: `quarantine_events` |
 | `MacOSTCCSQLiteDatabaseFile` | Defined, not parsed: `tcc_database` |
 | `MacOSUnifiedLogging` | Defined, not parsed: `unified_log` |
 | `MacOSUserKeychainFile` | Defined, not parsed: `keychain`. Kept and not read |
-| `MacOSContentsInfoPlistFile` | Defined, not parsed: `installed_apps` |
+| `MacOSContentsInfoPlistFile` | Covered: `installed_apps` |
 | `MacOSApplicationsRecentItems` | Defined, not parsed: `recent_items` |
 | `BashShellHistoryFile`, `BourneShellHistoryFile`, `ZShellHistoryFile`, `ShellHistoryFile`, `RootUserShellHistory` | Defined, not parsed: `shell_history` |
 | `BrowserHistory`, `ChromiumBasedBrowsersHistoryDatabaseFile`, `FirefoxHistory`, `FirefoxDownloads`, `OperaHistoryFile` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`, `firefox_history` |
-| `SafariHistory`, `SafariHistorySQLiteDatabaseFile`, `SafariHistoryPlistFile` | Covered: `safari_history`. The property list older versions kept (`SafariHistoryPlistFile`) is not read |
+| `SafariHistory`, `SafariHistorySQLiteDatabaseFile`, `SafariHistoryPlistFile`, `SafariDownloadsPlistFile` | Covered: `safari_history`. The property list older versions kept (`SafariHistoryPlistFile`) is not read |
 | `ChromiumBasedBrowsersCookiesDatabaseFile`, `ChromiumBasedBrowsersExtensions`, `ChromiumBasedBrowsersFaviconsDatabaseFile`, `ChromiumBasedBrowsersLoginDataDatabaseFile`, `ChromiumBasedBrowsersWebDataDatabaseFile`, `FirefoxCookies`, `FirefoxAddOns` | Windows only: `browser_cookies`, `browser_extensions`, `browser_favicons`, `browser_logins`, `browser_autofill` |
 | `MacOSBluetoothPlistFile` | Windows only: `bluetooth_devices` |
 | `MacOSSystemVersionPlistFile` | Windows only: `system_info` |
@@ -505,7 +509,7 @@ and settings.
 | `MacOSAppleSystemLogFile`, `MacOSAuditLogFile`, `MacOSLastlogFile`, `MacOSLogFile`, `MacOSSystemLogFile`, `MacOSUserApplicationLogFile`, `MacOSUtmpxFile`, `UnixUtmpFile` | Not covered: logs and sign-ins |
 | `MacOSAuthorizationRulesSQLiteDatabaseFile`, `MacOSAtJobs`, `MacOSKernelExtensionFile`, `MacOSLoadedKexts`, `MacOSLoginWindowPlistFile`, `MacOSPeriodicSystemFunctionConfigurationFile`, `MacOSStartupItemsPlistFile`, `MacOSUserLoginItemsPlistFile` | Not covered: persistence outside launch agents and cron |
 | `MacOSAppleSetupDoneFile`, `MacOSApplicationBundleCacheSQLiteDatabaseFile`, `MacOSAssetCacheInfoSQLiteDatabaseFile`, `MacOSGatekeeperOpaqueConfigurationSQLiteDatabaseFile`, `MacOSInstallationHistoryPlistFile`, `MacOSSoftwareUpdatePreferencesPlistFile`, `MacOSSystemPolicySQLiteDatabaseFile` | Not covered: Gatekeeper and what was installed |
-| `SafariAutoFillCorrectionsSQLiteDatabaseFile`, `SafariCacheSQLiteDatabaseFile`, `SafariCookies`, `SafariDownloadsPlistFile`, `SafariExtensions`, `SafariFaviconsCacheSQLiteDatabaseFile`, `SafariPerSitePreferencesSQLiteDatabaseFile`, `SafariTabSnapshotsMetadataSQLiteDatabaseFile`, `SafariTouchIconCacheSettingsSQLiteDatabaseFile`, `WebKitPubSubSQLiteDatabaseFile` | Not covered: Safari's other files |
+| `SafariAutoFillCorrectionsSQLiteDatabaseFile`, `SafariCacheSQLiteDatabaseFile`, `SafariCookies`, `SafariExtensions`, `SafariFaviconsCacheSQLiteDatabaseFile`, `SafariPerSitePreferencesSQLiteDatabaseFile`, `SafariTabSnapshotsMetadataSQLiteDatabaseFile`, `SafariTouchIconCacheSettingsSQLiteDatabaseFile`, `WebKitPubSubSQLiteDatabaseFile` | Not covered: Safari's other files |
 | `BrowserCache`, `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage`, `ChromeStorage`, `ChromePlatformNotifications`, `ChromePreferences`, `ChromeSessionStorage`, `ChromiumBasedBrowsersCache`, `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile`, `FirefoxCache` | Not covered: the browsers' caches and stores |
 | `BashShellConfigurationFile`, `BashShellSessionFile`, `CShellConfigurationFile`, `FishShellHistoryFile`, `KornShellConfigurationFile`, `RootUserShellConfigs`, `ShellConfigurationFile`, `ShellLogoutFile`, `ShellProfileFile`, `TeeShellConfigurationFile`, `ZShellConfigurationFile` | Not covered: the shells' startup and session files |
 | `CupsJobCacheFile`, `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixShadowBackupFile`, `UnixSudoersConfigurationFile`, `UnixUsersGroups` | Not covered: accounts, groups and `sudoers` |
