@@ -38,10 +38,12 @@
 //!                       machine's database of the permissions databases
 //!                       there are
 //!   registered_path, first_seen, last_seen, trusted
-//!                       for a `database`: where it is, when macOS first
-//!                       and last saw it, and whether it trusts it. A
-//!                       user's is in a container no program can read, so
-//!                       this line is what a collection has of it
+//!                       for a `database`: where macOS knew it to be,
+//!                       when it first and last saw it there, and whether
+//!                       it trusts it. On the one macOS 27 machine seen,
+//!                       a user's is listed at its older place, last seen
+//!                       the day it was moved to the container, and the
+//!                       container is not listed
 //!   service             what was asked for, as macOS names it
 //!   service_name        the same in the words System Settings uses, for
 //!                       those known
