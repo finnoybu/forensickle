@@ -427,6 +427,7 @@ static PARSERS: &[&dyn Parser] = &[
     &browser::Chromium("brave_history"),
     &browser::Chromium("opera_history"),
     &browser::Firefox,
+    &browser::Safari,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

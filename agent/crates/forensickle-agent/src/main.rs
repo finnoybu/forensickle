@@ -599,7 +599,6 @@ mod pending_parsers {
         "network_history",
         "quarantine_events",
         "recent_items",
-        "safari_history",
         "shell_history",
         "spotlight_shortcuts",
         "tcc_database",

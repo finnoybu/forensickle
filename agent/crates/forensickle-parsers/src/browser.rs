@@ -4,7 +4,8 @@
 //! Each browser keeps this in a SQLite database in the user's profile, one
 //! for each browser profile. Chrome, Edge, Brave and Opera are the same
 //! program underneath (Chromium) and keep the same database, `History`; Firefox
-//! keeps `places.sqlite`. Both record every visit to a page separately,
+//! keeps `places.sqlite`, and Safari `History.db` (its downloads are in a
+//! property list, which is not read here). Both record every visit to a page separately,
 //! with its time and how the user got there (typed, followed a link, was
 //! redirected), and both record downloads with where the file came from
 //! and where on the machine it was put. That last part joins the web to
@@ -74,6 +75,34 @@
 //!                       from what Firefox noted when it finished
 //!   date_added, last_modified
 //!   on_disk_*           the file at `target_path` now
+//!
+//! `safari_history` (macOS):
+//!   source, username, user_sid
+//!   profile             `Default`, or the folder of a Safari profile
+//!   record              `visit` or `cleared`
+//! for a visit (a page Safari knows and has no visit left for is one entry
+//! with the visit's fields empty):
+//!   item_id, url        the page
+//!   domain_expansion    the site's name without `www` and the ending
+//!   visit_count         visits to the page, as Safari counts them
+//!   status_code         the server's answer to the last load, if kept
+//!   visit_id, visit_time, title
+//!   load_successful     false if the page did not load
+//!   http_non_get        true if the page was the answer to a form
+//!   synthesized         true if Safari made the visit up itself
+//!   redirect_source, redirect_source_url
+//!                       the visit that redirected to this one, and its page
+//!   redirect_destination, redirect_destination_url
+//!                       the visit this one redirected to, and its page
+//!   origin              0 for a visit made in this Safari; another number
+//!                       for one that came from another device by iCloud
+//!   generation, attributes, score   as Safari keeps them
+//! for history that was cleared (Safari notes what it removed, so that the
+//! removal reaches the person's other devices):
+//!   cleared_from, cleared_to   the span of time that was cleared; no
+//!                       start where everything up to the end was
+//!   url                 the one page removed, where Safari kept its address
+//!   generation
 //!
 //! `error` says why a database could not be read. Times are UTC epoch
 //! milliseconds.
@@ -894,6 +923,234 @@ impl Parser for Firefox {
     }
 }
 
+pub struct Safari;
+
+const SAFARI_FIELDS: [&str; 27] = [
+    "source",
+    "username",
+    "user_sid",
+    "profile",
+    "record",
+    "item_id",
+    "url",
+    "domain_expansion",
+    "visit_count",
+    "status_code",
+    "visit_id",
+    "visit_time",
+    "title",
+    "load_successful",
+    "http_non_get",
+    "synthesized",
+    "redirect_source",
+    "redirect_source_url",
+    "redirect_destination",
+    "redirect_destination_url",
+    "origin",
+    "generation",
+    "attributes",
+    "score",
+    "cleared_from",
+    "cleared_to",
+    "error",
+];
+
+/// Safari's times: seconds since the start of 2001, with a fraction.
+pub(crate) fn safari_time(value: Option<&crate::sqlite::Value>) -> Option<i64> {
+    let seconds = match value? {
+        crate::sqlite::Value::Real(seconds) => *seconds,
+        crate::sqlite::Value::Integer(seconds) => *seconds as f64,
+        _ => return None,
+    };
+    // Nothing was kept in 2001, and a time that far out is not one.
+    (seconds > 0.0 && seconds < 1.0e11).then(|| ((seconds + 978_307_200.0) * 1000.0).round() as i64)
+}
+
+/// A visit as stored.
+struct SafariVisit {
+    id: i64,
+    item: i64,
+    time: Option<i64>,
+    title: Option<String>,
+    load_successful: Option<bool>,
+    http_non_get: Option<bool>,
+    synthesized: Option<bool>,
+    redirect_source: Option<i64>,
+    redirect_destination: Option<i64>,
+    origin: Option<i64>,
+    generation: Option<i64>,
+    attributes: Option<i64>,
+    score: Option<i64>,
+}
+
+struct SafariItem {
+    url: Option<String>,
+    domain_expansion: Option<String>,
+    visit_count: Option<i64>,
+    status_code: Option<i64>,
+}
+
+impl Safari {
+    fn fields() -> &'static [&'static str] {
+        &SAFARI_FIELDS
+    }
+
+    fn blank(source: &SourceFile, record: &str) -> Map<String, Value> {
+        blank(source, Self::fields(), Some(record))
+    }
+
+    fn read(
+        source: &SourceFile,
+        database: &Database<'_>,
+        entries: &mut Vec<Value>,
+    ) -> Result<(), String> {
+        let flag = |row: &Row<'_>, column: &str| row.integer(column).map(|value| value != 0);
+        let mut items: HashMap<i64, SafariItem> = HashMap::new();
+        let mut order: Vec<i64> = Vec::new();
+        database.rows("history_items", &mut |number, row| {
+            let id = row.integer("id").unwrap_or(number);
+            order.push(id);
+            items.insert(
+                id,
+                SafariItem {
+                    url: row.string("url"),
+                    domain_expansion: row.text("domain_expansion"),
+                    visit_count: row.integer("visit_count"),
+                    status_code: row.integer("status_code"),
+                },
+            );
+            Ok(())
+        })?;
+        let item_fields = |entry: &mut Map<String, Value>, id: i64| {
+            entry.insert("item_id".into(), json!(id));
+            if let Some(item) = items.get(&id) {
+                entry.insert("url".into(), json!(item.url));
+                entry.insert("domain_expansion".into(), json!(item.domain_expansion));
+                entry.insert("visit_count".into(), json!(item.visit_count));
+                entry.insert("status_code".into(), json!(item.status_code));
+            }
+        };
+
+        let mut visits: Vec<SafariVisit> = Vec::new();
+        if database.has_table("history_visits") {
+            database.rows("history_visits", &mut |number, row| {
+                let Some(item) = row.integer("history_item") else {
+                    return Ok(());
+                };
+                visits.push(SafariVisit {
+                    id: row.integer("id").unwrap_or(number),
+                    item,
+                    time: safari_time(row.cell("visit_time")),
+                    title: row.string("title"),
+                    load_successful: flag(row, "load_successful"),
+                    http_non_get: flag(row, "http_non_get"),
+                    synthesized: flag(row, "synthesized"),
+                    redirect_source: row.integer("redirect_source"),
+                    redirect_destination: row.integer("redirect_destination"),
+                    origin: row.integer("origin"),
+                    generation: row.integer("generation"),
+                    attributes: row.integer("attributes"),
+                    score: row.integer("score"),
+                });
+                Ok(())
+            })?;
+        }
+        let item_of: HashMap<i64, i64> = visits.iter().map(|v| (v.id, v.item)).collect();
+        let url_of = |visit: Option<i64>| {
+            visit
+                .and_then(|visit| item_of.get(&visit))
+                .and_then(|item| items.get(item))
+                .and_then(|item| item.url.clone())
+        };
+        visits.sort_by_key(|visit| (visit.time, visit.id));
+        let mut visited: std::collections::HashSet<i64> = std::collections::HashSet::new();
+        for visit in &visits {
+            visited.insert(visit.item);
+            let mut entry = Self::blank(source, "visit");
+            item_fields(&mut entry, visit.item);
+            entry.insert("visit_id".into(), json!(visit.id));
+            entry.insert("visit_time".into(), json!(visit.time));
+            entry.insert("title".into(), json!(visit.title));
+            entry.insert("load_successful".into(), json!(visit.load_successful));
+            entry.insert("http_non_get".into(), json!(visit.http_non_get));
+            entry.insert("synthesized".into(), json!(visit.synthesized));
+            entry.insert("redirect_source".into(), json!(visit.redirect_source));
+            entry.insert(
+                "redirect_source_url".into(),
+                json!(url_of(visit.redirect_source)),
+            );
+            entry.insert(
+                "redirect_destination".into(),
+                json!(visit.redirect_destination),
+            );
+            entry.insert(
+                "redirect_destination_url".into(),
+                json!(url_of(visit.redirect_destination)),
+            );
+            entry.insert("origin".into(), json!(visit.origin));
+            entry.insert("generation".into(), json!(visit.generation));
+            entry.insert("attributes".into(), json!(visit.attributes));
+            entry.insert("score".into(), json!(visit.score));
+            entries.push(Value::Object(entry));
+        }
+        // A page with no visit left is still a page the person went to.
+        for id in order.iter().filter(|id| !visited.contains(id)) {
+            let mut entry = Self::blank(source, "visit");
+            item_fields(&mut entry, *id);
+            entries.push(Value::Object(entry));
+        }
+
+        if database.has_table("history_tombstones") {
+            database.rows("history_tombstones", &mut |_, row| {
+                let mut entry = Self::blank(source, "cleared");
+                entry.insert(
+                    "cleared_from".into(),
+                    json!(safari_time(row.cell("start_time"))),
+                );
+                entry.insert(
+                    "cleared_to".into(),
+                    json!(safari_time(row.cell("end_time"))),
+                );
+                // Kept as text where it is one; newer versions keep only a
+                // digest of the address, which names no page.
+                entry.insert("url".into(), json!(row.text("url")));
+                entry.insert("generation".into(), json!(row.integer("generation")));
+                entries.push(Value::Object(entry));
+                Ok(())
+            })?;
+        }
+        Ok(())
+    }
+}
+
+impl Parser for Safari {
+    fn artifact_id(&self) -> &'static str {
+        "safari_history"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        Self::fields()
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = each_database(sources, Self::fields(), Self::read)?;
+        for entry in entries.iter_mut().filter_map(Value::as_object_mut) {
+            // No file is looked up for Safari, so none of those fields.
+            entry.retain(|name, _| Self::fields().contains(&name.as_str()));
+            // The database of the profile every Safari has is in the
+            // `Safari` folder itself; the others are in folders of their own.
+            if entry["profile"] == "Safari" {
+                entry.insert("profile".into(), json!("Default"));
+            }
+        }
+        Ok(entries)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -911,10 +1168,109 @@ mod tests {
         let entry = origin(&source);
         assert_eq!(entry["username"], "ada");
         assert_eq!(entry["profile"], "Profile 1");
-        for id in ["chrome_history", "edge_history", "brave_history", "opera_history", "firefox_history"] {
+        for id in [
+            "chrome_history",
+            "edge_history",
+            "brave_history",
+            "opera_history",
+            "firefox_history",
+        ] {
             assert!(crate::lookup(id, Platform::Macos).is_some(), "{id}");
             assert!(crate::lookup(id, Platform::Linux).is_none(), "{id}");
         }
+        assert!(crate::lookup("safari_history", Platform::Macos).is_some());
+        assert!(crate::lookup("safari_history", Platform::Windows).is_none());
+    }
+
+    #[test]
+    fn safari_history_gives_visits_pages_without_one_and_what_was_cleared() {
+        // 2024-03-01 10:00:30.5 UTC, as Safari counts it.
+        let march = (MARCH_MS - 978_307_200_000) as f64 / 1000.0 + 0.5;
+        let raw = database(&[
+            (
+                "history_items",
+                "CREATE TABLE history_items (id INTEGER PRIMARY KEY AUTOINCREMENT,url TEXT NOT NULL UNIQUE,\
+                 domain_expansion TEXT NULL,visit_count INTEGER NOT NULL,daily_visit_counts BLOB NOT NULL,\
+                 weekly_visit_counts BLOB NULL,autocomplete_triggers BLOB NULL,\
+                 should_recompute_derived_visit_counts INTEGER NOT NULL,visit_count_score INTEGER NOT NULL,\
+                 status_code INTEGER NOT NULL DEFAULT 0)",
+                vec![
+                    (1, vec![V::Null, text("http://example.org/"), text("example"), V::Integer(1), V::Blob(vec![1]), V::Null, V::Null, V::Integer(0), V::Integer(100), V::Integer(301)]),
+                    (2, vec![V::Null, text("https://example.org/"), text("example"), V::Integer(1), V::Blob(vec![1]), V::Null, V::Null, V::Integer(0), V::Integer(100), V::Integer(0)]),
+                    (3, vec![V::Null, text("https://example.org/old"), V::Null, V::Integer(0), V::Blob(vec![0]), V::Null, V::Null, V::Integer(0), V::Integer(0), V::Integer(0)]),
+                ],
+            ),
+            (
+                "history_visits",
+                "CREATE TABLE history_visits (id INTEGER PRIMARY KEY AUTOINCREMENT,history_item INTEGER NOT NULL REFERENCES history_items(id) ON DELETE CASCADE,\
+                 visit_time REAL NOT NULL,title TEXT NULL,load_successful BOOLEAN NOT NULL DEFAULT 1,http_non_get BOOLEAN NOT NULL DEFAULT 0,\
+                 synthesized BOOLEAN NOT NULL DEFAULT 0,redirect_source INTEGER NULL UNIQUE REFERENCES history_visits(id) ON DELETE CASCADE,\
+                 redirect_destination INTEGER NULL UNIQUE REFERENCES history_visits(id) ON DELETE CASCADE,origin INTEGER NOT NULL DEFAULT 0,\
+                 generation INTEGER NOT NULL DEFAULT 0,attributes INTEGER NOT NULL DEFAULT 0,score INTEGER NOT NULL DEFAULT 0)",
+                vec![
+                    // Stored after the visit it redirected from.
+                    (8, vec![V::Null, V::Integer(2), V::Real(march + 1.0), text("Example"), V::Integer(1), V::Integer(0), V::Integer(0), V::Integer(7), V::Null, V::Integer(1), V::Integer(4), V::Integer(0), V::Integer(100)]),
+                    (7, vec![V::Null, V::Integer(1), V::Real(march), V::Null, V::Integer(1), V::Integer(0), V::Integer(0), V::Null, V::Integer(8), V::Integer(0), V::Integer(4), V::Integer(1), V::Integer(100)]),
+                ],
+            ),
+            (
+                "history_tombstones",
+                "CREATE TABLE history_tombstones (id INTEGER PRIMARY KEY AUTOINCREMENT,start_time REAL NOT NULL,end_time REAL NOT NULL,url TEXT,generation INTEGER NOT NULL DEFAULT 0)",
+                vec![(1, vec![V::Null, V::Real(march - 3600.0), V::Real(march), V::Null, V::Integer(5)])],
+            ),
+        ]);
+        let entries = Safari
+            .parse(&[SourceFile::from_bytes(
+                "/Users/ada/Library/Safari/History.db",
+                raw,
+            )])
+            .unwrap();
+        crate::assert_declared_fields("safari_history", Safari.fields(), &entries);
+        assert_eq!(entries.len(), 4);
+
+        // In the order they happened, not the order they are stored in.
+        assert_eq!(entries[0]["record"], "visit");
+        assert_eq!(entries[0]["visit_id"], 7);
+        assert_eq!(entries[0]["username"], "ada");
+        assert_eq!(entries[0]["profile"], "Default");
+        assert_eq!(entries[0]["url"], "http://example.org/");
+        assert_eq!(entries[0]["status_code"], 301);
+        assert_eq!(entries[0]["visit_time"], MARCH_MS + 500);
+        assert_eq!(entries[0]["title"], Value::Null);
+        assert_eq!(entries[0]["redirect_destination"], 8);
+        assert_eq!(
+            entries[0]["redirect_destination_url"],
+            "https://example.org/"
+        );
+        assert_eq!(entries[0]["origin"], 0);
+
+        assert_eq!(entries[1]["visit_id"], 8);
+        assert_eq!(entries[1]["title"], "Example");
+        assert_eq!(entries[1]["load_successful"], true);
+        assert_eq!(entries[1]["redirect_source_url"], "http://example.org/");
+        assert_eq!(entries[1]["origin"], 1);
+        assert_eq!(entries[1]["visit_time"], MARCH_MS + 1500);
+
+        // A page Safari knows and has no visit left for.
+        assert_eq!(entries[2]["record"], "visit");
+        assert_eq!(entries[2]["url"], "https://example.org/old");
+        assert_eq!(entries[2]["visit_id"], Value::Null);
+
+        assert_eq!(entries[3]["record"], "cleared");
+        assert_eq!(entries[3]["cleared_from"], MARCH_MS + 500 - 3_600_000);
+        assert_eq!(entries[3]["cleared_to"], MARCH_MS + 500);
+        assert_eq!(entries[3]["generation"], 5);
+
+        // A Safari profile's database is in a folder of its own.
+        let other = Safari
+            .parse(&[SourceFile::from_bytes(
+                "/Users/ada/Library/Safari/Profiles/0A1B2C3D/History.db",
+                b"not a database".to_vec(),
+            )])
+            .unwrap();
+        crate::assert_declared_fields("safari_history", Safari.fields(), &other);
+        assert_eq!(other[0]["profile"], "0A1B2C3D");
+        assert!(other[0]["error"].is_string());
     }
 
     #[test]
