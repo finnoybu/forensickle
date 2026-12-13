@@ -49,14 +49,14 @@ Each item is one of:
 
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
-| Velociraptor's own macOS artifacts (28) | 5 | 6 | 2 | 10 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 2 | 5 | 1 | 14 | 5 |
-| mac_apt plugins for macOS (58) | 3 | 10 | 6 | 39 | 0 |
-| osquery tables that a Mac has (158) | 4 | 10 | 22 | 92 | 30 |
-| UAC artifacts for macOS (231) | 9 | 19 | 24 | 155 | 24 |
-| Aftermath modules (33) | 8 | 9 | 1 | 12 | 3 |
-| APOLLO databases a Mac has (14) | 1 | 3 | 0 | 10 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 9 | 19 | 16 | 143 | 14 |
+| Velociraptor's own macOS artifacts (28) | 11 | 1 | 2 | 9 | 5 |
+| Velociraptor's exchange, macOS artifacts (27) | 6 | 2 | 1 | 13 | 5 |
+| mac_apt plugins for macOS (58) | 9 | 5 | 6 | 38 | 0 |
+| osquery tables that a Mac has (158) | 14 | 3 | 19 | 92 | 30 |
+| UAC artifacts for macOS (231) | 22 | 7 | 24 | 154 | 24 |
+| Aftermath modules (33) | 16 | 1 | 1 | 12 | 3 |
+| APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
+| ForensicArtifacts definitions for macOS (201) | 31 | 5 | 9 | 142 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,13 +66,20 @@ not read.
 
 What the counts say:
 
-- **Twenty-one artifacts are covered:** `process_list`,
+- **Thirty-five artifacts are covered:** `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
-  `cron_jobs`, `install_log`, `login_items` and `network_history`.
+  `cron_jobs`, `install_log`, `login_items`, `network_history`, and
+  what the browsers keep beside their history, read by the parsers
+  written for Windows (`browser_cookies`, `browser_logins`,
+  `browser_extensions`, `browser_bookmarks`, `browser_sessions`,
+  `browser_autofill`, `browser_addresses`, `browser_payment_cards`,
+  `browser_favicons`, `browser_media_history`, `browser_suggestions`,
+  `edge_collections`, `edge_navigation_history`,
+  `edge_history_screenshots`).
   Everything else Forensickle has for macOS is defined and not parsed.
 - **The 28 definitions name the right sources.** Every tool here reads
   most of them. What the tools agree on and Forensickle lacks is listed
@@ -123,8 +130,9 @@ In the order they are proposed:
    (`unified_log`, `recent_items`, `ds_store`,
    `core_analytics`, `spotlight_shortcuts`).
 3. **Give the Windows artifacts whose files are the same a macOS
-   location.** The browsers' cookies, sign-ins, extensions, bookmarks,
-   sessions and form entries; the AI tool artifacts; the sync clients;
+   location.** Done for the browsers' cookies, sign-ins, extensions,
+   bookmarks, sessions and form entries. Still to do: the AI tool
+   artifacts; the sync clients;
    AnyDesk and TeamViewer; Office's recent files.
 4. **What the machine says of itself, and live state.** A macOS reader
    for `system_info`, `network_interfaces`, `arp_cache`, `local_accounts`
@@ -269,8 +277,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 |---|---|
 | `airport_preferences` | Covered in part: `network_history`. The Wi-Fi agent's own preference file is not named |
 | `autostart` | Covered in part: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items`. The other places it looks are in the Velociraptor table above, under `Detection.Autoruns` |
-| `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read on Windows (`browser_sessions`, `browser_extensions`). Arc, Island and Vivaldi are not named |
-| `firefox` | Covered: `firefox_history`. Its extensions are read on Windows (`browser_extensions`) |
+| `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read too (`browser_suggestions`, `browser_sessions`, `browser_extensions`). Arc, Island and Vivaldi are not named |
+| `firefox` | Covered: `firefox_history`, and its extensions (`browser_extensions`) |
 | `safari` | Covered: `safari_history`. History and downloads. Bookmarks, top sites, extensions and the last session are not read |
 | `fsevents` | Defined, not parsed: `fsevents`. Kept and not read |
 | `keychains` | Defined, not parsed: `keychain`. Kept and not read |
@@ -317,7 +325,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `process_memory_map` | Windows only: `process_modules` |
 | `usb_devices` | Windows only: `usb_devices` |
 | `certificates`, `certificate_trust_settings` | Windows only: `certificate_stores` |
-| `chrome_extensions`, `chrome_extension_content_scripts`, `firefox_addons` | Windows only: `browser_extensions` |
+| `chrome_extensions`, `chrome_extension_content_scripts`, `firefox_addons` | Covered in part: `browser_extensions`. Each extension and add-on, not the scripts it puts in pages |
 | `shared_folders` | Windows only: `shares` |
 | `block_devices` | Windows only: `physical_disks` |
 | `account_policy_data`, `password_policy`, `ad_config`, `managed_policies` | Not covered: accounts' policies, the directory a Mac is joined to, and the profiles that manage it |
@@ -503,7 +511,7 @@ and settings.
 | `BashShellHistoryFile`, `BourneShellHistoryFile`, `ZShellHistoryFile`, `ShellHistoryFile`, `RootUserShellHistory` | Covered: `shell_history`. `~` in a definition is root's own folder as well as each user's |
 | `BrowserHistory`, `ChromiumBasedBrowsersHistoryDatabaseFile`, `FirefoxHistory`, `FirefoxDownloads`, `OperaHistoryFile` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`, `firefox_history` |
 | `SafariHistory`, `SafariHistorySQLiteDatabaseFile`, `SafariHistoryPlistFile`, `SafariDownloadsPlistFile` | Covered: `safari_history`. The property list older versions kept (`SafariHistoryPlistFile`) is not read |
-| `ChromiumBasedBrowsersCookiesDatabaseFile`, `ChromiumBasedBrowsersExtensions`, `ChromiumBasedBrowsersFaviconsDatabaseFile`, `ChromiumBasedBrowsersLoginDataDatabaseFile`, `ChromiumBasedBrowsersWebDataDatabaseFile`, `FirefoxCookies`, `FirefoxAddOns` | Windows only: `browser_cookies`, `browser_extensions`, `browser_favicons`, `browser_logins`, `browser_autofill` |
+| `ChromiumBasedBrowsersCookiesDatabaseFile`, `ChromiumBasedBrowsersExtensions`, `ChromiumBasedBrowsersFaviconsDatabaseFile`, `ChromiumBasedBrowsersLoginDataDatabaseFile`, `ChromiumBasedBrowsersWebDataDatabaseFile`, `FirefoxCookies`, `FirefoxAddOns` | Covered: `browser_cookies`, `browser_extensions`, `browser_favicons`, `browser_logins`, `browser_autofill` |
 | `MacOSBluetoothPlistFile` | Windows only: `bluetooth_devices` |
 | `MacOSSystemVersionPlistFile` | Windows only: `system_info` |
 | `MacOSUserPasswordHashesPlistFile`, `MacOSDirectoryServicesLocalNodesSQLiteDatabaseFile` | Windows only: `local_accounts` |

@@ -27,6 +27,26 @@
       ],
       "module": "browser_bookmarks",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Google/Chrome/*/Bookmarks",
+        "~/Library/Application Support/Google/Chrome/*/Bookmarks.bak",
+        "~/Library/Application Support/Microsoft Edge/*/Bookmarks",
+        "~/Library/Application Support/Microsoft Edge/*/Bookmarks.bak",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Bookmarks",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Bookmarks.bak",
+        "~/Library/Application Support/com.operasoftware.Opera*/Bookmarks",
+        "~/Library/Application Support/com.operasoftware.Opera*/Bookmarks.bak",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Bookmarks",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Bookmarks.bak",
+        "~/Library/Application Support/Firefox/Profiles/*/bookmarkbackups/*",
+        "~/Library/Application Support/Firefox/Profiles/*/places.sqlite",
+        "~/Library/Application Support/Firefox/Profiles/*/places.sqlite-journal",
+        "~/Library/Application Support/Firefox/Profiles/*/places.sqlite-wal"
+      ],
+      "module": "browser_bookmarks",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

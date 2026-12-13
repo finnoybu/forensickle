@@ -16,6 +16,15 @@
       ],
       "module": "edge_collections",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Microsoft Edge/*/Collections/collectionsSQLite",
+        "~/Library/Application Support/Microsoft Edge/*/Collections/collectionsSQLite-journal",
+        "~/Library/Application Support/Microsoft Edge/*/Collections/collectionsSQLite-wal"
+      ],
+      "module": "edge_collections",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

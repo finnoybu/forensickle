@@ -28,6 +28,27 @@
       ],
       "module": "browser_media_history",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Google/Chrome/*/Media History",
+        "~/Library/Application Support/Google/Chrome/*/Media History-journal",
+        "~/Library/Application Support/Google/Chrome/*/Media History-wal",
+        "~/Library/Application Support/Microsoft Edge/*/Media History",
+        "~/Library/Application Support/Microsoft Edge/*/Media History-journal",
+        "~/Library/Application Support/Microsoft Edge/*/Media History-wal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Media History",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Media History-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Media History-wal",
+        "~/Library/Application Support/com.operasoftware.Opera*/Media History",
+        "~/Library/Application Support/com.operasoftware.Opera*/Media History-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/Media History-wal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Media History",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Media History-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Media History-wal"
+      ],
+      "module": "browser_media_history",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

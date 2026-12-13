@@ -103,6 +103,10 @@ pub(crate) fn browser_of(path: &str) -> Option<&'static str> {
         (r"\bravesoftware\", "brave"),
         (r"\opera software\", "opera"),
         (r"\mozilla\firefox\", "firefox"),
+        // The names of the same folders on macOS.
+        (r"\application support\microsoft edge\", "edge"),
+        (r"\application support\com.operasoftware.opera", "opera"),
+        (r"\application support\firefox\", "firefox"),
     ]
     .into_iter()
     .find(|(mark, _)| lower.contains(mark))
@@ -335,7 +339,8 @@ impl Parser for BrowserCookies {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        // The files are the same on macOS; only the folder differs.
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -417,7 +422,8 @@ impl Parser for BrowserAutofill {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        // The files are the same on macOS; only the folder differs.
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -791,7 +797,8 @@ impl Parser for BrowserExtensions {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        // The files are the same on macOS; only the folder differs.
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -871,6 +878,46 @@ mod tests {
     const CHROME: &str = r"C:\Users\analyst\AppData\Local\Google\Chrome\User Data\Default";
     const FIREFOX: &str =
         r"C:\Users\analyst\AppData\Roaming\Mozilla\Firefox\Profiles\ab12cd34.default";
+
+    #[test]
+    fn a_file_on_macos_is_known_by_its_browser_profile_and_user() {
+        let support = "/Users/ada/Library/Application Support";
+        let places = [
+            (
+                "Google/Chrome/Profile 1/Network/Cookies",
+                "chrome",
+                "Profile 1",
+            ),
+            ("Microsoft Edge/Default/Web Data", "edge", "Default"),
+            (
+                "BraveSoftware/Brave-Browser/Default/Cookies",
+                "brave",
+                "Default",
+            ),
+            (
+                "com.operasoftware.Opera/Default/Cookies",
+                "opera",
+                "Default",
+            ),
+            (
+                "Firefox/Profiles/ab12cd34.default-release/cookies.sqlite",
+                "firefox",
+                "ab12cd34.default-release",
+            ),
+            (
+                "Google/Chrome/Default/Extensions/abcdefghijklmnop/1.0_0/manifest.json",
+                "chrome",
+                "Default",
+            ),
+        ];
+        for (file, browser, profile) in places {
+            let source = SourceFile::from_bytes(format!("{support}/{file}"), Vec::new());
+            let entry = begin(&source, &[]);
+            assert_eq!(entry["browser"], browser, "{file}");
+            assert_eq!(entry["profile"], profile, "{file}");
+            assert_eq!(entry["username"], "ada", "{file}");
+        }
+    }
 
     #[test]
     fn cookies_are_read_from_each_kind_of_browser() {

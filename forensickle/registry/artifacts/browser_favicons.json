@@ -26,6 +26,25 @@
       ],
       "module": "browser_favicons",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Google/Chrome/*/Favicons",
+        "~/Library/Application Support/Google/Chrome/*/Favicons-journal",
+        "~/Library/Application Support/Microsoft Edge/*/Favicons",
+        "~/Library/Application Support/Microsoft Edge/*/Favicons-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Favicons",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Favicons-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/Favicons",
+        "~/Library/Application Support/com.operasoftware.Opera*/Favicons-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Favicons",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Favicons-journal",
+        "~/Library/Application Support/Firefox/Profiles/*/favicons.sqlite",
+        "~/Library/Application Support/Firefox/Profiles/*/favicons.sqlite-journal",
+        "~/Library/Application Support/Firefox/Profiles/*/favicons.sqlite-wal"
+      ],
+      "module": "browser_favicons",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

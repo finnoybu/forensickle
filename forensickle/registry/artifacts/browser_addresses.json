@@ -28,6 +28,27 @@
       ],
       "module": "browser_addresses",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Google/Chrome/*/Web Data",
+        "~/Library/Application Support/Google/Chrome/*/Web Data-journal",
+        "~/Library/Application Support/Google/Chrome/*/Web Data-wal",
+        "~/Library/Application Support/Microsoft Edge/*/Web Data",
+        "~/Library/Application Support/Microsoft Edge/*/Web Data-journal",
+        "~/Library/Application Support/Microsoft Edge/*/Web Data-wal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Web Data",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Web Data-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Web Data-wal",
+        "~/Library/Application Support/com.operasoftware.Opera*/Web Data",
+        "~/Library/Application Support/com.operasoftware.Opera*/Web Data-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/Web Data-wal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Web Data",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Web Data-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Web Data-wal"
+      ],
+      "module": "browser_addresses",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

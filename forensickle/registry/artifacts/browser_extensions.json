@@ -34,6 +34,33 @@
       ],
       "module": "browser_extensions",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Google/Chrome/*/Secure Preferences",
+        "~/Library/Application Support/Google/Chrome/*/Preferences",
+        "~/Library/Application Support/Google/Chrome/*/Extensions/*/*/manifest.json",
+        "~/Library/Application Support/Google/Chrome/*/Extensions/*/*/_locales/en*/messages.json",
+        "~/Library/Application Support/Microsoft Edge/*/Secure Preferences",
+        "~/Library/Application Support/Microsoft Edge/*/Preferences",
+        "~/Library/Application Support/Microsoft Edge/*/Extensions/*/*/manifest.json",
+        "~/Library/Application Support/Microsoft Edge/*/Extensions/*/*/_locales/en*/messages.json",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Secure Preferences",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Preferences",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Extensions/*/*/manifest.json",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Extensions/*/*/_locales/en*/messages.json",
+        "~/Library/Application Support/com.operasoftware.Opera*/Secure Preferences",
+        "~/Library/Application Support/com.operasoftware.Opera*/Preferences",
+        "~/Library/Application Support/com.operasoftware.Opera*/Extensions/*/*/manifest.json",
+        "~/Library/Application Support/com.operasoftware.Opera*/Extensions/*/*/_locales/en*/messages.json",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Secure Preferences",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Preferences",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Extensions/*/*/manifest.json",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Extensions/*/*/_locales/en*/messages.json",
+        "~/Library/Application Support/Firefox/Profiles/*/extensions.json"
+      ],
+      "module": "browser_extensions",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

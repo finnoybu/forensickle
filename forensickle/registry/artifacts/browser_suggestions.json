@@ -43,6 +43,42 @@
       ],
       "module": "browser_suggestions",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Google/Chrome/*/Shortcuts",
+        "~/Library/Application Support/Google/Chrome/*/Shortcuts-journal",
+        "~/Library/Application Support/Google/Chrome/*/Top Sites",
+        "~/Library/Application Support/Google/Chrome/*/Top Sites-journal",
+        "~/Library/Application Support/Google/Chrome/*/Network Action Predictor",
+        "~/Library/Application Support/Google/Chrome/*/Network Action Predictor-journal",
+        "~/Library/Application Support/Microsoft Edge/*/Shortcuts",
+        "~/Library/Application Support/Microsoft Edge/*/Shortcuts-journal",
+        "~/Library/Application Support/Microsoft Edge/*/Top Sites",
+        "~/Library/Application Support/Microsoft Edge/*/Top Sites-journal",
+        "~/Library/Application Support/Microsoft Edge/*/Network Action Predictor",
+        "~/Library/Application Support/Microsoft Edge/*/Network Action Predictor-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Shortcuts",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Shortcuts-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Top Sites",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Top Sites-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Network Action Predictor",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Network Action Predictor-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/Shortcuts",
+        "~/Library/Application Support/com.operasoftware.Opera*/Shortcuts-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/Top Sites",
+        "~/Library/Application Support/com.operasoftware.Opera*/Top Sites-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/Network Action Predictor",
+        "~/Library/Application Support/com.operasoftware.Opera*/Network Action Predictor-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Shortcuts",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Shortcuts-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Top Sites",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Top Sites-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Network Action Predictor",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Network Action Predictor-journal"
+      ],
+      "module": "browser_suggestions",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

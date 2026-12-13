@@ -16,6 +16,15 @@
       ],
       "module": "edge_navigation_history",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Microsoft Edge/*/WebAssistDatabase",
+        "~/Library/Application Support/Microsoft Edge/*/WebAssistDatabase-journal",
+        "~/Library/Application Support/Microsoft Edge/*/WebAssistDatabase-wal"
+      ],
+      "module": "edge_navigation_history",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

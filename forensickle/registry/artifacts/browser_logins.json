@@ -35,6 +35,34 @@
       ],
       "module": "browser_logins",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Google/Chrome/*/Login Data",
+        "~/Library/Application Support/Google/Chrome/*/Login Data-journal",
+        "~/Library/Application Support/Google/Chrome/*/Login Data For Account",
+        "~/Library/Application Support/Google/Chrome/*/Login Data For Account-journal",
+        "~/Library/Application Support/Microsoft Edge/*/Login Data",
+        "~/Library/Application Support/Microsoft Edge/*/Login Data-journal",
+        "~/Library/Application Support/Microsoft Edge/*/Login Data For Account",
+        "~/Library/Application Support/Microsoft Edge/*/Login Data For Account-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Login Data",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Login Data-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Login Data For Account",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Login Data For Account-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/Login Data",
+        "~/Library/Application Support/com.operasoftware.Opera*/Login Data-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/Login Data For Account",
+        "~/Library/Application Support/com.operasoftware.Opera*/Login Data For Account-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Login Data",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Login Data-journal",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Login Data For Account",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Login Data For Account-journal",
+        "~/Library/Application Support/Firefox/Profiles/*/logins.json",
+        "~/Library/Application Support/Firefox/Profiles/*/key4.db"
+      ],
+      "module": "browser_logins",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

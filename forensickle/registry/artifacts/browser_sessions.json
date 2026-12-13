@@ -40,6 +40,39 @@
       ],
       "module": "browser_sessions",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Google/Chrome/*/Sessions/*",
+        "~/Library/Application Support/Google/Chrome/*/Current Session",
+        "~/Library/Application Support/Google/Chrome/*/Current Tabs",
+        "~/Library/Application Support/Google/Chrome/*/Last Session",
+        "~/Library/Application Support/Google/Chrome/*/Last Tabs",
+        "~/Library/Application Support/Microsoft Edge/*/Sessions/*",
+        "~/Library/Application Support/Microsoft Edge/*/Current Session",
+        "~/Library/Application Support/Microsoft Edge/*/Current Tabs",
+        "~/Library/Application Support/Microsoft Edge/*/Last Session",
+        "~/Library/Application Support/Microsoft Edge/*/Last Tabs",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Sessions/*",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Current Session",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Current Tabs",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Last Session",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Last Tabs",
+        "~/Library/Application Support/com.operasoftware.Opera*/Sessions/*",
+        "~/Library/Application Support/com.operasoftware.Opera*/Current Session",
+        "~/Library/Application Support/com.operasoftware.Opera*/Current Tabs",
+        "~/Library/Application Support/com.operasoftware.Opera*/Last Session",
+        "~/Library/Application Support/com.operasoftware.Opera*/Last Tabs",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Sessions/*",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Current Session",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Current Tabs",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Last Session",
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Last Tabs",
+        "~/Library/Application Support/Firefox/Profiles/*/sessionstore.jsonlz4",
+        "~/Library/Application Support/Firefox/Profiles/*/sessionstore-backups/*"
+      ],
+      "module": "browser_sessions",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

@@ -453,7 +453,8 @@ impl Parser for BrowserBookmarks {
         "browser_bookmarks"
     }
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        // The files are the same on macOS; only the folder differs.
+        &[Platform::Windows, Platform::Macos]
     }
     fn fields(&self) -> &'static [&'static str] {
         &FIELDS
