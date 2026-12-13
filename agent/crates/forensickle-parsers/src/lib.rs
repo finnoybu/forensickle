@@ -59,6 +59,7 @@ mod lnk;
 mod login_items;
 mod mac_apps;
 mod mac_databases;
+mod mac_wifi;
 mod machine;
 mod mft;
 mod mru;
@@ -448,6 +449,7 @@ static PARSERS: &[&dyn Parser] = &[
     &cron::CronJobs,
     &install_log::InstallLog,
     &login_items::LoginItems,
+    &mac_wifi::MacNetworkHistory,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

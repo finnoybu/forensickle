@@ -66,13 +66,13 @@ not read.
 
 What the counts say:
 
-- **Twenty artifacts are covered:** `process_list`,
+- **Twenty-one artifacts are covered:** `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
-  `cron_jobs`, `install_log` and `login_items`.
+  `cron_jobs`, `install_log`, `login_items` and `network_history`.
   Everything else Forensickle has for macOS is defined and not parsed.
 - **The 28 definitions name the right sources.** Every tool here reads
   most of them. What the tools agree on and Forensickle lacks is listed
@@ -113,11 +113,11 @@ In the order they are proposed:
 1. **Correct the definitions that name a wrong or old path.** Listed
    under "Definitions to check" below. A definition that matches no file
    collects nothing, whatever parser is written for it.
-2. **Parse what is defined.** The 7 definitions of KI-13 that are
+2. **Parse what is defined.** The 6 definitions of KI-13 that are
    left. The reader of property lists is written and serves
    `launch_agents`, `launch_daemons` and `installed_apps`;
-   `login_items` is read with it, as a keyed archive; `network_history`
-   can use it once its definition names the right file. The SQLite databases are parsed
+   `login_items` is read with it, as a keyed archive, and so is
+   `network_history`. The SQLite databases are parsed
    (`quarantine_events`, `tcc_database`, `knowledgec`). The text is parsed (`shell_history`,
    `cron_jobs`, `install_log`); then the formats that each need a reader of their own
    (`unified_log`, `recent_items`, `ds_store`,
@@ -173,7 +173,7 @@ confirmed on a collection run with both.
 | `unified_log` | Corrected 2026-12-11. `/private/var/db/diagnostics/*.tracev3` matched no file: the trace files are one folder further down, in `Persist`, `Special`, `Signpost` and the others. `/private/var/db/uuidtext/*` matched folders and no file. The definition now names the trace files at any depth, the `timesync` files their times are read with, and the files inside each `uuidtext` folder |
 | `login_items` | Corrected 2026-12-13: the named file was not there. Current versions keep the background task list under `/private/var/db/com.apple.backgroundtaskmanagement/`, one file for all users up to macOS 26 and one for each user from macOS 27. The definition names those and keeps the old file |
 | `recent_items` | The folder could not be read, so nothing was confirmed. The definition names `*.sfl2`; the reference tools also name `.sfl3`, and lists in a folder below |
-| `network_history` | `com.apple.wifi.known-networks.plist` was not there; the airport preferences were |
+| `network_history` | Corrected 2026-12-13: its two files were marked as live data, so neither was collected. They are collected as files now. `com.apple.wifi.known-networks.plist` is there once the Mac has joined a Wi-Fi network |
 | `spotlight_shortcuts` | The named file was not there. A folder `com.apple.spotlight` was |
 | `fsevents` | `/.fseventsd` could not be seen without root. Velociraptor also names `/System/Volumes/Data/.fseventsd`, which is where a current Mac keeps the data volume's events |
 | `launch_agents` | Corrected 2026-12-12: `/System/Library/LaunchAgents` is now named beside each user's and the machine's |
@@ -205,7 +205,7 @@ evidence on a Mac. The process list it compares with is its own
 | `System.TCC` | Covered: `tcc_database` |
 | `System.TimeMachine` | Not covered |
 | `System.Users` | Not covered: `local_accounts` is for Windows |
-| `System.Wifi` | Defined, not parsed: `network_history` |
+| `System.Wifi` | Covered: `network_history` |
 | `Generic.System.HostsFile` | Covered: `hosts_file` |
 | `Generic.System.Pstree`, `Generic.System.ProcessSiblings` | Covered: `process_list`. Each process names its parent |
 | `Generic.Network.InterfaceAddresses` | Windows only: `network_interfaces` |
@@ -234,7 +234,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Applications.Firefox.History` | Covered: `firefox_history` |
 | `Applications.Safari.History` | Covered: `safari_history` |
 | `Applications.KnowledgeC` | Covered: `knowledgec` |
-| `Network.RecentWifiNetworks` | Defined, not parsed: `network_history` |
+| `Network.RecentWifiNetworks` | Covered: `network_history` |
 | `Sys.BashHistory` | Covered: `shell_history`, with the shells' session files |
 | `UnifiedLogParser`, `UnifiedLogHunter` | Defined, not parsed: `unified_log` |
 | `Applications.Cache` | Not covered: The `Cache.db` each application keeps of what it fetched |
@@ -267,7 +267,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 
 | Plugin | Status |
 |---|---|
-| `airport_preferences` | Defined, not parsed: `network_history`. The Wi-Fi agent's own preference file is not named |
+| `airport_preferences` | Covered in part: `network_history`. The Wi-Fi agent's own preference file is not named |
 | `autostart` | Covered in part: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items`. The other places it looks are in the Velociraptor table above, under `Detection.Autoruns` |
 | `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read on Windows (`browser_sessions`, `browser_extensions`). Arc, Island and Vivaldi are not named |
 | `firefox` | Covered: `firefox_history`. Its extensions are read on Windows (`browser_extensions`) |
@@ -306,7 +306,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `crontab` | Covered: `cron_jobs` |
 | `shell_history` | Covered: `shell_history` |
 | `unified_log` | Defined, not parsed: `unified_log` |
-| `wifi_networks` | Defined, not parsed: `network_history` |
+| `wifi_networks` | Covered: `network_history` |
 | `keychain_items`, `keychain_acls` | Defined, not parsed: `keychain`. Kept and not read |
 | `os_version`, `platform_info`, `system_info`, `uptime`, `kernel_info` | Windows only: `system_info` |
 | `users` | Windows only: `local_accounts` |
@@ -487,7 +487,7 @@ and settings.
 | Definition | Status |
 |---|---|
 | `UnixHostsFile` | Covered: `hosts_file` |
-| `MacOSAirportPreferencesPlistFile` | Defined, not parsed: `network_history` |
+| `MacOSAirportPreferencesPlistFile` | Covered: `network_history` |
 | `MacOSCoreAnalyticsFile` | Defined, not parsed: `core_analytics` |
 | `MacOSCronTabs` | Covered: `cron_jobs` |
 | `MacOSDuetKnowledgeCSQLiteDatabaseFile` | Covered: `knowledgec` |
