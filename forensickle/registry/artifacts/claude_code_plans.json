@@ -14,6 +14,13 @@
       ],
       "module": "claude_code_plans",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.claude/plans/*"
+      ],
+      "module": "claude_code_plans",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

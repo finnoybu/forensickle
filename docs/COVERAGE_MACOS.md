@@ -53,7 +53,7 @@ Each item is one of:
 | Velociraptor's exchange, macOS artifacts (27) | 6 | 2 | 1 | 13 | 5 |
 | mac_apt plugins for macOS (58) | 9 | 5 | 6 | 38 | 0 |
 | osquery tables that a Mac has (158) | 15 | 3 | 19 | 91 | 30 |
-| UAC artifacts for macOS (231) | 22 | 7 | 24 | 154 | 24 |
+| UAC artifacts for macOS (231) | 26 | 7 | 20 | 154 | 24 |
 | Aftermath modules (33) | 16 | 1 | 1 | 12 | 3 |
 | APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 34 | 5 | 9 | 139 | 14 |
@@ -66,7 +66,8 @@ not read.
 
 What the counts say:
 
-- **Thirty-five artifacts are covered:** `process_list`,
+- **Eighty-eight artifacts are covered,** 53 of them the AI tool
+  artifacts and 35 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
@@ -79,7 +80,17 @@ What the counts say:
   `browser_autofill`, `browser_addresses`, `browser_payment_cards`,
   `browser_favicons`, `browser_media_history`, `browser_suggestions`,
   `edge_collections`, `edge_navigation_history`,
-  `edge_history_screenshots`).
+  `edge_history_screenshots`). The AI tool artifacts are those of Claude
+  Code, the Claude desktop app, Codex, Ollama, Antigravity CLI, Grok
+  Build and GitHub Copilot CLI, read by the parsers written for Windows
+  from the folders the tools use on a Mac. All seven tools were seen
+  working on the test Mac on 2026-12-13, each after one or two short
+  sessions. Ollama's app on a Mac, as of the version tested (0.40),
+  has no window to talk in, so the conversations its Windows app keeps
+  have nothing to read. Not seen there, for want of anything to read:
+  Grok Build's workspaces and tool outputs, Copilot CLI's task lists, the Claude desktop app's cached
+  conversations and scheduled tasks, and Codex's sandbox logs, which
+  Codex on a Mac does not seem to write.
   Everything else Forensickle has for macOS is defined and not parsed.
 - **The 28 definitions name the right sources.** Every tool here reads
   most of them. What the tools agree on and Forensickle lacks is listed
@@ -131,13 +142,13 @@ In the order they are proposed:
    `core_analytics`, `spotlight_shortcuts`).
 3. **Give the Windows artifacts whose files are the same a macOS
    location.** Done for the browsers' cookies, sign-ins, extensions,
-   bookmarks, sessions and form entries, and since 2026-12-13 for
+   bookmarks, sessions and form entries, for the AI tool artifacts,
+   and since 2026-12-13 for
    Safari, whose files are its own: its cookies, bookmarks and reading
    list, tabs, extensions, site pictures and the sites of its start
    page are read into the same artifacts. Safari keeps saved sign-ins,
    addresses and cards in the keychain and not in files. Still to do:
-   Arc, Vivaldi and the browsers' beta channels; the AI tool
-   artifacts; the sync clients;
+   Arc, Vivaldi and the browsers' beta channels; the sync clients;
    AnyDesk and TeamViewer; Office's recent files.
 4. **What the machine says of itself, and live state.** A macOS reader
    for `system_info`, `network_interfaces`, `arp_cache`, `local_accounts`
@@ -403,7 +414,7 @@ a pattern.
 | `files/applications/anydesk`, `files/applications/teamviewer` | Windows only: `anydesk`, `teamviewer` |
 | `files/applications/microsoft_office_mru` | Windows only: `office_mru` |
 | `files/applications/dropbox`, `files/applications/google_drive` | Windows only: `dropbox_metadata`, `google_drive_logs` |
-| `files/applications/ai_tools/claude_code`, `files/applications/ai_tools/claude_desktop`, `files/applications/ai_tools/codex`, `files/applications/ai_tools/copilot` | Windows only: the Claude Code, Claude desktop app, Codex and Copilot CLI artifacts |
+| `files/applications/ai_tools/claude_code`, `files/applications/ai_tools/claude_desktop`, `files/applications/ai_tools/codex`, `files/applications/ai_tools/copilot` | Covered: the Claude Code, Claude desktop app, Codex and Copilot CLI artifacts |
 | `files/applications/ai_tools/amp`, `files/applications/ai_tools/codebuff`, `files/applications/ai_tools/cursor`, `files/applications/ai_tools/droid`, `files/applications/ai_tools/gemini`, `files/applications/ai_tools/goose`, `files/applications/ai_tools/hermes`, `files/applications/ai_tools/kilo`, `files/applications/ai_tools/kimi`, `files/applications/ai_tools/kiro`, `files/applications/ai_tools/openclaw`, `files/applications/ai_tools/opencode`, `files/applications/ai_tools/pi_agent`, `files/applications/ai_tools/qwen` | Not covered: AI tools Forensickle reads on no platform |
 | `files/browsers/vivaldi`, `files/browsers/cache` | Not covered |
 | `files/system/macos_system_extensions`, `files/system/macos_emond`, `files/system/macos_privilegedhelpertools`, `files/system/macos_security_agent_plugins`, `files/system/macos_scripting_additions`, `files/system/startup_items`, `system/systemextensionsctl`, `system/kextstat`, `system/launchctl`, `system/sfltool`, `system/profiles`, `system/security_authorizationdb` | Not covered: persistence outside launch agents and cron |

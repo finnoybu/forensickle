@@ -22,6 +22,16 @@
       ],
       "module": "claude_desktop_logs",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Logs/Claude/*.log",
+        "~/Library/Application Support/Claude/logs/*.log",
+        "~/Library/Logs/Claude/*.log.*",
+        "/Library/Logs/Claude/*.log"
+      ],
+      "module": "claude_desktop_logs",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

@@ -18,6 +18,17 @@
       ],
       "module": "antigravity_settings",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.gemini/google_accounts.json",
+        "~/.gemini/projects.json",
+        "~/.gemini/trustedFolders.json",
+        "~/.gemini/settings.json",
+        "~/.gemini/antigravity-cli/settings.json"
+      ],
+      "module": "antigravity_settings",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

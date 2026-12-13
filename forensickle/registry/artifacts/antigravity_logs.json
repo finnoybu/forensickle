@@ -15,6 +15,14 @@
       ],
       "module": "antigravity_logs",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.gemini/antigravity-cli/cli.log",
+        "~/.gemini/antigravity-cli/log/*.log"
+      ],
+      "module": "antigravity_logs",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

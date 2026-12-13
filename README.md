@@ -11,7 +11,7 @@ It is built for people who need forensic data without a forensics department: so
 
 Forensickle is a forensics tool only. It does not monitor endpoints, block threats, or replace an EDR or XDR product.
 
-> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 35 of the 43 artifacts it defines, checked on one Mac and not yet compared with other tools. Linux has its artifacts defined and five parsed, and the server side is a prototype. Expect things to change.
+> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 88 of the 97 artifacts it defines, checked on one Mac and not yet compared with other tools. Linux has its artifacts defined and five parsed, and the server side is a prototype. Expect things to change.
 
 ## Get Started Quick
 
@@ -82,7 +82,7 @@ The sections below say how it works, what it collects and how each artifact was 
 | --- | --- |
 | Artifact definitions | 276 defined across Windows, macOS and Linux |
 | Windows artifacts parsed on the endpoint | 230 of 237, listed by group below |
-| macOS artifacts parsed on the endpoint | 35 of 43, listed by group below. The rest are collected and not yet parsed |
+| macOS artifacts parsed on the endpoint | 88 of 97, listed by group below. The rest are collected and not yet parsed |
 | Linux artifacts parsed on the endpoint | 5 of 37: the process list, network connections, the hosts file, shell history and cron jobs. Shell history and cron jobs are tested with made-up files only. The rest are collected and not yet parsed |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor, Autopsy or more than one of them. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md). The macOS artifacts are not yet compared in that way; what seven macOS tools read, set against what Forensickle reads, is in [docs/COVERAGE_MACOS.md](docs/COVERAGE_MACOS.md) |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables, every folder's index on both drives and the whole registry, took 3 minutes 2 seconds (2026-12-04); most of that is reading the folders' indexes on its hard disk |
@@ -114,6 +114,7 @@ The sections below say how it works, what it collects and how each artifact was 
 | --- | --- |
 | Program Execution | Biome (what was in front, used and shown, record by record, with the values of some 30 streams named, and what was removed and by which program), KnowledgeC, shell history (zsh, bash, fish and Terminal's own for each window), the process list |
 | Web Activity | History of Chrome, Edge, Brave, Opera, Firefox and Safari with Safari's downloads, bookmarks, open and recently closed tabs, saved sign-ins (not decrypted), site pictures, address bar data, browser cookies, form entries, saved addresses, payment cards (numbers not read), media history and extensions, Edge's Collections and its own record of pages, quarantine events. From Safari, besides its history: cookies, bookmarks and the reading list, closed tabs and windows, tab groups, tabs open on the person's other devices, extensions, site pictures and the sites of its start page. Safari keeps saved sign-ins, addresses and cards in the keychain, which is not opened |
+| AI Tools (experimental, as on Windows) | The same artifacts as on Windows, listed in the table above, from the folders the tools use on a Mac. All seven tools were checked on the test Mac after a short session or two in each, which is less than the Windows check; a few artifacts had nothing to read there (see [docs/COVERAGE_MACOS.md](docs/COVERAGE_MACOS.md)) |
 | Persistence | Launch agents and daemons, login items and background tasks as macOS lists them, cron jobs |
 | System and Software | Installed applications with package receipts and the install history, the permissions database (TCC) |
 | Network | Network connections, the hosts file, the Wi-Fi networks the Mac has joined, with each access point and where macOS took the Mac to be |

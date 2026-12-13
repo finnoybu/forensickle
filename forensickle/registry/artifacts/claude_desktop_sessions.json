@@ -21,6 +21,14 @@
       ],
       "module": "claude_desktop_sessions",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Claude/local-agent-mode-sessions/*/*/local_*.json",
+        "~/Library/Application Support/Claude/claude-code-sessions/*/*/local_*.json"
+      ],
+      "module": "claude_desktop_sessions",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

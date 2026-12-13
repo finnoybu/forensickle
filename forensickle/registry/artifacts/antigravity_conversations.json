@@ -16,6 +16,15 @@
       ],
       "module": "antigravity_conversations",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.gemini/antigravity-cli/conversation_summaries.db",
+        "~/.gemini/antigravity-cli/conversation_summaries.db-journal",
+        "~/.gemini/antigravity-cli/conversation_summaries.db-wal"
+      ],
+      "module": "antigravity_conversations",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

@@ -16,6 +16,15 @@
       ],
       "module": "grok_build_ai_code",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.cursor/ai-tracking/*.db",
+        "~/.cursor/ai-tracking/*.db-journal",
+        "~/.cursor/ai-tracking/*.db-wal"
+      ],
+      "module": "grok_build_ai_code",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

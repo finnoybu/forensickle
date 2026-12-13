@@ -357,7 +357,7 @@ impl Parser for ClaudeDesktopCachedConversations {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {

@@ -400,7 +400,7 @@ impl Parser for OllamaHistory {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -462,7 +462,7 @@ impl Parser for OllamaModels {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -629,7 +629,7 @@ impl Parser for OllamaLogs {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {

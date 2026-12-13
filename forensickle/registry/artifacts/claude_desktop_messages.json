@@ -17,6 +17,13 @@
       ],
       "module": "claude_desktop_messages",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Claude/local-agent-mode-sessions/**/*.jsonl"
+      ],
+      "module": "claude_desktop_messages",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

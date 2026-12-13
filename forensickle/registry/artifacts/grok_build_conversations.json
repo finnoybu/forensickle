@@ -19,6 +19,18 @@
       ],
       "module": "grok_build_conversations",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Cursor/User/globalStorage/state.vscdb",
+        "~/Library/Application Support/Cursor/User/globalStorage/state.vscdb-journal",
+        "~/Library/Application Support/Cursor/User/globalStorage/state.vscdb-wal",
+        "~/Library/Application Support/Cursor/User/workspaceStorage/*/state.vscdb",
+        "~/Library/Application Support/Cursor/User/workspaceStorage/*/state.vscdb-journal",
+        "~/Library/Application Support/Cursor/User/workspaceStorage/*/state.vscdb-wal"
+      ],
+      "module": "grok_build_conversations",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

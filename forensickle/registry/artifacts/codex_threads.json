@@ -16,6 +16,15 @@
       ],
       "module": "codex_threads",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.codex/state_*.sqlite",
+        "~/.codex/state_*.sqlite-journal",
+        "~/.codex/state_*.sqlite-wal"
+      ],
+      "module": "codex_threads",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

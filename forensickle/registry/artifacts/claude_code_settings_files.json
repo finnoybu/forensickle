@@ -15,6 +15,14 @@
       ],
       "module": "claude_code_settings_files",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.claude/shell-snapshots/*",
+        "~/.claude/backups/*"
+      ],
+      "module": "claude_code_settings_files",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

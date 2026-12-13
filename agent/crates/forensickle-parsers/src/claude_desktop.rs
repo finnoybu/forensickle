@@ -232,7 +232,7 @@ impl Parser for ClaudeDesktopSessions {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -374,7 +374,7 @@ impl Parser for ClaudeDesktopLogs {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -459,7 +459,7 @@ impl Parser for ClaudeDesktopScheduledTasks {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -536,7 +536,7 @@ impl Parser for ClaudeDesktopPendingUploads {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -608,7 +608,7 @@ impl Parser for ClaudeDesktopStateFiles {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -664,7 +664,7 @@ impl Parser for ClaudeCodeConnectorLogs {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {

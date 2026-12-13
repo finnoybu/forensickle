@@ -781,7 +781,7 @@ impl Parser for ClaudeCodeMessages {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -980,7 +980,7 @@ impl Parser for ClaudeCodeSessions {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -1153,7 +1153,7 @@ impl Parser for ClaudeCodeHistory {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -1525,7 +1525,7 @@ impl Parser for CodexEvents {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -1726,7 +1726,7 @@ impl Parser for CodexSessions {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -1982,7 +1982,7 @@ impl Parser for CodexHistory {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -2036,7 +2036,7 @@ impl Parser for AiToolCredentials {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -2059,6 +2059,7 @@ impl Parser for AiToolCredentials {
             } else if lower.contains("\\claude-data\\")
                 || lower.contains("\\roaming\\claude\\")
                 || lower.contains("\\anthropicpbc.claude_")
+                || lower.contains("\\application support\\claude\\")
             {
                 Some("claude_desktop")
             } else {

@@ -15,6 +15,14 @@
       ],
       "module": "claude_code_file_history",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.claude/file-history/**/*",
+        "~/.claude/projects/**/*.jsonl"
+      ],
+      "module": "claude_code_file_history",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

@@ -16,6 +16,15 @@
       ],
       "module": "copilot_cli_todos",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.copilot/session-state/*/session.db",
+        "~/.copilot/session-state/*/session.db-journal",
+        "~/.copilot/session-state/*/session.db-wal"
+      ],
+      "module": "copilot_cli_todos",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

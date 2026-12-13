@@ -16,6 +16,15 @@
       ],
       "module": "ollama_settings",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Ollama/db.sqlite",
+        "~/Library/Application Support/Ollama/db.sqlite-journal",
+        "~/Library/Application Support/Ollama/db.sqlite-wal"
+      ],
+      "module": "ollama_settings",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

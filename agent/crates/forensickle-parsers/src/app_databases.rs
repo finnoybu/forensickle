@@ -1347,7 +1347,20 @@ impl Parser for AppDatabase {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        // The AI tools keep the same databases on a Mac; the rest here
+        // are Windows' own.
+        const BOTH: [&str; 5] = [
+            "antigravity_",
+            "codex_",
+            "copilot_cli_",
+            "grok_build_",
+            "ollama_",
+        ];
+        if BOTH.iter().any(|tool| self.id.starts_with(tool)) {
+            &[Platform::Windows, Platform::Macos]
+        } else {
+            &[Platform::Windows]
+        }
     }
 
     fn fields(&self) -> &'static [&'static str] {

@@ -64,6 +64,29 @@
       ],
       "module": "claude_desktop_state_files",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Claude/*.json",
+        "~/Library/Application Support/Claude/*.jsonl",
+        "~/Library/Application Support/Claude/Preferences",
+        "~/Library/Application Support/Claude/ant-did",
+        "~/Library/Application Support/Claude/mark-*",
+        "~/Library/Application Support/Claude/ready-for-second-start",
+        "~/Library/Application Support/Claude/Network/Network Persistent State",
+        "~/Library/Application Support/Claude/Network/TransportSecurity",
+        "~/Library/Application Support/Claude/git-shadow/*",
+        "~/Library/Application Support/Claude/plugin-list/*/*/*.json",
+        "~/Library/Application Support/Claude/rpm/*/*/*.json",
+        "~/Library/Application Support/Claude/sentry/*.json",
+        "~/Library/Application Support/Claude/sentry/queue/*",
+        "~/Library/Application Support/Claude/local-agent-mode-sessions/*/*/cowork-*.json",
+        "~/Library/Application Support/Claude/local-agent-mode-sessions/*/*/remote-session-spaces.json",
+        "~/Library/Application Support/Claude/claude-code-sessions/*/*/cowork-*.json",
+        "~/Library/Application Support/Claude/claude-code-sessions/*/*/remote-session-spaces.json"
+      ],
+      "module": "claude_desktop_state_files",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

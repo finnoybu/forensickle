@@ -18,6 +18,13 @@
       ],
       "module": "claude_desktop_session_disk",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Claude/vm_bundles/*/sessiondata.img"
+      ],
+      "module": "claude_desktop_session_disk",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

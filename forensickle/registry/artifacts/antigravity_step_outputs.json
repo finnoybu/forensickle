@@ -14,6 +14,13 @@
       ],
       "module": "antigravity_step_outputs",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.gemini/antigravity-cli/brain/*/.system_generated/steps/*/output.txt"
+      ],
+      "module": "antigravity_step_outputs",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

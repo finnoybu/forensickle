@@ -14,6 +14,13 @@
       ],
       "module": "claude_code_running_sessions",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.claude/sessions/*.json"
+      ],
+      "module": "claude_code_running_sessions",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

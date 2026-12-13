@@ -15,6 +15,14 @@
       ],
       "module": "claude_code_tool_results",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.claude/projects/**/tool-results/*",
+        "~/.claude/projects/**/*.jsonl"
+      ],
+      "module": "claude_code_tool_results",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

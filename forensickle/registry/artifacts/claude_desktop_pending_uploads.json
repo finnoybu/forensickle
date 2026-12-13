@@ -17,6 +17,13 @@
       ],
       "module": "claude_desktop_pending_uploads",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Claude/pending-uploads/*"
+      ],
+      "module": "claude_desktop_pending_uploads",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

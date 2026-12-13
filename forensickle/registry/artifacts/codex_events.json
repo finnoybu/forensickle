@@ -14,6 +14,13 @@
       ],
       "module": "codex_events",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.codex/sessions/**/*.jsonl"
+      ],
+      "module": "codex_events",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

@@ -14,6 +14,13 @@
       ],
       "module": "claude_code_connector_logs",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Caches/claude-cli-nodejs/*/mcp-logs-*/*.jsonl"
+      ],
+      "module": "claude_code_connector_logs",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

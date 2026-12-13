@@ -14,6 +14,13 @@
       ],
       "module": "grok_build_workspaces",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Cursor/User/workspaceStorage/*/workspace.json"
+      ],
+      "module": "grok_build_workspaces",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

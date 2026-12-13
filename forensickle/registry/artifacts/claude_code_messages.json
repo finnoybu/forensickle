@@ -14,6 +14,13 @@
       ],
       "module": "claude_code_messages",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.claude/projects/**/*.jsonl"
+      ],
+      "module": "claude_code_messages",
+      "source_type": "file"
     }
   },
   "investigative_tags": [
