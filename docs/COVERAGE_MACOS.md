@@ -53,10 +53,10 @@ Each item is one of:
 | Velociraptor's exchange, macOS artifacts (27) | 6 | 2 | 1 | 13 | 5 |
 | mac_apt plugins for macOS (58) | 12 | 3 | 6 | 37 | 0 |
 | osquery tables that a Mac has (158) | 15 | 3 | 19 | 91 | 30 |
-| UAC artifacts for macOS (231) | 28 | 5 | 20 | 154 | 24 |
+| UAC artifacts for macOS (231) | 29 | 3 | 20 | 155 | 24 |
 | Aftermath modules (33) | 16 | 1 | 1 | 12 | 3 |
 | APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 35 | 4 | 9 | 139 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 36 | 3 | 9 | 139 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,15 +66,16 @@ not read.
 
 What the counts say:
 
-- **Ninety-one artifacts are covered,** 53 of them the AI tool
-  artifacts and 38 the rest: `process_list`,
+- **Ninety-three artifacts are covered,** 53 of them the AI tool
+  artifacts and 40 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
   `cron_jobs`, `install_log`, `login_items`, `network_history`,
-  `recent_items`, `spotlight_shortcuts`, `ds_store`, and
+  `recent_items`, `spotlight_shortcuts`, `ds_store`,
+  `environment_vars`, `core_analytics`, and
   what the browsers keep beside their history, read by the parsers
   written for Windows (`browser_cookies`, `browser_logins`,
   `browser_extensions`, `browser_bookmarks`, `browser_sessions`,
@@ -139,8 +140,7 @@ In the order they are proposed:
    `network_history`. The SQLite databases are parsed
    (`quarantine_events`, `tcc_database`, `knowledgec`). The text is parsed (`shell_history`,
    `cron_jobs`, `install_log`); then the formats that each need a reader of their own
-   (`unified_log`,
-   `core_analytics`).
+   (`unified_log`).
 3. **Give the Windows artifacts whose files are the same a macOS
    location.** Done for the browsers' cookies, sign-ins, extensions,
    bookmarks, sessions and form entries, for the AI tool artifacts,
@@ -202,11 +202,12 @@ confirmed on a collection run with both.
 | `spotlight_shortcuts` | Corrected 2026-12-13: the named file was not there. macOS 27 keeps it as `~/Library/Group Containers/group.com.apple.spotlight/com.apple.spotlight.Shortcuts.v3`; the older places are still named |
 | `fsevents` | `/.fseventsd` could not be seen without root. Velociraptor also names `/System/Volumes/Data/.fseventsd`, which is where a current Mac keeps the data volume's events |
 | `launch_agents` | Corrected 2026-12-12: `/System/Library/LaunchAgents` is now named beside each user's and the machine's |
+| `core_analytics` | Corrected 2026-12-13: the places it named hold nothing on macOS 27, which keeps the counts in `/private/var/db/analyticsd/state.sqlite` and what names them in `config.sqlite` beside it. Both are now named, with the older places |
 | `ds_store` | Widened 2026-12-13: it named four folders. It now names the home folder, each folder in it, the Trash, the top of iCloud Drive, and the top and the Trash of each attached volume. The reference tools read every folder's; folders further down are still not read |
 | `installed_apps` | Corrected 2026-12-12: it named `/Applications` one level down only. It now also names `/System/Applications`, a folder inside either, a user's own `Applications` folder, and `InstallHistory.plist` |
 | `tcc_database` | Corrected 2026-12-12: macOS 27 moved each user's database to `/private/var/containers/Data/ProtectedSystem/<UUID>/Data/Library/Application Support/com.apple.TCC/`, and the old folder is gone. The definition names both, and `REG.db` beside the machine's database, the list macOS keeps of the permissions databases it has known, read as `database` records. On the machine seen it lists a user's at the older place, last seen the day it was moved, and not the container. The container is refused to a program run as root with Full Disk Access (seen on macOS 27.2), so only the machine's database is read there, and the artifact says so |
 | `shell_history` | Corrected 2026-12-12: it named four history files. It now also names the session files zsh and bash keep under `.zsh_sessions` and `.bash_sessions`, and fish's history |
-| `environment_vars` | Marked as parsed from files and names none for macOS |
+| `environment_vars` | Corrected 2026-12-13: it was marked as parsed from files and named none for macOS. It now names the shells' start-up files and the lists of folders for the search path, for the machine and each person |
 
 ## Velociraptor
 
@@ -355,7 +356,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `safari_extensions` | Covered: `browser_extensions`, from Safari's own lists of them: the identifier, the developer's team, whether it is on, since when, and the sites it may read |
 | `package_install_history`, `package_bom`, `homebrew_packages`, `macports_packages`, `npm_packages`, `python_packages`, `jetbrains_plugins`, `vscode_extensions`, `ai_agent_skills`, `browser_plugins`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
 | `last`, `logged_in_users`, `running_apps`, `screenlock`, `location_services` | Not covered: who is and was signed in, and what they had open |
-| `process_envs` | Not covered: `environment_vars` is defined, with no source named for macOS |
+| `process_envs` | Not covered: what each running process was given. `environment_vars` reads the files that set them for a shell, which is not the same thing |
 | `dns_resolvers`, `routes`, `wifi_status`, `wifi_scan`, `nfs_shares`, `sharing_preferences`, `etc_protocols`, `etc_services` | Not covered: network settings |
 | `mounts`, `disk_encryption`, `time_machine_backups`, `time_machine_destinations`, `extended_attributes`, `quicklook_cache` | Not covered: volumes, backups and what files carry |
 | `cups_destinations`, `cups_jobs` | Not covered: printing |
@@ -395,7 +396,7 @@ a pattern.
 | `files/system/tcc` | Covered: `tcc_database` |
 | `files/system/quarantine_events` | Covered: `quarantine_events` |
 | `files/system/knowledgec` | Covered: `knowledgec` |
-| `files/system/coreanalytics` | Defined, not parsed: `core_analytics` |
+| `files/system/coreanalytics` | Covered: `core_analytics`, from the database current versions keep the counts in, and from the files older versions wrote |
 | `files/system/ds_store` | Covered: `ds_store`, for the home folder, the folders in it, the Trash and attached volumes; UAC looks in every folder |
 | `files/system/macos_mru` | Covered: `recent_items` |
 | `files/system/keychain` | Defined, not parsed: `keychain` |
@@ -405,7 +406,7 @@ a pattern.
 | `files/logs/var_log` | Covered in part: `install_log`. The install log only, of everything under `/var/log` |
 | `files/packages/installed_applications`, `packages/macos_applications`, `packages/pkgutil` | Covered: `installed_apps` |
 | `files/shell/bash`, `files/shell/zsh`, `files/shell/common` | Covered in part: `shell_history`, the history and session files. The shells' startup files are not named |
-| `system/env` | Defined, not parsed: `environment_vars`. Defined with no source named for macOS |
+| `system/env` | Not covered: UAC asks a running shell. `environment_vars` reads the files that set them for a shell |
 | `files/system/system_version`, `system/sw_vers`, `system/uname`, `system/uptime`, `system/date`, `network/hostname`, `hardware/hostinfo` | Windows only: `system_info` |
 | `files/system/user_accounts` | Windows only: `local_accounts` |
 | `files/system/bluetooth` | Windows only: `bluetooth_devices` |
@@ -514,7 +515,7 @@ and settings.
 |---|---|
 | `UnixHostsFile` | Covered: `hosts_file` |
 | `MacOSAirportPreferencesPlistFile` | Covered: `network_history` |
-| `MacOSCoreAnalyticsFile` | Defined, not parsed: `core_analytics` |
+| `MacOSCoreAnalyticsFile` | Covered: `core_analytics`. The files it names are read; none was on the Mac it was tried on, which keeps the counts in a database |
 | `MacOSCronTabs` | Covered: `cron_jobs` |
 | `MacOSDuetKnowledgeCSQLiteDatabaseFile` | Covered: `knowledgec` |
 | `MacOSFSEventsFile` | Defined, not parsed: `fsevents`. Kept and not read |

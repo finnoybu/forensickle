@@ -2,7 +2,7 @@
   "artifact_id": "core_analytics",
   "display_name": "Core Analytics",
   "category": "Program Execution",
-  "description": "macOS CoreAnalytics diagnostic data recording application usage and crash reports.",
+  "description": "The tallies macOS keeps of what the system and its programs did: how many times an event came in a day or a week, grouped by the values that came with it, such as which program and what result. They say that a thing happened so many times in a period, not when. Read from the analytics service's database, with Apple's definitions beside it for the names, and from the files older versions wrote.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -11,7 +11,14 @@
     "macos": {
       "source_paths": [
         "/Library/Logs/DiagnosticReports/*.core_analytics",
-        "/private/var/db/analyticsd/aggregates/*"
+        "/Library/Logs/DiagnosticReports/Retired/*.core_analytics",
+        "/private/var/db/analyticsd/aggregates/*",
+        "/private/var/db/analyticsd/state.sqlite",
+        "/private/var/db/analyticsd/state.sqlite-wal",
+        "/private/var/db/analyticsd/state.sqlite-shm",
+        "/private/var/db/analyticsd/config.sqlite",
+        "/private/var/db/analyticsd/config.sqlite-wal",
+        "/private/var/db/analyticsd/config.sqlite-shm"
       ],
       "module": "core_analytics",
       "source_type": "file"

@@ -586,8 +586,6 @@ mod pending_parsers {
     /// finished: when a parser is written for one of these, its name comes
     /// out of the list, and the test below says so if it is left in.
     const MACOS: &[&str] = &[
-        "core_analytics",
-        "environment_vars",
         "unified_log",
     ];
     const LINUX: &[&str] = &[

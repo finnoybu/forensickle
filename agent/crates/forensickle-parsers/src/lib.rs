@@ -34,12 +34,14 @@ mod claude_desktop;
 mod claude_desktop_conversations;
 mod cloud_sync;
 mod copilot_cli;
+mod core_analytics;
 mod cron;
 mod cryptnet_cache;
 mod defender;
 mod device_records;
 mod ds_store;
 mod environment;
+mod environment_mac;
 mod epoch;
 mod ese;
 mod event_labels;
@@ -453,7 +455,9 @@ static PARSERS: &[&dyn Parser] = &[
     &cron::CronJobs,
     &install_log::InstallLog,
     &login_items::LoginItems,
+    &core_analytics::CoreAnalytics,
     &ds_store::DsStore,
+    &environment_mac::EnvironmentVarsMac,
     &recent_items::RecentItems,
     &spotlight_shortcuts::SpotlightShortcuts,
     &mac_wifi::MacNetworkHistory,
