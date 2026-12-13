@@ -56,6 +56,7 @@ mod jumplist;
 mod launchd;
 pub mod leveldb;
 mod lnk;
+mod login_items;
 mod mac_apps;
 mod mac_databases;
 mod machine;
@@ -446,6 +447,7 @@ static PARSERS: &[&dyn Parser] = &[
     &shell_history::ShellHistory,
     &cron::CronJobs,
     &install_log::InstallLog,
+    &login_items::LoginItems,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

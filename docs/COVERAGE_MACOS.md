@@ -66,13 +66,13 @@ not read.
 
 What the counts say:
 
-- **Nineteen artifacts are covered:** `process_list`,
+- **Twenty artifacts are covered:** `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
-  `cron_jobs` and `install_log`.
+  `cron_jobs`, `install_log` and `login_items`.
   Everything else Forensickle has for macOS is defined and not parsed.
 - **The 28 definitions name the right sources.** Every tool here reads
   most of them. What the tools agree on and Forensickle lacks is listed
@@ -113,14 +113,14 @@ In the order they are proposed:
 1. **Correct the definitions that name a wrong or old path.** Listed
    under "Definitions to check" below. A definition that matches no file
    collects nothing, whatever parser is written for it.
-2. **Parse what is defined.** The 8 definitions of KI-13 that are
+2. **Parse what is defined.** The 7 definitions of KI-13 that are
    left. The reader of property lists is written and serves
    `launch_agents`, `launch_daemons` and `installed_apps`;
-   `network_history` and `login_items` can use it once their definitions
-   name the right files. The SQLite databases are parsed
+   `login_items` is read with it, as a keyed archive; `network_history`
+   can use it once its definition names the right file. The SQLite databases are parsed
    (`quarantine_events`, `tcc_database`, `knowledgec`). The text is parsed (`shell_history`,
    `cron_jobs`, `install_log`); then the formats that each need a reader of their own
-   (`unified_log`, `recent_items`, `login_items`, `ds_store`,
+   (`unified_log`, `recent_items`, `ds_store`,
    `core_analytics`, `spotlight_shortcuts`).
 3. **Give the Windows artifacts whose files are the same a macOS
    location.** The browsers' cookies, sign-ins, extensions, bookmarks,
@@ -171,7 +171,7 @@ confirmed on a collection run with both.
 | Artifact | What was seen |
 |---|---|
 | `unified_log` | Corrected 2026-12-11. `/private/var/db/diagnostics/*.tracev3` matched no file: the trace files are one folder further down, in `Persist`, `Special`, `Signpost` and the others. `/private/var/db/uuidtext/*` matched folders and no file. The definition now names the trace files at any depth, the `timesync` files their times are read with, and the files inside each `uuidtext` folder |
-| `login_items` | The named file was not there. Current versions keep the background task list under `/private/var/db/com.apple.backgroundtaskmanagement/` |
+| `login_items` | Corrected 2026-12-13: the named file was not there. Current versions keep the background task list under `/private/var/db/com.apple.backgroundtaskmanagement/`, one file for all users up to macOS 26 and one for each user from macOS 27. The definition names those and keeps the old file |
 | `recent_items` | The folder could not be read, so nothing was confirmed. The definition names `*.sfl2`; the reference tools also name `.sfl3`, and lists in a folder below |
 | `network_history` | `com.apple.wifi.known-networks.plist` was not there; the airport preferences were |
 | `spotlight_shortcuts` | The named file was not there. A folder `com.apple.spotlight` was |
@@ -193,7 +193,7 @@ evidence on a Mac. The process list it compares with is its own
 |---|---|
 | `Applications.Chrome.History` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history` |
 | `Applications.MRU` | Not covered: Finder's recent folders. `recent_items` reads the shared file lists, which are another source |
-| `Detection.Autoruns` | Covered in part: `launch_agents`, `launch_daemons`. Covered: `cron_jobs`, with the periodic scripts. Defined, not parsed: `login_items`. Not read: scripting additions, startup items, emond rules, `rc.common`, the list of disabled launchd jobs, and the login items of older versions |
+| `Detection.Autoruns` | Covered in part: `launch_agents`, `launch_daemons`. Covered: `cron_jobs`, with the periodic scripts, and `login_items`. Not read: scripting additions, startup items, emond rules, `rc.common`, the list of disabled launchd jobs, and the login items of older versions |
 | `Detection.InstallHistory` | Covered: `installed_apps`, which reads `InstallHistory.plist` with the receipts |
 | `Forensics.AppleDoubleZip` | Not covered |
 | `Forensics.FSEvents` | Defined, not parsed: `fsevents`. Kept and not read. The definition does not name the data volume's folder |
@@ -268,7 +268,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | Plugin | Status |
 |---|---|
 | `airport_preferences` | Defined, not parsed: `network_history`. The Wi-Fi agent's own preference file is not named |
-| `autostart` | Covered in part: `launch_agents`, `launch_daemons`, `cron_jobs`. Defined, not parsed: `login_items`. The other places it looks are in the Velociraptor table above, under `Detection.Autoruns` |
+| `autostart` | Covered in part: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items`. The other places it looks are in the Velociraptor table above, under `Detection.Autoruns` |
 | `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read on Windows (`browser_sessions`, `browser_extensions`). Arc, Island and Vivaldi are not named |
 | `firefox` | Covered: `firefox_history`. Its extensions are read on Windows (`browser_extensions`) |
 | `safari` | Covered: `safari_history`. History and downloads. Bookmarks, top sites, extensions and the last session are not read |
@@ -302,7 +302,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `processes`, `process_open_sockets`, `listening_ports` | Covered: `process_list`, `network_connections` |
 | `etc_hosts` | Covered: `hosts_file` |
 | `apps`, `package_receipts` | Covered: `installed_apps` |
-| `launchd`, `startup_items` | Covered in part: `launch_agents`, `launch_daemons`. Defined, not parsed: `login_items` |
+| `launchd`, `startup_items` | Covered: `launch_agents`, `launch_daemons`, `login_items` |
 | `crontab` | Covered: `cron_jobs` |
 | `shell_history` | Covered: `shell_history` |
 | `unified_log` | Defined, not parsed: `unified_log` |
@@ -374,7 +374,7 @@ a pattern.
 | `files/system/macos_mru` | Defined, not parsed: `recent_items` |
 | `files/system/keychain` | Defined, not parsed: `keychain` |
 | `files/system/job_scheduler` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs` |
-| `files/system/macos_btm` | Defined, not parsed: `login_items`. The definition names the file older versions kept |
+| `files/system/macos_btm` | Covered: `login_items` |
 | `files/logs/macos_unified_logs`, `logs/log_collect` | Defined, not parsed: `unified_log` |
 | `files/logs/var_log` | Covered in part: `install_log`. The install log only, of everything under `/var/log` |
 | `files/packages/installed_applications`, `packages/macos_applications`, `packages/pkgutil` | Covered: `installed_apps` |
@@ -444,8 +444,8 @@ Out of scope:
 | `ShellHistoryAndProfiles` | Covered in part: `shell_history`. The shells' startup files are not named |
 | `LogFiles` | Covered in part: `install_log`. The install log only |
 | `UnifiedLog` | Defined, not parsed: `unified_log` |
-| `LaunchItems`, `Cron`, `LoginItems` | Covered in part: `launch_agents`, `launch_daemons`, `cron_jobs`. Defined, not parsed: `login_items` |
-| `BTM` | Defined, not parsed: `login_items`. The definition names the file older versions kept |
+| `LaunchItems`, `Cron`, `LoginItems` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items` |
+| `BTM` | Covered: `login_items` |
 | `SystemRecon` | Windows only: `system_info` |
 | `Arc`, `Slack` | Not covered |
 | `ConfigurationProfiles`, `SystemConfig`, `ProvenanceTracking`, `XProtectBehavioralService` | Not covered |
