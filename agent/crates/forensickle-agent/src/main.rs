@@ -589,7 +589,6 @@ mod pending_parsers {
         "core_analytics",
         "ds_store",
         "environment_vars",
-        "install_log",
         "login_items",
         "network_history",
         "recent_items",

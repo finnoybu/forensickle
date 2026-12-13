@@ -66,13 +66,13 @@ not read.
 
 What the counts say:
 
-- **Eighteen artifacts are covered:** `process_list`,
+- **Nineteen artifacts are covered:** `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `quarantine_events`,
-  `tcc_database`, `knowledgec`, `biome`, `shell_history` and
-  `cron_jobs`.
+  `tcc_database`, `knowledgec`, `biome`, `shell_history`,
+  `cron_jobs` and `install_log`.
   Everything else Forensickle has for macOS is defined and not parsed.
 - **The 28 definitions name the right sources.** Every tool here reads
   most of them. What the tools agree on and Forensickle lacks is listed
@@ -113,13 +113,13 @@ In the order they are proposed:
 1. **Correct the definitions that name a wrong or old path.** Listed
    under "Definitions to check" below. A definition that matches no file
    collects nothing, whatever parser is written for it.
-2. **Parse what is defined.** The 9 definitions of KI-13 that are
+2. **Parse what is defined.** The 8 definitions of KI-13 that are
    left. The reader of property lists is written and serves
    `launch_agents`, `launch_daemons` and `installed_apps`;
    `network_history` and `login_items` can use it once their definitions
    name the right files. The SQLite databases are parsed
-   (`quarantine_events`, `tcc_database`, `knowledgec`). Of the text, `shell_history` and
-   `cron_jobs` are parsed and `install_log` is next; then the formats that each need a reader of their own
+   (`quarantine_events`, `tcc_database`, `knowledgec`). The text is parsed (`shell_history`,
+   `cron_jobs`, `install_log`); then the formats that each need a reader of their own
    (`unified_log`, `recent_items`, `login_items`, `ds_store`,
    `core_analytics`, `spotlight_shortcuts`).
 3. **Give the Windows artifacts whose files are the same a macOS
@@ -376,7 +376,7 @@ a pattern.
 | `files/system/job_scheduler` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs` |
 | `files/system/macos_btm` | Defined, not parsed: `login_items`. The definition names the file older versions kept |
 | `files/logs/macos_unified_logs`, `logs/log_collect` | Defined, not parsed: `unified_log` |
-| `files/logs/var_log` | Defined, not parsed: `install_log`. The install log only, of everything under `/var/log` |
+| `files/logs/var_log` | Covered in part: `install_log`. The install log only, of everything under `/var/log` |
 | `files/packages/installed_applications`, `packages/macos_applications`, `packages/pkgutil` | Covered: `installed_apps` |
 | `files/shell/bash`, `files/shell/zsh`, `files/shell/common` | Covered in part: `shell_history`, the history and session files. The shells' startup files are not named |
 | `system/env` | Defined, not parsed: `environment_vars`. Defined with no source named for macOS |
@@ -442,7 +442,7 @@ Out of scope:
 | `LSQuarantine` | Covered: `quarantine_events` |
 | `TCC` | Covered: `tcc_database` |
 | `ShellHistoryAndProfiles` | Covered in part: `shell_history`. The shells' startup files are not named |
-| `LogFiles` | Defined, not parsed: `install_log`. The install log only |
+| `LogFiles` | Covered in part: `install_log`. The install log only |
 | `UnifiedLog` | Defined, not parsed: `unified_log` |
 | `LaunchItems`, `Cron`, `LoginItems` | Covered in part: `launch_agents`, `launch_daemons`, `cron_jobs`. Defined, not parsed: `login_items` |
 | `BTM` | Defined, not parsed: `login_items`. The definition names the file older versions kept |
@@ -492,7 +492,7 @@ and settings.
 | `MacOSCronTabs` | Covered: `cron_jobs` |
 | `MacOSDuetKnowledgeCSQLiteDatabaseFile` | Covered: `knowledgec` |
 | `MacOSFSEventsFile` | Defined, not parsed: `fsevents`. Kept and not read |
-| `MacOSInstallationLogFile` | Defined, not parsed: `install_log` |
+| `MacOSInstallationLogFile` | Covered: `install_log` |
 | `MacOSLaunchAgentsPlistFile`, `MacOSLaunchDaemonsPlistFile` | Covered: `launch_agents`, `launch_daemons` |
 | `MacOSQuarantineEventsSQLiteDatabaseFile` | Covered: `quarantine_events` |
 | `MacOSTCCSQLiteDatabaseFile` | Covered: `tcc_database` |

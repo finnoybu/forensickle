@@ -50,6 +50,7 @@ mod grok_build;
 pub mod hive;
 mod hosts_file;
 mod ie_history;
+mod install_log;
 mod installed_software;
 mod jumplist;
 mod launchd;
@@ -444,6 +445,7 @@ static PARSERS: &[&dyn Parser] = &[
     &biome::Biome,
     &shell_history::ShellHistory,
     &cron::CronJobs,
+    &install_log::InstallLog,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

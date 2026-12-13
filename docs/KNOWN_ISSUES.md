@@ -137,7 +137,7 @@ data from the package and is not removed when the viewer closes.
 
 ### KI-13: macOS and Linux artifacts listed without a parser
 
-Forty-one artifact definitions for macOS and Linux are marked as
+Forty artifact definitions for macOS and Linux are marked as
 parsable but have no parser for that platform. The agent reports them as
 pending.
 
