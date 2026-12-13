@@ -585,9 +585,7 @@ mod pending_parsers {
     /// there yet. Windows has none. macOS and Linux wait until Windows is
     /// finished: when a parser is written for one of these, its name comes
     /// out of the list, and the test below says so if it is left in.
-    const MACOS: &[&str] = &[
-        "unified_log",
-    ];
+    const MACOS: &[&str] = &[];
     const LINUX: &[&str] = &[
         "at_jobs",
         "auditd",

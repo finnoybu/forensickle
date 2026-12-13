@@ -480,6 +480,18 @@ fn groups_sharing_nothing<'a>(
     groups
 }
 
+/// The time allowed an artifact from which it is taken to be a long one.
+const LONG: u64 = 1800;
+
+/// Puts the groups holding an artifact allowed a long time before the
+/// others, and leaves the order otherwise as it was. A lane takes the
+/// next group when it has finished one, so what takes longest has to be
+/// started first: begun last, it would go on alone after every other
+/// lane was done, and the collection would take that much longer.
+fn longest_first(groups: &mut [Group], allowed: &dyn Fn(&str) -> u64) {
+    groups.sort_by_key(|group| !group.iter().any(|(id, _)| allowed(id) >= LONG));
+}
+
 impl Shared {
     fn key(&self, path: &str) -> String {
         if self.ignore_case {
@@ -820,7 +832,10 @@ fn collect_run(
             .and_then(|def| def.platform(platform))
             .is_some_and(|config| config.source_type == SourceType::NtfsArtifact)
     });
-    let others = groups_sharing_nothing(&others, &named);
+    let mut others = groups_sharing_nothing(&others, &named);
+    longest_first(&mut others, &|id| {
+        registry.get(id).map_or(0, |def| def.timeout)
+    });
     // The file tables are shared out a drive at a time, and put back
     // together as the artifacts they are. Each drive's table is read from
     // the disk the drive is on, so two on one disk are not read at once
@@ -3414,25 +3429,53 @@ fn write_streamed(
     // (see `watch`), and what it gave before is kept.
     let parsing = crate::watch::Watch::start(format!("parsing {artifact_id}"), stall_limit());
     let owned = sources.to_vec();
-    let ran = crate::watch::run_watched(
-        &parsing,
-        move |give: &mut dyn FnMut(
-            serde_json::Value,
-        ) -> Result<(), forensickle_parsers::ParseError>| {
-            forensickle_parsers::notes::taking(|| parser.parse_each(&owned, give))
-        },
-        || forensickle_parsers::ParseError::Malformed("the parse was stopped".into()),
-        &mut |entry| {
-            serde_json::to_writer(&mut pending, &entry).map_err(io::Error::other)?;
-            pending.push(b'\n');
-            count += 1;
-            if pending.len() >= PENDING {
-                zip.write_all(&pending)?;
-                pending.clear();
+    // Three threads share the work, as they do for the file tables: the
+    // parser's, this one, which puts the entries into words, and one that
+    // compresses them into the package a piece at a time. A few pieces
+    // may wait for it. Compressing is the slowest of the three for a
+    // result of many gigabytes, and so has a thread to itself.
+    let stopped = || io::Error::other("a part of the collection stopped unexpectedly");
+    let (ran, wrote) = std::thread::scope(|scope| {
+        let (pieces, incoming) = std::sync::mpsc::sync_channel::<Vec<u8>>(4);
+        let package = &mut *zip;
+        let writer = scope.spawn(move || {
+            let mut wrote = Ok(());
+            // After a failure the rest is taken and dropped, so the
+            // parser is never left waiting to hand over.
+            for piece in incoming {
+                if wrote.is_ok() {
+                    wrote = package.write_all(&piece);
+                }
             }
-            Ok(())
-        },
-    )?;
+            wrote
+        });
+        let ran = crate::watch::run_watched(
+            &parsing,
+            move |give: &mut dyn FnMut(
+                serde_json::Value,
+            )
+                -> Result<(), forensickle_parsers::ParseError>| {
+                forensickle_parsers::notes::taking(|| parser.parse_each(&owned, give))
+            },
+            || forensickle_parsers::ParseError::Malformed("the parse was stopped".into()),
+            &mut |entry| {
+                serde_json::to_writer(&mut pending, &entry).map_err(io::Error::other)?;
+                pending.push(b'\n');
+                count += 1;
+                if pending.len() < PENDING {
+                    return Ok(());
+                }
+                let full = std::mem::replace(&mut pending, Vec::with_capacity(PENDING + 64 * 1024));
+                pieces.send(full).map_err(|_| stopped())
+            },
+        );
+        drop(pieces);
+        let wrote = writer.join().unwrap_or_else(|_| Err(stopped()));
+        (ran, wrote)
+    });
+    // A package that cannot be written to ends the run.
+    wrote?;
+    let ran = ran?;
     let (mut summary, notes) = match ran {
         crate::watch::Parsed::Done((Ok(summary), said)) => (summary, said),
         crate::watch::Parsed::Done((Err(e), _)) => {
@@ -4660,6 +4703,13 @@ mod tests {
         // An artifact nothing is known of is a group of its own.
         let alone = groups_sharing_nothing(&wanted[..2], &[]);
         assert_eq!(alone.len(), 2);
+
+        // What is allowed a long time is started first, and the rest
+        // keep their order.
+        let mut ordered = groups_sharing_nothing(&wanted, &named);
+        longest_first(&mut ordered, &|id| if id == "hosts" { 1800 } else { 300 });
+        let first: Vec<&str> = ordered.iter().map(|group| group[0].0.as_str()).collect();
+        assert_eq!(first, ["hosts", "bam", "srum"]);
     }
 
     #[test]

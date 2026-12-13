@@ -11,7 +11,7 @@ It is built for people who need forensic data without a forensics department: so
 
 Forensickle is a forensics tool only. It does not monitor endpoints, block threats, or replace an EDR or XDR product.
 
-> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 93 of the 97 artifacts it defines, checked on one Mac and not yet compared with other tools. Linux has its artifacts defined and five parsed, and the server side is a prototype. Expect things to change.
+> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 94 of the 97 artifacts it defines, checked on one Mac and not yet compared with other tools. Linux has its artifacts defined and five parsed, and the server side is a prototype. Expect things to change.
 
 ## Get Started Quick
 
@@ -82,7 +82,7 @@ The sections below say how it works, what it collects and how each artifact was 
 | --- | --- |
 | Artifact definitions | 276 defined across Windows, macOS and Linux |
 | Windows artifacts parsed on the endpoint | 230 of 237, listed by group below |
-| macOS artifacts parsed on the endpoint | 93 of 97, listed by group below. The rest are collected and not yet parsed |
+| macOS artifacts parsed on the endpoint | 94 of 97, listed by group below. The rest are collected and not yet parsed |
 | Linux artifacts parsed on the endpoint | 5 of 37: the process list, network connections, the hosts file, shell history and cron jobs. Shell history and cron jobs are tested with made-up files only. The rest are collected and not yet parsed |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor, Autopsy or more than one of them. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md). The macOS artifacts are not yet compared in that way; what seven macOS tools read, set against what Forensickle reads, is in [docs/COVERAGE_MACOS.md](docs/COVERAGE_MACOS.md) |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables, every folder's index on both drives and the whole registry, took 3 minutes 2 seconds (2026-12-04); most of that is reading the folders' indexes on its hard disk |
@@ -119,9 +119,9 @@ The sections below say how it works, what it collects and how each artifact was 
 | Persistence | Launch agents and daemons, login items and background tasks as macOS lists them, cron jobs |
 | System and Software | Installed applications with package receipts and the install history, the permissions database (TCC), environment variables as the shells' start-up files and the search path's lists set them |
 | Network | Network connections, the hosts file, the Wi-Fi networks the Mac has joined, with each access point and where macOS took the Mac to be |
-| Logs | The install log, with the steps of each install named |
+| Logs | The install log, with the steps of each install named. The unified log: every record with its message put together from the wording and the values, its time, process, sending library, subsystem and category, activities, signposts and what was lost. On current versions of macOS its records are compressed in a way only the system's own decoder reads, so it is parsed on the Mac itself |
 
-Collected and not yet parsed: the unified log. The keychain and the file system's event log (FSEvents) are collected only.
+The keychain and the file system's event log (FSEvents) are collected only.
 
 ### What a package can give away
 

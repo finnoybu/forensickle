@@ -14,6 +14,7 @@ pub mod hash;
 pub mod identity;
 pub mod interrupt;
 pub mod last_access;
+pub mod lzbitmap;
 pub mod ntfs_index;
 pub mod paths;
 pub mod plan;

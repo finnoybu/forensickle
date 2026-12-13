@@ -1,0 +1,2032 @@
+//! The unified log: what macOS and the programs on it logged.
+//!
+//! Every program on a Mac logs through one system. What it logs is not
+//! kept as text. A record holds a reference to the message's wording,
+//! which stays in the program that logged it, and the values to put in
+//! it. So the log is read from four kinds of file together:
+//!
+//!   `*.tracev3`    the records, in `/private/var/db/diagnostics` under
+//!                  `Persist`, `Special`, `Signpost` and `HighVolume`
+//!   `uuidtext/XX/…` the wordings of one program or library, named by
+//!                  its identifier
+//!   `uuidtext/dsc/…` the wordings of the libraries macOS shares among
+//!                  all programs
+//!   `*.timesync`   what turns a count of ticks since the machine
+//!                  started into a time
+//!
+//! A trace file is a run of chunks, each a tag, a subtag and a length
+//! (all little-endian) and padded to eight bytes: a header (0x1000)
+//! with the start it was written in; then catalogs (0x600b), each
+//! naming the processes that logged in the chunk sets after it; and
+//! chunk sets (0x600d), each compressed and holding chunks of its own.
+//! Of those a firehose chunk (0x6001) is the records of one process.
+//!
+//! A chunk set is compressed with LZ4 (`bv41`) on older versions of
+//! macOS, which is decoded here, and with LZBITMAP (`ZBM`) on current
+//! ones, which only the system's own decoder reads: that part of the
+//! log can be parsed on a Mac and nowhere else.
+//!
+//! One entry for each record. Entry fields:
+//!   source             the trace file
+//!   store              the folder it is in: `Persist`, `Special`, ...
+//!   time               when it was logged, UTC epoch ms
+//!   mach_time          the same as the record has it: ticks since the
+//!                      machine started
+//!   boot_uuid          which start of the machine those are counted in
+//!   event_type         `log`, `activity`, `signpost`, `state`, `trace`
+//!                      or `loss`
+//!   level              for a log: `Default`, `Info`, `Debug`, `Error`
+//!                      or `Fault`; for a signpost: `event`, `begin`
+//!                      or `end`
+//!   pid, user_id       the process, and the user it ran as
+//!   process            the program's path
+//!   process_uuid       the program's identifier
+//!   sender             the program or library the message is from
+//!   sender_uuid        its identifier
+//!   subsystem, category   what the program filed it under
+//!   thread_id          the thread
+//!   activity_id        the activity it was logged within, or for an
+//!                      activity its own number
+//!   parent_activity_id for an activity, the one it was begun within
+//!   signpost_id        for a signpost, what pairs a begin with its end
+//!   message            the wording with its values put in. A value the
+//!                      system did not keep reads `<private>`
+//!   format             the wording as written
+//!   error              why a file, or a record's wording, could not
+//!                      be read
+
+use std::collections::HashMap;
+use std::io::{Read, Seek, SeekFrom};
+
+use forensickle_core::Platform;
+use serde_json::{json, Map, Value};
+
+use crate::lnk::bytes_of;
+use crate::{ParseError, Parser, ReadSeek, SourceFile};
+
+pub struct UnifiedLog;
+
+const FIELDS: [&str; 22] = [
+    "source",
+    "store",
+    "time",
+    "mach_time",
+    "boot_uuid",
+    "event_type",
+    "level",
+    "pid",
+    "user_id",
+    "process",
+    "process_uuid",
+    "sender",
+    "sender_uuid",
+    "subsystem",
+    "category",
+    "thread_id",
+    "activity_id",
+    "message",
+    "format",
+    "error",
+    "signpost_id",
+    "parent_activity_id",
+];
+
+/// The most a chunk set is let grow to when it is decoded.
+const LARGEST_SET: usize = 64 * 1024 * 1024;
+
+fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
+    Some(u16::from_le_bytes(bytes.get(at..at + 2)?.try_into().ok()?))
+}
+
+fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
+    Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?))
+}
+
+fn u64_at(bytes: &[u8], at: usize) -> Option<u64> {
+    Some(u64::from_le_bytes(bytes.get(at..at + 8)?.try_into().ok()?))
+}
+
+/// The text up to the first zero byte at or after a place.
+fn text_at(bytes: &[u8], at: usize) -> Option<String> {
+    let rest = bytes.get(at..)?;
+    let end = rest.iter().position(|b| *b == 0).unwrap_or(rest.len());
+    Some(String::from_utf8_lossy(&rest[..end]).into_owned())
+}
+
+/// Sixteen bytes as an identifier is written: `0A1B...-...`.
+fn uuid_text(bytes: &[u8]) -> String {
+    let hex: String = bytes.iter().map(|b| format!("{b:02X}")).collect();
+    if hex.len() != 32 {
+        return hex;
+    }
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..]
+    )
+}
+
+/// An identifier as a file is named by it: its digits alone.
+fn bare(uuid: &str) -> String {
+    uuid.chars()
+        .filter(char::is_ascii_hexdigit)
+        .map(|c| c.to_ascii_uppercase())
+        .collect()
+}
+
+/// The chunks of a run of them: each one's tag and what it holds.
+fn chunks(bytes: &[u8]) -> impl Iterator<Item = (u32, &[u8])> {
+    let mut at = 0usize;
+    std::iter::from_fn(move || {
+        let tag = u32_at(bytes, at)?;
+        let length = u64_at(bytes, at + 8)? as usize;
+        let start = at + 16;
+        let end = start.checked_add(length)?.min(bytes.len());
+        let body = bytes.get(start..end)?;
+        // A chunk of no tag and no length is the padding at the end.
+        if tag == 0 && length == 0 {
+            return None;
+        }
+        at = (start + length + 7) & !7;
+        Some((tag, body))
+    })
+}
+
+/// One block of LZ4, decoded.
+pub(crate) fn lz4(block: &[u8], size: usize) -> Option<Vec<u8>> {
+    if size > LARGEST_SET {
+        return None;
+    }
+    let mut out: Vec<u8> = Vec::with_capacity(size);
+    let mut at = 0usize;
+    let more = |at: &mut usize, length: &mut usize| -> Option<()> {
+        loop {
+            let byte = *block.get(*at)?;
+            *at += 1;
+            *length += byte as usize;
+            if byte != 255 {
+                return Some(());
+            }
+        }
+    };
+    while at < block.len() {
+        let token = block[at];
+        at += 1;
+        let mut literal = (token >> 4) as usize;
+        if literal == 15 {
+            more(&mut at, &mut literal)?;
+        }
+        out.extend_from_slice(block.get(at..at.checked_add(literal)?)?);
+        at += literal;
+        if at >= block.len() {
+            break;
+        }
+        let back = u16_at(block, at)? as usize;
+        at += 2;
+        let mut length = (token & 15) as usize;
+        if length == 15 {
+            more(&mut at, &mut length)?;
+        }
+        length += 4;
+        if back == 0 || back > out.len() || out.len() + length > LARGEST_SET {
+            return None;
+        }
+        let from = out.len() - back;
+        for index in 0..length {
+            out.push(out[from + index]);
+        }
+    }
+    Some(out)
+}
+
+/// What a chunk set holds, decoded.
+fn decoded(set: &[u8]) -> Result<Vec<u8>, String> {
+    match set.get(..4) {
+        Some(b"bv41") => {
+            let size = u32_at(set, 4).ok_or("a chunk set is cut short")? as usize;
+            let packed = u32_at(set, 8).ok_or("a chunk set is cut short")? as usize;
+            let block = set.get(12..12 + packed).ok_or("a chunk set is cut short")?;
+            lz4(block, size).ok_or_else(|| "a chunk set's LZ4 could not be decoded".to_string())
+        }
+        Some(b"bv4-") => {
+            let size = u32_at(set, 4).ok_or("a chunk set is cut short")? as usize;
+            Ok(set
+                .get(8..8 + size)
+                .ok_or("a chunk set is cut short")?
+                .to_vec())
+        }
+        Some(magic) if magic.starts_with(b"ZBM") => {
+            if !forensickle_core::lzbitmap::available() {
+                return Err(
+                    "compressed with LZBITMAP, which only a Mac's own decoder reads".to_string(),
+                );
+            }
+            forensickle_core::lzbitmap::decode(set, LARGEST_SET)
+                .ok_or_else(|| "a chunk set's LZBITMAP could not be decoded".to_string())
+        }
+        _ => Err("a chunk set is compressed in a way that is not known".to_string()),
+    }
+}
+
+/// A process as a catalog names it.
+#[derive(Default, Clone)]
+struct Process {
+    pid: u32,
+    euid: u32,
+    main_uuid: Option<String>,
+    dsc_uuid: Option<String>,
+    /// The images loaded in it: where each is loaded, its size and its
+    /// identifier.
+    images: Vec<(u64, u64, String)>,
+    /// What it files messages under, by number.
+    subsystems: HashMap<u16, (String, String)>,
+}
+
+/// The processes of a catalog, by the two numbers a firehose chunk
+/// names its process with.
+fn catalog(body: &[u8]) -> Option<HashMap<(u64, u32), Process>> {
+    let strings_at = u16_at(body, 0)? as usize;
+    let processes_at = u16_at(body, 2)? as usize;
+    let count = u16_at(body, 4)? as usize;
+    const BASE: usize = 24;
+    let uuids: Vec<String> = body
+        .get(BASE..BASE + strings_at)?
+        .chunks_exact(16)
+        .map(|raw| bare(&uuid_text(raw)))
+        .collect();
+    let strings = body.get(BASE + strings_at..BASE + processes_at)?;
+    let named = |index: u16| uuids.get(index as usize).cloned();
+    let mut at = BASE + processes_at;
+    let mut out = HashMap::new();
+    for _ in 0..count {
+        let main = u16_at(body, at + 4)?;
+        let dsc = u16_at(body, at + 6)?;
+        let first = u64_at(body, at + 8)?;
+        let second = u32_at(body, at + 16)?;
+        let mut process = Process {
+            pid: u32_at(body, at + 20)?,
+            euid: u32_at(body, at + 24)?,
+            main_uuid: named(main),
+            dsc_uuid: named(dsc),
+            ..Process::default()
+        };
+        let images = u32_at(body, at + 32)? as usize;
+        at += 40;
+        for _ in 0..images {
+            let size = u32_at(body, at)? as u64;
+            let index = u16_at(body, at + 8)?;
+            let mut load = [0u8; 8];
+            load[..6].copy_from_slice(body.get(at + 10..at + 16)?);
+            if let Some(uuid) = named(index) {
+                process.images.push((u64::from_le_bytes(load), size, uuid));
+            }
+            at += 16;
+        }
+        let subsystems = u32_at(body, at)? as usize;
+        at += 8;
+        for _ in 0..subsystems {
+            let id = u16_at(body, at)?;
+            let subsystem = text_at(strings, u16_at(body, at + 2)? as usize)?;
+            let category = text_at(strings, u16_at(body, at + 4)? as usize)?;
+            process.subsystems.insert(id, (subsystem, category));
+            at += 6;
+        }
+        at = (at + 7) & !7;
+        out.insert((first, second), process);
+    }
+    Some(out)
+}
+
+/// The wordings of one program or library.
+struct UuidText {
+    bytes: Vec<u8>,
+    /// Each run of wordings: where it starts as records count it, its
+    /// length, and where it is in the file.
+    ranges: Vec<(u32, u32, usize)>,
+    image: Option<String>,
+}
+
+impl UuidText {
+    fn read(bytes: Vec<u8>) -> Option<Self> {
+        if u32_at(&bytes, 0)? != 0x6677_8899 {
+            return None;
+        }
+        let count = u32_at(&bytes, 12)? as usize;
+        let mut at = 16usize.checked_add(count.checked_mul(8)?)?;
+        let mut ranges = Vec::with_capacity(count.min(4096));
+        for index in 0..count {
+            let start = u32_at(&bytes, 16 + index * 8)?;
+            let size = u32_at(&bytes, 20 + index * 8)?;
+            ranges.push((start, size, at));
+            at = at.checked_add(size as usize)?;
+        }
+        let image = text_at(&bytes, at);
+        Some(UuidText {
+            bytes,
+            ranges,
+            image,
+        })
+    }
+
+    fn wording(&self, offset: u64) -> Option<String> {
+        let (start, _, at) = self.ranges.iter().find(|(start, size, _)| {
+            offset >= *start as u64 && offset < *start as u64 + *size as u64
+        })?;
+        text_at(&self.bytes, at + (offset - *start as u64) as usize)
+    }
+}
+
+/// The wordings of the libraries shared among all programs.
+struct SharedStrings<'a> {
+    file: Box<dyn ReadSeek + 'a>,
+    /// Each run: where it starts as records count it, where it is in
+    /// the file, its length, and which library it is of.
+    ranges: Vec<(u64, u64, u64, usize)>,
+    /// Each library: its identifier, where its path is in the file,
+    /// and where its code is as records count it, with its length.
+    libraries: Vec<(String, u64, u64, u64)>,
+    paths: HashMap<usize, Option<String>>,
+}
+
+impl<'a> SharedStrings<'a> {
+    fn read(mut file: Box<dyn ReadSeek + 'a>) -> Option<Self> {
+        let mut head = [0u8; 16];
+        file.seek(SeekFrom::Start(0)).ok()?;
+        file.read_exact(&mut head).ok()?;
+        if &head[..4] != b"hcsd" {
+            return None;
+        }
+        let major = u16_at(&head, 4)?;
+        let range_count = u32_at(&head, 8)? as usize;
+        let uuid_count = u32_at(&head, 12)? as usize;
+        let (range_size, uuid_size) = if major == 1 { (16, 28) } else { (24, 32) };
+        if range_count > 4_000_000 || uuid_count > 1_000_000 {
+            return None;
+        }
+        let mut table = vec![0u8; range_count * range_size + uuid_count * uuid_size];
+        file.read_exact(&mut table).ok()?;
+        let mut ranges = Vec::with_capacity(range_count);
+        for index in 0..range_count {
+            let at = index * range_size;
+            ranges.push(if major == 1 {
+                (
+                    u32_at(&table, at + 4)? as u64,
+                    u32_at(&table, at + 8)? as u64,
+                    u32_at(&table, at + 12)? as u64,
+                    u32_at(&table, at)? as usize,
+                )
+            } else {
+                (
+                    u64_at(&table, at)?,
+                    u32_at(&table, at + 8)? as u64,
+                    u32_at(&table, at + 12)? as u64,
+                    u64_at(&table, at + 16)? as usize,
+                )
+            });
+        }
+        let mut libraries = Vec::with_capacity(uuid_count);
+        for index in 0..uuid_count {
+            let at = range_count * range_size + index * uuid_size;
+            let (uuid_at, path_at) = if major == 1 { (8, 24) } else { (12, 28) };
+            let (code_at, code_size) = if major == 1 {
+                (u32_at(&table, at)? as u64, u32_at(&table, at + 4)? as u64)
+            } else {
+                (u64_at(&table, at)?, u32_at(&table, at + 8)? as u64)
+            };
+            libraries.push((
+                bare(&uuid_text(table.get(at + uuid_at..at + uuid_at + 16)?)),
+                u32_at(&table, at + path_at)? as u64,
+                code_at,
+                code_size,
+            ));
+        }
+        Some(SharedStrings {
+            file,
+            ranges,
+            libraries,
+            paths: HashMap::new(),
+        })
+    }
+
+    /// The text at a place in the file, up to its zero byte.
+    fn text(&mut self, at: u64) -> Option<String> {
+        let mut out = Vec::new();
+        self.file.seek(SeekFrom::Start(at)).ok()?;
+        let mut piece = [0u8; 512];
+        // No wording is longer than this.
+        while out.len() < 256 * 1024 {
+            let read = self.file.read(&mut piece).ok()?;
+            if read == 0 {
+                break;
+            }
+            match piece[..read].iter().position(|b| *b == 0) {
+                Some(end) => {
+                    out.extend_from_slice(&piece[..end]);
+                    break;
+                }
+                None => out.extend_from_slice(&piece[..read]),
+            }
+        }
+        Some(String::from_utf8_lossy(&out).into_owned())
+    }
+
+    /// The wording at an offset, and which library it is of.
+    fn wording(&mut self, offset: u64) -> Option<(String, usize)> {
+        let (start, at, _, library) = *self
+            .ranges
+            .iter()
+            .find(|(start, _, size, _)| offset >= *start && offset < start + size)?;
+        Some((self.text(at + (offset - start))?, library))
+    }
+
+    fn library(&mut self, index: usize) -> (Option<String>, Option<String>) {
+        let Some((uuid, path_at, _, _)) = self.libraries.get(index).cloned() else {
+            return (None, None);
+        };
+        if !self.paths.contains_key(&index) {
+            let path = self.text(path_at);
+            self.paths.insert(index, path);
+        }
+        (self.paths[&index].clone(), Some(uuid))
+    }
+
+    /// The library whose code a place is in.
+    fn library_at(&mut self, place: u64) -> (Option<String>, Option<String>) {
+        let found = self
+            .libraries
+            .iter()
+            .position(|(_, _, at, size)| place >= *at && place < at + size);
+        match found {
+            Some(index) => self.library(index),
+            None => (None, None),
+        }
+    }
+
+    /// The path of the library with an identifier.
+    fn library_named(&mut self, uuid: &str) -> Option<String> {
+        let index = self.libraries.iter().position(|(own, ..)| own == uuid)?;
+        self.library(index).0
+    }
+}
+
+/// A wording found, with what it is from.
+#[derive(Clone, Default)]
+struct Wording {
+    format: Option<String>,
+    sender: Option<String>,
+    sender_uuid: Option<String>,
+    error: Option<String>,
+}
+
+/// The files wordings are in, read as they are asked for.
+struct Strings<'a> {
+    text_files: HashMap<String, &'a SourceFile>,
+    shared_files: HashMap<String, &'a SourceFile>,
+    texts: HashMap<String, Option<UuidText>>,
+    shared: HashMap<String, Option<SharedStrings<'a>>>,
+    found: HashMap<(String, u64, bool), Wording>,
+}
+
+impl<'a> Strings<'a> {
+    fn text(&mut self, uuid: &str) -> Option<&UuidText> {
+        if !self.texts.contains_key(uuid) {
+            let read = self
+                .text_files
+                .get(uuid)
+                .and_then(|source| bytes_of(source).ok())
+                .and_then(UuidText::read);
+            self.texts.insert(uuid.to_string(), read);
+        }
+        self.texts.get(uuid)?.as_ref()
+    }
+
+    fn image(&mut self, uuid: &str) -> Option<String> {
+        self.text(uuid)?.image.clone()
+    }
+
+    /// The wording at an offset of a program's or a library's own file.
+    fn in_text(&mut self, uuid: &str, offset: u64) -> Wording {
+        let key = (uuid.to_string(), offset, false);
+        if let Some(found) = self.found.get(&key) {
+            return found.clone();
+        }
+        let mut out = Wording {
+            sender_uuid: Some(uuid.to_string()),
+            ..Wording::default()
+        };
+        match self.text(uuid) {
+            None => out.error = Some(format!("the file of wordings {uuid} was not collected")),
+            Some(text) => {
+                out.sender = text.image.clone();
+                out.format = text.wording(offset);
+                if out.format.is_none() {
+                    out.error = Some("the wording is not in its file".to_string());
+                }
+            }
+        }
+        self.found.insert(key, out.clone());
+        out
+    }
+
+    fn shared(&mut self, uuid: &str) -> Option<&mut SharedStrings<'a>> {
+        if !self.shared.contains_key(uuid) {
+            let read = self
+                .shared_files
+                .get(uuid)
+                .and_then(|source| source.open().ok())
+                .and_then(SharedStrings::read);
+            self.shared.insert(uuid.to_string(), read);
+        }
+        self.shared.get_mut(uuid).and_then(Option::as_mut)
+    }
+
+    /// The shared library whose code a place is in: its path and its
+    /// identifier.
+    fn shared_at(&mut self, uuid: &str, place: u64) -> (Option<String>, Option<String>) {
+        match self.shared(uuid) {
+            Some(shared) => shared.library_at(place),
+            None => (None, None),
+        }
+    }
+
+    /// The wording at an offset of the shared libraries' file.
+    fn in_shared(&mut self, uuid: &str, offset: u64) -> Wording {
+        let key = (uuid.to_string(), offset, true);
+        if let Some(found) = self.found.get(&key) {
+            return found.clone();
+        }
+        if !self.shared.contains_key(uuid) {
+            let read = self
+                .shared_files
+                .get(uuid)
+                .and_then(|source| source.open().ok())
+                .and_then(SharedStrings::read);
+            self.shared.insert(uuid.to_string(), read);
+        }
+        let mut out = Wording::default();
+        match self.shared.get_mut(uuid).and_then(Option::as_mut) {
+            None => {
+                out.error = Some(format!(
+                    "the shared file of wordings {uuid} was not collected"
+                ))
+            }
+            Some(shared) => match shared.wording(offset) {
+                Some((format, library)) => {
+                    out.format = Some(format);
+                    (out.sender, out.sender_uuid) = shared.library(library);
+                }
+                None => out.error = Some("the wording is not in the shared file".to_string()),
+            },
+        }
+        self.found.insert(key, out.clone());
+        out
+    }
+}
+
+/// What turns ticks since a start of the machine into a time.
+#[derive(Default)]
+struct Clock {
+    /// For each start: the ratio of a tick to a nanosecond, when the
+    /// machine started, and the moments at which both counts are known.
+    boots: HashMap<String, (u64, u64, i64, Vec<(u64, i64)>)>,
+}
+
+impl Clock {
+    fn add(&mut self, bytes: &[u8]) {
+        let mut at = 0usize;
+        let mut boot: Option<String> = None;
+        while at + 8 <= bytes.len() {
+            let size = u16_at(bytes, at + 2).unwrap_or(0) as usize;
+            if u16_at(bytes, at) == Some(0xbbb0) && size >= 48 {
+                let Some(raw) = bytes.get(at + 8..at + 24) else {
+                    break;
+                };
+                let uuid = bare(&uuid_text(raw));
+                let numerator = u32_at(bytes, at + 24).unwrap_or(1) as u64;
+                let denominator = u32_at(bytes, at + 28).unwrap_or(1) as u64;
+                let started = u64_at(bytes, at + 32).unwrap_or(0) as i64;
+                self.boots.entry(uuid.clone()).or_insert((
+                    numerator.max(1),
+                    denominator.max(1),
+                    started,
+                    Vec::new(),
+                ));
+                boot = Some(uuid);
+                at += size;
+            } else if u32_at(bytes, at) == Some(0x0020_7354) {
+                let size = 32;
+                let ticks = u64_at(bytes, at + 8);
+                let wall = u64_at(bytes, at + 16);
+                if let (Some(boot), Some(ticks), Some(wall)) = (&boot, ticks, wall) {
+                    if let Some(entry) = self.boots.get_mut(boot) {
+                        entry.3.push((ticks, wall as i64));
+                    }
+                }
+                at += size;
+            } else {
+                break;
+            }
+        }
+    }
+
+    fn sort(&mut self) {
+        for entry in self.boots.values_mut() {
+            entry.3.sort_unstable();
+        }
+    }
+
+    /// The time of a count of ticks in one start, UTC epoch ms.
+    fn time(&self, boot: &str, ticks: u64) -> Option<i64> {
+        let (numerator, denominator, started, points) = self.boots.get(boot)?;
+        let after = points.partition_point(|(at, _)| *at <= ticks);
+        let (from, wall) = match after.checked_sub(1).and_then(|index| points.get(index)) {
+            Some((at, wall)) => (*at, *wall),
+            None => (0, *started),
+        };
+        let nanos = (ticks - from) as u128 * *numerator as u128 / *denominator as u128;
+        Some(((wall as i128 + nanos as i128) / 1_000_000) as i64)
+    }
+}
+
+/// One value a record carries for its wording.
+enum Item {
+    /// A number, as its bytes.
+    Number(Vec<u8>),
+    Text(String),
+    Bytes(Vec<u8>),
+    /// A value the system did not keep.
+    Private,
+    /// A text or an object there was none of.
+    Absent,
+    /// A precision given by the record and not by the wording.
+    Precision(usize),
+}
+
+/// The values of a record: its list of them, with the texts after it.
+fn items(data: &[u8], private: &[u8], private_base: usize) -> Vec<Item> {
+    let Some(count) = data.get(1).copied() else {
+        return Vec::new();
+    };
+    let mut heads = Vec::new();
+    let mut at = 2usize;
+    for _ in 0..count {
+        let (Some(kind), Some(size)) = (data.get(at).copied(), data.get(at + 1).copied()) else {
+            break;
+        };
+        let Some(body) = data.get(at + 2..at + 2 + size as usize) else {
+            break;
+        };
+        heads.push((kind, body));
+        at += 2 + size as usize;
+    }
+    let texts = data.get(at..).unwrap_or_default();
+    heads
+        .into_iter()
+        .map(|(kind, body)| {
+            let slice = |from: &[u8], base: usize| -> Option<Vec<u8>> {
+                let offset = (u16_at(body, 0)? as usize).checked_sub(base)?;
+                let size = u16_at(body, 2)? as usize;
+                Some(from.get(offset..offset + size)?.to_vec())
+            };
+            let text = |bytes: Vec<u8>| {
+                let end = bytes.iter().position(|b| *b == 0).unwrap_or(bytes.len());
+                String::from_utf8_lossy(&bytes[..end]).into_owned()
+            };
+            match kind {
+                0x00 | 0x02 => Item::Number(body.to_vec()),
+                0x10 | 0x12 => {
+                    let mut raw = [0u8; 8];
+                    let length = body.len().min(8);
+                    raw[..length].copy_from_slice(&body[..length]);
+                    Item::Precision(u64::from_le_bytes(raw) as usize)
+                }
+                // No length at all is no text; an empty one has its end.
+                0x20 | 0x22 | 0x40 | 0x42 if u16_at(body, 2) == Some(0) => Item::Absent,
+                0x20 | 0x22 | 0x40 | 0x42 => match slice(texts, 0) {
+                    Some(bytes) => Item::Text(text(bytes)),
+                    None => Item::Private,
+                },
+                0x30 | 0x32 | 0xf2 => match slice(texts, 0) {
+                    Some(bytes) => Item::Bytes(bytes),
+                    None => Item::Private,
+                },
+                0x21 | 0x25 | 0x41 | 0x45 | 0x81 | 0x85 => match slice(private, private_base) {
+                    Some(bytes) if !bytes.is_empty() => Item::Text(text(bytes)),
+                    _ => Item::Private,
+                },
+                0x31 | 0x35 => match slice(private, private_base) {
+                    Some(bytes) if !bytes.is_empty() => Item::Bytes(bytes),
+                    _ => Item::Private,
+                },
+                _ => Item::Private,
+            }
+        })
+        .collect()
+}
+
+/// What an error number of the system means, as `strerror` gives it.
+fn errno(number: i128) -> String {
+    const MEANINGS: [&str; 107] = [
+        "Undefined error: 0",
+        "Operation not permitted",
+        "No such file or directory",
+        "No such process",
+        "Interrupted system call",
+        "Input/output error",
+        "Device not configured",
+        "Argument list too long",
+        "Exec format error",
+        "Bad file descriptor",
+        "No child processes",
+        "Resource deadlock avoided",
+        "Cannot allocate memory",
+        "Permission denied",
+        "Bad address",
+        "Block device required",
+        "Resource busy",
+        "File exists",
+        "Cross-device link",
+        "Operation not supported by device",
+        "Not a directory",
+        "Is a directory",
+        "Invalid argument",
+        "Too many open files in system",
+        "Too many open files",
+        "Inappropriate ioctl for device",
+        "Text file busy",
+        "File too large",
+        "No space left on device",
+        "Illegal seek",
+        "Read-only file system",
+        "Too many links",
+        "Broken pipe",
+        "Numerical argument out of domain",
+        "Result too large",
+        "Resource temporarily unavailable",
+        "Operation now in progress",
+        "Operation already in progress",
+        "Socket operation on non-socket",
+        "Destination address required",
+        "Message too long",
+        "Protocol wrong type for socket",
+        "Protocol not available",
+        "Protocol not supported",
+        "Socket type not supported",
+        "Operation not supported",
+        "Protocol family not supported",
+        "Address family not supported by protocol family",
+        "Address already in use",
+        "Can't assign requested address",
+        "Network is down",
+        "Network is unreachable",
+        "Network dropped connection on reset",
+        "Software caused connection abort",
+        "Connection reset by peer",
+        "No buffer space available",
+        "Socket is already connected",
+        "Socket is not connected",
+        "Can't send after socket shutdown",
+        "Too many references: can't splice",
+        "Operation timed out",
+        "Connection refused",
+        "Too many levels of symbolic links",
+        "File name too long",
+        "Host is down",
+        "No route to host",
+        "Directory not empty",
+        "Too many processes",
+        "Too many users",
+        "Disc quota exceeded",
+        "Stale NFS file handle",
+        "Too many levels of remote in path",
+        "RPC struct is bad",
+        "RPC version wrong",
+        "RPC prog. not avail",
+        "Program version wrong",
+        "Bad procedure for program",
+        "No locks available",
+        "Function not implemented",
+        "Inappropriate file type or format",
+        "Authentication error",
+        "Need authenticator",
+        "Device power is off",
+        "Device error",
+        "Value too large to be stored in data type",
+        "Bad executable (or shared library)",
+        "Bad CPU type in executable",
+        "Shared library version mismatch",
+        "Malformed Mach-o file",
+        "Operation canceled",
+        "Identifier removed",
+        "No message of desired type",
+        "Illegal byte sequence",
+        "Attribute not found",
+        "Bad message",
+        "EMULTIHOP (Reserved)",
+        "No message available on STREAM",
+        "ENOLINK (Reserved)",
+        "No STREAM resources",
+        "Not a STREAM",
+        "Protocol error",
+        "STREAM ioctl timeout",
+        "Operation not supported on socket",
+        "Policy not found",
+        "State not recoverable",
+        "Previous owner died",
+        "Interface output queue is full",
+    ];
+    match usize::try_from(number).ok().and_then(|n| MEANINGS.get(n)) {
+        Some(meaning) => meaning.to_string(),
+        None => format!("Unknown error: {number}"),
+    }
+}
+
+/// Bytes as base64, with padding.
+fn base64(bytes: &[u8]) -> String {
+    const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for group in bytes.chunks(3) {
+        let whole = (group[0] as u32) << 16
+            | (*group.get(1).unwrap_or(&0) as u32) << 8
+            | *group.get(2).unwrap_or(&0) as u32;
+        for place in 0..4 {
+            if place <= group.len() {
+                out.push(LETTERS[(whole >> (18 - 6 * place) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+/// A number's bytes as a number, signed or not by how wide it is.
+fn number(raw: &[u8], signed: bool) -> i128 {
+    let mut wide = [0u8; 8];
+    let length = raw.len().min(8);
+    wide[..length].copy_from_slice(&raw[..length]);
+    let value = u64::from_le_bytes(wide);
+    if !signed {
+        return value as i128;
+    }
+    match length {
+        1 => value as u8 as i8 as i128,
+        2 => value as u16 as i16 as i128,
+        4 => value as u32 as i32 as i128,
+        _ => value as i64 as i128,
+    }
+}
+
+/// A value padded as a wording asks.
+fn padded(text: String, width: usize, left: bool, zero: bool) -> String {
+    let length = text.chars().count();
+    if length >= width {
+        return text;
+    }
+    let fill = width - length;
+    if left {
+        format!("{text}{}", " ".repeat(fill))
+    } else if zero {
+        let (sign, digits) = match text.strip_prefix('-') {
+            Some(digits) => ("-", digits),
+            None => ("", text.as_str()),
+        };
+        format!("{sign}{}{digits}", "0".repeat(fill))
+    } else {
+        format!("{}{text}", " ".repeat(fill))
+    }
+}
+
+/// A wording with its values put in.
+pub(crate) fn rendered(format: &str, values: &[Item]) -> String {
+    let mut out = String::with_capacity(format.len() + 32);
+    // A record that carries no values at all for a wording that takes
+    // some is one whose values the system did not keep.
+    let lone = values.is_empty();
+    let mut values = values.iter().peekable();
+    let chars: Vec<char> = format.chars().collect();
+    let mut at = 0usize;
+    while at < chars.len() {
+        if chars[at] != '%' {
+            out.push(chars[at]);
+            at += 1;
+            continue;
+        }
+        if chars.get(at + 1) == Some(&'%') {
+            out.push('%');
+            at += 2;
+            continue;
+        }
+        let begun = at;
+        at += 1;
+        // What stands in braces says how a value is kept and shown.
+        let mut kind = String::new();
+        if chars.get(at) == Some(&'{') {
+            let Some(end) = chars[at..].iter().position(|c| *c == '}') else {
+                out.push('%');
+                at = begun + 1;
+                continue;
+            };
+            kind = chars[at + 1..at + end].iter().collect();
+            at += end + 1;
+        }
+        let (mut left, mut zero, mut plus, mut alternate) = (false, false, false, false);
+        while let Some(flag) = chars.get(at) {
+            match flag {
+                '-' => left = true,
+                '0' => zero = true,
+                '+' => plus = true,
+                '#' => alternate = true,
+                ' ' | '\'' => {}
+                _ => break,
+            }
+            at += 1;
+        }
+        let digits = |at: &mut usize| {
+            let mut value: Option<usize> = None;
+            while let Some(digit) = chars.get(*at).and_then(|c| c.to_digit(10)) {
+                value = Some(value.unwrap_or(0).saturating_mul(10) + digit as usize);
+                *at += 1;
+            }
+            value
+        };
+        let mut width = digits(&mut at).unwrap_or(0);
+        if chars.get(at) == Some(&'*') {
+            at += 1;
+            if let Some(Item::Precision(given)) = values.peek() {
+                width = *given;
+                values.next();
+            }
+        }
+        let mut precision: Option<usize> = None;
+        if chars.get(at) == Some(&'.') {
+            at += 1;
+            if chars.get(at) == Some(&'*') {
+                at += 1;
+                if let Some(Item::Precision(given)) = values.peek() {
+                    precision = Some(*given);
+                    values.next();
+                }
+            } else {
+                precision = Some(digits(&mut at).unwrap_or(0));
+            }
+        }
+        while matches!(chars.get(at), Some('h' | 'l' | 'q' | 'L' | 'z' | 't' | 'j')) {
+            at += 1;
+        }
+        let Some(conversion) = chars.get(at).copied() else {
+            out.extend(&chars[begun..]);
+            break;
+        };
+        at += 1;
+        // A precision the record gives may come without the wording
+        // asking for one.
+        while let Some(Item::Precision(given)) = values.peek() {
+            precision = Some(*given);
+            values.next();
+        }
+        let shown = match (conversion, values.next()) {
+            ('m', value) => match value {
+                Some(Item::Number(raw)) => number(raw, true).to_string(),
+                _ => String::new(),
+            },
+            (_, None) if lone => "<private>".to_string(),
+            (_, None) => "<decode: missing data>".to_string(),
+            (_, Some(Item::Private)) => "<private>".to_string(),
+            (_, Some(Item::Absent)) => "(null)".to_string(),
+            (_, Some(Item::Precision(_))) => String::new(),
+            (_, Some(Item::Text(text))) => {
+                let text: String = match precision {
+                    Some(most) => text.chars().take(most).collect(),
+                    None => text.clone(),
+                };
+                if kind.contains("location:escape_only") {
+                    let escaped = text
+                        .replace('\\', "\\\\")
+                        .replace('"', "\\\"")
+                        .replace('/', "\\/");
+                    format!("\"{escaped}\"")
+                } else {
+                    text
+                }
+            }
+            (_, Some(Item::Bytes(bytes))) => {
+                if kind.contains("uuid_t") && bytes.len() == 16 {
+                    uuid_text(bytes)
+                } else if kind.contains("mask.hash") {
+                    format!("<mask.hash: '{}'>", base64(bytes))
+                } else {
+                    let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02X}")).collect();
+                    format!("'{}'", hex.join(" "))
+                }
+            }
+            (conversion, Some(Item::Number(raw))) => {
+                let shout = kind.contains("BOOL");
+                let kind = kind.to_ascii_lowercase();
+                match conversion {
+                    'd' | 'i' | 'D' => {
+                        let value = number(raw, true);
+                        if shout {
+                            if value != 0 { "YES" } else { "NO" }.to_string()
+                        } else if kind.contains("errno") {
+                            format!("[{value}: {}]", errno(value))
+                        } else if kind.contains("bool") {
+                            (value != 0).to_string()
+                        } else if plus && value >= 0 {
+                            format!("+{value}")
+                        } else {
+                            value.to_string()
+                        }
+                    }
+                    'u' | 'U' => number(raw, false).to_string(),
+                    'x' => {
+                        let text = format!("{:x}", number(raw, false));
+                        if alternate {
+                            format!("0x{text}")
+                        } else {
+                            text
+                        }
+                    }
+                    'X' => {
+                        let text = format!("{:X}", number(raw, false));
+                        if alternate {
+                            format!("0X{text}")
+                        } else {
+                            text
+                        }
+                    }
+                    'o' | 'O' => format!("{:o}", number(raw, false)),
+                    'p' => format!("0x{:x}", number(raw, false)),
+                    'c' | 'C' => char::from_u32(number(raw, false) as u32)
+                        .map(String::from)
+                        .unwrap_or_default(),
+                    'f' | 'F' | 'e' | 'E' | 'g' | 'G' | 'a' | 'A' => {
+                        let value = if raw.len() == 4 {
+                            f32::from_bits(number(raw, false) as u32) as f64
+                        } else {
+                            f64::from_bits(number(raw, false) as u64)
+                        };
+                        match conversion {
+                            _ if value.is_nan() => "nan".to_string(),
+                            _ if value.is_infinite() && value > 0.0 => "inf".to_string(),
+                            _ if value.is_infinite() => "-inf".to_string(),
+                            'f' | 'F' => format!("{value:.*}", precision.unwrap_or(6)),
+                            'e' | 'E' => format!("{value:.*e}", precision.unwrap_or(6)),
+                            _ => format!("{value}"),
+                        }
+                    }
+                    _ => number(raw, true).to_string(),
+                }
+            }
+        };
+        out.push_str(&padded(shown, width, left, zero));
+    }
+    out
+}
+
+fn level(kind: u8) -> Option<&'static str> {
+    Some(match kind {
+        0x00 => "Default",
+        0x01 => "Info",
+        0x02 => "Debug",
+        0x10 => "Error",
+        0x11 => "Fault",
+        _ => return None,
+    })
+}
+
+struct Trace<'s, 'a> {
+    source: &'s str,
+    store: String,
+    boot: Option<String>,
+    clock: &'s Clock,
+    strings: &'s mut Strings<'a>,
+    counts: HashMap<&'static str, u64>,
+    /// The values of records too long for their own chunk, by the
+    /// process and the number a record names them with: what is shown,
+    /// and what the system kept apart.
+    oversize: HashMap<(u64, u32, u32), (Vec<u8>, Vec<u8>)>,
+}
+
+impl Trace<'_, '_> {
+    fn blank(&self) -> Map<String, Value> {
+        let mut entry = Map::new();
+        for field in FIELDS {
+            entry.insert(field.to_string(), Value::Null);
+        }
+        entry.insert("source".into(), json!(self.source));
+        entry.insert("store".into(), json!(self.store));
+        entry.insert("boot_uuid".into(), json!(self.boot.as_deref().map(dashed)));
+        entry
+    }
+
+    /// The records of one process's chunk.
+    fn firehose(
+        &mut self,
+        chunk: &[u8],
+        processes: &HashMap<(u64, u32), Process>,
+        sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<(), ParseError> {
+        let (Some(first), Some(second), Some(public), Some(private_at), Some(base)) = (
+            u64_at(chunk, 0),
+            u32_at(chunk, 8),
+            u16_at(chunk, 16),
+            u16_at(chunk, 18),
+            u64_at(chunk, 24),
+        ) else {
+            return Ok(());
+        };
+        let none = Process::default();
+        let process = processes.get(&(first, second)).unwrap_or(&none);
+        let end = (16 + public as usize).min(chunk.len());
+        // What the system kept apart is at the end of the chunk, and
+        // records point into it by where it would stand in a full one.
+        let private_base = private_at as usize;
+        let private: &[u8] = if private_base < 0x1000 {
+            let length = 0x1000 - private_base;
+            chunk
+                .len()
+                .checked_sub(length)
+                .and_then(|from| chunk.get(from..))
+                .unwrap_or_default()
+        } else {
+            &[]
+        };
+        let mut at = 32usize;
+        while at + 24 <= end {
+            let kind = chunk[at];
+            let log_type = chunk[at + 1];
+            let flags = u16_at(chunk, at + 2).unwrap_or(0);
+            let location = u32_at(chunk, at + 4).unwrap_or(0);
+            let thread = u64_at(chunk, at + 8).unwrap_or(0);
+            let low = u32_at(chunk, at + 16).unwrap_or(0) as u64;
+            let high = u16_at(chunk, at + 20).unwrap_or(0) as u64;
+            let size = u16_at(chunk, at + 22).unwrap_or(0) as usize;
+            if kind == 0 && size == 0 {
+                break;
+            }
+            let Some(data) = chunk.get(at + 24..at + 24 + size) else {
+                break;
+            };
+            at = (at + 24 + size + 7) & !7;
+            let event_type = match kind {
+                2 => "activity",
+                3 => "trace",
+                4 => "log",
+                6 => "signpost",
+                7 => "loss",
+                _ => continue,
+            };
+            let ticks = base + (low | high << 32);
+            let mut entry = self.begin(event_type, process, ticks, Some(thread));
+            if matches!(kind, 2 | 4 | 6) {
+                self.message(
+                    &mut entry,
+                    process,
+                    (kind, log_type, flags, location),
+                    data,
+                    private,
+                    private_base,
+                    (first, second),
+                );
+            }
+            sink(Value::Object(entry))?;
+        }
+        Ok(())
+    }
+
+    /// The start of an entry for a record of a process at a moment.
+    fn begin(
+        &mut self,
+        event_type: &'static str,
+        process: &Process,
+        ticks: u64,
+        thread: Option<u64>,
+    ) -> Map<String, Value> {
+        *self.counts.entry(event_type).or_default() += 1;
+        let mut entry = self.blank();
+        entry.insert("event_type".into(), json!(event_type));
+        entry.insert("mach_time".into(), json!(ticks));
+        entry.insert(
+            "time".into(),
+            json!(self
+                .boot
+                .as_deref()
+                .and_then(|boot| self.clock.time(boot, ticks))),
+        );
+        entry.insert("thread_id".into(), json!(thread));
+        entry.insert("pid".into(), json!(process.pid));
+        entry.insert("user_id".into(), json!(process.euid));
+        let main = process.main_uuid.clone();
+        entry.insert("process_uuid".into(), json!(main.as_deref().map(dashed)));
+        let image = main.as_deref().and_then(|uuid| self.strings.image(uuid));
+        entry.insert("process".into(), json!(image));
+        entry
+    }
+
+    /// The values of a record too long for its own chunk, kept for the
+    /// record that names them.
+    fn keep_oversize(&mut self, chunk: &[u8]) {
+        let (Some(first), Some(second), Some(number), Some(shown), Some(apart)) = (
+            u64_at(chunk, 0),
+            u32_at(chunk, 8),
+            u32_at(chunk, 24),
+            u16_at(chunk, 28),
+            u16_at(chunk, 30),
+        ) else {
+            return;
+        };
+        let end = (32 + shown as usize).min(chunk.len());
+        let public = chunk.get(32..end).unwrap_or_default().to_vec();
+        let private = chunk
+            .get(end..(end + apart as usize).min(chunk.len()))
+            .unwrap_or_default()
+            .to_vec();
+        self.oversize
+            .insert((first, second, number), (public, private));
+    }
+
+    /// A message logged whole, with no wording kept apart from it.
+    fn simple(
+        &mut self,
+        chunk: &[u8],
+        processes: &HashMap<(u64, u32), Process>,
+        sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<(), ParseError> {
+        let (Some(first), Some(second), Some(ticks), Some(thread), Some(level_of)) = (
+            u64_at(chunk, 0),
+            u64_at(chunk, 8),
+            u64_at(chunk, 16),
+            u64_at(chunk, 24),
+            chunk.get(13).copied(),
+        ) else {
+            return Ok(());
+        };
+        let none = Process::default();
+        let process = processes.get(&(first, second as u32)).unwrap_or(&none);
+        let mut entry = self.begin("log", process, ticks, Some(thread));
+        entry.insert("level".into(), json!(level(level_of)));
+        let sender = chunk.get(40..56).map(|raw| bare(&uuid_text(raw)));
+        if let Some(sender) = sender.filter(|uuid| uuid.chars().any(|c| c != '0')) {
+            let shared = chunk.get(56..72).map(|raw| bare(&uuid_text(raw)));
+            let path = self.strings.image(&sender).or_else(|| {
+                self.strings
+                    .shared(&shared.unwrap_or_default())?
+                    .library_named(&sender)
+            });
+            entry.insert("sender".into(), json!(path));
+            entry.insert("sender_uuid".into(), json!(dashed(&sender)));
+        }
+        let subsystem = u32_at(chunk, 76).unwrap_or(0) as usize;
+        let message = u32_at(chunk, 80).unwrap_or(0) as usize;
+        if subsystem > 0 {
+            entry.insert("subsystem".into(), json!(text_at(chunk, 84)));
+        }
+        let from = 84 + subsystem;
+        let text = chunk
+            .get(from..(from + message).min(chunk.len()))
+            .and_then(|bytes| text_at(bytes, 0));
+        entry.insert(
+            "message".into(),
+            json!(text.map(|t| t.trim_end().to_string())),
+        );
+        sink(Value::Object(entry))
+    }
+
+    /// A program's account of its own state, given when asked. Only
+    /// what it is called is read.
+    fn state(
+        &mut self,
+        chunk: &[u8],
+        processes: &HashMap<(u64, u32), Process>,
+        sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<(), ParseError> {
+        let (Some(first), Some(second), Some(ticks)) =
+            (u64_at(chunk, 0), u32_at(chunk, 8), u64_at(chunk, 16))
+        else {
+            return Ok(());
+        };
+        let none = Process::default();
+        let process = processes.get(&(first, second)).unwrap_or(&none);
+        let mut entry = self.begin("state", process, ticks, None);
+        entry.insert("activity_id".into(), json!(activity(chunk, 24)));
+        let sender = chunk.get(32..48).map(|raw| bare(&uuid_text(raw)));
+        if let Some(sender) = sender {
+            entry.insert("sender".into(), json!(self.strings.image(&sender)));
+            entry.insert("sender_uuid".into(), json!(dashed(&sender)));
+        }
+        entry.insert("message".into(), json!(text_at(chunk, 56 + 128)));
+        sink(Value::Object(entry))
+    }
+
+    /// What a log or signpost record says.
+    fn message(
+        &mut self,
+        entry: &mut Map<String, Value>,
+        process: &Process,
+        (kind, log_type, flags, location): (u8, u8, u16, u32),
+        data: &[u8],
+        private: &[u8],
+        private_base: usize,
+        ids: (u64, u32),
+    ) {
+        let mut at = 0usize;
+        if flags & 0x0001 != 0 {
+            entry.insert("activity_id".into(), json!(activity(data, at)));
+            at += 8;
+        }
+        if kind == 2 {
+            // An activity begun: the process's own number for itself,
+            // the activity this one is within, and then its own.
+            if flags & 0x0010 != 0 {
+                at += 8;
+            }
+            if flags & 0x0200 != 0 {
+                entry.insert("parent_activity_id".into(), json!(activity(data, at)));
+                at += 8;
+            }
+            entry.insert("activity_id".into(), json!(activity(data, at)));
+            at += 8;
+        }
+        // What the system kept apart for this record: where it starts,
+        // counted as the chunk counts, and how long it is.
+        let mut apart: &[u8] = &[];
+        if flags & 0x0100 != 0 {
+            let from = (u16_at(data, at).unwrap_or(0) as usize).checked_sub(private_base);
+            let length = u16_at(data, at + 2).unwrap_or(0) as usize;
+            apart = from
+                .and_then(|from| private.get(from..(from + length).min(private.len())))
+                .unwrap_or_default();
+            at += 4;
+        }
+        // Four bytes more, which are not understood, come with this.
+        if flags & 0x0040 != 0 {
+            at += 4;
+        }
+        let counter = u32_at(data, at).unwrap_or(0) as u64;
+        at += 4;
+        let location = location as u64;
+        let main = process.main_uuid.clone().unwrap_or_default();
+        let wording = match flags & 0x000e {
+            0x2 => self.strings.in_text(&main, location),
+            0x4 => {
+                let mut offset = location;
+                if flags & 0x0020 != 0 {
+                    offset |= (u16_at(data, at).unwrap_or(0) as u64) << 31;
+                    at += 2;
+                }
+                if location & 0x8000_0000 != 0 {
+                    Wording::default()
+                } else {
+                    self.shared(process, offset)
+                }
+            }
+            0x8 => {
+                let whole = (u16_at(data, at).unwrap_or(0) as u64) << 32 | counter;
+                at += 2;
+                let image = process
+                    .images
+                    .iter()
+                    .find(|(load, size, _)| whole >= *load && whole < load + size)
+                    .map(|(_, _, uuid)| uuid.clone());
+                match image {
+                    Some(uuid) => self.strings.in_text(&uuid, location),
+                    None => Wording {
+                        error: Some("the image the message is from is not listed".to_string()),
+                        ..Wording::default()
+                    },
+                }
+            }
+            0xa => {
+                let uuid = data.get(at..at + 16).map(|raw| bare(&uuid_text(raw)));
+                at += 16;
+                self.strings.in_text(&uuid.unwrap_or_default(), location)
+            }
+            0xc => {
+                let mut offset = location;
+                if flags & 0x0020 != 0 {
+                    at += 2;
+                }
+                offset |= (u16_at(data, at).unwrap_or(0) as u64) << 31;
+                at += 2;
+                self.shared(process, offset)
+            }
+            _ => Wording {
+                error: Some("the message's wording is kept in a way that is not known".to_string()),
+                ..Wording::default()
+            },
+        };
+        if flags & 0x0200 != 0 && kind != 2 {
+            let id = u16_at(data, at).unwrap_or(0);
+            at += 2;
+            if let Some((subsystem, category)) = process.subsystems.get(&id) {
+                entry.insert("subsystem".into(), json!(subsystem));
+                entry.insert("category".into(), json!(category));
+            }
+        }
+        if kind == 6 {
+            entry.insert("signpost_id".into(), json!(u64_at(data, at)));
+            at += 8;
+            entry.insert(
+                "level".into(),
+                json!(match log_type & 0x0f {
+                    1 => "begin",
+                    2 => "end",
+                    _ => "event",
+                }),
+            );
+        } else if kind == 4 {
+            entry.insert("level".into(), json!(level(log_type)));
+        }
+        if flags & 0x0400 != 0 {
+            at += 1;
+        }
+        let mut elsewhere: Option<u32> = None;
+        if flags & 0x0800 != 0 {
+            elsewhere = u16_at(data, at).map(u32::from);
+            at += 2;
+        }
+        if kind == 6 && flags & 0x8000 != 0 {
+            at += 4;
+            if flags & 0x000e == 0xc {
+                at += 2;
+            }
+        }
+        // A wording whose place has its top bit set is no wording: the
+        // message is the one text the record carries.
+        let dynamic = location & 0x8000_0000 != 0;
+        let format = if dynamic {
+            Some("%s".to_string())
+        } else {
+            wording.format.clone()
+        };
+        let mut wording = wording;
+        if wording.sender_uuid.is_none() && matches!(flags & 0x000e, 0x4 | 0xc) {
+            // No wording to say which library: the place in the code
+            // the message was logged from says.
+            if let Some(uuid) = &process.dsc_uuid {
+                (wording.sender, wording.sender_uuid) = self.strings.shared_at(uuid, counter);
+            }
+        }
+        entry.insert("sender".into(), json!(wording.sender));
+        entry.insert(
+            "sender_uuid".into(),
+            json!(wording.sender_uuid.as_deref().map(dashed)),
+        );
+        match &format {
+            Some(name) if kind == 2 => {
+                entry.insert("message".into(), json!(name));
+            }
+            Some(format) => {
+                let kept = elsewhere.and_then(|number| self.oversize.get(&(ids.0, ids.1, number)));
+                let values = match kept {
+                    Some((shown, apart)) => items(shown, apart, 0),
+                    None => items(data.get(at..).unwrap_or_default(), apart, 0),
+                };
+                // The system shows a message without the space or line
+                // end it was logged with.
+                entry.insert(
+                    "message".into(),
+                    json!(rendered(format, &values).trim_end()),
+                );
+                entry.insert("format".into(), json!(format));
+            }
+            None => {
+                entry.insert("error".into(), json!(wording.error));
+            }
+        }
+    }
+
+    fn shared(&mut self, process: &Process, offset: u64) -> Wording {
+        match &process.dsc_uuid {
+            Some(uuid) => self.strings.in_shared(uuid, offset),
+            None => Wording {
+                error: Some("the process names no shared file of wordings".to_string()),
+                ..Wording::default()
+            },
+        }
+    }
+}
+
+/// The number of an activity: the low 63 bits of the eight a record
+/// keeps it in, the top one being set on every one.
+fn activity(data: &[u8], at: usize) -> Option<u64> {
+    u64_at(data, at).map(|raw| raw & 0x7fff_ffff_ffff_ffff)
+}
+
+/// An identifier with its dashes, from its digits alone.
+fn dashed(bare: &str) -> String {
+    if bare.len() != 32 || !bare.is_ascii() {
+        return bare.to_string();
+    }
+    format!(
+        "{}-{}-{}-{}-{}",
+        &bare[..8],
+        &bare[8..12],
+        &bare[12..16],
+        &bare[16..20],
+        &bare[20..]
+    )
+}
+
+/// What kind of file a source is, with the identifier it is named by
+/// where it is a file of wordings.
+enum Kind {
+    Trace,
+    Clock,
+    Text(String),
+    Shared(String),
+    Other,
+}
+
+fn kind(path: &str) -> Kind {
+    let path = path.replace('\\', "/");
+    let lower = path.to_ascii_lowercase();
+    let parts: Vec<&str> = path.split('/').collect();
+    let name = parts.last().copied().unwrap_or_default();
+    let folder = parts.len().checked_sub(2).map(|index| parts[index]);
+    if lower.ends_with(".tracev3") {
+        Kind::Trace
+    } else if lower.ends_with(".timesync") {
+        Kind::Clock
+    } else if lower.contains("/uuidtext/") {
+        match folder {
+            Some(folder) if folder.eq_ignore_ascii_case("dsc") => Kind::Shared(bare(name)),
+            Some(folder) if folder.len() == 2 => Kind::Text(bare(&format!("{folder}{name}"))),
+            _ => Kind::Other,
+        }
+    } else {
+        Kind::Other
+    }
+}
+
+impl Parser for UnifiedLog {
+    fn artifact_id(&self) -> &'static str {
+        "unified_log"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &FIELDS
+    }
+
+    fn streamed(&self) -> bool {
+        true
+    }
+
+    fn together(&self) -> bool {
+        true
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        self.parse_each(sources, &mut |entry| {
+            entries.push(entry);
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+
+    fn parse_each(
+        &self,
+        sources: &[SourceFile],
+        sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<Value, ParseError> {
+        let mut clock = Clock::default();
+        let mut strings = Strings {
+            text_files: HashMap::new(),
+            shared_files: HashMap::new(),
+            texts: HashMap::new(),
+            shared: HashMap::new(),
+            found: HashMap::new(),
+        };
+        let mut traces = Vec::new();
+        for source in sources {
+            match kind(&source.original_path) {
+                Kind::Trace => traces.push(source),
+                Kind::Clock => clock.add(&bytes_of(source)?),
+                Kind::Text(uuid) => {
+                    strings.text_files.insert(uuid, source);
+                }
+                Kind::Shared(uuid) => {
+                    strings.shared_files.insert(uuid, source);
+                }
+                Kind::Other => {}
+            }
+        }
+        clock.sort();
+        let mut counts: HashMap<&'static str, u64> = HashMap::new();
+        for source in traces {
+            let path = source.original_path.replace('\\', "/");
+            let parts: Vec<&str> = path.split('/').collect();
+            let store = parts.len().checked_sub(2).map(|index| parts[index]);
+            let mut trace = Trace {
+                source: &source.original_path,
+                store: store.unwrap_or_default().to_string(),
+                boot: None,
+                clock: &clock,
+                strings: &mut strings,
+                counts: HashMap::new(),
+                oversize: HashMap::new(),
+            };
+            let bytes = bytes_of(source)?;
+            let mut processes = HashMap::new();
+            let mut failed: Option<String> = None;
+            if u32_at(&bytes, 0) != Some(0x1000) {
+                failed = Some("not a trace file".to_string());
+            }
+            for (tag, body) in chunks(&bytes) {
+                if failed.is_some() {
+                    break;
+                }
+                match tag {
+                    0x1000 => {
+                        // The start the file was written in is in one of
+                        // the header's own parts.
+                        let mut at = 40usize;
+                        while let (Some(part), Some(length)) =
+                            (u32_at(body, at), u32_at(body, at + 4))
+                        {
+                            if part == 0x6102 {
+                                trace.boot =
+                                    body.get(at + 8..at + 24).map(|raw| bare(&uuid_text(raw)));
+                            }
+                            at += 8 + length as usize;
+                        }
+                    }
+                    0x600b => processes = catalog(body).unwrap_or_default(),
+                    0x600d => match decoded(body) {
+                        Ok(set) => {
+                            for (inner, chunk) in chunks(&set) {
+                                match inner {
+                                    0x6001 => trace.firehose(chunk, &processes, sink)?,
+                                    0x6002 => trace.keep_oversize(chunk),
+                                    0x6003 => trace.state(chunk, &processes, sink)?,
+                                    0x6004 => trace.simple(chunk, &processes, sink)?,
+                                    _ => {}
+                                }
+                            }
+                        }
+                        Err(why) => failed = Some(why),
+                    },
+                    _ => {}
+                }
+            }
+            for (name, count) in trace.counts.drain() {
+                *counts.entry(name).or_default() += count;
+            }
+            if let Some(why) = failed {
+                let mut entry = trace.blank();
+                entry.insert("error".into(), json!(why));
+                sink(Value::Object(entry))?;
+            }
+        }
+        Ok(json!({ "records": counts }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wording_has_its_values_put_in() {
+        let n = |value: i64, size: usize| Item::Number(value.to_le_bytes()[..size].to_vec());
+        let text = |text: &str| Item::Text(text.to_string());
+        assert_eq!(
+            rendered(
+                "%{public}s took %d ms (%5.1f%%) at %#x",
+                &[
+                    text("sync"),
+                    n(-3, 4),
+                    Item::Number(12.5f64.to_le_bytes().to_vec()),
+                    n(255, 8)
+                ]
+            ),
+            "sync took -3 ms ( 12.5%) at 0xff"
+        );
+        assert_eq!(
+            rendered("%@ and %{private}@", &[text("a"), Item::Private]),
+            "a and <private>"
+        );
+        assert_eq!(
+            rendered(
+                "%.*s|%04u|%-4d|",
+                &[Item::Precision(2), text("abcdef"), n(7, 4), n(5, 4)]
+            ),
+            "ab|0007|5   |"
+        );
+        assert_eq!(
+            rendered(
+                "%{public,uuid_t}.16P",
+                &[Item::Precision(16), Item::Bytes(vec![0xab; 16])]
+            ),
+            "ABABABAB-ABAB-ABAB-ABAB-ABABABABABAB"
+        );
+        assert_eq!(
+            rendered("%d of %d", &[n(1, 4)]),
+            "1 of <decode: missing data>"
+        );
+        assert_eq!(rendered("100%", &[]), "100%");
+        assert_eq!(rendered("%@ asked %@", &[]), "<private> asked <private>");
+        assert_eq!(
+            rendered(
+                "%{errno}d, %{bool}d, %{BOOL}d, %@",
+                &[n(2, 4), n(1, 4), n(0, 4), Item::Absent]
+            ),
+            "[2: No such file or directory], true, NO, (null)"
+        );
+        assert_eq!(
+            rendered(
+                "%{mask.hash}@ %f",
+                &[
+                    Item::Bytes(vec![1, 2, 3, 4]),
+                    Item::Number(f64::NAN.to_le_bytes().to_vec())
+                ]
+            ),
+            "<mask.hash: 'AQIDBA=='> nan"
+        );
+    }
+
+    /// A chunk: its tag, its length and what it holds, padded.
+    fn chunk(tag: u32, body: &[u8]) -> Vec<u8> {
+        let mut out = tag.to_le_bytes().to_vec();
+        out.extend(0x11u32.to_le_bytes());
+        out.extend((body.len() as u64).to_le_bytes());
+        out.extend(body);
+        out.resize(out.len().div_ceil(8) * 8, 0);
+        out
+    }
+
+    const BOOT: [u8; 16] = [0x0b; 16];
+    const PROGRAM: [u8; 16] = [0xa1; 16];
+    /// 2024-03-01 00:00:00 UTC, in nanoseconds.
+    const MARCH_NS: i64 = 1_709_251_200_000_000_000;
+
+    /// A file that says the machine started at `MARCH_NS`, and that a
+    /// thousand million ticks later it was two seconds after.
+    fn timesync() -> Vec<u8> {
+        let mut out = 0xbbb0u16.to_le_bytes().to_vec();
+        out.extend(48u16.to_le_bytes());
+        out.extend(0u32.to_le_bytes());
+        out.extend(BOOT);
+        out.extend(1u32.to_le_bytes());
+        out.extend(1u32.to_le_bytes());
+        out.extend(MARCH_NS.to_le_bytes());
+        out.extend([0u8; 8]);
+        out.extend(0x0020_7354u32.to_le_bytes());
+        out.extend(0u32.to_le_bytes());
+        out.extend(1_000_000_000u64.to_le_bytes());
+        out.extend((MARCH_NS + 2_000_000_000).to_le_bytes());
+        out.extend([0u8; 8]);
+        out
+    }
+
+    /// A program's file of wordings: two of them, and its path.
+    fn uuidtext() -> Vec<u8> {
+        let first = b"%{public}s took %d ms\0";
+        let second = b"gone: %@\0";
+        let mut out = 0x6677_8899u32.to_le_bytes().to_vec();
+        out.extend(2u32.to_le_bytes());
+        out.extend(1u32.to_le_bytes());
+        out.extend(2u32.to_le_bytes());
+        out.extend(0x100u32.to_le_bytes());
+        out.extend((first.len() as u32).to_le_bytes());
+        out.extend(0x900u32.to_le_bytes());
+        out.extend((second.len() as u32).to_le_bytes());
+        out.extend(first);
+        out.extend(second);
+        out.extend(b"/Applications/Editor.app/Contents/MacOS/Editor\0");
+        out
+    }
+
+    /// One record: its level, its flags, where its wording is, how many
+    /// ticks after the chunk's start, and what it carries.
+    fn record(level: u8, flags: u16, location: u32, after: u32, data: &[u8]) -> Vec<u8> {
+        let mut out = vec![4, level];
+        out.extend(flags.to_le_bytes());
+        out.extend(location.to_le_bytes());
+        out.extend(77u64.to_le_bytes());
+        out.extend(after.to_le_bytes());
+        out.extend(0u16.to_le_bytes());
+        out.extend((data.len() as u16).to_le_bytes());
+        out.extend(data);
+        out.resize(out.len().div_ceil(8) * 8, 0);
+        out
+    }
+
+    /// A trace file of one process and two records, its chunk set
+    /// wrapped as `wrap` wraps it.
+    fn trace(wrap: &dyn Fn(&[u8]) -> Vec<u8>) -> Vec<u8> {
+        let mut header = vec![0u8; 40];
+        header.extend(0x6102u32.to_le_bytes());
+        header.extend(24u32.to_le_bytes());
+        header.extend(BOOT);
+        header.extend([0u8; 8]);
+
+        let names = b"com.example.editor\0sync\0";
+        let mut catalog = 16u16.to_le_bytes().to_vec();
+        catalog.extend((16 + names.len() as u16).to_le_bytes());
+        catalog.extend(1u16.to_le_bytes());
+        catalog.extend([0u8; 18]);
+        catalog.extend(PROGRAM);
+        catalog.extend(names);
+        catalog.extend(1u16.to_le_bytes());
+        catalog.extend(0u16.to_le_bytes());
+        catalog.extend(0u16.to_le_bytes());
+        catalog.extend(0xffffu16.to_le_bytes());
+        catalog.extend(500u64.to_le_bytes());
+        catalog.extend(9u32.to_le_bytes());
+        catalog.extend(4321u32.to_le_bytes());
+        catalog.extend(501u32.to_le_bytes());
+        catalog.extend([0u8; 12]);
+        catalog.extend(1u32.to_le_bytes());
+        catalog.extend(0u32.to_le_bytes());
+        catalog.extend(7u16.to_le_bytes());
+        catalog.extend(0u16.to_le_bytes());
+        catalog.extend(19u16.to_le_bytes());
+
+        // The first: a text and a number, filed under a subsystem.
+        let mut said = 0x1234u32.to_le_bytes().to_vec();
+        said.extend(7u16.to_le_bytes());
+        said.extend([0, 2, 0x22, 4, 0, 0, 5, 0, 0x00, 4]);
+        said.extend(12i32.to_le_bytes());
+        said.extend(b"sync\0");
+        // The second: an object the system did not keep.
+        let mut kept_back = 0x1238u32.to_le_bytes().to_vec();
+        kept_back.extend([0, 1, 0x41, 4, 0, 0, 0, 0]);
+        let mut records = record(0x10, 0x0202, 0x100, 500_000_000, &said);
+        records.extend(record(0x00, 0x0002, 0x900, 1_500_000_000, &kept_back));
+
+        let mut firehose = 500u64.to_le_bytes().to_vec();
+        firehose.extend(9u32.to_le_bytes());
+        firehose.extend([0u8; 4]);
+        firehose.extend((16 + records.len() as u16).to_le_bytes());
+        firehose.extend(0x1000u16.to_le_bytes());
+        firehose.extend([0u8; 4]);
+        firehose.extend(0u64.to_le_bytes());
+        firehose.extend(records);
+
+        let mut out = chunk(0x1000, &header);
+        out.extend(chunk(0x600b, &catalog));
+        out.extend(chunk(0x600d, &wrap(&chunk(0x6001, &firehose))));
+        out
+    }
+
+    fn plain(inner: &[u8]) -> Vec<u8> {
+        let mut out = b"bv4-".to_vec();
+        out.extend((inner.len() as u32).to_le_bytes());
+        out.extend(inner);
+        out
+    }
+
+    /// LZ4 of the simplest kind: everything as it is, and no matches.
+    fn packed(inner: &[u8]) -> Vec<u8> {
+        let mut block = vec![0xf0];
+        let mut left = inner.len() - 15;
+        while left >= 255 {
+            block.push(255);
+            left -= 255;
+        }
+        block.push(left as u8);
+        block.extend(inner);
+        let mut out = b"bv41".to_vec();
+        out.extend((inner.len() as u32).to_le_bytes());
+        out.extend((block.len() as u32).to_le_bytes());
+        out.extend(block);
+        out.extend(b"bv4$");
+        out
+    }
+
+    fn sources(trace: Vec<u8>) -> Vec<SourceFile> {
+        const DIAGNOSTICS: &str = "/private/var/db/diagnostics";
+        vec![
+            SourceFile::from_bytes(
+                format!("{DIAGNOSTICS}/Persist/0000000000000001.tracev3"),
+                trace,
+            ),
+            SourceFile::from_bytes(
+                format!("{DIAGNOSTICS}/timesync/0000000000000001.timesync"),
+                timesync(),
+            ),
+            SourceFile::from_bytes(
+                format!("/private/var/db/uuidtext/A1/{}", "A1".repeat(15)),
+                uuidtext(),
+            ),
+        ]
+    }
+
+    #[test]
+    fn a_record_is_given_with_its_wording_filled_in_and_its_time() {
+        for wrap in [&plain as &dyn Fn(&[u8]) -> Vec<u8>, &packed] {
+            let entries = UnifiedLog.parse(&sources(trace(wrap))).unwrap();
+            crate::assert_declared_fields("unified_log", UnifiedLog.fields(), &entries);
+            assert_eq!(entries.len(), 2);
+            let first = &entries[0];
+            assert_eq!(first["store"], "Persist");
+            assert_eq!(first["event_type"], "log");
+            assert_eq!(first["level"], "Error");
+            assert_eq!(first["message"], "sync took 12 ms");
+            assert_eq!(first["format"], "%{public}s took %d ms");
+            assert_eq!(first["pid"], 4321);
+            assert_eq!(first["user_id"], 501);
+            assert_eq!(first["thread_id"], 77);
+            assert_eq!(first["subsystem"], "com.example.editor");
+            assert_eq!(first["category"], "sync");
+            let editor = "/Applications/Editor.app/Contents/MacOS/Editor";
+            assert_eq!(first["process"], editor);
+            assert_eq!(first["sender"], editor);
+            assert_eq!(
+                first["process_uuid"],
+                "A1A1A1A1-A1A1-A1A1-A1A1-A1A1A1A1A1A1"
+            );
+            assert_eq!(first["boot_uuid"], "0B0B0B0B-0B0B-0B0B-0B0B-0B0B0B0B0B0B");
+            assert_eq!(first["mach_time"], 500_000_000);
+            // Before the first moment both counts are known: from when
+            // the machine started.
+            assert_eq!(first["time"], MARCH_NS / 1_000_000 + 500);
+            // After it: from that moment.
+            let second = &entries[1];
+            assert_eq!(second["time"], MARCH_NS / 1_000_000 + 2500);
+            assert_eq!(second["level"], "Default");
+            assert_eq!(second["message"], "gone: <private>");
+            assert_eq!(second["subsystem"], Value::Null);
+        }
+    }
+
+    #[test]
+    fn what_cannot_be_read_is_said_and_never_a_panic() {
+        // No file of wordings and no clock: the record is given, and
+        // why it has no message.
+        let mut alone = sources(trace(&plain));
+        alone.truncate(1);
+        let entries = UnifiedLog.parse(&alone).unwrap();
+        crate::assert_declared_fields("unified_log", UnifiedLog.fields(), &entries);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["message"], Value::Null);
+        assert!(entries[0]["error"].is_string());
+        assert_eq!(entries[0]["time"], Value::Null);
+        assert_eq!(entries[0]["subsystem"], "com.example.editor");
+
+        // A chunk set compressed in a way not known.
+        let odd = trace(&|inner| {
+            let mut out = b"zzzz".to_vec();
+            out.extend(inner);
+            out
+        });
+        let entries = UnifiedLog.parse(&sources(odd)).unwrap();
+        crate::assert_declared_fields("unified_log", UnifiedLog.fields(), &entries);
+        assert_eq!(entries.len(), 1);
+        assert!(entries[0]["error"].is_string());
+        assert_eq!(entries[0]["message"], Value::Null);
+
+        // Cut anywhere, and with any byte of it made wild.
+        let whole = trace(&plain);
+        for cut in (0..whole.len()).step_by(7) {
+            let _ = UnifiedLog.parse(&sources(whole[..cut].to_vec()));
+        }
+        for at in 0..whole.len() {
+            for value in [0x00, 0x7f, 0xff] {
+                let mut wild = whole.clone();
+                wild[at] = value;
+                let _ = UnifiedLog.parse(&sources(wild));
+            }
+        }
+        let squeezed = trace(&packed);
+        for at in 0..squeezed.len() {
+            let mut wild = squeezed.clone();
+            wild[at] = 0xff;
+            let _ = UnifiedLog.parse(&sources(wild));
+        }
+        for at in (0..uuidtext().len()).step_by(3) {
+            let mut all = sources(whole.clone());
+            let mut wild = uuidtext();
+            wild[at] = 0xff;
+            all[2] = SourceFile::from_bytes(all[2].original_path.clone(), wild);
+            let _ = UnifiedLog.parse(&all);
+        }
+        for at in 0..timesync().len() {
+            let mut all = sources(whole.clone());
+            let mut wild = timesync();
+            wild[at] = 0xff;
+            all[1] = SourceFile::from_bytes(all[1].original_path.clone(), wild);
+            let _ = UnifiedLog.parse(&all);
+        }
+    }
+
+    #[test]
+    fn lz4_is_decoded_and_what_is_damaged_refused() {
+        // "abcabcabcabc": three literals, then a match of nine from three
+        // back.
+        let block = [0x35, b'a', b'b', b'c', 0x03, 0x00];
+        assert_eq!(lz4(&block, 12).as_deref(), Some(&b"abcabcabcabc"[..]));
+        assert_eq!(lz4(&[0x35, b'a', b'b', b'c', 0x09, 0x00], 12), None);
+        assert_eq!(lz4(&[0xf0], 12), None);
+    }
+}

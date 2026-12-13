@@ -50,13 +50,13 @@ Each item is one of:
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 11 | 1 | 2 | 9 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 6 | 2 | 1 | 13 | 5 |
-| mac_apt plugins for macOS (58) | 12 | 3 | 6 | 37 | 0 |
-| osquery tables that a Mac has (158) | 15 | 3 | 19 | 91 | 30 |
-| UAC artifacts for macOS (231) | 29 | 3 | 20 | 155 | 24 |
-| Aftermath modules (33) | 16 | 1 | 1 | 12 | 3 |
+| Velociraptor's exchange, macOS artifacts (27) | 7 | 1 | 1 | 13 | 5 |
+| mac_apt plugins for macOS (58) | 13 | 2 | 6 | 37 | 0 |
+| osquery tables that a Mac has (158) | 16 | 2 | 19 | 91 | 30 |
+| UAC artifacts for macOS (231) | 30 | 2 | 20 | 155 | 24 |
+| Aftermath modules (33) | 17 | 0 | 1 | 12 | 3 |
 | APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 36 | 3 | 9 | 139 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 37 | 2 | 9 | 139 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **Ninety-three artifacts are covered,** 53 of them the AI tool
-  artifacts and 40 the rest: `process_list`,
+- **Ninety-four artifacts are covered,** 53 of them the AI tool
+  artifacts and 41 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
@@ -75,7 +75,7 @@ What the counts say:
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
   `cron_jobs`, `install_log`, `login_items`, `network_history`,
   `recent_items`, `spotlight_shortcuts`, `ds_store`,
-  `environment_vars`, `core_analytics`, and
+  `environment_vars`, `core_analytics`, `unified_log`, and
   what the browsers keep beside their history, read by the parsers
   written for Windows (`browser_cookies`, `browser_logins`,
   `browser_extensions`, `browser_bookmarks`, `browser_sessions`,
@@ -133,13 +133,13 @@ In the order they are proposed:
 1. **Correct the definitions that name a wrong or old path.** Listed
    under "Definitions to check" below. A definition that matches no file
    collects nothing, whatever parser is written for it.
-2. **Parse what is defined.** The 6 definitions of KI-13 that are
-   left. The reader of property lists is written and serves
+2. **Parse what is defined.** Done: no definition of KI-13 is left
+   for macOS. The reader of property lists is written and serves
    `launch_agents`, `launch_daemons` and `installed_apps`;
    `login_items` is read with it, as a keyed archive, and so is
    `network_history`. The SQLite databases are parsed
    (`quarantine_events`, `tcc_database`, `knowledgec`). The text is parsed (`shell_history`,
-   `cron_jobs`, `install_log`); then the formats that each need a reader of their own
+   `cron_jobs`, `install_log`); and so is the format that needed a reader of its own
    (`unified_log`).
 3. **Give the Windows artifacts whose files are the same a macOS
    location.** Done for the browsers' cookies, sign-ins, extensions,
@@ -262,7 +262,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Applications.KnowledgeC` | Covered: `knowledgec` |
 | `Network.RecentWifiNetworks` | Covered: `network_history` |
 | `Sys.BashHistory` | Covered: `shell_history`, with the shells' session files |
-| `UnifiedLogParser`, `UnifiedLogHunter` | Defined, not parsed: `unified_log` |
+| `UnifiedLogParser`, `UnifiedLogHunter` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `Applications.Cache` | Not covered: The `Cache.db` each application keeps of what it fetched |
 | `Applications.NetworkUsage` | Not covered |
 | `Applications.Notes` | Not covered |
@@ -305,7 +305,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `spotlightshortcuts` | Covered: `spotlight_shortcuts` |
 | `tcc` | Covered: `tcc_database` |
 | `term_sessions` | Covered: `shell_history`, which reads the session files |
-| `unifiedlogexport` | Defined, not parsed: `unified_log` |
+| `unifiedlogexport` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `basicinfo` | Windows only: `system_info` |
 | `networking` | Windows only: `network_interfaces` |
 | `bluetooth` | Windows only: `bluetooth_devices` |
@@ -331,7 +331,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `launchd`, `startup_items` | Covered: `launch_agents`, `launch_daemons`, `login_items` |
 | `crontab` | Covered: `cron_jobs` |
 | `shell_history` | Covered: `shell_history` |
-| `unified_log` | Defined, not parsed: `unified_log` |
+| `unified_log` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `wifi_networks` | Covered: `network_history` |
 | `keychain_items`, `keychain_acls` | Defined, not parsed: `keychain`. Kept and not read |
 | `os_version`, `platform_info`, `system_info`, `uptime`, `kernel_info` | Windows only: `system_info` |
@@ -402,7 +402,7 @@ a pattern.
 | `files/system/keychain` | Defined, not parsed: `keychain` |
 | `files/system/job_scheduler` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs` |
 | `files/system/macos_btm` | Covered: `login_items` |
-| `files/logs/macos_unified_logs`, `logs/log_collect` | Defined, not parsed: `unified_log` |
+| `files/logs/macos_unified_logs`, `logs/log_collect` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `files/logs/var_log` | Covered in part: `install_log`. The install log only, of everything under `/var/log` |
 | `files/packages/installed_applications`, `packages/macos_applications`, `packages/pkgutil` | Covered: `installed_apps` |
 | `files/shell/bash`, `files/shell/zsh`, `files/shell/common` | Covered in part: `shell_history`, the history and session files. The shells' startup files are not named |
@@ -470,7 +470,7 @@ Out of scope:
 | `TCC` | Covered: `tcc_database` |
 | `ShellHistoryAndProfiles` | Covered in part: `shell_history`. The shells' startup files are not named |
 | `LogFiles` | Covered in part: `install_log`. The install log only |
-| `UnifiedLog` | Defined, not parsed: `unified_log` |
+| `UnifiedLog` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `LaunchItems`, `Cron`, `LoginItems` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items` |
 | `BTM` | Covered: `login_items` |
 | `SystemRecon` | Windows only: `system_info` |
@@ -523,7 +523,7 @@ and settings.
 | `MacOSLaunchAgentsPlistFile`, `MacOSLaunchDaemonsPlistFile` | Covered: `launch_agents`, `launch_daemons` |
 | `MacOSQuarantineEventsSQLiteDatabaseFile` | Covered: `quarantine_events` |
 | `MacOSTCCSQLiteDatabaseFile` | Covered: `tcc_database` |
-| `MacOSUnifiedLogging` | Defined, not parsed: `unified_log` |
+| `MacOSUnifiedLogging` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `MacOSUserKeychainFile` | Defined, not parsed: `keychain`. Kept and not read |
 | `MacOSContentsInfoPlistFile` | Covered: `installed_apps` |
 | `MacOSApplicationsRecentItems` | Covered: `recent_items` |

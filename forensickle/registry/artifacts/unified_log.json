@@ -6,7 +6,7 @@
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
-  "timeout": 600,
+  "timeout": 1800,
   "platforms": {
     "macos": {
       "source_paths": [

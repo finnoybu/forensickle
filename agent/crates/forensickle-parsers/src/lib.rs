@@ -108,6 +108,7 @@ mod task_cache;
 mod text;
 mod thumbcache;
 mod timeline;
+mod unified_log;
 mod usb;
 mod user_access_logging;
 mod user_activity;
@@ -460,6 +461,7 @@ static PARSERS: &[&dyn Parser] = &[
     &environment_mac::EnvironmentVarsMac,
     &recent_items::RecentItems,
     &spotlight_shortcuts::SpotlightShortcuts,
+    &unified_log::UnifiedLog,
     &mac_wifi::MacNetworkHistory,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
