@@ -224,7 +224,7 @@ impl Parser for CronJobs {
             if let Some(name) = owner {
                 if seen
                     .iter()
-                    .any(|(other, held)| *other == name && *held == bytes)
+                    .any(|(other, held)| *other == name && held[..] == bytes[..])
                 {
                     continue;
                 }
