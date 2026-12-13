@@ -11,7 +11,7 @@ It is built for people who need forensic data without a forensics department: so
 
 Forensickle is a forensics tool only. It does not monitor endpoints, block threats, or replace an EDR or XDR product.
 
-> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 94 of the 97 artifacts it defines, checked on one Mac, with seventeen of them compared with mac_apt and the unified log with Apple's own command (see `docs/PARITY.md`). Linux has its artifacts defined and five parsed, and the server side is a prototype. Expect things to change.
+> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 94 of the 97 artifacts it defines, checked on one Mac, with seventeen of them compared with mac_apt, two with osquery and the unified log with Apple's own command (see `docs/PARITY.md`). Linux has its artifacts defined and five parsed, and the server side is a prototype. Expect things to change.
 
 ## Get Started Quick
 

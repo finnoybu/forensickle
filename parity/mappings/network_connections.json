@@ -74,6 +74,50 @@
         "Authenticode.PublisherLink": "Authenticode._ExtraInfo.Catalog",
         "Authenticode.Timestamp": "Authenticode._ExtraInfo.Catalog"
       }
+    },
+    "osquery": {
+      "source": "select pid, (case protocol when 6 then 'tcp' else 'udp' end) || (case family when 2 then '' else '6' end) as protocol, local_address, local_port, remote_address, remote_port, state, fd, socket from process_open_sockets where family in (2, 10, 30) and protocol in (6, 17)",
+      "tool": "osquery (process_open_sockets), run as root beside the agent",
+      "key": [
+        "pid",
+        "protocol",
+        "local_address",
+        "local_port",
+        "remote_port"
+      ],
+      "record_tolerance": 0.1,
+      "value_tolerance": 0.0,
+      "fields": {
+        "pid": "pid",
+        "protocol": "protocol",
+        "local_address": "local_address",
+        "local_port": "local_port",
+        "remote_address": "remote_address",
+        "remote_port": "remote_port",
+        "state": "state"
+      },
+      "compare": {
+        "pid": "number",
+        "protocol": "exact",
+        "local_address": "address_or_none",
+        "local_port": "port_or_none",
+        "remote_address": "address_or_none",
+        "remote_port": "port_or_none",
+        "state": "tcp_state"
+      },
+      "ignore": [
+        "fd",
+        "socket"
+      ],
+      "notes": [
+        "Only internet sockets are asked for: osquery's table also lists the sockets processes use to talk to each other on the one machine, which this artifact does not collect.",
+        "fd and socket are the numbers a process knows a socket by, which Forensickle does not report.",
+        "Connections open and close between the two readings: ten in a hundred are allowed.",
+        "A connection may close between the two readings and still be listed by both: one state in twenty is allowed to differ."
+      ],
+      "value_tolerances": {
+        "state": 0.05
+      }
     }
   }
 }

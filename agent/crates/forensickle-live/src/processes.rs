@@ -58,10 +58,7 @@ fn portable_summaries() -> HashMap<u32, Summary> {
                     path: p.exe().map(|e| e.display().to_string()),
                     command_line: command_line(p.cmd()),
                     parent_pid: p.parent().map(|pid| pid.as_u32()),
-                    user: p
-                        .user_id()
-                        .and_then(|id| snapshot.users.get_user_by_id(id))
-                        .map(|u| u.name().to_string()),
+                    user: p.user_id().and_then(|id| snapshot.user_name(id)),
                 },
             )
         })
@@ -89,6 +86,16 @@ impl Snapshot {
             users: sysinfo::Users::new_with_refreshed_list(),
         }
     }
+
+    /// The name of a user. The library's list leaves out accounts the
+    /// system keeps for its own services, so one it does not have is
+    /// looked up in the user database.
+    pub fn user_name(&self, id: &sysinfo::Uid) -> Option<String> {
+        if let Some(user) = self.users.get_user_by_id(id) {
+            return Some(user.name().to_string());
+        }
+        name_of_user(**id)
+    }
 }
 
 /// The arguments joined with spaces. Unix has no single command line string:
@@ -104,4 +111,30 @@ pub fn command_line(args: &[std::ffi::OsString]) -> Option<String> {
             .collect::<Vec<_>>()
             .join(" "),
     )
+}
+
+/// The name the user database has for a user's number.
+#[cfg(not(windows))]
+pub fn name_of_user(id: u32) -> Option<String> {
+    let mut record = std::mem::MaybeUninit::<libc::passwd>::zeroed();
+    let mut text = [0 as libc::c_char; 4096];
+    let mut found: *mut libc::passwd = std::ptr::null_mut();
+    // SAFETY: the record and the text buffer are ours and their sizes
+    // are given; `found` is set to the record or to null.
+    let status = unsafe {
+        libc::getpwuid_r(
+            id,
+            record.as_mut_ptr(),
+            text.as_mut_ptr(),
+            text.len(),
+            &mut found,
+        )
+    };
+    if status != 0 || found.is_null() {
+        return None;
+    }
+    // SAFETY: the call succeeded, so the record is filled in and its
+    // name points at text, ended with a zero, inside the buffer.
+    let name = unsafe { std::ffi::CStr::from_ptr((*found).pw_name) };
+    Some(name.to_string_lossy().into_owned())
 }

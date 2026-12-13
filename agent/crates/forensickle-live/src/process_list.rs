@@ -27,6 +27,27 @@
 //!   profile_dir               profile folder of the owning account
 //!   groups                    [{sid, name, attributes}] from the token
 //!   privileges                [{name, attributes}] from the token
+//!   working_directory         the folder the process is working in, and
+//!   root_directory            the one it has as its root
+//!   group_id                  the group it runs as, and the user and group
+//!   effective_user_id         its rights are those of, where they are not
+//!   effective_group_id        the ones it runs as; saved_user_id and
+//!   saved_user_id             saved_group_id are the ones it may go back to
+//!   saved_group_id
+//!   process_group             the group of processes it was started in
+//!   nice                      how far it gives way to other processes
+//!   virtual_memory            the address space it has, and wired_memory
+//!   wired_memory              what of its memory may not be paged out,
+//!                             in bytes
+//!   translated                whether it runs through Rosetta
+//!   cpu_type                  what kind of processor it was built for:
+//!   cpu_subtype               arm64, x86_64; and the kernel's number for
+//!                             which of that kind
+//!   on_disk                   whether its executable is still where it
+//!                             was run from
+//!   unique_id                 a number macOS gives a process and never gives
+//!   parent_unique_id          another, as it does a pid; and its parent's
+//!   executable_uuid           the identifier built into its executable
 //!   md5, sha1, sha256         of the executable, when it can be read
 //!   signature_status          trusted or untrusted: whether Windows trusts
 //!                             the executable's Authenticode signature
@@ -42,7 +63,12 @@
 //!
 //! Fields a platform cannot supply are null. On macOS and Linux that is
 //! everything from `handles` down to `privileges` except the totals, and
-//! every signature field; `created` has one-second resolution.
+//! every signature field; on Linux `created` has one-second resolution. On Windows
+//! it is everything from `working_directory` down to `wired_memory`. On macOS
+//! `path` is the file the kernel is running, with any link in the path
+//! the process was started by followed; the two parts of the processor
+//! time, and what follows `saved_user_id`, are macOS's alone, and the
+//! kernel gives them for another user's process only to root.
 
 use forensickle_core::Platform;
 use serde_json::{json, Value};
@@ -82,6 +108,24 @@ struct Entry {
     profile_dir: Option<String>,
     groups: Option<Value>,
     privileges: Option<Value>,
+    working_directory: Option<String>,
+    root_directory: Option<String>,
+    group_id: Option<String>,
+    effective_user_id: Option<String>,
+    effective_group_id: Option<String>,
+    saved_user_id: Option<String>,
+    saved_group_id: Option<String>,
+    process_group: Option<u32>,
+    nice: Option<i32>,
+    virtual_memory: Option<u64>,
+    translated: Option<bool>,
+    cpu_type: Option<String>,
+    on_disk: Option<bool>,
+    unique_id: Option<u64>,
+    parent_unique_id: Option<u64>,
+    executable_uuid: Option<String>,
+    cpu_subtype: Option<i32>,
+    wired_memory: Option<u64>,
 }
 
 impl Entry {
@@ -117,6 +161,25 @@ impl Entry {
             "privileges": self.privileges,
         });
         if let Value::Object(object) = &mut entry {
+            // Added one at a time: the list above is as long as one may be.
+            object.insert("working_directory".into(), json!(self.working_directory));
+            object.insert("root_directory".into(), json!(self.root_directory));
+            object.insert("group_id".into(), json!(self.group_id));
+            object.insert("effective_user_id".into(), json!(self.effective_user_id));
+            object.insert("effective_group_id".into(), json!(self.effective_group_id));
+            object.insert("saved_user_id".into(), json!(self.saved_user_id));
+            object.insert("saved_group_id".into(), json!(self.saved_group_id));
+            object.insert("process_group".into(), json!(self.process_group));
+            object.insert("nice".into(), json!(self.nice));
+            object.insert("virtual_memory".into(), json!(self.virtual_memory));
+            object.insert("translated".into(), json!(self.translated));
+            object.insert("cpu_type".into(), json!(self.cpu_type));
+            object.insert("on_disk".into(), json!(self.on_disk));
+            object.insert("unique_id".into(), json!(self.unique_id));
+            object.insert("parent_unique_id".into(), json!(self.parent_unique_id));
+            object.insert("executable_uuid".into(), json!(self.executable_uuid));
+            object.insert("cpu_subtype".into(), json!(self.cpu_subtype));
+            object.insert("wired_memory".into(), json!(self.wired_memory));
             facts.write(object, "");
         }
         entry
@@ -162,6 +225,24 @@ impl LiveCollector for ProcessList {
             "profile_dir",
             "groups",
             "privileges",
+            "working_directory",
+            "root_directory",
+            "group_id",
+            "effective_user_id",
+            "effective_group_id",
+            "saved_user_id",
+            "saved_group_id",
+            "process_group",
+            "nice",
+            "virtual_memory",
+            "translated",
+            "cpu_type",
+            "on_disk",
+            "unique_id",
+            "parent_unique_id",
+            "executable_uuid",
+            "cpu_subtype",
+            "wired_memory",
             "md5",
             "sha1",
             "sha256",
@@ -295,41 +376,400 @@ fn gather_windows() -> Result<Vec<Entry>, LiveError> {
                         .map(|p| json!({"name": p.name, "attributes": p.attributes}))
                         .collect()
                 }),
+                // What macOS and Linux alone have.
+                ..Entry::default()
             }
         })
         .collect())
 }
 
-/// How many threads a process has, where the process library does not
-/// say. On macOS it lists a process's threads for no process, so the
-/// kernel is asked. It answers for the caller's own processes, and for
-/// every process when the caller is root.
+/// What the kernel says of a process that the process library does not.
+/// Every part is `None` where the kernel does not answer: on macOS it
+/// answers for the caller's own processes, and for every process when
+/// the caller is root. On Linux nothing is asked.
+#[cfg(not(windows))]
+#[derive(Default)]
+struct Native {
+    path: Option<String>,
+    threads: Option<u32>,
+    user_time_ms: Option<u64>,
+    kernel_time_ms: Option<u64>,
+    process_group: Option<u32>,
+    nice: Option<i32>,
+    saved_user_id: Option<String>,
+    saved_group_id: Option<String>,
+    translated: Option<bool>,
+    cpu_type: Option<String>,
+    unique_id: Option<u64>,
+    parent_unique_id: Option<u64>,
+    executable_uuid: Option<String>,
+    cpu_subtype: Option<i32>,
+    wired_memory: Option<u64>,
+    /// Asked for only where the library did not give them.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    working_directory: Option<String>,
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    root_directory: Option<String>,
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
+fn native(_pid: u32) -> Native {
+    Native::default()
+}
+
+/// One of the kernel's fixed-size answers about a process.
 #[cfg(target_os = "macos")]
-fn thread_count(pid: u32) -> Option<u32> {
-    let mut info = std::mem::MaybeUninit::<libc::proc_taskinfo>::zeroed();
-    let size = std::mem::size_of::<libc::proc_taskinfo>() as libc::c_int;
-    // SAFETY: the buffer is one `proc_taskinfo` and `size` is its size, so
-    // the kernel writes no further than it.
+fn pid_info<T>(pid: u32, flavor: libc::c_int) -> Option<T> {
+    let mut info = std::mem::MaybeUninit::<T>::zeroed();
+    let size = std::mem::size_of::<T>() as libc::c_int;
+    // SAFETY: the buffer is one `T` and `size` is its size, so the kernel
+    // writes no further than it.
     let written = unsafe {
         libc::proc_pidinfo(
             pid as libc::c_int,
-            libc::PROC_PIDTASKINFO,
+            flavor,
             0,
             info.as_mut_ptr().cast(),
             size,
         )
     };
-    if written != size {
-        return None;
-    }
-    // SAFETY: the kernel filled the whole structure.
-    let info = unsafe { info.assume_init() };
-    u32::try_from(info.pti_threadnum).ok()
+    // SAFETY: the kernel filled the whole structure, which is plain
+    // numbers and so has no value that is not one.
+    (written == size).then(|| unsafe { info.assume_init() })
 }
 
-#[cfg(all(not(windows), not(target_os = "macos")))]
-fn thread_count(_pid: u32) -> Option<u32> {
-    None
+/// The kernel's name for a kind of processor.
+#[cfg(any(target_os = "macos", test))]
+fn cpu_type_name(kind: i32) -> String {
+    match kind {
+        7 => "i386".into(),
+        0x0100_0007 => "x86_64".into(),
+        12 => "arm".into(),
+        0x0100_000c => "arm64".into(),
+        0x0200_000c => "arm64_32".into(),
+        other => other.to_string(),
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn native(pid: u32) -> Native {
+    /// What `PROC_PIDARCHINFO` fills in.
+    #[repr(C)]
+    struct ArchInfo {
+        cpu_type: i32,
+        cpu_subtype: i32,
+    }
+    /// How the clock's ticks become nanoseconds.
+    #[repr(C)]
+    struct Timebase {
+        numer: u32,
+        denom: u32,
+    }
+    extern "C" {
+        fn mach_timebase_info(info: *mut Timebase) -> libc::c_int;
+    }
+    const PROC_PIDARCHINFO: libc::c_int = 19;
+    /// What `PROC_PIDUNIQIDENTIFIERINFO` fills in.
+    #[repr(C)]
+    struct UniqueInfo {
+        uuid: [u8; 16],
+        unique_id: u64,
+        parent_unique_id: u64,
+        id_version: i32,
+        reserved: [u32; 5],
+    }
+    const PROC_PIDUNIQIDENTIFIERINFO: libc::c_int = 17;
+    /// Set on a process that runs through Rosetta.
+    const P_TRANSLATED: u32 = 0x0002_0000;
+
+    let mut found = Native::default();
+    let mut path = [0u8; 4096];
+    // SAFETY: the buffer's own length is given, and the kernel writes no
+    // more than that.
+    let length = unsafe {
+        libc::proc_pidpath(
+            pid as libc::c_int,
+            path.as_mut_ptr().cast(),
+            path.len() as u32,
+        )
+    };
+    if let Some(path) = usize::try_from(length)
+        .ok()
+        .filter(|n| *n > 0)
+        .and_then(|n| path.get(..n))
+    {
+        found.path = Some(String::from_utf8_lossy(path).into_owned());
+    }
+    if let Some(task) = pid_info::<libc::proc_taskinfo>(pid, libc::PROC_PIDTASKINFO) {
+        // Processor time is counted in the clock's own ticks.
+        let mut base = Timebase { numer: 0, denom: 0 };
+        // SAFETY: the structure is the one the call fills in.
+        unsafe { mach_timebase_info(&mut base) };
+        let ms = |ticks: u64| {
+            (base.denom != 0).then(|| {
+                (u128::from(ticks) * u128::from(base.numer) / u128::from(base.denom) / 1_000_000)
+                    as u64
+            })
+        };
+        found.threads = u32::try_from(task.pti_threadnum).ok();
+        found.user_time_ms = ms(task.pti_total_user);
+        found.kernel_time_ms = ms(task.pti_total_system);
+    }
+    if let Some(bsd) = pid_info::<libc::proc_bsdinfo>(pid, libc::PROC_PIDTBSDINFO) {
+        found.process_group = Some(bsd.pbi_pgid);
+        found.nice = Some(bsd.pbi_nice);
+        found.saved_user_id = Some(bsd.pbi_svuid.to_string());
+        found.saved_group_id = Some(bsd.pbi_svgid.to_string());
+        found.translated = Some(bsd.pbi_flags & P_TRANSLATED != 0);
+    }
+    if let Some(unique) = pid_info::<UniqueInfo>(pid, PROC_PIDUNIQIDENTIFIERINFO) {
+        found.unique_id = Some(unique.unique_id);
+        found.parent_unique_id = Some(unique.parent_unique_id);
+        let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02X}")).collect::<String>();
+        let id = &unique.uuid;
+        found.executable_uuid = id.iter().any(|byte| *byte != 0).then(|| {
+            format!(
+                "{}-{}-{}-{}-{}",
+                hex(&id[..4]),
+                hex(&id[4..6]),
+                hex(&id[6..8]),
+                hex(&id[8..10]),
+                hex(&id[10..])
+            )
+        });
+    }
+    if let Some(arch) = pid_info::<ArchInfo>(pid, PROC_PIDARCHINFO) {
+        found.cpu_type = Some(cpu_type_name(arch.cpu_type));
+        found.cpu_subtype = Some(arch.cpu_subtype);
+    }
+    let mut usage = std::mem::MaybeUninit::<libc::rusage_info_v0>::zeroed();
+    // SAFETY: the buffer is the structure the flavor asked for fills.
+    let status = unsafe {
+        libc::proc_pid_rusage(
+            pid as libc::c_int,
+            libc::RUSAGE_INFO_V0,
+            usage.as_mut_ptr().cast(),
+        )
+    };
+    if status == 0 {
+        // SAFETY: the call succeeded, so the structure is filled in.
+        found.wired_memory = Some(unsafe { usage.assume_init() }.ri_wired_size);
+    }
+    found
+}
+
+/// A process as the kernel's own table has it: what is known of one that
+/// has ended and not yet been waited for, and of the kernel itself, which
+/// the process library leaves out.
+#[cfg(target_os = "macos")]
+struct Listed {
+    pid: u32,
+    parent_pid: u32,
+    name: String,
+    /// The kernel's number for its state: 5 is one that has ended.
+    status: u8,
+    nice: i8,
+    started_ms: Option<i64>,
+    user_id: u32,
+    saved_user_id: u32,
+    group_id: u32,
+    saved_group_id: u32,
+    effective_user_id: u32,
+    effective_group_id: u32,
+    process_group: u32,
+    translated: bool,
+}
+
+/// Every process in the kernel's table. The table's records are read by
+/// where each value is, which has not moved since 64-bit macOS began;
+/// if a record is not the size it has had since then, nothing is read.
+#[cfg(target_os = "macos")]
+fn kernel_table() -> Vec<Listed> {
+    const RECORD: usize = 648;
+    let mut name = [libc::CTL_KERN, libc::KERN_PROC, libc::KERN_PROC_ALL, 0];
+    let mut table = Vec::new();
+    // Asked for twice over: the table may grow between being measured
+    // and being read.
+    for _ in 0..4 {
+        let mut size = 0usize;
+        // SAFETY: with no buffer the call only says how much it has.
+        let measured = unsafe {
+            libc::sysctl(
+                name.as_mut_ptr(),
+                4,
+                std::ptr::null_mut(),
+                &mut size,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
+        if measured != 0 {
+            return Vec::new();
+        }
+        size += size / 8 + RECORD;
+        table = vec![0u8; size];
+        // SAFETY: the buffer is `size` bytes, and the kernel writes no
+        // more than that and says how much it wrote.
+        let read = unsafe {
+            libc::sysctl(
+                name.as_mut_ptr(),
+                4,
+                table.as_mut_ptr().cast(),
+                &mut size,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
+        if read == 0 {
+            table.truncate(size);
+            break;
+        }
+        table.clear();
+    }
+    if table.len() % RECORD != 0 {
+        return Vec::new();
+    }
+    let u32_at = |record: &[u8], at: usize| {
+        u32::from_ne_bytes(record[at..at + 4].try_into().expect("four bytes"))
+    };
+    table
+        .chunks_exact(RECORD)
+        .map(|record| {
+            let seconds = i64::from_ne_bytes(record[..8].try_into().expect("eight bytes"));
+            let micros = i64::from(u32_at(record, 8));
+            let text = &record[243..260];
+            let end = text
+                .iter()
+                .position(|byte| *byte == 0)
+                .unwrap_or(text.len());
+            Listed {
+                pid: u32_at(record, 40),
+                parent_pid: u32_at(record, 560),
+                name: String::from_utf8_lossy(&text[..end]).into_owned(),
+                status: record[36],
+                nice: record[242] as i8,
+                started_ms: (seconds > 0).then(|| seconds * 1000 + micros / 1000),
+                user_id: u32_at(record, 392),
+                saved_user_id: u32_at(record, 396),
+                group_id: u32_at(record, 400),
+                saved_group_id: u32_at(record, 404),
+                effective_user_id: u32_at(record, 420),
+                effective_group_id: u32_at(record, 428),
+                process_group: u32_at(record, 564),
+                translated: u32_at(record, 32) & 0x0002_0000 != 0,
+            }
+        })
+        .collect()
+}
+
+/// The processes the library left out, from the kernel's table: those
+/// that have ended and wait to be collected by their parent, and the
+/// kernel itself.
+#[cfg(target_os = "macos")]
+fn left_out(entries: &mut Vec<Entry>) {
+    let table = kernel_table();
+    let known: std::collections::HashMap<u32, String> = entries
+        .iter()
+        .map(|entry| (entry.pid, entry.name.clone()))
+        .chain(table.iter().map(|listed| (listed.pid, listed.name.clone())))
+        .collect();
+    let parents: std::collections::HashMap<u32, u32> = table
+        .iter()
+        .map(|listed| (listed.pid, listed.parent_pid))
+        .collect();
+    let started: std::collections::HashMap<u32, i64> = table
+        .iter()
+        .filter_map(|listed| Some((listed.pid, listed.started_ms?)))
+        .collect();
+    // The library gives no parent for the first process, whose parent is
+    // the kernel, and a start to the second where the kernel has it to
+    // the millisecond.
+    for entry in entries.iter_mut() {
+        if let Some(started) = started.get(&entry.pid) {
+            if entry
+                .created
+                .is_none_or(|created| created / 1000 == started / 1000)
+            {
+                entry.created = Some(*started);
+            }
+        }
+        if entry.parent_pid.is_none() {
+            entry.parent_pid = parents.get(&entry.pid).copied();
+            entry.parent = entry
+                .parent_pid
+                .filter(|parent| *parent != entry.pid)
+                .and_then(|parent| known.get(&parent).cloned());
+        }
+    }
+    let have: std::collections::HashSet<u32> = entries.iter().map(|entry| entry.pid).collect();
+    for listed in table {
+        if have.contains(&listed.pid) {
+            continue;
+        }
+        let mut more = native(listed.pid);
+        if let Some(folders) =
+            pid_info::<libc::proc_vnodepathinfo>(listed.pid, libc::PROC_PIDVNODEPATHINFO)
+        {
+            let text = |path: &[[libc::c_char; 32]; 32]| {
+                let bytes: Vec<u8> = path
+                    .iter()
+                    .flatten()
+                    .map(|byte| *byte as u8)
+                    .take_while(|byte| *byte != 0)
+                    .collect();
+                (!bytes.is_empty()).then(|| String::from_utf8_lossy(&bytes).into_owned())
+            };
+            more.working_directory = text(&folders.pvi_cdir.vip_path);
+            more.root_directory = text(&folders.pvi_rdir.vip_path);
+        }
+        let on_disk = more
+            .path
+            .as_deref()
+            .map(|path| std::path::Path::new(path).exists());
+        entries.push(Entry {
+            pid: listed.pid,
+            name: listed.name,
+            path: more.path,
+            on_disk,
+            parent_pid: Some(listed.parent_pid),
+            parent: (listed.parent_pid != listed.pid)
+                .then(|| known.get(&listed.parent_pid).cloned())
+                .flatten(),
+            user: crate::processes::name_of_user(listed.user_id),
+            user_id: Some(listed.user_id.to_string()),
+            group_id: Some(listed.group_id.to_string()),
+            effective_user_id: Some(listed.effective_user_id.to_string()),
+            effective_group_id: Some(listed.effective_group_id.to_string()),
+            working_directory: more.working_directory,
+            root_directory: more.root_directory,
+            saved_user_id: Some(listed.saved_user_id.to_string()),
+            saved_group_id: Some(listed.saved_group_id.to_string()),
+            process_group: Some(listed.process_group),
+            nice: Some(i32::from(listed.nice)),
+            created: listed.started_ms,
+            state: Some(
+                match listed.status {
+                    1 => "idle",
+                    3 => "sleep",
+                    4 => "stop",
+                    5 => "zombie",
+                    _ => "runnable",
+                }
+                .to_string(),
+            ),
+            threads: more.threads,
+            user_time_ms: more.user_time_ms,
+            kernel_time_ms: more.kernel_time_ms,
+            translated: more.translated.or(Some(listed.translated)),
+            cpu_type: more.cpu_type,
+            cpu_subtype: more.cpu_subtype,
+            wired_memory: more.wired_memory,
+            unique_id: more.unique_id,
+            parent_unique_id: more.parent_unique_id,
+            executable_uuid: more.executable_uuid,
+            ..Entry::default()
+        });
+    }
 }
 
 #[cfg(not(windows))]
@@ -337,7 +777,8 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
     use crate::processes::{command_line, Snapshot};
 
     let snapshot = Snapshot::take();
-    Ok(snapshot
+    #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
+    let mut entries: Vec<Entry> = snapshot
         .system
         .processes()
         .values()
@@ -345,21 +786,52 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
         .filter(|p| p.thread_kind().is_none())
         .map(|p| {
             let disk = p.disk_usage();
+            let native = native(p.pid().as_u32());
+            // The file the kernel is running, where it says: the library
+            // gives the path the process was started by, which may be a
+            // link to it.
+            let path = native
+                .path
+                .or_else(|| p.exe().map(|e| e.display().to_string()));
+            let on_disk = path
+                .as_deref()
+                .map(|path| std::path::Path::new(path).exists());
+            let folder = |path: Option<&std::path::Path>| {
+                path.map(|path| path.display().to_string())
+                    .filter(|path| !path.is_empty())
+            };
             Entry {
                 pid: p.pid().as_u32(),
                 name: p.name().to_string_lossy().into_owned(),
-                path: p.exe().map(|e| e.display().to_string()),
+                path,
+                on_disk,
                 command_line: command_line(p.cmd()),
                 parent_pid: p.parent().map(|pid| pid.as_u32()),
                 parent: p
                     .parent()
                     .and_then(|pid| snapshot.system.process(pid))
                     .map(|parent| parent.name().to_string_lossy().into_owned()),
-                user: p
-                    .user_id()
-                    .and_then(|id| snapshot.users.get_user_by_id(id))
-                    .map(|u| u.name().to_string()),
+                user: p.user_id().and_then(|id| snapshot.user_name(id)),
                 user_id: p.user_id().map(|id| id.to_string()),
+                group_id: p.group_id().map(|id| id.to_string()),
+                effective_user_id: p.effective_user_id().map(|id| id.to_string()),
+                effective_group_id: p.effective_group_id().map(|id| id.to_string()),
+                saved_user_id: native.saved_user_id,
+                saved_group_id: native.saved_group_id,
+                process_group: native.process_group,
+                nice: native.nice,
+                translated: native.translated,
+                cpu_type: native.cpu_type,
+                cpu_subtype: native.cpu_subtype,
+                wired_memory: native.wired_memory,
+                unique_id: native.unique_id,
+                parent_unique_id: native.parent_unique_id,
+                executable_uuid: native.executable_uuid,
+                working_directory: folder(p.cwd()),
+                root_directory: folder(p.root()),
+                virtual_memory: Some(p.virtual_memory()),
+                user_time_ms: native.user_time_ms,
+                kernel_time_ms: native.kernel_time_ms,
                 session_id: p.session_id().map(|pid| pid.as_u32()),
                 created: (p.start_time() > 0).then(|| p.start_time() as i64 * 1000),
                 terminated: None,
@@ -368,14 +840,17 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
                 threads: p
                     .tasks()
                     .map(|tasks| tasks.len() as u32 + 1)
-                    .or_else(|| thread_count(p.pid().as_u32())),
+                    .or(native.threads),
                 cpu_time_ms: Some(p.accumulated_cpu_time()),
                 bytes_read: Some(disk.total_read_bytes),
                 bytes_write: Some(disk.total_written_bytes),
                 ..Entry::default()
             }
         })
-        .collect())
+        .collect();
+    #[cfg(target_os = "macos")]
+    left_out(&mut entries);
+    Ok(entries)
 }
 
 #[cfg(test)]
@@ -496,6 +971,74 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("Microsoft"));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_says_where_this_process_is_and_what_it_was_built_for() {
+        let entries = ProcessList.collect().unwrap();
+        let me = entries
+            .iter()
+            .find(|e| e["pid"] == std::process::id())
+            .unwrap();
+        let here = std::env::current_dir().unwrap().canonicalize().unwrap();
+        assert_eq!(me["working_directory"], here.display().to_string());
+        assert_eq!(me["on_disk"], true);
+        assert_eq!(me["translated"], false);
+        let built_for = if cfg!(target_arch = "aarch64") {
+            "arm64"
+        } else {
+            "x86_64"
+        };
+        assert_eq!(me["cpu_type"], built_for);
+        assert_eq!(me["group_id"], me["effective_group_id"]);
+        assert_eq!(me["user_id"], me["saved_user_id"]);
+        assert!(me["process_group"].as_u64().unwrap() > 0);
+        assert_eq!(me["nice"], 0);
+        assert!(me["user"].is_string());
+        assert!(me["user_time_ms"].is_u64() && me["kernel_time_ms"].is_u64());
+        assert!(me["virtual_memory"].as_u64().unwrap() > me["memory"].as_u64().unwrap());
+        // The kernel's path has no link left in it.
+        let path = std::path::Path::new(me["path"].as_str().unwrap());
+        assert_eq!(path.canonicalize().unwrap(), path);
+        assert!(me["unique_id"].as_u64().unwrap() > 0);
+        assert!(me["parent_unique_id"].as_u64().unwrap() > 0);
+        assert_eq!(me["executable_uuid"].as_str().unwrap().len(), 36);
+        assert_eq!(cpu_type_name(0x0100_0007), "x86_64");
+
+        // The kernel's table is read by where its values are: what it
+        // says of this process is what the system calls say.
+        let table = kernel_table();
+        let listed = table.iter().find(|l| l.pid == std::process::id()).unwrap();
+        assert_eq!(listed.parent_pid, std::os::unix::process::parent_id());
+        // SAFETY: these calls only read the caller's own ids.
+        let (user, group, family) = unsafe { (libc::getuid(), libc::getgid(), libc::getpgrp()) };
+        assert_eq!((listed.user_id, listed.group_id), (user, group));
+        assert_eq!(listed.effective_user_id, user);
+        assert_eq!(listed.process_group, family as u32);
+        assert_eq!(listed.started_ms, me["created"].as_i64());
+        assert_eq!(listed.effective_group_id, group);
+        assert!(!listed.translated);
+        assert!(me["name"].as_str().unwrap().starts_with(&listed.name));
+        // The kernel and the first process are both listed, the one the
+        // parent of the other.
+        assert_eq!(entries[0]["pid"], 0);
+        assert_eq!(entries[0]["name"], "kernel_task");
+        assert_eq!(entries[1]["parent_pid"], 0);
+        assert_eq!(entries[1]["parent"], "kernel_task");
+        assert_eq!(entries[0]["parent"], Value::Null);
+        assert_eq!(cpu_type_name(99), "99");
+    }
+
+    /// Writes what is collected now to the file `FS_DUMP` names: for
+    /// setting it beside another tool's reading by hand.
+    #[test]
+    #[ignore]
+    fn dump() {
+        if let Ok(path) = std::env::var("FS_DUMP") {
+            let entries = ProcessList.collect().unwrap();
+            std::fs::write(path, serde_json::to_vec(&entries).unwrap()).unwrap();
+        }
     }
 
     #[test]

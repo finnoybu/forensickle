@@ -42,9 +42,10 @@ Zimmerman's tools are to Windows: it reads the files themselves, one plugin
 to a source, and can be run on a package's kept sources once
 `forensickle-agent extract` has written them out. osquery answers from the
 running system, as Velociraptor does. Eighteen comparisons with mac_apt
-and one with `log show` have been made (2026-12-13, below). Nothing on macOS
-has been compared with Velociraptor or osquery yet, and the harness has no
-mapping for either there.
+two with osquery and one with `log show` have been made (2026-12-13,
+below). osquery was used for live state: it could be run from its package
+without being installed. Nothing on macOS has been compared with
+Velociraptor yet.
 
 ## The rule
 
@@ -95,6 +96,8 @@ is run:
   files, and `run_odl.py` compares OneDrive's logs with odl.py's reading.
 - `run_mac_apt.py` compares a package from a Mac with mac_apt's reading of
   the sources kept in it, one plugin at a time.
+- `run_osquery.py` collects a Mac's live state with the agent and with
+  osquery, one after the other, and compares.
 - `check_ai_tools.py <package.zip>` checks the AI tool artifacts against
   the transcripts kept in the package, which it reads a second time in
   its own way. It prints counts and positions, and nothing a transcript
@@ -1322,6 +1325,73 @@ format, the Wi-Fi settings file, an alias in a quarantine event) are tested
 on made-up data only. This is one Mac; a second, on Intel or an older
 macOS, has not been tried.
 
+### macOS live state, compared with osquery (2026-12-13)
+
+`parity/run_osquery.py --osquery <osqueryd>` collects the two artifacts
+that read a running Mac, asks osquery the question each mapping names
+straight after, and compares. osquery 5.24.1 was run from its package
+written out with `pkgutil --expand-full`, not installed, on one Mac (Apple
+silicon, macOS 27), both tools as root:
+
+| Artifact | osquery table | osquery records | Matched | Status |
+|---|---|---|---|---|
+| `process_list` | `processes` | 1,003 | 1,001 | At parity |
+| `network_connections` | `process_open_sockets` | 90 | 87 | At parity |
+
+The records not matched on either side are processes and connections
+that began or ended between the two readings.
+
+For processes, 21 values are compared one for one and all are equal: the
+ids of the process, its parent and its group; name, path, command line
+and working directory; the real, effective and saved user and group;
+nice, start, whether the executable is still on disk, whether it runs
+through Rosetta, the processor's type and subtype, and the two unique
+ids. The root directory is mapped too, and no process on the test Mac
+had one. State, the thread count, the memory sizes, the processor times and
+the bytes read and written are reported by both and change from one
+moment to the next, so they are not compared value for value. For
+connections the process, protocol, both addresses and ports and the state
+are compared.
+
+What the comparison found, and what was changed for it:
+
+- **The kernel and processes that had ended were not listed.** The
+  library the collector uses leaves out pid 0 and every process that has
+  ended and waits to be collected by its parent. Seven such were on the
+  test Mac. They are now read from the kernel's own table, with the state
+  `zombie`, and the first process has the kernel as its parent.
+- **`path` was the path a process was started by**, which may be a link;
+  47 processes differed. It is now the file the kernel is running.
+- **A process owned by one of the system's own accounts had no user
+  name** (130 processes). The name is now looked up where the library
+  does not have it.
+- **Nineteen things osquery reports were not reported** and now are:
+  `working_directory`, `root_directory`, `group_id`, `effective_user_id`,
+  `effective_group_id`, `saved_user_id`, `saved_group_id`, `process_group`,
+  `nice`, `virtual_memory`, `wired_memory`, `translated`, `cpu_type`,
+  `cpu_subtype`, `on_disk`, `unique_id`, `parent_unique_id`, and on macOS
+  the two parts of the processor time, `user_time_ms` and
+  `kernel_time_ms`. `executable_uuid` is given besides, and a start to
+  the millisecond where osquery has it to the second.
+
+What the comparison allows for:
+
+- Only internet sockets are asked of osquery. Its table also lists the
+  sockets processes on the one machine talk to each other by, which
+  `network_connections` does not collect, and the two numbers a process
+  knows a socket by (`fd`, `socket`), which it does not report.
+- A connection may close between the readings and be listed by both: one
+  state in twenty may differ. One of 47 did in an earlier run.
+- For a process that has ended osquery writes -1 for its unique ids and
+  processor type and gives it no name; Forensickle gives none of the
+  first and the name the kernel's table has.
+
+Without root both tools see less, and not the same: osquery gives a
+placeholder for most of what it may not read of another user's process,
+where Forensickle gives nothing. The comparison is fair only as root.
+Linux fills the new fields the library has (the folders and the group
+and effective ids) and has not been compared.
+
 ### The unified log, compared with Apple's `log show` (2026-12-13)
 
 The trace files of one collection were parsed (25,127,803 entries) and one
@@ -1455,9 +1525,10 @@ Zimmerman's tools do not cover this artifact.
 - At parity with Velociraptor on Windows (third run, above).
 - Groups and privileges are collected but not compared value for value,
   because Velociraptor reports them in a different shape.
-- On macOS and Linux the collector still uses a cross-platform library:
-  start time has one-second resolution, and the token and signature fields
-  are null.
+- On macOS and Linux the collector uses a cross-platform library, and on
+  macOS the kernel besides (see the comparison with osquery below). The
+  token and signature fields are null, and on Linux the start time has
+  one-second resolution.
 
 ### network_connections
 

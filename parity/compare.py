@@ -886,6 +886,20 @@ COMPARATORS = {
     # A cookie's domain, with or without the dot in front that says it
     # holds for all under it.
     "host_no_dot": lambda v: str(v).strip().lstrip(".").casefold(),
+    # Yes, no and not known, as a tool writes them that has 1, 0 and -1.
+    "one_zero_or_unknown": lambda v: {"1": True, "true": True, "0": False, "false": False}.get(
+        str(v).strip().casefold()),
+    # The kind of processor a program was built for, as the kernel's
+    # number or by name.
+    "cpu_type": lambda v: {"-1": None, "7": "i386", "16777223": "x86_64", "12": "arm", "16777228": "arm64",
+                           "33554444": "arm64_32"}.get(str(v).strip(), str(v).strip()),
+    # A time in seconds, from a tool that has it in seconds or in
+    # milliseconds.
+    "unix_seconds": lambda v: int(float(v)) // 1000 if float(v) > 1e11 else int(float(v)),
+    # A port, where one tool writes 0 for none; an address, where one
+    # writes the address that means any or nothing at all.
+    "port_or_none": lambda v: int(float(v)) or None,
+    "address_or_none": lambda v: None if str(v).strip() in ("", "0.0.0.0", "::", "*") else str(v).strip().casefold(),
     # What follows the equals sign, from a tool that writes a label
     # before a value ("uuid=...").
     "after_equals": lambda v: str(v).split("=", 1)[-1].strip(),

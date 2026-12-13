@@ -207,6 +207,17 @@ mod tests {
     use super::*;
     use std::net::{TcpListener, TcpStream, UdpSocket};
 
+    /// Writes what is collected now to the file `FS_DUMP` names: for
+    /// setting it beside another tool's reading by hand.
+    #[test]
+    #[ignore]
+    fn dump() {
+        if let Ok(path) = std::env::var("FS_DUMP") {
+            let entries = NetworkConnections.collect().unwrap();
+            std::fs::write(path, serde_json::to_vec(&entries).unwrap()).unwrap();
+        }
+    }
+
     #[test]
     fn sockets_opened_by_this_process_are_reported_and_attributed_to_it() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
