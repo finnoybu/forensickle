@@ -51,12 +51,12 @@ Each item is one of:
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 11 | 1 | 2 | 9 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 6 | 2 | 1 | 13 | 5 |
-| mac_apt plugins for macOS (58) | 9 | 5 | 6 | 38 | 0 |
+| mac_apt plugins for macOS (58) | 11 | 3 | 6 | 38 | 0 |
 | osquery tables that a Mac has (158) | 15 | 3 | 19 | 91 | 30 |
-| UAC artifacts for macOS (231) | 26 | 7 | 20 | 154 | 24 |
+| UAC artifacts for macOS (231) | 27 | 6 | 20 | 154 | 24 |
 | Aftermath modules (33) | 16 | 1 | 1 | 12 | 3 |
 | APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 34 | 5 | 9 | 139 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 35 | 4 | 9 | 139 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,14 +66,15 @@ not read.
 
 What the counts say:
 
-- **Eighty-eight artifacts are covered,** 53 of them the AI tool
-  artifacts and 35 the rest: `process_list`,
+- **Ninety artifacts are covered,** 53 of them the AI tool
+  artifacts and 37 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
-  `cron_jobs`, `install_log`, `login_items`, `network_history`, and
+  `cron_jobs`, `install_log`, `login_items`, `network_history`,
+  `recent_items`, `spotlight_shortcuts`, and
   what the browsers keep beside their history, read by the parsers
   written for Windows (`browser_cookies`, `browser_logins`,
   `browser_extensions`, `browser_bookmarks`, `browser_sessions`,
@@ -138,8 +139,8 @@ In the order they are proposed:
    `network_history`. The SQLite databases are parsed
    (`quarantine_events`, `tcc_database`, `knowledgec`). The text is parsed (`shell_history`,
    `cron_jobs`, `install_log`); then the formats that each need a reader of their own
-   (`unified_log`, `recent_items`, `ds_store`,
-   `core_analytics`, `spotlight_shortcuts`).
+   (`unified_log`, `ds_store`,
+   `core_analytics`).
 3. **Give the Windows artifacts whose files are the same a macOS
    location.** Done for the browsers' cookies, sign-ins, extensions,
    bookmarks, sessions and form entries, for the AI tool artifacts,
@@ -196,9 +197,9 @@ confirmed on a collection run with both.
 |---|---|
 | `unified_log` | Corrected 2026-12-11. `/private/var/db/diagnostics/*.tracev3` matched no file: the trace files are one folder further down, in `Persist`, `Special`, `Signpost` and the others. `/private/var/db/uuidtext/*` matched folders and no file. The definition now names the trace files at any depth, the `timesync` files their times are read with, and the files inside each `uuidtext` folder |
 | `login_items` | Corrected 2026-12-13: the named file was not there. Current versions keep the background task list under `/private/var/db/com.apple.backgroundtaskmanagement/`, one file for all users up to macOS 26 and one for each user from macOS 27. The definition names those and keeps the old file |
-| `recent_items` | The folder could not be read, so nothing was confirmed. The definition names `*.sfl2`; the reference tools also name `.sfl3`, and lists in a folder below |
+| `recent_items` | Corrected 2026-12-13: it named `*.sfl2` at the top of the folder and matched no file. macOS 27 writes `.sfl4`, and keeps each application's own list in a folder below. The definition takes any version at either level |
 | `network_history` | Corrected 2026-12-13: its two files were marked as live data, so neither was collected. They are collected as files now. `com.apple.wifi.known-networks.plist` is there once the Mac has joined a Wi-Fi network |
-| `spotlight_shortcuts` | The named file was not there. A folder `com.apple.spotlight` was |
+| `spotlight_shortcuts` | Corrected 2026-12-13: the named file was not there. macOS 27 keeps it as `~/Library/Group Containers/group.com.apple.spotlight/com.apple.spotlight.Shortcuts.v3`; the older places are still named |
 | `fsevents` | `/.fseventsd` could not be seen without root. Velociraptor also names `/System/Volumes/Data/.fseventsd`, which is where a current Mac keeps the data volume's events |
 | `launch_agents` | Corrected 2026-12-12: `/System/Library/LaunchAgents` is now named beside each user's and the machine's |
 | `ds_store` | Names four folders. The reference tools read every folder's, and the Trash's above all |
@@ -299,8 +300,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `fsevents` | Defined, not parsed: `fsevents`. Kept and not read |
 | `keychains` | Defined, not parsed: `keychain`. Kept and not read |
 | `quarantine` | Covered: `quarantine_events`. Gatekeeper's last rejection is not read |
-| `recentitems` | Defined, not parsed: `recent_items`. The shared file lists only. Finder's recent searches and places are not read |
-| `spotlightshortcuts` | Defined, not parsed: `spotlight_shortcuts` |
+| `recentitems` | Covered: `recent_items`. The shared file lists only, with what each item's bookmark says of the file and its volume. Finder's recent searches and places are not read |
+| `spotlightshortcuts` | Covered: `spotlight_shortcuts` |
 | `tcc` | Covered: `tcc_database` |
 | `term_sessions` | Covered: `shell_history`, which reads the session files |
 | `unifiedlogexport` | Defined, not parsed: `unified_log` |
@@ -396,7 +397,7 @@ a pattern.
 | `files/system/knowledgec` | Covered: `knowledgec` |
 | `files/system/coreanalytics` | Defined, not parsed: `core_analytics` |
 | `files/system/ds_store` | Defined, not parsed: `ds_store`. Four folders are named; UAC looks in every folder |
-| `files/system/macos_mru` | Defined, not parsed: `recent_items` |
+| `files/system/macos_mru` | Covered: `recent_items` |
 | `files/system/keychain` | Defined, not parsed: `keychain` |
 | `files/system/job_scheduler` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs` |
 | `files/system/macos_btm` | Covered: `login_items` |
@@ -524,7 +525,7 @@ and settings.
 | `MacOSUnifiedLogging` | Defined, not parsed: `unified_log` |
 | `MacOSUserKeychainFile` | Defined, not parsed: `keychain`. Kept and not read |
 | `MacOSContentsInfoPlistFile` | Covered: `installed_apps` |
-| `MacOSApplicationsRecentItems` | Defined, not parsed: `recent_items` |
+| `MacOSApplicationsRecentItems` | Covered: `recent_items` |
 | `BashShellHistoryFile`, `BourneShellHistoryFile`, `ZShellHistoryFile`, `ShellHistoryFile`, `RootUserShellHistory` | Covered: `shell_history`. `~` in a definition is root's own folder as well as each user's |
 | `BrowserHistory`, `ChromiumBasedBrowsersHistoryDatabaseFile`, `FirefoxHistory`, `FirefoxDownloads`, `OperaHistoryFile` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`, `firefox_history` |
 | `SafariHistory`, `SafariHistorySQLiteDatabaseFile`, `SafariHistoryPlistFile`, `SafariDownloadsPlistFile` | Covered: `safari_history`. The property list older versions kept (`SafariHistoryPlistFile`) is not read |

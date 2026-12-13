@@ -79,6 +79,7 @@ mod prefetch;
 mod psreadline;
 mod quarantine;
 mod rdp_cache;
+mod recent_items;
 mod recentfilecache;
 mod recycle_bin;
 mod registry;
@@ -96,6 +97,7 @@ mod shellitem;
 mod shim_databases;
 mod shimcache;
 mod software_keys;
+mod spotlight_shortcuts;
 mod sqlite;
 mod srum;
 mod startup_folders;
@@ -450,6 +452,8 @@ static PARSERS: &[&dyn Parser] = &[
     &cron::CronJobs,
     &install_log::InstallLog,
     &login_items::LoginItems,
+    &recent_items::RecentItems,
+    &spotlight_shortcuts::SpotlightShortcuts,
     &mac_wifi::MacNetworkHistory,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,

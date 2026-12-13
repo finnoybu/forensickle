@@ -2,7 +2,7 @@
   "artifact_id": "spotlight_shortcuts",
   "display_name": "Spotlight Shortcuts",
   "category": "File and Folder Activity",
-  "description": "macOS Spotlight search shortcuts and top hits recording frequently searched and launched items.",
+  "description": "What a person typed into Spotlight and the result they picked for it, with when it was last picked. Spotlight keeps the latest pick for each thing typed.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,7 +10,10 @@
   "platforms": {
     "macos": {
       "source_paths": [
-        "~/Library/Application Support/com.apple.spotlight.Shortcuts"
+        "~/Library/Group Containers/group.com.apple.spotlight/com.apple.spotlight.Shortcuts*",
+        "~/Library/Application Support/com.apple.spotlight/com.apple.spotlight.Shortcuts*",
+        "~/Library/Application Support/com.apple.spotlight.Shortcuts",
+        "~/Library/Application Support/com.apple.spotlight.Shortcuts.v3"
       ],
       "module": "spotlight_shortcuts",
       "source_type": "file"

@@ -589,8 +589,6 @@ mod pending_parsers {
         "core_analytics",
         "ds_store",
         "environment_vars",
-        "recent_items",
-        "spotlight_shortcuts",
         "unified_log",
     ];
     const LINUX: &[&str] = &[

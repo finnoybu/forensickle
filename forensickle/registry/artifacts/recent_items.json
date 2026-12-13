@@ -2,7 +2,7 @@
   "artifact_id": "recent_items",
   "display_name": "Recent Items",
   "category": "File and Folder Activity",
-  "description": "macOS recent items tracking recently opened documents, applications, and servers.",
+  "description": "The lists macOS keeps of documents, applications and servers opened lately, of each application's own recent documents, and of what is pinned in the Finder. Each item gives the path, the volume it was on and when the file was made; a file since deleted, or on a volume no longer attached, is still named. The lists keep an order and no times.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,7 +10,8 @@
   "platforms": {
     "macos": {
       "source_paths": [
-        "~/Library/Application Support/com.apple.sharedfilelist/*.sfl2"
+        "~/Library/Application Support/com.apple.sharedfilelist/*.sfl*",
+        "~/Library/Application Support/com.apple.sharedfilelist/**/*.sfl*"
       ],
       "module": "recent_items",
       "source_type": "file"
