@@ -51,9 +51,9 @@ Each item is one of:
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 11 | 1 | 2 | 9 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 6 | 2 | 1 | 13 | 5 |
-| mac_apt plugins for macOS (58) | 11 | 3 | 6 | 38 | 0 |
+| mac_apt plugins for macOS (58) | 12 | 3 | 6 | 37 | 0 |
 | osquery tables that a Mac has (158) | 15 | 3 | 19 | 91 | 30 |
-| UAC artifacts for macOS (231) | 27 | 6 | 20 | 154 | 24 |
+| UAC artifacts for macOS (231) | 28 | 5 | 20 | 154 | 24 |
 | Aftermath modules (33) | 16 | 1 | 1 | 12 | 3 |
 | APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 35 | 4 | 9 | 139 | 14 |
@@ -66,15 +66,15 @@ not read.
 
 What the counts say:
 
-- **Ninety artifacts are covered,** 53 of them the AI tool
-  artifacts and 37 the rest: `process_list`,
+- **Ninety-one artifacts are covered,** 53 of them the AI tool
+  artifacts and 38 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
   `cron_jobs`, `install_log`, `login_items`, `network_history`,
-  `recent_items`, `spotlight_shortcuts`, and
+  `recent_items`, `spotlight_shortcuts`, `ds_store`, and
   what the browsers keep beside their history, read by the parsers
   written for Windows (`browser_cookies`, `browser_logins`,
   `browser_extensions`, `browser_bookmarks`, `browser_sessions`,
@@ -139,7 +139,7 @@ In the order they are proposed:
    `network_history`. The SQLite databases are parsed
    (`quarantine_events`, `tcc_database`, `knowledgec`). The text is parsed (`shell_history`,
    `cron_jobs`, `install_log`); then the formats that each need a reader of their own
-   (`unified_log`, `ds_store`,
+   (`unified_log`,
    `core_analytics`).
 3. **Give the Windows artifacts whose files are the same a macOS
    location.** Done for the browsers' cookies, sign-ins, extensions,
@@ -202,7 +202,7 @@ confirmed on a collection run with both.
 | `spotlight_shortcuts` | Corrected 2026-12-13: the named file was not there. macOS 27 keeps it as `~/Library/Group Containers/group.com.apple.spotlight/com.apple.spotlight.Shortcuts.v3`; the older places are still named |
 | `fsevents` | `/.fseventsd` could not be seen without root. Velociraptor also names `/System/Volumes/Data/.fseventsd`, which is where a current Mac keeps the data volume's events |
 | `launch_agents` | Corrected 2026-12-12: `/System/Library/LaunchAgents` is now named beside each user's and the machine's |
-| `ds_store` | Names four folders. The reference tools read every folder's, and the Trash's above all |
+| `ds_store` | Widened 2026-12-13: it named four folders. It now names the home folder, each folder in it, the Trash, the top of iCloud Drive, and the top and the Trash of each attached volume. The reference tools read every folder's; folders further down are still not read |
 | `installed_apps` | Corrected 2026-12-12: it named `/Applications` one level down only. It now also names `/System/Applications`, a folder inside either, a user's own `Applications` folder, and `InstallHistory.plist` |
 | `tcc_database` | Corrected 2026-12-12: macOS 27 moved each user's database to `/private/var/containers/Data/ProtectedSystem/<UUID>/Data/Library/Application Support/com.apple.TCC/`, and the old folder is gone. The definition names both, and `REG.db` beside the machine's database, the list macOS keeps of the permissions databases it has known, read as `database` records. On the machine seen it lists a user's at the older place, last seen the day it was moved, and not the container. The container is refused to a program run as root with Full Disk Access (seen on macOS 27.2), so only the machine's database is read there, and the artifact says so |
 | `shell_history` | Corrected 2026-12-12: it named four history files. It now also names the session files zsh and bash keep under `.zsh_sessions` and `.bash_sessions`, and fish's history |
@@ -311,7 +311,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `users` | Windows only: `local_accounts` |
 | `filesharing` | Windows only: `shares` |
 | `msoffice` | Windows only: `office_mru` |
-| `trash` | Not covered: `ds_store` names four folders and the Trash is not one of them |
+| `trash` | Covered: `ds_store` reads the Trash's own file, which gives where each thing in it was put there from. The files in the Trash are not listed from the folder itself |
 | `biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `akd`, `applist`, `ard`, `asl`, `calculator`, `callhistory`, `cfurl_cache`, `crashreporter`, `dockitems`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `imessage`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `sudo_lastrun`, `terminalstate`, `utmpx`, `wifi_intelligence`, `xprotect` | Not covered |
 
@@ -396,7 +396,7 @@ a pattern.
 | `files/system/quarantine_events` | Covered: `quarantine_events` |
 | `files/system/knowledgec` | Covered: `knowledgec` |
 | `files/system/coreanalytics` | Defined, not parsed: `core_analytics` |
-| `files/system/ds_store` | Defined, not parsed: `ds_store`. Four folders are named; UAC looks in every folder |
+| `files/system/ds_store` | Covered: `ds_store`, for the home folder, the folders in it, the Trash and attached volumes; UAC looks in every folder |
 | `files/system/macos_mru` | Covered: `recent_items` |
 | `files/system/keychain` | Defined, not parsed: `keychain` |
 | `files/system/job_scheduler` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs` |

@@ -587,7 +587,6 @@ mod pending_parsers {
     /// out of the list, and the test below says so if it is left in.
     const MACOS: &[&str] = &[
         "core_analytics",
-        "ds_store",
         "environment_vars",
         "unified_log",
     ];

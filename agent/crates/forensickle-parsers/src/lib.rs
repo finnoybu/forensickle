@@ -38,6 +38,7 @@ mod cron;
 mod cryptnet_cache;
 mod defender;
 mod device_records;
+mod ds_store;
 mod environment;
 mod epoch;
 mod ese;
@@ -452,6 +453,7 @@ static PARSERS: &[&dyn Parser] = &[
     &cron::CronJobs,
     &install_log::InstallLog,
     &login_items::LoginItems,
+    &ds_store::DsStore,
     &recent_items::RecentItems,
     &spotlight_shortcuts::SpotlightShortcuts,
     &mac_wifi::MacNetworkHistory,
