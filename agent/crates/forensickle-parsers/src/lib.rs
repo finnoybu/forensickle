@@ -34,6 +34,7 @@ mod claude_desktop;
 mod claude_desktop_conversations;
 mod cloud_sync;
 mod copilot_cli;
+mod cron;
 mod cryptnet_cache;
 mod defender;
 mod device_records;
@@ -85,6 +86,7 @@ mod scheduled_tasks;
 mod services;
 mod servicing_logs;
 mod sessions;
+mod shell_history;
 mod shellbags;
 mod shellitem;
 mod shim_databases;
@@ -440,6 +442,8 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_databases::Permissions,
     &mac_databases::KnowledgeC,
     &biome::Biome,
+    &shell_history::ShellHistory,
+    &cron::CronJobs,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

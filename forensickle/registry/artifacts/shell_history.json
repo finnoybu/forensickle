@@ -2,7 +2,7 @@
   "artifact_id": "shell_history",
   "display_name": "Shell History",
   "category": "Program Execution",
-  "description": "Bash, Zsh, and other shell command history files recording user-executed commands.",
+  "description": "Bash, Zsh, fish and other shell history files: the commands a user typed, with the time of each where the shell kept it, and on macOS the history Terminal keeps for each session.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -13,7 +13,12 @@
         "~/.bash_history",
         "~/.zsh_history",
         "~/.history",
-        "~/.sh_history"
+        "~/.sh_history",
+        "~/.zsh_sessions/*.history",
+        "~/.zsh_sessions/*.historynew",
+        "~/.bash_sessions/*.history",
+        "~/.bash_sessions/*.historynew",
+        "~/.local/share/fish/fish_history"
       ],
       "module": "shell_history",
       "source_type": "file"
@@ -24,7 +29,8 @@
         "~/.zsh_history",
         "~/.history",
         "~/.sh_history",
-        "~/.fish_history"
+        "~/.fish_history",
+        "~/.local/share/fish/fish_history"
       ],
       "module": "shell_history",
       "source_type": "file"

@@ -2,7 +2,7 @@
   "artifact_id": "cron_jobs",
   "display_name": "Cron Jobs",
   "category": "Persistence",
-  "description": "Cron job configurations scheduling recurring command execution for users and the system.",
+  "description": "Cron tables for each user and for the machine, each job with its schedule, the user it runs as and what it runs, and the scripts run daily, weekly and monthly.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -13,7 +13,10 @@
         "/usr/lib/cron/tabs/*",
         "/var/at/tabs/*",
         "/etc/crontab",
-        "/etc/cron.d/*"
+        "/etc/cron.d/*",
+        "/etc/periodic/daily/*",
+        "/etc/periodic/weekly/*",
+        "/etc/periodic/monthly/*"
       ],
       "module": "cron_jobs",
       "source_type": "file"

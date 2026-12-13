@@ -587,14 +587,12 @@ mod pending_parsers {
     /// out of the list, and the test below says so if it is left in.
     const MACOS: &[&str] = &[
         "core_analytics",
-        "cron_jobs",
         "ds_store",
         "environment_vars",
         "install_log",
         "login_items",
         "network_history",
         "recent_items",
-        "shell_history",
         "spotlight_shortcuts",
         "unified_log",
     ];
@@ -605,7 +603,6 @@ mod pending_parsers {
         "authorized_keys",
         "brave_history",
         "chrome_history",
-        "cron_jobs",
         "dns_config",
         "docker_containers",
         "environment_vars",
@@ -625,7 +622,6 @@ mod pending_parsers {
         "package_manager_logs",
         "pam_config",
         "shell_configs",
-        "shell_history",
         "ssh_config",
         "syslog",
         "system_info",
