@@ -298,7 +298,8 @@ mod imp {
 #[cfg(windows)]
 mod imp {
     pub use super::win::{
-        close_own_console, redirect_output, run_elevated, start_elevated, system_folder,
+        answer_for_itself, close_own_console, redirect_output, run_elevated, start_elevated,
+        system_folder,
     };
 }
 
