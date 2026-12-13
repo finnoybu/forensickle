@@ -11,13 +11,13 @@ It is built for people who need forensic data without a forensics department: so
 
 Forensickle is a forensics tool only. It does not monitor endpoints, block threats, or replace an EDR or XDR product.
 
-> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. macOS and Linux have their artifacts defined and only a few parsed, and the server side is a prototype. Expect things to change.
+> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 35 of the 43 artifacts it defines, checked on one Mac and not yet compared with other tools. Linux has its artifacts defined and five parsed, and the server side is a prototype. Expect things to change.
 
 ## Get Started Quick
 
-Want to try it before reading about it? On a Windows machine, this takes you from nothing to a report in about ten minutes.
+Want to try it before reading about it? On a Windows machine, this takes you from nothing to a report in about ten minutes. For a Mac, see [On a Mac](#on-a-mac) below.
 
-> **This is alpha software.** It is being tested, not released. It only reads from the machine it runs on, but run it on a machine you are free to experiment with, and expect rough edges. Windows is the platform that works today.
+> **This is alpha software.** It is being tested, not released. It only reads from the machine it runs on, but run it on a machine you are free to experiment with, and expect rough edges. Windows is the platform that is furthest along; macOS works and is newer.
 
 1. **Install Rust.** Get it from [rustup.rs](https://rustup.rs/) and accept the defaults. On Windows the installer also sets up the Microsoft C++ build tools if they are missing.
 2. **Get the code.** Clone this repository, or download it as a zip and unpack it.
@@ -35,6 +35,22 @@ Want to try it before reading about it? On a Windows machine, this takes you fro
 5. **Read the report.** When it finishes it names the package it wrote. Beside it, in `C:\forensickle-out`, is an HTML report: open that in any browser. No server and no internet connection are needed.
 
 Prefer a window to a command line? Run `target\release\forensickle-agent.exe` with nothing after it, pick where the package goes and which profile to use, and press the button.
+
+### On a Mac
+
+The steps are the same with two differences: the program is best run as an application, and macOS has to be told it may read the disk.
+
+1. **Install Rust and get the code**, as above. Apple's command line tools are needed too; macOS offers to install them the first time they are asked for.
+2. **Build the application.** In Terminal, from the folder you got:
+   ```
+   agent/macos/bundle.sh
+   ```
+   This builds the agent and writes `agent/target/release/Forensickle.app`. Add `--universal` for one application that runs on both Apple silicon and Intel Macs.
+3. **Give it Full Disk Access.** Open Forensickle. If it says Full Disk Access is missing, let it open System Settings (Privacy & Security, Full Disk Access), switch Forensickle on there, then quit and reopen it. Without it macOS keeps much of what matters from every program, the administrator included; a collection still runs, and says what it could not read.
+4. **Run a collection.** Pick where the package goes and a profile, and press the button. macOS asks for an administrator's password, because a collection runs with administrator rights.
+5. **Read the report**, as above.
+
+The application is signed for the Mac that built it only. Sent to another Mac it will not open until the person there allows it (Privacy & Security, Open Anyway). From a command line, the same collection is `sudo agent/target/release/forensickle-agent collect --profile triage --output ~/forensickle-out --report`, with Full Disk Access given to the terminal it is run from.
 
 Two things to know before you share what it produces:
 
@@ -66,10 +82,11 @@ The sections below say how it works, what it collects and how each artifact was 
 | --- | --- |
 | Artifact definitions | 276 defined across Windows, macOS and Linux |
 | Windows artifacts parsed on the endpoint | 230 of 237, listed by group below |
-| macOS and Linux artifacts parsed | Process list, network connections, the hosts file, shell history and cron jobs, and on macOS the history of Chrome, Edge, Brave, Opera, Firefox and Safari, launch agents and daemons, installed applications, quarantine events, the permissions database, KnowledgeC, Biome, the install log, login items, known Wi-Fi networks, and what the browsers keep beside their history (cookies, sign-ins, extensions, bookmarks, sessions and form entries). The rest are collected and not yet parsed |
-| Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor, Autopsy or more than one of them. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md) |
+| macOS artifacts parsed on the endpoint | 35 of 43, listed by group below. The rest are collected and not yet parsed |
+| Linux artifacts parsed on the endpoint | 5 of 37: the process list, network connections, the hosts file, shell history and cron jobs. Shell history and cron jobs are tested with made-up files only. The rest are collected and not yet parsed |
+| Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor, Autopsy or more than one of them. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md). The macOS artifacts are not yet compared in that way; what seven macOS tools read, set against what Forensickle reads, is in [docs/COVERAGE_MACOS.md](docs/COVERAGE_MACOS.md) |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables, every folder's index on both drives and the whole registry, took 3 minutes 2 seconds (2026-12-04); most of that is reading the folders' indexes on its hard disk |
-| Source file collection | Working, including locked files on Windows (NTFS) |
+| Source file collection | Working, including locked files on Windows (NTFS). On macOS it needs Full Disk Access, and two folders macOS keeps from every program even then (the machine's KnowledgeC and, from macOS 27, each user's permissions database) are reported as not read |
 | Offline HTML report | Working |
 | Tenant server | Prototype (package verification and storage) |
 | Managed agent, registration server | Planned |
@@ -91,12 +108,26 @@ The sections below say how it works, what it collects and how each artifact was 
 | System and Software | System information, local accounts and groups, user profiles, security settings, installed software, partition tables, physical disks, BitLocker's state and policy, certificate stores, Windows Installer products, packaged apps and their settings, notifications and the apps that raise them, Windows Update's history, environment variables, loaded drivers, handles, the whole registry of the machine and of each user |
 | Logs | Windows event logs with their messages, Defender logs and quarantine, IIS logs, the firewall log, the servicing logs (CBS and DISM), the audit policy, the Diagnostic Data Viewer's events, whether each log and its providers are switched on |
 
+### macOS artifacts by group
+
+| Group | Artifacts |
+| --- | --- |
+| Program Execution | Biome (what was in front, used and shown, record by record, with the values of some 30 streams named, and what was removed and by which program), KnowledgeC, shell history (zsh, bash, fish and Terminal's own for each window), the process list |
+| Web Activity | History of Chrome, Edge, Brave, Opera, Firefox and Safari with Safari's downloads, bookmarks, open and recently closed tabs, saved sign-ins (not decrypted), site pictures, address bar data, browser cookies, form entries, saved addresses, payment cards (numbers not read), media history and extensions, Edge's Collections and its own record of pages, quarantine events |
+| Persistence | Launch agents and daemons, login items and background tasks as macOS lists them, cron jobs |
+| System and Software | Installed applications with package receipts and the install history, the permissions database (TCC) |
+| Network | Network connections, the hosts file, the Wi-Fi networks the Mac has joined, with each access point and where macOS took the Mac to be |
+| Logs | The install log, with the steps of each install named |
+
+Collected and not yet parsed: the unified log, `.DS_Store` files, recent items, Spotlight shortcuts, Core Analytics and environment variables. The keychain and the file system's event log (FSEvents) are collected only.
+
 ### What a package can give away
 
 A package is evidence, and it holds what the machine held. Handle it as you would an image of the disk.
 
-- **Saved sign-ins.** The agent does not decrypt saved passwords, cookies or payment cards, and its results give them by presence or length only. A package that keeps source files still holds the browsers' own databases, as they were. With the keys Windows protects them with (`dpapi_keys`) and the user's password, the passwords in them can be recovered. The full profile collects those keys with everything else, and any profile can name them. A package that holds both should be guarded accordingly.
+- **Saved sign-ins.** The agent does not decrypt saved passwords, cookies or payment cards, and its results give them by presence or length only. A package that keeps source files still holds the browsers' own databases, as they were. With the keys Windows protects them with (`dpapi_keys`) and the user's password, the passwords in them can be recovered. The full profile collects those keys with everything else, and any profile can name them. A package that holds both should be guarded accordingly. On a Mac the browsers' keys are in the user's keychain, which a profile can collect as a file and which opens with the user's password.
 - **Cookies, form entries and clipboard text** are given as stored. They can include live session tokens and things a person typed once.
+- **Where a Mac has been.** The record of Wi-Fi networks a Mac has joined holds, for each access point, where macOS took the Mac to be at the time. The results give it.
 - **Records of AI tools** give requests, replies, commands and their output whole. A key or password typed into a command, or printed by one, is in the results. The copies an assistant keeps of files it edited are kept too, and can include a settings file with keys in it.
 - **Nothing is held back.** Where there is a file, the agent can parse it, keep a copy of it, or both, and its results give what the file says. That includes the sign-in files of AI tools, Claude Code's settings files, the Claude desktop app's session files, the database where Grok Build keeps its conversations beside its keys, and the account files of Antigravity: the results give them whole, live keys and tokens among them, and a package that keeps sources holds the files. The only artifacts with no source to keep are those read from the running system, such as the process list, which are written to no file. One source is taken only when asked for, because of its size: the disk the Claude desktop app's agent sessions work on, which is gigabytes. No built-in profile includes it; name it in a config file or tick it in the window and it is collected like any other.
 
@@ -125,7 +156,7 @@ cd agent
 cargo build --release
 ```
 
-The program is written to `agent/target/release/forensickle-agent` (`forensickle-agent.exe` on Windows).
+The program is written to `agent/target/release/forensickle-agent` (`forensickle-agent.exe` on Windows). On a Mac, `agent/macos/bundle.sh` builds it and wraps it as `Forensickle.app`.
 
 For a build with the command line only and no window, add `--no-default-features`.
 
@@ -168,11 +199,11 @@ python demo/demo.py
 | `server/tenant/` | Prototype tenant server |
 | `parity/` | Tools that compare Forensickle's results against other forensic tools |
 | `demo/` | End-to-end demonstration |
-| `docs/` | [Architecture](docs/ARCHITECTURE.md), [parity](docs/PARITY.md) and [coverage](docs/COVERAGE.md) notes, and the [known issues](docs/KNOWN_ISSUES.md) |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md), [parity](docs/PARITY.md) and coverage notes for [Windows](docs/COVERAGE.md) and [macOS](docs/COVERAGE_MACOS.md), and the [known issues](docs/KNOWN_ISSUES.md) |
 | `images/` | The logo and icons, used by the agent's window and this page |
 | `legacy/` | The original Python prototype |
 
-The original Python prototype (a desktop app and collectors for Windows, macOS and Linux) is in `legacy/`. The Rust agent has replaced its Windows collector; its macOS and Linux collectors are kept until they are ported.
+The original Python prototype (a desktop app and collectors for Windows, macOS and Linux) is in `legacy/`. The Rust agent has replaced its Windows collector and most of its macOS collector; the rest of that and its Linux collector are kept until they are ported.
 
 ## License
 
