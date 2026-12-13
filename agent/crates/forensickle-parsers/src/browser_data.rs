@@ -663,10 +663,14 @@ fn from_settings(entry: &mut Map<String, Value>, setting: &Value, folder: &str) 
         Value::Number(number) => number.as_i64() != Some(0),
         _ => false,
     });
-    // Older versions say outright; later ones only why not.
+    // Older versions say outright; later ones only why not, and of an
+    // extension that was never switched off some keep no list of reasons
+    // at all. One that is installed (the settings give where) and has no
+    // reason against it is on; of an entry with neither nothing is said.
     let enabled = match setting["state"].as_i64() {
         Some(state) => Some(state == 1),
-        None => reasons.map(|_| !off),
+        None if reasons.is_some() || setting.get("path").is_some() => Some(!off),
+        None => None,
     };
     entry.insert("enabled".into(), json!(enabled));
     entry.insert(
@@ -1233,6 +1237,8 @@ mod tests {
         const STORE: &str = "aaaabbbbccccddddeeeeffffgggghhhh";
         const LOADED: &str = "ppppoooonnnnmmmmllllkkkkjjjjiiii";
         const STRAY: &str = "zzzzyyyyxxxxwwwwvvvvuuuuttttssss";
+        const QUIET: &str = "qqqqrrrrsssstttuuuuvvvvwwwwxxxxy";
+        const BARE: &str = "bbbbaaaarrrreeeebbbbaaaarrrreeee";
         let install = (CHROME_MARCH).to_string();
         let sources = [
             file(
@@ -1258,6 +1264,11 @@ mod tests {
                     LOADED: {"install_time": install, "location": 4, "from_webstore": false, "state": 0,
                              "path": r"C:\Users\analyst\Downloads\helper", "disable_reasons": 1,
                              "manifest": {"name": "Helper", "version": "9.9", "permissions": ["webRequest", {"fileSystem": ["write"]}]}},
+                    // Installed, never switched off, and no list of reasons kept.
+                    QUIET: {"first_install_time": install, "last_update_time": install, "location": 1, "from_webstore": true,
+                            "path": format!(r"{QUIET}\0.10_1"), "manifest": {"name": "Sheets", "version": "0.10", "app": {}}},
+                    // Named, and nothing said of where it is or its state.
+                    BARE: {"location": 1},
                 }}}),
             ),
             // The plain settings name one of them too: the protected file
@@ -1269,8 +1280,16 @@ mod tests {
         ];
         let entries = BrowserExtensions.parse(&sources).unwrap();
         crate::assert_declared_fields("browser_extensions", &EXTENSION_FIELDS, &entries);
-        assert_eq!(entries.len(), 3);
+        assert_eq!(entries.len(), 5);
         let of = |id: &str| entries.iter().find(|e| e["extension_id"] == id).unwrap();
+
+        let quiet = of(QUIET);
+        assert_eq!(
+            quiet["enabled"], true,
+            "installed, with no reason against it"
+        );
+        assert_eq!(quiet["disable_reasons"], Value::Null);
+        assert_eq!(of(BARE)["enabled"], Value::Null, "nothing to go by");
 
         let store = of(STORE);
         assert_eq!(store["name"], "Tab Saver");

@@ -44,11 +44,8 @@
         "mac_apt gives the records that are in use; Forensickle also gives the ones marked as removed, which are left out here.",
         "mac_apt's Data is each record's values as they are stored, numbered and not named; Forensickle names the values of the streams it knows. The two are not compared.",
         "Its Filename timestamp is the file's name read as a time.",
-        "mac_apt gives where a record starts and Forensickle where what it holds starts, which in the current form of the file is eight bytes on; eight is added to mac_apt's before the two are paired. Only files of the current form were on the test Mac."
-      ],
-      "shift_theirs": {
-        "Offset": 8
-      }
+        "mac_apt gives where a record starts and Forensickle where what it holds starts, which in the current form of the file is eight bytes on; in the earlier form (macOS 12 and before) mac_apt gives the same place as Forensickle. run_mac_apt.py adds the eight to mac_apt's for files of the current form before the two are paired; a comparison run without it has to do the same."
+      ]
     }
   }
 }

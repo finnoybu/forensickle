@@ -262,8 +262,10 @@ mod imp {
                 std::env::remove_var(ANSWERS_FOR_ITSELF);
                 return;
             }
-            if libc::posix_spawnattr_setflags(&mut attrs, libc::POSIX_SPAWN_SETEXEC as libc::c_short)
-                == 0
+            if libc::posix_spawnattr_setflags(
+                &mut attrs,
+                libc::POSIX_SPAWN_SETEXEC as libc::c_short,
+            ) == 0
                 && responsibility_spawnattrs_setdisclaim(&mut attrs, 1) == 0
             {
                 libc::posix_spawn(

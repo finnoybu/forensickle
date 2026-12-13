@@ -50,7 +50,11 @@ PLUGINS = {
         "~/Library/Application Support/com.apple.sharedfilelist/*/*.sfl*",
         "~/Library/Preferences/*.plist",
     ],
-    "AUTOSTART": ["private/var/db/com.apple.backgroundtaskmanagement/*.btm"],
+    # The second is where macOS 12 and earlier keep it, one for each person.
+    "AUTOSTART": [
+        "private/var/db/com.apple.backgroundtaskmanagement/*.btm",
+        "~/Library/Application Support/com.apple.backgroundtaskmanagementagent/backgrounditems.btm",
+    ],
     "CHROMIUM": [
         "~/Library/Application Support/Google/Chrome/Default/",
         "~/Library/Application Support/Google/Chrome/Profile */",
@@ -154,6 +158,24 @@ def table_rows(out: Path, table: str) -> list[dict]:
     return rows
 
 
+def biome_offsets(ours: list[dict], theirs: list[dict]) -> list[dict]:
+    """mac_apt's rows with each record's place given as Forensickle gives
+    it: where what the record holds starts. In a file of the current form
+    mac_apt gives where the record starts, which is eight bytes before;
+    in one of the earlier form (macOS 12 and before) it gives the same
+    place as Forensickle. Which form a file is, Forensickle's own rows
+    say."""
+    earlier = {row.get("source") for row in ours if row.get("format_version") == 1}
+    settled = []
+    for row in theirs:
+        source = str(row.get("Source", ""))
+        current = not any(path and source.endswith(path) for path in earlier)
+        if current and str(row.get("Offset", "")).strip():
+            row = {**row, "Offset": float(row["Offset"]) + 8}
+        settled.append(row)
+    return settled
+
+
 def without_values(report: str) -> str:
     """A report with the lines that quote values left out."""
     return "\n".join(line for line in report.splitlines()
@@ -202,7 +224,10 @@ def main() -> int:
             continue
         try:
             ours = harness.load_ours(args.package, artifact)
-            report = harness.compare(artifact, reference, ours, table_rows(out, table))
+            theirs = table_rows(out, table)
+            if artifact == "biome":
+                theirs = biome_offsets(ours, theirs)
+            report = harness.compare(artifact, reference, ours, theirs)
         except harness.BadInput as error:
             print(f"{name}\n\nNOT COMPARED  {error}\n")
             verdicts.append((name, "not compared"))

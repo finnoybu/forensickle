@@ -14,6 +14,15 @@
 //!                                     user, beside an index that holds
 //!                                     no items
 //!
+//! From macOS 10.13 to macOS 12 there is no such service, and each user
+//! has a list of their own, of the applications opened at login alone:
+//!
+//!   ~/Library/Application Support/com.apple.backgroundtaskmanagementagent/
+//!       backgrounditems.btm
+//!
+//! It names each application by a bookmark, and says less of it: see
+//! "The earlier list" below.
+//!
 //! A file of an older version is left where it was when macOS moves on,
 //! so the same item may be given from two files; `store_version` and
 //! `path` tell them apart, and the highest version is the one in use.
@@ -25,7 +34,8 @@
 //!
 //! One entry for each item. Entry fields:
 //!   path, file_modified  the file, and when it was last written
-//!   store_version       the version in the file's name
+//!   store_version       the version in the file's name; for the earlier
+//!                       list, the version the file itself gives
 //!   user_identifier     whose list the item is in
 //!   uid                 the user id, where the identifier gives one
 //!   list_last_used      when that user's list was last used (macOS 27)
@@ -62,8 +72,26 @@
 //!                       changed, as the service saw them
 //!   designated_requirement
 //!                       the code signature the item must have
+//!   login_item_type, user_election
+//!                       of the earlier list alone, kept as they are
 //!   error               why a file could not be read
 //! and `on_disk_*` for the file at `executable_path` now.
+//!
+//! The earlier list. Whose it is the file's folder says, and
+//! `user_identifier` is not given. Of each item:
+//!   uuid                the identifier of its bookmark
+//!   name                the name the Finder showed for the application,
+//!                       or the last part of its path
+//!   url, executable_path
+//!                       the application, as an address where the
+//!                       bookmark holds one and as a path
+//!   kind_code           the type the file gives. The numbers are not
+//!                       those of the later lists, so `kinds` is not
+//!                       given
+//!   hidden              here, whether the application is opened hidden
+//!   container           the identifier of the group the item is in
+//! Nothing in it says whether an item is turned on or was allowed. The
+//! reading of this file was checked on macOS 12.7 on one list.
 //!
 //! The names of the kinds, the flags and the states are those macOS's own
 //! `sfltool dumpbtm` prints, checked against it on macOS 27.2 for every
@@ -78,7 +106,7 @@ use crate::{blank_on_disk, OnDisk, ParseError, Parser, SourceFile};
 
 pub struct LoginItems;
 
-const OWN: [&str; 33] = [
+const OWN: [&str; 35] = [
     "path",
     "file_modified",
     "store_version",
@@ -111,11 +139,13 @@ const OWN: [&str; 33] = [
     "modified",
     "executable_modified",
     "designated_requirement",
+    "login_item_type",
+    "user_election",
     "error",
 ];
 
-const FIELDS: [&str; 43] = {
-    let mut fields = [""; 43];
+const FIELDS: [&str; 45] = {
+    let mut fields = [""; 45];
     let mut at = 0;
     while at < OWN.len() {
         fields[at] = OWN[at];
@@ -372,6 +402,94 @@ fn item(
     Value::Object(entry)
 }
 
+/// The identifier an object of the archive holds under a name.
+fn held_uuid(archive: &Archive<'_>, object: &Plist, name: &str) -> Option<String> {
+    match archive.field(object, name)?.get("NS.uuidbytes")? {
+        Plist::Data(bytes) => uuid(bytes),
+        _ => None,
+    }
+}
+
+/// One item of the earlier list: `holder` is what has the bookmark, the
+/// item or, for a group with no items, the group itself.
+fn earlier_item(
+    archive: &Archive<'_>,
+    holder: &Plist,
+    group: &Plist,
+    source: &SourceFile,
+    version: Option<i64>,
+) -> Value {
+    let mut entry = blank(source);
+    let number = |name: &str| archive.field(holder, name).and_then(Plist::integer);
+    entry.insert("store_version".into(), json!(version));
+    entry.insert(
+        "container".into(),
+        json!(held_uuid(archive, group, "identifier")),
+    );
+    entry.insert(
+        "user_election".into(),
+        json!(archive
+            .field(group, "userElection")
+            .and_then(Plist::integer)),
+    );
+    entry.insert("kind_code".into(), json!(number("type")));
+    entry.insert("login_item_type".into(), json!(number("loginItemType")));
+    entry.insert(
+        "hidden".into(),
+        json!(archive.field(holder, "hidden").and_then(Plist::boolean)),
+    );
+    let Some(kept) = archive.field(holder, "bookmark") else {
+        return Value::Object(entry);
+    };
+    entry.insert("uuid".into(), json!(held_uuid(archive, kept, "identifier")));
+    // The bookmark itself, or an object that holds it.
+    let data = archive.field(kept, "data").and_then(|data| match data {
+        Plist::Data(bytes) => Some(bytes),
+        other => match other.get("NS.data") {
+            Some(Plist::Data(bytes)) => Some(bytes),
+            _ => None,
+        },
+    });
+    match data.map(|bytes| crate::recent_items::bookmark(bytes)) {
+        Some(Ok(bookmark)) => {
+            let name = bookmark.display_name.clone().or_else(|| {
+                let path = bookmark.path.as_deref()?.trim_end_matches('/');
+                path.rsplit('/').next().map(str::to_string)
+            });
+            entry.insert("name".into(), json!(name));
+            entry.insert("url".into(), json!(bookmark.url));
+            entry.insert("executable_path".into(), json!(bookmark.path));
+        }
+        Some(Err(problem)) => {
+            entry.insert("error".into(), json!(format!("its bookmark: {problem}")));
+        }
+        None => {
+            entry.insert("error".into(), json!("it has no bookmark"));
+        }
+    }
+    Value::Object(entry)
+}
+
+/// The items of the earlier list, which macOS 10.13 to 12 keep for each
+/// user: groups, and in each the items of one application.
+fn earlier_items(archive: &Archive<'_>, root: &Plist, source: &SourceFile) -> Vec<Value> {
+    let named = archive.named(Some(root));
+    let of = |name: &str| named.iter().find(|(key, _)| *key == name).map(|(_, v)| *v);
+    let version = of("version").and_then(Plist::integer);
+    let groups = of("backgroundItems").and_then(|items| archive.field(items, "allContainers"));
+    let mut out = Vec::new();
+    for group in archive.members(groups) {
+        let items = archive.members(archive.field(group, "internalItems"));
+        if items.is_empty() && archive.field(group, "bookmark").is_some() {
+            out.push(earlier_item(archive, group, group, source, version));
+        }
+        for item in items {
+            out.push(earlier_item(archive, item, group, source, version));
+        }
+    }
+    out
+}
+
 /// The items of a file. `Err` says why there are none.
 fn items(source: &SourceFile, bytes: &[u8]) -> Result<Vec<Value>, String> {
     let list = crate::plist::read(bytes)?;
@@ -396,6 +514,13 @@ fn items(source: &SourceFile, bytes: &[u8]) -> Result<Vec<Value>, String> {
                 out.push(item(&archive, record, source, user, None));
             }
         }
+    } else if let Some(root) = archive.field(top, "root").filter(|root| {
+        archive
+            .named(Some(root))
+            .iter()
+            .any(|(key, _)| *key == "backgroundItems")
+    }) {
+        out = earlier_items(&archive, root, source);
     } else if top.get("infoByUserIdentifier").is_none() {
         // The index beside the users' files holds no items, and is no
         // fault; anything else is not a list this parser knows.
@@ -625,6 +750,106 @@ mod tests {
         assert_eq!(notes["allowed"], true);
         assert_eq!(notes["embedded_items"], json!(["16.com.example.helper"]));
         assert_eq!(notes["executable_path"], Value::Null);
+    }
+
+    #[test]
+    fn the_earlier_list_gives_each_application_from_its_bookmark() {
+        use crate::recent_items::build::{bookmark as made, B};
+
+        let mut objects = Objects::new();
+        let nothing = Plist::Uid(0);
+        let uuid_of = |objects: &mut Objects, first: u8| {
+            objects.add(dict(&[(
+                "NS.uuidbytes",
+                Plist::Data((first..first + 16).collect()),
+            )]))
+        };
+        // Named by the Finder, with an address.
+        let named = made(&[
+            (0x1004, B::Texts(&["Applications", "Notes.app"])),
+            (0x1003, B::Url("file:///Applications/Notes.app/")),
+            (0xf017, B::Text("Notes")),
+        ]);
+        // A path alone.
+        let bare = made(&[(0x1004, B::Texts(&["Applications", "Tools", "Sync.app"]))]);
+        let item = |objects: &mut Objects, first: u8, data: Plist, hidden: bool| {
+            let identifier = uuid_of(objects, first);
+            let kept = objects.add(dict(&[("data", data), ("identifier", identifier)]));
+            objects.add(dict(&[
+                ("hidden", Plist::Bool(hidden)),
+                ("bookmark", kept),
+                ("type", Plist::Integer(3)),
+                ("loginItemType", Plist::Integer(1)),
+            ]))
+        };
+        let data = objects.add(Plist::Data(named));
+        let first = item(&mut objects, 0x10, data, false);
+        // Held one object further in, as some files have it.
+        let data = objects.add(dict(&[("NS.data", Plist::Data(bare))]));
+        let second = item(&mut objects, 0x20, data, true);
+        let data = objects.add(Plist::Data(b"not one".to_vec()));
+        let third = item(&mut objects, 0x30, data, false);
+        let group = |objects: &mut Objects, first: u8, items: Vec<Plist>| {
+            let identifier = uuid_of(objects, first);
+            let items = objects.array(items);
+            objects.add(dict(&[
+                ("identifier", identifier),
+                ("userElection", Plist::Integer(0)),
+                ("bookmark", nothing.clone()),
+                ("internalItems", items),
+            ]))
+        };
+        let one = group(&mut objects, 0x40, vec![first, second]);
+        let two = group(&mut objects, 0x50, vec![third]);
+        let groups = objects.array(vec![one, two]);
+        let items = objects.add(dict(&[("allContainers", groups)]));
+        let keys = vec![objects.text("version"), objects.text("backgroundItems")];
+        let root = objects.add(dict(&[
+            ("NS.keys", Plist::List(keys)),
+            ("NS.objects", Plist::List(vec![Plist::Integer(2), items])),
+        ]));
+        let path = "/Users/analyst/Library/Application Support/com.apple.backgroundtaskmanagementagent/backgrounditems.btm";
+        let entries = LoginItems
+            .parse(&[SourceFile::from_bytes(
+                path,
+                objects.archive(&[("root", root)]),
+            )])
+            .unwrap();
+        crate::assert_declared_fields("login_items", LoginItems.fields(), &entries);
+        assert_eq!(entries.len(), 3);
+
+        let notes = &entries[0];
+        assert_eq!(notes["path"], path);
+        assert_eq!(notes["store_version"], 2);
+        assert_eq!(notes["user_identifier"], Value::Null);
+        assert_eq!(notes["uuid"], "10111213-1415-1617-1819-1A1B1C1D1E1F");
+        assert_eq!(notes["container"], "40414243-4445-4647-4849-4A4B4C4D4E4F");
+        assert_eq!(notes["name"], "Notes");
+        assert_eq!(notes["url"], "file:///Applications/Notes.app/");
+        assert_eq!(notes["executable_path"], "/Applications/Notes.app");
+        assert_eq!(notes["kind_code"], 3);
+        assert_eq!(notes["kinds"], Value::Null);
+        assert_eq!(notes["login_item_type"], 1);
+        assert_eq!(notes["user_election"], 0);
+        assert_eq!(notes["hidden"], false);
+        assert_eq!(notes["enabled"], Value::Null, "the file does not say");
+        assert_eq!(notes["error"], Value::Null);
+
+        let sync = &entries[1];
+        assert_eq!(sync["name"], "Sync.app", "the last part of the path");
+        assert_eq!(sync["executable_path"], "/Applications/Tools/Sync.app");
+        assert_eq!(sync["url"], Value::Null);
+        assert_eq!(sync["hidden"], true);
+        assert_eq!(sync["container"], notes["container"]);
+
+        let broken = &entries[2];
+        assert_eq!(broken["uuid"], "30313233-3435-3637-3839-3A3B3C3D3E3F");
+        assert_eq!(broken["container"], "50515253-5455-5657-5859-5A5B5C5D5E5F");
+        assert_eq!(broken["name"], Value::Null);
+        assert!(broken["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("its bookmark: "));
     }
 
     #[test]
