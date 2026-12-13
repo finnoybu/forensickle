@@ -85,6 +85,7 @@ mod registry;
 mod registry_settings;
 mod remote_access;
 mod run_keys;
+mod safari_data;
 mod scheduled_tasks;
 mod services;
 mod servicing_logs;

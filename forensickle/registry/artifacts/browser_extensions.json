@@ -2,7 +2,7 @@
   "artifact_id": "browser_extensions",
   "display_name": "Browser Extensions",
   "category": "Web Activity",
-  "description": "Extensions installed in Chrome, Edge, Brave, Opera and Firefox, for every browser profile: what each may do and on which sites, when and how it was installed, and whether it is switched on.",
+  "description": "Extensions installed in Chrome, Edge, Brave, Opera and Firefox, for every browser profile: what each may do and on which sites, when and how it was installed, and whether it is switched on. On macOS, Safari's too, from its own lists of them.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -57,7 +57,10 @@
         "~/Library/Application Support/com.operasoftware.Opera*/*/Preferences",
         "~/Library/Application Support/com.operasoftware.Opera*/*/Extensions/*/*/manifest.json",
         "~/Library/Application Support/com.operasoftware.Opera*/*/Extensions/*/*/_locales/en*/messages.json",
-        "~/Library/Application Support/Firefox/Profiles/*/extensions.json"
+        "~/Library/Application Support/Firefox/Profiles/*/extensions.json",
+        "~/Library/Containers/com.apple.Safari/Data/Library/Safari/AppExtensions/Extensions.plist",
+        "~/Library/Containers/com.apple.Safari/Data/Library/Safari/WebExtensions/Extensions.plist",
+        "~/Library/Safari/Extensions/Extensions.plist"
       ],
       "module": "browser_extensions",
       "source_type": "file"

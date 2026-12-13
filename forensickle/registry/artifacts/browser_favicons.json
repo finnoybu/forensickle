@@ -2,7 +2,7 @@
   "artifact_id": "browser_favicons",
   "display_name": "Browser Favicons",
   "category": "Web Activity",
-  "description": "The small site pictures a browser keeps, each against the pages it was shown for, with when it was last fetched; they outlast the history they came with. Chrome, Edge, Brave, Opera and Firefox.",
+  "description": "The small site pictures a browser keeps, each against the pages it was shown for, with when it was last fetched; they outlast the history they came with. Chrome, Edge, Brave, Opera and Firefox. On macOS, Safari's too.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -41,7 +41,10 @@
         "~/Library/Application Support/com.operasoftware.Opera*/*/Favicons-journal",
         "~/Library/Application Support/Firefox/Profiles/*/favicons.sqlite",
         "~/Library/Application Support/Firefox/Profiles/*/favicons.sqlite-journal",
-        "~/Library/Application Support/Firefox/Profiles/*/favicons.sqlite-wal"
+        "~/Library/Application Support/Firefox/Profiles/*/favicons.sqlite-wal",
+        "~/Library/Safari/Favicon Cache/favicons.db",
+        "~/Library/Safari/Favicon Cache/favicons.db-journal",
+        "~/Library/Safari/Favicon Cache/favicons.db-wal"
       ],
       "module": "browser_favicons",
       "source_type": "sqlite_database"

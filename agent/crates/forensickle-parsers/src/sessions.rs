@@ -21,15 +21,23 @@
 //! copies of it in `sessionstore-backups`, with its open windows, their
 //! tabs, and the tabs and windows closed lately.
 //!
+//! Safari keeps the tabs and windows it offers to reopen in
+//! `RecentlyClosedTabs.plist`, the tabs of its tab groups in
+//! `SafariTabs.db`, and the tabs open on the person's other devices, as
+//! iCloud gave them, in `CloudTabs.db`. It gives the page a tab was
+//! showing and not the pages gone through before it.
+//!
 //! One entry for each page of each tab. Entry fields:
 //!   source, username, user_sid, browser, profile
 //!   file_modified      when the file was last written, UTC epoch ms
 //!   kind               `open`, `closed_tab` (a tab closed while its
 //!                      window stayed, or one offered for reopening) or
-//!                      `closed_window`
+//!                      `closed_window`; for Safari also `other_device`,
+//!                      a tab open on another of the person's devices
 //!   session_started    when the browser run the file belongs to began
 //!   window_id, tab_id  the browser's own numbers; for Firefox, counted
-//!                      from 1 in the order the file has them
+//!                      from 1 in the order the file has them; for Safari,
+//!                      its identifiers
 //!   window_active      true for the window that was in front
 //!   window_closed      when a closed window was closed
 //!   tab_position       the tab's place in its window, from 0
@@ -59,6 +67,12 @@
 //!   page_state_size    bytes of what the browser kept of the page's own
 //!                      state (scroll position, what was typed into its
 //!                      forms); the state itself is in the file
+//!   tab_group          for Safari, the group the tab is in; Safari's own
+//!                      groups are `pinned`, `privatePinned` and
+//!                      `recentlyClosed`
+//!   private            for Safari, whether the tab or its window was a
+//!                      private one, where it says
+//!   device             for a tab on another device, the device's name
 //!   error              why a file could not be read
 //!
 //! Firefox keeps no time, status or transition for a page, so those are
@@ -79,7 +93,7 @@ use crate::{ParseError, Parser, SourceFile};
 
 pub struct BrowserSessions;
 
-const FIELDS: [&str; 30] = [
+const FIELDS: [&str; 33] = [
     "source",
     "username",
     "user_sid",
@@ -110,6 +124,9 @@ const FIELDS: [&str; 30] = [
     "page_state_size",
     "error",
     "session_file",
+    "tab_group",
+    "private",
+    "device",
 ];
 
 fn begin(source: &SourceFile) -> Map<String, Value> {
@@ -554,7 +571,51 @@ impl Parser for BrowserSessions {
     }
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         let mut entries = Vec::new();
-        for source in sources {
+        let (safari, others): (Vec<SourceFile>, Vec<SourceFile>) = sources
+            .iter()
+            .cloned()
+            .partition(crate::safari_data::is_safari);
+        let new_for = |source: &SourceFile| {
+            let mut entry = begin(source);
+            let profile = crate::browser_data::safari_profile(&source.original_path);
+            entry.insert("profile".into(), json!(profile));
+            entry
+        };
+        for source in &safari {
+            if !crate::safari_data::name_of(source).ends_with(".plist") {
+                continue;
+            }
+            let new = || new_for(source);
+            let before = entries.len();
+            let done = bytes_of(source)
+                .map_err(|e| e.to_string())
+                .and_then(|data| crate::safari_data::tab_list(&data, &new, &mut entries));
+            if let Err(why) = done {
+                entries.truncate(before);
+                let mut entry = new();
+                entry.insert("error".into(), json!(why));
+                entries.push(Value::Object(entry));
+            }
+        }
+        let stores: Vec<SourceFile> = safari
+            .iter()
+            .filter(|source| crate::safari_data::name_of(source).contains(".db"))
+            .cloned()
+            .collect();
+        for (source, opened) in crate::browser::databases(&stores)? {
+            let new = || new_for(source);
+            let before = entries.len();
+            let done = opened.and_then(|database| {
+                crate::safari_data::tab_database(&database, &new, &mut entries)
+            });
+            if let Err(why) = done {
+                entries.truncate(before);
+                let mut entry = new();
+                entry.insert("error".into(), json!(why));
+                entries.push(Value::Object(entry));
+            }
+        }
+        for source in &others {
             let name = source
                 .original_path
                 .rsplit(['\\', '/'])

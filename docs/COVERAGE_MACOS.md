@@ -52,11 +52,11 @@ Each item is one of:
 | Velociraptor's own macOS artifacts (28) | 11 | 1 | 2 | 9 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 6 | 2 | 1 | 13 | 5 |
 | mac_apt plugins for macOS (58) | 9 | 5 | 6 | 38 | 0 |
-| osquery tables that a Mac has (158) | 14 | 3 | 19 | 92 | 30 |
+| osquery tables that a Mac has (158) | 15 | 3 | 19 | 91 | 30 |
 | UAC artifacts for macOS (231) | 22 | 7 | 24 | 154 | 24 |
 | Aftermath modules (33) | 16 | 1 | 1 | 12 | 3 |
 | APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 31 | 5 | 9 | 142 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 34 | 5 | 9 | 139 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -131,7 +131,12 @@ In the order they are proposed:
    `core_analytics`, `spotlight_shortcuts`).
 3. **Give the Windows artifacts whose files are the same a macOS
    location.** Done for the browsers' cookies, sign-ins, extensions,
-   bookmarks, sessions and form entries. Still to do: the AI tool
+   bookmarks, sessions and form entries, and since 2026-12-13 for
+   Safari, whose files are its own: its cookies, bookmarks and reading
+   list, tabs, extensions, site pictures and the sites of its start
+   page are read into the same artifacts. Safari keeps saved sign-ins,
+   addresses and cards in the keychain and not in files. Still to do:
+   Arc, Vivaldi and the browsers' beta channels; the AI tool
    artifacts; the sync clients;
    AnyDesk and TeamViewer; Office's recent files.
 4. **What the machine says of itself, and live state.** A macOS reader
@@ -279,7 +284,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `autostart` | Covered in part: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items`. The other places it looks are in the Velociraptor table above, under `Detection.Autoruns` |
 | `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read too (`browser_suggestions`, `browser_sessions`, `browser_extensions`). Arc, Island and Vivaldi are not named |
 | `firefox` | Covered: `firefox_history`, and its extensions (`browser_extensions`) |
-| `safari` | Covered: `safari_history`. History and downloads. Bookmarks, top sites, extensions and the last session are not read |
+| `safari` | Covered: `safari_history` for history and downloads, and Safari's part of `browser_bookmarks` (with the reading list), `browser_suggestions` (the sites of its start page), `browser_extensions`, `browser_sessions` (closed tabs and windows, tab groups, tabs on other devices) and `browser_cookies`. The last session is read where Safari still writes it, which the test Mac's does not |
 | `fsevents` | Defined, not parsed: `fsevents`. Kept and not read |
 | `keychains` | Defined, not parsed: `keychain`. Kept and not read |
 | `quarantine` | Covered: `quarantine_events`. Gatekeeper's last rejection is not read |
@@ -335,7 +340,8 @@ only about a file the query names (`file`, `hash` and the like).
 | `gatekeeper`, `gatekeeper_approved_apps`, `xprotect_entries`, `xprotect_meta`, `xprotect_reports`, `sip_config`, `sandboxes`, `signature` | Not covered: Gatekeeper, XProtect, System Integrity Protection and code signatures |
 | `kernel_extensions`, `system_extensions`, `launchd_overrides`, `event_taps` | Not covered: persistence outside launch agents and cron |
 | `crashes`, `kernel_panics`, `asl` | Not covered: crash reports and the older system log |
-| `package_install_history`, `package_bom`, `homebrew_packages`, `macports_packages`, `npm_packages`, `python_packages`, `jetbrains_plugins`, `vscode_extensions`, `ai_agent_skills`, `browser_plugins`, `safari_extensions`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
+| `safari_extensions` | Covered: `browser_extensions`, from Safari's own lists of them: the identifier, the developer's team, whether it is on, since when, and the sites it may read |
+| `package_install_history`, `package_bom`, `homebrew_packages`, `macports_packages`, `npm_packages`, `python_packages`, `jetbrains_plugins`, `vscode_extensions`, `ai_agent_skills`, `browser_plugins`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
 | `last`, `logged_in_users`, `running_apps`, `screenlock`, `location_services` | Not covered: who is and was signed in, and what they had open |
 | `process_envs` | Not covered: `environment_vars` is defined, with no source named for macOS |
 | `dns_resolvers`, `routes`, `wifi_status`, `wifi_scan`, `nfs_shares`, `sharing_preferences`, `etc_protocols`, `etc_services` | Not covered: network settings |
@@ -373,7 +379,7 @@ a pattern.
 | `network/netstat` | Covered: `network_connections` |
 | `files/browsers/chrome`, `files/browsers/brave`, `files/browsers/edge`, `files/browsers/opera` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History only: UAC takes each browser's whole profile |
 | `files/browsers/firefox` | Covered: `firefox_history`. History only |
-| `files/browsers/safari` | Covered: `safari_history`. History and downloads |
+| `files/browsers/safari` | Covered: `safari_history` for history and downloads; cookies, bookmarks, tabs, extensions and site pictures in the `browser_` artifacts the other browsers' are in |
 | `files/system/tcc` | Covered: `tcc_database` |
 | `files/system/quarantine_events` | Covered: `quarantine_events` |
 | `files/system/knowledgec` | Covered: `knowledgec` |
@@ -526,7 +532,8 @@ and settings.
 | `MacOSAppleSystemLogFile`, `MacOSAuditLogFile`, `MacOSLastlogFile`, `MacOSLogFile`, `MacOSSystemLogFile`, `MacOSUserApplicationLogFile`, `MacOSUtmpxFile`, `UnixUtmpFile` | Not covered: logs and sign-ins |
 | `MacOSAuthorizationRulesSQLiteDatabaseFile`, `MacOSAtJobs`, `MacOSKernelExtensionFile`, `MacOSLoadedKexts`, `MacOSLoginWindowPlistFile`, `MacOSPeriodicSystemFunctionConfigurationFile`, `MacOSStartupItemsPlistFile`, `MacOSUserLoginItemsPlistFile` | Not covered: persistence outside launch agents and cron |
 | `MacOSAppleSetupDoneFile`, `MacOSApplicationBundleCacheSQLiteDatabaseFile`, `MacOSAssetCacheInfoSQLiteDatabaseFile`, `MacOSGatekeeperOpaqueConfigurationSQLiteDatabaseFile`, `MacOSInstallationHistoryPlistFile`, `MacOSSoftwareUpdatePreferencesPlistFile`, `MacOSSystemPolicySQLiteDatabaseFile` | Not covered: Gatekeeper and what was installed |
-| `SafariAutoFillCorrectionsSQLiteDatabaseFile`, `SafariCacheSQLiteDatabaseFile`, `SafariCookies`, `SafariExtensions`, `SafariFaviconsCacheSQLiteDatabaseFile`, `SafariPerSitePreferencesSQLiteDatabaseFile`, `SafariTabSnapshotsMetadataSQLiteDatabaseFile`, `SafariTouchIconCacheSettingsSQLiteDatabaseFile`, `WebKitPubSubSQLiteDatabaseFile` | Not covered: Safari's other files |
+| `SafariCookies`, `SafariExtensions`, `SafariFaviconsCacheSQLiteDatabaseFile` | Covered: `browser_cookies`, `browser_extensions`, `browser_favicons` |
+| `SafariAutoFillCorrectionsSQLiteDatabaseFile`, `SafariCacheSQLiteDatabaseFile`, `SafariPerSitePreferencesSQLiteDatabaseFile`, `SafariTabSnapshotsMetadataSQLiteDatabaseFile`, `SafariTouchIconCacheSettingsSQLiteDatabaseFile`, `WebKitPubSubSQLiteDatabaseFile` | Not covered: Safari's other files |
 | `BrowserCache`, `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage`, `ChromeStorage`, `ChromePlatformNotifications`, `ChromePreferences`, `ChromeSessionStorage`, `ChromiumBasedBrowsersCache`, `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile`, `FirefoxCache` | Not covered: the browsers' caches and stores |
 | `BashShellConfigurationFile`, `BashShellSessionFile`, `CShellConfigurationFile`, `FishShellHistoryFile`, `KornShellConfigurationFile`, `RootUserShellConfigs`, `ShellConfigurationFile`, `ShellLogoutFile`, `ShellProfileFile`, `TeeShellConfigurationFile`, `ZShellConfigurationFile` | Not covered: the shells' startup and session files |
 | `CupsJobCacheFile`, `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixShadowBackupFile`, `UnixSudoersConfigurationFile`, `UnixUsersGroups` | Not covered: accounts, groups and `sudoers` |

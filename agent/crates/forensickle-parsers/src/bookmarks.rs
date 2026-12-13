@@ -6,6 +6,8 @@
 //! Firefox keeps them in `places.sqlite`, the database its history is in,
 //! and writes a compressed copy of the whole tree into `bookmarkbackups`
 //! every so often; a bookmark removed since is still in the older copies.
+//! Safari keeps its bookmarks and its reading list in one property list,
+//! `Bookmarks.plist`.
 //!
 //! One entry for each bookmark and each folder, from each file. Entry
 //! fields:
@@ -16,16 +18,19 @@
 //!   record             `bookmark`, `folder` or `separator`
 //!   root               which of the browser's own top folders it is
 //!                      under: `bookmark_bar`, `other`, `synced`, or
-//!                      Firefox's `toolbar`, `menu`, `unfiled`, `mobile`
+//!                      Firefox's `toolbar`, `menu`, `unfiled`, `mobile`,
+//!                      or Safari's `bookmark_bar`, `menu`, `reading_list`
 //!   folder             the folders it is in, outermost first, with
 //!                      ` / ` between
 //!   position           its place among what is in the same folder, from 0
 //!   name, url
-//!   date_added         when it was made, UTC epoch ms
+//!   date_added         when it was made, UTC epoch ms. Safari keeps it
+//!                      for the reading list only
 //!   date_modified      for a folder, when its contents last changed; for
 //!                      a Firefox bookmark, when it was last changed
 //!   date_last_used     when a Chromium bookmark was last opened from its
-//!                      place in the bookmarks; empty if never
+//!                      place in the bookmarks; empty if never. For
+//!                      Safari, when a reading list item was last read
 //!   visit_count        as Edge keeps it
 //!   guid, bookmark_id  the browser's own identifiers for it
 //!   error              why a file could not be read
@@ -476,6 +481,25 @@ impl Parser for BrowserBookmarks {
         };
         for source in sources {
             let name = named(source);
+            if name == "bookmarks.plist" && crate::safari_data::is_safari(source) {
+                let new = || {
+                    let mut entry = begin(source, false);
+                    let profile = crate::browser_data::safari_profile(&source.original_path);
+                    entry.insert("profile".into(), json!(profile));
+                    entry
+                };
+                let before = entries.len();
+                let done = bytes_of(source)
+                    .map_err(|e| e.to_string())
+                    .and_then(|data| crate::safari_data::bookmarks(&data, &new, &mut entries));
+                if let Err(why) = done {
+                    entries.truncate(before);
+                    let mut entry = new();
+                    entry.insert("error".into(), json!(why));
+                    entries.push(Value::Object(entry));
+                }
+                continue;
+            }
             let copy = name.ends_with(".jsonlz4") || name.ends_with(".json");
             if name != "bookmarks" && name != "bookmarks.bak" && !copy {
                 continue;

@@ -4,7 +4,8 @@
 //!
 //! Every entry begins as those of `browser_data` do:
 //!   source, username, user_sid   the file, and whose profile it is in
-//!   browser             `chrome`, `edge`, `brave`, `opera` or `firefox`
+//!   browser             `chrome`, `edge`, `brave`, `opera`, `firefox` or
+//!                       `safari`
 //!   profile             the browser profile: the folder the file is in
 //!   error               set on an entry that stands for a file that
 //!                       could not be read
@@ -63,7 +64,10 @@
 //!   icon_url            where the picture came from
 //!   icon_type           `favicon`, `touch_icon`, `touch_precomposed_icon`
 //!                       or `web_manifest_icon`; for Firefox, `favicon`,
-//!                       or `site_root` for the picture at the site's root
+//!                       or `site_root` for the picture at the site's root;
+//!                       for Safari, `favicon`, or `rejected` for a
+//!                       picture it asked for and would not use, which
+//!                       still says the page was opened
 //!   sizes               its sizes, as `16x16`; `any` for a drawing that
 //!                       can be any size
 //!   icon_updated        when the picture was last fetched
@@ -73,13 +77,18 @@
 //!                       its link to the page
 //!
 //! `browser_suggestions`: what a Chromium browser keeps to finish what is
-//! typed in its address bar. Chrome, Edge, Brave and Opera.
+//! typed in its address bar. Chrome, Edge, Brave and Opera, and from
+//! Safari the sites of its start page.
 //!   record              `shortcut`: something typed and the page it was
 //!                       taken to, from `Shortcuts`;
 //!                       `predictor`: something typed and a page it led
 //!                       to or did not, from `Network Action Predictor`;
 //!                       `top_site`: a site shown on the new tab page,
-//!                       from `Top Sites`
+//!                       from `Top Sites`. For Safari, from
+//!                       `TopSites.plist`: `top_site`,
+//!                       `top_site_built_in` (one Safari put there
+//!                       itself, which says nothing of the person) and
+//!                       `top_site_removed` (one the person took off)
 //!   typed               what was typed
 //!   url, title          the page; for a shortcut, the title is what the
 //!                       suggestion showed
@@ -574,7 +583,10 @@ impl Parser for BrowserFavicons {
     }
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         each_database(sources, &FAVICON_ALL, |source, database, entries| {
-            if database.has_table("moz_icons") {
+            if crate::safari_data::has_favicons(database) {
+                let new = || begin(source, &FAVICON_ALL);
+                crate::safari_data::favicons(database, &new, entries)
+            } else if database.has_table("moz_icons") {
                 firefox_favicons(source, database, entries)
             } else if database.has_table("favicons") {
                 chromium_favicons(source, database, entries)
@@ -723,7 +735,25 @@ impl Parser for BrowserSuggestions {
         &SUGGESTION_FIELDS
     }
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        each_database(sources, &SUGGESTION_FIELDS, suggestions)
+        // Safari keeps the sites of its start page in a list of its own.
+        let (lists, others): (Vec<SourceFile>, Vec<SourceFile>) =
+            sources.iter().cloned().partition(|source| {
+                crate::safari_data::is_safari(source)
+                    && crate::safari_data::name_of(source).ends_with(".plist")
+            });
+        let mut entries = each_database(&others, &SUGGESTION_FIELDS, suggestions)?;
+        for source in &lists {
+            let new = || begin(source, &SUGGESTION_FIELDS);
+            let before = entries.len();
+            let read = bytes_of(source)?;
+            if let Err(reason) = crate::safari_data::top_sites(&read, &new, &mut entries) {
+                entries.truncate(before);
+                let mut entry = new();
+                entry.insert("error".into(), json!(reason));
+                entries.push(Value::Object(entry));
+            }
+        }
+        Ok(entries)
     }
 }
 

@@ -2,7 +2,7 @@
   "artifact_id": "browser_suggestions",
   "display_name": "Browser Address Bar Data",
   "category": "Web Activity",
-  "description": "What a Chromium browser keeps to complete what is typed in its address bar: what was typed and the page it led to, with when and how often (Shortcuts), what was typed and the pages it did and did not lead to (Network Action Predictor), and the sites on the new tab page (Top Sites). Chrome, Edge, Brave and Opera.",
+  "description": "What a Chromium browser keeps to complete what is typed in its address bar: what was typed and the page it led to, with when and how often (Shortcuts), what was typed and the pages it did and did not lead to (Network Action Predictor), and the sites on the new tab page (Top Sites). Chrome, Edge, Brave and Opera. On macOS, the sites of Safari's start page too.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -75,7 +75,8 @@
         "~/Library/Application Support/com.operasoftware.Opera*/*/Top Sites",
         "~/Library/Application Support/com.operasoftware.Opera*/*/Top Sites-journal",
         "~/Library/Application Support/com.operasoftware.Opera*/*/Network Action Predictor",
-        "~/Library/Application Support/com.operasoftware.Opera*/*/Network Action Predictor-journal"
+        "~/Library/Application Support/com.operasoftware.Opera*/*/Network Action Predictor-journal",
+        "~/Library/Safari/TopSites.plist"
       ],
       "module": "browser_suggestions",
       "source_type": "sqlite_database"

@@ -51,10 +51,12 @@
 //! `browser_extensions`: one entry for each extension. An extension can
 //! read and change every page the user opens; one that came from outside
 //! the browser's store, or was loaded from a folder, is worth a look.
-//!   extension_id        the extension's ID
+//!   extension_id        the extension's ID; for Safari, its identifier
 //!   kind                `extension`, `theme` or `app`; for Firefox, as it
 //!                       says
 //!   name, version, description, author
+//!                       for Safari, the author is the developer's team
+//!                       identifier, and its list gives no name or version
 //!   manifest_version
 //!   permissions, host_permissions
 //!                       what it may do, and on which sites
@@ -66,9 +68,13 @@
 //!                       store), `unpacked` (loaded from a folder),
 //!                       `command_line`, `external_registry`,
 //!                       `external_policy` and the like, `component`
-//!                       (part of the browser). For Firefox, as it says
+//!                       (part of the browser). For Firefox, as it says. For
+//!                       Safari, `app_extension` (it came inside an
+//!                       application), `web_extension` or `extension_file`
 //!   from_webstore       whether the browser took it from its store
 //!   install_time, update_time
+//!                       for Safari, the second is when it was last
+//!                       switched on or off
 //!   extension_path      the folder it runs from
 //!   source_url          for Firefox, where it was installed from
 //!   signed_state        for Firefox, its number for whether the
@@ -107,6 +113,11 @@ pub(crate) fn browser_of(path: &str) -> Option<&'static str> {
         (r"\application support\microsoft edge\", "edge"),
         (r"\application support\com.operasoftware.opera", "opera"),
         (r"\application support\firefox\", "firefox"),
+        (r"\com.apple.safari\", "safari"),
+        (r"\library\safari\", "safari"),
+        // The cookies every program of a user shared with Safari, before
+        // Safari was given a folder of its own.
+        (r"\library\cookies\cookies.binarycookies", "safari"),
     ]
     .into_iter()
     .find(|(mark, _)| lower.contains(mark))
@@ -134,16 +145,35 @@ pub(crate) fn begin(source: &SourceFile, fields: &[&str]) -> Map<String, Value> 
     for field in fields {
         entry.insert(field.to_string(), Value::Null);
     }
-    let folder = profile_folder(&source.original_path);
+    let browser = browser_of(&source.original_path);
+    let folder = match browser {
+        Some("safari") => safari_profile(&source.original_path),
+        _ => profile_folder(&source.original_path),
+    };
     entry.insert("source".into(), json!(source.original_path));
     entry.insert(
         "username".into(),
         json!(username_from_path(&source.original_path)),
     );
     entry.insert("user_sid".into(), json!(source.user_sid));
-    entry.insert("browser".into(), json!(browser_of(&source.original_path)));
+    entry.insert("browser".into(), json!(browser));
     entry.insert("profile".into(), json!(folder.rsplit('\\').next()));
     entry
+}
+
+/// The Safari profile a file belongs to: the identifier of a profile's
+/// own folder, and `Default` for a file kept with no profile's.
+pub(crate) fn safari_profile(path: &str) -> String {
+    let path = path.replace('/', "\\");
+    let lower = path.to_ascii_lowercase();
+    [r"\profiles\", r"\websitedatastore\"]
+        .iter()
+        .find_map(|mark| {
+            let after = &path[lower.find(mark)? + mark.len()..];
+            after.split('\\').next().filter(|name| !name.is_empty())
+        })
+        .unwrap_or("Default")
+        .to_string()
 }
 
 /// Runs a reader over each database, and turns what stops one into an
@@ -348,7 +378,21 @@ impl Parser for BrowserCookies {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        each_database(sources, &COOKIE_FIELDS, cookies)
+        // Safari's cookies are a file of its own kind; the rest are
+        // databases.
+        let (safari, others): (Vec<SourceFile>, Vec<SourceFile>) = sources
+            .iter()
+            .cloned()
+            .partition(crate::safari_data::is_binary_cookies);
+        let mut entries = each_database(&others, &COOKIE_FIELDS, cookies)?;
+        for source in &safari {
+            let bytes = source.whole().map_err(|error| ParseError::Io {
+                path: source.original_path.clone(),
+                source: error,
+            })?;
+            crate::safari_data::binary_cookies(source, &COOKIE_FIELDS, &bytes, &mut entries);
+        }
+        Ok(entries)
     }
 }
 
@@ -812,6 +856,20 @@ impl Parser for BrowserExtensions {
             let path = source.original_path.replace('/', "\\");
             let lower = path.to_ascii_lowercase();
             let name = lower.rsplit('\\').next().unwrap_or_default();
+            if name == "extensions.plist" && crate::safari_data::is_safari(source) {
+                let new = || begin(source, &EXTENSION_FIELDS);
+                let before = entries.len();
+                let read = bytes_of(source)?;
+                if let Err(reason) =
+                    crate::safari_data::extensions(source, &read, &new, &mut entries)
+                {
+                    entries.truncate(before);
+                    let mut entry = new();
+                    entry.insert("error".into(), json!(reason));
+                    entries.push(Value::Object(entry));
+                }
+                continue;
+            }
             if name == "extensions.json" {
                 match read_json(source)? {
                     Ok(all) => firefox_extensions(source, &all, &mut entries),
@@ -878,6 +936,75 @@ mod tests {
     const CHROME: &str = r"C:\Users\analyst\AppData\Local\Google\Chrome\User Data\Default";
     const FIREFOX: &str =
         r"C:\Users\analyst\AppData\Roaming\Mozilla\Firefox\Profiles\ab12cd34.default";
+
+    #[test]
+    fn safaris_cookies_are_read_from_its_own_kind_of_file() {
+        use crate::safari_data::build::{cookie, file};
+        let made = 731_000_000.0;
+        let pages = vec![
+            vec![
+                cookie(
+                    ".example.org",
+                    "session",
+                    "/",
+                    "abc123",
+                    0x5,
+                    made + 3600.0,
+                    made,
+                ),
+                cookie("example.com", "theme", "/app", "dark", 0, 0.0, made),
+            ],
+            vec![cookie("example.net", "id", "/", "", 0x4, made + 60.0, made)],
+        ];
+        let whole = file(&pages);
+        let library = "/Users/ada/Library/Containers/com.apple.Safari/Data/Library";
+        let entries = BrowserCookies
+            .parse(&[
+                SourceFile::from_bytes(format!("{library}/Cookies/Cookies.binarycookies"), whole.clone()),
+                SourceFile::from_bytes(
+                    format!("{library}/WebKit/WebsiteDataStore/0A1B2C3D-0000/Cookies/Cookies.binarycookies"),
+                    whole[..whole.len() - 60].to_vec(),
+                ),
+                SourceFile::from_bytes("/Users/ada/Library/Cookies/Cookies.binarycookies", b"nope".to_vec()),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("browser_cookies", BrowserCookies.fields(), &entries);
+
+        let first = &entries[0];
+        assert_eq!(first["browser"], "safari");
+        assert_eq!(first["profile"], "Default");
+        assert_eq!(first["username"], "ada");
+        assert_eq!(first["host"], ".example.org");
+        assert_eq!(first["name"], "session");
+        assert_eq!(first["path"], "/");
+        assert_eq!(first["value"], "abc123");
+        assert_eq!(first["encrypted"], false);
+        assert_eq!(first["value_size"], 6);
+        assert_eq!(first["secure"], true);
+        assert_eq!(first["http_only"], true);
+        let made_ms = (731_000_000i64 + 978_307_200) * 1000;
+        assert_eq!(first["created"], made_ms);
+        assert_eq!(first["expires"], made_ms + 3_600_000);
+        assert_eq!(first["has_expires"], true);
+
+        assert_eq!(entries[1]["name"], "theme");
+        assert_eq!(entries[1]["secure"], false);
+        assert_eq!(entries[1]["expires"], Value::Null);
+        assert_eq!(entries[1]["has_expires"], false);
+        assert_eq!(entries[2]["host"], "example.net");
+        assert_eq!(entries[2]["http_only"], true);
+
+        // A profile's own file, cut short: what is whole is kept and the
+        // rest is said.
+        assert_eq!(entries[3]["profile"], "0A1B2C3D-0000");
+        assert_eq!(entries[3]["name"], "session");
+        assert!(entries
+            .iter()
+            .any(|e| e["profile"] == "0A1B2C3D-0000" && e["error"].is_string()));
+        let last = entries.last().unwrap();
+        assert_eq!(last["browser"], "safari");
+        assert!(last["error"].is_string());
+    }
 
     #[test]
     fn a_file_on_macos_is_known_by_its_browser_profile_and_user() {

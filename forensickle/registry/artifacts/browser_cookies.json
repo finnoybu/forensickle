@@ -2,7 +2,7 @@
   "artifact_id": "browser_cookies",
   "display_name": "Browser Cookies",
   "category": "Web Activity",
-  "description": "Cookies kept by Chrome, Edge, Brave, Opera and Firefox, for every browser profile: the site each is for, and when it was made, last used and due to expire. Shows sites visited after the history was cleared. Values the browser stores encrypted are left encrypted.",
+  "description": "Cookies kept by Chrome, Edge, Brave, Opera and Firefox, for every browser profile: the site each is for, and when it was made, last used and due to expire. Shows sites visited after the history was cleared. Values the browser stores encrypted are left encrypted. On macOS, Safari's too, from its own file of cookies, whose values are kept in the clear.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -81,7 +81,10 @@
         "~/Library/Application Support/com.operasoftware.Opera*/*/Cookies-wal",
         "~/Library/Application Support/Firefox/Profiles/*/cookies.sqlite",
         "~/Library/Application Support/Firefox/Profiles/*/cookies.sqlite-journal",
-        "~/Library/Application Support/Firefox/Profiles/*/cookies.sqlite-wal"
+        "~/Library/Application Support/Firefox/Profiles/*/cookies.sqlite-wal",
+        "~/Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies",
+        "~/Library/Cookies/Cookies.binarycookies",
+        "~/Library/Containers/com.apple.Safari/Data/Library/WebKit/WebsiteDataStore/*/Cookies/Cookies.binarycookies"
       ],
       "module": "browser_cookies",
       "source_type": "sqlite_database"
