@@ -1,0 +1,49 @@
+{
+  "artifact_id": "browser_bookmarks",
+  "references": {
+    "mac_apt_safari": {
+      "source": "mac_apt's SAFARI plugin, run on the Bookmarks.plist Forensickle collected",
+      "tool": "mac_apt SAFARI",
+      "key": [
+        "Source",
+        "URL",
+        "Name_or_Title"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "include_theirs": {
+        "Type": "^BOOKMARK$"
+      },
+      "include_ours": {
+        "browser": "^safari$",
+        "record": "^bookmark$"
+      },
+      "fields": {
+        "Source": "source",
+        "URL": "url",
+        "Name_or_Title": "name",
+        "Other_Info": "root"
+      },
+      "compare": {
+        "Source": "exact",
+        "URL": "exact",
+        "Name_or_Title": "exact",
+        "Other_Info": "safari_root"
+      },
+      "ignore": [
+        "Type",
+        "Date",
+        "User"
+      ],
+      "notes": [
+        "mac_apt gives the folder a bookmark is in by Safari's name for it; for one at the top of the bar or the menu that is the part of the file Forensickle calls its root."
+      ]
+    }
+  }
+}

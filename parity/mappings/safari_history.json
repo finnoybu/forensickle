@@ -1,0 +1,46 @@
+{
+  "artifact_id": "safari_history",
+  "references": {
+    "mac_apt_visits": {
+      "source": "mac_apt's SAFARI plugin, run on the History.db Forensickle collected",
+      "tool": "mac_apt SAFARI",
+      "key": [
+        "Source",
+        "URL",
+        "Date"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "include_theirs": {
+        "Type": "^HISTORY$"
+      },
+      "include_ours": {
+        "record": "^visit$"
+      },
+      "fields": {
+        "Source": "source",
+        "URL": "url",
+        "Date": "visit_time",
+        "Name_or_Title": "title"
+      },
+      "compare": {
+        "Source": "exact",
+        "URL": "exact",
+        "Date": "time",
+        "Name_or_Title": "exact"
+      },
+      "ignore": [
+        "Type",
+        "Other_Info",
+        "User"
+      ],
+      "notes": []
+    }
+  }
+}

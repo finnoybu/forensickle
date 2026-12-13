@@ -48,6 +48,55 @@
         "_Source",
         "ContentScriptMatches"
       ]
+    },
+    "mac_apt": {
+      "source": "mac_apt's CHROMIUM plugin, run on the Chrome, Edge and Brave profiles Forensickle collected",
+      "tool": "mac_apt CHROMIUM",
+      "key": [
+        "Source",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "include_ours": {
+        "browser": "^(chrome|edge|brave)$"
+      },
+      "fields": {
+        "Source": "source",
+        "ID": "extension_id",
+        "Name": "name",
+        "Version": "version",
+        "Description": "description",
+        "Author": "author",
+        "Install Date": "install_time",
+        "Last Update Date": "update_time",
+        "Install_Location_raw": "location",
+        "Enabled": "enabled",
+        "Disable_Reasons_raw": "disable_reasons"
+      },
+      "compare": {
+        "Source": "chromium_profile",
+        "ID": "exact",
+        "Name": "exact",
+        "Version": "exact",
+        "Description": "exact",
+        "Author": "extension_author",
+        "Install Date": "time",
+        "Last Update Date": "time",
+        "Install_Location_raw": "skip",
+        "Enabled": "flag",
+        "Disable_Reasons_raw": "skip"
+      },
+      "ignore": [
+        "Install Location",
+        "Disable Reasons",
+        "User"
+      ],
+      "notes": [
+        "mac_apt names the profile's settings file as the source and Forensickle the extension's own manifest, or the settings where it has none; the two are paired by the browser and profile both paths are in.",
+        "Forensickle also gives the extensions that are part of the browser and the applications a profile has installed; mac_apt gives neither.",
+        "Where an extension was installed from and why it is off are numbers in the settings that each tool puts into its own words; they are not compared."
+      ]
     }
   }
 }

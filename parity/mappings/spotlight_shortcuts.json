@@ -1,0 +1,41 @@
+{
+  "artifact_id": "spotlight_shortcuts",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's SPOTLIGHTSHORTCUTS plugin, run on the files Forensickle collected",
+      "tool": "mac_apt SPOTLIGHTSHORTCUTS",
+      "key": [
+        "Source",
+        "UserTyped"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "UserTyped": "typed",
+        "DisplayName": "display_name",
+        "LastUsed": "last_used",
+        "URL": "url",
+        "Identifier": "identifier"
+      },
+      "compare": {
+        "Source": "exact",
+        "UserTyped": "exact",
+        "DisplayName": "exact",
+        "LastUsed": "time_seconds",
+        "URL": "exact",
+        "Identifier": "exact"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": []
+    }
+  }
+}

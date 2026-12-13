@@ -382,7 +382,7 @@ fn name_event(entry: &mut Map<String, Value>, fields: &Map<String, Value>, named
             Kind::Unix => {
                 let time = seconds
                     .filter(|seconds| seconds.is_finite() && (0.0..1.0e11).contains(seconds))
-                    .map(|seconds| (seconds * 1000.0).round() as i64);
+                    .map(|seconds| ((seconds * 1e6).round() as i64).div_euclid(1000));
                 entry.insert("event_time".into(), json!(time));
             }
         }

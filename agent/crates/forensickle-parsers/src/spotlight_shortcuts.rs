@@ -19,6 +19,8 @@
 //!   display_name       the name of the result picked
 //!   url                the result as the file names it: on current
 //!                      versions a path, on older ones an address
+//!   identifier         what the result is known by, where the file
+//!                      gives it: for an application, its bundle
 //!   path               the file or application, where the address is
 //!                      of one
 //!   last_used          when it was last picked, UTC epoch ms
@@ -35,13 +37,14 @@ use crate::{blank_on_disk, OnDisk, ParseError, Parser, SourceFile};
 
 pub struct SpotlightShortcuts;
 
-const OWN: [&str; 9] = [
+const OWN: [&str; 10] = [
     "source",
     "username",
     "file_modified",
     "typed",
     "display_name",
     "url",
+    "identifier",
     "path",
     "last_used",
     "error",
@@ -155,6 +158,7 @@ impl Parser for SpotlightShortcuts {
                 entry.insert("typed".into(), json!(typed));
                 entry.insert("display_name".into(), json!(text("DISPLAY_NAME")));
                 entry.insert("url".into(), json!(url));
+                entry.insert("identifier".into(), json!(text("IDENTIFIER")));
                 entry.insert("path".into(), json!(url.and_then(file_path)));
                 entry.insert(
                     "last_used".into(),
@@ -197,6 +201,7 @@ mod tests {
 <key>term</key>
 <dict>
   <key>DISPLAY_NAME</key><string>Terminal</string>
+  <key>IDENTIFIER</key><string>com.example.terminal</string>
   <key>LAST_USED</key><date>2024-03-01T00:00:00Z</date>
   <key>URL</key><string>/System/Applications/Utilities/Terminal.app</string>
 </dict>
@@ -229,6 +234,8 @@ mod tests {
         assert_eq!(entries[0]["username"], "ada");
         assert_eq!(entries[0]["typed"], "term");
         assert_eq!(entries[0]["display_name"], "Terminal");
+        assert_eq!(entries[0]["identifier"], "com.example.terminal");
+        assert_eq!(entries[1]["identifier"], Value::Null);
         assert_eq!(
             entries[0]["path"],
             "/System/Applications/Utilities/Terminal.app"

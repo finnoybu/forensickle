@@ -993,7 +993,9 @@ pub(crate) fn safari_time(value: Option<&crate::sqlite::Value>) -> Option<i64> {
         _ => return None,
     };
     // Nothing was kept in 2001, and a time that far out is not one.
-    (seconds > 0.0 && seconds < 1.0e11).then(|| ((seconds + 978_307_200.0) * 1000.0).round() as i64)
+    (seconds > 0.0 && seconds < 1.0e11)
+        .then(|| crate::plist::mac_time(seconds))
+        .flatten()
 }
 
 /// A visit as stored.

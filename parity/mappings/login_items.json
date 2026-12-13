@@ -1,0 +1,67 @@
+{
+  "artifact_id": "login_items",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's AUTOSTART plugin, run on the background task files Forensickle collected",
+      "tool": "mac_apt AUTOSTART",
+      "key": [
+        "Source",
+        "User",
+        "Name",
+        "BTM_Type"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "include_ours": {
+        "path": "\\.btm$"
+      },
+      "fields": {
+        "Source": "path",
+        "User": "user_identifier",
+        "Name": "name",
+        "BTM_Type": "kinds",
+        "BTM_Disposition": "disposition_code",
+        "BTM_Developer": "developer_name",
+        "BTM_TeamIdentifier": "team_identifier",
+        "BTM_Container": "container",
+        "BTM_ExecutableModDate": "executable_modified",
+        "AppPath": "executable_path",
+        "AppArguments": "program_arguments",
+        "Disabled": "enabled"
+      },
+      "compare": {
+        "Source": "exact",
+        "User": "btm_user",
+        "Name": "exact",
+        "BTM_Type": "bar_list",
+        "BTM_Disposition": "btm_disposition",
+        "BTM_Developer": "exact",
+        "BTM_TeamIdentifier": "exact",
+        "BTM_Container": "exact",
+        "BTM_ExecutableModDate": "time",
+        "AppPath": "exact",
+        "AppArguments": "spaced_list",
+        "Disabled": "skip"
+      },
+      "notes": [
+        "mac_apt reads one of the stores a file holds, and of that leaves out the entries that stand for a developer and some that stand for an application; Forensickle gives every entry of every store. What mac_apt gives is all found.",
+        "Where an item has no program of its own mac_apt gives its address as the path; Forensickle keeps the two apart.",
+        "Type and StartupType are mac_apt's own words: the first is the same for every row, and the second says whether the store is the machine's or a person's, which Forensickle gives as the user the store is of.",
+        "Disabled is not compared: it is the opposite of the first bit of the disposition, which is."
+      ],
+      "fallback_ours": {
+        "AppPath": "url"
+      },
+      "ignore": [
+        "Type",
+        "StartupType"
+      ]
+    }
+  }
+}

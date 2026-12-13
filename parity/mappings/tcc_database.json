@@ -1,0 +1,55 @@
+{
+  "artifact_id": "tcc_database",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's TCC plugin, run on the databases Forensickle collected",
+      "tool": "mac_apt TCC",
+      "key": [
+        "Source",
+        "Service",
+        "Client"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "Service": "service",
+        "Client": "client",
+        "Client_Type": "client_type",
+        "Allowed": "auth",
+        "Auth_Reason": "auth_reason",
+        "Indirect_Object_Identifier": "indirect_object_identifier",
+        "Last_Modified": "last_modified"
+      },
+      "compare": {
+        "Source": "exact",
+        "Service": "exact",
+        "Client": "exact",
+        "Client_Type": "tcc_client_type",
+        "Allowed": "tcc_allowed",
+        "Auth_Reason": "number",
+        "Indirect_Object_Identifier": "tcc_unused",
+        "Last_Modified": "time_seconds"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": [
+        "mac_apt writes whether access is allowed as true or false; Forensickle names the decision, of which there are more than two.",
+        "Where a permission names no second program the database holds the word UNUSED, which mac_apt gives as it is and Forensickle leaves empty.",
+        "Forensickle also gives an entry for each database, saying what it is and whose; mac_apt has none, and they are left out."
+      ],
+      "exclude_ours": {
+        "record": [
+          "database"
+        ]
+      }
+    }
+  }
+}

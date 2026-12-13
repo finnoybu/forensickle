@@ -700,6 +700,14 @@ fn from_settings(entry: &mut Map<String, Value>, setting: &Value, folder: &str) 
         } else {
             format!(r"{folder}\Extensions\{path}")
         };
+        // The folder is held with backslashes whatever the endpoint is.
+        // One that starts at the root with a single one is a macOS or
+        // Linux path, and is given back as it was.
+        let whole = if folder.starts_with('\\') && !folder.starts_with(r"\\") {
+            whole.replace('\\', "/")
+        } else {
+            whole
+        };
         entry.insert("extension_path".into(), json!(whole));
     }
 }
@@ -936,6 +944,23 @@ mod tests {
     const CHROME: &str = r"C:\Users\analyst\AppData\Local\Google\Chrome\User Data\Default";
     const FIREFOX: &str =
         r"C:\Users\analyst\AppData\Roaming\Mozilla\Firefox\Profiles\ab12cd34.default";
+
+    #[test]
+    fn an_extensions_folder_on_a_mac_is_given_with_its_own_slashes() {
+        let setting = json!({"path": "aaaabbbbccccddddeeeeffffgggghhhh/1.2.0_0"});
+        let path = |folder: &str| {
+            let mut entry = Map::new();
+            from_settings(&mut entry, &setting, folder);
+            entry["extension_path"].as_str().unwrap().to_string()
+        };
+        assert_eq!(
+            path(r"\Users\ada\Library\Application Support\Google\Chrome\Default"),
+            "/Users/ada/Library/Application Support/Google/Chrome/Default/Extensions/aaaabbbbccccddddeeeeffffgggghhhh/1.2.0_0"
+        );
+        // A Windows folder, and one on a share, keep their backslashes.
+        assert!(path(r"C:\Users\ada\Default").starts_with(r"C:\Users\ada\Default\Extensions\"));
+        assert!(path(r"\\server\share\Default").starts_with(r"\\server\share\Default\Extensions\"));
+    }
 
     #[test]
     fn safaris_cookies_are_read_from_its_own_kind_of_file() {

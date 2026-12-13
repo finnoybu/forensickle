@@ -17,6 +17,8 @@
 //!   data_url            where the file came from
 //!   origin_url, origin_title
 //!                       the page that led to it
+//!   origin_alias        an alias to where it came from, which older
+//!                       versions of macOS kept: its bytes, in hex
 //!   sender_name, sender_address
 //!                       who sent it, for an attachment
 //!   type_number, type   what kind of arrival it was: `web download`,
@@ -159,7 +161,7 @@ fn mac(cell: Option<&Cell>) -> Option<i64> {
 
 pub struct QuarantineEvents;
 
-const QUARANTINE_FIELDS: [&str; 15] = [
+const QUARANTINE_FIELDS: [&str; 16] = [
     "source",
     "username",
     "user_sid",
@@ -170,6 +172,7 @@ const QUARANTINE_FIELDS: [&str; 15] = [
     "data_url",
     "origin_url",
     "origin_title",
+    "origin_alias",
     "sender_name",
     "sender_address",
     "type_number",
@@ -209,11 +212,21 @@ impl QuarantineEvents {
             text("data_url", "LSQuarantineDataURLString");
             text("origin_url", "LSQuarantineOriginURLString");
             text("origin_title", "LSQuarantineOriginTitle");
+            let alias = row
+                .blob("LSQuarantineOriginAlias")
+                .filter(|bytes| !bytes.is_empty())
+                .map(|bytes| {
+                    bytes
+                        .iter()
+                        .map(|byte| format!("{byte:02x}"))
+                        .collect::<String>()
+                });
             text("sender_name", "LSQuarantineSenderName");
             text("sender_address", "LSQuarantineSenderAddress");
             let number = row.integer("LSQuarantineTypeNumber");
             entry.insert("time".into(), json!(mac(row.cell("LSQuarantineTimeStamp"))));
             entry.insert("type_number".into(), json!(number));
+            entry.insert("origin_alias".into(), json!(alias));
             entry.insert("type".into(), json!(number.and_then(quarantine_type)));
             entries.push(Value::Object(entry));
             Ok(())
@@ -357,7 +370,7 @@ impl Permissions {
                 // this size from 1970 would be a time before 2018.
                 let time = |column: &str| match row.cell(column) {
                     Some(Cell::Real(seconds)) if *seconds > 1.5e9 => {
-                        Some((*seconds * 1000.0).round() as i64)
+                        Some(((*seconds * 1e6).round() as i64).div_euclid(1000))
                     }
                     Some(Cell::Integer(seconds)) if *seconds > 1_500_000_000 => {
                         Some(seconds.saturating_mul(1000))
@@ -678,6 +691,7 @@ mod tests {
         assert_eq!(entries[0]["agent_name"], "Browser");
         assert_eq!(entries[0]["data_url"], "https://example.org/tool.zip");
         assert_eq!(entries[0]["origin_url"], "https://example.org/");
+        assert_eq!(entries[0]["origin_alias"], Value::Null);
         assert_eq!(entries[0]["type"], "web download");
         assert_eq!(entries[1]["time"], MARCH_MS + 60_000);
         assert_eq!(entries[1]["sender_address"], "ada@example.com");

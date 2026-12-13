@@ -41,6 +41,9 @@
 //!   install_process_name
 //!                       what ran the installation: `installer`, `appstored`,
 //!                       `softwareupdated`, an application's own updater
+//!   content_type        what kind of thing an installation brought, where
+//!                       the history says: `config-data` for the
+//!                       system's own lists and rules
 //!   error               why the file could not be read
 //! and `on_disk_*` for the file at `executable_path` now.
 
@@ -53,7 +56,7 @@ use crate::{blank_on_disk, OnDisk, ParseError, Parser, SourceFile};
 
 pub struct InstalledApps;
 
-const OWN: [&str; 16] = [
+const OWN: [&str; 17] = [
     "record",
     "app_name",
     "bundle_path",
@@ -70,10 +73,11 @@ const OWN: [&str; 16] = [
     "install_date",
     "install_prefix_path",
     "install_process_name",
+    "content_type",
 ];
 
-const FIELDS: [&str; 36] = {
-    let mut fields = [""; 36];
+const FIELDS: [&str; 37] = {
+    let mut fields = [""; 37];
     let groups: [&[&str]; 4] = [&FILE_FIELDS, &OWN, &["error"], &crate::ON_DISK_FIELDS];
     let (mut at, mut group) = (0, 0);
     while group < groups.len() {
@@ -168,6 +172,7 @@ fn install(source: &SourceFile, line: &Plist) -> Map<String, Value> {
         json!(line.get("date").and_then(Plist::time)),
     );
     entry.insert("install_process_name".into(), json!(text("processName")));
+    entry.insert("content_type".into(), json!(text("contentType")));
     entry
 }
 
@@ -283,6 +288,7 @@ mod tests {
                     texts(&["com.example.pkg.tools", "com.example.pkg.docs"]),
                 ),
                 ("processName", text("installer")),
+                ("contentType", text("config-data")),
             ]),
             dict(&[("displayName", text("Notes Plus"))]),
         ]));
@@ -336,6 +342,7 @@ mod tests {
         assert_eq!(tools["install_date"], MARCH_MS);
         assert_eq!(tools["install_prefix_path"], "usr/local");
         assert_eq!(tools["install_process_name"], "installer");
+        assert_eq!(tools["content_type"], Value::Null);
 
         assert_eq!(entries[3]["record"], "install");
         assert_eq!(entries[3]["app_name"], "Example Tools");
@@ -344,6 +351,8 @@ mod tests {
             json!(["com.example.pkg.tools", "com.example.pkg.docs"])
         );
         assert_eq!(entries[3]["install_date"], MARCH_MS);
+        assert_eq!(entries[3]["content_type"], "config-data");
+        assert_eq!(entries[4]["content_type"], Value::Null);
         assert_eq!(entries[4]["app_name"], "Notes Plus");
         assert_eq!(entries[4]["install_date"], Value::Null);
 

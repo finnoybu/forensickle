@@ -43,6 +43,79 @@
         "Only the networks from the hive are compared. The saved Wi-Fi profile files have no reference.",
         "Where a network handed out no DNS suffix the hive holds the word <none>, which RECmd reports and Forensickle leaves empty."
       ]
+    },
+    "mac_apt": {
+      "source": "mac_apt's WIFI plugin, run on the known networks file Forensickle collected",
+      "tool": "mac_apt WIFI",
+      "key": [
+        "Source",
+        "SSIDString"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "include_ours": {
+        "record": "^network$"
+      },
+      "fields": {
+        "Source": "path",
+        "SSIDString": "ssid",
+        "Security Type": "security",
+        "Captive": "captive",
+        "Personal Hotspot": "personal_hotspot",
+        "Possibly hidden network": "hidden",
+        "AddedAt": "added",
+        "JoinedBySystemAt": "joined_by_system",
+        "JoinedByUserAt": "joined_by_user",
+        "UpdatedAt": "updated",
+        "AddReason": "add_reason",
+        "System mode": "system_mode",
+        "LastDiscoveredAt": "last_discovered"
+      },
+      "compare": {
+        "Source": "exact",
+        "SSIDString": "exact",
+        "Security Type": "exact",
+        "Captive": "flag",
+        "Personal Hotspot": "true_only",
+        "Possibly hidden network": "flag",
+        "AddedAt": "time",
+        "JoinedBySystemAt": "time",
+        "JoinedByUserAt": "time",
+        "UpdatedAt": "time",
+        "AddReason": "exact",
+        "System mode": "flag",
+        "LastDiscoveredAt": "time"
+      },
+      "notes": [
+        "Name is the network's name a second time, and Type and Version are mac_apt's own words for which file a row is from.",
+        "For the file current versions keep, mac_apt's Last connected is the later of the two times a network was joined, by the user or by the system, both of which are compared; the file has no such time of its own, and Forensickle gives none.",
+        "mac_apt writes the access points a network was joined through into one column; Forensickle gives an entry for each, which this comparison leaves out.",
+        "The columns Forensickle does not report (Auto login, Closed, Collocated group, Disabled, Passpoint, Preferred order, Roaming profile type, SPRoaming, Temporarily disabled, and the two of channels) are of the file older versions of macOS kept. mac_apt fills them with a default for the current file, and no file of the older kind was on the test Mac to check a reading against."
+      ],
+      "ignore": [
+        "Auto login",
+        "BSSIDHistory",
+        "Closed",
+        "Collocated group",
+        "Disabled",
+        "Last connected",
+        "Last connected channel",
+        "Name",
+        "Other channel history",
+        "Passpoint",
+        "Preferred order",
+        "Roaming profile type",
+        "SPRoaming",
+        "Temporarily disabled",
+        "Type",
+        "Version"
+      ]
     }
   }
 }

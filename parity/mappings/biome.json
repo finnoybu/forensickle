@@ -1,0 +1,54 @@
+{
+  "artifact_id": "biome",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's BIOME plugin, run on the stream folders Forensickle collected",
+      "tool": "mac_apt BIOME",
+      "key": [
+        "Source",
+        "Offset"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "include_ours": {
+        "state": "^written$"
+      },
+      "fields": {
+        "Source": "source",
+        "Offset": "offset",
+        "Biome Type": "stream",
+        "State": "state",
+        "Timestamp1": "time",
+        "Timestamp2": "time_2"
+      },
+      "compare": {
+        "Source": "exact",
+        "Offset": "number",
+        "Biome Type": "exact",
+        "State": "text",
+        "Timestamp1": "time",
+        "Timestamp2": "time"
+      },
+      "ignore": [
+        "Filename timestamp",
+        "Data",
+        "User"
+      ],
+      "notes": [
+        "mac_apt gives the records that are in use; Forensickle also gives the ones marked as removed, which are left out here.",
+        "mac_apt's Data is each record's values as they are stored, numbered and not named; Forensickle names the values of the streams it knows. The two are not compared.",
+        "Its Filename timestamp is the file's name read as a time.",
+        "mac_apt gives where a record starts and Forensickle where what it holds starts, which in the current form of the file is eight bytes on; eight is added to mac_apt's before the two are paired. Only files of the current form were on the test Mac."
+      ],
+      "shift_theirs": {
+        "Offset": 8
+      }
+    }
+  }
+}

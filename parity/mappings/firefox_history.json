@@ -98,6 +98,52 @@
       "notes": [
         "Firefox keeps a download as notes against the page downloaded from: where the file went, and how it ended. SQLECmd writes a row for each note; Forensickle reports the download once, with what the second note says as download_state, download_end_time and download_size. The row for where the file went is the one compared."
       ]
+    },
+    "mac_apt_visits": {
+      "source": "mac_apt's FIREFOX plugin, run on the profiles Forensickle collected",
+      "tool": "mac_apt FIREFOX",
+      "key": [
+        "Source",
+        "URL",
+        "Visit Date"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "include_theirs": {
+        "Type": "^HISTORY$"
+      },
+      "include_ours": {
+        "record": "^visit$"
+      },
+      "fields": {
+        "Source": "source",
+        "URL": "url",
+        "Visit Date": "visit_time",
+        "Last Visit Date": "last_visit_time",
+        "Name_or_Title": "title",
+        "Visit Count": "visit_count"
+      },
+      "compare": {
+        "Source": "exact",
+        "URL": "exact",
+        "Visit Date": "time",
+        "Last Visit Date": "time",
+        "Name_or_Title": "exact",
+        "Visit Count": "number"
+      },
+      "ignore": [
+        "Type",
+        "Local Path",
+        "Other Info",
+        "User"
+      ],
+      "notes": []
     }
   }
 }

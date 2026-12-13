@@ -101,6 +101,51 @@
       "notes": [
         "SQLECmd is run on the copies Forensickle kept, with the log of changes beside each. It gives times to the second."
       ]
+    },
+    "mac_apt_safari": {
+      "source": "mac_apt's SAFARICOOKIES plugin, run on the Cookies.binarycookies Forensickle collected",
+      "tool": "mac_apt SAFARICOOKIES",
+      "key": [
+        "Source",
+        "Host",
+        "Name",
+        "Path"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "include_ours": {
+        "browser": "^safari$"
+      },
+      "fields": {
+        "Source": "source",
+        "Host": "host",
+        "Name": "name",
+        "Path": "path",
+        "Value": "value",
+        "Create Time": "created",
+        "Expiry Time": "expires"
+      },
+      "compare": {
+        "Source": "exact",
+        "Host": "host_no_dot",
+        "Name": "exact",
+        "Path": "exact",
+        "Value": "exact",
+        "Create Time": "time_seconds",
+        "Expiry Time": "time_seconds"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": [
+        "A cookie for a domain and all under it is kept with a dot in front of the domain, which Forensickle gives as it is kept and mac_apt without."
+      ]
     }
   }
 }

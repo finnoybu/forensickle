@@ -41,9 +41,10 @@ The macOS references were chosen on 2026-12-11. mac_apt is to macOS what
 Zimmerman's tools are to Windows: it reads the files themselves, one plugin
 to a source, and can be run on a package's kept sources once
 `forensickle-agent extract` has written them out. osquery answers from the
-running system, as Velociraptor does. No macOS artifact has been compared
-with any of them yet, and the harness below has no mapping for mac_apt,
-osquery or Apple's commands.
+running system, as Velociraptor does. Eighteen comparisons with mac_apt
+and one with `log show` have been made (2026-12-13, below). Nothing on macOS
+has been compared with Velociraptor or osquery yet, and the harness has no
+mapping for either there.
 
 ## The rule
 
@@ -92,6 +93,8 @@ is run:
   files, and compares. Most of the artifacts below were compared with it.
 - `run_autopsy.py` compares a package with what Autopsy made of the same
   files, and `run_odl.py` compares OneDrive's logs with odl.py's reading.
+- `run_mac_apt.py` compares a package from a Mac with mac_apt's reading of
+  the sources kept in it, one plugin at a time.
 - `check_ai_tools.py <package.zip>` checks the AI tool artifacts against
   the transcripts kept in the package, which it reads a second time in
   its own way. It prints counts and positions, and nothing a transcript
@@ -1241,6 +1244,96 @@ media classes, USB hub classes and the miscellaneous keys).
 The hive reader itself was checked against RECmd on the SYSTEM and SOFTWARE
 hives of the test machine: it replayed the same transaction log entries, in
 the same order, and reported the same keys and last-write times.
+
+### macOS files on disk, compared with mac_apt (2026-12-13)
+
+`parity/run_mac_apt.py --package <package.zip> --mac-apt <folder>` writes a
+package out with `forensickle-agent extract`, runs mac_apt's plugins one at
+a time on the kept sources (`mac_apt_artifact_only.py`, JSON lines out), and
+compares each table with the artifact that reads the same files. mac_apt
+1.39.0 was run on a `full` package from one Mac (Apple silicon, macOS 27).
+Every record mac_apt gave is in Forensickle's results, and every value
+compared is equal:
+
+| Artifact | mac_apt plugin | mac_apt records | Matched | Status |
+|---|---|---|---|---|
+| `quarantine_events` | QUARANTINE | 30 | 30 | At parity |
+| `tcc_database` | TCC | 12 | 12 | At parity |
+| `spotlight_shortcuts` | SPOTLIGHTSHORTCUTS | 4 | 4 | At parity |
+| `recent_items` | RECENTITEMS | 52 | 52 | At parity |
+| `login_items` | AUTOSTART | 9 | 9 | At parity |
+| `installed_apps` (the install history) | INSTALLHISTORY | 73 | 73 | At parity |
+| `biome` | BIOME | 42,576 | 42,576 | At parity |
+| `network_history` (known Wi-Fi networks) | WIFI | 1 | 1 | At parity |
+| `chrome_history` (visits) | CHROMIUM | 68 | 68 | At parity |
+| `chrome_history` (downloads) | CHROMIUM | 5 | 5 | At parity |
+| `edge_history` (visits) | CHROMIUM | 50 | 50 | At parity |
+| `brave_history` (visits) | CHROMIUM | 33 | 33 | At parity |
+| `browser_extensions` (Chromium browsers) | CHROMIUM | 11 | 11 | At parity |
+| `firefox_history` (visits) | FIREFOX | 58 | 58 | At parity |
+| `browser_autofill` (Firefox) | FIREFOX | 2 | 2 | At parity |
+| `safari_history` (visits) | SAFARI | 326 | 326 | At parity |
+| `browser_bookmarks` (Safari) | SAFARI | 11 | 11 | At parity |
+| `browser_cookies` (Safari) | SAFARICOOKIES | 58 | 58 | At parity |
+
+What the comparison found, and what was changed for it:
+
+- **A time was given a millisecond late about half the time.** macOS keeps
+  most times as seconds with a fraction, and they were rounded to the
+  nearest millisecond where every other time in a package has what is
+  less than a millisecond dropped. Half of Safari's visits did not pair
+  with mac_apt's for that reason, and half of Biome's times differed. They
+  are now kept to the microsecond and cut.
+- **A Chromium extension's folder on a Mac was written with backslashes.**
+  It now has the slashes of the machine it is from.
+- **Five things mac_apt reports were not reported** and now are:
+  `origin_alias` in `quarantine_events`, `identifier` in
+  `spotlight_shortcuts`, `content_type` in the install history, and
+  `last_discovered` and `system_mode` for a known network.
+
+What the two tools do differently, and the comparison allows for:
+
+- Forensickle has more entries in five artifacts, none of them in dispute:
+  25 more in `login_items` (the launch agents and daemons, which mac_apt
+  was not asked for here), 56 more extensions of the Chromium browsers
+  (those a profile's settings name and no folder holds; the 30 of
+  Firefox, Safari and Opera are left out of the comparison), 10 more
+  recent items (a list mac_apt's plugin did not give), three database
+  records in
+  `tcc_database`, and in `biome` the 5,574 records marked as removed.
+- For a place that is no file (AirDrop, the computer, iCloud Drive)
+  mac_apt makes a recent item's name from its address or its mark;
+  Forensickle gives both and leaves the name empty. Nine of 50 names
+  differ so, and the mapping allows it.
+- mac_apt gives where a Biome record starts and Forensickle where what it
+  holds starts, eight bytes on in the current form of the file. Its values
+  are not compared: mac_apt gives them numbered as they are stored, and
+  Forensickle names those of the streams it knows.
+- For a known network mac_apt's last connection is the later of the two
+  times it was joined, both of which are compared. Eleven of its columns
+  belong to the file older versions of macOS kept; it fills them with a
+  default for the current file, no older file was on the test Mac, and
+  they are left out.
+
+Not compared: the Trash (the package had no `.DS_Store` for it), Safari's
+downloads, the unified log as mac_apt reads it, and every artifact mac_apt
+has no plugin for. The older forms of these files (Biome before its second
+format, the Wi-Fi settings file, an alias in a quarantine event) are tested
+on made-up data only. This is one Mac; a second, on Intel or an older
+macOS, has not been tried.
+
+### The unified log, compared with Apple's `log show` (2026-12-13)
+
+The trace files of one collection were parsed (25,127,803 entries) and one
+minute of them set beside `log show` for the same minute on the same Mac
+(23,238 lines). All 19,267 log lines, 3,143 activities and 396 signposts
+that paired have the same time, process, process id, subsystem, category,
+level and identifiers. The message differs in 328 log lines, nearly all of
+them values the mDNS responder formats by its own rules, which are given
+as numbers; the sending library differs in 26 log lines and 11 activities;
+and a signpost's telemetry mark is given as its value. 431 lines of
+`log show` had no entry: records macOS had not yet written to disk when
+the files were collected, 47 of which were found in a file written after.
 
 ### First Windows run (unelevated, 2026-11-29)
 

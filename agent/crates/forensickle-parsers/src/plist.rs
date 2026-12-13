@@ -162,7 +162,10 @@ pub(crate) fn read(bytes: &[u8]) -> Result<Plist, String> {
 pub(crate) fn mac_time(seconds: f64) -> Option<i64> {
     // A time is not far before 1900 or past the year 5000.
     (seconds.is_finite() && seconds.abs() < 1.0e11)
-        .then(|| ((seconds + 978_307_200.0) * 1000.0).round() as i64)
+        // Kept to the microsecond, and what is less than a millisecond
+        // dropped, as it is from every other time: rounding up would
+        // put some a millisecond after when they were.
+        .then(|| ((seconds * 1e6).round() as i64 + 978_307_200_000_000).div_euclid(1000))
 }
 
 struct Binary<'a> {
@@ -591,6 +594,18 @@ pub(crate) mod build {
 #[cfg(test)]
 mod tests {
     use super::build::{binary, dict, text, texts};
+
+    #[test]
+    fn a_time_keeps_its_millisecond_and_is_not_rounded_up_to_the_next() {
+        // 2001-01-01 00:00:00 UTC is 978307200 seconds after 1970.
+        assert_eq!(mac_time(0.0), Some(978_307_200_000));
+        assert_eq!(mac_time(797_893_069.826_793), Some(1_776_200_269_826));
+        assert_eq!(mac_time(1.000_9), Some(978_307_201_000));
+        // What is a whole millisecond stays one, however it is held.
+        assert_eq!(mac_time(797_893_069.827), Some(1_776_200_269_827));
+        assert_eq!(mac_time(-0.000_5), Some(978_307_199_999));
+        assert_eq!(mac_time(f64::NAN), None);
+    }
     use super::*;
 
     const MARCH_MS: i64 = 1_709_251_200_000;

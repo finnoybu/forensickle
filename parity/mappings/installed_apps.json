@@ -1,0 +1,44 @@
+{
+  "artifact_id": "installed_apps",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's INSTALLHISTORY plugin, run on the InstallHistory.plist Forensickle collected",
+      "tool": "mac_apt INSTALLHISTORY",
+      "key": [
+        "Source",
+        "DisplayName",
+        "Date"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "include_ours": {
+        "record": "^install$"
+      },
+      "fields": {
+        "Source": "path",
+        "DisplayName": "app_name",
+        "Date": "install_date",
+        "DisplayVersion": "version",
+        "PackageIdentifiers": "package_identifiers",
+        "ProcessName": "install_process_name",
+        "ContentType": "content_type"
+      },
+      "compare": {
+        "Source": "exact",
+        "DisplayName": "exact",
+        "Date": "time_seconds",
+        "DisplayVersion": "exact",
+        "PackageIdentifiers": "listed",
+        "ProcessName": "exact",
+        "ContentType": "exact"
+      },
+      "notes": []
+    }
+  }
+}

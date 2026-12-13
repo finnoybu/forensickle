@@ -82,6 +82,47 @@
       "notes": [
         "SQLECmd is run on the copies Forensickle kept, with the log of changes beside each."
       ]
+    },
+    "mac_apt_firefox": {
+      "source": "mac_apt's FIREFOX plugin, run on the profiles Forensickle collected",
+      "tool": "mac_apt FIREFOX",
+      "key": [
+        "Source",
+        "Field name",
+        "Value"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "include_ours": {
+        "browser": "^firefox$"
+      },
+      "fields": {
+        "Source": "source",
+        "Field name": "field_name",
+        "Value": "value",
+        "Times Used": "times_used",
+        "First Used": "first_used",
+        "Last Used": "last_used"
+      },
+      "compare": {
+        "Source": "exact",
+        "Field name": "exact",
+        "Value": "exact",
+        "Times Used": "number",
+        "First Used": "time",
+        "Last Used": "time"
+      },
+      "ignore": [
+        "Form Source",
+        "User"
+      ],
+      "notes": []
     }
   }
 }

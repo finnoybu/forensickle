@@ -1,0 +1,56 @@
+{
+  "artifact_id": "quarantine_events",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's QUARANTINE plugin, run on the databases Forensickle collected",
+      "tool": "mac_apt QUARANTINE",
+      "key": [
+        "Source",
+        "EventID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "EventID": "event_id",
+        "TimeStamp": "time",
+        "AgentBundleID": "agent_bundle_identifier",
+        "AgentName": "agent_name",
+        "DataUrl": "data_url",
+        "SenderName": "sender_name",
+        "SenderAddress": "sender_address",
+        "TypeNumber": "type_number",
+        "OriginTitle": "origin_title",
+        "OriginUrl": "origin_url",
+        "OriginAlias": "origin_alias"
+      },
+      "compare": {
+        "Source": "exact",
+        "EventID": "exact",
+        "TimeStamp": "time_seconds",
+        "AgentBundleID": "exact",
+        "AgentName": "exact",
+        "DataUrl": "exact",
+        "SenderName": "exact",
+        "SenderAddress": "exact",
+        "TypeNumber": "number",
+        "OriginTitle": "exact",
+        "OriginUrl": "exact",
+        "OriginAlias": "text_or_hex"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": [
+        "mac_apt is given single files and so names no user; Forensickle takes the user from the path.",
+        "Forensickle also names the kind of event its number stands for."
+      ]
+    }
+  }
+}

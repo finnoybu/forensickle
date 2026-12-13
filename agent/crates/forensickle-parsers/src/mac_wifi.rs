@@ -25,6 +25,10 @@
 //!   joined_by_user, joined_by_system
 //!                       when the user last chose it, and when macOS last
 //!                       joined it by itself
+//!   last_discovered     when it was last seen in the air, where the
+//!                       file says
+//!   system_mode         whether it is known to the whole machine and
+//!                       not to one person
 //!   last_connected      when it was last joined, where the older file
 //!                       says only that
 //!   last_disconnect, last_disconnect_reason
@@ -61,7 +65,7 @@ use crate::{ParseError, Parser, SourceFile};
 
 pub struct MacNetworkHistory;
 
-const FIELDS: [&str; 29] = [
+const FIELDS: [&str; 31] = [
     "path",
     "file_modified",
     "record",
@@ -72,6 +76,8 @@ const FIELDS: [&str; 29] = [
     "updated",
     "joined_by_user",
     "joined_by_system",
+    "last_discovered",
+    "system_mode",
     "last_connected",
     "last_disconnect",
     "last_disconnect_reason",
@@ -153,6 +159,8 @@ fn network(source: &SourceFile, key: &str, known: &Plist, entries: &mut Vec<Valu
     entry.insert("updated".into(), time(known, "UpdatedAt"));
     entry.insert("joined_by_user".into(), time(known, "JoinedByUserAt"));
     entry.insert("joined_by_system".into(), time(known, "JoinedBySystemAt"));
+    entry.insert("last_discovered".into(), time(known, "LastDiscoveredAt"));
+    entry.insert("system_mode".into(), flag(known, "SystemMode"));
     entry.insert("last_connected".into(), time(known, "LastConnected"));
     entry.insert(
         "last_disconnect".into(),
@@ -322,7 +330,11 @@ mod tests {
             ("wifi.network.ssid.Cafe Ada", cafe),
             (
                 "wifi.network.ssid.Bare",
-                dict(&[("JoinedBySystemAt", at(500))]),
+                dict(&[
+                    ("JoinedBySystemAt", at(500)),
+                    ("LastDiscoveredAt", at(700)),
+                    ("SystemMode", Plist::Bool(true)),
+                ]),
             ),
             ("Other", Plist::Integer(1)),
         ]));
@@ -366,6 +378,9 @@ mod tests {
         // With no name kept, the one it is filed under.
         assert_eq!(entries[3]["ssid"], "Bare");
         assert_eq!(entries[3]["joined_by_system"], MARCH_MS + 500);
+        assert_eq!(entries[3]["last_discovered"], MARCH_MS + 700);
+        assert_eq!(entries[3]["system_mode"], true);
+        assert_eq!(cafe["system_mode"], Value::Null);
     }
 
     #[test]

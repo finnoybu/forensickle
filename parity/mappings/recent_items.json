@@ -1,0 +1,60 @@
+{
+  "artifact_id": "recent_items",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's RECENTITEMS plugin, run on the shared file lists and preferences Forensickle collected",
+      "tool": "mac_apt RECENTITEMS",
+      "key": [
+        "Source",
+        "Info"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "Info": "item_id",
+        "Name": "name",
+        "URL": "path",
+        "Date Last Seen": "last_seen",
+        "Date Target Created": "target_created",
+        "Volume Name": "volume_name",
+        "Volume Size": "volume_size",
+        "Volume UUID": "volume_uuid",
+        "Volume Creation Date": "volume_created"
+      },
+      "fallback_ours": {
+        "URL": "url",
+        "Name": "display_name"
+      },
+      "compare": {
+        "Source": "exact",
+        "Info": "after_equals",
+        "Name": "exact",
+        "URL": "exact",
+        "Date Last Seen": "time",
+        "Date Target Created": "time",
+        "Volume Name": "exact",
+        "Volume Size": "number",
+        "Volume UUID": "exact",
+        "Volume Creation Date": "time"
+      },
+      "ignore": [
+        "Type",
+        "User"
+      ],
+      "notes": [
+        "mac_apt's Type is its own word for the list an item is in; Forensickle gives the list's name.",
+        "For a place that is no file (AirDrop, the computer, iCloud Drive) mac_apt makes a name of the address or of what the item is marked as; Forensickle gives the address and the mark and leaves the name empty. That is the difference its Name is allowed."
+      ],
+      "value_tolerances": {
+        "Name": 0.2
+      }
+    }
+  }
+}

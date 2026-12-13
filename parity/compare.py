@@ -844,6 +844,54 @@ COMPARATORS = {
         if str(name).strip())) or None,
     # RECmd's True and False, or a JSON true and false.
     "flag": lambda v: str(v).strip().casefold() in ("true", "1"),
+    # What a permission is asked for by, as the database's number or in
+    # words.
+    "tcc_client_type": lambda v: {"0": "bundle identifier", "1": "path"}.get(str(v).strip(), str(v).strip()),
+    # Whether a permission is given, from a tool that writes true or
+    # false and one that names the decision.
+    "tcc_allowed": lambda v: {"true": "allowed", "false": "denied"}.get(str(v).strip().casefold(),
+                                                                       str(v).strip().casefold()),
+    # The word a permissions database holds where no second program is
+    # named: nothing.
+    "tcc_unused": lambda v: None if str(v).strip() in ("UNUSED", "") else str(v).strip(),
+    # Whose background tasks these are: the identifier alone, from a tool
+    # that writes a name it does not know in front of it.
+    "btm_user": lambda v: re.sub(r"^.*\(([0-9A-Fa-f-]{36})\)$", r"\1", str(v).strip()).upper(),
+    # Names, as a list or joined with bars, in any order.
+    "bar_list": lambda v: tuple(sorted(str(part).strip().casefold()
+                                       for part in (v if isinstance(v, list) else str(v).split("|"))
+                                       if str(part).strip())) or None,
+    # What was decided of a background task, as the number the file
+    # holds or as the names of its bits.
+    "btm_disposition": lambda v: (int(v) if isinstance(v, (int, float)) or str(v).strip().isdigit()
+                                  else sum({"enabled": 1, "allowed": 2, "hidden": 4, "notified": 8}.get(
+                                      part.strip().casefold(), 1 << 20) for part in str(v).split("|") if part.strip())),
+    # Arguments, as a list or as one line with spaces between.
+    "spaced_list": lambda v: " ".join(str(part) for part in v) if isinstance(v, list) else str(v).strip(),
+    # A number one tool writes after a label, among other things
+    # ("VisitCount=3, Hidden=0").
+    "labelled_visit_count": lambda v: float(re.search(r"VisitCount=(\d+)", str(v)).group(1)
+                                            if "VisitCount=" in str(v) else v),
+    # How much of a download arrived, from a tool that writes it before
+    # the whole ("Received Bytes = 10/20").
+    "labelled_received_bytes": lambda v: float(re.search(r"=\s*(\d+)", str(v)).group(1)
+                                               if "=" in str(v) else v),
+    # The browser and profile a file belongs to, from its path.
+    "chromium_profile": lambda v: (lambda m: "/".join(m.groups()).casefold() if m else str(v))(re.search(
+        r"(Google[/\\]Chrome|Microsoft Edge|BraveSoftware[/\\]Brave-Browser)[/\\]([^/\\]+)", str(v))),
+    # The part of Safari's bookmarks one is in, by the file's name for
+    # it or Forensickle's.
+    "safari_root": lambda v: {"bookmarksbar": "bookmark_bar", "bookmarksmenu": "menu"}.get(
+        str(v).strip().casefold(), str(v).strip().casefold()),
+    # A cookie's domain, with or without the dot in front that says it
+    # holds for all under it.
+    "host_no_dot": lambda v: str(v).strip().lstrip(".").casefold(),
+    # What follows the equals sign, from a tool that writes a label
+    # before a value ("uuid=...").
+    "after_equals": lambda v: str(v).split("=", 1)[-1].strip(),
+    # Names, as a list or in one text with commas or semicolons between.
+    "listed": lambda v: tuple(str(part).strip() for part in (v if isinstance(v, list) else re.split(r"[;,]", str(v)))
+                              if str(part).strip()) or None,
     # A value's data. RECmd's batch output does not show binary data, so
     # there is nothing to compare where it writes that it is binary.
     "reg_value": lambda v: None if str(v).strip() == "(Binary data)" else str(v).strip(),
@@ -1059,6 +1107,15 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
         rewrite = re.compile(pattern)
         theirs = [
             {**row, field: rewrite.sub(replacement, str(row[field]))} if row.get(field) else row
+            for row in theirs
+        ]
+    # Where the reference counts a place from a different point of the
+    # same thing (the start of a record, where Forensickle gives the start
+    # of what it holds): {"field": number} adds the number to the
+    # reference's.
+    for field, by in ref.get("shift_theirs", {}).items():
+        theirs = [
+            {**row, field: float(row[field]) + by} if str(row.get(field, "")).strip() else row
             for row in theirs
         ]
     # Records the reference tool creates by running: its own processes.
