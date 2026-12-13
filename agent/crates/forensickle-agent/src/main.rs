@@ -171,6 +171,8 @@ const NEEDS_RIGHTS: &str = "without administrator or root rights, locked system 
     machine cannot be identified";
 
 fn main() -> ExitCode {
+    // Before anything else: this may start the process over.
+    forensickle_core::elevate::answer_for_itself();
     let cli = Cli::parse();
     if let Some(relay) = &cli.elevated_relay {
         // This is the elevated copy: its console is hidden, so what it

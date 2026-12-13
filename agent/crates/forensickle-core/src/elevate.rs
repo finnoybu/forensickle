@@ -54,6 +54,26 @@ pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
     imp::start_elevated(args)
 }
 
+/// Has macOS hold this process answerable for itself, where that is what
+/// stands between it and Full Disk Access. Called first thing by the agent.
+///
+/// macOS gives Full Disk Access to a program, and asks it of the program
+/// it holds responsible for a process, which is not always the process's
+/// own. The copy the password dialog starts as root is, on macOS 12 and
+/// earlier at least, the responsibility of the system's own helper that
+/// started it, which has no such right and cannot be given it: the right
+/// given to Forensickle is then never looked at. A process may be started
+/// answerable for itself, so the elevated copy that finds itself refused
+/// starts itself once more that way, in place, with the same arguments.
+///
+/// It is done only when root is refused, so a copy that already has the
+/// right through whatever started it (a terminal given it, under `sudo`)
+/// keeps it, and only once. If it cannot be done the process goes on as it
+/// was. Does nothing on other systems.
+pub fn answer_for_itself() {
+    imp::answer_for_itself()
+}
+
 /// Closes the console window Windows opened for this process, if it opened
 /// one just for it: the case when the program is started by double-click
 /// and is about to show a window of its own. A console the program was
@@ -186,6 +206,83 @@ mod imp {
             "start the program with sudo to give it root rights",
         ))
     }
+
+    /// Set in the environment of the copy started answerable for itself,
+    /// so that it is not started a second time.
+    #[cfg(target_os = "macos")]
+    const ANSWERS_FOR_ITSELF: &str = "FORENSICKLE_ANSWERS_FOR_ITSELF";
+
+    #[cfg(target_os = "macos")]
+    extern "C" {
+        /// In the system library, with no header: has the process a spawn
+        /// starts be its own responsible process and not inherit the
+        /// starting one's.
+        fn responsibility_spawnattrs_setdisclaim(
+            attrs: *mut libc::posix_spawnattr_t,
+            disclaim: libc::c_int,
+        ) -> libc::c_int;
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn answer_for_itself() {
+        use std::ffi::CString;
+        use std::os::unix::ffi::{OsStrExt, OsStringExt};
+
+        if std::env::var_os(ANSWERS_FOR_ITSELF).is_some()
+            || crate::privilege::is_elevated() != Some(true)
+            || crate::privilege::full_disk_access() != Some(false)
+        {
+            return;
+        }
+        let Ok(program) = std::env::current_exe() else {
+            return;
+        };
+        let Ok(program) = CString::new(program.as_os_str().as_bytes()) else {
+            return;
+        };
+        let Ok(args) = std::env::args_os()
+            .map(|arg| CString::new(arg.into_vec()))
+            .collect::<Result<Vec<_>, _>>()
+        else {
+            return;
+        };
+        let mut argv: Vec<*mut libc::c_char> =
+            args.iter().map(|arg| arg.as_ptr().cast_mut()).collect();
+        argv.push(std::ptr::null_mut());
+        // Nothing else is running yet: this is the first thing the
+        // process does.
+        std::env::set_var(ANSWERS_FOR_ITSELF, "1");
+        // SAFETY: the attributes are initialised before use and destroyed
+        // after; the program, the arguments and the environment are
+        // null-terminated and outlive the call. With SETEXEC the call
+        // replaces this process and returns only if it failed.
+        unsafe {
+            let mut attrs: libc::posix_spawnattr_t = std::mem::zeroed();
+            if libc::posix_spawnattr_init(&mut attrs) != 0 {
+                std::env::remove_var(ANSWERS_FOR_ITSELF);
+                return;
+            }
+            if libc::posix_spawnattr_setflags(&mut attrs, libc::POSIX_SPAWN_SETEXEC as libc::c_short)
+                == 0
+                && responsibility_spawnattrs_setdisclaim(&mut attrs, 1) == 0
+            {
+                libc::posix_spawn(
+                    std::ptr::null_mut(),
+                    program.as_ptr(),
+                    std::ptr::null(),
+                    &attrs,
+                    argv.as_ptr(),
+                    *libc::_NSGetEnviron() as *const *mut libc::c_char,
+                );
+            }
+            libc::posix_spawnattr_destroy(&mut attrs);
+        }
+        // Still here: it could not be done, and the process goes on.
+        std::env::remove_var(ANSWERS_FOR_ITSELF);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    pub fn answer_for_itself() {}
 
     pub fn close_own_console() {}
 
@@ -327,6 +424,8 @@ mod win {
         }
         Ok(())
     }
+
+    pub fn answer_for_itself() {}
 
     pub fn close_own_console() {
         let mut processes = [0u32; 2];
