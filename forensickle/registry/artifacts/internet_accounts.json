@@ -1,0 +1,28 @@
+{
+  "artifact_id": "internet_accounts",
+  "display_name": "Internet Accounts",
+  "category": "System and Software",
+  "description": "Each account set up on the Mac for mail, calendars, contacts and Apple's own services: what kind it is, the name signed in with, when it was added, and the program that added it. No password or token is read.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Accounts/Accounts4.sqlite",
+        "~/Library/Accounts/Accounts4.sqlite-wal",
+        "~/Library/Accounts/Accounts4.sqlite-shm",
+        "~/Library/Accounts/Accounts3.sqlite",
+        "~/Library/Accounts/Accounts3.sqlite-wal",
+        "~/Library/Accounts/Accounts3.sqlite-shm"
+      ],
+      "module": "internet_accounts",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "account_activity",
+    "configuration"
+  ]
+}

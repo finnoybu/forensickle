@@ -1,0 +1,25 @@
+{
+  "artifact_id": "mail_messages",
+  "display_name": "Mail Messages",
+  "category": "File and Folder Activity",
+  "description": "Every message Mail has indexed: its subject, who sent it and to whom, when it was sent and received, the mailbox it is filed in, and whether it was read, flagged or deleted. The index is read, not the messages themselves, so the body of a message is not given. In the fullest profile only.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Mail/V*/MailData/Envelope Index",
+        "~/Library/Mail/V*/MailData/Envelope Index-wal",
+        "~/Library/Mail/V*/MailData/Envelope Index-shm"
+      ],
+      "module": "mail_messages",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_knowledge"
+  ]
+}

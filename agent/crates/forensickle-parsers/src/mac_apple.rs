@@ -52,7 +52,7 @@ fn number(cell: Option<&Cell>) -> Option<f64> {
 }
 
 /// A time kept as seconds since the start of 2001. Zero is no time.
-fn time(row: &Row<'_>, column: &str) -> Option<i64> {
+pub(crate) fn time(row: &Row<'_>, column: &str) -> Option<i64> {
     number(row.cell(column))
         .filter(|seconds| *seconds != 0.0)
         .and_then(mac_time)
@@ -64,7 +64,7 @@ fn first_time(row: &Row<'_>, columns: &[&str]) -> Option<i64> {
     columns.iter().find_map(|column| time(row, column))
 }
 
-fn flag(row: &Row<'_>, column: &str) -> Option<bool> {
+pub(crate) fn flag(row: &Row<'_>, column: &str) -> Option<bool> {
     row.integer(column).map(|flag| flag != 0)
 }
 

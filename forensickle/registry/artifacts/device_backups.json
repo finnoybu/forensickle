@@ -1,0 +1,25 @@
+{
+  "artifact_id": "device_backups",
+  "display_name": "Device Backups",
+  "category": "External Devices",
+  "description": "Each backup of a phone or tablet kept on the Mac: the device's name, model, system version, serial number and phone number, when it was backed up, whether the backup is encrypted, and the applications the device had. The three small files that describe a backup are read; the backup itself is not collected.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/MobileSync/Backup/*/Info.plist",
+        "~/Library/Application Support/MobileSync/Backup/*/Manifest.plist",
+        "~/Library/Application Support/MobileSync/Backup/*/Status.plist"
+      ],
+      "module": "device_backups",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "device_usage",
+    "data_exfiltration"
+  ]
+}

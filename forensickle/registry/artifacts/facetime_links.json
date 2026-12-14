@@ -1,0 +1,25 @@
+{
+  "artifact_id": "facetime_links",
+  "display_name": "FaceTime Links",
+  "category": "File and Folder Activity",
+  "description": "Each link a person made to a FaceTime call: who made it, when, when it ends, and when and why it was deleted. The calls themselves are in the call history. The database is collected whole, and with it the key each link was made with.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/FaceTime/FaceTime.sqlite3",
+        "~/Library/Application Support/FaceTime/FaceTime.sqlite3-wal",
+        "~/Library/Application Support/FaceTime/FaceTime.sqlite3-shm"
+      ],
+      "module": "facetime_links",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "device_usage"
+  ]
+}
