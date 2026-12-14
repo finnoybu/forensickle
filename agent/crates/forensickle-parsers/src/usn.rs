@@ -308,8 +308,7 @@ fn entry(record: &[u8], offset: u64, source: &str) -> Option<Value> {
         String::from_utf16_lossy(&units)
     });
     // A time past the year 9999 is not one, and neither is zero.
-    let timestamp =
-        (ticks != 0 && ticks <= 2_650_467_743_999_999_999).then(|| filetime_ms(ticks));
+    let timestamp = (ticks != 0 && ticks <= 2_650_467_743_999_999_999).then(|| filetime_ms(ticks));
     Some(json!({
         "source": source,
         "offset": offset,

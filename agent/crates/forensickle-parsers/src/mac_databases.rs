@@ -647,6 +647,182 @@ impl Parser for KnowledgeC {
     }
 }
 
+/// The authorization database: for each right a program may ask for,
+/// who is given it and by what.
+///
+/// When a program asks macOS for a right (to sign in, to unlock a
+/// setting, to install software) the answer is a rule in this database.
+/// A rule may hand the question to a list of mechanisms, each a plugin
+/// loaded into the window that asks for the password. A rule changed to
+/// allow everyone, or a mechanism added to the sign-in rule, stays after
+/// a restart and is seldom looked at.
+///
+/// One entry for each rule:
+///   rule_name           the right, or the rule other rules name
+///   kind                `right` or `rule`
+///   class               `user`, `rule`, `mechanism`, `allow` or `deny`
+///   group               for `user`, the group whose members are given it
+///   k_of_n              how many of the rules it names must agree
+///   timeout             for how many seconds an answer is good
+///   flags, tries, version
+///   created, modified   UTC epoch ms
+///   identifier          the program that set the rule, where it says
+///   has_requirement     true if only a program signed in a given way
+///                       may use it
+///   comment
+///   mechanisms          the plugins it asks, in order, each as
+///                       `plugin:mechanism`, with `,privileged` for one
+///                       run as root
+///   delegates           the rules it hands the question to, in order
+pub struct AuthorizationDb;
+
+const AUTHORIZATION_FIELDS: [&str; 20] = [
+    "source",
+    "username",
+    "user_sid",
+    "rule_name",
+    "kind",
+    "class",
+    "group",
+    "k_of_n",
+    "timeout",
+    "flags",
+    "tries",
+    "version",
+    "created",
+    "modified",
+    "identifier",
+    "has_requirement",
+    "comment",
+    "mechanisms",
+    "delegates",
+    "error",
+];
+
+impl AuthorizationDb {
+    fn read(
+        source: &SourceFile,
+        database: &Database<'_>,
+        entries: &mut Vec<Value>,
+    ) -> Result<(), String> {
+        use std::collections::HashMap;
+        let mut mechanisms: HashMap<i64, String> = HashMap::new();
+        if database.has_table("mechanisms") {
+            database.rows("mechanisms", &mut |rowid, row| {
+                let id = row.integer("id").unwrap_or(rowid);
+                let mut name = row.string("plugin").unwrap_or_default();
+                if let Some(param) = row.string("param").filter(|param| !param.is_empty()) {
+                    name = format!("{name}:{param}");
+                }
+                if row.integer("privileged").unwrap_or(0) != 0 {
+                    name.push_str(",privileged");
+                }
+                mechanisms.insert(id, name);
+                Ok(())
+            })?;
+        }
+        // For each rule, what it names, with the place of each in the order.
+        let mut map = |table: &str, other: &str| -> Result<HashMap<i64, Vec<(i64, i64)>>, String> {
+            let mut found: HashMap<i64, Vec<(i64, i64)>> = HashMap::new();
+            if database.has_table(table) {
+                database.rows(table, &mut |_, row| {
+                    if let (Some(rule), Some(named)) = (row.integer("r_id"), row.integer(other)) {
+                        let place = row.integer("ord").unwrap_or(0);
+                        found.entry(rule).or_default().push((place, named));
+                    }
+                    Ok(())
+                })?;
+            }
+            for list in found.values_mut() {
+                list.sort_unstable();
+            }
+            Ok(found)
+        };
+        let asked = map("mechanisms_map", "m_id")?;
+        let handed = map("delegates_map", "d_id")?;
+        let mut names: HashMap<i64, String> = HashMap::new();
+        database.rows("rules", &mut |rowid, row| {
+            if let Some(name) = row.string("name") {
+                names.insert(row.integer("id").unwrap_or(rowid), name);
+            }
+            Ok(())
+        })?;
+        database.rows("rules", &mut |rowid, row| {
+            let id = row.integer("id").unwrap_or(rowid);
+            let listed = |from: &HashMap<i64, Vec<(i64, i64)>>, by: &HashMap<i64, String>| {
+                from.get(&id).map(|list| {
+                    list.iter()
+                        .map(|(_, named)| {
+                            by.get(named).cloned().unwrap_or_else(|| named.to_string())
+                        })
+                        .collect::<Vec<_>>()
+                })
+            };
+            let kind = row.integer("type");
+            let class = row.integer("class");
+            let mut entry = blank(source, &AUTHORIZATION_FIELDS);
+            entry.insert("rule_name".into(), json!(row.string("name")));
+            entry.insert(
+                "kind".into(),
+                json!(kind.map(|kind| match kind {
+                    1 => "right".to_string(),
+                    2 => "rule".to_string(),
+                    other => other.to_string(),
+                })),
+            );
+            entry.insert(
+                "class".into(),
+                json!(class.map(|class| match class {
+                    1 => "user".to_string(),
+                    2 => "rule".to_string(),
+                    3 => "mechanism".to_string(),
+                    4 => "allow".to_string(),
+                    5 => "deny".to_string(),
+                    other => other.to_string(),
+                })),
+            );
+            entry.insert("group".into(), json!(row.string("group")));
+            entry.insert("k_of_n".into(), json!(row.integer("kofn")));
+            entry.insert("timeout".into(), json!(row.integer("timeout")));
+            entry.insert("flags".into(), json!(row.integer("flags")));
+            entry.insert("tries".into(), json!(row.integer("tries")));
+            entry.insert("version".into(), json!(row.integer("version")));
+            entry.insert("created".into(), json!(mac(row.cell("created"))));
+            entry.insert("modified".into(), json!(mac(row.cell("modified"))));
+            entry.insert("identifier".into(), json!(row.string("identifier")));
+            entry.insert(
+                "has_requirement".into(),
+                json!(row
+                    .blob("requirement")
+                    .is_some_and(|bytes| !bytes.is_empty())),
+            );
+            entry.insert("comment".into(), json!(row.string("comment")));
+            entry.insert("mechanisms".into(), json!(listed(&asked, &mechanisms)));
+            entry.insert("delegates".into(), json!(listed(&handed, &names)));
+            entries.push(Value::Object(entry));
+            Ok(())
+        })
+    }
+}
+
+impl Parser for AuthorizationDb {
+    fn artifact_id(&self) -> &'static str {
+        "authorization_db"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &AUTHORIZATION_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        each_database(sources, &AUTHORIZATION_FIELDS, Self::read)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -839,5 +1015,73 @@ mod tests {
         assert_eq!(lit["duration_seconds"], 0.0);
         assert_eq!(lit["source_bundle_id"], Value::Null);
         assert_eq!(lit["metadata"], Value::Null);
+    }
+
+    #[test]
+    fn an_authorization_rule_names_the_plugins_it_asks_in_their_order() {
+        let raw = database(&[
+            (
+                "rules",
+                "CREATE TABLE rules (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, type INTEGER, class INTEGER, 'group' TEXT, kofn INTEGER, timeout INTEGER, flags INTEGER, tries INTEGER, version INTEGER, created REAL, modified REAL, hash BLOB, identifier TEXT, requirement BLOB, comment TEXT)",
+                vec![
+                    (1, vec![V::Null, text("system.login.console"), V::Integer(1), V::Integer(3), V::Null, V::Null, V::Null, V::Integer(0), V::Integer(10000), V::Integer(11), V::Real(MARCH_MAC), V::Real(MARCH_MAC + 60.0), V::Null, V::Null, V::Null, text("Sign in at the console")]),
+                    (2, vec![V::Null, text("com.example.right"), V::Integer(1), V::Integer(1), text("admin"), V::Null, V::Integer(300), V::Integer(1), V::Integer(10000), V::Integer(0), V::Real(MARCH_MAC), V::Real(MARCH_MAC), V::Null, text("com.example.app"), V::Blob(vec![1, 2]), V::Null]),
+                    (3, vec![V::Null, text("example-rule"), V::Integer(2), V::Integer(2), V::Null, V::Integer(1), V::Null, V::Integer(0), V::Integer(10000), V::Integer(0), V::Real(MARCH_MAC), V::Real(MARCH_MAC), V::Null, V::Null, V::Null, V::Null]),
+                ],
+            ),
+            (
+                "mechanisms",
+                "CREATE TABLE mechanisms (id INTEGER PRIMARY KEY, plugin TEXT NOT NULL, param TEXT NOT NULL, privileged INTEGER)",
+                vec![
+                    (1, vec![V::Null, text("builtin"), text("policy-banner"), V::Integer(0)]),
+                    (2, vec![V::Null, text("ExamplePlugin"), text("invoke"), V::Integer(1)]),
+                ],
+            ),
+            (
+                "mechanisms_map",
+                "CREATE TABLE mechanisms_map (r_id INTEGER NOT NULL, m_id INTEGER NOT NULL, ord INTEGER NOT NULL)",
+                vec![
+                    (1, vec![V::Integer(1), V::Integer(2), V::Integer(1)]),
+                    (2, vec![V::Integer(1), V::Integer(1), V::Integer(0)]),
+                ],
+            ),
+            (
+                "delegates_map",
+                "CREATE TABLE delegates_map (r_id INTEGER NOT NULL, d_id INTEGER NOT NULL, ord INTEGER NOT NULL)",
+                vec![(1, vec![V::Integer(3), V::Integer(2), V::Integer(0)])],
+            ),
+        ]);
+        let entries = AuthorizationDb
+            .parse(&[
+                SourceFile::from_bytes("/var/db/auth.db", raw),
+                SourceFile::from_bytes("/var/db/auth.db", b"not a database".to_vec()),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("authorization_db", AuthorizationDb.fields(), &entries);
+        assert_eq!(entries.len(), 4);
+        assert_eq!(entries[0]["rule_name"], "system.login.console");
+        assert_eq!(
+            (&entries[0]["kind"], &entries[0]["class"]),
+            (&json!("right"), &json!("mechanism"))
+        );
+        assert_eq!(
+            entries[0]["mechanisms"],
+            json!(["builtin:policy-banner", "ExamplePlugin:invoke,privileged"])
+        );
+        assert_eq!(entries[0]["created"], MARCH_MS);
+        assert_eq!(entries[0]["modified"], MARCH_MS + 60_000);
+        assert_eq!(entries[0]["has_requirement"], false);
+        assert_eq!(entries[1]["class"], "user");
+        assert_eq!(entries[1]["group"], "admin");
+        assert_eq!(entries[1]["timeout"], 300);
+        assert_eq!(entries[1]["identifier"], "com.example.app");
+        assert_eq!(entries[1]["has_requirement"], true);
+        assert_eq!(entries[1]["mechanisms"], Value::Null);
+        assert_eq!(
+            (&entries[2]["kind"], &entries[2]["class"]),
+            (&json!("rule"), &json!("rule"))
+        );
+        assert_eq!(entries[2]["delegates"], json!(["com.example.right"]));
+        assert!(entries[3]["error"].is_string());
     }
 }

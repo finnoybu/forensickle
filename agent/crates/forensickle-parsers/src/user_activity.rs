@@ -1043,8 +1043,7 @@ fn icons(data: &[u8]) -> Vec<Icon> {
 fn places(data: &[u8], from: usize, count: usize) -> Option<Vec<(u32, u32)>> {
     let whole = |at: usize| -> Option<u32> {
         let value = f32::from_le_bytes(data.get(at..at + 4)?.try_into().ok()?);
-        ((0.0..10_000.0).contains(&value) && value.fract() == 0.0)
-            .then_some(value as u32)
+        ((0.0..10_000.0).contains(&value) && value.fract() == 0.0).then_some(value as u32)
     };
     let read = |table: usize| -> Option<Vec<(u32, u32)>> {
         let mut by_name = vec![None; count];

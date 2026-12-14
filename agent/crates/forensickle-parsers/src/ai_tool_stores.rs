@@ -544,7 +544,11 @@ pub(crate) fn under_projects(path: &str) -> Option<(String, Vec<&str>)> {
     let at = places
         .iter()
         .copied()
-        .find(|at| parts.get(at + 1).is_some_and(|next| named_for_a_folder(next)))
+        .find(|at| {
+            parts
+                .get(at + 1)
+                .is_some_and(|next| named_for_a_folder(next))
+        })
         .or(places.first().copied())?;
     Some((plain(&parts[..at].join("\\")), parts[at + 1..].to_vec()))
 }
@@ -1081,7 +1085,14 @@ impl Parser for ClaudeCodeToolResults {
                     }
                     names.found_in(written, &mut |path| {
                         if recorded.as_ref() != Some(path) {
-                            name_it(&mut said, path.clone(), transcript, number, timestamp, false);
+                            name_it(
+                                &mut said,
+                                path.clone(),
+                                transcript,
+                                number,
+                                timestamp,
+                                false,
+                            );
                         }
                     });
                 },
@@ -1826,7 +1837,10 @@ mod tests {
         let output = format!("{moved}\\tool-results\\out-1.txt");
         let (root, parts) = under_projects(&output).unwrap();
         assert_eq!(root, "d:\\projects\\kept\\settings");
-        assert_eq!(parts, ["D--work-site", "session-1", "tool-results", "out-1.txt"]);
+        assert_eq!(
+            parts,
+            ["D--work-site", "session-1", "tool-results", "out-1.txt"]
+        );
         let entries = ClaudeCodeToolResults
             .parse(&[SourceFile::from_bytes(
                 format!("{moved}\\tool-results\\out-1.txt"),
@@ -1839,7 +1853,10 @@ mod tests {
         // and nor is one below the project.
         let note = format!("{HOME}\\projects\\-home-ada-projects\\memory\\projects\\note.md");
         let (_, parts) = under_projects(&note).unwrap();
-        assert_eq!(parts, ["-home-ada-projects", "memory", "projects", "note.md"]);
+        assert_eq!(
+            parts,
+            ["-home-ada-projects", "memory", "projects", "note.md"]
+        );
         // With nothing to tell by, the first is taken, as before.
         let (root, _) = under_projects("C:\\x\\projects\\odd name\\file.jsonl").unwrap();
         assert_eq!(root, "c:\\x");
@@ -1855,7 +1872,10 @@ mod tests {
         source.size = Some(3);
         let entries = ClaudeCodeToolResults.parse(&[source]).unwrap();
         assert_eq!(entries[0]["size"], 5);
-        let digest: String = Sha256::digest(b"hello").iter().map(|b| format!("{b:02x}")).collect();
+        let digest: String = Sha256::digest(b"hello")
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
         assert_eq!(entries[0]["sha256"], digest);
     }
 
@@ -1866,9 +1886,11 @@ mod tests {
         let mut lines = Vec::new();
         let mut sources = Vec::new();
         for at in 0..outputs {
-            lines.push(json!({"type": "user", "timestamp": AT, "message": {"role": "user",
+            lines.push(
+                json!({"type": "user", "timestamp": AT, "message": {"role": "user",
                 "content": format!("the output is in tool-results/made-up-{at:05}.txt, \
-                    with a good deal else said on the line beside it, as a real line has")}}));
+                    with a good deal else said on the line beside it, as a real line has")}}),
+            );
             sources.push(SourceFile::from_bytes(
                 format!("{folder}\\made-up-{at:05}.txt"),
                 b"kept".to_vec(),

@@ -392,7 +392,11 @@ mod tests {
             let values = [b.value("ProfileName", Data::Text(name))];
             b.key(guid, 133_537_248_000_000_000, &values, &[])
         };
-        let first = profile(&mut b, "{AAAAAAAA-0000-0000-0000-000000000001}", "Cafe Guest");
+        let first = profile(
+            &mut b,
+            "{AAAAAAAA-0000-0000-0000-000000000001}",
+            "Cafe Guest",
+        );
         let second = profile(&mut b, "{BBBBBBBB-0000-0000-0000-000000000002}", "Hotel");
         let third = profile(&mut b, "{CCCCCCCC-0000-0000-0000-000000000003}", "Airport");
         let profiles = b.key("Profiles", 0, &[], &[first, second, third]);
@@ -410,10 +414,7 @@ mod tests {
 
         let (entries, said) =
             crate::notes::taking(|| NetworkHistory.parse(std::slice::from_ref(&source)).unwrap());
-        let names: Vec<&str> = entries
-            .iter()
-            .filter_map(|e| e["name"].as_str())
-            .collect();
+        let names: Vec<&str> = entries.iter().filter_map(|e| e["name"].as_str()).collect();
         assert_eq!(names, ["Cafe Guest", "Airport"]);
         assert_eq!(said.len(), 1, "{said:?}");
         assert!(said[0].starts_with(r"C:\Windows\System32\config\SOFTWARE: "));

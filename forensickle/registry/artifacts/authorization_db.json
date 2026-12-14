@@ -1,0 +1,26 @@
+{
+  "artifact_id": "authorization_db",
+  "display_name": "Authorization Database",
+  "category": "Persistence",
+  "description": "The rule for each right a program may ask macOS for: who is given it, and the plugins asked at sign-in. A rule changed to allow everyone or a plugin added to the sign-in rule stays after a restart.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/db/auth.db",
+        "/var/db/auth.db-wal",
+        "/var/db/auth.db-shm"
+      ],
+      "module": "authorization_db",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "privilege_escalation",
+    "configuration"
+  ]
+}

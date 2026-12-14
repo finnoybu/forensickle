@@ -320,8 +320,7 @@ fn checksums_hold(chunk: &[u8]) -> bool {
     // checksum itself, up to the records.
     let mut header = chunk[..120].to_vec();
     header.extend_from_slice(&chunk[128..RECORDS_AT]);
-    u32_at(chunk, 124) == Ok(crc(&header))
-        && u32_at(chunk, 52) == Ok(crc(&chunk[RECORDS_AT..free]))
+    u32_at(chunk, 124) == Ok(crc(&header)) && u32_at(chunk, 52) == Ok(crc(&chunk[RECORDS_AT..free]))
 }
 
 /// The size of the record that begins at `at`, if one could: it has a

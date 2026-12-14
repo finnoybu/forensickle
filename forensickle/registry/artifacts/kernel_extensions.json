@@ -1,0 +1,26 @@
+{
+  "artifact_id": "kernel_extensions",
+  "display_name": "Kernel Extensions",
+  "category": "Persistence",
+  "description": "Kernel extensions installed on the machine beside those macOS ships: each bundle's identifier, version and program, with the program's hashes.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/Extensions/*/Contents/Info.plist",
+        "/Library/Extensions/*/Info.plist",
+        "/Library/StagedExtensions/Library/Extensions/*/Contents/Info.plist",
+        "/Library/StagedExtensions/Applications/*/Contents/Library/Extensions/*/Contents/Info.plist"
+      ],
+      "module": "kernel_extensions",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution"
+  ]
+}

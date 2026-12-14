@@ -1,0 +1,24 @@
+{
+  "artifact_id": "security_agent_plugins",
+  "display_name": "Authorization Plugins",
+  "category": "Persistence",
+  "description": "Plugins loaded into the window that asks for a password, the machine's own and those macOS ships. A plugin added here is run at every sign-in and sees what is typed.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/Security/SecurityAgentPlugins/*/Contents/Info.plist",
+        "/System/Library/CoreServices/SecurityAgentPlugins/*/Contents/Info.plist"
+      ],
+      "module": "security_agent_plugins",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "credential_access"
+  ]
+}

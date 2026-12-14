@@ -197,15 +197,19 @@ impl<'a> Database<'a> {
             .table(name)
             .ok_or_else(|| format!("the database has no table {name}"))?;
         let columns = self.columns(table);
-        self.walk(table.root, &format!("table {name}"), &mut |node, new_format| {
-            each(&Row {
-                database: self,
-                table,
-                columns: &columns,
-                data: &node.data,
-                new_format,
-            })
-        })
+        self.walk(
+            table.root,
+            &format!("table {name}"),
+            &mut |node, new_format| {
+                each(&Row {
+                    database: self,
+                    table,
+                    columns: &columns,
+                    data: &node.data,
+                    new_format,
+                })
+            },
+        )
     }
 
     fn page_bytes(&self, number: u32) -> Result<Vec<u8>, String> {
@@ -1174,7 +1178,10 @@ mod tests {
         });
         assert_eq!(read[0].0, Some(7));
         let error = read[0].1.as_ref().unwrap_err();
-        assert!(error.contains("0 bytes of it were found and it is 23 bytes long"), "{error}");
+        assert!(
+            error.contains("0 bytes of it were found and it is 23 bytes long"),
+            "{error}"
+        );
         // The row that has no such value is not touched by it.
         assert_eq!(read[1].1, Ok(Vec::new()));
         assert_eq!(said.len(), 1, "{said:?}");

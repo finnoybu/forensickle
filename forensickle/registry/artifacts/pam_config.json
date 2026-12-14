@@ -2,7 +2,7 @@
   "artifact_id": "pam_config",
   "display_name": "PAM Configuration",
   "category": "Persistence",
-  "description": "Linux Pluggable Authentication Module configuration files controlling authentication behavior.",
+  "description": "The modules asked when someone signs in or uses sudo, service by service. A module added here sees every password.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -15,10 +15,18 @@
       ],
       "module": "pam_config",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "/etc/pam.d/*"
+      ],
+      "module": "pam_config",
+      "source_type": "file"
     }
   },
   "investigative_tags": [
     "persistence",
+    "credential_access",
     "account_activity",
     "configuration"
   ]

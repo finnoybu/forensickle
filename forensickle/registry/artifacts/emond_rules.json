@@ -1,0 +1,23 @@
+{
+  "artifact_id": "emond_rules",
+  "display_name": "Event Monitor Rules",
+  "category": "Persistence",
+  "description": "Rules of the event monitor macOS had until version 12, which runs a command as root when the machine starts or a user signs in.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/etc/emond.d/rules/*.plist"
+      ],
+      "module": "emond_rules",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution"
+  ]
+}

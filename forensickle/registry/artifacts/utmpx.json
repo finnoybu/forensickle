@@ -1,0 +1,23 @@
+{
+  "artifact_id": "utmpx",
+  "display_name": "Sign-in Sessions (utmpx)",
+  "category": "System and Software",
+  "description": "The file macOS keeps of who is signed in: each session at the console or a terminal, open or ended, and when the machine started.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/run/utmpx"
+      ],
+      "module": "utmpx",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "account_activity",
+    "system_state"
+  ]
+}

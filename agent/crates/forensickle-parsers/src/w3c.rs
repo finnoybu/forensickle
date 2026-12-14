@@ -55,7 +55,6 @@
 //!   other              every column with no field of its own, by name
 //!   error              what was wrong with a line or a file
 
-
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 

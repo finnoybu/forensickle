@@ -1,0 +1,26 @@
+{
+  "artifact_id": "login_window",
+  "display_name": "Login Window Settings",
+  "category": "System and Software",
+  "description": "The login window's settings for the machine and each user: who signed in last, automatic sign-in, the guest account, hidden accounts, the programs run as root at sign-in and sign-out (login hooks), and the applications to reopen.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/Preferences/com.apple.loginwindow.plist",
+        "~/Library/Preferences/com.apple.loginwindow.plist",
+        "~/Library/Preferences/ByHost/com.apple.loginwindow.*.plist"
+      ],
+      "module": "login_window",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "account_activity",
+    "persistence",
+    "configuration"
+  ]
+}

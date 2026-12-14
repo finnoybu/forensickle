@@ -895,7 +895,10 @@ mod tests {
             2,
             0,
             (0, 0),
-            &[standard(MARCH, MARCH, 0x20), named(1, ROOT, "gone.txt", 1, MARCH)],
+            &[
+                standard(MARCH, MARCH, 0x20),
+                named(1, ROOT, "gone.txt", 1, MARCH),
+            ],
         );
         deleted[510..512].copy_from_slice(&[0xEE, 0xEE]);
         let mut entries = Vec::new();

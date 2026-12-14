@@ -688,10 +688,13 @@ mod tests {
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0]["record"], "scope");
         assert!(
-            said.iter().any(|note| note.contains("od_ClientFile_Records")),
+            said.iter()
+                .any(|note| note.contains("od_ClientFile_Records")),
             "{said:?}"
         );
-        assert!(!said.iter().any(|note| note.contains("od_ScopeInfo_Records")));
+        assert!(!said
+            .iter()
+            .any(|note| note.contains("od_ScopeInfo_Records")));
     }
     use crate::sqlite::build::database;
 

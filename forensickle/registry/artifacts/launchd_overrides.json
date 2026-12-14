@@ -1,0 +1,24 @@
+{
+  "artifact_id": "launchd_overrides",
+  "display_name": "Launchd Overrides",
+  "category": "Persistence",
+  "description": "What launchd was told to load or keep from loading, whatever a launch agent's or daemon's own file says: the lists of disabled jobs for the machine and each user.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/db/com.apple.xpc.launchd/disabled.plist",
+        "/var/db/com.apple.xpc.launchd/disabled.*.plist",
+        "/var/db/com.apple.xpc.launchd/loginitems.*.plist"
+      ],
+      "module": "launchd_overrides",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence"
+  ]
+}

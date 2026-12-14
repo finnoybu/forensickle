@@ -62,6 +62,7 @@ mod lnk;
 mod login_items;
 mod mac_apps;
 mod mac_databases;
+mod mac_startup;
 mod mac_wifi;
 mod machine;
 mod mft;
@@ -463,6 +464,18 @@ static PARSERS: &[&dyn Parser] = &[
     &spotlight_shortcuts::SpotlightShortcuts,
     &unified_log::UnifiedLog,
     &mac_wifi::MacNetworkHistory,
+    &mac_databases::AuthorizationDb,
+    &mac_startup::Utmpx,
+    &mac_startup::LoginWindow,
+    &mac_startup::LaunchdOverrides,
+    &mac_startup::SystemExtensions,
+    &mac_startup::Bundles("kernel_extensions"),
+    &mac_startup::Bundles("security_agent_plugins"),
+    &mac_startup::Bundles("scripting_additions"),
+    &mac_startup::EmondRules,
+    &mac_startup::AtJobs,
+    &mac_startup::Sudoers,
+    &mac_startup::PamConfig,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

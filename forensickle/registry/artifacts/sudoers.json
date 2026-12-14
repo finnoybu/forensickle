@@ -1,0 +1,25 @@
+{
+  "artifact_id": "sudoers",
+  "display_name": "Sudoers",
+  "category": "Persistence",
+  "description": "Who may run what as another user: each rule, default, alias and included file of the sudo configuration.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/etc/sudoers",
+        "/etc/sudoers.d/*"
+      ],
+      "module": "sudoers",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "privilege_escalation",
+    "configuration"
+  ]
+}

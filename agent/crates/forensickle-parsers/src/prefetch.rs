@@ -526,7 +526,8 @@ mod tests {
             data[12..16].copy_from_slice(&size.to_le_bytes());
             let name = wide("EDITOR.EXE");
             data[16..16 + name.len()].copy_from_slice(&name);
-            let source = SourceFile::from_bytes(r"C:\Windows\Prefetch\EDITOR.EXE-00000001.pf", data);
+            let source =
+                SourceFile::from_bytes(r"C:\Windows\Prefetch\EDITOR.EXE-00000001.pf", data);
             let entry = &Prefetch.parse(&[source]).unwrap()[0];
             assert_eq!(entry["error"], Value::Null, "format {version}");
             assert_eq!(entry["format_version"], version);

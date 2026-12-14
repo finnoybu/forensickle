@@ -208,7 +208,10 @@ mod tests {
             assert_eq!(decode(&bytes), said);
             let source = temp_source("t", "t.txt", &bytes);
             let mut lines = Vec::new();
-            for_each_line(&source, |number, line| lines.push((number, line.to_string()))).unwrap();
+            for_each_line(&source, |number, line| {
+                lines.push((number, line.to_string()))
+            })
+            .unwrap();
             // A character with a line feed for one of its bytes does not
             // end a line.
             assert_eq!(
@@ -234,10 +237,7 @@ mod tests {
 
     #[test]
     fn a_line_without_end_is_cut_at_the_limit_and_said_to_be() {
-        for bytes in [
-            vec![b'x'; 100],
-            b"x\0".repeat(100),
-        ] {
+        for bytes in [vec![b'x'; 100], b"x\0".repeat(100)] {
             let mut lines = Lines::new(&bytes[..]);
             let mut text = String::new();
             assert_eq!(lines.next(40, &mut text).unwrap(), Some(false));

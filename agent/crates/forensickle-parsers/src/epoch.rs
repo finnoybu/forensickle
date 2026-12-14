@@ -135,7 +135,10 @@ mod tests {
         assert_eq!(guessed(SECONDS), Some(MILLIS));
         assert_eq!(guessed(MILLIS + 123), Some(MILLIS + 123));
         assert_eq!(guessed(MILLIS * 1_000 + 123_456), Some(MILLIS + 123));
-        assert_eq!(guessed(MILLIS * 1_000_000 + 123_456_789), Some(MILLIS + 123));
+        assert_eq!(
+            guessed(MILLIS * 1_000_000 + 123_456_789),
+            Some(MILLIS + 123)
+        );
     }
 
     #[test]

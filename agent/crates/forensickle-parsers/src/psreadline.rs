@@ -91,7 +91,10 @@ mod tests {
         };
         let plain = read(text.as_bytes());
         assert_eq!(plain.len(), 4);
-        assert_eq!(plain[2]["command"], "Set-Content na\u{ef}ve.txt '\u{20ac}5'");
+        assert_eq!(
+            plain[2]["command"],
+            "Set-Content na\u{ef}ve.txt '\u{20ac}5'"
+        );
         for bytes in crate::text::as_utf16(text) {
             assert_eq!(read(&bytes), plain);
         }
