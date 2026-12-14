@@ -29,7 +29,7 @@ Want to try it before reading about it? On a Windows machine, this takes you fro
    The first build downloads what it needs and takes several minutes. Later builds are much quicker.
 4. **Run a collection.** Open a command prompt **as administrator** (a collection needs administrator rights, and asks for them if started without), go back to the same `agent` folder, and run:
    ```
-   target\release\forensickle-agent.exe collect --profile triage --output C:\forensickle-out --report
+   target\release\forensickle-agent.exe collect --profile triage --output C:\forensickle-out
    ```
    `triage` is the quickest profile. `standard` and `full` gather more and take longer.
 5. **Read the report.** When it finishes it names the package it wrote. Beside it, in `C:\forensickle-out`, is an HTML report: open that in any browser. No server and no internet connection are needed.
@@ -50,7 +50,7 @@ The steps are the same with two differences: the program is best run as an appli
 4. **Run a collection.** Pick where the package goes and a profile, and press the button. macOS asks for an administrator's password, because a collection runs with administrator rights.
 5. **Read the report**, as above.
 
-The application is signed for the Mac that built it only. Sent to another Mac it will not open until the person there allows it (Privacy & Security, Open Anyway). From a command line, the same collection is `sudo agent/target/release/forensickle-agent collect --profile triage --output ~/forensickle-out --report`, with Full Disk Access given to the terminal it is run from.
+The application is signed for the Mac that built it only. Sent to another Mac it will not open until the person there allows it (Privacy & Security, Open Anyway). From a command line, the same collection is `sudo agent/target/release/forensickle-agent collect --profile triage --output ~/forensickle-out`, with Full Disk Access given to the terminal it is run from.
 
 Two things to know before you share what it produces:
 
@@ -177,8 +177,8 @@ Everything the window does is also a command, for scripts and remote sessions:
 ```
 forensickle-agent list                     List the artifacts available on this platform
 forensickle-agent profile triage           Print a collection profile you can edit
-forensickle-agent collect --profile triage --output <folder> --report
-                                           Run a collection, write the package and its report
+forensickle-agent collect --profile triage --output <folder>
+                                           Run a collection and write the package, with its report inside
 forensickle-agent view <package> --open    Show the report for an existing package. For a very
                                            large one it builds an index in the temporary folder
                                            and removes it on closing; --keep-index keeps it

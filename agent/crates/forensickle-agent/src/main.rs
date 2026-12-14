@@ -86,9 +86,6 @@ enum Command {
         /// Tenant this collection belongs to, if known.
         #[arg(long, default_value = "")]
         tenant_id: String,
-        /// Also write an HTML report next to the package.
-        #[arg(long)]
-        report: bool,
     },
     /// Print what this machine reports about itself: its instance ID, the
     /// values it is calculated from, and its boot history. Writes nothing.
@@ -314,7 +311,6 @@ fn run(cli: Cli) -> Result<(), String> {
             profile,
             output,
             tenant_id,
-            report,
         } => {
             let platform = Platform::current();
             let profile =
@@ -395,24 +391,6 @@ fn run(cli: Cli) -> Result<(), String> {
                 }
             }
             outln!("\npackage: {}", run.package_path.display());
-            if report {
-                // A report saved as one file holds every result, and past a
-                // size no browser opens it. The package's own report, which
-                // reads the results from the package, is written then.
-                let too_large = view::one_file_size(&run.package_path)
-                    .is_some_and(|size| size > view::ONE_FILE_LIMIT);
-                let written = if too_large {
-                    outln!(
-                        "note: the results are more than a report saved as one file can hold. \
-                         This is the report the package carries: open the package from it, or \
-                         run `view` on the package."
-                    );
-                    view::unpack_report(&run.package_path)?
-                } else {
-                    write_report(&run.package_path, None, &registry)?
-                };
-                outln!("report:  {}", written.display());
-            }
             Ok(())
         }
         Command::Identity => {

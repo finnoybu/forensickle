@@ -403,7 +403,7 @@ Agent (`forensickle-agent`):
   from the running system is marked `live`.
 - `profile <name>`: print a built-in profile as an editable config file.
 - `collect --profile <name|file> --output <dir>`: standalone collection into a
-  package. `--report` also writes the HTML report.
+  package. The package carries its report; `view` shows it.
 - `collect` and `identity` only run with administrator or root rights.
   Started without them, the agent asks for them (the Windows consent prompt,
   or `sudo`) and runs again with the same arguments. There is no way to

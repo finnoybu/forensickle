@@ -147,25 +147,6 @@ pub fn build_data(path: &Path, registry: &Registry) -> Result<Value, String> {
     Ok(data)
 }
 
-/// Writes the report a package carries inside it out beside the package,
-/// under the package's name with `.html`, and says where. It is the file
-/// as the package holds it.
-pub fn unpack_report(package: &Path) -> Result<std::path::PathBuf, String> {
-    let file =
-        File::open(package).map_err(|e| format!("cannot open {}: {e}", package.display()))?;
-    let mut archive = zip::ZipArchive::new(BufReader::new(file))
-        .map_err(|e| format!("{} is not a Forensickle package: {e}", package.display()))?;
-    let mut entry = archive
-        .by_name(REPORT_NAME)
-        .map_err(|_| format!("{} holds no {REPORT_NAME}", package.display()))?;
-    let report = package.with_extension("html");
-    let mut out =
-        File::create(&report).map_err(|e| format!("cannot write {}: {e}", report.display()))?;
-    std::io::copy(&mut entry, &mut out)
-        .map_err(|e| format!("cannot write {}: {e}", report.display()))?;
-    Ok(report)
-}
-
 /// The report a package carries inside it, made from the package's
 /// manifest and log as they are written into it. It holds no results: the
 /// page reads them from the package when the reader picks it (see the
