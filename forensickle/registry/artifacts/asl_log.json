@@ -1,0 +1,23 @@
+{
+  "artifact_id": "asl_log",
+  "display_name": "Apple System Log",
+  "category": "Logs",
+  "description": "The messages programs sent to the system's older log: when, from which program and account, at what level, and what was said. The unified log took its place, and a Mac still writes a little here each day, sign-ins and starts among it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/log/asl/*.asl"
+      ],
+      "module": "asl_log",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "system_state",
+    "execution"
+  ]
+}

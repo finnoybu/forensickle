@@ -63,9 +63,11 @@ mod login_items;
 mod mac_accounts;
 mod mac_apple;
 mod mac_apps;
+mod mac_asl;
 mod mac_bluetooth;
 mod mac_contacts;
 mod mac_databases;
+mod mac_fsevents;
 mod mac_management;
 mod mac_network;
 mod mac_policy;
@@ -520,6 +522,8 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_contacts::InternetAccounts,
     &mac_contacts::FaceTimeLinks,
     &mac_contacts::DeviceBackups,
+    &mac_fsevents::FsEvents,
+    &mac_asl::AslLog,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,
