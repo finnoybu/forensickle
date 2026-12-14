@@ -686,14 +686,30 @@ fn items(data: &[u8], private: &[u8], private_base: usize) -> Vec<Item> {
     heads
         .into_iter()
         .map(|(kind, body)| {
+            // A value the system cut short says so in the top bit of its
+            // length; the rest is the length of what is kept.
+            let cut = std::cell::Cell::new(false);
             let slice = |from: &[u8], base: usize| -> Option<Vec<u8>> {
                 let offset = (u16_at(body, 0)? as usize).checked_sub(base)?;
                 let size = u16_at(body, 2)? as usize;
-                Some(from.get(offset..offset + size)?.to_vec())
+                match from.get(offset..offset + size) {
+                    Some(kept) => Some(kept.to_vec()),
+                    None if size & 0x8000 != 0 => {
+                        cut.set(true);
+                        Some(from.get(offset..offset + (size & 0x7fff))?.to_vec())
+                    }
+                    None => None,
+                }
             };
+            // A text that was cut is marked at its end, as the system
+            // marks it when it shows one.
             let text = |bytes: Vec<u8>| {
                 let end = bytes.iter().position(|b| *b == 0).unwrap_or(bytes.len());
-                String::from_utf8_lossy(&bytes[..end]).into_owned()
+                let mut text = String::from_utf8_lossy(&bytes[..end]).into_owned();
+                if cut.get() {
+                    text.push_str("<\u{2026}>");
+                }
+                text
             };
             match kind {
                 0x00 | 0x02 => Item::Number(body.to_vec()),
@@ -900,6 +916,65 @@ fn padded(text: String, width: usize, left: bool, zero: bool) -> String {
     }
 }
 
+/// A number as C's `%e` writes it: one digit, the decimals asked for,
+/// and an exponent of two digits or more with its sign.
+fn exponent_form(value: f64, decimals: usize) -> String {
+    let written = format!("{value:.decimals$e}");
+    match written.split_once('e') {
+        Some((digits, power)) => {
+            let power: i32 = power.parse().unwrap_or(0);
+            let sign = if power < 0 { '-' } else { '+' };
+            format!("{digits}e{sign}{:02}", power.unsigned_abs())
+        }
+        None => written,
+    }
+}
+
+/// A number as C's `%g` writes it: so many digits that count, in the
+/// shorter of the two forms, without the zeros at the end.
+fn shortest_form(value: f64, precision: Option<usize>, keep_zeros: bool) -> String {
+    let digits = match precision {
+        Some(0) => 1,
+        Some(given) => given,
+        None => 6,
+    };
+    if value == 0.0 {
+        let zero = if value.is_sign_negative() { "-0" } else { "0" };
+        return if keep_zeros {
+            format!("{zero}.{}", "0".repeat(digits - 1))
+        } else {
+            zero.to_string()
+        };
+    }
+    // The power of ten it has once rounded to that many digits.
+    let rounded = format!("{value:.*e}", digits - 1);
+    let power: i32 = rounded
+        .split_once('e')
+        .and_then(|(_, power)| power.parse().ok())
+        .unwrap_or(0);
+    let written = if power < -4 || power >= digits as i32 {
+        exponent_form(value, digits - 1)
+    } else {
+        format!("{value:.*}", (digits as i32 - 1 - power).max(0) as usize)
+    };
+    if keep_zeros {
+        return written;
+    }
+    let (number, power) = match written.split_once('e') {
+        Some((number, power)) => (number, Some(power)),
+        None => (written.as_str(), None),
+    };
+    let number = if number.contains('.') {
+        number.trim_end_matches('0').trim_end_matches('.')
+    } else {
+        number
+    };
+    match power {
+        Some(power) => format!("{number}e{power}"),
+        None => number.to_string(),
+    }
+}
+
 /// A wording with its values put in.
 pub(crate) fn rendered(format: &str, values: &[Item]) -> String {
     let mut out = String::with_capacity(format.len() + 32);
@@ -988,7 +1063,26 @@ pub(crate) fn rendered(format: &str, values: &[Item]) -> String {
             precision = Some(*given);
             values.next();
         }
-        let shown = match (conversion, values.next()) {
+        // A whole number's precision is the fewest digits it is written
+        // with, and where one is given a zero flag fills nothing.
+        let digits_of = |digits: String| match precision {
+            // Nought to no digits at all is nothing.
+            Some(0) if digits == "0" => String::new(),
+            Some(fewest) if digits.len() < fewest => {
+                format!("{}{digits}", "0".repeat(fewest - digits.len()))
+            }
+            _ => digits,
+        };
+        let value = values.next();
+        // A value the system did not keep is said as it is: no width is
+        // filled out for it.
+        let kept = !matches!(value, Some(Item::Private)) && !(value.is_none() && lone);
+        let whole = matches!(value, Some(Item::Number(_)))
+            && matches!(
+                conversion,
+                'd' | 'i' | 'D' | 'u' | 'U' | 'x' | 'X' | 'o' | 'O'
+            );
+        let shown = match (conversion, value) {
             ('m', value) => match value {
                 Some(Item::Number(raw)) => number(raw, true).to_string(),
                 _ => String::new(),
@@ -1035,30 +1129,38 @@ pub(crate) fn rendered(format: &str, values: &[Item]) -> String {
                             format!("[{value}: {}]", errno(value))
                         } else if kind.contains("bool") {
                             (value != 0).to_string()
-                        } else if plus && value >= 0 {
-                            format!("+{value}")
                         } else {
-                            value.to_string()
+                            let sign = if value < 0 {
+                                "-"
+                            } else if plus {
+                                "+"
+                            } else {
+                                ""
+                            };
+                            format!("{sign}{}", digits_of(value.unsigned_abs().to_string()))
                         }
                     }
-                    'u' | 'U' => number(raw, false).to_string(),
+                    'u' | 'U' => digits_of(number(raw, false).to_string()),
                     'x' => {
-                        let text = format!("{:x}", number(raw, false));
-                        if alternate {
+                        let value = number(raw, false);
+                        let text = digits_of(format!("{value:x}"));
+                        // Nought is marked as no base.
+                        if alternate && value != 0 {
                             format!("0x{text}")
                         } else {
                             text
                         }
                     }
                     'X' => {
-                        let text = format!("{:X}", number(raw, false));
-                        if alternate {
+                        let value = number(raw, false);
+                        let text = digits_of(format!("{value:X}"));
+                        if alternate && value != 0 {
                             format!("0X{text}")
                         } else {
                             text
                         }
                     }
-                    'o' | 'O' => format!("{:o}", number(raw, false)),
+                    'o' | 'O' => digits_of(format!("{:o}", number(raw, false))),
                     'p' => format!("0x{:x}", number(raw, false)),
                     'c' | 'C' => char::from_u32(number(raw, false) as u32)
                         .map(String::from)
@@ -1074,7 +1176,10 @@ pub(crate) fn rendered(format: &str, values: &[Item]) -> String {
                             _ if value.is_infinite() && value > 0.0 => "inf".to_string(),
                             _ if value.is_infinite() => "-inf".to_string(),
                             'f' | 'F' => format!("{value:.*}", precision.unwrap_or(6)),
-                            'e' | 'E' => format!("{value:.*e}", precision.unwrap_or(6)),
+                            'e' => exponent_form(value, precision.unwrap_or(6)),
+                            'E' => exponent_form(value, precision.unwrap_or(6)).to_uppercase(),
+                            'g' => shortest_form(value, precision, alternate),
+                            'G' => shortest_form(value, precision, alternate).to_uppercase(),
                             _ => format!("{value}"),
                         }
                     }
@@ -1082,7 +1187,12 @@ pub(crate) fn rendered(format: &str, values: &[Item]) -> String {
                 }
             }
         };
-        out.push_str(&padded(shown, width, left, zero));
+        if kept {
+            let zero = zero && !(whole && precision.is_some());
+            out.push_str(&padded(shown, width, left, zero));
+        } else {
+            out.push_str(&shown);
+        }
     }
     out
 }
@@ -1289,10 +1399,9 @@ impl Trace<'_, '_> {
         let text = chunk
             .get(from..(from + message).min(chunk.len()))
             .and_then(|bytes| text_at(bytes, 0));
-        entry.insert(
-            "message".into(),
-            json!(text.map(|t| t.trim_end().to_string())),
-        );
+        // Given as it was logged: the system trims the end of a message
+        // it puts together from a wording, and not of one logged whole.
+        entry.insert("message".into(), json!(text));
         sink(Value::Object(entry))
     }
 
@@ -1734,6 +1843,49 @@ mod tests {
             "1 of <decode: missing data>"
         );
         assert_eq!(rendered("100%", &[]), "100%");
+        // A whole number's precision is its fewest digits, and a width
+        // is not filled out for a value that was not kept.
+        assert_eq!(
+            rendered(
+                "%16.16llx|%.3d|%08.3u|%6.2x|%016llX|%5d|",
+                &[
+                    n(0xab, 8),
+                    n(-7, 4),
+                    n(5, 4),
+                    n(1, 4),
+                    Item::Private,
+                    Item::Private
+                ]
+            ),
+            "00000000000000ab|-007|     005|    01|<private>|<private>|"
+        );
+        assert_eq!(rendered("%8s|%04d|", &[]), "<private>|<private>|");
+        // Nought has no mark of its base, and to no digits is nothing.
+        assert_eq!(
+            rendered(
+                "%#x|%#x|%#llX|%.0d|%.0d|",
+                &[n(0, 4), n(26, 4), n(0, 8), n(0, 4), n(3, 4)]
+            ),
+            "0|0x1a|0||3|"
+        );
+        let f = |value: f64| Item::Number(value.to_le_bytes().to_vec());
+        assert_eq!(
+            rendered(
+                "%g|%g|%g|%g|%g|%.3g|%e|%.2E|%g",
+                &[
+                    f(0.0),
+                    f(0.75),
+                    f(1234567.0),
+                    f(0.00001234),
+                    f(100000.0),
+                    f(2.0),
+                    f(15.0),
+                    f(0.000123),
+                    f(86400.123456)
+                ]
+            ),
+            "0|0.75|1.23457e+06|1.234e-05|100000|2|1.500000e+01|1.23E-04|86400.1"
+        );
         assert_eq!(rendered("%@ asked %@", &[]), "<private> asked <private>");
         assert_eq!(
             rendered(
@@ -1920,6 +2072,21 @@ mod tests {
                 uuidtext(),
             ),
         ]
+    }
+
+    #[test]
+    fn a_text_the_system_cut_short_is_given_as_far_as_it_goes() {
+        // The length says five with the mark of a cut, and five are there.
+        let mut cut = vec![0, 1, 0x22, 4, 0, 0, 0x05, 0x80];
+        cut.extend(b"synce");
+        assert_eq!(
+            rendered("%{public}s", &items(&cut, &[], 0)),
+            "synce<\u{2026}>"
+        );
+        // A length past the end with no such mark is no text.
+        let mut short = vec![0, 1, 0x22, 4, 0, 0, 0x09, 0x00];
+        short.extend(b"sync\0");
+        assert_eq!(rendered("%{public}s", &items(&short, &[], 0)), "<private>");
     }
 
     #[test]

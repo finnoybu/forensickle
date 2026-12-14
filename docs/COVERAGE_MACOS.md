@@ -232,8 +232,9 @@ confirmed on a collection run with both.
 | `recent_items` | Corrected 2026-12-13: it named `*.sfl2` at the top of the folder and matched no file. macOS 27 writes `.sfl4`, and keeps each application's own list in a folder below. The definition takes any version at either level |
 | `network_history` | Corrected 2026-12-13: its two files were marked as live data, so neither was collected. They are collected as files now. `com.apple.wifi.known-networks.plist` is there once the Mac has joined a Wi-Fi network |
 | `spotlight_shortcuts` | Corrected 2026-12-13: the named file was not there. macOS 27 keeps it as `~/Library/Group Containers/group.com.apple.spotlight/com.apple.spotlight.Shortcuts.v3`; the older places are still named |
-| `fsevents` | `/.fseventsd` could not be seen without root. Velociraptor also names `/System/Volumes/Data/.fseventsd`, which is where a current Mac keeps the data volume's events |
-| `launch_agents` | Corrected 2026-12-12: `/System/Library/LaunchAgents` is now named beside each user's and the machine's |
+| `fsevents` | Corrected 2026-12-13: it named `/.fseventsd` alone, which a Mac with a sealed system volume does not have, and nothing was collected on macOS 12. `/System/Volumes/Data/.fseventsd`, where the data volume's events are kept, is now named beside it |
+| `launch_agents` | Corrected 2026-12-12: `/System/Library/LaunchAgents` is now named beside each user's and the machine's. Corrected 2026-12-13: `/Library/Apple/System/Library/LaunchAgents`, which holds what macOS ships apart from the sealed system, is named too, as osquery has it |
+| `launch_daemons` | Corrected 2026-12-13: `/Library/Apple/System/Library/LaunchDaemons` is now named beside the machine's and the system's, as osquery has it |
 | `core_analytics` | Corrected 2026-12-13: the places it named hold nothing on macOS 27, which keeps the counts in `/private/var/db/analyticsd/state.sqlite` and what names them in `config.sqlite` beside it. Both are now named, with the older places |
 | `ds_store` | Widened 2026-12-13: it named four folders. It now names the home folder, each folder in it, the Trash, the top of iCloud Drive, and the top and the Trash of each attached volume. The reference tools read every folder's; folders further down are still not read |
 | `installed_apps` | Corrected 2026-12-12: it named `/Applications` one level down only. It now also names `/System/Applications`, a folder inside either, a user's own `Applications` folder, and `InstallHistory.plist` |
@@ -254,7 +255,7 @@ evidence on a Mac. The process list it compares with is its own
 | `Detection.Autoruns` | Covered in part: `launch_agents`, `launch_daemons`. Covered: `cron_jobs`, with the periodic scripts, and `login_items`. Also covered since 2026-12-13: scripting additions (`scripting_additions`), emond rules (`emond_rules`) and the list of disabled launchd jobs (`launchd_overrides`). Not read: startup items, `rc.common`, and the login items of older versions |
 | `Detection.InstallHistory` | Covered: `installed_apps`, which reads `InstallHistory.plist` with the receipts |
 | `Forensics.AppleDoubleZip` | Not covered |
-| `Forensics.FSEvents` | Defined, not parsed: `fsevents`. Kept and not read. The definition does not name the data volume's folder |
+| `Forensics.FSEvents` | Defined, not parsed: `fsevents`. Kept and not read |
 | `Network.Netstat` | Covered: `network_connections` |
 | `System.Dock` | Not covered |
 | `System.Packages` | Covered: `installed_apps`. Velociraptor asks `system_profiler`; the definition reads each application's `Info.plist` and the receipts |

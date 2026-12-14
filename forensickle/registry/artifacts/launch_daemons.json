@@ -11,7 +11,8 @@
     "macos": {
       "source_paths": [
         "/Library/LaunchDaemons/*.plist",
-        "/System/Library/LaunchDaemons/*.plist"
+        "/System/Library/LaunchDaemons/*.plist",
+        "/Library/Apple/System/Library/LaunchDaemons/*.plist"
       ],
       "module": "launch_daemons",
       "source_type": "file"

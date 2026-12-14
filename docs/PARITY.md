@@ -43,7 +43,8 @@ to a source, and can be run on a package's kept sources once
 `forensickle-agent extract` has written them out. osquery answers from the
 running system, as Velociraptor does. Eighteen comparisons with mac_apt
 two with osquery and one with `log show` have been made (2026-12-13,
-below). osquery was used for live state: it could be run from its package
+below), and those with mac_apt and `log show` made again on a second Mac.
+osquery was used for live state: it could be run from its package
 without being installed. Nothing on macOS has been compared with
 Velociraptor yet.
 
@@ -98,6 +99,10 @@ is run:
   the sources kept in it, one plugin at a time.
 - `run_osquery.py` collects a Mac's live state with the agent and with
   osquery, one after the other, and compares.
+- `run_log_show.py` compares a package's unified log with Apple's reading
+  of the same files: it puts the kept trace, time and wording files
+  together as an archive `log show` will open, pairs every record, and
+  compares the values of a sample. It runs on a Mac alone.
 - `check_ai_tools.py <package.zip>` checks the AI tool artifacts against
   the transcripts kept in the package, which it reads a second time in
   its own way. It prints counts and positions, and nothing a transcript
@@ -1322,8 +1327,8 @@ Not compared: the Trash (the package had no `.DS_Store` for it), Safari's
 downloads, the unified log as mac_apt reads it, and every artifact mac_apt
 has no plugin for. The older forms of these files (Biome before its second
 format, the Wi-Fi settings file, an alias in a quarantine event) are tested
-on made-up data only. This is one Mac; a second, on Intel or an older
-macOS, has not been tried.
+on made-up data only. This is one Mac; a second, on Intel and macOS 12,
+is below.
 
 ### macOS live state, compared with osquery (2026-12-13)
 
@@ -1404,6 +1409,42 @@ as numbers; the sending library differs in 26 log lines and 11 activities;
 and a signpost's telemetry mark is given as its value. 431 lines of
 `log show` had no entry: records macOS had not yet written to disk when
 the files were collected, 47 of which were found in a file written after.
+
+### A second Mac: Intel, macOS 12 (2026-12-13)
+
+The comparisons above were made again on an Intel Mac running macOS 12.7,
+which keeps several things in an earlier form: the log's chunks are packed
+with LZ4, the background items are in each user's `backgrounditems.btm`,
+Biome files are of the first version, and Core Analytics is written out as
+files with no `state.sqlite`.
+
+- mac_apt, on a full package: fourteen comparisons at parity, after two
+  things it showed were fixed (the earlier background items list was
+  collected and not read; an installed extension with no state was given as
+  neither on nor off). Three more had nothing to compare: that Mac has no
+  Firefox form entries, no Safari bookmarks and no Brave visits. There is no
+  Edge for macOS 12.
+- `log show`, on every record of the same files
+  (`parity/run_log_show.py`): all 2,386,157 records pair, with none on
+  either side alone. On one record in sixteen (149,164), the time, process,
+  process id, sending library, subsystem, category, level, activity,
+  signpost id and wording are the same on every record. The message is the
+  same on 99.0%. Seven faults in how a message was put together were found
+  this way and fixed: a whole number's precision, a width filled out for a
+  value the system did not keep, `%#x` of nought, `%g` and `%e`, nought to
+  no digits, the end of a message logged whole, and a text the system cut
+  short, which was given as `<private>`.
+- What still differs from `log show`: a value of a kind a program names
+  for itself (`mdns:`, `network:tcp_flags`, `odtypes:`, `location:`) is
+  given as its number where `log show` gives a word, in about one message
+  in a hundred; and of a program's account of its state only the title is
+  read, not what follows it.
+- osquery, read once beside a collection, without root and before
+  `run_osquery.py` was there to use: launch agents and daemons agree in
+  every field both report, and the hosts file and shell history agree. It
+  showed that two folders of launch items were not named, which is fixed.
+- Core Analytics has no second tool. Its entries were counted against the
+  lines of the files: 99 for 99.
 
 ### First Windows run (unelevated, 2026-11-29)
 

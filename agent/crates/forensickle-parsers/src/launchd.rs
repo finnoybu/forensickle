@@ -16,7 +16,8 @@
 //!                       is in a user's own folder
 //!   scope               `user`, `all_users` for the machine's folders in
 //!                       `/Library`, or `system` for those macOS ships in
-//!                       `/System/Library`
+//!                       `/System/Library` and, apart from the sealed
+//!                       system, in `/Library/Apple/System/Library`
 //!   label               the job's name, which launchd knows it by
 //!   disabled            true if the file says not to load it. launchd
 //!                       keeps what was since turned on or off elsewhere,
@@ -149,7 +150,7 @@ const READ: [&str; 28] = [
 ];
 
 fn scope(path: &str) -> &'static str {
-    if path.starts_with("/System/") {
+    if path.starts_with("/System/") || path.starts_with("/Library/Apple/System/") {
         "system"
     } else if path.starts_with("/Library/") {
         "all_users"
@@ -392,6 +393,15 @@ mod tests {
         assert_eq!(updater["other_keys"], json!([]));
 
         assert_eq!(entries[2]["scope"], "system");
+        // What macOS ships apart from the sealed system is the system's too.
+        assert_eq!(
+            scope("/Library/Apple/System/Library/LaunchDaemons/com.example.helper.plist"),
+            "system"
+        );
+        assert_eq!(
+            scope("/Library/LaunchDaemons/com.example.helper.plist"),
+            "all_users"
+        );
         assert!(entries[2]["error"].is_string());
         assert_eq!(entries[2]["label"], Value::Null);
         assert_eq!(entries[3]["error"], "the property list is not a dictionary");

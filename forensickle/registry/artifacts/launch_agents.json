@@ -12,7 +12,8 @@
       "source_paths": [
         "~/Library/LaunchAgents/*.plist",
         "/Library/LaunchAgents/*.plist",
-        "/System/Library/LaunchAgents/*.plist"
+        "/System/Library/LaunchAgents/*.plist",
+        "/Library/Apple/System/Library/LaunchAgents/*.plist"
       ],
       "module": "launch_agents",
       "source_type": "file"

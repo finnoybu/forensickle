@@ -1,0 +1,67 @@
+{
+  "artifact_id": "unified_log",
+  "references": {
+    "log_show": {
+      "source": "Apple's `log show`, run on an archive made of the trace, time and wording files Forensickle collected",
+      "tool": "log show (macOS)",
+      "key": [
+        "BootUUID",
+        "MachTimestamp",
+        "ThreadID",
+        "EventType",
+        "Nth"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "BootUUID": "boot_uuid",
+        "MachTimestamp": "mach_time",
+        "ThreadID": "thread_id",
+        "EventType": "event_type",
+        "Level": "level",
+        "Timestamp": "time",
+        "ProcessID": "pid",
+        "ProcessImagePath": "process",
+        "ProcessImageUUID": "process_uuid",
+        "SenderImagePath": "sender",
+        "SenderImageUUID": "sender_uuid",
+        "Subsystem": "subsystem",
+        "Category": "category",
+        "ActivityIdentifier": "activity_id",
+        "ParentActivityIdentifier": "parent_activity_id",
+        "SignpostID": "signpost_id",
+        "EventMessage": "message",
+        "FormatString": "format",
+        "Nth": "nth"
+      },
+      "compare": {
+        "BootUUID": "text",
+        "MachTimestamp": "number",
+        "ThreadID": "number",
+        "EventType": "exact",
+        "Level": "text",
+        "Timestamp": "time",
+        "ProcessID": "number",
+        "ProcessImagePath": "exact",
+        "ProcessImageUUID": "text",
+        "SenderImagePath": "exact",
+        "SenderImageUUID": "text",
+        "Subsystem": "exact",
+        "Category": "exact",
+        "ActivityIdentifier": "number",
+        "ParentActivityIdentifier": "number",
+        "SignpostID": "number",
+        "EventMessage": "exact",
+        "FormatString": "exact",
+        "Nth": "number"
+      },
+      "notes": [
+        "run_log_show.py gives the reference's rows these names: `log show` names its fields otherwise, and gives a signpost's begin, end or event apart from a log's level.",
+        "Records one thread logged at one tick are told apart by their order, which run_log_show.py counts on both sides as Nth.",
+        "`log show` writes 0 for a record within no activity, which is compared as no value. For a log or signpost it also gives the activity its own was begun within, taken from that activity's record; Forensickle gives that on the activity's record alone, and it is compared there.",
+        "`log show` puts marks around a signpost value that a tool is to pick out; run_log_show.py takes the marks off before comparing.",
+        "Forensickle also gives an entry where the system says it lost records; `log show` writes no line for those in this style, and they are counted apart."
+      ]
+    }
+  }
+}

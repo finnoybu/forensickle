@@ -34,6 +34,7 @@
 //!   source             the database
 //!   record             `count`, `event` (a kept event) or `fact`
 //!   name               the definition's name, or the fact's
+//!   definition         the definition's identifier
 //!   events             the events the definition takes
 //!   period             the period it is counted over, where the
 //!                      definition says: `Daily`, `Weekly`
@@ -50,14 +51,23 @@
 //!   fields             a kept event's values, or a fact's
 //!   time               when a kept event came or a fact was last asked
 //!                      for, UTC epoch ms
+//!   sampling           of a line in a file, the number it has
+//!                      under that name, as written
 //!   labelled           whether the definition was found, so that the
 //!                      names are Apple's and not numbers
 //!   error              why a database could not be read
 //!
 //! A count says that something happened so many times in a period, not
 //! when. Older versions of macOS wrote the counts out as files of JSON
-//! lines, `*.core_analytics`, in the diagnostic reports folder. A line
-//! of one with a `message` is given as an `event`, with no period.
+//! lines, `*.core_analytics`, in the diagnostic reports folder, one
+//! file for each period. A file begins with a line saying what it is
+//! and when it was written, then one saying when its period began and
+//! a few things about the machine; each is given as a `fact`, named
+//! `report` and `metadata`. Every line after that with a `message` is
+//! a count or a kept event, with the period those two lines give. Its
+//! values come already named. Where the definition is found they are
+//! told apart as it tells them: what is counted by, and the counts.
+//! Where it is not, the line is given as an `event` with all of them.
 
 use std::collections::HashMap;
 
@@ -71,10 +81,11 @@ use crate::{ParseError, Parser, SourceFile};
 
 pub struct CoreAnalytics;
 
-const FIELDS: [&str; 16] = [
+const FIELDS: [&str; 18] = [
     "source",
     "record",
     "name",
+    "definition",
     "events",
     "period",
     "session_id",
@@ -86,6 +97,7 @@ const FIELDS: [&str; 16] = [
     "measures",
     "fields",
     "time",
+    "sampling",
     "labelled",
     "error",
 ];
@@ -217,19 +229,14 @@ fn state(
         let mut entry = blank(source);
         entry.insert("labelled".into(), json!(definition.is_some()));
         entry.insert(
+            "definition".into(),
+            json!(of.and_then(|c| c.uuid.as_deref())),
+        );
+        entry.insert(
             "name".into(),
             json!(text("name").or(of.and_then(|c| c.uuid.as_deref()))),
         );
-        let events: Option<Vec<&str>> =
-            definition
-                .and_then(|d| d.get("inputs")?.as_array())
-                .map(|inputs| {
-                    inputs
-                        .iter()
-                        .filter_map(|input| input.get("event")?.as_str())
-                        .collect()
-                });
-        entry.insert("events".into(), json!(events));
+        entry.insert("events".into(), json!(definition.and_then(inputs)));
         entry.insert("period".into(), json!(text("aggPeriod")));
         if let Some(of) = of {
             entry.insert("session_id".into(), json!(of.session));
@@ -304,31 +311,127 @@ fn state(
     Ok(())
 }
 
-/// The events of a file of JSON lines, as older versions wrote them.
-fn report(source: &SourceFile, entries: &mut Vec<Value>) -> Result<(), ParseError> {
+/// The events a definition takes.
+fn inputs(definition: &Value) -> Option<Vec<&str>> {
+    definition.get("inputs")?.as_array().map(|inputs| {
+        inputs
+            .iter()
+            .filter_map(|input| input.get("event")?.as_str())
+            .collect()
+    })
+}
+
+/// A file of JSON lines, as older versions wrote them: what the file
+/// says of itself, and its counts and kept events.
+fn report(
+    source: &SourceFile,
+    definitions: &HashMap<String, Value>,
+    entries: &mut Vec<Value>,
+) -> Result<(), ParseError> {
     let bytes = bytes_of(source)?;
-    let mut any = false;
-    for line in String::from_utf8_lossy(&bytes).lines() {
-        let Ok(Value::Object(mut object)) = serde_json::from_str::<Value>(line) else {
-            continue;
-        };
-        any = true;
-        let Some(Value::Object(fields)) = object.remove("message") else {
-            continue;
-        };
-        let mut entry = blank(&source.original_path);
-        entry.insert("record".into(), json!("event"));
-        entry.insert("name".into(), object.remove("name").unwrap_or(Value::Null));
-        entry.insert("fields".into(), Value::Object(fields));
-        entry.insert("labelled".into(), json!(true));
-        entries.push(Value::Object(entry));
-    }
-    if !any {
+    let text = String::from_utf8_lossy(&bytes);
+    let lines: Vec<Map<String, Value>> = text
+        .lines()
+        .filter_map(|line| match serde_json::from_str::<Value>(line) {
+            Ok(Value::Object(object)) => Some(object),
+            _ => None,
+        })
+        .collect();
+    if lines.is_empty() {
         let mut entry = blank(&source.original_path);
         entry.insert(
             "error".into(),
             json!("neither a database nor a file of JSON lines"),
         );
+        entries.push(Value::Object(entry));
+        return Ok(());
+    }
+    // The period is said once for the file: its start by the line of
+    // metadata, its end by when the file was written.
+    let time_in = |line: &Map<String, Value>, key: &str| {
+        // The zone may stand apart from the time: `... 10:00:00.00 -0500`.
+        let parts: Vec<&str> = line.get(key)?.as_str()?.split_whitespace().collect();
+        let joined = match parts[..] {
+            [date, time, zone] => format!("{date} {time}{zone}"),
+            _ => parts.join(" "),
+        };
+        crate::ai_tools::written_time(&joined)
+    };
+    let written = lines
+        .iter()
+        .find(|line| line.contains_key("bug_type"))
+        .and_then(|line| time_in(line, "timestamp"));
+    let began = lines
+        .iter()
+        .find(|line| line.contains_key("startTimestamp"))
+        .and_then(|line| time_in(line, "startTimestamp"));
+    for mut line in lines {
+        let mut entry = blank(&source.original_path);
+        entry.insert("session_start".into(), json!(began));
+        entry.insert("session_end".into(), json!(written));
+        let Some(Value::Object(mut fields)) = line.remove("message") else {
+            // What the file says of itself. The marks that only part
+            // the file say nothing.
+            let marker = line.remove("_marker");
+            if line.is_empty() {
+                continue;
+            }
+            entry.insert("record".into(), json!("fact"));
+            entry.insert(
+                "name".into(),
+                json!(if marker.is_some() {
+                    "metadata"
+                } else {
+                    "report"
+                }),
+            );
+            entry.insert("time".into(), json!(written));
+            entry.insert("fields".into(), Value::Object(line));
+            entry.insert("labelled".into(), json!(true));
+            entries.push(Value::Object(entry));
+            continue;
+        };
+        let uuid = line.remove("uuid");
+        let definition = uuid
+            .as_ref()
+            .and_then(Value::as_str)
+            .and_then(|uuid| definitions.get(uuid));
+        entry.insert("name".into(), line.remove("name").unwrap_or(Value::Null));
+        entry.insert("definition".into(), uuid.unwrap_or(Value::Null));
+        entry.insert(
+            "sampling".into(),
+            line.remove("sampling").unwrap_or(Value::Null),
+        );
+        entry.insert("events".into(), json!(definition.and_then(inputs)));
+        entry.insert(
+            "period".into(),
+            json!(definition.and_then(|d| d.get("aggPeriod")?.as_str())),
+        );
+        entry.insert("labelled".into(), json!(true));
+        let counted =
+            definition.is_some_and(|d| d.get("type").and_then(Value::as_str) != Some("identity"));
+        if counted {
+            // Told apart as the definition tells them. A value it names
+            // as neither stays with the rest.
+            let mut taken = |list: &str| {
+                let mut found = Map::new();
+                for name in names(definition, list) {
+                    if let Some(value) = fields.remove(&name) {
+                        found.insert(name, value);
+                    }
+                }
+                Value::Object(found)
+            };
+            entry.insert("record".into(), json!("count"));
+            entry.insert("dimensions".into(), taken("dimensions"));
+            entry.insert("measures".into(), taken("measures"));
+            if !fields.is_empty() {
+                entry.insert("fields".into(), Value::Object(fields));
+            }
+        } else {
+            entry.insert("record".into(), json!("event"));
+            entry.insert("fields".into(), Value::Object(fields));
+        }
         entries.push(Value::Object(entry));
     }
     Ok(())
@@ -372,7 +475,7 @@ impl Parser for CoreAnalytics {
                     }
                 }
                 Ok(_) => {}
-                Err(_) => report(source, &mut entries)?,
+                Err(_) => report(source, &labels, &mut entries)?,
             }
         }
         Ok(entries)
@@ -496,17 +599,20 @@ mod tests {
         assert_eq!(fact["time"], MARCH_S * 1000);
     }
 
+    const LINES: &str = "{\"bug_type\":\"211\",\"timestamp\":\"2024-03-02 01:00:00.00 +0100\",\"os_version\":\"macOS 12.0\"}\n\
+        {\"_marker\":\"<metadata>\",\"startTimestamp\":\"2024-03-01T00:00:00Z\",\"version\":\"2.0\"}\n\
+        {\"message\":{\"bundleID\":\"com.example.editor\",\"version\":\"2.1\",\"Count\":3,\"seconds\":60,\"other\":1},\"name\":\"AppUsage_daily\",\"uuid\":\"aaaa_1\",\"sampling\":100}\n\
+        {\"message\":{\"appearance\":\"dark\"},\"name\":\"Appearance\",\"uuid\":\"bbbb_2\",\"sampling\":100}\n\
+        {\"_marker\":\"<end-of-file>\"}\n";
+
     #[test]
     fn without_the_definitions_and_from_older_files_there_are_still_entries() {
-        let lines = "{\"bug_type\":\"211\",\"os_version\":\"macOS 13.0\"}\n\
-                     {\"_marker\":\"<metadata>\"}\n\
-                     {\"message\":{\"appDescription\":\"com.example.editor ||| 2.1\",\"activeTime\":60},\"name\":\"appUsage\",\"uuid\":\"u-1\"}\n";
         let entries = CoreAnalytics
             .parse(&[
                 SourceFile::from_bytes(format!("{FOLDER}/state.sqlite"), state_database()),
                 SourceFile::from_bytes(
                     "/Library/Logs/DiagnosticReports/Analytics_2024-03-01.core_analytics",
-                    lines.as_bytes().to_vec(),
+                    LINES.as_bytes().to_vec(),
                 ),
                 SourceFile::from_bytes(
                     "/Library/Logs/DiagnosticReports/b.core_analytics",
@@ -515,15 +621,62 @@ mod tests {
             ])
             .unwrap();
         assert_declared_fields("core_analytics", CoreAnalytics.fields(), &entries);
-        assert_eq!(entries.len(), 7);
+        assert_eq!(entries.len(), 10);
         assert!(entries[..4].iter().all(|entry| entry["labelled"] == false));
         assert_eq!(
             entries[0]["dimensions"],
             json!({"1": "com.example.editor", "2": "2.1", "3": true})
         );
-        assert_eq!(entries[5]["record"], "event");
-        assert_eq!(entries[5]["name"], "appUsage");
-        assert_eq!(entries[5]["fields"]["activeTime"], 60);
-        assert!(entries[6]["error"].is_string());
+        // The file says what it is and when its period was; the mark at
+        // its end says nothing.
+        assert_eq!(entries[5]["record"], "fact");
+        assert_eq!(entries[5]["name"], "report");
+        assert_eq!(entries[5]["fields"]["os_version"], "macOS 12.0");
+        assert_eq!(entries[5]["time"], (MARCH_S + 86_400) * 1000);
+        assert_eq!(entries[6]["name"], "metadata");
+        assert_eq!(entries[6]["fields"]["version"], "2.0");
+        assert!(entries[6]["fields"].get("_marker").is_none());
+        // With no definition every value of a line stays together.
+        let line = &entries[7];
+        assert_eq!(line["record"], "event");
+        assert_eq!(line["name"], "AppUsage_daily");
+        assert_eq!(line["definition"], "aaaa_1");
+        assert_eq!(line["sampling"], 100);
+        assert_eq!(line["fields"]["seconds"], 60);
+        assert_eq!(line["session_start"], MARCH_S * 1000);
+        assert_eq!(line["session_end"], (MARCH_S + 86_400) * 1000);
+        assert!(line["dimensions"].is_null());
+        assert_eq!(entries[8]["name"], "Appearance");
+        assert!(entries[9]["error"].is_string());
+    }
+
+    #[test]
+    fn a_line_of_an_older_file_is_told_apart_as_its_definition_tells_it() {
+        let entries = CoreAnalytics
+            .parse(&[
+                SourceFile::from_bytes(format!("{FOLDER}/config.sqlite"), config_database()),
+                SourceFile::from_bytes(
+                    "/Library/Logs/DiagnosticReports/Analytics_2024-03-01.core_analytics",
+                    LINES.as_bytes().to_vec(),
+                ),
+            ])
+            .unwrap();
+        assert_declared_fields("core_analytics", CoreAnalytics.fields(), &entries);
+        assert_eq!(entries.len(), 4);
+        let count = &entries[2];
+        assert_eq!(count["record"], "count");
+        assert_eq!(count["events"], json!(["com.example.appUsage"]));
+        assert_eq!(count["period"], "Daily");
+        assert_eq!(
+            count["dimensions"],
+            json!({"bundleID": "com.example.editor", "version": "2.1"})
+        );
+        assert_eq!(count["measures"], json!({"Count": 3, "seconds": 60}));
+        assert_eq!(count["fields"], json!({"other": 1}));
+        let kept = &entries[3];
+        assert_eq!(kept["record"], "event");
+        assert_eq!(kept["events"], json!(["com.example.appearance"]));
+        assert_eq!(kept["fields"], json!({"appearance": "dark"}));
+        assert!(kept["measures"].is_null());
     }
 }

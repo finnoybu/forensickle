@@ -10,7 +10,8 @@
   "platforms": {
     "macos": {
       "source_paths": [
-        "/.fseventsd/*"
+        "/.fseventsd/*",
+        "/System/Volumes/Data/.fseventsd/*"
       ],
       "module": "fsevents",
       "source_type": "file"
