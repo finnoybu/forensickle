@@ -61,6 +61,7 @@ pub mod leveldb;
 mod lnk;
 mod login_items;
 mod mac_accounts;
+mod mac_apple;
 mod mac_apps;
 mod mac_bluetooth;
 mod mac_databases;
@@ -511,6 +512,9 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_user::SshKeys,
     &mac_user::Messages,
     &mac_user::CallHistory,
+    &mac_apple::Notifications,
+    &mac_apple::Notes,
+    &mac_apple::NetworkUsage,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

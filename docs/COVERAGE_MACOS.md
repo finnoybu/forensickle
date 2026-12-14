@@ -50,13 +50,13 @@ Each item is one of:
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 16 | 1 | 0 | 6 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 10 | 1 | 0 | 11 | 5 |
-| mac_apt plugins for macOS (58) | 25 | 2 | 1 | 30 | 0 |
+| Velociraptor's exchange, macOS artifacts (27) | 11 | 1 | 0 | 10 | 5 |
+| mac_apt plugins for macOS (58) | 28 | 2 | 1 | 27 | 0 |
 | osquery tables that a Mac has (158) | 57 | 2 | 4 | 65 | 30 |
-| UAC artifacts for macOS (231) | 60 | 2 | 8 | 137 | 24 |
+| UAC artifacts for macOS (231) | 62 | 2 | 8 | 135 | 24 |
 | Aftermath modules (33) | 26 | 0 | 0 | 4 | 3 |
-| APOLLO databases a Mac has (14) | 6 | 0 | 0 | 8 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 55 | 2 | 5 | 125 | 14 |
+| APOLLO databases a Mac has (14) | 8 | 0 | 0 | 6 | 0 |
+| ForensicArtifacts definitions for macOS (201) | 58 | 2 | 5 | 122 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and forty-five artifacts are covered,** 53 of them the
-  AI tool artifacts and 92 the rest: `process_list`,
+- **One hundred and forty-eight artifacts are covered,** 53 of them the
+  AI tool artifacts and 95 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
@@ -96,7 +96,7 @@ What the counts say:
   `gatekeeper_last_rejection`, `startup_items`, `dhcp_leases`,
   `apfs_volumes`, `dns_resolvers`), what a person keeps and does
   (`dock_items`, `finder_recents`, `ssh_keys`, `messages`,
-  `call_history`), and
+  `call_history`, `notifications`, `notes`, `network_usage`), and
   what the browsers keep beside their history, read by the parsers
   written for Windows (`browser_cookies`, `browser_logins`,
   `browser_extensions`, `browser_bookmarks`, `browser_sessions`,
@@ -242,10 +242,14 @@ In the order they are proposed:
    by record since 2026-12-12; the values of some 30
    streams are named, and the other streams' are still to be. Since macOS 13 it holds much of what
    `knowledgeC.db` held, and the machine's own `knowledgeC.db` is in a
-   folder macOS keeps from every program. Then the network use database,
-   the power log, Screen Time, Notification Center, saved application
-   state, document revisions, the Trash, Finder's recent folders, the
-   Dock, and the Spotlight store.
+   folder macOS keeps from every program. The network use database
+   is read as `network_usage` where macOS allows it: on macOS 27 the
+   file is kept from every program, an administrator's included, and the
+   collection reports that it could not be read. Elsewhere it is read, Notification Center as `notifications`,
+   and Finder's recent folders and the Dock as `finder_recents` and
+   `dock_items` (all 2026-12-14). Still to do: the power log, Screen
+   Time, saved application state, document revisions, and the
+   Spotlight store.
 9. **Network.** Begun 2026-12-13: the interfaces, the neighbour cache
    and the routes are asked of the kernel (`network_interfaces`,
    `arp_cache`, `routing_table`); the resolver files and the system's
@@ -267,7 +271,8 @@ In the order they are proposed:
     message whose text is kept only as an archived string has it read
     out of the archive. Beside them `dock_items`, `finder_recents` and
     `ssh_keys` (public keys only) are read, and seen on the test Mac:
-    30 Dock items, 15 places, one key. Still to do: Mail, Notes,
+    30 Dock items, 15 places, one key. Added the same day: `notes`, with the text of each note
+    taken out of its packing, and `notifications`. Still to do: Mail,
     FaceTime, iCloud Drive, internet accounts, backups of phones and
     tablets. These are large and hold what people wrote; they belong to
     the fullest profile and not to triage.
@@ -353,7 +358,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `UnifiedLogParser`, `UnifiedLogHunter` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `Applications.Cache` | Not covered: The `Cache.db` each application keeps of what it fetched |
 | `Applications.NetworkUsage` | Not covered |
-| `Applications.Notes` | Not covered |
+| `Applications.Notes` | Covered: `notes` |
 | `Applications.Safari.Downloads` | Covered: `safari_history`, as its `download` records |
 | `Applications.SavedState` | Not covered |
 | `Forensics.ASL` | Not covered |
@@ -405,7 +410,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `crashreporter`, `xprotect` | Covered: `crash_reports`, `xprotect` |
 | `sudo_lastrun` | Covered: `sudo_timestamps` |
 | `callhistory`, `dockitems`, `imessage` | Covered: `call_history`, `dock_items`, `messages` |
-| `akd`, `applist`, `ard`, `asl`, `calculator`, `cfurl_cache`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `terminalstate`, `wifi_intelligence` | Not covered |
+| `netusage`, `notes`, `notifications` | Covered: `network_usage`, `notes`, `notifications` |
+| `akd`, `applist`, `ard`, `asl`, `calculator`, `cfurl_cache`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `terminalstate`, `wifi_intelligence` | Not covered |
 | `utmpx` | Covered: `utmpx` |
 
 ## osquery
@@ -530,7 +536,8 @@ a pattern.
 | `files/system/xprotect` | Covered: `xprotect` |
 | `system/spctl`, `system/csrutil`, `system/kextstat` | Covered: `security_settings`, `drivers` |
 | `files/system/biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
-| `files/system/powerlog`, `files/system/network_application_usage`, `files/system/saved_application_state`, `files/system/trash`, `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
+| `files/system/network_application_usage` | Covered: `network_usage` |
+| `files/system/powerlog`, `files/system/saved_application_state`, `files/system/trash`, `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
 | `files/logs/macos`, `files/logs/wazuh`, `files/logs/apache`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs |
 | `files/ssh/authorized_keys`, `files/ssh/known_hosts`, `files/ssh/config` | Covered: `authorized_keys`, `known_hosts`, `ssh_config` |
@@ -538,7 +545,8 @@ a pattern.
 | `files/shell/ash`, `files/shell/dash`, `files/shell/elvish`, `files/shell/fish`, `files/shell/ion`, `files/shell/ksh`, `files/shell/mksh`, `files/shell/osh`, `files/shell/powershell`, `files/shell/tcsh`, `files/shell/xonsh` | Not covered: other shells |
 | `files/applications/lesshst`, `files/applications/viminfo`, `files/applications/wget`, `files/applications/git`, `files/applications/nano`, `files/applications/screen`, `files/applications/sqlite`, `files/applications/mysql`, `files/applications/postgresql`, `files/applications/mongodb`, `files/applications/redis`, `files/applications/python`, `files/applications/ruby`, `files/applications/php`, `files/applications/nodejs`, `files/applications/calc`, `files/applications/mail`, `files/applications/atftp` | Not covered: the history files command-line programs keep |
 | `files/applications/messages` | Covered: `messages` |
-| `files/applications/apple_notes`, `files/applications/addressbook`, `files/applications/photos`, `files/applications/icloud`, `files/applications/itunes_backup` | Not covered: Apple's own applications |
+| `files/applications/apple_notes` | Covered: `notes` |
+| `files/applications/addressbook`, `files/applications/photos`, `files/applications/icloud`, `files/applications/itunes_backup` | Not covered: Apple's own applications |
 | `files/applications/slack`, `files/applications/discord`, `files/applications/signal`, `files/applications/telegram`, `files/applications/whatsapp`, `files/applications/viber`, `files/applications/skype`, `files/applications/facebook_messenger`, `files/applications/microsoft_teams`, `files/applications/thunderbird` | Not covered: messaging and mail |
 | `files/applications/box`, `files/applications/synology_drive`, `files/applications/qnap_qsync`, `files/applications/rclone`, `files/applications/aspera_connect`, `files/applications/filezilla` | Not covered: file transfer and sync |
 | `files/applications/screenconnect`, `files/applications/splashtop`, `files/applications/nomachine`, `files/applications/rustdesk`, `files/applications/meshagent`, `files/applications/thinlinc`, `files/applications/vnc`, `files/applications/ngrok`, `files/applications/cloudflared`, `files/applications/zerotier` | Not covered: remote access and tunnels |
@@ -613,11 +621,11 @@ database, since a database is what Forensickle would read.
 | `CurrentPowerlog.PLSQL` | Not covered: 39 queries: what the power log says of applications, the display, the network and the battery |
 | `ExecPolicy`, `KextPolicy` | Covered: `exec_policy`, `kext_policy` |
 | `interactionC.db` | Not covered: who was contacted, by which application |
-| `netusage.sqlite` | Not covered: network use by process |
+| `netusage.sqlite` | Covered: `network_usage`, where macOS lets the file be read |
 | `RMAdminStore` | Not covered: Screen Time |
 | `chat.db` | Covered: `messages` |
 | `CallHistory.storedata` | Covered: `call_history` |
-| Notification Center's database | Not covered |
+| Notification Center's database | Covered: `notifications` |
 | Launchpad's database | Not covered |
 
 ## ForensicArtifacts
@@ -656,7 +664,8 @@ and settings.
 | `MacOSDuetActivitySchedulerSQLiteDatabaseFile`, `MacOSDuetinteractionCSQLiteDatabaseFile`, `MacOSDuetSQLiteDatabaseFile`, `MacOSDuetSystemEventsSQLiteDatabaseFile`, `MacOSSiriAnalyticsSQLiteDatabaseFile`, `MacOSSiriSuggestionsEntitiesSQLiteDatabaseFile`, `MacOSSiriSuggestionsPendingQueueSQLiteDatabaseFile`, `MacOSSiriSuggestionsSnippetsSQLiteDatabaseFile` | Not covered: Siri and the other databases beside KnowledgeC |
 | `MacOSAddressBookImagesSQLiteDatabaseFile`, `MacOSApplePushServiceSQLiteDatabaseFile`, `MacOSiCloudAccounts`, `MacOSiCloudPreferences`, `MacOSIdentityServicesSQLiteDatabaseFile`, `MacOSUserAccountsSQLiteDatabaseFile`, `MacOSWalletSQLiteDatabaseFile`, `SafariCloudAutoFillCorrectionsSQLiteDatabaseFile` | Not covered: iCloud, accounts and identity |
 | `MacOSCallHistoryCacheSQLiteDatabaseFile`, `MacOSMessageChatSQLiteDatabaseFile` | Covered: `call_history`, `messages` |
-| `MacOSCalendarCacheSQLiteDatabaseFile`, `MacOSNotesSQLiteDatabaseFile`, `MacOSNotificationCenterSQLiteDatabaseFile`, `MacOSTextReplacementsSQLiteDatabaseFile` | Not covered: Messages, calls, notes, the calendar and notifications |
+| `MacOSNotesSQLiteDatabaseFile`, `MacOSNotificationCenterSQLiteDatabaseFile` | Covered: `notes`, `notifications` |
+| `MacOSCalendarCacheSQLiteDatabaseFile`, `MacOSTextReplacementsSQLiteDatabaseFile` | Not covered: Messages, calls, notes, the calendar and notifications |
 | `MacOSUserKeychainOCSPCacheSQLiteDatabaseFile`, `MacOSUserLocalItemsKeychainKeybagSQLiteDatabaseFile`, `MacOSUserLocalItemsKeychainRecordsSQLiteDatabaseFile` | Not covered: the keychain's other files |
 | `MacOSAppleSystemLogFile`, `MacOSAuditLogFile`, `MacOSLastlogFile`, `MacOSLogFile`, `MacOSSystemLogFile`, `MacOSUserApplicationLogFile`, `UnixUtmpFile` | Not covered: logs and sign-ins |
 | `MacOSUtmpxFile` | Covered: `utmpx` |
@@ -677,7 +686,8 @@ and settings.
 | `SkypeChatSync`, `SkypeDb`, `SkypeMainDirectory`, `SkypePreferences`, `SkypeUserProfile` | Not covered: Skype |
 | `MacOSDockConfigurationPlistFile` | Covered: `dock_items` |
 | `MacOSMountedDMGs`, `MacOSRecentItemsPlistFile`, `MacOSSidebarListsPlistFile`, `MacOSSpotlightStoreVolumeConfigurationPlistFile`, `MacOSSpotlightVolumeConfigurationPlistFile`, `MacOSTimeMachinePlistFile`, `MacOSUserDockDesktopPictureSQLiteDatabaseFile`, `MacOSUserTrashDirectory`, `MacOSVolumeInformationDatabaseFile` | Not covered: the Dock, the sidebar, recent items of older versions, the Trash, mounted disk images and Time Machine |
-| `MacOSNetworkUsageSQLiteDatabaseFile`, `MacOSRemoteDesktopAdministratorSystem`, `MacOSRemoteDesktopClientSystem`, `MacOSWirelessDiagnosticDataPersistentSQLiteDatabaseFile` | Not covered: network use, Wi-Fi diagnostics and remote desktop |
+| `MacOSNetworkUsageSQLiteDatabaseFile` | Covered: `network_usage` |
+| `MacOSRemoteDesktopAdministratorSystem`, `MacOSRemoteDesktopClientSystem`, `MacOSWirelessDiagnosticDataPersistentSQLiteDatabaseFile` | Not covered: network use, Wi-Fi diagnostics and remote desktop |
 | `MacOSApplicationResourcesStringsPlistFile`, `MacOSCodeSignatureCodeResourcesPlistFile`, `MacOSContentsVersionPlistFile`, `MacOSGlobalPreferencesPlistFile`, `MacOSiTunesInterfaceBuilderDocumentPlistFile`, `MacOSKeyboardLayoutPlistFile`, `MacOSResourcesInfoStringsPlistFile`, `MacOSResourcesLocalizableStringsPlistFile`, `MacOSSystemConfigurationPreferencesPlistFile`, `MacOSSystemPreferencesPlistFile`, `MacOSUserGlobalPreferencesPlistFile` | Not covered: preference files |
 
 Out of scope:

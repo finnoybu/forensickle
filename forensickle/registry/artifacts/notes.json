@@ -1,0 +1,25 @@
+{
+  "artifact_id": "notes",
+  "display_name": "Notes",
+  "category": "File and Folder Activity",
+  "description": "Every note in Notes: its title, where it is filed, when it was written and changed, whether it is in Recently Deleted, and what it says. A note kept under a password is listed and its text is not given. In the fullest profile only.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Group Containers/group.com.apple.notes/NoteStore.sqlite",
+        "~/Library/Group Containers/group.com.apple.notes/NoteStore.sqlite-wal",
+        "~/Library/Group Containers/group.com.apple.notes/NoteStore.sqlite-shm"
+      ],
+      "module": "notes",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_knowledge"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "artifact_id": "notifications",
+  "display_name": "Notifications",
+  "category": "File and Folder Activity",
+  "description": "Each notification Notification Center still holds for a person: which program showed it, when, and what it said. A notification often keeps the words of a message or a mail after the message itself is gone.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Group Containers/group.com.apple.usernoted/db2/db",
+        "~/Library/Group Containers/group.com.apple.usernoted/db2/db-wal",
+        "~/Library/Group Containers/group.com.apple.usernoted/db2/db-shm"
+      ],
+      "module": "notifications",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}
