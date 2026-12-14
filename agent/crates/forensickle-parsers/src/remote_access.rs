@@ -20,7 +20,7 @@
 //!   remote_id           the other side's TeamViewer ID
 //!   remote_name         the name the other side gave (incoming only)
 //!   start_time, end_time  of the connection, UTC epoch ms
-//!   local_user          the Windows account the connection was to, or
+//!   local_user          the account the connection was to, or
 //!                       made by
 //!   connection_type     `RemoteControl`, `FileTransfer` and so on
 //!   session_id          the connection's identifier
@@ -295,7 +295,7 @@ impl Parser for TeamViewer {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -421,13 +421,17 @@ fn anydesk_log(source: &SourceFile, entries: &mut Vec<Value>) -> Result<(), Pars
         let parsed = line.split_once(" - ").and_then(|(head, message)| {
             let head: Vec<&str> = head.split_whitespace().collect();
             let when = year_first(head.get(1)?, head.get(2)?)?;
-            ((6..=8).contains(&head.len())).then_some((head, when, message))
+            ((6..=8 + usize::from(head.get(4).is_some_and(|word| word.parse::<u64>().is_err())))
+                .contains(&head.len()))
+            .then_some((head, when, message))
         });
         // A line that ends at its dash has no text.
         let parsed = parsed.or_else(|| {
             let head: Vec<&str> = line.strip_suffix(" -")?.split_whitespace().collect();
             let when = year_first(head.get(1)?, head.get(2)?)?;
-            ((6..=8).contains(&head.len())).then_some((head, when, ""))
+            ((6..=8 + usize::from(head.get(4).is_some_and(|word| word.parse::<u64>().is_err())))
+                .contains(&head.len()))
+            .then_some((head, when, ""))
         });
         let Some((head, when, message)) = parsed else {
             let text = line.trim();
@@ -451,17 +455,18 @@ fn anydesk_log(source: &SourceFile, entries: &mut Vec<Value>) -> Result<(), Pars
         entry.insert("level".into(), json!(head[0]));
         entry.insert("timestamp".into(), json!(when));
         entry.insert("process".into(), json!(head[3]));
-        entry.insert("process_id".into(), json!(head[4].parse::<u64>().ok()));
-        entry.insert(
-            "thread_id".into(),
-            json!(head.get(5).and_then(|t| t.parse::<u64>().ok())),
-        );
+        // On a Mac the thread's name comes before the process's number,
+        // and every word after it is one place further on.
+        let named = usize::from(head[4].parse::<u64>().is_err());
+        let number = |place: usize| head.get(place + named).and_then(|n| n.parse::<u64>().ok());
+        entry.insert("process_id".into(), json!(number(4)));
+        entry.insert("thread_id".into(), json!(number(5)));
         // The component is last; a number between it and the thread is
         // the fiber.
-        let component = head.last().filter(|_| head.len() >= 7);
+        let component = head.last().filter(|_| head.len() >= 7 + named);
         entry.insert("component".into(), json!(component));
-        if head.len() == 8 {
-            entry.insert("fiber".into(), json!(head[6].parse::<u64>().ok()));
+        if head.len() == 8 + named {
+            entry.insert("fiber".into(), json!(number(6)));
         }
         entry.insert("message".into(), json!(message));
         let remote = after(message, "Accept request from ")
@@ -493,7 +498,7 @@ impl Parser for AnyDesk {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -709,5 +714,92 @@ mod tests {
             entries[7]["message"],
             "Logged in from 198.51.100.7:4711 on relay 1a2b.\nand a line of its own"
         );
+    }
+
+    #[test]
+    fn a_mac_writes_the_threads_name_into_a_log_line() {
+        let trace = "   info 2026-01-02 03:04:05.250        hub   main  40123 7340032                                  main - * Version 9.0.0\n\
+            \x20  info 2026-01-02 03:04:06.000       back   wrk1  40124 7340040   12           anynet.any_socket - Accept request from 424242424 (via relay).\n";
+        let entries = AnyDesk
+            .parse(&[SourceFile::from_bytes(
+                "/Users/ada/.anydesk/anydesk.trace",
+                trace.as_bytes().to_vec(),
+            )])
+            .unwrap();
+        crate::assert_declared_fields("anydesk", AnyDesk.fields(), &entries);
+        assert_eq!(entries.len(), 2);
+        let first = &entries[0];
+        assert_eq!(
+            (&first["process"], &first["process_id"], &first["thread_id"]),
+            (&json!("hub"), &json!(40123), &json!(7_340_032))
+        );
+        assert_eq!(
+            (&first["component"], &first["fiber"], &first["username"]),
+            (&json!("main"), &Value::Null, &json!("ada"))
+        );
+        let second = &entries[1];
+        assert_eq!(
+            (
+                &second["process_id"],
+                &second["fiber"],
+                &second["component"]
+            ),
+            (&json!(40124), &json!(12), &json!("anynet.any_socket"))
+        );
+        assert_eq!(second["remote_id"], json!("424242424"));
+    }
+
+    /// Reads the files a program keeps in the folder `FS_REMOTE` names,
+    /// and prints counts: for looking by hand.
+    #[test]
+    #[ignore]
+    fn real() {
+        let Ok(folder) = std::env::var("FS_REMOTE") else {
+            return;
+        };
+        let sources: Vec<SourceFile> = std::fs::read_dir(&folder)
+            .unwrap()
+            .flatten()
+            .filter(|file| file.path().is_file())
+            .map(|file| {
+                SourceFile::from_bytes(
+                    file.path().to_string_lossy().into_owned(),
+                    std::fs::read(file.path()).unwrap(),
+                )
+            })
+            .collect();
+        for (name, entries, fields) in [
+            (
+                "anydesk",
+                AnyDesk.parse(&sources).unwrap(),
+                AnyDesk.fields(),
+            ),
+            (
+                "teamviewer",
+                TeamViewer.parse(&sources).unwrap(),
+                TeamViewer.fields(),
+            ),
+        ] {
+            let mut records = std::collections::BTreeMap::new();
+            for entry in &entries {
+                *records
+                    .entry(entry["record"].as_str().unwrap_or("none").to_string())
+                    .or_insert(0) += 1;
+            }
+            let filled: Vec<String> = fields
+                .iter()
+                .map(|field| {
+                    format!(
+                        "{field} {}",
+                        entries.iter().filter(|e| !e[*field].is_null()).count()
+                    )
+                })
+                .collect();
+            println!(
+                "{name}: {} entries {records:?}: {}",
+                entries.len(),
+                filled.join(", ")
+            );
+        }
     }
 }

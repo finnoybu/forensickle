@@ -11,7 +11,7 @@ It is built for people who need forensic data without a forensics department: so
 
 Forensickle is a forensics tool only. It does not monitor endpoints, block threats, or replace an EDR or XDR product.
 
-> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 159 of the 161 artifacts it defines, checked on one Mac, with seventeen of them compared with mac_apt, two with osquery and the unified log with Apple's own command (see `docs/PARITY.md`). Linux has its artifacts defined and five parsed, and the server side is a prototype. Expect things to change.
+> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 164 of the 166 artifacts it defines, checked on one Mac, with seventeen of them compared with mac_apt, two with osquery and the unified log with Apple's own command (see `docs/PARITY.md`). Linux has its artifacts defined and five parsed, and the server side is a prototype. Expect things to change.
 
 ## Get Started Quick
 
@@ -80,9 +80,9 @@ The sections below say how it works, what it collects and how each artifact was 
 
 | Area | State |
 | --- | --- |
-| Artifact definitions | 325 defined across Windows, macOS and Linux |
+| Artifact definitions | 328 defined across Windows, macOS and Linux |
 | Windows artifacts parsed on the endpoint | 230 of 237, listed by group below |
-| macOS artifacts parsed on the endpoint | 159 of 161, listed by group below. The rest are collected and not yet parsed |
+| macOS artifacts parsed on the endpoint | 164 of 166, listed by group below. The rest are collected and not yet parsed |
 | Linux artifacts parsed on the endpoint | 5 of 37: the process list, network connections, the hosts file, shell history and cron jobs. Shell history and cron jobs are tested with made-up files only. The rest are collected and not yet parsed |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor, Autopsy or more than one of them. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md). The macOS artifacts are not yet compared in that way; what seven macOS tools read, set against what Forensickle reads, is in [docs/COVERAGE_MACOS.md](docs/COVERAGE_MACOS.md) |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables, every folder's index on both drives and the whole registry, took 3 minutes 2 seconds (2026-12-04); most of that is reading the folders' indexes on its hard disk |
@@ -120,9 +120,9 @@ The sections below say how it works, what it collects and how each artifact was 
 | Persistence | The kernel extensions someone was asked to allow, launch agents and daemons, login items and background tasks as macOS lists them, cron jobs, at jobs, what launchd was told to load or not whatever a job's own file says, system extensions, kernel extensions installed beside macOS's own, authorization plugins and the authorization database (the rule for each right, with the plugins asked at sign-in), scripting additions, event monitor rules, who may use sudo, the modules asked at each sign-in (PAM), and the helper tools applications installed to run as root, and startup items |
 | System and Software | What the Mac says of itself (version, model, when it started, time zone), its accounts and groups, the mounted volumes, every file each process has open, the kernel extensions loaded, whether System Integrity Protection, Gatekeeper and FileVault are on, the APFS volumes, the last program Gatekeeper refused, the settings an organisation manages, each user's last use of sudo, Gatekeeper's rules with those someone added, the malware definitions XProtect has (their version, families and rules), who is signed in and the sessions since the machine started (utmpx), the login window's settings with its login and logout hooks, installed applications with package receipts and the install history, the permissions database (TCC), environment variables as the shells' start-up files and the search path's lists set them. Also the internet accounts set up on the Mac, and the sign-ins, sign-outs and starts of about the last year |
 | Network | Network connections, the interfaces with their addresses, the neighbours lately spoken to (ARP and IPv6), the routes, the name servers set and those in effect, each network service's settings, the DHCP leases the Mac was given, how much each program sent and received, the application firewall and the packet filter's rules, the folders shared from the Mac, the hosts file, the Wi-Fi networks the Mac has joined, with each access point and where macOS took the Mac to be |
-| Remote Access | SSH: the server's and each person's settings, the keys that may sign in and the host keys kept, each with its fingerprint; the settings of screen sharing and remote management; the public keys each person holds |
+| Remote Access | SSH: the server's and each person's settings, the keys that may sign in and the host keys kept, each with its fingerprint; the settings of screen sharing and remote management; the public keys each person holds; AnyDesk's and TeamViewer's connections and logs |
 | External Devices | The USB devices attached, the Bluetooth devices the Mac is paired with or has seen, and the backups of phones and tablets it keeps |
-| Logs | The install log, with the steps of each install named. The older Apple System Log. The unified log: every record with its message put together from the wording and the values, its time, process, sending library, subsystem and category, activities, signposts and what was lost. On current versions of macOS its records are compressed in a way only the system's own decoder reads, so it is parsed on the Mac itself |
+| Logs | The install log, with the steps of each install named. The older Apple System Log and the text system log. The unified log: every record with its message put together from the wording and the values, its time, process, sending library, subsystem and category, activities, signposts and what was lost. On current versions of macOS its records are compressed in a way only the system's own decoder reads, so it is parsed on the Mac itself |
 
 The keychain is collected only.
 

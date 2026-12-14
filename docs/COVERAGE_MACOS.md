@@ -49,14 +49,14 @@ Each item is one of:
 
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
-| Velociraptor's own macOS artifacts (28) | 17 | 0 | 0 | 6 | 5 |
+| Velociraptor's own macOS artifacts (28) | 18 | 0 | 0 | 5 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 12 | 1 | 0 | 9 | 5 |
 | mac_apt plugins for macOS (58) | 35 | 1 | 1 | 21 | 0 |
 | osquery tables that a Mac has (158) | 58 | 2 | 4 | 64 | 30 |
-| UAC artifacts for macOS (231) | 65 | 2 | 8 | 132 | 24 |
-| Aftermath modules (33) | 27 | 0 | 0 | 3 | 3 |
+| UAC artifacts for macOS (231) | 67 | 2 | 6 | 132 | 24 |
+| Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
 | APOLLO databases a Mac has (14) | 9 | 0 | 0 | 5 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 66 | 1 | 5 | 115 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 70 | 1 | 4 | 112 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and fifty-nine artifacts are covered,** 53 of them the
-  AI tool artifacts and 106 the rest: `process_list`,
+- **One hundred and sixty-four artifacts are covered,** 53 of them the
+  AI tool artifacts and 111 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
@@ -99,7 +99,8 @@ What the counts say:
   `call_history`, `notifications`, `notes`, `network_usage`, `mail_messages`,
   `internet_accounts`, `facetime_links`, `device_backups`), what
   changed on the volume (`fsevents`), what is in the Trash
-  (`trash_items`), the older system log
+  (`trash_items`), the remote-control programs (`anydesk`,
+  `teamviewer`), the older system log
   (`asl_log`) and the sign-ins in it (`login_history`), how the Mac was used and what it stopped
   (`document_revisions`, `screen_time`, `xprotect_events`), and
   what the browsers keep beside their history, read by the parsers
@@ -176,7 +177,9 @@ In the order they are proposed:
    page are read into the same artifacts. Safari keeps saved sign-ins,
    addresses and cards in the keychain and not in files. Still to do:
    Arc, Vivaldi and the browsers' beta channels; the sync clients;
-   AnyDesk and TeamViewer; Office's recent files.
+   Office's recent files. AnyDesk and TeamViewer are read on a Mac by
+   the parsers written for Windows (2026-12-14), AnyDesk checked on
+   the test Mac and TeamViewer not yet.
 4. **What the machine says of itself, and live state.** Begun
    2026-12-13: `system_info`, `mount_info` and `open_files` are asked of
    the kernel; `local_accounts`, `local_groups` and `shares` are read
@@ -284,7 +287,10 @@ In the order they are proposed:
     Drive, and the bodies of mail. These are large and hold what people wrote; they belong to
     the fullest profile and not to triage.
 11. **The older logs.** The Apple System Log is read as `asl_log`
-    (2026-12-14; 889 messages on the test Mac). Still to do: the BSM
+    (2026-12-14; 889 messages on the test Mac), and the text system
+    log as `system_log` (904 messages there). The periodic scripts'
+    settings and output are `periodic`, for the Macs that still have
+    them, and Time Machine's settings are `time_machine`. Still to do: the BSM
     audit trail where it is still written.
 
 ## Definitions to check
@@ -330,7 +336,7 @@ evidence on a Mac. The process list it compares with is its own
 | `System.Plist` | Not covered: Any preference file, given a pattern. Nothing in Forensickle reads every preference file as `registry_system` reads every key |
 | `System.QuarantineEvents` | Covered: `quarantine_events` |
 | `System.TCC` | Covered: `tcc_database` |
-| `System.TimeMachine` | Not covered |
+| `System.TimeMachine` | Covered: `time_machine` |
 | `System.Users` | Covered: `local_accounts` |
 | `System.Wifi` | Covered: `network_history` |
 | `Generic.System.HostsFile` | Covered: `hosts_file` |
@@ -525,7 +531,7 @@ a pattern.
 | `files/system/job_scheduler` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs` |
 | `files/system/macos_btm` | Covered: `login_items` |
 | `files/logs/macos_unified_logs`, `logs/log_collect` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
-| `files/logs/var_log` | Covered in part: `install_log`. The install log only, of everything under `/var/log` |
+| `files/logs/var_log` | Covered in part: `install_log`, `system_log`, `asl_log`, `periodic`. Not the rest of what is under `/var/log` |
 | `files/packages/installed_applications`, `packages/macos_applications`, `packages/pkgutil` | Covered: `installed_apps` |
 | `files/shell/bash`, `files/shell/zsh`, `files/shell/common` | Covered in part: `shell_history`, the history and session files. The shells' startup files are not named |
 | `system/env` | Not covered: UAC asks a running shell. `environment_vars` reads the files that set them for a shell |
@@ -535,7 +541,8 @@ a pattern.
 | `network/arp` | Covered: `arp_cache` |
 | `network/lsof`, `process/lsof` | Covered: `open_files` |
 | `storage/diskutil`, `storage/pdisk`, `storage/df` | Windows only: `physical_disks`, `partition_table` |
-| `files/applications/anydesk`, `files/applications/teamviewer` | Windows only: `anydesk`, `teamviewer` |
+| `files/applications/anydesk` | Covered: `anydesk`. Read on the test Mac 2026-12-14: 841 entries, 2 of them connections |
+| `files/applications/teamviewer` | Covered: `teamviewer`, by the parser written for Windows; no log of TeamViewer's has been seen on a Mac yet |
 | `files/applications/microsoft_office_mru` | Windows only: `office_mru` |
 | `files/applications/dropbox`, `files/applications/google_drive` | Windows only: `dropbox_metadata`, `google_drive_logs` |
 | `files/applications/ai_tools/claude_code`, `files/applications/ai_tools/claude_desktop`, `files/applications/ai_tools/codex`, `files/applications/ai_tools/copilot` | Covered: the Claude Code, Claude desktop app, Codex and Copilot CLI artifacts |
@@ -604,7 +611,7 @@ Out of scope:
 | `LSQuarantine` | Covered: `quarantine_events` |
 | `TCC` | Covered: `tcc_database` |
 | `ShellHistoryAndProfiles` | Covered in part: `shell_history`. The shells' startup files are not named |
-| `LogFiles` | Covered in part: `install_log`. The install log only |
+| `LogFiles` | Covered in part: `install_log`, `system_log`, `asl_log` |
 | `UnifiedLog` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `LaunchItems`, `Cron`, `LoginItems` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items` |
 | `BTM` | Covered: `login_items` |
@@ -615,7 +622,7 @@ Out of scope:
 | `XProtectBehavioralService` | Covered: `xprotect_events`. Read on the test Mac 2026-12-14: 355 events under 15 rules |
 | `SystemConfig` | Not covered |
 | `Emond`, `LoginHooks`, `Overrides`, `SystemExtensions` | Covered: `emond_rules`, `login_window`, `launchd_overrides`, `system_extensions` |
-| `Periodic` | Not covered: the periodic settings. The scripts themselves are in `cron_jobs` |
+| `Periodic` | Covered: `periodic`, the settings and what the scripts printed. The scripts themselves are in `cron_jobs` |
 | `FileWalker` | Not covered: a listing of the files in the folders malware uses, with their times |
 
 Out of scope:
@@ -673,7 +680,8 @@ and settings.
 | `MacOSBluetoothPlistFile` | Covered: `bluetooth_devices`, from the databases current versions keep in place of that file |
 | `MacOSSystemVersionPlistFile` | Covered: `system_info`, asked of the kernel |
 | `MacOSUserPasswordHashesPlistFile`, `MacOSDirectoryServicesLocalNodesSQLiteDatabaseFile` | Covered: `local_accounts` |
-| `AnyDeskLogFile`, `MicrosoftOfficeMRU` | Windows only: `anydesk`, `office_mru` |
+| `AnyDeskLogFile` | Covered: `anydesk` |
+| `MicrosoftOfficeMRU` | Windows only: `office_mru` |
 | `CloudStorageClients`, `DropboxClient`, `GoogleDriveClient` | Windows only: `dropbox_metadata`, `google_drive_logs` |
 | `MacOSMailEnvelopIndex` | Covered: `mail_messages` |
 | `MacOSMailAccounts`, `MacOSMailBackupTOC`, `MacOSMailboxes`, `MacOSMailDownloadAttachments`, `MacOSMailIMAP`, `MacOSMailMainDirectory`, `MacOSMailOpenedAttachments`, `MacOSMailPOP`, `MacOSMailPreferences`, `MacOSMailRecentContacts`, `MacOSMailSignatures` | Not covered: Mail |
@@ -688,12 +696,15 @@ and settings.
 | `MacOSUserKeychainOCSPCacheSQLiteDatabaseFile`, `MacOSUserLocalItemsKeychainKeybagSQLiteDatabaseFile`, `MacOSUserLocalItemsKeychainRecordsSQLiteDatabaseFile` | Not covered: the keychain's other files |
 | `MacOSAppleSystemLogFile` | Covered: `asl_log` |
 | `MacOSLastlogFile` | Covered: `login_history` |
-| `MacOSAuditLogFile`, `MacOSLogFile`, `MacOSSystemLogFile`, `MacOSUserApplicationLogFile`, `UnixUtmpFile` | Not covered: logs and sign-ins |
+| `MacOSSystemLogFile` | Covered: `system_log` |
+| `MacOSTimeMachinePlistFile` | Covered: `time_machine` |
+| `MacOSAuditLogFile`, `MacOSLogFile`, `MacOSUserApplicationLogFile`, `UnixUtmpFile` | Not covered: logs and sign-ins |
 | `MacOSUtmpxFile` | Covered: `utmpx` |
 | `MacOSAuthorizationRulesSQLiteDatabaseFile`, `MacOSAtJobs`, `MacOSKernelExtensionFile`, `MacOSLoginWindowPlistFile` | Covered: `authorization_db`, `at_jobs`, `kernel_extensions`, `login_window`. Of the kernel extensions, those installed beside macOS's own are read and not the ones macOS ships |
 | `MacOSLoadedKexts` | Covered: `drivers` |
 | `MacOSStartupItemsPlistFile` | Covered: `startup_items` |
-| `MacOSPeriodicSystemFunctionConfigurationFile`, `MacOSUserLoginItemsPlistFile` | Not covered: persistence outside launch agents and cron |
+| `MacOSPeriodicSystemFunctionConfigurationFile` | Covered: `periodic` |
+| `MacOSUserLoginItemsPlistFile` | Not covered: persistence outside launch agents and cron |
 | `MacOSAppleSetupDoneFile`, `MacOSApplicationBundleCacheSQLiteDatabaseFile`, `MacOSAssetCacheInfoSQLiteDatabaseFile`, `MacOSGatekeeperOpaqueConfigurationSQLiteDatabaseFile`, `MacOSInstallationHistoryPlistFile`, `MacOSSoftwareUpdatePreferencesPlistFile` | Not covered: Gatekeeper's other database and what was installed |
 | `MacOSSystemPolicySQLiteDatabaseFile` | Covered: `gatekeeper_rules` |
 | `SafariCookies`, `SafariExtensions`, `SafariFaviconsCacheSQLiteDatabaseFile` | Covered: `browser_cookies`, `browser_extensions`, `browser_favicons` |
@@ -706,7 +717,7 @@ and settings.
 | `SshdConfigFile`, `SshUserConfigFile` | Covered: `ssh_config` |
 | `SkypeChatSync`, `SkypeDb`, `SkypeMainDirectory`, `SkypePreferences`, `SkypeUserProfile` | Not covered: Skype |
 | `MacOSDockConfigurationPlistFile` | Covered: `dock_items` |
-| `MacOSMountedDMGs`, `MacOSRecentItemsPlistFile`, `MacOSSidebarListsPlistFile`, `MacOSSpotlightStoreVolumeConfigurationPlistFile`, `MacOSSpotlightVolumeConfigurationPlistFile`, `MacOSTimeMachinePlistFile`, `MacOSUserDockDesktopPictureSQLiteDatabaseFile`, `MacOSUserTrashDirectory`, `MacOSVolumeInformationDatabaseFile` | Not covered: the Dock, the sidebar, recent items of older versions, the Trash, mounted disk images and Time Machine |
+| `MacOSMountedDMGs`, `MacOSRecentItemsPlistFile`, `MacOSSidebarListsPlistFile`, `MacOSSpotlightStoreVolumeConfigurationPlistFile`, `MacOSSpotlightVolumeConfigurationPlistFile`, `MacOSUserDockDesktopPictureSQLiteDatabaseFile`, `MacOSUserTrashDirectory`, `MacOSVolumeInformationDatabaseFile` | Not covered: the Dock, the sidebar, recent items of older versions, the Trash, mounted disk images and Time Machine |
 | `MacOSNetworkUsageSQLiteDatabaseFile` | Covered: `network_usage` |
 | `MacOSRemoteDesktopAdministratorSystem`, `MacOSRemoteDesktopClientSystem`, `MacOSWirelessDiagnosticDataPersistentSQLiteDatabaseFile` | Not covered: network use, Wi-Fi diagnostics and remote desktop |
 | `MacOSApplicationResourcesStringsPlistFile`, `MacOSCodeSignatureCodeResourcesPlistFile`, `MacOSContentsVersionPlistFile`, `MacOSGlobalPreferencesPlistFile`, `MacOSiTunesInterfaceBuilderDocumentPlistFile`, `MacOSKeyboardLayoutPlistFile`, `MacOSResourcesInfoStringsPlistFile`, `MacOSResourcesLocalizableStringsPlistFile`, `MacOSSystemConfigurationPreferencesPlistFile`, `MacOSSystemPreferencesPlistFile`, `MacOSUserGlobalPreferencesPlistFile` | Not covered: preference files |

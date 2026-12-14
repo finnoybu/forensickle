@@ -73,6 +73,7 @@ mod mac_network;
 mod mac_policy;
 mod mac_policy_db;
 mod mac_startup;
+mod mac_syslog;
 mod mac_usage;
 mod mac_user;
 mod mac_wifi;
@@ -468,6 +469,9 @@ static PARSERS: &[&dyn Parser] = &[
     &shell_history::ShellHistory,
     &cron::CronJobs,
     &install_log::InstallLog,
+    &mac_syslog::SystemLog,
+    &mac_syslog::TimeMachine,
+    &mac_syslog::Periodic,
     &login_items::LoginItems,
     &core_analytics::CoreAnalytics,
     &ds_store::DsStore,

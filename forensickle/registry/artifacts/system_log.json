@@ -1,0 +1,24 @@
+{
+  "artifact_id": "system_log",
+  "display_name": "System Log",
+  "category": "Logs",
+  "description": "The system log a Mac keeps as text, /var/log/system.log, with its older parts compressed beside it. Each message with the program that wrote it. A line gives no year and no zone, so the time is given as written and with the year worked out from when the file was last written.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/log/system.log",
+        "/var/log/system.log.*"
+      ],
+      "module": "system_log",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "system_state",
+    "execution"
+  ]
+}

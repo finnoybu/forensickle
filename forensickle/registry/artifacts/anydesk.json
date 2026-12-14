@@ -19,6 +19,17 @@
       ],
       "module": "anydesk",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.anydesk/*.trace",
+        "~/.anydesk/*.txt",
+        "~/.anydesk/*.conf",
+        "/etc/anydesk/*.trace",
+        "/etc/anydesk/*.conf"
+      ],
+      "module": "anydesk",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

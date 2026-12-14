@@ -20,6 +20,16 @@
       ],
       "module": "teamviewer",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "/Library/Logs/TeamViewer/*.log",
+        "/Library/Logs/TeamViewer/*.txt",
+        "~/Library/Logs/TeamViewer/*.log",
+        "~/Library/Logs/TeamViewer/*.txt"
+      ],
+      "module": "teamviewer",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

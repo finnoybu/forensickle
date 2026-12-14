@@ -1,0 +1,29 @@
+{
+  "artifact_id": "periodic",
+  "display_name": "Periodic Scripts",
+  "category": "Persistence",
+  "description": "What the daily, weekly and monthly scripts are set to do and what they printed each time they ran, which on an older Mac includes the state of the disks and the network that day. The scripts themselves are in cron_jobs. A recent macOS, 27 for one, no longer has them.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/etc/defaults/periodic.conf",
+        "/etc/periodic.conf",
+        "/etc/periodic.conf.local",
+        "/var/log/daily.out",
+        "/var/log/weekly.out",
+        "/var/log/monthly.out"
+      ],
+      "module": "periodic",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "configuration",
+    "system_state"
+  ]
+}

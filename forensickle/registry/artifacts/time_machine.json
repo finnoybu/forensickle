@@ -1,0 +1,24 @@
+{
+  "artifact_id": "time_machine",
+  "display_name": "Time Machine Settings",
+  "category": "System and Software",
+  "description": "Time Machine's settings: whether backups run by themselves, what is left out of them, and each place they go, with its volume's name, whether it is encrypted, how much it holds, how many backups are on it with the first and the last, and how the last one ended.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/Preferences/com.apple.TimeMachine.plist"
+      ],
+      "module": "time_machine",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "system_state",
+    "external_devices"
+  ]
+}
