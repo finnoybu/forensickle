@@ -16,6 +16,18 @@
       ],
       "module": "onedrive_files",
       "source_type": "sqlite_database"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/OneDrive/settings/*/SyncEngineDatabase.db",
+        "~/Library/Application Support/OneDrive/settings/*/SyncEngineDatabase.db-journal",
+        "~/Library/Application Support/OneDrive/settings/*/SyncEngineDatabase.db-wal",
+        "~/Library/Containers/com.microsoft.OneDrive-mac/Data/Library/Application Support/OneDrive/settings/*/SyncEngineDatabase.db",
+        "~/Library/Containers/com.microsoft.OneDrive-mac/Data/Library/Application Support/OneDrive/settings/*/SyncEngineDatabase.db-journal",
+        "~/Library/Containers/com.microsoft.OneDrive-mac/Data/Library/Application Support/OneDrive/settings/*/SyncEngineDatabase.db-wal"
+      ],
+      "module": "onedrive_files",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

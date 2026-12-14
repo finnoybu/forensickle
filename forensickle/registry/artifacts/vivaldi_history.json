@@ -1,0 +1,35 @@
+{
+  "artifact_id": "vivaldi_history",
+  "display_name": "Vivaldi History",
+  "category": "Web Activity",
+  "description": "Vivaldi browser history for every browser profile: each visit to a page with how the user got there, searches typed into the address bar, and downloads with where the file came from and where it was saved.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Vivaldi/*/History",
+        "~/Library/Application Support/Vivaldi/*/History-journal",
+        "~/Library/Application Support/Vivaldi/*/History-wal"
+      ],
+      "module": "vivaldi_history",
+      "source_type": "sqlite_database"
+    },
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Vivaldi\\User Data\\*\\History",
+        "%LOCALAPPDATA%\\Vivaldi\\User Data\\*\\History-journal",
+        "%LOCALAPPDATA%\\Vivaldi\\User Data\\*\\History-wal"
+      ],
+      "module": "vivaldi_history",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity",
+    "file_download"
+  ]
+}

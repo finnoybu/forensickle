@@ -110,7 +110,10 @@ pub(crate) fn browser_of(path: &str) -> Option<&'static str> {
         (r"\opera software\", "opera"),
         (r"\mozilla\firefox\", "firefox"),
         // The names of the same folders on macOS.
-        (r"\application support\microsoft edge\", "edge"),
+        // Its trial versions are in folders named after it.
+        (r"\application support\microsoft edge", "edge"),
+        (r"\application support\arc\user data\", "arc"),
+        (r"\vivaldi\", "vivaldi"),
         (r"\application support\com.operasoftware.opera", "opera"),
         (r"\application support\firefox\", "firefox"),
         (r"\com.apple.safari\", "safari"),
@@ -1045,6 +1048,14 @@ mod tests {
                 "Profile 1",
             ),
             ("Microsoft Edge/Default/Web Data", "edge", "Default"),
+            (
+                "Microsoft Edge Beta/Profile 2/Web Data",
+                "edge",
+                "Profile 2",
+            ),
+            ("Google/Chrome Canary/Default/History", "chrome", "Default"),
+            ("Arc/User Data/Default/Network/Cookies", "arc", "Default"),
+            ("Vivaldi/Default/Bookmarks", "vivaldi", "Default"),
             (
                 "BraveSoftware/Brave-Browser/Default/Cookies",
                 "brave",

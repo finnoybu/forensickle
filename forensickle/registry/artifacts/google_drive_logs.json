@@ -16,6 +16,15 @@
       ],
       "module": "google_drive_logs",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Google/DriveFS/Logs/**/*",
+        "~/Library/Application Support/Google/DriveFS/*",
+        "~/Library/Application Support/Google/DriveFS/*/*"
+      ],
+      "module": "google_drive_logs",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

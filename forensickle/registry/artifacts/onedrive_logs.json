@@ -17,6 +17,16 @@
       ],
       "module": "onedrive_logs",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Logs/OneDrive/**/*",
+        "~/Library/Containers/com.microsoft.OneDrive-mac/Data/Library/Logs/OneDrive/**/*",
+        "~/Library/Application Support/OneDrive/settings/**/*",
+        "~/Library/Containers/com.microsoft.OneDrive-mac/Data/Library/Application Support/OneDrive/settings/**/*"
+      ],
+      "module": "onedrive_logs",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

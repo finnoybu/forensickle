@@ -21,7 +21,16 @@
       "source_paths": [
         "~/Library/Application Support/Microsoft Edge/*/Collections/collectionsSQLite",
         "~/Library/Application Support/Microsoft Edge/*/Collections/collectionsSQLite-journal",
-        "~/Library/Application Support/Microsoft Edge/*/Collections/collectionsSQLite-wal"
+        "~/Library/Application Support/Microsoft Edge/*/Collections/collectionsSQLite-wal",
+        "~/Library/Application Support/Microsoft Edge Beta/*/Collections/collectionsSQLite",
+        "~/Library/Application Support/Microsoft Edge Dev/*/Collections/collectionsSQLite",
+        "~/Library/Application Support/Microsoft Edge Canary/*/Collections/collectionsSQLite",
+        "~/Library/Application Support/Microsoft Edge Beta/*/Collections/collectionsSQLite-journal",
+        "~/Library/Application Support/Microsoft Edge Dev/*/Collections/collectionsSQLite-journal",
+        "~/Library/Application Support/Microsoft Edge Canary/*/Collections/collectionsSQLite-journal",
+        "~/Library/Application Support/Microsoft Edge Beta/*/Collections/collectionsSQLite-wal",
+        "~/Library/Application Support/Microsoft Edge Dev/*/Collections/collectionsSQLite-wal",
+        "~/Library/Application Support/Microsoft Edge Canary/*/Collections/collectionsSQLite-wal"
       ],
       "module": "edge_collections",
       "source_type": "sqlite_database"

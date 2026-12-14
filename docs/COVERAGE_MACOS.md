@@ -51,12 +51,12 @@ Each item is one of:
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 18 | 0 | 0 | 5 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 12 | 1 | 0 | 9 | 5 |
-| mac_apt plugins for macOS (58) | 35 | 1 | 1 | 21 | 0 |
+| mac_apt plugins for macOS (58) | 36 | 1 | 0 | 21 | 0 |
 | osquery tables that a Mac has (158) | 58 | 2 | 4 | 64 | 30 |
-| UAC artifacts for macOS (231) | 67 | 2 | 6 | 132 | 24 |
-| Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
+| UAC artifacts for macOS (231) | 70 | 3 | 3 | 131 | 24 |
+| Aftermath modules (33) | 29 | 0 | 0 | 1 | 3 |
 | APOLLO databases a Mac has (14) | 9 | 0 | 0 | 5 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 70 | 1 | 4 | 112 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 72 | 2 | 1 | 112 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,10 +66,11 @@ not read.
 
 What the counts say:
 
-- **One hundred and sixty-four artifacts are covered,** 53 of them the
-  AI tool artifacts and 111 the rest: `process_list`,
-  `network_connections`, `hosts_file`, the history of six browsers
+- **One hundred and seventy artifacts are covered,** 53 of them the
+  AI tool artifacts and 117 the rest: `process_list`,
+  `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
+  `arc_history`, `vivaldi_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
@@ -175,9 +176,14 @@ In the order they are proposed:
    Safari, whose files are its own: its cookies, bookmarks and reading
    list, tabs, extensions, site pictures and the sites of its start
    page are read into the same artifacts. Safari keeps saved sign-ins,
-   addresses and cards in the keychain and not in files. Still to do:
-   Arc, Vivaldi and the browsers' beta channels; the sync clients;
-   Office's recent files. AnyDesk and TeamViewer are read on a Mac by
+   addresses and cards in the keychain and not in files. Arc, Vivaldi and
+   the trial channels of Chrome, Edge and Brave are read from their
+   own folders (2026-12-14). OneDrive and Google Drive are read by
+   the parsers written for Windows (`onedrive_files`, `onedrive_logs`,
+   `google_drive_logs`), and the files Office was let open are
+   `office_file_access`; none of these programs was on the test Mac,
+   so they are tested on made-up data only. Dropbox's files are kept
+   and not read. AnyDesk and TeamViewer are read on a Mac by
    the parsers written for Windows (2026-12-14), AnyDesk checked on
    the test Mac and TeamViewer not yet.
 4. **What the machine says of itself, and live state.** Begun
@@ -402,7 +408,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 |---|---|
 | `airport_preferences` | Covered in part: `network_history`. The Wi-Fi agent's own preference file is not named |
 | `autostart` | Covered in part: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items`. The other places it looks are in the Velociraptor table above, under `Detection.Autoruns` |
-| `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read too (`browser_suggestions`, `browser_sessions`, `browser_extensions`). Arc, Island and Vivaldi are not named |
+| `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read too (`browser_suggestions`, `browser_sessions`, `browser_extensions`). Arc and Vivaldi are read too (`arc_history`, `vivaldi_history`); Island is not named |
 | `firefox` | Covered: `firefox_history`, and its extensions (`browser_extensions`) |
 | `safari` | Covered: `safari_history` for history and downloads, and Safari's part of `browser_bookmarks` (with the reading list), `browser_suggestions` (the sites of its start page), `browser_extensions`, `browser_sessions` (closed tabs and windows, tab groups, tabs on other devices) and `browser_cookies`. The last session is read where Safari still writes it, which the test Mac's does not |
 | `fsevents` | Covered: `fsevents`. Read on the test Mac 2026-12-14: 2,085 files, 5.58 million changes, none that could not be read |
@@ -418,7 +424,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `bluetooth` | Covered: `bluetooth_devices` |
 | `users` | Covered: `local_accounts` |
 | `filesharing` | Covered: `shares` |
-| `msoffice` | Windows only: `office_mru` |
+| `msoffice` | Covered: `office_file_access`, the files each Office program was let open. Its list of recent files is not read |
 | `trash` | Covered: `ds_store` reads the Trash's own file, which gives where each thing in it was put there from, and `trash_items` lists what is in each Trash |
 | `biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `crashreporter`, `xprotect` | Covered: `crash_reports`, `xprotect` |
@@ -543,11 +549,13 @@ a pattern.
 | `storage/diskutil`, `storage/pdisk`, `storage/df` | Windows only: `physical_disks`, `partition_table` |
 | `files/applications/anydesk` | Covered: `anydesk`. Read on the test Mac 2026-12-14: 841 entries, 2 of them connections |
 | `files/applications/teamviewer` | Covered: `teamviewer`, by the parser written for Windows; no log of TeamViewer's has been seen on a Mac yet |
-| `files/applications/microsoft_office_mru` | Windows only: `office_mru` |
-| `files/applications/dropbox`, `files/applications/google_drive` | Windows only: `dropbox_metadata`, `google_drive_logs` |
+| `files/applications/microsoft_office_mru` | Covered: `office_file_access` |
+| `files/applications/google_drive` | Covered: `google_drive_logs` |
+| `files/applications/dropbox` | Defined, not parsed: `dropbox_metadata`. Kept and not read |
 | `files/applications/ai_tools/claude_code`, `files/applications/ai_tools/claude_desktop`, `files/applications/ai_tools/codex`, `files/applications/ai_tools/copilot` | Covered: the Claude Code, Claude desktop app, Codex and Copilot CLI artifacts |
 | `files/applications/ai_tools/amp`, `files/applications/ai_tools/codebuff`, `files/applications/ai_tools/cursor`, `files/applications/ai_tools/droid`, `files/applications/ai_tools/gemini`, `files/applications/ai_tools/goose`, `files/applications/ai_tools/hermes`, `files/applications/ai_tools/kilo`, `files/applications/ai_tools/kimi`, `files/applications/ai_tools/kiro`, `files/applications/ai_tools/openclaw`, `files/applications/ai_tools/opencode`, `files/applications/ai_tools/pi_agent`, `files/applications/ai_tools/qwen` | Not covered: AI tools Forensickle reads on no platform |
-| `files/browsers/vivaldi`, `files/browsers/cache` | Not covered |
+| `files/browsers/vivaldi` | Covered: `vivaldi_history`, and Vivaldi's files in the artifacts every Chromium browser shares |
+| `files/browsers/cache` | Not covered |
 | `files/system/macos_system_extensions`, `files/system/macos_emond`, `files/system/macos_security_agent_plugins`, `files/system/macos_scripting_additions`, `system/security_authorizationdb` | Covered: `system_extensions`, `emond_rules`, `security_agent_plugins`, `scripting_additions`, `authorization_db`. UAC copies the folders whole; Forensickle reads each bundle's description and hashes its program |
 | `files/system/macos_privilegedhelpertools` | Covered: `privileged_helper_tools` |
 | `files/system/startup_items` | Covered: `startup_items` |
@@ -616,7 +624,8 @@ Out of scope:
 | `LaunchItems`, `Cron`, `LoginItems` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items` |
 | `BTM` | Covered: `login_items` |
 | `SystemRecon` | Covered: `system_info` |
-| `Arc`, `Slack` | Not covered |
+| `Arc` | Covered: `arc_history` |
+| `Slack` | Not covered |
 | `ProvenanceTracking` | Covered: `exec_policy` |
 | `ConfigurationProfiles` | Covered: `configuration_profiles`, `managed_preferences` |
 | `XProtectBehavioralService` | Covered: `xprotect_events`. Read on the test Mac 2026-12-14: 355 events under 15 rules |
@@ -682,7 +691,8 @@ and settings.
 | `MacOSUserPasswordHashesPlistFile`, `MacOSDirectoryServicesLocalNodesSQLiteDatabaseFile` | Covered: `local_accounts` |
 | `AnyDeskLogFile` | Covered: `anydesk` |
 | `MicrosoftOfficeMRU` | Windows only: `office_mru` |
-| `CloudStorageClients`, `DropboxClient`, `GoogleDriveClient` | Windows only: `dropbox_metadata`, `google_drive_logs` |
+| `CloudStorageClients`, `GoogleDriveClient` | Covered: `onedrive_files`, `onedrive_logs`, `google_drive_logs` |
+| `DropboxClient` | Defined, not parsed: `dropbox_metadata`. Kept and not read |
 | `MacOSMailEnvelopIndex` | Covered: `mail_messages` |
 | `MacOSMailAccounts`, `MacOSMailBackupTOC`, `MacOSMailboxes`, `MacOSMailDownloadAttachments`, `MacOSMailIMAP`, `MacOSMailMainDirectory`, `MacOSMailOpenedAttachments`, `MacOSMailPOP`, `MacOSMailPreferences`, `MacOSMailRecentContacts`, `MacOSMailSignatures` | Not covered: Mail |
 | `MacOSiOSBackupInfo`, `MacOSiOSBackupManifest`, `MacOSiOSBackupStatus` | Covered: `device_backups` |

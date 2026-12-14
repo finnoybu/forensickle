@@ -387,7 +387,8 @@ impl Parser for OneDriveFiles {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        // The files are the same on a Mac; only the folder differs.
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -636,7 +637,8 @@ impl Parser for GoogleDrive {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        // The files are the same on a Mac; only the folder differs.
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {

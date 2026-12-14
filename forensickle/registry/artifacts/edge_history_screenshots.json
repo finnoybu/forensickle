@@ -21,7 +21,16 @@
       "source_paths": [
         "~/Library/Application Support/Microsoft Edge/*/History",
         "~/Library/Application Support/Microsoft Edge/*/History-journal",
-        "~/Library/Application Support/Microsoft Edge/*/History-wal"
+        "~/Library/Application Support/Microsoft Edge/*/History-wal",
+        "~/Library/Application Support/Microsoft Edge Beta/*/History",
+        "~/Library/Application Support/Microsoft Edge Dev/*/History",
+        "~/Library/Application Support/Microsoft Edge Canary/*/History",
+        "~/Library/Application Support/Microsoft Edge Beta/*/History-journal",
+        "~/Library/Application Support/Microsoft Edge Dev/*/History-journal",
+        "~/Library/Application Support/Microsoft Edge Canary/*/History-journal",
+        "~/Library/Application Support/Microsoft Edge Beta/*/History-wal",
+        "~/Library/Application Support/Microsoft Edge Dev/*/History-wal",
+        "~/Library/Application Support/Microsoft Edge Canary/*/History-wal"
       ],
       "module": "edge_history_screenshots",
       "source_type": "sqlite_database"

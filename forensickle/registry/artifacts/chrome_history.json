@@ -21,7 +21,16 @@
       "source_paths": [
         "~/Library/Application Support/Google/Chrome/*/History",
         "~/Library/Application Support/Google/Chrome/*/History-journal",
-        "~/Library/Application Support/Google/Chrome/*/History-wal"
+        "~/Library/Application Support/Google/Chrome/*/History-wal",
+        "~/Library/Application Support/Google/Chrome Beta/*/History",
+        "~/Library/Application Support/Google/Chrome Dev/*/History",
+        "~/Library/Application Support/Google/Chrome Canary/*/History",
+        "~/Library/Application Support/Google/Chrome Beta/*/History-journal",
+        "~/Library/Application Support/Google/Chrome Dev/*/History-journal",
+        "~/Library/Application Support/Google/Chrome Canary/*/History-journal",
+        "~/Library/Application Support/Google/Chrome Beta/*/History-wal",
+        "~/Library/Application Support/Google/Chrome Dev/*/History-wal",
+        "~/Library/Application Support/Google/Chrome Canary/*/History-wal"
       ],
       "module": "chrome_history",
       "source_type": "sqlite_database"

@@ -70,6 +70,7 @@ mod mac_databases;
 mod mac_fsevents;
 mod mac_management;
 mod mac_network;
+mod mac_office;
 mod mac_policy;
 mod mac_policy_db;
 mod mac_startup;
@@ -457,6 +458,8 @@ static PARSERS: &[&dyn Parser] = &[
     &browser::Chromium("edge_history"),
     &browser::Chromium("brave_history"),
     &browser::Chromium("opera_history"),
+    &browser::Chromium("arc_history"),
+    &browser::Chromium("vivaldi_history"),
     &browser::Firefox,
     &browser::Safari,
     &launchd::LaunchItems("launch_agents"),
@@ -469,6 +472,7 @@ static PARSERS: &[&dyn Parser] = &[
     &shell_history::ShellHistory,
     &cron::CronJobs,
     &install_log::InstallLog,
+    &mac_office::OfficeFileAccess,
     &mac_syslog::SystemLog,
     &mac_syslog::TimeMachine,
     &mac_syslog::Periodic,

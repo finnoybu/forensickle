@@ -1302,6 +1302,8 @@ mod tests {
             "edge_history",
             "brave_history",
             "opera_history",
+            "arc_history",
+            "vivaldi_history",
             "firefox_history",
         ] {
             assert!(crate::lookup(id, Platform::Macos).is_some(), "{id}");

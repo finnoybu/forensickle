@@ -21,7 +21,13 @@
       "source_paths": [
         "~/Library/Application Support/BraveSoftware/Brave-Browser/*/History",
         "~/Library/Application Support/BraveSoftware/Brave-Browser/*/History-journal",
-        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/History-wal"
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/History-wal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser-Beta/*/History",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/*/History",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser-Beta/*/History-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/*/History-journal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser-Beta/*/History-wal",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/*/History-wal"
       ],
       "module": "brave_history",
       "source_type": "sqlite_database"

@@ -15,6 +15,15 @@
       ],
       "module": "dropbox_metadata",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.dropbox/instance*/*.dbx",
+        "~/.dropbox/*.json",
+        "~/.dropbox/logs/*"
+      ],
+      "module": "dropbox_metadata",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

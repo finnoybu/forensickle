@@ -21,7 +21,16 @@
       "source_paths": [
         "~/Library/Application Support/Microsoft Edge/*/WebAssistDatabase",
         "~/Library/Application Support/Microsoft Edge/*/WebAssistDatabase-journal",
-        "~/Library/Application Support/Microsoft Edge/*/WebAssistDatabase-wal"
+        "~/Library/Application Support/Microsoft Edge/*/WebAssistDatabase-wal",
+        "~/Library/Application Support/Microsoft Edge Beta/*/WebAssistDatabase",
+        "~/Library/Application Support/Microsoft Edge Dev/*/WebAssistDatabase",
+        "~/Library/Application Support/Microsoft Edge Canary/*/WebAssistDatabase",
+        "~/Library/Application Support/Microsoft Edge Beta/*/WebAssistDatabase-journal",
+        "~/Library/Application Support/Microsoft Edge Dev/*/WebAssistDatabase-journal",
+        "~/Library/Application Support/Microsoft Edge Canary/*/WebAssistDatabase-journal",
+        "~/Library/Application Support/Microsoft Edge Beta/*/WebAssistDatabase-wal",
+        "~/Library/Application Support/Microsoft Edge Dev/*/WebAssistDatabase-wal",
+        "~/Library/Application Support/Microsoft Edge Canary/*/WebAssistDatabase-wal"
       ],
       "module": "edge_navigation_history",
       "source_type": "sqlite_database"
