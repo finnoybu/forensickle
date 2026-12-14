@@ -1607,7 +1607,13 @@ impl Parser for CodexEvents {
                 // What a tool was given: JSON in text for most, and the
                 // text itself for the tools that take text.
                 let arguments = of("arguments").or_else(|| of("input"));
-                let output = of("output");
+                // A newer Codex keeps a command that ran inside an `item`,
+                // and what a tool gave back as a list of text parts.
+                let item = payload.get("item");
+                let of_item = |name: &str| item.and_then(|item| item.get(name));
+                let output = of("output")
+                    .or_else(|| joined_text(payload.get("output")))
+                    .or_else(|| of_item("aggregated_output").and_then(text_of));
                 let ran = kind.as_deref() == Some("exec_command_end");
                 put(
                     &mut entry,
@@ -1618,6 +1624,11 @@ impl Parser for CodexEvents {
                         .cloned()
                         .or_else(|| codex_command(of("arguments").as_deref()))
                         .or_else(|| codex_local_command(payload))
+                        .or_else(|| {
+                            of_item("command")
+                                .filter(|command| command.is_array())
+                                .cloned()
+                        })
                         .unwrap_or(Value::Null),
                 );
                 put(&mut entry, "arguments", json!(arguments));
@@ -1627,6 +1638,7 @@ impl Parser for CodexEvents {
                     json!(payload
                         .get("exit_code")
                         .and_then(Value::as_i64)
+                        .or_else(|| of_item("exit_code").and_then(Value::as_i64))
                         .or_else(|| codex_exit_code(output.as_deref()))),
                 );
                 put(&mut entry, "output", json!(output));
@@ -1635,11 +1647,23 @@ impl Parser for CodexEvents {
                     "command_source",
                     json!(of("source").filter(|_| ran)),
                 );
-                put(&mut entry, "cwd", json!(of("cwd")));
-                put(&mut entry, "status", json!(of("status")));
+                put(
+                    &mut entry,
+                    "cwd",
+                    json!(of("cwd").or_else(|| of_item("cwd").and_then(text_of))),
+                );
+                put(
+                    &mut entry,
+                    "status",
+                    json!(of("status").or_else(|| of_item("status").and_then(text_of))),
+                );
                 put(&mut entry, "stdout", json!(of("stdout")));
                 put(&mut entry, "stderr", json!(of("stderr")));
-                put(&mut entry, "duration_ms", json!(codex_duration(payload)));
+                put(
+                    &mut entry,
+                    "duration_ms",
+                    json!(codex_duration(payload).or_else(|| item.and_then(codex_duration))),
+                );
                 put(&mut entry, "changes", json!(codex_changes(payload)));
                 put(
                     &mut entry,
@@ -1664,7 +1688,16 @@ impl Parser for CodexEvents {
                     "git_repository",
                     json!(of_git("repository_url")),
                 );
-                put(&mut entry, "approval_policy", json!(of("approval_policy")));
+                // A word in an older Codex, and in a newer one a set of
+                // answers, which is given as it is stored.
+                put(
+                    &mut entry,
+                    "approval_policy",
+                    payload
+                        .get("approval_policy")
+                        .cloned()
+                        .unwrap_or(Value::Null),
+                );
                 put(&mut entry, "thread_name", json!(of("thread_name")));
                 put(
                     &mut entry,
@@ -2721,6 +2754,53 @@ mod tests {
         assert_eq!(session["records"]["event_msg: exec_command_end"], 1);
         assert_eq!(session["records"]["world_state"], 1);
         assert_eq!(session["error"], Value::Null);
+    }
+
+    #[test]
+    fn what_a_newer_codex_writes_in_another_shape_is_still_given() {
+        let newer = lines(&[
+            item(
+                "session_meta",
+                json!({"id": "newer-1", "cli_version": "0.200.0"}),
+            ),
+            // How commands are approved is a set of answers, not a word.
+            item(
+                "turn_context",
+                json!({"cwd": "D:\\work\\site", "approval_policy": {"granular": {"rules": true}}}),
+            ),
+            // What a tool gave back is a list of text parts.
+            item(
+                "response_item",
+                json!({"type": "custom_tool_call_output", "call_id": "c1",
+                "output": [{"type": "input_text", "text": "one"}, {"type": "input_text", "text": "two"}]}),
+            ),
+            // A command that ran is inside an item.
+            item(
+                "event_msg",
+                json!({"type": "item_completed", "item": {"type": "CommandExecution", "id": "e1",
+                "command": ["dir", "/b"], "cwd": "D:\\work\\site", "status": "completed",
+                "aggregated_output": "page.html", "exit_code": 0,
+                "duration": {"secs": 1, "nanos": 500000000}}}),
+            ),
+        ]);
+        let entries = CodexEvents
+            .parse(&[SourceFile::from_bytes(ROLLOUT, newer)])
+            .unwrap();
+        crate::assert_declared_fields("codex_events", &CODEX_EVENT_FIELDS, &entries);
+        assert_eq!(
+            entries[1]["approval_policy"],
+            json!({"granular": {"rules": true}})
+        );
+        assert_eq!(entries[2]["output"], "one\ntwo");
+        let ran = &entries[3];
+        assert_eq!(ran["command"], json!(["dir", "/b"]));
+        assert_eq!(ran["cwd"], "D:\\work\\site");
+        assert_eq!(ran["status"], "completed");
+        assert_eq!(ran["output"], "page.html");
+        assert_eq!(ran["exit_code"], 0);
+        assert_eq!(ran["duration_ms"], 1500);
+        // The item is still given as stored.
+        assert!(ran["raw"].as_str().unwrap().contains("CommandExecution"));
     }
 
     #[test]
