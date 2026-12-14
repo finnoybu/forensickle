@@ -88,7 +88,7 @@ fn to_base64(bytes: &[u8]) -> String {
 }
 
 /// A key's fingerprint as `ssh-keygen -l` prints it.
-fn fingerprint(key: &str) -> Option<String> {
+pub(crate) fn fingerprint(key: &str) -> Option<String> {
     let bytes = from_base64(key).filter(|bytes| !bytes.is_empty())?;
     Some(format!("SHA256:{}", to_base64(&Sha256::digest(&bytes))))
 }

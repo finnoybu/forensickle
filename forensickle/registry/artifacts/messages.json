@@ -1,0 +1,25 @@
+{
+  "artifact_id": "messages",
+  "display_name": "Messages",
+  "category": "File and Folder Activity",
+  "description": "Every message in Messages: when it was sent, read and delivered, who it was with, the conversation, what was written, and the files sent with it. In the fullest profile only.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Messages/chat.db",
+        "~/Library/Messages/chat.db-wal",
+        "~/Library/Messages/chat.db-shm"
+      ],
+      "module": "messages",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "data_exfiltration"
+  ]
+}

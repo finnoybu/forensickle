@@ -1,0 +1,24 @@
+{
+  "artifact_id": "ssh_keys",
+  "display_name": "SSH Keys Held",
+  "category": "Remote Access",
+  "description": "The public keys in each person's .ssh folder, each with its fingerprint: a public key there says the person holds the private one. Private keys are not collected.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/.ssh/*.pub"
+      ],
+      "module": "ssh_keys",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "lateral_movement",
+    "credential_access",
+    "configuration"
+  ]
+}

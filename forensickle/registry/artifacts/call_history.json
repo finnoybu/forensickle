@@ -1,0 +1,25 @@
+{
+  "artifact_id": "call_history",
+  "display_name": "Call History",
+  "category": "File and Folder Activity",
+  "description": "Each telephone and FaceTime call the Mac knows of: when, how long, which way it went, whether it was answered, and the other party.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/CallHistoryDB/CallHistory.storedata",
+        "~/Library/Application Support/CallHistoryDB/CallHistory.storedata-wal",
+        "~/Library/Application Support/CallHistoryDB/CallHistory.storedata-shm"
+      ],
+      "module": "call_history",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "device_usage"
+  ]
+}
