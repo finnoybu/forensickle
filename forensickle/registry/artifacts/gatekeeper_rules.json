@@ -12,7 +12,10 @@
       "source_paths": [
         "/var/db/SystemPolicyConfiguration/SystemPolicy",
         "/var/db/SystemPolicyConfiguration/SystemPolicy-wal",
-        "/var/db/SystemPolicyConfiguration/SystemPolicy-shm"
+        "/var/db/SystemPolicyConfiguration/SystemPolicy-shm",
+        "/var/db/SystemPolicy",
+        "/var/db/SystemPolicy-wal",
+        "/var/db/SystemPolicy-shm"
       ],
       "module": "gatekeeper_rules",
       "source_type": "sqlite_database"

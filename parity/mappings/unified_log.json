@@ -60,7 +60,8 @@
         "Records one thread logged at one tick are told apart by their order, which run_log_show.py counts on both sides as Nth.",
         "`log show` writes 0 for a record within no activity, which is compared as no value. For a log or signpost it also gives the activity its own was begun within, taken from that activity's record; Forensickle gives that on the activity's record alone, and it is compared there.",
         "`log show` puts marks around a signpost value that a tool is to pick out; run_log_show.py takes the marks off before comparing.",
-        "Forensickle also gives an entry where the system says it lost records; `log show` writes no line for those in this style, and they are counted apart."
+        "Forensickle also gives an entry where the system says it lost records; `log show` writes no line for those in this style, and they are counted apart.",
+        "Of a program's account of its state `log show` writes the title and then what the program gave, as text in a form of its own. Forensickle gives the title as the message and what was given as values in `state`; the titles are compared and the rest is not."
       ]
     }
   }

@@ -1437,8 +1437,16 @@ files with no `state.sqlite`.
 - What still differs from `log show`: a value of a kind a program names
   for itself (`mdns:`, `network:tcp_flags`, `odtypes:`, `location:`) is
   given as its number where `log show` gives a word, in about one message
-  in a hundred; and of a program's account of its state only the title is
-  read, not what follows it.
+  in a hundred. Of a program's account of its state only the title was
+  read; what the program gave is now read too, as values where it is a
+  property list (164 of the 258 there) and as its bytes, with the names
+  of what reads them, where it is a kind of the program's own. `log show`
+  writes it as text, and the two are not compared.
+- Fifteen artifacts added on macOS 27 the same day were collected there:
+  all that have a source on macOS 12 are read without an error. One had
+  none: the Gatekeeper rules are in `/var/db/SystemPolicy` on that
+  version, which the definition now names (2,740 entries). With Brave
+  opened once, mac_apt's comparisons at parity are fifteen.
 - osquery, read once beside a collection, without root and before
   `run_osquery.py` was there to use: launch agents and daemons agree in
   every field both report, and the hosts file and shell history agree. It

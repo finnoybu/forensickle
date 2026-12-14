@@ -52,6 +52,12 @@
 //!   message            the wording with its values put in. A value the
 //!                      system did not keep reads `<private>`
 //!   format             the wording as written
+//!   state              for a state record, what the program gave: its
+//!                      `kind` (`plist`, `protobuf` or `custom`); the
+//!                      `values`, where it is a property list; and
+//!                      where it is not, the `data` as base64 with the
+//!                      `decoder_library` and `decoder_type` the program
+//!                      named to read it. The message is its title
 //!   error              why a file, or a record's wording, could not
 //!                      be read
 
@@ -66,7 +72,7 @@ use crate::{ParseError, Parser, ReadSeek, SourceFile};
 
 pub struct UnifiedLog;
 
-const FIELDS: [&str; 22] = [
+const FIELDS: [&str; 23] = [
     "source",
     "store",
     "time",
@@ -86,6 +92,7 @@ const FIELDS: [&str; 22] = [
     "activity_id",
     "message",
     "format",
+    "state",
     "error",
     "signpost_id",
     "parent_activity_id",
@@ -1405,8 +1412,8 @@ impl Trace<'_, '_> {
         sink(Value::Object(entry))
     }
 
-    /// A program's account of its own state, given when asked. Only
-    /// what it is called is read.
+    /// A program's account of its own state, given when asked: what it
+    /// is called, and what it gave.
     fn state(
         &mut self,
         chunk: &[u8],
@@ -1428,6 +1435,41 @@ impl Trace<'_, '_> {
             entry.insert("sender_uuid".into(), json!(dashed(&sender)));
         }
         entry.insert("message".into(), json!(text_at(chunk, 56 + 128)));
+        // What kind of data it is and how long, then two names for
+        // what reads a kind of the program's own, the title, the data.
+        if let (Some(kind), Some(size)) = (u32_at(chunk, 48), u32_at(chunk, 52)) {
+            let data = chunk
+                .get(248..(248 + size as usize).min(chunk.len()))
+                .unwrap_or_default();
+            let mut state = Map::new();
+            state.insert(
+                "kind".into(),
+                match kind {
+                    1 => json!("plist"),
+                    2 => json!("protobuf"),
+                    3 => json!("custom"),
+                    other => json!(other),
+                },
+            );
+            let values = (kind == 1).then(|| crate::plist::read(data).ok()).flatten();
+            match values {
+                Some(values) => {
+                    state.insert("values".into(), values.to_json());
+                }
+                None => {
+                    let named = |at: usize| {
+                        chunk
+                            .get(at..at + 64)
+                            .and_then(|field| text_at(field, 0))
+                            .filter(|name| !name.is_empty())
+                    };
+                    state.insert("decoder_library".into(), json!(named(56)));
+                    state.insert("decoder_type".into(), json!(named(120)));
+                    state.insert("data".into(), json!(base64(data)));
+                }
+            }
+            entry.insert("state".into(), Value::Object(state));
+        }
         sink(Value::Object(entry))
     }
 
@@ -1976,6 +2018,11 @@ mod tests {
     /// A trace file of one process and two records, its chunk set
     /// wrapped as `wrap` wraps it.
     fn trace(wrap: &dyn Fn(&[u8]) -> Vec<u8>) -> Vec<u8> {
+        trace_with(wrap, &[])
+    }
+
+    /// The same file with more chunks after the one of records.
+    fn trace_with(wrap: &dyn Fn(&[u8]) -> Vec<u8>, more: &[u8]) -> Vec<u8> {
         let mut header = vec![0u8; 40];
         header.extend(0x6102u32.to_le_bytes());
         header.extend(24u32.to_le_bytes());
@@ -2027,7 +2074,9 @@ mod tests {
 
         let mut out = chunk(0x1000, &header);
         out.extend(chunk(0x600b, &catalog));
-        out.extend(chunk(0x600d, &wrap(&chunk(0x6001, &firehose))));
+        let mut inner = chunk(0x6001, &firehose);
+        inner.extend(more);
+        out.extend(chunk(0x600d, &wrap(&inner)));
         out
     }
 
@@ -2072,6 +2121,61 @@ mod tests {
                 uuidtext(),
             ),
         ]
+    }
+
+    /// A program's account of its state: what kind, the two names for
+    /// what reads it, its title, and the data.
+    fn state_chunk(kind: u32, library: &str, of_type: &str, data: &[u8]) -> Vec<u8> {
+        let name = |text: &str| {
+            let mut field = text.as_bytes().to_vec();
+            field.resize(64, 0);
+            field
+        };
+        let mut body = 500u64.to_le_bytes().to_vec();
+        body.extend(9u32.to_le_bytes());
+        body.extend([0u8; 4]);
+        body.extend(2_500_000_000u64.to_le_bytes());
+        body.extend(0x8000_0000_0000_0042u64.to_le_bytes());
+        body.extend(PROGRAM);
+        body.extend(kind.to_le_bytes());
+        body.extend((data.len() as u32).to_le_bytes());
+        body.extend(name(library));
+        body.extend(name(of_type));
+        body.extend(name("Editor settings"));
+        body.extend(data);
+        chunk(0x6003, &body)
+    }
+
+    #[test]
+    fn a_state_is_given_with_what_the_program_gave() {
+        use crate::plist::build::{binary, dict, text};
+        let mut more = state_chunk(1, "", "", &binary(&dict(&[("mode", text("quiet"))])));
+        more.extend(state_chunk(3, "EditorKit", "EditorState", &[1, 2, 3]));
+        let entries = UnifiedLog
+            .parse(&sources(trace_with(&plain, &more)))
+            .unwrap();
+        crate::assert_declared_fields("unified_log", UnifiedLog.fields(), &entries);
+        assert_eq!(entries.len(), 4);
+        let listed = &entries[2];
+        assert_eq!(listed["event_type"], "state");
+        assert_eq!(listed["message"], "Editor settings");
+        assert_eq!(listed["activity_id"], 0x42);
+        assert_eq!(
+            listed["state"],
+            json!({"kind": "plist", "values": {"mode": "quiet"}})
+        );
+        // A kind of the program's own is given as it is, with what the
+        // program named to read it.
+        assert_eq!(
+            entries[3]["state"],
+            json!({
+                "kind": "custom",
+                "decoder_library": "EditorKit",
+                "decoder_type": "EditorState",
+                "data": "AQID",
+            })
+        );
+        assert!(entries[0]["state"].is_null());
     }
 
     #[test]

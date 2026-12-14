@@ -107,6 +107,11 @@ def reference_rows(out: Path):
             message = row.get("eventMessage")
             if kind == "signpostEvent" and message:
                 message = MARKED.sub(r"\1", message)
+            if kind == "stateEvent" and message:
+                # After the title `log show` writes out what the program
+                # gave, in a form of its own. Forensickle gives that as
+                # values in `state`; the title is what is compared.
+                message = message.split("\n", 1)[0]
             # A record within no activity has 0 for it. The activity a
             # log or signpost's own activity was begun within is not in
             # the record: `log show` takes it from that activity's.
