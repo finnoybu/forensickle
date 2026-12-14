@@ -1,0 +1,25 @@
+{
+  "artifact_id": "saved_application_state",
+  "display_name": "Saved Application State",
+  "category": "File and Folder Activity",
+  "description": "The windows each application had open when it was last left, kept so it can come back as it was: each window's title, which is commonly the document, folder, page or conversation open in it, with where it was on the screen. The list outlasts the application's being quit. What was in the windows is kept encrypted and is not read.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Saved Application State/*.savedState/windows.plist",
+        "~/Library/Containers/*/Data/Library/Saved Application State/*.savedState/windows.plist"
+      ],
+      "module": "saved_application_state",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_knowledge",
+    "execution"
+  ]
+}

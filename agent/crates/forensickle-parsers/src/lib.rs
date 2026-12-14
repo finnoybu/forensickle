@@ -73,6 +73,8 @@ mod mac_network;
 mod mac_office;
 mod mac_policy;
 mod mac_policy_db;
+mod mac_power;
+mod mac_saved_state;
 mod mac_startup;
 mod mac_syslog;
 mod mac_usage;
@@ -473,6 +475,8 @@ static PARSERS: &[&dyn Parser] = &[
     &cron::CronJobs,
     &install_log::InstallLog,
     &mac_office::OfficeFileAccess,
+    &mac_power::PowerLog,
+    &mac_saved_state::SavedApplicationState,
     &mac_syslog::SystemLog,
     &mac_syslog::TimeMachine,
     &mac_syslog::Periodic,

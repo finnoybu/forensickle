@@ -50,12 +50,12 @@ Each item is one of:
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 18 | 0 | 0 | 5 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 12 | 1 | 0 | 9 | 5 |
-| mac_apt plugins for macOS (58) | 36 | 1 | 0 | 21 | 0 |
+| Velociraptor's exchange, macOS artifacts (27) | 13 | 1 | 0 | 8 | 5 |
+| mac_apt plugins for macOS (58) | 37 | 1 | 0 | 20 | 0 |
 | osquery tables that a Mac has (158) | 61 | 2 | 4 | 61 | 30 |
-| UAC artifacts for macOS (231) | 70 | 3 | 3 | 131 | 24 |
+| UAC artifacts for macOS (231) | 72 | 3 | 3 | 129 | 24 |
 | Aftermath modules (33) | 29 | 0 | 0 | 1 | 3 |
-| APOLLO databases a Mac has (14) | 9 | 0 | 0 | 5 | 0 |
+| APOLLO databases a Mac has (14) | 10 | 0 | 0 | 4 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 72 | 2 | 1 | 112 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and seventy-three artifacts are covered,** 53 of them the
-  AI tool artifacts and 120 the rest: `process_list`,
+- **One hundred and seventy-five artifacts are covered,** 53 of them the
+  AI tool artifacts and 122 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
@@ -102,7 +102,9 @@ What the counts say:
   changed on the volume (`fsevents`), what is in the Trash
   (`trash_items`), the snapshots each volume holds
   (`volume_snapshots`), the files that say where they came from
-  (`file_origins`), who listens to the keyboard (`event_taps`), the remote-control programs (`anydesk`,
+  (`file_origins`), who listens to the keyboard (`event_taps`), the power log
+  (`power_log`), the windows each application had open
+  (`saved_application_state`), the remote-control programs (`anydesk`,
   `teamviewer`), the older system log
   (`asl_log`) and the sign-ins in it (`login_history`), how the Mac was used and what it stopped
   (`document_revisions`, `screen_time`, `xprotect_events`), and
@@ -264,9 +266,10 @@ In the order they are proposed:
    file is kept from every program, an administrator's included, and the
    collection reports that it could not be read. Elsewhere it is read, Notification Center as `notifications`,
    and Finder's recent folders and the Dock as `finder_recents` and
-   `dock_items` (all 2026-12-14). Still to do: the power log, Screen
-   Time, saved application state, document revisions, and the
-   Spotlight store.
+   `dock_items` (all 2026-12-14). The power log is `power_log` and the
+   windows each application had open are `saved_application_state`
+   (2026-12-14); the test Mac kept no saved state, so that one is
+   tested on made-up data only. Still to do: the Spotlight store.
 9. **Network.** Begun 2026-12-13: the interfaces, the neighbour cache
    and the routes are asked of the kernel (`network_interfaces`,
    `arp_cache`, `routing_table`); the resolver files and the system's
@@ -382,7 +385,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Applications.NetworkUsage` | Not covered |
 | `Applications.Notes` | Covered: `notes` |
 | `Applications.Safari.Downloads` | Covered: `safari_history`, as its `download` records |
-| `Applications.SavedState` | Not covered |
+| `Applications.SavedState` | Covered: `saved_application_state`, the list of windows. What was in them is not read |
 | `Forensics.ASL` | Covered: `asl_log` |
 | `Network.ApplicationLayerFirewall` | Covered: `firewall_rules` |
 | `Network.Bluetooth` | Covered: `bluetooth_devices` |
@@ -436,7 +439,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `facetime`, `iDevice_backups`, `inetaccounts` | Covered: `facetime_links`, `device_backups`, `internet_accounts` |
 | `asl` | Covered: `asl_log` |
 | `documentrevisions`, `screentime` | Covered: `document_revisions`, `screen_time` |
-| `akd`, `applist`, `ard`, `calculator`, `cfurl_cache`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `siri`, `spotlight`, `terminalstate`, `wifi_intelligence` | Not covered |
+| `savedstate` | Covered: `saved_application_state` |
+| `akd`, `applist`, `ard`, `calculator`, `cfurl_cache`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `printjobs`, `quicklook`, `safaricookies`, `screensharing`, `siri`, `spotlight`, `terminalstate`, `wifi_intelligence` | Not covered |
 | `utmpx` | Covered: `utmpx` |
 
 ## osquery
@@ -569,7 +573,9 @@ a pattern.
 | `files/system/biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `files/system/network_application_usage` | Covered: `network_usage` |
 | `files/system/trash` | Covered: `trash_items` lists each Trash and `ds_store` reads its own file; the things in a Trash are not collected |
-| `files/system/powerlog`, `files/system/saved_application_state`, `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
+| `files/system/powerlog` | Covered: `power_log` |
+| `files/system/saved_application_state` | Covered: `saved_application_state` |
+| `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
 | `files/logs/macos`, `files/logs/wazuh`, `files/logs/apache`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs |
 | `files/ssh/authorized_keys`, `files/ssh/known_hosts`, `files/ssh/config` | Covered: `authorized_keys`, `known_hosts`, `ssh_config` |
@@ -654,7 +660,7 @@ database, since a database is what Forensickle would read.
 | `History.db` | Covered: `safari_history` |
 | `TCC.db` | Covered: `tcc_database` |
 | `QuarantineEventsV2` | Covered: `quarantine_events` |
-| `CurrentPowerlog.PLSQL` | Not covered: 39 queries: what the power log says of applications, the display, the network and the battery |
+| `CurrentPowerlog.PLSQL` | Covered: `power_log`, for the tables on programs, applications, sleep and wake, the network and devices (33,445 rows on the test Mac 2026-12-14). The tables on the battery and the display's brightness are not read |
 | `ExecPolicy`, `KextPolicy` | Covered: `exec_policy`, `kext_policy` |
 | `interactionC.db` | Not covered: who was contacted, by which application |
 | `netusage.sqlite` | Covered: `network_usage`, where macOS lets the file be read |

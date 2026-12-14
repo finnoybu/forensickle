@@ -1,0 +1,29 @@
+{
+  "artifact_id": "power_log",
+  "display_name": "Power Log",
+  "category": "Program Execution",
+  "description": "What the service that accounts for a Mac's energy wrote down, for about the last week: every program started and ended, the applications launched and which was in front, each sleep and wake with why, the programs that kept the Mac awake, how much each program sent and received, and the Bluetooth, camera, audio and display events it noted. The log's own clock is put right by the difference it records. The numbered codes are the system's own and are given as they are.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL",
+        "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL-wal",
+        "/private/var/db/powerlog/Library/BatteryLife/CurrentPowerlog.PLSQL-shm",
+        "/private/var/db/powerlog/Library/BatteryLife/Archives/*.PLSQL.gz",
+        "/private/var/db/powerlog/Library/BatteryLife/Archives/*.PLSQL"
+      ],
+      "module": "power_log",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity",
+    "network_activity",
+    "system_state"
+  ]
+}
