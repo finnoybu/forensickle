@@ -108,7 +108,7 @@ use crate::sqlite::{Database, Row, Value as Cell};
 use crate::{blank_on_disk, OnDisk, ParseError, Parser, SourceFile};
 
 /// An entry with every field empty but those that say where it is from.
-fn blank(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
+pub(crate) fn blank(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
     let mut entry = Map::new();
     for field in fields {
         entry.insert((*field).to_string(), Value::Null);
@@ -129,7 +129,7 @@ fn blank(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
 
 /// Runs a reader over each database, and turns what stops one into an
 /// entry that says so; what was read before that is kept.
-fn each_database(
+pub(crate) fn each_database(
     sources: &[SourceFile],
     fields: &[&str],
     read: fn(&SourceFile, &Database<'_>, &mut Vec<Value>) -> Result<(), String>,
@@ -722,7 +722,7 @@ impl AuthorizationDb {
             })?;
         }
         // For each rule, what it names, with the place of each in the order.
-        let mut map = |table: &str, other: &str| -> Result<HashMap<i64, Vec<(i64, i64)>>, String> {
+        let map = |table: &str, other: &str| -> Result<HashMap<i64, Vec<(i64, i64)>>, String> {
             let mut found: HashMap<i64, Vec<(i64, i64)>> = HashMap::new();
             if database.has_table(table) {
                 database.rows(table, &mut |_, row| {

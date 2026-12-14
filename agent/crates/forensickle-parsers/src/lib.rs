@@ -62,6 +62,8 @@ mod lnk;
 mod login_items;
 mod mac_apps;
 mod mac_databases;
+mod mac_policy;
+mod mac_policy_db;
 mod mac_startup;
 mod mac_wifi;
 mod machine;
@@ -476,6 +478,12 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_startup::AtJobs,
     &mac_startup::Sudoers,
     &mac_startup::PamConfig,
+    &mac_policy::Xprotect,
+    &mac_policy::CrashReports,
+    &mac_policy_db::ExecPolicy,
+    &mac_policy_db::KextPolicy,
+    &mac_policy_db::GatekeeperRules,
+    &mac_policy_db::NotarizationTickets,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

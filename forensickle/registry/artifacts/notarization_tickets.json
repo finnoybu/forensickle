@@ -1,0 +1,24 @@
+{
+  "artifact_id": "notarization_tickets",
+  "display_name": "Notarization Tickets",
+  "category": "Program Execution",
+  "description": "The tickets macOS keeps for programs Apple has checked, by hash.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/db/SystemPolicyConfiguration/Tickets",
+        "/var/db/SystemPolicyConfiguration/Tickets-wal",
+        "/var/db/SystemPolicyConfiguration/Tickets-shm"
+      ],
+      "module": "notarization_tickets",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "execution"
+  ]
+}

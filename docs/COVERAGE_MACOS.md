@@ -51,12 +51,12 @@ Each item is one of:
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 11 | 1 | 2 | 9 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 7 | 1 | 1 | 13 | 5 |
-| mac_apt plugins for macOS (58) | 14 | 2 | 6 | 36 | 0 |
-| osquery tables that a Mac has (158) | 22 | 2 | 19 | 85 | 30 |
-| UAC artifacts for macOS (231) | 36 | 2 | 20 | 149 | 24 |
-| Aftermath modules (33) | 21 | 0 | 1 | 8 | 3 |
+| mac_apt plugins for macOS (58) | 16 | 2 | 6 | 34 | 0 |
+| osquery tables that a Mac has (158) | 26 | 2 | 19 | 81 | 30 |
+| UAC artifacts for macOS (231) | 37 | 2 | 20 | 148 | 24 |
+| Aftermath modules (33) | 24 | 0 | 1 | 5 | 3 |
 | APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 43 | 2 | 9 | 133 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 44 | 2 | 9 | 132 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and six artifacts are covered,** 53 of them the AI tool
-  artifacts and 53 the rest: `process_list`,
+- **One hundred and twelve artifacts are covered,** 53 of them the AI tool
+  artifacts and 59 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
@@ -75,7 +75,10 @@ What the counts say:
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
   `cron_jobs`, `install_log`, `login_items`, `network_history`,
   `recent_items`, `spotlight_shortcuts`, `ds_store`,
-  `environment_vars`, `core_analytics`, `unified_log`, the sign-ins
+  `environment_vars`, `core_analytics`, `unified_log`, what was let
+  run and what failed (`exec_policy`, `kext_policy`,
+  `gatekeeper_rules`, `notarization_tickets`, `xprotect`,
+  `crash_reports`), the sign-ins
   (`utmpx`, `login_window`), what starts beside launch agents and cron
   (`launchd_overrides`, `system_extensions`, `kernel_extensions`,
   `security_agent_plugins`, `scripting_additions`, `emond_rules`,
@@ -184,10 +187,20 @@ In the order they are proposed:
    `sudoers`; 14 launchd overrides; 12 authorization plugins. The emond
    rules, the system extensions' list, `at` jobs and kernel extensions
    are tested on made-up files only: the test Mac has none.
-7. **What ran and what was let run.** The
-   ExecPolicy and KextPolicy databases, XProtect's files and the
-   database of its behavior service, Gatekeeper's last rejection, crash
-   reports.
+7. **What ran and what was let run.** Begun 2026-12-13: the ExecPolicy
+   database (`exec_policy`: each program macOS assessed, measured or
+   noted the origin of), the KextPolicy database (`kext_policy`),
+   Gatekeeper's rules and the tickets of notarized programs
+   (`gatekeeper_rules`, `notarization_tickets`), XProtect's definitions
+   (`xprotect`) and crash reports in both forms macOS writes
+   (`crash_reports`). Seen on a collection of the test Mac: 1,340
+   assessments, 533 origins, 2,718 rules, 105 tickets and 18 reports,
+   each count the same as the database's own. Its KextPolicy has
+   settings only, so the rows of that database are tested on made-up
+   files. Still to do: the database of XProtect's behavior service,
+   Gatekeeper's last rejection (a file of earlier versions), and the
+   names of the numbers ExecPolicy keeps for what it found, which are
+   given as they are.
 8. **What the system keeps of what was done.** Biome is read record
    by record since 2026-12-12; the values of some 30
    streams are named, and the other streams' are still to be. Since macOS 13 it holds much of what
@@ -319,7 +332,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `safari` | Covered: `safari_history` for history and downloads, and Safari's part of `browser_bookmarks` (with the reading list), `browser_suggestions` (the sites of its start page), `browser_extensions`, `browser_sessions` (closed tabs and windows, tab groups, tabs on other devices) and `browser_cookies`. The last session is read where Safari still writes it, which the test Mac's does not |
 | `fsevents` | Defined, not parsed: `fsevents`. Kept and not read |
 | `keychains` | Defined, not parsed: `keychain`. Kept and not read |
-| `quarantine` | Covered: `quarantine_events`. Gatekeeper's last rejection is not read |
+| `quarantine` | Covered: `quarantine_events`, and the ExecPolicy database in `exec_policy`. Gatekeeper's last rejection is not read |
 | `recentitems` | Covered: `recent_items`. The shared file lists only, with what each item's bookmark says of the file and its volume. Finder's recent searches and places are not read |
 | `spotlightshortcuts` | Covered: `spotlight_shortcuts` |
 | `tcc` | Covered: `tcc_database` |
@@ -333,7 +346,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `msoffice` | Windows only: `office_mru` |
 | `trash` | Covered: `ds_store` reads the Trash's own file, which gives where each thing in it was put there from. The files in the Trash are not listed from the folder itself |
 | `biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
-| `akd`, `applist`, `ard`, `asl`, `calculator`, `callhistory`, `cfurl_cache`, `crashreporter`, `dockitems`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `imessage`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `sudo_lastrun`, `terminalstate`, `wifi_intelligence`, `xprotect` | Not covered |
+| `crashreporter`, `xprotect` | Covered: `crash_reports`, `xprotect` |
+| `akd`, `applist`, `ard`, `asl`, `calculator`, `callhistory`, `cfurl_cache`, `dockitems`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `imessage`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `sudo_lastrun`, `terminalstate`, `wifi_intelligence` | Not covered |
 | `utmpx` | Covered: `utmpx` |
 
 ## osquery
@@ -371,10 +385,12 @@ only about a file the query names (`file`, `hash` and the like).
 | `authorization_mechanisms`, `authorizations`, `sudoers` | Covered: `authorization_db`, `sudoers` |
 | `suid_bin` | Not covered: programs that run as their owner |
 | `authorized_keys`, `known_hosts`, `user_ssh_keys`, `ssh_configs`, `sshd_config` | Not covered: SSH |
-| `gatekeeper`, `gatekeeper_approved_apps`, `xprotect_entries`, `xprotect_meta`, `xprotect_reports`, `sip_config`, `sandboxes`, `signature` | Not covered: Gatekeeper, XProtect, System Integrity Protection and code signatures |
+| `gatekeeper_approved_apps`, `xprotect_entries`, `xprotect_meta` | Covered: `gatekeeper_rules`, `xprotect` |
+| `gatekeeper`, `xprotect_reports`, `sip_config`, `sandboxes`, `signature` | Not covered: whether Gatekeeper is on, what XProtect reported, System Integrity Protection and code signatures |
 | `system_extensions`, `launchd_overrides` | Covered: `system_extensions`, `launchd_overrides` |
 | `kernel_extensions`, `event_taps` | Not covered: the kernel extensions loaded now, and who listens to the keyboard. `kernel_extensions` reads the ones installed, from their files |
-| `crashes`, `kernel_panics`, `asl` | Not covered: crash reports and the older system log |
+| `crashes` | Covered: `crash_reports` |
+| `kernel_panics`, `asl` | Not covered: the older system log, and of a panic report more than its first lines |
 | `safari_extensions` | Covered: `browser_extensions`, from Safari's own lists of them: the identifier, the developer's team, whether it is on, since when, and the sites it may read |
 | `package_install_history`, `package_bom`, `homebrew_packages`, `macports_packages`, `npm_packages`, `python_packages`, `jetbrains_plugins`, `vscode_extensions`, `ai_agent_skills`, `browser_plugins`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
 | `logged_in_users` | Covered: `utmpx` |
@@ -444,7 +460,8 @@ a pattern.
 | `files/browsers/vivaldi`, `files/browsers/cache` | Not covered |
 | `files/system/macos_system_extensions`, `files/system/macos_emond`, `files/system/macos_security_agent_plugins`, `files/system/macos_scripting_additions`, `system/security_authorizationdb` | Covered: `system_extensions`, `emond_rules`, `security_agent_plugins`, `scripting_additions`, `authorization_db`. UAC copies the folders whole; Forensickle reads each bundle's description and hashes its program |
 | `files/system/macos_privilegedhelpertools`, `files/system/startup_items`, `system/systemextensionsctl`, `system/kextstat`, `system/launchctl`, `system/sfltool`, `system/profiles` | Not covered: persistence outside launch agents and cron |
-| `files/system/xprotect`, `system/spctl`, `system/csrutil` | Not covered: XProtect, Gatekeeper and System Integrity Protection |
+| `files/system/xprotect` | Covered: `xprotect` |
+| `system/spctl`, `system/csrutil` | Not covered: whether Gatekeeper and System Integrity Protection are on |
 | `files/system/biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `files/system/powerlog`, `files/system/network_application_usage`, `files/system/saved_application_state`, `files/system/trash`, `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
@@ -500,7 +517,8 @@ Out of scope:
 | `BTM` | Covered: `login_items` |
 | `SystemRecon` | Windows only: `system_info` |
 | `Arc`, `Slack` | Not covered |
-| `ConfigurationProfiles`, `SystemConfig`, `ProvenanceTracking`, `XProtectBehavioralService` | Not covered |
+| `ProvenanceTracking` | Covered: `exec_policy` |
+| `ConfigurationProfiles`, `SystemConfig`, `XProtectBehavioralService` | Not covered |
 | `Emond`, `LoginHooks`, `Overrides`, `SystemExtensions` | Covered: `emond_rules`, `login_window`, `launchd_overrides`, `system_extensions` |
 | `Periodic` | Not covered: the periodic settings. The scripts themselves are in `cron_jobs` |
 | `FileWalker` | Not covered: a listing of the files in the folders malware uses, with their times |
@@ -522,7 +540,7 @@ database, since a database is what Forensickle would read.
 | `TCC.db` | Covered: `tcc_database` |
 | `QuarantineEventsV2` | Covered: `quarantine_events` |
 | `CurrentPowerlog.PLSQL` | Not covered: 39 queries: what the power log says of applications, the display, the network and the battery |
-| `ExecPolicy`, `KextPolicy` | Not covered: what Gatekeeper and the kernel were asked to allow |
+| `ExecPolicy`, `KextPolicy` | Covered: `exec_policy`, `kext_policy` |
 | `interactionC.db` | Not covered: who was contacted, by which application |
 | `netusage.sqlite` | Not covered: network use by process |
 | `RMAdminStore` | Not covered: Screen Time |
@@ -572,7 +590,8 @@ and settings.
 | `MacOSUtmpxFile` | Covered: `utmpx` |
 | `MacOSAuthorizationRulesSQLiteDatabaseFile`, `MacOSAtJobs`, `MacOSKernelExtensionFile`, `MacOSLoginWindowPlistFile` | Covered: `authorization_db`, `at_jobs`, `kernel_extensions`, `login_window`. Of the kernel extensions, those installed beside macOS's own are read and not the ones macOS ships |
 | `MacOSLoadedKexts`, `MacOSPeriodicSystemFunctionConfigurationFile`, `MacOSStartupItemsPlistFile`, `MacOSUserLoginItemsPlistFile` | Not covered: persistence outside launch agents and cron |
-| `MacOSAppleSetupDoneFile`, `MacOSApplicationBundleCacheSQLiteDatabaseFile`, `MacOSAssetCacheInfoSQLiteDatabaseFile`, `MacOSGatekeeperOpaqueConfigurationSQLiteDatabaseFile`, `MacOSInstallationHistoryPlistFile`, `MacOSSoftwareUpdatePreferencesPlistFile`, `MacOSSystemPolicySQLiteDatabaseFile` | Not covered: Gatekeeper and what was installed |
+| `MacOSAppleSetupDoneFile`, `MacOSApplicationBundleCacheSQLiteDatabaseFile`, `MacOSAssetCacheInfoSQLiteDatabaseFile`, `MacOSGatekeeperOpaqueConfigurationSQLiteDatabaseFile`, `MacOSInstallationHistoryPlistFile`, `MacOSSoftwareUpdatePreferencesPlistFile` | Not covered: Gatekeeper's other database and what was installed |
+| `MacOSSystemPolicySQLiteDatabaseFile` | Covered: `gatekeeper_rules` |
 | `SafariCookies`, `SafariExtensions`, `SafariFaviconsCacheSQLiteDatabaseFile` | Covered: `browser_cookies`, `browser_extensions`, `browser_favicons` |
 | `SafariAutoFillCorrectionsSQLiteDatabaseFile`, `SafariCacheSQLiteDatabaseFile`, `SafariPerSitePreferencesSQLiteDatabaseFile`, `SafariTabSnapshotsMetadataSQLiteDatabaseFile`, `SafariTouchIconCacheSettingsSQLiteDatabaseFile`, `WebKitPubSubSQLiteDatabaseFile` | Not covered: Safari's other files |
 | `BrowserCache`, `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage`, `ChromeStorage`, `ChromePlatformNotifications`, `ChromePreferences`, `ChromeSessionStorage`, `ChromiumBasedBrowsersCache`, `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile`, `FirefoxCache` | Not covered: the browsers' caches and stores |

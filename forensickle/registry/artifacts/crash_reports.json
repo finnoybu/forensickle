@@ -1,0 +1,46 @@
+{
+  "artifact_id": "crash_reports",
+  "display_name": "Crash and Diagnostic Reports",
+  "category": "Program Execution",
+  "description": "The reports macOS writes when a program crashes, hangs, is stopped for want of memory or uses too much of something: which program, from where, started by whom, when and why it ended. A report outlasts the program it is about.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/Logs/DiagnosticReports/*.ips",
+        "/Library/Logs/DiagnosticReports/*.crash",
+        "/Library/Logs/DiagnosticReports/*.diag",
+        "/Library/Logs/DiagnosticReports/*.hang",
+        "/Library/Logs/DiagnosticReports/*.spin",
+        "/Library/Logs/DiagnosticReports/*.panic",
+        "/Library/Logs/DiagnosticReports/Retired/*.ips",
+        "/Library/Logs/DiagnosticReports/Retired/*.crash",
+        "/Library/Logs/DiagnosticReports/Retired/*.diag",
+        "/Library/Logs/DiagnosticReports/Retired/*.hang",
+        "/Library/Logs/DiagnosticReports/Retired/*.spin",
+        "/Library/Logs/DiagnosticReports/Retired/*.panic",
+        "~/Library/Logs/DiagnosticReports/*.ips",
+        "~/Library/Logs/DiagnosticReports/*.crash",
+        "~/Library/Logs/DiagnosticReports/*.diag",
+        "~/Library/Logs/DiagnosticReports/*.hang",
+        "~/Library/Logs/DiagnosticReports/*.spin",
+        "~/Library/Logs/DiagnosticReports/*.panic",
+        "~/Library/Logs/DiagnosticReports/Retired/*.ips",
+        "~/Library/Logs/DiagnosticReports/Retired/*.crash",
+        "~/Library/Logs/DiagnosticReports/Retired/*.diag",
+        "~/Library/Logs/DiagnosticReports/Retired/*.hang",
+        "~/Library/Logs/DiagnosticReports/Retired/*.spin",
+        "~/Library/Logs/DiagnosticReports/Retired/*.panic"
+      ],
+      "module": "crash_reports",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "system_state"
+  ]
+}

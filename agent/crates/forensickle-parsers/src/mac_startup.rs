@@ -152,7 +152,7 @@ macro_rules! fields {
 }
 
 /// An entry for a source, with every field of the artifact there.
-fn begin(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
+pub(crate) fn begin(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
     let mut entry = file_fields(source);
     for field in fields {
         entry.entry((*field).to_string()).or_insert(Value::Null);
@@ -161,18 +161,18 @@ fn begin(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
 }
 
 /// An entry that says a source could not be read.
-fn failed(source: &SourceFile, fields: &[&str], why: impl Into<String>) -> Value {
+pub(crate) fn failed(source: &SourceFile, fields: &[&str], why: impl Into<String>) -> Value {
     let mut entry = begin(source, fields);
     entry.insert("error".into(), json!(why.into()));
     Value::Object(entry)
 }
 
 /// A source's text, whatever bytes are in it.
-fn text_of(source: &SourceFile) -> Result<String, ParseError> {
+pub(crate) fn text_of(source: &SourceFile) -> Result<String, ParseError> {
     Ok(String::from_utf8_lossy(&bytes_of(source)?).into_owned())
 }
 
-fn file_name(path: &str) -> &str {
+pub(crate) fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or_default()
 }
 

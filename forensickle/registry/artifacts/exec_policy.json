@@ -1,0 +1,24 @@
+{
+  "artifact_id": "exec_policy",
+  "display_name": "Execution Policy",
+  "category": "Program Execution",
+  "description": "What macOS checked before letting a program run for the first time: each program by its identifier, team and hash, and what was decided.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/db/SystemPolicyConfiguration/ExecPolicy",
+        "/var/db/SystemPolicyConfiguration/ExecPolicy-wal",
+        "/var/db/SystemPolicyConfiguration/ExecPolicy-shm"
+      ],
+      "module": "exec_policy",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "execution"
+  ]
+}

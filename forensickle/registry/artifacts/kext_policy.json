@@ -1,0 +1,25 @@
+{
+  "artifact_id": "kext_policy",
+  "display_name": "Kernel Extension Policy",
+  "category": "Persistence",
+  "description": "The kernel extensions someone was asked to allow, by developer and identifier, and whether they were allowed.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/db/SystemPolicyConfiguration/KextPolicy",
+        "/var/db/SystemPolicyConfiguration/KextPolicy-wal",
+        "/var/db/SystemPolicyConfiguration/KextPolicy-shm"
+      ],
+      "module": "kext_policy",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "privilege_escalation"
+  ]
+}

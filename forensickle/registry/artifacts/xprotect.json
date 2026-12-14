@@ -1,0 +1,31 @@
+{
+  "artifact_id": "xprotect",
+  "display_name": "XProtect Definitions",
+  "category": "System and Software",
+  "description": "What the Mac's built-in malware protection has to go by: the version of its definitions, each family of malware and rule it knows, and the browser extensions and plug-ins it refuses. Old definitions mean newer malware is let run.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Info.plist",
+        "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Resources/XProtect.meta.plist",
+        "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Resources/XProtect.plist",
+        "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Resources/XProtect.yara",
+        "/var/protected/xprotect/XProtect.bundle/Contents/Info.plist",
+        "/var/protected/xprotect/XProtect.bundle/Contents/Resources/XProtect.meta.plist",
+        "/var/protected/xprotect/XProtect.bundle/Contents/Resources/XProtect.plist",
+        "/var/protected/xprotect/XProtect.bundle/Contents/Resources/XProtect.yara",
+        "/Library/Apple/System/Library/CoreServices/XProtect.app/Contents/Info.plist"
+      ],
+      "module": "xprotect",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "system_state"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "artifact_id": "gatekeeper_rules",
+  "display_name": "Gatekeeper Rules",
+  "category": "System and Software",
+  "description": "Gatekeeper's own rules for what may run, be installed or be opened, with those someone added to let a program past it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/db/SystemPolicyConfiguration/SystemPolicy",
+        "/var/db/SystemPolicyConfiguration/SystemPolicy-wal",
+        "/var/db/SystemPolicyConfiguration/SystemPolicy-shm"
+      ],
+      "module": "gatekeeper_rules",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "configuration"
+  ]
+}
