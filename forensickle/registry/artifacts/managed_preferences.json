@@ -1,0 +1,24 @@
+{
+  "artifact_id": "managed_preferences",
+  "display_name": "Managed Preferences",
+  "category": "System and Software",
+  "description": "The settings an organisation has pushed to the Mac with configuration profiles, as they are in effect: each setting with the program it is for and whether it is the machine's or one user's.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/Managed Preferences/*.plist",
+        "/Library/Managed Preferences/*/*.plist"
+      ],
+      "module": "managed_preferences",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "persistence"
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "artifact_id": "privileged_helper_tools",
+  "display_name": "Privileged Helper Tools",
+  "category": "Persistence",
+  "description": "The programs applications have installed to run as root on their behalf, each hashed. The launch daemon that starts each is in launch_daemons.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/PrivilegedHelperTools/*"
+      ],
+      "module": "privileged_helper_tools",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "privilege_escalation",
+    "execution"
+  ]
+}

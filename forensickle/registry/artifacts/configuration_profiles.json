@@ -1,0 +1,24 @@
+{
+  "artifact_id": "configuration_profiles",
+  "display_name": "Configuration Profiles",
+  "category": "System and Software",
+  "description": "The store of the configuration profiles installed on the Mac, and the files that say whether it is enrolled in device management and whether profiles are installed. The settings the profiles put in effect are read as managed_preferences.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/db/ConfigurationProfiles/Store/*",
+        "/var/db/ConfigurationProfiles/Settings/*"
+      ],
+      "module": "configuration_profiles",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "persistence"
+  ]
+}

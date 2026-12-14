@@ -1,0 +1,30 @@
+{
+  "artifact_id": "remote_management",
+  "display_name": "Remote Management",
+  "category": "Remote Access",
+  "description": "How the Mac may be watched or controlled from another machine: the settings of screen sharing and of remote management, and whether each is switched on. The file that holds the screen sharing password is said to be there and its content is not given.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/Preferences/com.apple.RemoteManagement.plist",
+        "/Library/Preferences/com.apple.RemoteDesktop.plist",
+        "/Library/Preferences/com.apple.ARDAgent.plist",
+        "/Library/Preferences/com.apple.VNCSettings.txt",
+        "/etc/RemoteManagement.launchd",
+        "/etc/ScreenSharing.launchd",
+        "/Library/Application Support/Apple/Remote Desktop/RemoteManagement.launchd"
+      ],
+      "module": "remote_management",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "lateral_movement",
+    "configuration",
+    "persistence"
+  ]
+}

@@ -51,9 +51,9 @@ Each item is one of:
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 14 | 1 | 0 | 8 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 9 | 1 | 0 | 12 | 5 |
-| mac_apt plugins for macOS (58) | 21 | 2 | 1 | 34 | 0 |
-| osquery tables that a Mac has (158) | 54 | 2 | 4 | 68 | 30 |
-| UAC artifacts for macOS (231) | 55 | 2 | 8 | 142 | 24 |
+| mac_apt plugins for macOS (58) | 22 | 2 | 1 | 33 | 0 |
+| osquery tables that a Mac has (158) | 55 | 2 | 4 | 67 | 30 |
+| UAC artifacts for macOS (231) | 56 | 2 | 8 | 141 | 24 |
 | Aftermath modules (33) | 25 | 0 | 0 | 5 | 3 |
 | APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 51 | 2 | 5 | 129 | 14 |
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and thirty artifacts are covered,** 53 of them the AI
-  tool artifacts and 77 the rest: `process_list`,
+- **One hundred and thirty-six artifacts are covered,** 53 of them the
+  AI tool artifacts and 83 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
@@ -89,7 +89,11 @@ What the counts say:
   (`utmpx`, `login_window`), what starts beside launch agents and cron
   (`launchd_overrides`, `system_extensions`, `kernel_extensions`,
   `security_agent_plugins`, `scripting_additions`, `emond_rules`,
-  `at_jobs`, `authorization_db`, `sudoers`, `pam_config`), and
+  `at_jobs`, `authorization_db`, `sudoers`, `pam_config`,
+  `privileged_helper_tools`), who else has a hand on it
+  (`managed_preferences`, `configuration_profiles`,
+  `remote_management`, `sudo_timestamps`,
+  `gatekeeper_last_rejection`), and
   what the browsers keep beside their history, read by the parsers
   written for Windows (`browser_cookies`, `browser_logins`,
   `browser_extensions`, `browser_bookmarks`, `browser_sessions`,
@@ -186,7 +190,8 @@ In the order they are proposed:
 5. **Sign-ins.** Begun 2026-12-13: the `utmpx` file (`utmpx`: who is
    signed in now, the sessions that ended since the machine started,
    and when it started) and the login window's preferences
-   (`login_window`). Still to do: the last use of `sudo`, and sign-ins
+   (`login_window`). Added 2026-12-14: `sudo_timestamps`, the records
+   `sudo` keeps of each user's last use of it. Still to do: sign-ins
    before the last start, which macOS keeps in the unified log and not
    in a file of their own.
 6. **Persistence outside launch agents and cron.** Begun 2026-12-13:
@@ -200,8 +205,15 @@ In the order they are proposed:
    and the modules asked at each sign-in (`sudoers`, `pam_config`). The
    background task list is in `login_items`, the periodic scripts in
    `cron_jobs`, and the shells' startup files in `environment_vars`.
-   Still to do: configuration profiles, privileged helper tools,
-   startup items, and which kernel extensions are loaded. Seen on a
+   Added 2026-12-14: `privileged_helper_tools` (each hashed),
+   `managed_preferences` (the settings configuration profiles put in
+   effect), `configuration_profiles` (the files that say whether the
+   Mac is enrolled in device management, and the store's own files by
+   name) and `gatekeeper_last_rejection`. The test Mac has no helper
+   tools, no profiles installed, and Gatekeeper has refused nothing on
+   it, so those are tested on made-up files only; `sudo_timestamps`
+   read 25 records of the test Mac with no errors. Still to do: startup
+   items. Seen on a
    collection of the test Mac (2026-12-13): 208 authorization rules, the
    sign-in rule with its 16 plugins in order; 102 PAM lines; 18 lines of
    `sudoers`; 14 launchd overrides; 12 authorization plugins. The emond
@@ -237,7 +249,9 @@ In the order they are proposed:
    as `ssh_config`, `authorized_keys` and `known_hosts`, each key with
    the fingerprint `ssh-keygen` gives it. Still to do: DHCP leases, the
    name servers in effect where they come from the network and not
-   from a setting, and the remote management settings.
+   from a setting. The settings of screen sharing and remote
+   management are read as `remote_management` (2026-12-14); the screen
+   sharing password's file is said to be there and is not given.
 10. **Apple's own applications.** Messages, Mail, Notes, call history,
     FaceTime, iCloud Drive, internet accounts, backups of phones and
     tablets. These are large and hold what people wrote; they belong to
@@ -374,7 +388,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `trash` | Covered: `ds_store` reads the Trash's own file, which gives where each thing in it was put there from. The files in the Trash are not listed from the folder itself |
 | `biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `crashreporter`, `xprotect` | Covered: `crash_reports`, `xprotect` |
-| `akd`, `applist`, `ard`, `asl`, `calculator`, `callhistory`, `cfurl_cache`, `dockitems`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `imessage`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `sudo_lastrun`, `terminalstate`, `wifi_intelligence` | Not covered |
+| `sudo_lastrun` | Covered: `sudo_timestamps` |
+| `akd`, `applist`, `ard`, `asl`, `calculator`, `callhistory`, `cfurl_cache`, `dockitems`, `documentrevisions`, `domains`, `facetime`, `iCloud`, `iDeviceInfo`, `iDevice_backups`, `imessage`, `inetaccounts`, `launchpad`, `lesshst`, `msrdc`, `netusage`, `notes`, `notifications`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `terminalstate`, `wifi_intelligence` | Not covered |
 | `utmpx` | Covered: `utmpx` |
 
 ## osquery
@@ -407,7 +422,8 @@ only about a file the query names (`file`, `hash` and the like).
 | `chrome_extensions`, `chrome_extension_content_scripts`, `firefox_addons` | Covered in part: `browser_extensions`. Each extension and add-on, not the scripts it puts in pages |
 | `shared_folders` | Covered: `shares` |
 | `block_devices` | Windows only: `physical_disks` |
-| `account_policy_data`, `password_policy`, `ad_config`, `managed_policies` | Not covered: accounts' policies, the directory a Mac is joined to, and the profiles that manage it |
+| `managed_policies` | Covered: `managed_preferences` |
+| `account_policy_data`, `password_policy`, `ad_config` | Not covered: accounts' policies and the directory a Mac is joined to |
 | `alf`, `alf_exceptions`, `alf_explicit_auths` | Covered: `firewall_rules` |
 | `authorization_mechanisms`, `authorizations`, `sudoers` | Covered: `authorization_db`, `sudoers` |
 | `suid_bin` | Not covered: programs that run as their owner |
@@ -491,7 +507,8 @@ a pattern.
 | `files/applications/ai_tools/amp`, `files/applications/ai_tools/codebuff`, `files/applications/ai_tools/cursor`, `files/applications/ai_tools/droid`, `files/applications/ai_tools/gemini`, `files/applications/ai_tools/goose`, `files/applications/ai_tools/hermes`, `files/applications/ai_tools/kilo`, `files/applications/ai_tools/kimi`, `files/applications/ai_tools/kiro`, `files/applications/ai_tools/openclaw`, `files/applications/ai_tools/opencode`, `files/applications/ai_tools/pi_agent`, `files/applications/ai_tools/qwen` | Not covered: AI tools Forensickle reads on no platform |
 | `files/browsers/vivaldi`, `files/browsers/cache` | Not covered |
 | `files/system/macos_system_extensions`, `files/system/macos_emond`, `files/system/macos_security_agent_plugins`, `files/system/macos_scripting_additions`, `system/security_authorizationdb` | Covered: `system_extensions`, `emond_rules`, `security_agent_plugins`, `scripting_additions`, `authorization_db`. UAC copies the folders whole; Forensickle reads each bundle's description and hashes its program |
-| `files/system/macos_privilegedhelpertools`, `files/system/startup_items`, `system/systemextensionsctl`, `system/launchctl`, `system/sfltool`, `system/profiles` | Not covered: persistence outside launch agents and cron |
+| `files/system/macos_privilegedhelpertools` | Covered: `privileged_helper_tools` |
+| `files/system/startup_items`, `system/systemextensionsctl`, `system/launchctl`, `system/sfltool`, `system/profiles` | Not covered: persistence outside launch agents and cron |
 | `files/system/xprotect` | Covered: `xprotect` |
 | `system/spctl`, `system/csrutil`, `system/kextstat` | Covered: `security_settings`, `drivers` |
 | `files/system/biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |

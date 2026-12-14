@@ -1,0 +1,24 @@
+{
+  "artifact_id": "sudo_timestamps",
+  "display_name": "Sudo Timestamps",
+  "category": "System and Software",
+  "description": "The records sudo keeps so as not to ask for a password again: for each user who has used sudo, when they last did, who gave the password and in which terminal session.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/db/sudo/ts/*"
+      ],
+      "module": "sudo_timestamps",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "privilege_escalation",
+    "account_activity",
+    "execution"
+  ]
+}

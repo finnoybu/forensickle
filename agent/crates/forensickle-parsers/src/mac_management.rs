@@ -1,0 +1,736 @@
+//! Who else has a hand on a Mac: the settings an organisation manages,
+//! the ways in from another machine, the helpers that run as root, and
+//! the traces `sudo` and Gatekeeper leave.
+//!
+//! `managed_preferences`: one entry for each setting pushed to the Mac
+//! by a configuration profile: `scope` (`machine` or `user`),
+//! `managed_user` (whose it is, where it is a user's), `domain` (the
+//! program the setting is for), `key` and `value`.
+//!
+//! `remote_management`: one entry for each setting of screen sharing
+//! and remote management: `key` and `value`. The file that holds the
+//! screen sharing password is said to be there (`key` is
+//! `vnc_password`, `withheld` true) and its content is not given. A
+//! file whose being there is what switches the service on gives `key`
+//! `enabled`.
+//!
+//! `privileged_helper_tools`: one entry for each program installed to
+//! run as root on behalf of an application: `kind` (`mach_o`,
+//! `universal`, `script` or `other`) and `sha256`.
+//!
+//! `sudo_timestamps`: one entry for each record `sudo` keeps so as not
+//! to ask for a password again. The file is named for the user, and
+//! its `file_modified` is when that user last used `sudo`.
+//!   sudo_user             the user the file is for
+//!   record_type           `global`, `tty`, `ppid` or `lock`
+//!   disabled, any_user    the record's flags
+//!   auth_user_id          who gave the password
+//!   session_id            the terminal session it was given in
+//!   session_started       when that session's first process started
+//!   authenticated         when the password was last given there
+//!   terminal_or_parent    the terminal's device number, or the parent
+//!                         process, by `record_type`
+//!
+//! `gatekeeper_last_rejection`: one entry for the last program
+//! Gatekeeper refused, where it has refused one: `rejected_at`,
+//! `malware_type`, and all the file says in `details`.
+//!
+//! `configuration_profiles`: one entry for each file of the store of
+//! configuration profiles: `item` (the file's name), `meaning` for the
+//! files whose being there says something (whether the Mac is enrolled
+//! in device management, whether profiles are installed), and what a
+//! file that is a list of settings holds, in `details`.
+
+use forensickle_core::Platform;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+
+use crate::lnk::bytes_of;
+use crate::mac_startup::{begin, failed, file_name, text_of};
+use crate::plist::{self, Plist};
+use crate::{ParseError, Parser, SourceFile};
+
+macro_rules! fields {
+    ($name:ident: $($own:literal),* $(,)?) => {
+        const $name: &[&str] = &[
+            "path", "name", "username", "user_sid", "file_created", "file_modified",
+            "file_accessed", "file_changed", "file_size",
+            $($own,)*
+            "error",
+        ];
+    };
+}
+
+fields!(MANAGED_FIELDS: "scope", "managed_user", "domain", "key", "value");
+
+pub struct ManagedPreferences;
+
+impl Parser for ManagedPreferences {
+    fn artifact_id(&self) -> &'static str {
+        "managed_preferences"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        MANAGED_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            // A user's settings are in a folder named for the user.
+            let under = source
+                .original_path
+                .split_once("/Managed Preferences/")
+                .map_or("", |(_, under)| under);
+            let user = under.split_once('/').map(|(user, _)| user);
+            let file = file_name(&source.original_path);
+            let domain = file.strip_suffix(".plist").unwrap_or(file);
+            let top = match plist::read(&bytes_of(source)?) {
+                Ok(top) => top,
+                Err(why) => {
+                    entries.push(failed(source, MANAGED_FIELDS, why));
+                    continue;
+                }
+            };
+            for (key, value) in top.pairs() {
+                let mut entry = begin(source, MANAGED_FIELDS);
+                entry.insert(
+                    "scope".into(),
+                    json!(if user.is_some() { "user" } else { "machine" }),
+                );
+                entry.insert("managed_user".into(), json!(user));
+                entry.insert("domain".into(), json!(domain));
+                entry.insert("key".into(), json!(key));
+                entry.insert("value".into(), value.to_json());
+                entries.push(Value::Object(entry));
+            }
+        }
+        Ok(entries)
+    }
+}
+
+fields!(REMOTE_FIELDS: "key", "value", "withheld");
+
+pub struct RemoteManagement;
+
+impl Parser for RemoteManagement {
+    fn artifact_id(&self) -> &'static str {
+        "remote_management"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        REMOTE_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let one = |key: &str, value: Value, withheld: bool| {
+                let mut entry = begin(source, REMOTE_FIELDS);
+                entry.insert("key".into(), json!(key));
+                entry.insert("value".into(), value);
+                entry.insert("withheld".into(), json!(withheld));
+                Value::Object(entry)
+            };
+            let path = &source.original_path;
+            if path.ends_with("VNCSettings.txt") {
+                entries.push(one("vnc_password", Value::Null, true));
+            } else if path.ends_with(".launchd") {
+                entries.push(one("enabled", json!(text_of(source)?.trim()), false));
+            } else {
+                match plist::read(&bytes_of(source)?) {
+                    Ok(top) => {
+                        for (key, value) in top.pairs() {
+                            entries.push(one(key, value.to_json(), false));
+                        }
+                    }
+                    Err(why) => entries.push(failed(source, REMOTE_FIELDS, why)),
+                }
+            }
+        }
+        Ok(entries)
+    }
+}
+
+fields!(HELPER_FIELDS: "kind", "sha256");
+
+/// What kind of program a file is, by how it begins.
+fn program_kind(bytes: &[u8]) -> &'static str {
+    match bytes.get(..4) {
+        Some([0xcf, 0xfa, 0xed, 0xfe] | [0xce, 0xfa, 0xed, 0xfe]) => "mach_o",
+        Some([0xca, 0xfe, 0xba, 0xbe] | [0xca, 0xfe, 0xba, 0xbf]) => "universal",
+        Some([b'#', b'!', ..]) => "script",
+        _ => "other",
+    }
+}
+
+pub struct PrivilegedHelperTools;
+
+impl Parser for PrivilegedHelperTools {
+    fn artifact_id(&self) -> &'static str {
+        "privileged_helper_tools"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        HELPER_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let bytes = bytes_of(source)?;
+            let hash: String = Sha256::digest(&bytes)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
+            let mut entry = begin(source, HELPER_FIELDS);
+            entry.insert("kind".into(), json!(program_kind(&bytes)));
+            entry.insert("sha256".into(), json!(hash));
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
+fields!(SUDO_FIELDS:
+    "sudo_user", "record_type", "disabled", "any_user", "auth_user_id", "session_id",
+    "session_started", "authenticated", "terminal_or_parent",
+);
+
+/// The records of one of `sudo`'s timestamp files. Each begins with its
+/// version and its own length, so a record of a length not known is
+/// stepped over by that length.
+fn sudo_records(bytes: &[u8]) -> Result<Vec<Value>, String> {
+    let u16_at = |at: usize| {
+        bytes
+            .get(at..at + 2)
+            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+    };
+    let i32_at = |at: usize| {
+        bytes
+            .get(at..at + 4)
+            .map(|b| i32::from_le_bytes(b.try_into().unwrap()))
+    };
+    let i64_at = |at: usize| {
+        bytes
+            .get(at..at + 8)
+            .map(|b| i64::from_le_bytes(b.try_into().unwrap()))
+    };
+    let mut records = Vec::new();
+    let mut at = 0;
+    while at < bytes.len() {
+        let (Some(version), Some(size)) = (u16_at(at), u16_at(at + 2)) else {
+            return Err(format!("the record at byte {at} is cut short"));
+        };
+        let size = usize::from(size);
+        if size < 16 || at + size > bytes.len() {
+            return Err(format!(
+                "the record at byte {at} says it is {size} bytes long"
+            ));
+        }
+        let kind = u16_at(at + 4).unwrap_or_default();
+        let flags = u16_at(at + 6).unwrap_or_default();
+        // The second version put when the session started before when
+        // the password was given.
+        let (started, given, last) = if version >= 2 {
+            (i64_at(at + 16), i64_at(at + 32), at + 48)
+        } else {
+            (None, i64_at(at + 16), at + 32)
+        };
+        records.push(json!({
+            "record_type": match kind {
+                1 => "global".to_string(),
+                2 => "tty".to_string(),
+                3 => "ppid".to_string(),
+                4 => "lock".to_string(),
+                other => format!("type_{other}"),
+            },
+            "disabled": flags & 1 != 0,
+            "any_user": flags & 2 != 0,
+            "auth_user_id": i32_at(at + 8).map(|id| id as u32),
+            "session_id": i32_at(at + 12),
+            "session_started": started.filter(|seconds| *seconds > 0).map(|seconds| seconds * 1000),
+            "authenticated": given.filter(|seconds| *seconds > 0 && kind != 4).map(|seconds| seconds * 1000),
+            "terminal_or_parent": i32_at(last).filter(|_| last + 4 <= at + size && (kind == 2 || kind == 3)),
+        }));
+        at += size;
+    }
+    Ok(records)
+}
+
+pub struct SudoTimestamps;
+
+impl Parser for SudoTimestamps {
+    fn artifact_id(&self) -> &'static str {
+        "sudo_timestamps"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        SUDO_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let user = file_name(&source.original_path);
+            match sudo_records(&bytes_of(source)?) {
+                Ok(records) => {
+                    for record in records {
+                        let mut entry = begin(source, SUDO_FIELDS);
+                        entry.insert("sudo_user".into(), json!(user));
+                        if let Value::Object(record) = record {
+                            entry.extend(record);
+                        }
+                        entries.push(Value::Object(entry));
+                    }
+                }
+                Err(why) => {
+                    let mut entry = begin(source, SUDO_FIELDS);
+                    entry.insert("sudo_user".into(), json!(user));
+                    entry.insert("error".into(), json!(why));
+                    entries.push(Value::Object(entry));
+                }
+            }
+        }
+        Ok(entries)
+    }
+}
+
+fields!(REJECT_FIELDS: "rejected_at", "malware_type", "details");
+
+pub struct GatekeeperLastRejection;
+
+impl Parser for GatekeeperLastRejection {
+    fn artifact_id(&self) -> &'static str {
+        "gatekeeper_last_rejection"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        REJECT_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let top = match plist::read(&bytes_of(source)?) {
+                Ok(top) => top,
+                Err(why) => {
+                    entries.push(failed(source, REJECT_FIELDS, why));
+                    continue;
+                }
+            };
+            // The file is there with nothing in it until something is
+            // refused.
+            if top.pairs().is_empty() {
+                continue;
+            }
+            let mut entry = begin(source, REJECT_FIELDS);
+            entry.insert(
+                "rejected_at".into(),
+                json!(top.get("TimestampKey").and_then(Plist::time)),
+            );
+            entry.insert(
+                "malware_type".into(),
+                top.get("XProtectMalwareType")
+                    .map_or(Value::Null, Plist::to_json),
+            );
+            entry.insert("details".into(), top.to_json());
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
+fields!(PROFILE_FIELDS: "item", "meaning", "details");
+
+/// What a file of the profiles' settings says by being there.
+fn profile_flag(name: &str) -> Option<&'static str> {
+    Some(match name {
+        ".profilesAreInstalled" => "Configuration profiles are installed, or have been.",
+        ".cloudConfigNoActivationRecord" => "Apple has no enrolment record for this Mac: it is not assigned to an organisation's device management.",
+        ".cloudConfigRecordFound" => "Apple has an enrolment record for this Mac: it is assigned to an organisation's device management.",
+        ".cloudConfigRecordNotFound" => "No enrolment record was found for this Mac.",
+        ".cloudConfigHasActivationRecord" => "The Mac holds an enrolment record from Apple.",
+        ".cloudConfigProfileInstalled" => "The device management profile from automated enrolment is installed.",
+        ".cloudConfigProfileObtained" => "The device management profile from automated enrolment was fetched.",
+        ".mcxFlagFileEvaluated" => "Managed settings have been evaluated on this Mac.",
+        _ => return None,
+    })
+}
+
+pub struct ConfigurationProfiles;
+
+impl Parser for ConfigurationProfiles {
+    fn artifact_id(&self) -> &'static str {
+        "configuration_profiles"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        PROFILE_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let name = file_name(&source.original_path);
+            let bytes = bytes_of(source)?;
+            let mut entry = begin(source, PROFILE_FIELDS);
+            entry.insert("item".into(), json!(name));
+            entry.insert("meaning".into(), json!(profile_flag(name)));
+            // A file that is not a list of settings is given by name
+            // alone; it is in the package for whoever can read it.
+            if !bytes.is_empty() {
+                if let Ok(top) = plist::read(&bytes) {
+                    entry.insert("details".into(), top.to_json());
+                }
+            }
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::plist::build::{binary, dict, text};
+
+    #[test]
+    fn a_managed_setting_says_whose_it_is_and_which_program_it_is_for() {
+        let machine = binary(&dict(&[
+            ("AllowGuest", Plist::Bool(false)),
+            ("Server", text("mdm.example.org")),
+        ]));
+        let user = binary(&dict(&[("HomePage", text("https://example.org"))]));
+        let entries = ManagedPreferences
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/Library/Managed Preferences/org.example.agent.plist",
+                    machine,
+                ),
+                SourceFile::from_bytes(
+                    "/Library/Managed Preferences/ada/org.example.browser.plist",
+                    user,
+                ),
+                SourceFile::from_bytes("/Library/Managed Preferences/broken.plist", b"x".to_vec()),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("managed_preferences", ManagedPreferences.fields(), &entries);
+        assert_eq!(entries.len(), 4);
+        assert_eq!(
+            (&entries[0]["scope"], &entries[0]["domain"]),
+            (&json!("machine"), &json!("org.example.agent"))
+        );
+        assert_eq!(
+            (&entries[0]["key"], &entries[0]["value"]),
+            (&json!("AllowGuest"), &json!(false))
+        );
+        assert_eq!(entries[0]["managed_user"], Value::Null);
+        assert_eq!(
+            (&entries[2]["scope"], &entries[2]["managed_user"]),
+            (&json!("user"), &json!("ada"))
+        );
+        assert_eq!(
+            (&entries[2]["domain"], &entries[2]["value"]),
+            (&json!("org.example.browser"), &json!("https://example.org"))
+        );
+        assert!(entries[3]["error"].is_string());
+    }
+
+    #[test]
+    fn remote_management_gives_its_settings_and_never_the_password() {
+        let settings = binary(&dict(&[("ARD_AllLocalUsers", Plist::Bool(true))]));
+        let entries = RemoteManagement
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/Library/Preferences/com.apple.RemoteManagement.plist",
+                    settings,
+                ),
+                SourceFile::from_bytes(
+                    "/Library/Preferences/com.apple.VNCSettings.txt",
+                    b"0123456789ABCDEF".to_vec(),
+                ),
+                SourceFile::from_bytes("/etc/RemoteManagement.launchd", b"enabled\n".to_vec()),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("remote_management", RemoteManagement.fields(), &entries);
+        assert_eq!(
+            (&entries[0]["key"], &entries[0]["value"]),
+            (&json!("ARD_AllLocalUsers"), &json!(true))
+        );
+        assert_eq!(
+            (
+                &entries[1]["key"],
+                &entries[1]["value"],
+                &entries[1]["withheld"]
+            ),
+            (&json!("vnc_password"), &Value::Null, &json!(true))
+        );
+        assert!(!entries[1].to_string().contains("0123456789ABCDEF"));
+        assert_eq!(
+            (&entries[2]["key"], &entries[2]["value"]),
+            (&json!("enabled"), &json!("enabled"))
+        );
+    }
+
+    #[test]
+    fn a_helper_tool_is_hashed_and_its_kind_told() {
+        let entries = PrivilegedHelperTools
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/Library/PrivilegedHelperTools/org.example.helper",
+                    vec![0xcf, 0xfa, 0xed, 0xfe, 1, 2],
+                ),
+                SourceFile::from_bytes(
+                    "/Library/PrivilegedHelperTools/org.example.script",
+                    b"#!/bin/sh\n".to_vec(),
+                ),
+                SourceFile::from_bytes("/Library/PrivilegedHelperTools/empty", Vec::new()),
+            ])
+            .unwrap();
+        crate::assert_declared_fields(
+            "privileged_helper_tools",
+            PrivilegedHelperTools.fields(),
+            &entries,
+        );
+        let kinds: Vec<_> = entries
+            .iter()
+            .map(|e| e["kind"].as_str().unwrap())
+            .collect();
+        assert_eq!(kinds, ["mach_o", "script", "other"]);
+        assert_eq!(entries[0]["name"], "org.example.helper");
+        assert_eq!(
+            entries[2]["sha256"],
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
+        assert_eq!(program_kind(&[0xca, 0xfe, 0xba, 0xbe]), "universal");
+    }
+
+    /// A record as the second version of the file keeps it on a Mac.
+    fn record(
+        kind: u16,
+        flags: u16,
+        uid: u32,
+        sid: i32,
+        started: i64,
+        given: i64,
+        last: i32,
+    ) -> Vec<u8> {
+        let mut out = Vec::new();
+        for part in [2u16, 56, kind, flags] {
+            out.extend(part.to_le_bytes());
+        }
+        out.extend(uid.to_le_bytes());
+        out.extend(sid.to_le_bytes());
+        for part in [started, 0, given, 0] {
+            out.extend(part.to_le_bytes());
+        }
+        out.extend(last.to_le_bytes());
+        out.extend([0; 4]);
+        out
+    }
+
+    #[test]
+    fn each_record_of_sudo_says_who_gave_the_password_and_where() {
+        let mut bytes = record(4, 0, 0, 0, 0, 0, 0);
+        bytes.extend(record(
+            2,
+            0,
+            501,
+            4242,
+            1_797_000_000,
+            1_797_000_060,
+            0x1000_0003,
+        ));
+        bytes.extend(record(3, 1, 501, 4300, 1_797_000_100, 0, 4299));
+        let mut cut = bytes.clone();
+        cut.truncate(bytes.len() - 10);
+        let entries = SudoTimestamps
+            .parse(&[
+                SourceFile::from_bytes("/var/db/sudo/ts/ada", bytes),
+                SourceFile::from_bytes("/var/db/sudo/ts/grace", cut),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("sudo_timestamps", SudoTimestamps.fields(), &entries);
+        assert_eq!(entries.len(), 4);
+        assert_eq!(
+            (&entries[0]["record_type"], &entries[0]["authenticated"]),
+            (&json!("lock"), &Value::Null)
+        );
+        let tty = &entries[1];
+        assert_eq!(
+            (&tty["sudo_user"], &tty["record_type"]),
+            (&json!("ada"), &json!("tty"))
+        );
+        assert_eq!(
+            (&tty["auth_user_id"], &tty["session_id"]),
+            (&json!(501), &json!(4242))
+        );
+        assert_eq!(
+            (&tty["session_started"], &tty["authenticated"]),
+            (&json!(1_797_000_000_000i64), &json!(1_797_000_060_000i64))
+        );
+        assert_eq!(
+            (&tty["terminal_or_parent"], &tty["disabled"]),
+            (&json!(0x1000_0003), &json!(false))
+        );
+        assert_eq!(
+            (&entries[2]["record_type"], &entries[2]["disabled"]),
+            (&json!("ppid"), &json!(true))
+        );
+        assert_eq!(
+            (
+                &entries[2]["terminal_or_parent"],
+                &entries[2]["authenticated"]
+            ),
+            (&json!(4299), &Value::Null)
+        );
+        assert_eq!(entries[3]["sudo_user"], "grace");
+        assert!(entries[3]["error"].is_string());
+    }
+
+    #[test]
+    fn a_file_of_the_profiles_store_says_what_its_being_there_means() {
+        let settings = binary(&dict(&[("ShowNag", Plist::Bool(false))]));
+        let entries = ConfigurationProfiles
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/var/db/ConfigurationProfiles/Settings/.cloudConfigNoActivationRecord",
+                    Vec::new(),
+                ),
+                SourceFile::from_bytes(
+                    "/var/db/ConfigurationProfiles/Settings/org.example.plist",
+                    settings,
+                ),
+                SourceFile::from_bytes(
+                    "/var/db/ConfigurationProfiles/Store/ConfigProfiles.binary",
+                    vec![1, 2, 3],
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields(
+            "configuration_profiles",
+            ConfigurationProfiles.fields(),
+            &entries,
+        );
+        assert_eq!(entries[0]["item"], ".cloudConfigNoActivationRecord");
+        assert!(entries[0]["meaning"]
+            .as_str()
+            .unwrap()
+            .contains("not assigned"));
+        assert_eq!(
+            (&entries[1]["meaning"], &entries[1]["details"]["ShowNag"]),
+            (&Value::Null, &json!(false))
+        );
+        assert_eq!(
+            (&entries[2]["item"], &entries[2]["details"]),
+            (&json!("ConfigProfiles.binary"), &Value::Null)
+        );
+    }
+
+    /// Reads files copied out of a collection, from the folder
+    /// `FS_MANAGEMENT` names, and prints counts: for looking by hand.
+    #[test]
+    #[ignore]
+    fn real() {
+        let Ok(folder) = std::env::var("FS_MANAGEMENT") else {
+            return;
+        };
+        let read = |under: &str, as_path: &str| -> Vec<SourceFile> {
+            std::fs::read_dir(format!("{folder}/{under}"))
+                .map(|found| {
+                    found
+                        .flatten()
+                        .filter_map(|file| {
+                            let name = file.file_name().to_string_lossy().into_owned();
+                            Some(SourceFile::from_bytes(
+                                format!("{as_path}/{name}"),
+                                std::fs::read(file.path()).ok()?,
+                            ))
+                        })
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let sudo = SudoTimestamps
+            .parse(&read("sudo", "/var/db/sudo/ts"))
+            .unwrap();
+        let timed = sudo
+            .iter()
+            .filter(|e| {
+                e["authenticated"]
+                    .as_i64()
+                    .is_some_and(|t| t > 1_700_000_000_000)
+            })
+            .count();
+        let failed = sudo.iter().filter(|e| !e["error"].is_null()).count();
+        println!(
+            "sudo_timestamps: {} records, {timed} with a time of day, {failed} with an error",
+            sudo.len()
+        );
+        let profiles = ConfigurationProfiles
+            .parse(&read("profiles", "/var/db/ConfigurationProfiles/Settings"))
+            .unwrap();
+        let meant = profiles.iter().filter(|e| e["meaning"].is_string()).count();
+        let detailed = profiles.iter().filter(|e| !e["details"].is_null()).count();
+        println!(
+            "configuration_profiles: {} files, {meant} with a meaning, {detailed} with details",
+            profiles.len()
+        );
+    }
+
+    #[test]
+    fn a_rejection_is_an_entry_and_an_empty_file_is_none() {
+        let refused = binary(&dict(&[
+            ("TimestampKey", Plist::Date(Some(1_797_000_000_000))),
+            ("XProtectMalwareType", Plist::Integer(3)),
+        ]));
+        let entries = GatekeeperLastRejection
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/var/db/SystemPolicyConfiguration/.LastGKReject",
+                    binary(&dict(&[])),
+                ),
+                SourceFile::from_bytes("/var/db/SystemPolicyConfiguration/.LastGKReject", refused),
+            ])
+            .unwrap();
+        crate::assert_declared_fields(
+            "gatekeeper_last_rejection",
+            GatekeeperLastRejection.fields(),
+            &entries,
+        );
+        assert_eq!(entries.len(), 1);
+        assert_eq!(
+            (&entries[0]["rejected_at"], &entries[0]["malware_type"]),
+            (&json!(1_797_000_000_000i64), &json!(3))
+        );
+        assert!(
+            entries[0]["details"]["TimestampKey"].is_number()
+                || entries[0]["details"]["TimestampKey"].is_string()
+        );
+    }
+}

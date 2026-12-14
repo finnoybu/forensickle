@@ -1,0 +1,23 @@
+{
+  "artifact_id": "gatekeeper_last_rejection",
+  "display_name": "Gatekeeper Last Rejection",
+  "category": "Program Execution",
+  "description": "The last program Gatekeeper refused to open, where it has refused one, and when.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/db/SystemPolicyConfiguration/.LastGKReject"
+      ],
+      "module": "gatekeeper_last_rejection",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "file_download"
+  ]
+}
