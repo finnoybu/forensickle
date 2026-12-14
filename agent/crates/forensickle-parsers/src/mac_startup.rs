@@ -209,7 +209,7 @@ fields!(UTMPX_FIELDS: "record_type", "type_number", "user", "line", "id", "pid",
 /// for later.
 const UTMPX_RECORD: usize = 628;
 
-fn utmpx_type(number: i16) -> Option<&'static str> {
+pub(crate) fn utmpx_type(number: i16) -> Option<&'static str> {
     Some(match number {
         1 => "run_level",
         2 => "boot_time",

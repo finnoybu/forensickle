@@ -1,0 +1,22 @@
+{
+  "artifact_id": "trash_items",
+  "display_name": "Trash Items",
+  "category": "File System",
+  "description": "Each thing at the top of a Trash: each person's own, the one iCloud Drive keeps for them, and the ones on attached volumes. Its name, kind, size, times, and for a folder how many files it holds and what they come to. Moving a thing to the Trash changes its record, so that time is the nearest there is to when it was thrown away. The folders are listed; nothing in them is read or kept.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "trash_items",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "deleted_items",
+    "file_access",
+    "anti_forensics"
+  ]
+}

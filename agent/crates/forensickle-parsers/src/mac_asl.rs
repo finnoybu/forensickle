@@ -14,6 +14,19 @@
 //!   read_uid, read_gid    who may read it; -1 is anyone
 //!   extra           whatever else the message carries, by name
 //!
+//! `login_history`: one entry for each sign-in, sign-out and start the
+//! log holds. The file of who is signed in begins again at each start;
+//! these are what was written to it before, kept for a year.
+//!   log             the name the record was sent under, utmpx or
+//!                   lastlog. On the Mac this was written on, sign-ins
+//!                   are under lastlog, and sign-outs and starts under
+//!                   utmpx
+//!   record_type, type_number  what the record is of: user_process is a
+//!                   sign-in, dead_process a sign-out, boot_time a start
+//!   user, line, id, pid, host
+//!   time            when
+//!   sender          the program that wrote it: login, sshd, sudo
+//!
 //! A file begins with `ASL DB`, its version, and where its first and
 //! last messages are. Each message says where the next is. A text is
 //! kept in the eight bytes that name it when it is short, and at the
@@ -205,6 +218,81 @@ impl Parser for AslLog {
     }
 }
 
+const LOGIN_FIELDS: &[&str] = &[
+    "source",
+    "log",
+    "record_type",
+    "type_number",
+    "user",
+    "line",
+    "id",
+    "pid",
+    "time",
+    "host",
+    "sender",
+    "error",
+];
+
+pub struct LoginHistory;
+
+impl Parser for LoginHistory {
+    fn artifact_id(&self) -> &'static str {
+        "login_history"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        LOGIN_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for message in AslLog.parse(sources)? {
+            let log = match message["facility"].as_str() {
+                Some("com.apple.system.utmpx") => "utmpx",
+                Some("com.apple.system.lastlog") => "lastlog",
+                _ if !message["error"].is_null() => "",
+                _ => continue,
+            };
+            let mut entry = Map::new();
+            for field in LOGIN_FIELDS {
+                entry.insert((*field).to_string(), Value::Null);
+            }
+            entry.insert("source".into(), message["source"].clone());
+            entry.insert("error".into(), message["error"].clone());
+            if !log.is_empty() {
+                let said = |name: &str| message["extra"][name].as_str();
+                let number = |name: &str| said(name).and_then(|number| number.parse::<i64>().ok());
+                let kind = number("ut_type");
+                let name = kind
+                    .and_then(|kind| i16::try_from(kind).ok())
+                    .and_then(crate::mac_startup::utmpx_type);
+                // The record's own time; the message's where it has none.
+                let time = number("ut_tv.tv_sec")
+                    .map(|seconds| seconds * 1000 + number("ut_tv.tv_usec").unwrap_or(0) / 1000);
+                entry.insert("log".into(), json!(log));
+                entry.insert("record_type".into(), json!(name));
+                entry.insert("type_number".into(), json!(kind));
+                entry.insert("user".into(), json!(said("ut_user")));
+                entry.insert("line".into(), json!(said("ut_line")));
+                entry.insert("id".into(), json!(said("ut_id")));
+                entry.insert("pid".into(), json!(number("ut_pid")));
+                entry.insert("host".into(), json!(said("ut_host")));
+                entry.insert(
+                    "time".into(),
+                    time.map_or(message["time"].clone(), |time| json!(time)),
+                );
+                entry.insert("sender".into(), message["sender"].clone());
+            }
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -364,6 +452,59 @@ mod tests {
         assert!(entries[3]["error"].as_str().unwrap().contains("cut short"));
     }
 
+    #[test]
+    fn a_sign_in_is_taken_from_the_messages_that_record_one() {
+        let mut raw = file(&[
+            (
+                1_700_000_000,
+                5,
+                "login",
+                "a message long enough to be kept apart",
+                ("ut_user", "ada, a name made long"),
+            ),
+            (
+                1_700_000_050,
+                5,
+                "other",
+                "a message that is not of a sign-in",
+                ("ut_user", "nobody at all here"),
+            ),
+        ]);
+        // The facility of the first is made the one sign-ins are sent
+        // under, kept at the end of the file as a long text.
+        let at = raw.len() as u64;
+        raw.extend([0, 1]);
+        raw.extend(23u32.to_be_bytes());
+        raw.extend(b"com.apple.system.utmpx\0");
+        let first = u64::from_be_bytes(raw[16..24].try_into().unwrap()) as usize;
+        raw[first + 82..first + 90].copy_from_slice(&at.to_be_bytes());
+        let mut sources = vec![SourceFile::from_bytes(
+            "/private/var/log/asl/BB.2027.01.31.G80.asl",
+            raw,
+        )];
+        sources.push(SourceFile::from_bytes(
+            "/private/var/log/asl/x.asl",
+            b"plain".to_vec(),
+        ));
+        let entries = LoginHistory.parse(&sources).unwrap();
+        crate::assert_declared_fields("login_history", LoginHistory.fields(), &entries);
+        assert_eq!(entries.len(), 2);
+        let first = &entries[0];
+        assert_eq!(
+            (&first["log"], &first["user"], &first["sender"]),
+            (
+                &json!("utmpx"),
+                &json!("ada, a name made long"),
+                &json!("login")
+            )
+        );
+        assert_eq!(
+            (&first["time"], &first["record_type"], &first["pid"]),
+            (&json!(1_700_000_000_250i64), &Value::Null, &Value::Null)
+        );
+        assert!(entries[1]["error"].is_string() && entries[1]["log"].is_null());
+    }
+
     /// Reads the files in the folder `FS_ASL` names, and prints counts:
     /// for looking by hand.
     #[test]
@@ -412,5 +553,47 @@ mod tests {
                 .or_insert(0) += 1;
         }
         println!("{levels:?}");
+        let mut kinds = std::collections::BTreeMap::new();
+        for entry in &entries {
+            let keys: Vec<&str> = entry["extra"]
+                .as_object()
+                .map(|extra| extra.keys().map(String::as_str).collect())
+                .unwrap_or_default();
+            *kinds
+                .entry(format!(
+                    "{} / {} / {}",
+                    entry["facility"].as_str().unwrap_or("none"),
+                    entry["sender"].as_str().unwrap_or("none"),
+                    keys.join(",")
+                ))
+                .or_insert(0) += 1;
+        }
+        println!("{} kinds", kinds.len());
+        let logins = LoginHistory.parse(&sources).unwrap();
+        let filled: Vec<String> = LOGIN_FIELDS
+            .iter()
+            .map(|field| {
+                format!(
+                    "{field} {}",
+                    logins.iter().filter(|e| !e[*field].is_null()).count()
+                )
+            })
+            .collect();
+        println!(
+            "login_history {} entries: {}",
+            logins.len(),
+            filled.join(", ")
+        );
+        let mut types = std::collections::BTreeMap::new();
+        for entry in &logins {
+            *types
+                .entry(format!(
+                    "{} {}",
+                    entry["log"].as_str().unwrap_or(""),
+                    entry["record_type"].as_str().unwrap_or("none")
+                ))
+                .or_insert(0) += 1;
+        }
+        println!("{types:?}");
     }
 }

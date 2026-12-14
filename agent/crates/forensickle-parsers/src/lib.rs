@@ -525,6 +525,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_contacts::DeviceBackups,
     &mac_fsevents::FsEvents,
     &mac_asl::AslLog,
+    &mac_asl::LoginHistory,
     &mac_usage::DocumentRevisions,
     &mac_usage::ScreenTime,
     &mac_usage::XprotectEvents,

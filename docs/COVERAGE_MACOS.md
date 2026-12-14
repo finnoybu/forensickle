@@ -53,10 +53,10 @@ Each item is one of:
 | Velociraptor's exchange, macOS artifacts (27) | 12 | 1 | 0 | 9 | 5 |
 | mac_apt plugins for macOS (58) | 35 | 1 | 1 | 21 | 0 |
 | osquery tables that a Mac has (158) | 58 | 2 | 4 | 64 | 30 |
-| UAC artifacts for macOS (231) | 63 | 2 | 8 | 134 | 24 |
+| UAC artifacts for macOS (231) | 65 | 2 | 8 | 132 | 24 |
 | Aftermath modules (33) | 27 | 0 | 0 | 3 | 3 |
 | APOLLO databases a Mac has (14) | 9 | 0 | 0 | 5 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 65 | 1 | 5 | 116 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 66 | 1 | 5 | 115 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and fifty-seven artifacts are covered,** 53 of them the
-  AI tool artifacts and 104 the rest: `process_list`,
+- **One hundred and fifty-nine artifacts are covered,** 53 of them the
+  AI tool artifacts and 106 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
@@ -98,8 +98,9 @@ What the counts say:
   (`dock_items`, `finder_recents`, `ssh_keys`, `messages`,
   `call_history`, `notifications`, `notes`, `network_usage`, `mail_messages`,
   `internet_accounts`, `facetime_links`, `device_backups`), what
-  changed on the volume (`fsevents`), the older system log
-  (`asl_log`), how the Mac was used and what it stopped
+  changed on the volume (`fsevents`), what is in the Trash
+  (`trash_items`), the older system log
+  (`asl_log`) and the sign-ins in it (`login_history`), how the Mac was used and what it stopped
   (`document_revisions`, `screen_time`, `xprotect_events`), and
   what the browsers keep beside their history, read by the parsers
   written for Windows (`browser_cookies`, `browser_logins`,
@@ -200,9 +201,10 @@ In the order they are proposed:
    signed in now, the sessions that ended since the machine started,
    and when it started) and the login window's preferences
    (`login_window`). Added 2026-12-14: `sudo_timestamps`, the records
-   `sudo` keeps of each user's last use of it. Still to do: sign-ins
-   before the last start, which macOS keeps in the unified log and not
-   in a file of their own.
+   `sudo` keeps of each user's last use of it. Sign-ins before
+   the last start are read from the older system log as
+   `login_history` (2026-12-14): 86 records on the test Mac, sign-ins,
+   sign-outs and one start.
 6. **Persistence outside launch agents and cron.** Begun 2026-12-13:
    system extensions (`system_extensions`), the kernel extensions
    installed beside macOS's own (`kernel_extensions`), emond rules
@@ -411,7 +413,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `users` | Covered: `local_accounts` |
 | `filesharing` | Covered: `shares` |
 | `msoffice` | Windows only: `office_mru` |
-| `trash` | Covered: `ds_store` reads the Trash's own file, which gives where each thing in it was put there from. The files in the Trash are not listed from the folder itself |
+| `trash` | Covered: `ds_store` reads the Trash's own file, which gives where each thing in it was put there from, and `trash_items` lists what is in each Trash |
 | `biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `crashreporter`, `xprotect` | Covered: `crash_reports`, `xprotect` |
 | `sudo_lastrun` | Covered: `sudo_timestamps` |
@@ -547,7 +549,8 @@ a pattern.
 | `system/spctl`, `system/csrutil`, `system/kextstat` | Covered: `security_settings`, `drivers` |
 | `files/system/biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `files/system/network_application_usage` | Covered: `network_usage` |
-| `files/system/powerlog`, `files/system/saved_application_state`, `files/system/trash`, `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
+| `files/system/trash` | Covered: `trash_items` lists each Trash and `ds_store` reads its own file; the things in a Trash are not collected |
+| `files/system/powerlog`, `files/system/saved_application_state`, `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
 | `files/logs/macos`, `files/logs/wazuh`, `files/logs/apache`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs |
 | `files/ssh/authorized_keys`, `files/ssh/known_hosts`, `files/ssh/config` | Covered: `authorized_keys`, `known_hosts`, `ssh_config` |
@@ -565,7 +568,8 @@ a pattern.
 | `network/scutil`, `network/macos_network_preferences` | Covered: `dns_resolvers`, `dns_config` |
 | `network/wg`, `network/showmount`, `network/nfsstat`, `network/tailscale`, `network/zerotier-cli` | Not covered: network settings and state |
 | `system/who` | Covered: `utmpx` |
-| `system/last`, `system/sudo_lectured` | Not covered: sign-ins before the last start, and who has used `sudo` |
+| `system/last` | Covered: `login_history` |
+| `system/sudo_lectured` | Not covered: who has used `sudo` |
 | `hardware/nvram`, `hardware/ioreg`, `hardware/dmesg`, `hardware/systemstats`, `system/system_profiler`, `system/sysctl`, `system/ulimit`, `system/tmutil`, `storage/zfs`, `storage/zpool` | Not covered: hardware, kernel settings and backups |
 | `packages/lsappinfo`, `packages/softwareupdate`, `packages/brew`, `packages/cargo`, `packages/pip`, `containers/docker`, `vms/virtualbox`, `system/socket_files` | Not covered: what is installed and running besides processes |
 | `bodyfile/bodyfile`, `hash_executables/hash_executables` | Not covered: a listing of every file with its times, and a hash of every program |
@@ -683,7 +687,8 @@ and settings.
 | `MacOSCalendarCacheSQLiteDatabaseFile`, `MacOSTextReplacementsSQLiteDatabaseFile` | Not covered: Messages, calls, notes, the calendar and notifications |
 | `MacOSUserKeychainOCSPCacheSQLiteDatabaseFile`, `MacOSUserLocalItemsKeychainKeybagSQLiteDatabaseFile`, `MacOSUserLocalItemsKeychainRecordsSQLiteDatabaseFile` | Not covered: the keychain's other files |
 | `MacOSAppleSystemLogFile` | Covered: `asl_log` |
-| `MacOSAuditLogFile`, `MacOSLastlogFile`, `MacOSLogFile`, `MacOSSystemLogFile`, `MacOSUserApplicationLogFile`, `UnixUtmpFile` | Not covered: logs and sign-ins |
+| `MacOSLastlogFile` | Covered: `login_history` |
+| `MacOSAuditLogFile`, `MacOSLogFile`, `MacOSSystemLogFile`, `MacOSUserApplicationLogFile`, `UnixUtmpFile` | Not covered: logs and sign-ins |
 | `MacOSUtmpxFile` | Covered: `utmpx` |
 | `MacOSAuthorizationRulesSQLiteDatabaseFile`, `MacOSAtJobs`, `MacOSKernelExtensionFile`, `MacOSLoginWindowPlistFile` | Covered: `authorization_db`, `at_jobs`, `kernel_extensions`, `login_window`. Of the kernel extensions, those installed beside macOS's own are read and not the ones macOS ships |
 | `MacOSLoadedKexts` | Covered: `drivers` |

@@ -19,6 +19,7 @@ mod handles;
 mod mac_kernel;
 mod mac_network;
 mod mac_state;
+mod mac_trash;
 mod net_sessions;
 mod network_connections;
 mod outlook_files;
@@ -246,6 +247,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &mac_kernel::SecuritySettings,
     &mac_kernel::ApfsVolumes,
     &mac_kernel::DnsResolvers,
+    &mac_trash::TrashItems,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

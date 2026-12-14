@@ -1,0 +1,23 @@
+{
+  "artifact_id": "login_history",
+  "display_name": "Login History",
+  "category": "System and Software",
+  "description": "Each sign-in, sign-out and start the system's older log holds: who, on which terminal, from which program (login, sshd, sudo), and when. The file of who is signed in begins again at each start; this is what was written before, kept for about a year. It is what the `last` command shows.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/log/asl/*.asl"
+      ],
+      "module": "login_history",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "account_activity",
+    "lateral_movement"
+  ]
+}
