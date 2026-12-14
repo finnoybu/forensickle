@@ -1,0 +1,25 @@
+{
+  "artifact_id": "xprotect_events",
+  "display_name": "XProtect Events",
+  "category": "Program Execution",
+  "description": "What the Mac's built-in malware protection noted a program doing: the rule it broke, the program and the one that answers for it, each with its path, signature and hash, and whether Apple was told.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/protected/xprotect/XPdb",
+        "/var/protected/xprotect/XPdb-wal",
+        "/var/protected/xprotect/XPdb-shm"
+      ],
+      "module": "xprotect_events",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "system_state"
+  ]
+}

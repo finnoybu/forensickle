@@ -73,6 +73,7 @@ mod mac_network;
 mod mac_policy;
 mod mac_policy_db;
 mod mac_startup;
+mod mac_usage;
 mod mac_user;
 mod mac_wifi;
 mod machine;
@@ -524,6 +525,9 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_contacts::DeviceBackups,
     &mac_fsevents::FsEvents,
     &mac_asl::AslLog,
+    &mac_usage::DocumentRevisions,
+    &mac_usage::ScreenTime,
+    &mac_usage::XprotectEvents,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

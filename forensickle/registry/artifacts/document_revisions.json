@@ -1,0 +1,29 @@
+{
+  "artifact_id": "document_revisions",
+  "display_name": "Document Revisions",
+  "category": "File System",
+  "description": "Each earlier version of a document the system has kept: the document's path and file number, when the version was kept, where it is stored and its size. A version outlives the document it was taken of, so a file since changed or deleted is still named here. The versions themselves are not collected.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/System/Volumes/Data/.DocumentRevisions-V100/db-V1/db.sqlite",
+        "/System/Volumes/Data/.DocumentRevisions-V100/db-V1/db.sqlite-wal",
+        "/System/Volumes/Data/.DocumentRevisions-V100/db-V1/db.sqlite-shm",
+        "/.DocumentRevisions-V100/db-V1/db.sqlite",
+        "/.DocumentRevisions-V100/db-V1/db.sqlite-wal",
+        "/.DocumentRevisions-V100/db-V1/db.sqlite-shm"
+      ],
+      "module": "document_revisions",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "file_access",
+    "deleted_items",
+    "file_knowledge"
+  ]
+}

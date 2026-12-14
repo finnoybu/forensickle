@@ -53,7 +53,7 @@ use crate::sqlite::{Database, Row, Value as Cell};
 use crate::{ParseError, Parser, SourceFile};
 
 /// A time kept as seconds since the start of 1970. Zero is no time.
-fn unix(row: &Row<'_>, column: &str) -> Option<i64> {
+pub(crate) fn unix(row: &Row<'_>, column: &str) -> Option<i64> {
     let seconds = match row.cell(column)? {
         Cell::Integer(seconds) => *seconds as f64,
         Cell::Real(seconds) => *seconds,

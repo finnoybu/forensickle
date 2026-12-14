@@ -1,0 +1,28 @@
+{
+  "artifact_id": "screen_time",
+  "display_name": "Screen Time",
+  "category": "Program Execution",
+  "description": "The time spent in each program and on each site, in the stretches Screen Time counts it by, with the notifications and pickups counted, the device and the person. It is kept only where Screen Time is switched on. On a recent macOS, 27 for one, the store is kept from every program, an administrator's included, and the collection then says it could not be read; it is read on an older macOS and from a copy of a disk.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/folders/*/*/0/com.apple.ScreenTimeAgent/Store/RMAdminStore-Local.sqlite",
+        "/var/folders/*/*/0/com.apple.ScreenTimeAgent/Store/RMAdminStore-Local.sqlite-wal",
+        "/var/folders/*/*/0/com.apple.ScreenTimeAgent/Store/RMAdminStore-Local.sqlite-shm",
+        "/var/folders/*/*/0/com.apple.ScreenTimeAgent/Store/RMAdminStore-Cloud.sqlite",
+        "/var/folders/*/*/0/com.apple.ScreenTimeAgent/Store/RMAdminStore-Cloud.sqlite-wal",
+        "/var/folders/*/*/0/com.apple.ScreenTimeAgent/Store/RMAdminStore-Cloud.sqlite-shm"
+      ],
+      "module": "screen_time",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity"
+  ]
+}

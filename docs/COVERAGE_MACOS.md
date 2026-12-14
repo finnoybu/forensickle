@@ -51,11 +51,11 @@ Each item is one of:
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 17 | 0 | 0 | 6 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 12 | 1 | 0 | 9 | 5 |
-| mac_apt plugins for macOS (58) | 33 | 1 | 1 | 23 | 0 |
+| mac_apt plugins for macOS (58) | 35 | 1 | 1 | 21 | 0 |
 | osquery tables that a Mac has (158) | 58 | 2 | 4 | 64 | 30 |
 | UAC artifacts for macOS (231) | 63 | 2 | 8 | 134 | 24 |
-| Aftermath modules (33) | 26 | 0 | 0 | 4 | 3 |
-| APOLLO databases a Mac has (14) | 8 | 0 | 0 | 6 | 0 |
+| Aftermath modules (33) | 27 | 0 | 0 | 3 | 3 |
+| APOLLO databases a Mac has (14) | 9 | 0 | 0 | 5 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 65 | 1 | 5 | 116 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and fifty-four artifacts are covered,** 53 of them the
-  AI tool artifacts and 101 the rest: `process_list`,
+- **One hundred and fifty-seven artifacts are covered,** 53 of them the
+  AI tool artifacts and 104 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
@@ -99,7 +99,8 @@ What the counts say:
   `call_history`, `notifications`, `notes`, `network_usage`, `mail_messages`,
   `internet_accounts`, `facetime_links`, `device_backups`), what
   changed on the volume (`fsevents`), the older system log
-  (`asl_log`), and
+  (`asl_log`), how the Mac was used and what it stopped
+  (`document_revisions`, `screen_time`, `xprotect_events`), and
   what the browsers keep beside their history, read by the parsers
   written for Windows (`browser_cookies`, `browser_logins`,
   `browser_extensions`, `browser_bookmarks`, `browser_sessions`,
@@ -418,7 +419,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `netusage`, `notes`, `notifications` | Covered: `network_usage`, `notes`, `notifications` |
 | `facetime`, `iDevice_backups`, `inetaccounts` | Covered: `facetime_links`, `device_backups`, `internet_accounts` |
 | `asl` | Covered: `asl_log` |
-| `akd`, `applist`, `ard`, `calculator`, `cfurl_cache`, `documentrevisions`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `screentime`, `siri`, `spotlight`, `terminalstate`, `wifi_intelligence` | Not covered |
+| `documentrevisions`, `screentime` | Covered: `document_revisions`, `screen_time` |
+| `akd`, `applist`, `ard`, `calculator`, `cfurl_cache`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `printjobs`, `quicklook`, `safaricookies`, `savedstate`, `screensharing`, `siri`, `spotlight`, `terminalstate`, `wifi_intelligence` | Not covered |
 | `utmpx` | Covered: `utmpx` |
 
 ## osquery
@@ -606,7 +608,8 @@ Out of scope:
 | `Arc`, `Slack` | Not covered |
 | `ProvenanceTracking` | Covered: `exec_policy` |
 | `ConfigurationProfiles` | Covered: `configuration_profiles`, `managed_preferences` |
-| `SystemConfig`, `XProtectBehavioralService` | Not covered |
+| `XProtectBehavioralService` | Covered: `xprotect_events`. Read on the test Mac 2026-12-14: 355 events under 15 rules |
+| `SystemConfig` | Not covered |
 | `Emond`, `LoginHooks`, `Overrides`, `SystemExtensions` | Covered: `emond_rules`, `login_window`, `launchd_overrides`, `system_extensions` |
 | `Periodic` | Not covered: the periodic settings. The scripts themselves are in `cron_jobs` |
 | `FileWalker` | Not covered: a listing of the files in the folders malware uses, with their times |
@@ -631,7 +634,7 @@ database, since a database is what Forensickle would read.
 | `ExecPolicy`, `KextPolicy` | Covered: `exec_policy`, `kext_policy` |
 | `interactionC.db` | Not covered: who was contacted, by which application |
 | `netusage.sqlite` | Covered: `network_usage`, where macOS lets the file be read |
-| `RMAdminStore` | Not covered: Screen Time |
+| `RMAdminStore` | Covered: `screen_time`, where macOS lets the store be read; macOS 27 does not |
 | `chat.db` | Covered: `messages` |
 | `CallHistory.storedata` | Covered: `call_history` |
 | Notification Center's database | Covered: `notifications` |
