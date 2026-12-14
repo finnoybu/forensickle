@@ -1,0 +1,22 @@
+{
+  "artifact_id": "routing_table",
+  "display_name": "Routing Table",
+  "category": "Network",
+  "description": "Where the machine sends what: each route with its destination, the gateway it goes by, the interface, and its flags. A route added by hand or by a tunnel shows here.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "routing_table",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "system_state",
+    "configuration"
+  ]
+}

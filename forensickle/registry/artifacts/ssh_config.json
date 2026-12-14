@@ -17,6 +17,17 @@
       ],
       "module": "ssh_config",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.ssh/config",
+        "/etc/ssh/sshd_config",
+        "/etc/ssh/sshd_config.d/*",
+        "/etc/ssh/ssh_config",
+        "/etc/ssh/ssh_config.d/*"
+      ],
+      "module": "ssh_config",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

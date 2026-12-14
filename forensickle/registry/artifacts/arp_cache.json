@@ -2,13 +2,18 @@
   "artifact_id": "arp_cache",
   "display_name": "ARP Cache",
   "category": "Network",
-  "description": "Windows ARP table cache mapping IP addresses to MAC addresses on the local network.",
+  "description": "The neighbour cache: which addresses on its local networks the machine has lately spoken to, and the hardware address of each, for IPv4 and IPv6.",
   "can_parse": true,
   "can_retain": false,
   "parse_location": "client",
   "timeout": 120,
   "platforms": {
     "windows": {
+      "source_paths": [],
+      "module": "arp_cache",
+      "source_type": "live_data"
+    },
+    "macos": {
       "source_paths": [],
       "module": "arp_cache",
       "source_type": "live_data"

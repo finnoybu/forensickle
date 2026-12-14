@@ -15,6 +15,14 @@
       ],
       "module": "known_hosts",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/.ssh/known_hosts",
+        "/etc/ssh/ssh_known_hosts"
+      ],
+      "module": "known_hosts",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

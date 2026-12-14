@@ -2,7 +2,7 @@
   "artifact_id": "dns_config",
   "display_name": "DNS Configuration",
   "category": "Network",
-  "description": "Linux DNS resolver configuration files defining nameservers and search domains.",
+  "description": "Where the machine asks for names: its resolver files and, on a Mac, each network service with the name servers, search domains, addresses and proxies set for it by hand.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -13,6 +13,15 @@
         "/etc/resolv.conf",
         "/etc/systemd/resolved.conf",
         "/etc/nsswitch.conf"
+      ],
+      "module": "dns_config",
+      "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "/etc/resolv.conf",
+        "/etc/resolver/*",
+        "/Library/Preferences/SystemConfiguration/preferences.plist"
       ],
       "module": "dns_config",
       "source_type": "file"

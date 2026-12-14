@@ -12,6 +12,11 @@
       "source_paths": [],
       "module": "network_interfaces",
       "source_type": "live_data"
+    },
+    "macos": {
+      "source_paths": [],
+      "module": "network_interfaces",
+      "source_type": "live_data"
     }
   },
   "investigative_tags": [

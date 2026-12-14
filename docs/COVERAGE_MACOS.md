@@ -49,14 +49,14 @@ Each item is one of:
 
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
-| Velociraptor's own macOS artifacts (28) | 13 | 1 | 0 | 9 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 8 | 1 | 0 | 13 | 5 |
-| mac_apt plugins for macOS (58) | 20 | 2 | 2 | 34 | 0 |
-| osquery tables that a Mac has (158) | 37 | 2 | 9 | 80 | 30 |
-| UAC artifacts for macOS (231) | 48 | 2 | 9 | 148 | 24 |
+| Velociraptor's own macOS artifacts (28) | 14 | 1 | 0 | 8 | 5 |
+| Velociraptor's exchange, macOS artifacts (27) | 9 | 1 | 0 | 12 | 5 |
+| mac_apt plugins for macOS (58) | 21 | 2 | 1 | 34 | 0 |
+| osquery tables that a Mac has (158) | 50 | 2 | 5 | 71 | 30 |
+| UAC artifacts for macOS (231) | 52 | 2 | 8 | 145 | 24 |
 | Aftermath modules (33) | 25 | 0 | 0 | 5 | 3 |
 | APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 48 | 2 | 5 | 132 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 50 | 2 | 5 | 130 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and nineteen artifacts are covered,** 53 of them the AI tool
-  artifacts and 66 the rest: `process_list`,
+- **One hundred and twenty-seven artifacts are covered,** 53 of them the AI
+  tool artifacts and 74 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
@@ -78,7 +78,10 @@ What the counts say:
   `environment_vars`, `core_analytics`, `unified_log`, what the Mac
   says of itself and its state as it runs (`system_info`,
   `mount_info`, `open_files`, `local_accounts`, `local_groups`,
-  `shares`, `bluetooth_devices`), what was let
+  `shares`, `bluetooth_devices`), how it is joined to its networks
+  (`network_interfaces`, `arp_cache`, `routing_table`, `dns_config`,
+  `firewall_rules`, `ssh_config`, `authorized_keys`, `known_hosts`),
+  what was let
   run and what failed (`exec_policy`, `kext_policy`,
   `gatekeeper_rules`, `notarization_tickets`, `xprotect`,
   `crash_reports`), the sign-ins
@@ -171,8 +174,7 @@ In the order they are proposed:
    shared folder, 10 volumes, 10 Bluetooth devices, and 8,736 open
    things across every process. The Bluetooth databases give when a
    device was last seen as small numbers that are not times since 1970;
-   they are given as they are. Still to do: `network_interfaces`,
-   `arp_cache`, `usb_devices` (macOS keeps no file of past devices),
+   they are given as they are. Still to do: `usb_devices` (macOS keeps no file of past devices),
    the kernel extensions loaded, and whether System Integrity Protection
    and Gatekeeper are on.
 5. **Sign-ins.** Begun 2026-12-13: the `utmpx` file (`utmpx`: who is
@@ -221,9 +223,15 @@ In the order they are proposed:
    the power log, Screen Time, Notification Center, saved application
    state, document revisions, the Trash, Finder's recent folders, the
    Dock, and the Spotlight store.
-9. **Network.** DHCP leases, the application firewall, the system's
-   network preferences, DNS settings and routes, SSH (`known_hosts`,
-   `authorized_keys`, each user's and the server's settings).
+9. **Network.** Begun 2026-12-13: the interfaces, the neighbour cache
+   and the routes are asked of the kernel (`network_interfaces`,
+   `arp_cache`, `routing_table`); the resolver files and the system's
+   network preferences are read as `dns_config`; the application
+   firewall and the packet filter's files as `firewall_rules`; and SSH
+   as `ssh_config`, `authorized_keys` and `known_hosts`, each key with
+   the fingerprint `ssh-keygen` gives it. Still to do: DHCP leases, the
+   name servers in effect where they come from the network and not
+   from a setting, and the remote management settings.
 10. **Apple's own applications.** Messages, Mail, Notes, call history,
     FaceTime, iCloud Drive, internet accounts, backups of phones and
     tablets. These are large and hold what people wrote; they belong to
@@ -279,7 +287,7 @@ evidence on a Mac. The process list it compares with is its own
 | `System.Wifi` | Covered: `network_history` |
 | `Generic.System.HostsFile` | Covered: `hosts_file` |
 | `Generic.System.Pstree`, `Generic.System.ProcessSiblings` | Covered: `process_list`. Each process names its parent |
-| `Generic.Network.InterfaceAddresses` | Windows only: `network_interfaces` |
+| `Generic.Network.InterfaceAddresses` | Covered: `network_interfaces` |
 | `Generic.Client.Info` | Covered: `system_info` |
 | `Generic.Applications.Chrome.Cache`, `Generic.Applications.Chrome.SessionStorage` | Not covered |
 | `Generic.System.EfiSignatures` | Not covered |
@@ -314,7 +322,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Applications.Safari.Downloads` | Covered: `safari_history`, as its `download` records |
 | `Applications.SavedState` | Not covered |
 | `Forensics.ASL` | Not covered |
-| `Network.ApplicationLayerFirewall` | Not covered |
+| `Network.ApplicationLayerFirewall` | Covered: `firewall_rules` |
 | `Network.Bluetooth` | Covered: `bluetooth_devices` |
 | `Network.DHCP` | Not covered |
 | `Network.LittleSnitch` | Not covered |
@@ -352,7 +360,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `term_sessions` | Covered: `shell_history`, which reads the session files |
 | `unifiedlogexport` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `basicinfo` | Covered: `system_info` |
-| `networking` | Windows only: `network_interfaces` |
+| `networking` | Covered: `network_interfaces`, `dns_config` |
 | `bluetooth` | Covered: `bluetooth_devices` |
 | `users` | Covered: `local_accounts` |
 | `filesharing` | Covered: `shares` |
@@ -384,8 +392,8 @@ only about a file the query names (`file`, `hash` and the like).
 | `os_version`, `platform_info`, `system_info`, `uptime`, `kernel_info` | Covered: `system_info` |
 | `users` | Covered: `local_accounts` |
 | `groups`, `user_groups` | Covered: `local_groups` |
-| `interface_addresses`, `interface_details`, `interface_ipv6` | Windows only: `network_interfaces` |
-| `arp_cache` | Windows only: `arp_cache` |
+| `interface_addresses`, `interface_details`, `interface_ipv6` | Covered: `network_interfaces` |
+| `arp_cache` | Covered: `arp_cache` |
 | `process_open_files` | Covered: `open_files` |
 | `process_memory_map` | Windows only: `process_modules` |
 | `usb_devices` | Windows only: `usb_devices` |
@@ -394,10 +402,11 @@ only about a file the query names (`file`, `hash` and the like).
 | `shared_folders` | Covered: `shares` |
 | `block_devices` | Windows only: `physical_disks` |
 | `account_policy_data`, `password_policy`, `ad_config`, `managed_policies` | Not covered: accounts' policies, the directory a Mac is joined to, and the profiles that manage it |
-| `alf`, `alf_exceptions`, `alf_explicit_auths` | Not covered: the application firewall |
+| `alf`, `alf_exceptions`, `alf_explicit_auths` | Covered: `firewall_rules` |
 | `authorization_mechanisms`, `authorizations`, `sudoers` | Covered: `authorization_db`, `sudoers` |
 | `suid_bin` | Not covered: programs that run as their owner |
-| `authorized_keys`, `known_hosts`, `user_ssh_keys`, `ssh_configs`, `sshd_config` | Not covered: SSH |
+| `authorized_keys`, `known_hosts`, `ssh_configs`, `sshd_config` | Covered: `authorized_keys`, `known_hosts`, `ssh_config` |
+| `user_ssh_keys` | Not covered: the keys a user holds |
 | `gatekeeper_approved_apps`, `xprotect_entries`, `xprotect_meta` | Covered: `gatekeeper_rules`, `xprotect` |
 | `gatekeeper`, `xprotect_reports`, `sip_config`, `sandboxes`, `signature` | Not covered: whether Gatekeeper is on, what XProtect reported, System Integrity Protection and code signatures |
 | `system_extensions`, `launchd_overrides` | Covered: `system_extensions`, `launchd_overrides` |
@@ -409,7 +418,8 @@ only about a file the query names (`file`, `hash` and the like).
 | `logged_in_users` | Covered: `utmpx` |
 | `last`, `running_apps`, `screenlock`, `location_services` | Not covered: who was signed in before the last start, and what they had open |
 | `process_envs` | Not covered: what each running process was given. `environment_vars` reads the files that set them for a shell, which is not the same thing |
-| `dns_resolvers`, `routes`, `wifi_status`, `wifi_scan`, `nfs_shares`, `sharing_preferences`, `etc_protocols`, `etc_services` | Not covered: network settings |
+| `dns_resolvers`, `routes` | Covered: `dns_config`, `routing_table`. Name servers a network hands out are not in `dns_config` |
+| `wifi_status`, `wifi_scan`, `nfs_shares`, `sharing_preferences`, `etc_protocols`, `etc_services` | Not covered: network settings |
 | `mounts` | Covered: `mount_info` |
 | `disk_encryption`, `time_machine_backups`, `time_machine_destinations`, `extended_attributes`, `quicklook_cache` | Not covered: volumes, backups and what files carry |
 | `cups_destinations`, `cups_jobs` | Not covered: printing |
@@ -463,7 +473,7 @@ a pattern.
 | `files/system/system_version`, `system/sw_vers`, `system/uname`, `system/uptime`, `system/date`, `network/hostname`, `hardware/hostinfo` | Covered: `system_info` |
 | `files/system/user_accounts` | Covered: `local_accounts`, `local_groups` |
 | `files/system/bluetooth` | Covered: `bluetooth_devices` |
-| `network/arp` | Windows only: `arp_cache` |
+| `network/arp` | Covered: `arp_cache` |
 | `network/lsof`, `process/lsof` | Covered: `open_files` |
 | `storage/diskutil`, `storage/pdisk`, `storage/df` | Windows only: `physical_disks`, `partition_table` |
 | `files/applications/anydesk`, `files/applications/teamviewer` | Windows only: `anydesk`, `teamviewer` |
@@ -480,7 +490,8 @@ a pattern.
 | `files/system/powerlog`, `files/system/network_application_usage`, `files/system/saved_application_state`, `files/system/trash`, `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
 | `files/logs/macos`, `files/logs/wazuh`, `files/logs/apache`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs |
-| `files/ssh/authorized_keys`, `files/ssh/known_hosts`, `files/ssh/config`, `files/ssh/environment`, `files/ssh/rc`, `files/ssh/public_keys`, `files/system/rhosts`, `system/sshd` | Not covered: SSH |
+| `files/ssh/authorized_keys`, `files/ssh/known_hosts`, `files/ssh/config` | Covered: `authorized_keys`, `known_hosts`, `ssh_config` |
+| `files/ssh/environment`, `files/ssh/rc`, `files/ssh/public_keys`, `files/system/rhosts`, `system/sshd` | Not covered: SSH |
 | `files/shell/ash`, `files/shell/dash`, `files/shell/elvish`, `files/shell/fish`, `files/shell/ion`, `files/shell/ksh`, `files/shell/mksh`, `files/shell/osh`, `files/shell/powershell`, `files/shell/tcsh`, `files/shell/xonsh` | Not covered: other shells |
 | `files/applications/lesshst`, `files/applications/viminfo`, `files/applications/wget`, `files/applications/git`, `files/applications/nano`, `files/applications/screen`, `files/applications/sqlite`, `files/applications/mysql`, `files/applications/postgresql`, `files/applications/mongodb`, `files/applications/redis`, `files/applications/python`, `files/applications/ruby`, `files/applications/php`, `files/applications/nodejs`, `files/applications/calc`, `files/applications/mail`, `files/applications/atftp` | Not covered: the history files command-line programs keep |
 | `files/applications/messages`, `files/applications/apple_notes`, `files/applications/addressbook`, `files/applications/photos`, `files/applications/icloud`, `files/applications/itunes_backup` | Not covered: Apple's own applications |
@@ -612,7 +623,8 @@ and settings.
 | `BashShellConfigurationFile`, `BashShellSessionFile`, `CShellConfigurationFile`, `FishShellHistoryFile`, `KornShellConfigurationFile`, `RootUserShellConfigs`, `ShellConfigurationFile`, `ShellLogoutFile`, `ShellProfileFile`, `TeeShellConfigurationFile`, `ZShellConfigurationFile` | Not covered: the shells' startup and session files |
 | `CupsJobCacheFile`, `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixShadowBackupFile`, `UnixUsersGroups` | Not covered: accounts and groups |
 | `UnixSudoersConfigurationFile` | Covered: `sudoers` |
-| `NodeJSPackageManagerCacheFiles`, `JupyterConfigFile`, `NfsExportsFile`, `RedisConfigFile`, `SshdConfigFile`, `SshUserConfigFile` | Not covered: SSH and other programs' settings |
+| `NodeJSPackageManagerCacheFiles`, `JupyterConfigFile`, `NfsExportsFile`, `RedisConfigFile` | Not covered: other programs' settings |
+| `SshdConfigFile`, `SshUserConfigFile` | Covered: `ssh_config` |
 | `SkypeChatSync`, `SkypeDb`, `SkypeMainDirectory`, `SkypePreferences`, `SkypeUserProfile` | Not covered: Skype |
 | `MacOSDockConfigurationPlistFile`, `MacOSMountedDMGs`, `MacOSRecentItemsPlistFile`, `MacOSSidebarListsPlistFile`, `MacOSSpotlightStoreVolumeConfigurationPlistFile`, `MacOSSpotlightVolumeConfigurationPlistFile`, `MacOSTimeMachinePlistFile`, `MacOSUserDockDesktopPictureSQLiteDatabaseFile`, `MacOSUserTrashDirectory`, `MacOSVolumeInformationDatabaseFile` | Not covered: the Dock, the sidebar, recent items of older versions, the Trash, mounted disk images and Time Machine |
 | `MacOSNetworkUsageSQLiteDatabaseFile`, `MacOSRemoteDesktopAdministratorSystem`, `MacOSRemoteDesktopClientSystem`, `MacOSWirelessDiagnosticDataPersistentSQLiteDatabaseFile` | Not covered: network use, Wi-Fi diagnostics and remote desktop |

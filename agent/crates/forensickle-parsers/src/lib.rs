@@ -64,6 +64,7 @@ mod mac_accounts;
 mod mac_apps;
 mod mac_bluetooth;
 mod mac_databases;
+mod mac_network;
 mod mac_policy;
 mod mac_policy_db;
 mod mac_startup;
@@ -490,6 +491,11 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_accounts::MacGroups,
     &mac_accounts::MacShares,
     &mac_bluetooth::MacBluetooth,
+    &mac_network::SshConfig,
+    &mac_network::AuthorizedKeys,
+    &mac_network::KnownHosts,
+    &mac_network::MacDnsConfig,
+    &mac_network::MacFirewall,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,
