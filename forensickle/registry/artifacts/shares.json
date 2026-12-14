@@ -2,9 +2,9 @@
   "artifact_id": "shares",
   "display_name": "Shares",
   "category": "Network",
-  "description": "Every folder, printer and pipe this machine shares, the hidden administrative ones included, with the path each leads to.",
+  "description": "Every folder this machine shares, with the path each leads to: on Windows the printers, pipes and hidden administrative shares too; on a Mac how each folder is shared and whether guests are let in.",
   "can_parse": true,
-  "can_retain": false,
+  "can_retain": true,
   "parse_location": "client",
   "timeout": 120,
   "platforms": {
@@ -12,6 +12,14 @@
       "source_paths": [],
       "module": "shares",
       "source_type": "live_data"
+    },
+    "macos": {
+      "source_paths": [
+        "/var/db/dslocal/nodes/Default/sharepoints/*.plist",
+        "/Library/Preferences/SystemConfiguration/com.apple.smb.server.plist"
+      ],
+      "module": "shares",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

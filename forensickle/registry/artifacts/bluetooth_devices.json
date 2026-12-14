@@ -2,7 +2,7 @@
   "artifact_id": "bluetooth_devices",
   "display_name": "Bluetooth Devices",
   "category": "External Devices",
-  "description": "Each Bluetooth device paired with the machine, from every control set: its address, the name it gave, the kind of device it said it was, and when it was last seen and last connected.",
+  "description": "Each Bluetooth device the machine is paired with or has seen: its address and the name it gave. On Windows from every control set, with the kind of device and when it was last seen and connected; on a Mac from the Bluetooth service's databases.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -16,6 +16,18 @@
       ],
       "module": "bluetooth_devices",
       "source_type": "registry_hive"
+    },
+    "macos": {
+      "source_paths": [
+        "/Library/Bluetooth/com.apple.MobileBluetooth.ledevices.paired.db",
+        "/Library/Bluetooth/com.apple.MobileBluetooth.ledevices.paired.db-wal",
+        "/Library/Bluetooth/com.apple.MobileBluetooth.ledevices.paired.db-shm",
+        "/Library/Bluetooth/com.apple.MobileBluetooth.ledevices.other.db",
+        "/Library/Bluetooth/com.apple.MobileBluetooth.ledevices.other.db-wal",
+        "/Library/Bluetooth/com.apple.MobileBluetooth.ledevices.other.db-shm"
+      ],
+      "module": "bluetooth_devices",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

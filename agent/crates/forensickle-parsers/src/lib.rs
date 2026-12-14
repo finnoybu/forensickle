@@ -60,7 +60,9 @@ mod launchd;
 pub mod leveldb;
 mod lnk;
 mod login_items;
+mod mac_accounts;
 mod mac_apps;
+mod mac_bluetooth;
 mod mac_databases;
 mod mac_policy;
 mod mac_policy_db;
@@ -484,6 +486,10 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_policy_db::KextPolicy,
     &mac_policy_db::GatekeeperRules,
     &mac_policy_db::NotarizationTickets,
+    &mac_accounts::MacAccounts,
+    &mac_accounts::MacGroups,
+    &mac_accounts::MacShares,
+    &mac_bluetooth::MacBluetooth,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

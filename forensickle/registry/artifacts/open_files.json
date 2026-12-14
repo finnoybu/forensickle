@@ -2,13 +2,18 @@
   "artifact_id": "open_files",
   "display_name": "Open Files",
   "category": "System and Software",
-  "description": "Linux open file descriptors and network sockets for running processes via lsof.",
+  "description": "What each running process has open: files by path, with how they were opened, and the sockets, pipes and other things beside them.",
   "can_parse": true,
   "can_retain": false,
   "parse_location": "client",
   "timeout": 120,
   "platforms": {
     "linux": {
+      "source_paths": [],
+      "module": "open_files",
+      "source_type": "live_data"
+    },
+    "macos": {
       "source_paths": [],
       "module": "open_files",
       "source_type": "live_data"

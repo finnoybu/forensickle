@@ -542,11 +542,7 @@ fn more(
 /// hash), it has the artifacts this package has results for, and each of
 /// its tables holds as many rows as it says. Anything else is not used,
 /// and the index is built again.
-fn already_indexed(
-    database: &Path,
-    wanted: &[(String, String)],
-    sha256: &str,
-) -> Option<Indexed> {
+fn already_indexed(database: &Path, wanted: &[(String, String)], sha256: &str) -> Option<Indexed> {
     let db = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
     let mut tables = BTreeMap::new();
     let mut results = Map::new();
@@ -1490,10 +1486,11 @@ mod tests {
         // Opened again, nothing is read a second time and the same is
         // given.
         said.clear();
-        let (again, results_again) = index(&package, &data, &database, "made-up-hash", &mut |line| {
-            said.push(line.to_string())
-        })
-        .unwrap();
+        let (again, results_again) =
+            index(&package, &data, &database, "made-up-hash", &mut |line| {
+                said.push(line.to_string())
+            })
+            .unwrap();
         assert_eq!(said, ["this package was indexed before; using that index"]);
         assert_eq!(results_again, results);
         assert_eq!(again["small"].columns, served.tables["small"].columns);

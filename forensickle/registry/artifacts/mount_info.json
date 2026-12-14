@@ -2,7 +2,7 @@
   "artifact_id": "mount_info",
   "display_name": "Mount Information",
   "category": "System and Software",
-  "description": "Linux mounted file systems, mount options, and fstab configuration for persistent mounts.",
+  "description": "The file systems mounted on the machine: what is mounted where, of what kind and how, with its size and free space. On a Mac this is asked of the kernel; on Linux it is the mount tables and fstab.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -16,6 +16,11 @@
       ],
       "module": "mount_info",
       "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [],
+      "module": "mount_info",
+      "source_type": "live_data"
     }
   },
   "investigative_tags": [

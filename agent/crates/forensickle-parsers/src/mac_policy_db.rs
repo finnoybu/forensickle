@@ -57,7 +57,7 @@ use crate::{ParseError, Parser, SourceFile};
 
 /// How a column's value is given.
 #[derive(Clone, Copy)]
-enum As {
+pub(crate) enum As {
     Text,
     Whole,
     Flag,
@@ -71,10 +71,10 @@ enum As {
 
 /// A table, what its rows are called, and each column with the field it
 /// fills.
-struct Table {
-    name: &'static str,
-    record: &'static str,
-    columns: &'static [(&'static str, &'static str, As)],
+pub(crate) struct Table {
+    pub(crate) name: &'static str,
+    pub(crate) record: &'static str,
+    pub(crate) columns: &'static [(&'static str, &'static str, As)],
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -110,7 +110,7 @@ fn julian(days: f64) -> Option<i64> {
 
 /// An entry for each row of each table that is there. `more` may add to
 /// an entry what its columns alone do not say.
-fn tabled(
+pub(crate) fn tabled(
     source: &SourceFile,
     database: &Database<'_>,
     fields: &[&str],

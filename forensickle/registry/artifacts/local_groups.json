@@ -2,7 +2,7 @@
   "artifact_id": "local_groups",
   "display_name": "Local Groups",
   "category": "System and Software",
-  "description": "The machine's own groups, from the SAM hive: the groups Windows comes with and any made on the machine, each with its comment and every member, by SID and by name where it can be told.",
+  "description": "The machine's own groups, those the system comes with and any made on the machine, each with its members. On Windows from the SAM hive; on a Mac from the directory service's files.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -16,6 +16,13 @@
       ],
       "module": "local_groups",
       "source_type": "registry_hive"
+    },
+    "macos": {
+      "source_paths": [
+        "/var/db/dslocal/nodes/Default/groups/*.plist"
+      ],
+      "module": "local_groups",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

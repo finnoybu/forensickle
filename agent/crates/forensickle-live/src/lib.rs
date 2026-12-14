@@ -16,6 +16,7 @@ mod drivers;
 pub mod event_messages;
 mod exe;
 mod handles;
+mod mac_state;
 mod net_sessions;
 mod network_connections;
 mod outlook_files;
@@ -232,6 +233,9 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &system_state::PhysicalDisks,
     &process_modules::ProcessModules,
     &audit_policy::AuditPolicy,
+    &mac_state::SystemInfo,
+    &mac_state::MountInfo,
+    &mac_state::OpenFiles,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

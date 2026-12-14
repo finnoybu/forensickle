@@ -30,6 +30,11 @@
       ],
       "module": "system_info",
       "source_type": "registry_hive"
+    },
+    "macos": {
+      "source_paths": [],
+      "module": "system_info",
+      "source_type": "live_data"
     }
   },
   "investigative_tags": [

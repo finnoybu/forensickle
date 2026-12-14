@@ -49,14 +49,14 @@ Each item is one of:
 
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
-| Velociraptor's own macOS artifacts (28) | 11 | 1 | 2 | 9 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 7 | 1 | 1 | 13 | 5 |
-| mac_apt plugins for macOS (58) | 16 | 2 | 6 | 34 | 0 |
-| osquery tables that a Mac has (158) | 26 | 2 | 19 | 81 | 30 |
-| UAC artifacts for macOS (231) | 37 | 2 | 20 | 148 | 24 |
-| Aftermath modules (33) | 24 | 0 | 1 | 5 | 3 |
+| Velociraptor's own macOS artifacts (28) | 13 | 1 | 0 | 9 | 5 |
+| Velociraptor's exchange, macOS artifacts (27) | 8 | 1 | 0 | 13 | 5 |
+| mac_apt plugins for macOS (58) | 20 | 2 | 2 | 34 | 0 |
+| osquery tables that a Mac has (158) | 37 | 2 | 9 | 80 | 30 |
+| UAC artifacts for macOS (231) | 48 | 2 | 9 | 148 | 24 |
+| Aftermath modules (33) | 25 | 0 | 0 | 5 | 3 |
 | APOLLO databases a Mac has (14) | 4 | 0 | 0 | 10 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 44 | 2 | 9 | 132 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 48 | 2 | 5 | 132 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and twelve artifacts are covered,** 53 of them the AI tool
-  artifacts and 59 the rest: `process_list`,
+- **One hundred and nineteen artifacts are covered,** 53 of them the AI tool
+  artifacts and 66 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of six browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
@@ -75,7 +75,10 @@ What the counts say:
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
   `cron_jobs`, `install_log`, `login_items`, `network_history`,
   `recent_items`, `spotlight_shortcuts`, `ds_store`,
-  `environment_vars`, `core_analytics`, `unified_log`, what was let
+  `environment_vars`, `core_analytics`, `unified_log`, what the Mac
+  says of itself and its state as it runs (`system_info`,
+  `mount_info`, `open_files`, `local_accounts`, `local_groups`,
+  `shares`, `bluetooth_devices`), what was let
   run and what failed (`exec_policy`, `kext_policy`,
   `gatekeeper_rules`, `notarization_tickets`, `xprotect`,
   `crash_reports`), the sign-ins
@@ -158,11 +161,20 @@ In the order they are proposed:
    addresses and cards in the keychain and not in files. Still to do:
    Arc, Vivaldi and the browsers' beta channels; the sync clients;
    AnyDesk and TeamViewer; Office's recent files.
-4. **What the machine says of itself, and live state.** A macOS reader
-   for `system_info`, `network_interfaces`, `arp_cache`, `local_accounts`
-   (from the directory service's files, which hold each account's
-   creation time and password hash), `local_groups`, `usb_devices`,
-   `bluetooth_devices`, `shares`, and open files (`handles`).
+4. **What the machine says of itself, and live state.** Begun
+   2026-12-13: `system_info`, `mount_info` and `open_files` are asked of
+   the kernel; `local_accounts`, `local_groups` and `shares` are read
+   from the directory service's files (an account's password hash is
+   said to be there, and of what kind, and is not given);
+   `bluetooth_devices` from the two databases of the Bluetooth service.
+   Seen on a collection of the test Mac: 134 accounts, 163 groups, one
+   shared folder, 10 volumes, 10 Bluetooth devices, and 8,736 open
+   things across every process. The Bluetooth databases give when a
+   device was last seen as small numbers that are not times since 1970;
+   they are given as they are. Still to do: `network_interfaces`,
+   `arp_cache`, `usb_devices` (macOS keeps no file of past devices),
+   the kernel extensions loaded, and whether System Integrity Protection
+   and Gatekeeper are on.
 5. **Sign-ins.** Begun 2026-12-13: the `utmpx` file (`utmpx`: who is
    signed in now, the sessions that ended since the machine started,
    and when it started) and the login window's preferences
@@ -263,12 +275,12 @@ evidence on a Mac. The process list it compares with is its own
 | `System.QuarantineEvents` | Covered: `quarantine_events` |
 | `System.TCC` | Covered: `tcc_database` |
 | `System.TimeMachine` | Not covered |
-| `System.Users` | Not covered: `local_accounts` is for Windows |
+| `System.Users` | Covered: `local_accounts` |
 | `System.Wifi` | Covered: `network_history` |
 | `Generic.System.HostsFile` | Covered: `hosts_file` |
 | `Generic.System.Pstree`, `Generic.System.ProcessSiblings` | Covered: `process_list`. Each process names its parent |
 | `Generic.Network.InterfaceAddresses` | Windows only: `network_interfaces` |
-| `Generic.Client.Info` | Windows only: `system_info` |
+| `Generic.Client.Info` | Covered: `system_info` |
 | `Generic.Applications.Chrome.Cache`, `Generic.Applications.Chrome.SessionStorage` | Not covered |
 | `Generic.System.EfiSignatures` | Not covered |
 
@@ -303,7 +315,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Applications.SavedState` | Not covered |
 | `Forensics.ASL` | Not covered |
 | `Network.ApplicationLayerFirewall` | Not covered |
-| `Network.Bluetooth` | Windows only: `bluetooth_devices` |
+| `Network.Bluetooth` | Covered: `bluetooth_devices` |
 | `Network.DHCP` | Not covered |
 | `Network.LittleSnitch` | Not covered |
 | `ParallelsVM.SuspendedMemory` | Not covered |
@@ -339,11 +351,11 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `tcc` | Covered: `tcc_database` |
 | `term_sessions` | Covered: `shell_history`, which reads the session files |
 | `unifiedlogexport` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
-| `basicinfo` | Windows only: `system_info` |
+| `basicinfo` | Covered: `system_info` |
 | `networking` | Windows only: `network_interfaces` |
-| `bluetooth` | Windows only: `bluetooth_devices` |
-| `users` | Windows only: `local_accounts` |
-| `filesharing` | Windows only: `shares` |
+| `bluetooth` | Covered: `bluetooth_devices` |
+| `users` | Covered: `local_accounts` |
+| `filesharing` | Covered: `shares` |
 | `msoffice` | Windows only: `office_mru` |
 | `trash` | Covered: `ds_store` reads the Trash's own file, which gives where each thing in it was put there from. The files in the Trash are not listed from the folder itself |
 | `biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
@@ -369,17 +381,17 @@ only about a file the query names (`file`, `hash` and the like).
 | `unified_log` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `wifi_networks` | Covered: `network_history` |
 | `keychain_items`, `keychain_acls` | Defined, not parsed: `keychain`. Kept and not read |
-| `os_version`, `platform_info`, `system_info`, `uptime`, `kernel_info` | Windows only: `system_info` |
-| `users` | Windows only: `local_accounts` |
-| `groups`, `user_groups` | Windows only: `local_groups` |
+| `os_version`, `platform_info`, `system_info`, `uptime`, `kernel_info` | Covered: `system_info` |
+| `users` | Covered: `local_accounts` |
+| `groups`, `user_groups` | Covered: `local_groups` |
 | `interface_addresses`, `interface_details`, `interface_ipv6` | Windows only: `network_interfaces` |
 | `arp_cache` | Windows only: `arp_cache` |
-| `process_open_files` | Windows only: `handles` |
+| `process_open_files` | Covered: `open_files` |
 | `process_memory_map` | Windows only: `process_modules` |
 | `usb_devices` | Windows only: `usb_devices` |
 | `certificates`, `certificate_trust_settings` | Windows only: `certificate_stores` |
 | `chrome_extensions`, `chrome_extension_content_scripts`, `firefox_addons` | Covered in part: `browser_extensions`. Each extension and add-on, not the scripts it puts in pages |
-| `shared_folders` | Windows only: `shares` |
+| `shared_folders` | Covered: `shares` |
 | `block_devices` | Windows only: `physical_disks` |
 | `account_policy_data`, `password_policy`, `ad_config`, `managed_policies` | Not covered: accounts' policies, the directory a Mac is joined to, and the profiles that manage it |
 | `alf`, `alf_exceptions`, `alf_explicit_auths` | Not covered: the application firewall |
@@ -398,7 +410,8 @@ only about a file the query names (`file`, `hash` and the like).
 | `last`, `running_apps`, `screenlock`, `location_services` | Not covered: who was signed in before the last start, and what they had open |
 | `process_envs` | Not covered: what each running process was given. `environment_vars` reads the files that set them for a shell, which is not the same thing |
 | `dns_resolvers`, `routes`, `wifi_status`, `wifi_scan`, `nfs_shares`, `sharing_preferences`, `etc_protocols`, `etc_services` | Not covered: network settings |
-| `mounts`, `disk_encryption`, `time_machine_backups`, `time_machine_destinations`, `extended_attributes`, `quicklook_cache` | Not covered: volumes, backups and what files carry |
+| `mounts` | Covered: `mount_info` |
+| `disk_encryption`, `time_machine_backups`, `time_machine_destinations`, `extended_attributes`, `quicklook_cache` | Not covered: volumes, backups and what files carry |
 | `cups_destinations`, `cups_jobs` | Not covered: printing |
 | `plist`, `preferences`, `nvram`, `system_controls`, `ulimit_info`, `augeas`, `magic` | Not covered: settings, read by name |
 | `system_profiler`, `device_firmware`, `ibridge_info`, `iokit_devicetree`, `iokit_registry`, `connected_displays`, `pci_devices`, `smbios_tables`, `acpi_tables`, `oem_strings`, `memory_devices`, `memory_arrays`, `memory_array_mapped_addresses`, `memory_device_mapped_addresses`, `memory_error_info`, `cpu_info`, `cpuid`, `gpu_info`, `secureboot` | Not covered: what the hardware is |
@@ -447,11 +460,11 @@ a pattern.
 | `files/packages/installed_applications`, `packages/macos_applications`, `packages/pkgutil` | Covered: `installed_apps` |
 | `files/shell/bash`, `files/shell/zsh`, `files/shell/common` | Covered in part: `shell_history`, the history and session files. The shells' startup files are not named |
 | `system/env` | Not covered: UAC asks a running shell. `environment_vars` reads the files that set them for a shell |
-| `files/system/system_version`, `system/sw_vers`, `system/uname`, `system/uptime`, `system/date`, `network/hostname`, `hardware/hostinfo` | Windows only: `system_info` |
-| `files/system/user_accounts` | Windows only: `local_accounts` |
-| `files/system/bluetooth` | Windows only: `bluetooth_devices` |
+| `files/system/system_version`, `system/sw_vers`, `system/uname`, `system/uptime`, `system/date`, `network/hostname`, `hardware/hostinfo` | Covered: `system_info` |
+| `files/system/user_accounts` | Covered: `local_accounts`, `local_groups` |
+| `files/system/bluetooth` | Covered: `bluetooth_devices` |
 | `network/arp` | Windows only: `arp_cache` |
-| `network/lsof`, `process/lsof` | Windows only: `handles` |
+| `network/lsof`, `process/lsof` | Covered: `open_files` |
 | `storage/diskutil`, `storage/pdisk`, `storage/df` | Windows only: `physical_disks`, `partition_table` |
 | `files/applications/anydesk`, `files/applications/teamviewer` | Windows only: `anydesk`, `teamviewer` |
 | `files/applications/microsoft_office_mru` | Windows only: `office_mru` |
@@ -516,7 +529,7 @@ Out of scope:
 | `UnifiedLog` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `LaunchItems`, `Cron`, `LoginItems` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items` |
 | `BTM` | Covered: `login_items` |
-| `SystemRecon` | Windows only: `system_info` |
+| `SystemRecon` | Covered: `system_info` |
 | `Arc`, `Slack` | Not covered |
 | `ProvenanceTracking` | Covered: `exec_policy` |
 | `ConfigurationProfiles`, `SystemConfig`, `XProtectBehavioralService` | Not covered |
@@ -576,9 +589,9 @@ and settings.
 | `BrowserHistory`, `ChromiumBasedBrowsersHistoryDatabaseFile`, `FirefoxHistory`, `FirefoxDownloads`, `OperaHistoryFile` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`, `firefox_history` |
 | `SafariHistory`, `SafariHistorySQLiteDatabaseFile`, `SafariHistoryPlistFile`, `SafariDownloadsPlistFile` | Covered: `safari_history`. The property list older versions kept (`SafariHistoryPlistFile`) is not read |
 | `ChromiumBasedBrowsersCookiesDatabaseFile`, `ChromiumBasedBrowsersExtensions`, `ChromiumBasedBrowsersFaviconsDatabaseFile`, `ChromiumBasedBrowsersLoginDataDatabaseFile`, `ChromiumBasedBrowsersWebDataDatabaseFile`, `FirefoxCookies`, `FirefoxAddOns` | Covered: `browser_cookies`, `browser_extensions`, `browser_favicons`, `browser_logins`, `browser_autofill` |
-| `MacOSBluetoothPlistFile` | Windows only: `bluetooth_devices` |
-| `MacOSSystemVersionPlistFile` | Windows only: `system_info` |
-| `MacOSUserPasswordHashesPlistFile`, `MacOSDirectoryServicesLocalNodesSQLiteDatabaseFile` | Windows only: `local_accounts` |
+| `MacOSBluetoothPlistFile` | Covered: `bluetooth_devices`, from the databases current versions keep in place of that file |
+| `MacOSSystemVersionPlistFile` | Covered: `system_info`, asked of the kernel |
+| `MacOSUserPasswordHashesPlistFile`, `MacOSDirectoryServicesLocalNodesSQLiteDatabaseFile` | Covered: `local_accounts` |
 | `AnyDeskLogFile`, `MicrosoftOfficeMRU` | Windows only: `anydesk`, `office_mru` |
 | `CloudStorageClients`, `DropboxClient`, `GoogleDriveClient` | Windows only: `dropbox_metadata`, `google_drive_logs` |
 | `MacOSMailAccounts`, `MacOSMailBackupTOC`, `MacOSMailboxes`, `MacOSMailDownloadAttachments`, `MacOSMailEnvelopIndex`, `MacOSMailIMAP`, `MacOSMailMainDirectory`, `MacOSMailOpenedAttachments`, `MacOSMailPOP`, `MacOSMailPreferences`, `MacOSMailRecentContacts`, `MacOSMailSignatures` | Not covered: Mail |
