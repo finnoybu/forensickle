@@ -2,13 +2,18 @@
   "artifact_id": "drivers",
   "display_name": "Loaded Drivers",
   "category": "System and Software",
-  "description": "The drivers and other modules the kernel has loaded at the moment of collection, from the kernel's own list, each with its file hashed and its signature checked.",
+  "description": "The drivers and other modules the kernel has loaded at the moment of collection, from the kernel's own list, each with its file hashed and its signature checked. On a Mac, the kernel extensions loaded, each with its version, path and where in memory it is; the files are not hashed, since macOS loads them from its own sealed collections.",
   "can_parse": true,
   "can_retain": false,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
     "windows": {
+      "source_paths": [],
+      "module": "drivers",
+      "source_type": "live_data"
+    },
+    "macos": {
       "source_paths": [],
       "module": "drivers",
       "source_type": "live_data"

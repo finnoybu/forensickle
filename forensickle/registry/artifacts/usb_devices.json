@@ -2,7 +2,7 @@
   "artifact_id": "usb_devices",
   "display_name": "USB Devices",
   "category": "External Devices",
-  "description": "Every USB device of any kind that has been attached (phones, cameras, keyboards as well as storage), from the SYSTEM hive, with when each was first and last connected.",
+  "description": "Every USB device of any kind that has been attached (phones, cameras, keyboards as well as storage), from the SYSTEM hive, with when each was first and last connected. A Mac keeps no such history, so there it is the devices attached at the moment of collection, from the system's registry of devices.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -16,6 +16,11 @@
       ],
       "module": "usb_devices",
       "source_type": "registry_hive"
+    },
+    "macos": {
+      "source_paths": [],
+      "module": "usb_devices",
+      "source_type": "live_data"
     }
   },
   "investigative_tags": [
