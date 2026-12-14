@@ -52,7 +52,7 @@ Each item is one of:
 | Velociraptor's own macOS artifacts (28) | 18 | 0 | 0 | 5 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 12 | 1 | 0 | 9 | 5 |
 | mac_apt plugins for macOS (58) | 36 | 1 | 0 | 21 | 0 |
-| osquery tables that a Mac has (158) | 58 | 2 | 4 | 64 | 30 |
+| osquery tables that a Mac has (158) | 61 | 2 | 4 | 61 | 30 |
 | UAC artifacts for macOS (231) | 70 | 3 | 3 | 131 | 24 |
 | Aftermath modules (33) | 29 | 0 | 0 | 1 | 3 |
 | APOLLO databases a Mac has (14) | 9 | 0 | 0 | 5 | 0 |
@@ -66,8 +66,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and seventy artifacts are covered,** 53 of them the
-  AI tool artifacts and 117 the rest: `process_list`,
+- **One hundred and seventy-three artifacts are covered,** 53 of them the
+  AI tool artifacts and 120 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
@@ -100,7 +100,9 @@ What the counts say:
   `call_history`, `notifications`, `notes`, `network_usage`, `mail_messages`,
   `internet_accounts`, `facetime_links`, `device_backups`), what
   changed on the volume (`fsevents`), what is in the Trash
-  (`trash_items`), the remote-control programs (`anydesk`,
+  (`trash_items`), the snapshots each volume holds
+  (`volume_snapshots`), the files that say where they came from
+  (`file_origins`), who listens to the keyboard (`event_taps`), the remote-control programs (`anydesk`,
   `teamviewer`), the older system log
   (`asl_log`) and the sign-ins in it (`login_history`), how the Mac was used and what it stopped
   (`document_revisions`, `screen_time`, `xprotect_events`), and
@@ -479,7 +481,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `xprotect_reports`, `sandboxes`, `signature` | Not covered: what XProtect reported, sandboxes and code signatures |
 | `system_extensions`, `launchd_overrides` | Covered: `system_extensions`, `launchd_overrides` |
 | `kernel_extensions` | Covered: `drivers` |
-| `event_taps` | Not covered: who listens to the keyboard |
+| `event_taps` | Covered: `event_taps`. On the test Mac 2026-12-14: 5 taps, all the system's own |
 | `crashes` | Covered: `crash_reports` |
 | `asl` | Covered: `asl_log` |
 | `kernel_panics` | Not covered: of a panic report more than its first lines |
@@ -492,7 +494,9 @@ only about a file the query names (`file`, `hash` and the like).
 | `wifi_status`, `wifi_scan`, `nfs_shares`, `sharing_preferences`, `etc_protocols`, `etc_services` | Not covered: network settings |
 | `mounts` | Covered: `mount_info` |
 | `disk_encryption` | Covered: `apfs_volumes`, and FileVault in `security_settings` |
-| `time_machine_backups`, `time_machine_destinations`, `extended_attributes`, `quicklook_cache` | Not covered: volumes, backups and what files carry |
+| `time_machine_destinations` | Covered: `time_machine` |
+| `extended_attributes` | Covered: `file_origins`, for the two attributes that say where a file came from, with the names of the rest |
+| `time_machine_backups`, `quicklook_cache` | Not covered: backups and what files carry |
 | `cups_destinations`, `cups_jobs` | Not covered: printing |
 | `plist`, `preferences`, `nvram`, `system_controls`, `ulimit_info`, `augeas`, `magic` | Not covered: settings, read by name |
 | `system_profiler`, `device_firmware`, `ibridge_info`, `iokit_devicetree`, `iokit_registry`, `connected_displays`, `pci_devices`, `smbios_tables`, `acpi_tables`, `oem_strings`, `memory_devices`, `memory_arrays`, `memory_array_mapped_addresses`, `memory_device_mapped_addresses`, `memory_error_info`, `cpu_info`, `cpuid`, `gpu_info`, `secureboot` | Not covered: what the hardware is |

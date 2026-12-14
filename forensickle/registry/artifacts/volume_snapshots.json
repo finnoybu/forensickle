@@ -1,0 +1,22 @@
+{
+  "artifact_id": "volume_snapshots",
+  "display_name": "Volume Snapshots",
+  "category": "File System",
+  "description": "The snapshots each mounted APFS volume holds, by the system's own diskutil: Time Machine's hourly ones, the one an update makes of the system, and any other. A snapshot is the volume as it was at a moment, and a file deleted since is still in one. Each with its name, identifier and whether the system may remove it for room.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "volume_snapshots",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "system_state",
+    "deleted_items",
+    "anti_forensics"
+  ]
+}

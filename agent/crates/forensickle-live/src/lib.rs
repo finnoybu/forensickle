@@ -16,6 +16,7 @@ mod drivers;
 pub mod event_messages;
 mod exe;
 mod handles;
+mod mac_files;
 mod mac_kernel;
 mod mac_network;
 mod mac_state;
@@ -248,6 +249,9 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &mac_kernel::ApfsVolumes,
     &mac_kernel::DnsResolvers,
     &mac_trash::TrashItems,
+    &mac_files::VolumeSnapshots,
+    &mac_files::FileOrigins,
+    &mac_files::EventTaps,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

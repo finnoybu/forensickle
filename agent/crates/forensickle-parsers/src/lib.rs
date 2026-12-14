@@ -747,6 +747,13 @@ static PARSERS: &[&dyn Parser] = &[
     &usn::UsnJournal("usn_journal_data"),
 ];
 
+/// A property list, binary or XML, as JSON: a time is its UTC epoch
+/// milliseconds and raw bytes are hexadecimal. For what reads the
+/// answers of the system's own commands.
+pub fn plist_json(bytes: &[u8]) -> Result<Value, String> {
+    plist::read(bytes).map(|list| list.to_json())
+}
+
 pub fn all() -> &'static [&'static dyn Parser] {
     PARSERS
 }

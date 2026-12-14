@@ -1,0 +1,22 @@
+{
+  "artifact_id": "file_origins",
+  "display_name": "File Origins",
+  "category": "File and Folder Activity",
+  "description": "The files that carry a note of where they came from: the quarantine mark a downloading program sets, with the program and the time, and the addresses the file came from. Both stay with a file wherever it is moved on the Mac. Looked for in each person's Downloads, Desktop and Documents, four folders deep, and among the applications. Only the notes are read, never the files.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "file_origins",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "file_download",
+    "file_knowledge",
+    "execution"
+  ]
+}

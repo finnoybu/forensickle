@@ -1,0 +1,22 @@
+{
+  "artifact_id": "event_taps",
+  "display_name": "Event Taps",
+  "category": "Persistence",
+  "description": "The programs listening to the keyboard and the mouse as the system knows them now: each event tap with the program that holds it, what kinds of event it asked for, whether keys are among them, and whether it only watches or may change them. Accessibility tools and window managers use them, and so does a keylogger.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "event_taps",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "credential_access",
+    "execution",
+    "system_state"
+  ]
+}
