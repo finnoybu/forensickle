@@ -1,0 +1,22 @@
+{
+  "artifact_id": "dns_resolvers",
+  "display_name": "DNS Resolvers",
+  "category": "Network",
+  "description": "The name servers in effect at the moment of collection, from the system's own record of its network state: the ones a network handed out as well as the ones set by hand.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "dns_resolvers",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "system_state",
+    "configuration"
+  ]
+}

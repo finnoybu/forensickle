@@ -244,6 +244,8 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &mac_kernel::UsbDevices,
     &mac_kernel::LoadedKexts,
     &mac_kernel::SecuritySettings,
+    &mac_kernel::ApfsVolumes,
+    &mac_kernel::DnsResolvers,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

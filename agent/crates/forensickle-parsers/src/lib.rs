@@ -503,6 +503,8 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_management::SudoTimestamps,
     &mac_management::GatekeeperLastRejection,
     &mac_management::ConfigurationProfiles,
+    &mac_management::StartupItems,
+    &mac_management::DhcpLeases,
     &browser_data::BrowserCookies,
     &browser_data::BrowserAutofill,
     &browser_data::BrowserExtensions,

@@ -40,6 +40,21 @@
 //! files whose being there says something (whether the Mac is enrolled
 //! in device management, whether profiles are installed), and what a
 //! file that is a list of settings holds, in `details`.
+//!
+//! `startup_items`: one entry for each file of a startup item, the way
+//! of starting a program with the machine that came before launchd:
+//! `item` (the item's folder), `kind` (`settings` for its list of
+//! settings, else what kind of program the file is), `description`,
+//! `provides` and `requires` from the settings, and `sha256`.
+//!
+//! `dhcp_leases`: one entry for each lease the Mac was given: the
+//! address it had on a network, and that network's router.
+//!   interface             the interface, from the file's name
+//!   ip_address, lease_start, lease_length (seconds)
+//!   router_ip, router_mac the router, which tells one network from
+//!                         another
+//!   ssid                  of a wireless network, its name
+//!   details               what else the file says, by key
 
 use forensickle_core::Platform;
 use serde_json::{json, Value};
@@ -361,6 +376,154 @@ impl Parser for GatekeeperLastRejection {
     }
 }
 
+fields!(STARTUP_FIELDS: "item", "kind", "description", "provides", "requires", "sha256");
+
+pub struct StartupItems;
+
+impl Parser for StartupItems {
+    fn artifact_id(&self) -> &'static str {
+        "startup_items"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        STARTUP_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let item = source
+                .original_path
+                .split_once("/StartupItems/")
+                .and_then(|(_, under)| under.split('/').next());
+            let bytes = bytes_of(source)?;
+            let hash: String = Sha256::digest(&bytes)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect();
+            let mut entry = begin(source, STARTUP_FIELDS);
+            entry.insert("item".into(), json!(item));
+            entry.insert("sha256".into(), json!(hash));
+            if source.original_path.ends_with(".plist") {
+                entry.insert("kind".into(), json!("settings"));
+                match plist::read(&bytes) {
+                    Ok(top) => {
+                        let list = |key: &str| top.get(key).map_or(Value::Null, Plist::to_json);
+                        entry.insert(
+                            "description".into(),
+                            json!(top.get("Description").and_then(Plist::text)),
+                        );
+                        entry.insert("provides".into(), list("Provides"));
+                        entry.insert("requires".into(), list("Requires"));
+                    }
+                    Err(why) => {
+                        entry.insert("error".into(), json!(why.to_string()));
+                    }
+                }
+            } else {
+                entry.insert("kind".into(), json!(program_kind(&bytes)));
+            }
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
+fields!(LEASE_FIELDS:
+    "interface", "ip_address", "lease_start", "lease_length", "router_ip", "router_mac", "ssid",
+    "details",
+);
+
+/// Bytes as a hardware address is written.
+fn mac_of(value: &Plist) -> Option<String> {
+    match value {
+        Plist::Data(bytes) if bytes.len() == 6 => Some(
+            bytes
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<Vec<_>>()
+                .join(":"),
+        ),
+        _ => None,
+    }
+}
+
+pub struct DhcpLeases;
+
+impl Parser for DhcpLeases {
+    fn artifact_id(&self) -> &'static str {
+        "dhcp_leases"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        LEASE_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        const READ: [&str; 7] = [
+            "IPAddress",
+            "LeaseStartDate",
+            "LeaseLength",
+            "RouterIPAddress",
+            "RouterHardwareAddress",
+            "SSID",
+            "PacketData",
+        ];
+        let mut entries = Vec::new();
+        for source in sources {
+            let top = match plist::read(&bytes_of(source)?) {
+                Ok(top) => top,
+                Err(why) => {
+                    entries.push(failed(source, LEASE_FIELDS, why));
+                    continue;
+                }
+            };
+            // The file is named for the interface, with or without
+            // more after it: `en0.plist`, `en0-1,0:1b:2c:3d:4e:5f`.
+            let name = file_name(&source.original_path);
+            let interface = name
+                .split(['.', '-', ','])
+                .next()
+                .filter(|part| !part.is_empty());
+            let text = |key: &str| json!(top.get(key).and_then(Plist::text));
+            let mut rest = serde_json::Map::new();
+            for (key, value) in top.pairs() {
+                if !READ.contains(&key.as_str()) {
+                    rest.insert(key.clone(), value.to_json());
+                }
+            }
+            let mut entry = begin(source, LEASE_FIELDS);
+            entry.insert("interface".into(), json!(interface));
+            entry.insert("ip_address".into(), text("IPAddress"));
+            entry.insert(
+                "lease_start".into(),
+                json!(top.get("LeaseStartDate").and_then(Plist::time)),
+            );
+            entry.insert(
+                "lease_length".into(),
+                json!(top.get("LeaseLength").and_then(Plist::integer)),
+            );
+            entry.insert("router_ip".into(), text("RouterIPAddress"));
+            entry.insert(
+                "router_mac".into(),
+                json!(top.get("RouterHardwareAddress").and_then(mac_of)),
+            );
+            entry.insert("ssid".into(), text("SSID"));
+            entry.insert("details".into(), Value::Object(rest));
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
 fields!(PROFILE_FIELDS: "item", "meaning", "details");
 
 /// What a file of the profiles' settings says by being there.
@@ -614,6 +777,88 @@ mod tests {
     }
 
     #[test]
+    fn a_startup_item_gives_its_settings_and_its_program_hashed() {
+        let settings = binary(&dict(&[
+            ("Description", text("Example service")),
+            ("Provides", crate::plist::build::texts(&["Example"])),
+            ("Requires", crate::plist::build::texts(&["Network"])),
+        ]));
+        let entries = StartupItems
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/Library/StartupItems/Example/StartupParameters.plist",
+                    settings,
+                ),
+                SourceFile::from_bytes(
+                    "/Library/StartupItems/Example/Example",
+                    b"#!/bin/sh\n".to_vec(),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("startup_items", StartupItems.fields(), &entries);
+        assert_eq!(
+            (&entries[0]["item"], &entries[0]["kind"]),
+            (&json!("Example"), &json!("settings"))
+        );
+        assert_eq!(
+            (&entries[0]["description"], &entries[0]["provides"]),
+            (&json!("Example service"), &json!(["Example"]))
+        );
+        assert_eq!(entries[0]["requires"], json!(["Network"]));
+        assert_eq!(
+            (&entries[1]["item"], &entries[1]["kind"]),
+            (&json!("Example"), &json!("script"))
+        );
+        assert_eq!(entries[1]["sha256"].as_str().unwrap().len(), 64);
+    }
+
+    #[test]
+    fn a_lease_gives_the_address_and_the_router_that_tells_the_network() {
+        let lease = binary(&dict(&[
+            ("IPAddress", text("192.0.2.25")),
+            ("LeaseStartDate", Plist::Date(Some(1_797_000_000_000))),
+            ("LeaseLength", Plist::Integer(86_400)),
+            ("RouterIPAddress", text("192.0.2.1")),
+            (
+                "RouterHardwareAddress",
+                Plist::Data(vec![0, 0x1b, 0x2c, 0x3d, 0x4e, 0x5f]),
+            ),
+            ("SSID", text("Example Net")),
+            ("PacketData", Plist::Data(vec![7; 300])),
+            ("ClientIdentifier", Plist::Data(vec![1, 2, 3])),
+        ]));
+        let entries = DhcpLeases
+            .parse(&[
+                SourceFile::from_bytes("/var/db/dhcpclient/leases/en0.plist", lease),
+                SourceFile::from_bytes(
+                    "/var/db/dhcpclient/leases/en1-1,0:1b:2c:3d:4e:5f",
+                    b"x".to_vec(),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("dhcp_leases", DhcpLeases.fields(), &entries);
+        let lease = &entries[0];
+        assert_eq!(
+            (&lease["interface"], &lease["ip_address"]),
+            (&json!("en0"), &json!("192.0.2.25"))
+        );
+        assert_eq!(
+            (&lease["lease_start"], &lease["lease_length"]),
+            (&json!(1_797_000_000_000i64), &json!(86_400))
+        );
+        assert_eq!(
+            (&lease["router_ip"], &lease["router_mac"]),
+            (&json!("192.0.2.1"), &json!("00:1b:2c:3d:4e:5f"))
+        );
+        assert_eq!(lease["ssid"], "Example Net");
+        assert!(
+            lease["details"]["ClientIdentifier"].is_string()
+                && lease["details"]["PacketData"].is_null()
+        );
+        assert!(entries[1]["error"].is_string());
+    }
+
+    #[test]
     fn a_file_of_the_profiles_store_says_what_its_being_there_means() {
         let settings = binary(&dict(&[("ShowNag", Plist::Bool(false))]));
         let entries = ConfigurationProfiles
@@ -691,6 +936,24 @@ mod tests {
         println!(
             "sudo_timestamps: {} records, {timed} with a time of day, {failed} with an error",
             sudo.len()
+        );
+        let leases = DhcpLeases
+            .parse(&read("leases", "/var/db/dhcpclient/leases"))
+            .unwrap();
+        let has = |field: &str| leases.iter().filter(|e| !e[field].is_null()).count();
+        let mut keys = std::collections::BTreeSet::new();
+        for lease in &leases {
+            keys.extend(
+                lease["details"]
+                    .as_object()
+                    .into_iter()
+                    .flat_map(|d| d.keys().cloned()),
+            );
+        }
+        println!(
+            "dhcp_leases: {} files, interface {}, address {}, start {}, length {}, router {}, router mac {}, ssid {}, error {}, other keys {keys:?}",
+            leases.len(), has("interface"), has("ip_address"), has("lease_start"), has("lease_length"),
+            has("router_ip"), has("router_mac"), has("ssid"), has("error"),
         );
         let profiles = ConfigurationProfiles
             .parse(&read("profiles", "/var/db/ConfigurationProfiles/Settings"))

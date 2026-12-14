@@ -43,6 +43,27 @@
 //!                         the machine, false where it is not, nothing
 //!                         where the value is only a fact
 //!   meaning               what the setting is
+//!
+//! `apfs_volumes`: one entry for each APFS volume the kernel has.
+//!   name, device          what it is called and its device (`disk3s5`)
+//!   uuid, group_uuid      its identifier, and that of the group a
+//!                         system volume and its data volume share
+//!   roles                 what it is for: `System`, `Data`, `Preboot`,
+//!                         `Recovery`, `VM`, ...
+//!   encrypted             true where FileVault has encrypted it
+//!   locked                true where it is encrypted and not unlocked
+//!   sealed                true where its content is sealed by Apple
+//!   size                  in bytes
+//!   case_sensitive, writable, removable, status
+//!
+//! `dns_resolvers`: one entry for each set of name servers in effect,
+//! from the system's own record of its network state. This has what a
+//! network handed out, which no settings file holds.
+//!   scope                 `global` for the one in use first, `service`
+//!                         for a network service's own
+//!   service_id            which service, as `dns_config` names them
+//!   servers, search_domains, domain_name
+//!   details               all the record says
 
 use forensickle_core::Platform;
 use serde_json::{json, Value};
@@ -136,7 +157,10 @@ impl LiveCollector for UsbDevices {
     }
 
     fn collect(&self) -> Result<Vec<Value>, LiveError> {
-        let mut entries: Vec<Value> = native::usb_devices()?.iter().map(usb_device).collect();
+        let mut entries: Vec<Value> = native::registry_entries("IOUSBHostDevice")?
+            .iter()
+            .map(usb_device)
+            .collect();
         entries.sort_by_key(|entry| entry["location_id"].as_str().map(str::to_string));
         Ok(entries)
     }
@@ -328,6 +352,158 @@ fn kernel_setting(name: &str, value: Value, safe: Option<i64>, meaning: &str) ->
     })
 }
 
+const VOLUME_FIELDS: [&str; 13] = [
+    "name",
+    "device",
+    "uuid",
+    "group_uuid",
+    "roles",
+    "encrypted",
+    "locked",
+    "sealed",
+    "size",
+    "case_sensitive",
+    "writable",
+    "removable",
+    "status",
+];
+
+/// A flag the registry of devices gives as a flag or as `Yes` or `No`.
+fn flag(value: &Value) -> Option<bool> {
+    match value {
+        Value::Bool(flag) => Some(*flag),
+        Value::String(text) => match text.as_str() {
+            "Yes" => Some(true),
+            "No" => Some(false),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+/// An entry for an APFS volume, from its properties in the registry of
+/// devices. A volume that says nothing of encryption is not encrypted.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn volume(properties: &Value) -> Value {
+    json!({
+        "name": properties["FullName"],
+        "device": properties["BSD Name"],
+        "uuid": properties["UUID"],
+        "group_uuid": properties["VolGroupUUID"],
+        "roles": properties["Role"],
+        "encrypted": flag(&properties["Encrypted"]).unwrap_or(false),
+        "locked": flag(&properties["Locked"]).unwrap_or(false),
+        "sealed": flag(&properties["Sealed"]),
+        "size": properties["Size"],
+        "case_sensitive": flag(&properties["CaseSensitive"]),
+        "writable": flag(&properties["Writable"]),
+        "removable": flag(&properties["Removable"]),
+        "status": properties["Status"],
+    })
+}
+
+/// The entry for FileVault, from the volumes: it is on where the
+/// volume that holds people's files is encrypted. Nothing where no
+/// such volume is found.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn filevault(volumes: &[Value]) -> Option<Value> {
+    let data: Vec<&Value> = volumes
+        .iter()
+        .filter(|volume| {
+            volume["roles"]
+                .as_array()
+                .is_some_and(|roles| roles.iter().any(|role| role == "Data"))
+        })
+        .collect();
+    (!data.is_empty()).then(|| {
+        switch(
+            "filevault",
+            data.iter().all(|volume| volume["encrypted"] == true),
+            true,
+            "Encrypts the volume that holds people's files, so that the disk cannot be read without a password.",
+        )
+    })
+}
+
+pub struct ApfsVolumes;
+
+impl LiveCollector for ApfsVolumes {
+    fn artifact_id(&self) -> &'static str {
+        "apfs_volumes"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &VOLUME_FIELDS
+    }
+
+    fn collect(&self) -> Result<Vec<Value>, LiveError> {
+        let mut entries: Vec<Value> = native::registry_entries("AppleAPFSVolume")?
+            .iter()
+            .map(volume)
+            .collect();
+        entries.sort_by_key(|entry| entry["device"].as_str().map(str::to_string));
+        Ok(entries)
+    }
+}
+
+const RESOLVER_FIELDS: [&str; 6] = [
+    "scope",
+    "service_id",
+    "servers",
+    "search_domains",
+    "domain_name",
+    "details",
+];
+
+/// An entry for a set of name servers, from the key it is kept under
+/// in the system's record of its network state and what is there.
+#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+fn resolver(key: &str, value: &Value) -> Value {
+    let service = key
+        .strip_prefix("State:/Network/Service/")
+        .and_then(|rest| rest.strip_suffix("/DNS"));
+    json!({
+        "scope": if service.is_some() { "service" } else { "global" },
+        "service_id": service,
+        "servers": value["ServerAddresses"],
+        "search_domains": value["SearchDomains"],
+        "domain_name": value["DomainName"],
+        "details": value,
+    })
+}
+
+pub struct DnsResolvers;
+
+impl LiveCollector for DnsResolvers {
+    fn artifact_id(&self) -> &'static str {
+        "dns_resolvers"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &RESOLVER_FIELDS
+    }
+
+    fn collect(&self) -> Result<Vec<Value>, LiveError> {
+        let state = native::network_state("State:/Network/(Global|Service/[^/]+)/DNS")?;
+        Ok(state
+            .as_object()
+            .map(|all| {
+                all.iter()
+                    .map(|(key, value)| resolver(key, value))
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+}
+
 pub struct SecuritySettings;
 
 impl LiveCollector for SecuritySettings {
@@ -352,8 +528,12 @@ impl LiveCollector for SecuritySettings {
 mod native {
     use super::*;
 
-    pub fn usb_devices() -> Result<Vec<Value>, LiveError> {
+    pub fn registry_entries(_: &str) -> Result<Vec<Value>, LiveError> {
         Ok(Vec::new())
+    }
+
+    pub fn network_state(_: &str) -> Result<Value, LiveError> {
+        Ok(Value::Null)
     }
 
     pub fn loaded_kexts() -> Result<Value, LiveError> {
@@ -382,6 +562,13 @@ mod native {
     #[link(name = "CoreFoundation", kind = "framework")]
     extern "C" {
         static kCFBooleanTrue: Ref;
+        static kCFTypeArrayCallBacks: c_void;
+        fn CFArrayCreate(
+            allocator: Ref,
+            values: *const Ref,
+            count: isize,
+            callbacks: *const c_void,
+        ) -> Ref;
         fn CFRelease(cf: Ref);
         fn CFGetTypeID(cf: Ref) -> usize;
         fn CFStringGetTypeID() -> usize;
@@ -418,6 +605,12 @@ mod native {
             options: u32,
         ) -> i32;
         fn IOObjectRelease(object: u32) -> i32;
+    }
+
+    #[link(name = "SystemConfiguration", kind = "framework")]
+    extern "C" {
+        fn SCDynamicStoreCreate(allocator: Ref, name: Ref, callout: Ref, context: Ref) -> Ref;
+        fn SCDynamicStoreCopyMultiple(store: Ref, keys: Ref, patterns: Ref) -> Ref;
     }
 
     #[link(name = "Security", kind = "framework")]
@@ -508,9 +701,50 @@ mod native {
         }
     }
 
-    /// The properties of each USB device in the registry of devices.
-    pub fn usb_devices() -> Result<Vec<Value>, LiveError> {
-        let class = CString::new("IOUSBHostDevice").expect("no nul in the name");
+    /// Text as the system keeps it, to be released by whoever asks.
+    fn cf_text(text: &str) -> Option<Ref> {
+        let text = CString::new(text).ok()?;
+        // SAFETY: the text is copied by the call.
+        let made = unsafe { CFStringCreateWithCString(std::ptr::null(), text.as_ptr(), UTF8) };
+        (!made.is_null()).then_some(made)
+    }
+
+    /// What the system's record of its network state has under the
+    /// keys that match `pattern`, by key.
+    pub fn network_state(pattern: &str) -> Result<Value, LiveError> {
+        let failed = || {
+            LiveError::Failed("the system's record of its network state could not be read".into())
+        };
+        let name = cf_text("forensickle").ok_or_else(failed)?;
+        let pattern = cf_text(pattern).ok_or_else(failed)?;
+        // SAFETY: each thing made or copied here is released here, and
+        // the list holds the pattern only until it is released.
+        unsafe {
+            let store =
+                SCDynamicStoreCreate(std::ptr::null(), name, std::ptr::null(), std::ptr::null());
+            let patterns = CFArrayCreate(std::ptr::null(), &pattern, 1, &kCFTypeArrayCallBacks);
+            let found = if store.is_null() || patterns.is_null() {
+                std::ptr::null()
+            } else {
+                SCDynamicStoreCopyMultiple(store, std::ptr::null(), patterns)
+            };
+            let value = to_json(found, 0);
+            for made in [found, patterns, store, pattern, name] {
+                if !made.is_null() {
+                    CFRelease(made);
+                }
+            }
+            if value.is_null() {
+                return Err(failed());
+            }
+            Ok(value)
+        }
+    }
+
+    /// The properties of each thing of a class in the registry of
+    /// devices.
+    pub fn registry_entries(class: &str) -> Result<Vec<Value>, LiveError> {
+        let class = CString::new(class).expect("no nul in the name");
         let mut found = Vec::new();
         // SAFETY: the matching dictionary is consumed by the call that
         // takes it; the iterator, each device and each device's
@@ -519,14 +753,14 @@ mod native {
             let matching = IOServiceMatching(class.as_ptr());
             if matching.is_null() {
                 return Err(LiveError::Failed(
-                    "the USB devices could not be asked for".into(),
+                    "the registry of devices could not be asked".into(),
                 ));
             }
             let mut iterator = 0u32;
             let result = IOServiceGetMatchingServices(0, matching, &mut iterator);
             if result != 0 {
                 return Err(LiveError::Failed(format!(
-                    "the USB devices could not be listed: {result:#x}"
+                    "the registry of devices could not be listed: {result:#x}"
                 )));
             }
             loop {
@@ -604,14 +838,10 @@ mod native {
     /// Whether Gatekeeper checks what is opened, as `spctl --status`
     /// asks it.
     fn gatekeeper() -> Option<bool> {
-        let control = CString::new("ui-status").ok()?;
+        let name = cf_text("ui-status")?;
         // SAFETY: the control's name is released once used; the answer
         // is one of the two shared flags, which are not owned.
         unsafe {
-            let name = CFStringCreateWithCString(std::ptr::null(), control.as_ptr(), UTF8);
-            if name.is_null() {
-                return None;
-            }
             let mut answer: Ref = std::ptr::null();
             let mut error: Ref = std::ptr::null();
             let done = SecAssessmentControl(name, (&mut answer as *mut Ref).cast(), &mut error);
@@ -637,6 +867,10 @@ mod native {
                 true,
                 "Checks a program that came from elsewhere before it first opens: that it is signed, and that Apple has seen it.",
             ));
+        }
+        if let Ok(volumes) = registry_entries("AppleAPFSVolume") {
+            let volumes: Vec<Value> = volumes.iter().map(volume).collect();
+            entries.extend(filevault(&volumes));
         }
         for (name, safe, meaning) in KERNEL_SETTINGS {
             if let Some(value) = sysctl(name) {
@@ -807,6 +1041,81 @@ mod tests {
         );
     }
 
+    #[test]
+    fn a_volume_says_what_it_is_for_and_filevault_is_read_from_the_data_volume() {
+        let system = volume(&json!({
+            "FullName": "Macintosh HD", "BSD Name": "disk3s1", "UUID": "0A1B2C3D-0000-0000-0000-000000000001",
+            "VolGroupUUID": "0A1B2C3D-0000-0000-0000-000000000009", "Role": ["System"], "Sealed": "Yes",
+            "Size": 494384795648u64, "CaseSensitive": false, "Writable": false, "Removable": false, "Status": "Online",
+        }));
+        let data = volume(
+            &json!({"FullName": "Data", "BSD Name": "disk3s5", "Role": ["Data"], "Encrypted": true, "Locked": false, "Sealed": "No"}),
+        );
+        let open = volume(&json!({"FullName": "Data", "Role": ["Data"]}));
+        forensickle_parsers::assert_declared_fields(
+            "apfs_volumes",
+            &VOLUME_FIELDS,
+            &[system.clone(), data.clone(), open.clone()],
+        );
+        assert_eq!(
+            (&system["sealed"], &system["encrypted"], &system["roles"]),
+            (&json!(true), &json!(false), &json!(["System"]))
+        );
+        assert_eq!(
+            (&data["encrypted"], &data["locked"], &data["sealed"]),
+            (&json!(true), &json!(false), &json!(false))
+        );
+        let on = filevault(&[system.clone(), data]).unwrap();
+        let off = filevault(&[system.clone(), open]).unwrap();
+        forensickle_parsers::assert_declared_fields(
+            "security_settings",
+            &SETTING_FIELDS,
+            &[on.clone(), off.clone()],
+        );
+        assert_eq!(
+            (&on["value"], &on["weakened"]),
+            (&json!("enabled"), &json!(false))
+        );
+        assert_eq!(
+            (&off["value"], &off["weakened"]),
+            (&json!("disabled"), &json!(true))
+        );
+        assert_eq!(filevault(&[system]), None);
+    }
+
+    #[test]
+    fn name_servers_in_effect_say_whether_they_are_the_first_or_a_services_own() {
+        let global = resolver(
+            "State:/Network/Global/DNS",
+            &json!({"ServerAddresses": ["192.0.2.1"], "__ORDER__": 0}),
+        );
+        let service = resolver(
+            "State:/Network/Service/0A1B2C3D-0000-0000-0000-000000000001/DNS",
+            &json!({"ServerAddresses": ["198.51.100.53"], "SearchDomains": ["example.org"], "DomainName": "example.org"}),
+        );
+        forensickle_parsers::assert_declared_fields(
+            "dns_resolvers",
+            &RESOLVER_FIELDS,
+            &[global.clone(), service.clone()],
+        );
+        assert_eq!(
+            (&global["scope"], &global["service_id"], &global["servers"]),
+            (&json!("global"), &Value::Null, &json!(["192.0.2.1"]))
+        );
+        assert_eq!(global["details"]["__ORDER__"], 0);
+        assert_eq!(
+            (&service["scope"], &service["service_id"]),
+            (
+                &json!("service"),
+                &json!("0A1B2C3D-0000-0000-0000-000000000001")
+            )
+        );
+        assert_eq!(
+            (&service["search_domains"], &service["domain_name"]),
+            (&json!(["example.org"]), &json!("example.org"))
+        );
+    }
+
     #[cfg(target_os = "macos")]
     #[test]
     fn this_mac_says_what_it_has_loaded_and_how_it_is_protected() {
@@ -859,6 +1168,38 @@ mod tests {
             have("speed"),
             have("usb_version"),
             have("container_id"),
+        );
+        let volumes = ApfsVolumes.collect().unwrap();
+        forensickle_parsers::assert_declared_fields("apfs_volumes", &VOLUME_FIELDS, &volumes);
+        println!(
+            "volumes: {}, encrypted {}, sealed {}, with roles {}",
+            volumes.len(),
+            volumes
+                .iter()
+                .filter(|volume| volume["encrypted"] == true)
+                .count(),
+            volumes
+                .iter()
+                .filter(|volume| volume["sealed"] == true)
+                .count(),
+            volumes
+                .iter()
+                .filter(|volume| volume["roles"].is_array())
+                .count(),
+        );
+        let resolvers = DnsResolvers.collect().unwrap();
+        forensickle_parsers::assert_declared_fields("dns_resolvers", &RESOLVER_FIELDS, &resolvers);
+        println!(
+            "resolvers: {}, global {}, with servers {}",
+            resolvers.len(),
+            resolvers
+                .iter()
+                .filter(|resolver| resolver["scope"] == "global")
+                .count(),
+            resolvers
+                .iter()
+                .filter(|resolver| resolver["servers"].is_array())
+                .count(),
         );
         for setting in SecuritySettings.collect().unwrap() {
             println!(

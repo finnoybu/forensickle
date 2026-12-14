@@ -1,0 +1,24 @@
+{
+  "artifact_id": "startup_items",
+  "display_name": "Startup Items",
+  "category": "Persistence",
+  "description": "Startup items, the way of starting a program with the Mac that came before launchd: each item's settings and its program, hashed. macOS no longer runs them, so one found on a current Mac was put there by hand.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/StartupItems/*/*",
+        "/System/Library/StartupItems/*/*"
+      ],
+      "module": "startup_items",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution"
+  ]
+}

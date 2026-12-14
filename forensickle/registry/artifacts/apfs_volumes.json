@@ -1,0 +1,21 @@
+{
+  "artifact_id": "apfs_volumes",
+  "display_name": "APFS Volumes",
+  "category": "System and Software",
+  "description": "Each APFS volume the kernel has, with what it is for, whether FileVault has encrypted it, whether it is locked, and whether Apple's seal on it holds.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "apfs_volumes",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "system_state",
+    "configuration"
+  ]
+}

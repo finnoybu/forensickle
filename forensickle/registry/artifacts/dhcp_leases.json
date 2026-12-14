@@ -1,0 +1,23 @@
+{
+  "artifact_id": "dhcp_leases",
+  "display_name": "DHCP Leases",
+  "category": "Network",
+  "description": "The leases the Mac was given: the address it had on each network, when, and the router's address and hardware address, which tell one network from another.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/db/dhcpclient/leases/*"
+      ],
+      "module": "dhcp_leases",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "device_usage"
+  ]
+}
