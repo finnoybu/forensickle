@@ -1,0 +1,26 @@
+{
+  "artifact_id": "office_settings",
+  "display_name": "Office Settings Database",
+  "category": "File and Folder Activity",
+  "description": "The settings Microsoft Office keeps on a Mac in the shape of the registry: every key and value, with when each key was last written. Among them are the documents each program opened lately, where it opened and saved them, and the accounts signed in.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Group Containers/*.Office/MicrosoftRegistrationDB.reg",
+        "~/Library/Group Containers/*.Office/MicrosoftRegistrationDB.reg-wal",
+        "~/Library/Group Containers/*.Office/MicrosoftRegistrationDB.reg-shm"
+      ],
+      "module": "office_settings",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "file_access",
+    "configuration"
+  ]
+}

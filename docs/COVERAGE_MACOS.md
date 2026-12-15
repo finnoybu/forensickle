@@ -186,7 +186,9 @@ In the order they are proposed:
    own folders (2026-12-14). OneDrive and Google Drive are read by
    the parsers written for Windows (`onedrive_files`, `onedrive_logs`,
    `google_drive_logs`), and the files Office was let open are
-   `office_file_access`; none of these programs was on the test Mac,
+   `office_file_access`, with the settings database Office keeps, its
+   recent files among them, as `office_settings` (2026-12-15); none of
+   these programs was on the test Mac,
    so they are tested on made-up data only. Dropbox's files are kept
    and not read. AnyDesk and TeamViewer are read on a Mac by
    the parsers written for Windows (2026-12-14), AnyDesk checked on
@@ -436,7 +438,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `bluetooth` | Covered: `bluetooth_devices` |
 | `users` | Covered: `local_accounts` |
 | `filesharing` | Covered: `shares` |
-| `msoffice` | Covered: `office_file_access`, the files each Office program was let open. Its list of recent files is not read |
+| `msoffice` | Covered: `office_file_access`, the files each Office program was let open, and `office_settings`, every key and value of the settings database, the recent files among them |
 | `trash` | Covered: `ds_store` reads the Trash's own file, which gives where each thing in it was put there from, and `trash_items` lists what is in each Trash |
 | `biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `crashreporter`, `xprotect` | Covered: `crash_reports`, `xprotect` |
@@ -564,7 +566,7 @@ a pattern.
 | `storage/diskutil`, `storage/pdisk`, `storage/df` | Windows only: `physical_disks`, `partition_table` |
 | `files/applications/anydesk` | Covered: `anydesk`. Read on the test Mac 2026-12-14: 841 entries, 2 of them connections |
 | `files/applications/teamviewer` | Covered: `teamviewer`, by the parser written for Windows; no log of TeamViewer's has been seen on a Mac yet |
-| `files/applications/microsoft_office_mru` | Covered: `office_file_access` |
+| `files/applications/microsoft_office_mru` | Covered: `office_file_access`, `office_settings` |
 | `files/applications/google_drive` | Covered: `google_drive_logs` |
 | `files/applications/dropbox` | Defined, not parsed: `dropbox_metadata`. Kept and not read |
 | `files/applications/ai_tools/claude_code`, `files/applications/ai_tools/claude_desktop`, `files/applications/ai_tools/codex`, `files/applications/ai_tools/copilot` | Covered: the Claude Code, Claude desktop app, Codex and Copilot CLI artifacts |

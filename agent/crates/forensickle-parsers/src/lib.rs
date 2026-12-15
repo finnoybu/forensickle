@@ -71,6 +71,7 @@ mod mac_fsevents;
 mod mac_management;
 mod mac_network;
 mod mac_office;
+mod mac_office_settings;
 mod mac_policy;
 mod mac_policy_db;
 mod mac_power;
@@ -476,6 +477,7 @@ static PARSERS: &[&dyn Parser] = &[
     &cron::CronJobs,
     &install_log::InstallLog,
     &mac_office::OfficeFileAccess,
+    &mac_office_settings::OfficeSettings,
     &mac_power::PowerLog,
     &mac_saved_state::SavedApplicationState,
     &mac_spotlight::SpotlightStore,
