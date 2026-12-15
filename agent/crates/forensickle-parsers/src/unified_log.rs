@@ -22,9 +22,8 @@
 //! Of those a firehose chunk (0x6001) is the records of one process.
 //!
 //! A chunk set is compressed with LZ4 (`bv41`) on older versions of
-//! macOS, which is decoded here, and with LZBITMAP (`ZBM`) on current
-//! ones, which only the system's own decoder reads: that part of the
-//! log can be parsed on a Mac and nowhere else.
+//! macOS and with LZBITMAP (`ZBM`) on current ones. Both are decoded
+//! here, so the log is parsed on any machine.
 //!
 //! One entry for each record. Entry fields:
 //!   source             the trace file
@@ -226,11 +225,6 @@ fn decoded(set: &[u8]) -> Result<Vec<u8>, String> {
                 .to_vec())
         }
         Some(magic) if magic.starts_with(b"ZBM") => {
-            if !forensickle_core::lzbitmap::available() {
-                return Err(
-                    "compressed with LZBITMAP, which only a Mac's own decoder reads".to_string(),
-                );
-            }
             forensickle_core::lzbitmap::decode(set, LARGEST_SET)
                 .ok_or_else(|| "a chunk set's LZBITMAP could not be decoded".to_string())
         }
