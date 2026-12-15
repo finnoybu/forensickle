@@ -46,6 +46,9 @@ two with osquery and one with `log show` have been made (2026-12-13,
 below), and those with mac_apt and `log show` made again on a second Mac.
 Six more comparisons with mac_apt were made on the first Mac on
 2026-12-15.
+The same day every macOS artifact that another tool at hand reads
+was set beside that tool: sixteen more, twelve with osquery and four
+with mac_apt.
 osquery was used for live state: it could be run from its package
 without being installed. Nothing on macOS has been compared with
 Velociraptor yet.
@@ -1378,6 +1381,77 @@ Not compared: the keychain, which mac_apt reads only from a whole disk
 many passwords and keys each holds); messages, call history and notes,
 of which the test Mac has none; and document revisions, whose database
 mac_apt could not open from loose files.
+
+### Every macOS artifact another tool reads (2026-12-15)
+
+Each macOS artifact not yet compared was looked up in mac_apt's plugins
+and osquery's tables, and compared where one of them reads the same
+thing and the test Mac had something of it. A `full` package from the
+first Mac was written out; mac_apt 1.39.0 was run on the kept sources,
+and osquery 5.24.1 was asked on the same Mac about an hour after the
+package was made, from its package and without root. These were
+compared by hand, record for record, and are not yet in the harness.
+
+| Artifact | Reference | Their records | Matched | Result |
+|---|---|---|---|---|
+| `launch_agents`, `launch_daemons` | osquery `launchd` | 932 | 932 | At parity: label, program, arguments, run at load, disabled, user, group, the paths for output, the folders and the rest of 19 values equal on every item |
+| `authorization_db` | osquery `authorizations` | 204 | 204 | At parity after two changes (below): class, comment, both times, timeout, tries, version and the four yes-or-no values |
+| `login_history` | osquery `last` | 108 | 107 | At parity: one record on each side is the restart, which the two time differently. The user and terminal are equal wherever osquery gives them |
+| `utmpx` | mac_apt UTMPX | 7 | 7 | At parity |
+| `mount_info` | osquery `mounts` | 12 | 12 | At parity: device, kind, block size and flags; the counts of blocks and files had moved on one volume |
+| `known_hosts` | osquery `known_hosts` | 3 | 3 | At parity |
+| `ssh_config` | osquery `ssh_configs` | 1 | 1 | At parity; osquery reads the user's file only |
+| `event_taps` | osquery `event_taps` | 4 taps | 4 | At parity: both processes and whether it is on. osquery gives a row for each kind of event and Forensickle a list |
+| `xprotect` | osquery `xprotect_entries`, `xprotect_meta` | 93 families, 129 extensions, 7 minimums | all | At parity after one change (below) |
+| `crash_reports` | osquery `crashes` | 4 | 4 | Process id, path, parent, user and exception codes equal. osquery gives the program and the one held to answer for it the wrong way round for a report in the current form; Forensickle's agree with the report's own name |
+| `keychain` | osquery `keychain_items` | 65 passwords | 62 | Name, account, both times, comment and description equal on the 62; the count for each keychain file is the same. Three on each side did not pair |
+| `managed_preferences` | osquery `managed_policies` | 1 | 1 | At parity |
+| `document_revisions` | mac_apt DOCUMENTREVISIONS | 2 | 2 | At parity |
+| `ds_store` (where what is in the Trash came from) | mac_apt TRASH | 96 | 96 | At parity: the name and folder each thing was in |
+| `shell_history` | mac_apt TERMSESSIONS | 13 files | 13 | The same commands; a command that runs over several lines is one entry here and a line each there |
+| `routing_table` | osquery `routes` | 48 | 34 | Gateway, size of packet and flags equal on nearly all that paired; the table had changed in the hour between, and osquery adds the interface to a gateway that is a link-local address |
+
+What the comparison found, and what was changed for it:
+
+- **A rule that asks plugins was called `mechanism`.** Its class is
+  now `evaluate-mechanisms`, as `security authorizationdb` and osquery
+  have it.
+- **Four things osquery reports of a rule were not reported** and now
+  are, read out of the flags: `shared`, `allow_root`, `session_owner`
+  and `authenticate_user`.
+- **The least version of Java let run in a browser was not reported**
+  and now is, as the kind `java_minimum` of `xprotect`.
+- **The thread a program crashed in was not reported** and now is
+  (`crashed_thread`).
+
+Not compared, and why:
+
+- Nothing of it on the test Mac: `cron_jobs`, `at_jobs`,
+  `authorized_keys`, `startup_items`, `system_extensions`,
+  `kernel_extensions`, `time_machine` destinations, `messages`,
+  `call_history`, `notes`, `facetime_links`, `network_usage`,
+  `screen_time`, `device_backups`, `saved_application_state`,
+  `office_settings`.
+- The other tool could not read it: mac_apt's plugin for
+  `sudo_timestamps` stops on the current form of the file, its
+  keychain plugin wants a whole disk, and osquery without root is
+  given no `sudoers`, no launch overrides of the current kind and no
+  list of the apps Gatekeeper has let through.
+- Read from a running machine at different times: `open_files`,
+  `dns_resolvers`, `dhcp_leases`. They want a run of both tools
+  together as root, as `run_osquery.py` does for processes.
+- Not the same thing: osquery's `user_ssh_keys` lists private keys,
+  which are never collected; `ssh_keys` lists the public ones.
+- No tool at hand reads it: the 54 artifacts of the AI tools (checked
+  against the files by scripts of their own, above), `power_log`,
+  `install_log`, `system_log`, `knowledgec`, `core_analytics`,
+  `exec_policy`, `gatekeeper_rules`, `kext_policy`,
+  `notarization_tickets`, `pam_config`, `anydesk`, `apfs_volumes`,
+  `volume_snapshots`, `configuration_profiles`, `login_window`,
+  `remote_management`, `scripting_additions`,
+  `privileged_helper_tools`, `security_agent_plugins`, `file_origins`,
+  `finder_recents`, `browser_sessions`, `browser_suggestions`,
+  `browser_favicons`.
 
 ### macOS live state, compared with osquery (2026-12-13)
 

@@ -14,6 +14,7 @@
 //! - `blocked_extension`: a Safari extension that is refused, with its
 //!   developer in `detail`.
 //! - `plugin_minimum`: a browser plug-in and the least version let run.
+//! - `java_minimum`: the least version of Java let run in a browser.
 //! - `gatekeeper_check`: a signing identifier Gatekeeper is told to look
 //!   at again.
 //!
@@ -29,7 +30,8 @@
 //!   `responsible_pid`: who started it and whom macOS holds to answer
 //!   for it.
 //! - `exception_type`, `exception_signal`, `exception_codes`,
-//!   `termination`: why it ended.
+//!   `termination`: why it ended; `crashed_thread`: the number of the
+//!   thread it ended in.
 //! - `signing_id`, `team_id`, `cpu_type`, `translated`.
 //! - `event`, `action_taken`: of a diagnostic report, what was used too
 //!   much and what macOS did about it.
@@ -116,6 +118,12 @@ impl Parser for Xprotect {
                         "definitions_version",
                         &[("version", number(read.get("Version")))],
                     );
+                    if let Some(least) = read.get("JavaWebComponentVersionMinimum") {
+                        add(
+                            "java_minimum",
+                            &[("item", json!("java")), ("version", text(Some(least)))],
+                        );
+                    }
                     let blocked = read.get("ExtensionBlacklist");
                     for one in blocked
                         .and_then(|b| b.get("Extensions"))
@@ -228,6 +236,7 @@ const CRASH_FIELDS: &[&str] = &[
     "exception_type",
     "exception_signal",
     "exception_codes",
+    "crashed_thread",
     "termination",
     "signing_id",
     "team_id",
@@ -360,6 +369,7 @@ fn structured(head: &Value, body: &Value, entry: &mut Map<String, Value>) {
     set("exception_type", body["exception"]["type"].clone());
     set("exception_signal", body["exception"]["signal"].clone());
     set("exception_codes", body["exception"]["codes"].clone());
+    set("crashed_thread", body["faultingThread"].clone());
     let ended = &body["termination"];
     if ended.is_object() {
         let said = ended["indicator"].as_str().unwrap_or_default();
@@ -432,6 +442,13 @@ fn worded(text: &str, entry: &mut Map<String, Value>) -> bool {
             },
             "Exception Type" => set("exception_type", json!(value)),
             "Exception Codes" => set("exception_codes", json!(value)),
+            "Crashed Thread" => set(
+                "crashed_thread",
+                json!(value
+                    .split_whitespace()
+                    .next()
+                    .and_then(|number| number.parse::<i64>().ok())),
+            ),
             "Termination Reason" => set("termination", json!(value)),
             "Team ID" => set("team_id", json!(value)),
             "Code Type" => set("cpu_type", json!(value)),
@@ -519,6 +536,7 @@ mod tests {
                     ])]),
                 )]),
             ),
+            ("JavaWebComponentVersionMinimum", text("1.6.0_45")),
             (
                 "PlugInBlacklist",
                 dict(&[(
@@ -571,6 +589,7 @@ mod tests {
             [
                 ("bundle_version", "com.apple.XProtect"),
                 ("definitions_version", "-"),
+                ("java_minimum", "java"),
                 ("blocked_extension", "com.example.badext"),
                 ("plugin_minimum", "com.example.plugin"),
                 ("gatekeeper_check", "com.example.tool"),
@@ -586,11 +605,12 @@ mod tests {
             (&json!("5300"), &json!("1"))
         );
         assert_eq!(entries[1]["version"], "5300");
-        assert_eq!(entries[2]["detail"], "ABCDE12345");
-        assert_eq!(entries[3]["version"], "11.2");
-        assert_eq!(entries[5]["detail"], "com.apple.application-bundle");
-        assert_eq!(entries[5]["matches"], 2);
-        assert!(entries[9]["error"].is_string());
+        assert_eq!(entries[2]["version"], "1.6.0_45");
+        assert_eq!(entries[3]["detail"], "ABCDE12345");
+        assert_eq!(entries[4]["version"], "11.2");
+        assert_eq!(entries[6]["detail"], "com.apple.application-bundle");
+        assert_eq!(entries[6]["matches"], 2);
+        assert!(entries[10]["error"].is_string());
     }
 
     #[test]
@@ -606,6 +626,7 @@ mod tests {
             "responsiblePid": 600, "cpuType": "ARM-64", "translated": false,
             "bundleInfo": {"CFBundleIdentifier": "com.example.notes"},
             "exception": {"type": "EXC_BAD_ACCESS", "signal": "SIGSEGV", "codes": "0x0000000000000001, 0x0000000000000000"},
+            "faultingThread": 3,
             "termination": {"namespace": "SIGNAL", "indicator": "Segmentation fault: 11", "byProc": "exc handler", "byPid": 4242},
             "codeSigningID": "com.example.notes", "codeSigningTeamID": "ABCDE12345"});
         let report = format!("{head}\n{}", serde_json::to_string_pretty(&body).unwrap());
@@ -641,6 +662,7 @@ mod tests {
             (&one["app_version"], &one["build_version"]),
             (&json!("2.1"), &json!("210"))
         );
+        assert_eq!(one["crashed_thread"], 3);
         assert_eq!(
             (&one["pid"], &one["user_id"]),
             (&json!(4242), &json!("501"))

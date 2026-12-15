@@ -660,11 +660,18 @@ impl Parser for KnowledgeC {
 /// One entry for each rule:
 ///   rule_name           the right, or the rule other rules name
 ///   kind                `right` or `rule`
-///   class               `user`, `rule`, `mechanism`, `allow` or `deny`
+///   class               `user`, `rule`, `evaluate-mechanisms`, `allow` or
+///                       `deny`, as `security authorizationdb` names them
 ///   group               for `user`, the group whose members are given it
 ///   k_of_n              how many of the rules it names must agree
 ///   timeout             for how many seconds an answer is good
 ///   flags, tries, version
+///   shared              true if one answer serves every program that asks
+///   allow_root          true if root is given it without being asked
+///   session_owner       true if whoever is signed in at the screen may
+///                       answer
+///   authenticate_user   true if the user must give a password
+///                       (the four are read out of `flags`)
 ///   created, modified   UTC epoch ms
 ///   identifier          the program that set the rule, where it says
 ///   has_requirement     true if only a program signed in a given way
@@ -676,7 +683,7 @@ impl Parser for KnowledgeC {
 ///   delegates           the rules it hands the question to, in order
 pub struct AuthorizationDb;
 
-const AUTHORIZATION_FIELDS: [&str; 20] = [
+const AUTHORIZATION_FIELDS: [&str; 24] = [
     "source",
     "username",
     "user_sid",
@@ -687,6 +694,10 @@ const AUTHORIZATION_FIELDS: [&str; 20] = [
     "k_of_n",
     "timeout",
     "flags",
+    "shared",
+    "allow_root",
+    "session_owner",
+    "authenticate_user",
     "tries",
     "version",
     "created",
@@ -775,7 +786,7 @@ impl AuthorizationDb {
                 json!(class.map(|class| match class {
                     1 => "user".to_string(),
                     2 => "rule".to_string(),
-                    3 => "mechanism".to_string(),
+                    3 => "evaluate-mechanisms".to_string(),
                     4 => "allow".to_string(),
                     5 => "deny".to_string(),
                     other => other.to_string(),
@@ -784,7 +795,16 @@ impl AuthorizationDb {
             entry.insert("group".into(), json!(row.string("group")));
             entry.insert("k_of_n".into(), json!(row.integer("kofn")));
             entry.insert("timeout".into(), json!(row.integer("timeout")));
-            entry.insert("flags".into(), json!(row.integer("flags")));
+            let flags = row.integer("flags");
+            entry.insert("flags".into(), json!(flags));
+            for (name, bit) in [
+                ("shared", 1),
+                ("allow_root", 2),
+                ("session_owner", 4),
+                ("authenticate_user", 8),
+            ] {
+                entry.insert(name.into(), json!(flags.map(|flags| flags & bit != 0)));
+            }
             entry.insert("tries".into(), json!(row.integer("tries")));
             entry.insert("version".into(), json!(row.integer("version")));
             entry.insert("created".into(), json!(mac(row.cell("created"))));
@@ -1062,7 +1082,7 @@ mod tests {
         assert_eq!(entries[0]["rule_name"], "system.login.console");
         assert_eq!(
             (&entries[0]["kind"], &entries[0]["class"]),
-            (&json!("right"), &json!("mechanism"))
+            (&json!("right"), &json!("evaluate-mechanisms"))
         );
         assert_eq!(
             entries[0]["mechanisms"],
