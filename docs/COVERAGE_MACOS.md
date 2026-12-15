@@ -102,7 +102,8 @@ What the counts say:
   of every file (`spotlight_store`), what is in the Trash
   (`trash_items`), the snapshots each volume holds
   (`volume_snapshots`), the files that say where they came from
-  (`file_origins`), who listens to the keyboard (`event_taps`), the power log
+  (`file_origins`), who listens to the keyboard (`event_taps`), what launchd holds and
+  runs (`launchd_services`), the power log
   (`power_log`), the windows each application had open
   (`saved_application_state`), the remote-control programs (`anydesk`,
   `teamviewer`), the older system log

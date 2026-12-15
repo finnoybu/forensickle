@@ -1,0 +1,22 @@
+{
+  "artifact_id": "launchd_services",
+  "display_name": "Launchd Services",
+  "category": "Persistence",
+  "description": "What launchd is holding and running now, asked of launchd itself: every service in the system's domain and in each signed-in user's, whether it is loaded and running, its process, how it last ended, how many times it has been started and why, whether someone has it enabled or disabled, and the file launchd loaded it from. The launch agents and daemons on disk say what is to be started; this says what was, and shows a service loaded from a file that is in none of the usual folders or is no longer on disk.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "launchd_services",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution",
+    "system_state"
+  ]
+}

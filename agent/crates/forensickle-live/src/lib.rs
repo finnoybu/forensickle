@@ -18,6 +18,7 @@ mod exe;
 mod handles;
 mod mac_files;
 mod mac_kernel;
+mod mac_launchd;
 mod mac_network;
 mod mac_state;
 mod mac_trash;
@@ -252,6 +253,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &mac_files::VolumeSnapshots,
     &mac_files::FileOrigins,
     &mac_files::EventTaps,
+    &mac_launchd::LaunchdServices,
 ];
 
 pub fn all() -> &'static [&'static dyn LiveCollector] {

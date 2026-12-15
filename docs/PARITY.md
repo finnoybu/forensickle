@@ -1453,6 +1453,16 @@ Not compared, and why:
   `finder_recents`, `browser_sessions`, `browser_suggestions`,
   `browser_favicons`.
 
+### What launchd holds (`launchd_services`, 2026-12-15)
+
+No other tool at hand reads this, so it was set beside launchd's own
+count of each domain on the test Mac, read in the same minute: 429
+services in the system's domain with 222 running, 471 in the session
+at the screen with 264 running, and 83 in the user's other domain.
+Forensickle listed as many of each, and every one of them has the file
+it was loaded from. The services someone has a setting for and launchd
+does not hold are 13 more.
+
 ### macOS live state, compared with osquery (2026-12-13)
 
 `parity/run_osquery.py --osquery <osqueryd>` collects the two artifacts
