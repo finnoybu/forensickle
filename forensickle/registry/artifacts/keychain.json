@@ -2,16 +2,23 @@
   "artifact_id": "keychain",
   "display_name": "macOS Keychain",
   "category": "System and Software",
-  "description": "macOS Keychain database files storing credentials, certificates, and secure notes.",
-  "can_parse": false,
+  "description": "What each keychain holds, and never the secrets: for the older keychain files each item's name, account, service or server and dates, and for the newer keychain database the group of programs each item belongs to, when it was made and changed, how it is protected and whether it is synchronised.",
+  "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
     "macos": {
       "source_paths": [
-        "~/Library/Keychains/login.keychain-db",
-        "/Library/Keychains/System.keychain"
+        "~/Library/Keychains/*.keychain-db",
+        "~/Library/Keychains/*.keychain",
+        "/Library/Keychains/*.keychain",
+        "~/Library/Keychains/*/keychain-2.db",
+        "~/Library/Keychains/*/keychain-2.db-wal",
+        "~/Library/Keychains/*/keychain-2.db-shm",
+        "/Library/Keychains/system-keychain-2.db",
+        "/Library/Keychains/system-keychain-2.db-wal",
+        "/Library/Keychains/system-keychain-2.db-shm"
       ],
       "module": "keychain",
       "source_type": "file"
@@ -19,6 +26,7 @@
   },
   "investigative_tags": [
     "account_activity",
-    "configuration"
+    "configuration",
+    "credential_access"
   ]
 }

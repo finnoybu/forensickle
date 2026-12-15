@@ -32,8 +32,7 @@ Each item is one of:
 - **Defined, not parsed.** Forensickle has a definition that names the
   source on macOS, and a collection can keep the files. No parser reads
   them yet, so nothing is reported from them. These are the definitions
-  of KI-13 in `docs/KNOWN_ISSUES.md`, with the one that is kept and not
-  meant to be read (`keychain`).
+  of KI-13 in `docs/KNOWN_ISSUES.md`.
 - **Windows only.** Forensickle reads the same kind of thing on Windows
   and its definition names no source on macOS. Where the file is the
   same on both, as with a browser's cookies, the parser is written and
@@ -426,7 +425,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `firefox` | Covered: `firefox_history`, and its extensions (`browser_extensions`) |
 | `safari` | Covered: `safari_history` for history and downloads, and Safari's part of `browser_bookmarks` (with the reading list), `browser_suggestions` (the sites of its start page), `browser_extensions`, `browser_sessions` (closed tabs and windows, tab groups, tabs on other devices) and `browser_cookies`. The last session is read where Safari still writes it, which the test Mac's does not |
 | `fsevents` | Covered: `fsevents`. Read on the test Mac 2026-12-14: 2,085 files, 5.58 million changes, none that could not be read |
-| `keychains` | Defined, not parsed: `keychain`. Kept and not read |
+| `keychains` | Covered: `keychain`, for what each item is and when it was made and changed (337 items on the test Mac 2026-12-15, the older files' counts the same as `security dump-keychain` gives). Secrets are not read |
 | `quarantine` | Covered: `quarantine_events`, and the ExecPolicy database in `exec_policy`. Gatekeeper's last rejection is not read |
 | `recentitems` | Covered: `recent_items`. The shared file lists only, with what each item's bookmark says of the file and its volume. Finder's recent searches and places are not read |
 | `spotlightshortcuts` | Covered: `spotlight_shortcuts` |
@@ -469,7 +468,8 @@ only about a file the query names (`file`, `hash` and the like).
 | `shell_history` | Covered: `shell_history` |
 | `unified_log` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `wifi_networks` | Covered: `network_history` |
-| `keychain_items`, `keychain_acls` | Defined, not parsed: `keychain`. Kept and not read |
+| `keychain_items` | Covered: `keychain` |
+| `keychain_acls` | Not covered: who may use each item |
 | `os_version`, `platform_info`, `system_info`, `uptime`, `kernel_info` | Covered: `system_info` |
 | `users` | Covered: `local_accounts` |
 | `groups`, `user_groups` | Covered: `local_groups` |
@@ -550,7 +550,7 @@ a pattern.
 | `files/system/coreanalytics` | Covered: `core_analytics`, from the database current versions keep the counts in, and from the files older versions wrote |
 | `files/system/ds_store` | Covered: `ds_store`, for the home folder, the folders in it, the Trash and attached volumes; UAC looks in every folder |
 | `files/system/macos_mru` | Covered: `recent_items` |
-| `files/system/keychain` | Defined, not parsed: `keychain` |
+| `files/system/keychain` | Covered: `keychain` |
 | `files/system/job_scheduler` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs` |
 | `files/system/macos_btm` | Covered: `login_items` |
 | `files/logs/macos_unified_logs`, `logs/log_collect` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
@@ -699,7 +699,7 @@ and settings.
 | `MacOSQuarantineEventsSQLiteDatabaseFile` | Covered: `quarantine_events` |
 | `MacOSTCCSQLiteDatabaseFile` | Covered: `tcc_database` |
 | `MacOSUnifiedLogging` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
-| `MacOSUserKeychainFile` | Defined, not parsed: `keychain`. Kept and not read |
+| `MacOSUserKeychainFile` | Covered: `keychain` |
 | `MacOSContentsInfoPlistFile` | Covered: `installed_apps` |
 | `MacOSApplicationsRecentItems` | Covered: `recent_items` |
 | `BashShellHistoryFile`, `BourneShellHistoryFile`, `ZShellHistoryFile`, `ShellHistoryFile`, `RootUserShellHistory` | Covered: `shell_history`. `~` in a definition is root's own folder as well as each user's |

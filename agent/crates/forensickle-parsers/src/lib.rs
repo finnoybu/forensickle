@@ -68,6 +68,7 @@ mod mac_bluetooth;
 mod mac_contacts;
 mod mac_databases;
 mod mac_fsevents;
+mod mac_keychain;
 mod mac_management;
 mod mac_network;
 mod mac_office;
@@ -476,6 +477,7 @@ static PARSERS: &[&dyn Parser] = &[
     &shell_history::ShellHistory,
     &cron::CronJobs,
     &install_log::InstallLog,
+    &mac_keychain::Keychain,
     &mac_office::OfficeFileAccess,
     &mac_office_settings::OfficeSettings,
     &mac_power::PowerLog,
