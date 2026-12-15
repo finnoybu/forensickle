@@ -59,7 +59,7 @@ pub fn modules(pid: u32) -> std::io::Result<Vec<Module>> {
                 name: wide_to_string(&entry.szModule),
                 path: wide_to_string(&entry.szExePath),
                 base: entry.modBaseAddr as usize as u64,
-                size: entry.modBaseSize,
+                size: u64::from(entry.modBaseSize),
             });
             more = Module32NextW(snapshot, &mut entry);
         }

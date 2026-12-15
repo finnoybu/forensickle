@@ -19,6 +19,7 @@ mod handles;
 mod mac_files;
 mod mac_kernel;
 mod mac_launchd;
+mod mac_modules;
 mod mac_network;
 mod mac_state;
 mod mac_trash;

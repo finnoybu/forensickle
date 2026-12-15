@@ -103,7 +103,8 @@ What the counts say:
   (`trash_items`), the snapshots each volume holds
   (`volume_snapshots`), the files that say where they came from
   (`file_origins`), who listens to the keyboard (`event_taps`), what launchd holds and
-  runs (`launchd_services`), the power log
+  runs (`launchd_services`), the files each process has mapped
+  (`process_modules`), the power log
   (`power_log`), the windows each application had open
   (`saved_application_state`), the remote-control programs (`anydesk`,
   `teamviewer`), the older system log

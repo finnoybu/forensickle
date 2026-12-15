@@ -5,12 +5,14 @@
 //! loaded from a user's folder or a temporary one, one with a system
 //! library's name in the wrong place, one in only a single process. This
 //! is the list Windows itself keeps for each process at the moment of
-//! collection.
+//! collection. On a Mac it is every file the kernel has mapped into the
+//! process: its program, the libraries it loaded, and the files of data
+//! it reads as memory (fonts, caches, databases).
 //!
 //! One entry for each module of each process, the program itself first.
-//! A process Windows will not list the modules of (a protected process,
-//! one that exited meanwhile) has one entry, with the reason. The idle
-//! and System processes, which have none, are left out.
+//! A process whose modules are refused (a protected process, one that
+//! exited meanwhile) has one entry, with the reason. The idle and System
+//! processes, which have none, are left out.
 //!
 //! Entry fields:
 //!   pid                  the process
@@ -19,8 +21,14 @@
 //!   module_name          the module's file name
 //!   module_path          where it was loaded from
 //!   base                 where it is in the process's memory
-//!   size                 how much of it, in bytes
+//!   size                 how much of it, in bytes; on a Mac, of all its
+//!                        parts together
 //!   error                why the modules could not be listed
+//!
+//! The libraries of macOS itself are not files of their own: they are
+//! kept together in the shared cache, and a process that uses them has
+//! the cache's files mapped, which is what is named. A library that is
+//! not Apple's is a file and is named.
 //!
 //! This is what the process says it has loaded. Code put into a process
 //! without being loaded as a module, or a module unlinked from the list,
@@ -50,7 +58,7 @@ pub struct Module {
     pub name: String,
     pub path: String,
     pub base: u64,
-    pub size: u32,
+    pub size: u64,
 }
 
 fn blank(pid: u32, name: &str) -> Map<String, Value> {
@@ -65,7 +73,7 @@ fn blank(pid: u32, name: &str) -> Map<String, Value> {
 
 /// The entries for one process, from its modules or the reason there are
 /// none to give.
-#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+#[cfg_attr(not(any(windows, target_os = "macos", test)), allow(dead_code))]
 fn entries(pid: u32, name: &str, modules: Result<Vec<Module>, String>, out: &mut Vec<Value>) {
     match modules {
         Ok(modules) => {
@@ -93,7 +101,7 @@ impl LiveCollector for ProcessModules {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows]
+        &[Platform::Windows, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -117,9 +125,17 @@ impl LiveCollector for ProcessModules {
             }
             Ok(out)
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        {
+            let mut out = Vec::new();
+            for (pid, name, modules) in crate::mac_modules::all().map_err(LiveError::Failed)? {
+                entries(pid, &name, modules, &mut out);
+            }
+            Ok(out)
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
         Err(LiveError::Failed(
-            "modules are only listed on Windows".into(),
+            "modules are only listed on Windows and macOS".into(),
         ))
     }
 }

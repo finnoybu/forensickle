@@ -1463,6 +1463,16 @@ Forensickle listed as many of each, and every one of them has the file
 it was loaded from. The services someone has a setting for and launchd
 does not hold are 13 more.
 
+### The files a process has mapped (`process_modules` on macOS, 2026-12-15)
+
+Set beside the system's own `lsof`, which marks a mapped file `txt`,
+for four running programs on the test Mac, read one after the other
+and without root: Finder (206 files), Safari (100), Terminal (72) and
+the Dock (18). Both name the same files for each, with none on either
+side alone. Without root 699 of 1,060 processes could be read, with
+10,727 files between them. osquery's `process_memory_map` gives
+nothing without root and has not been compared.
+
 ### macOS live state, compared with osquery (2026-12-13)
 
 `parity/run_osquery.py --osquery <osqueryd>` collects the two artifacts
