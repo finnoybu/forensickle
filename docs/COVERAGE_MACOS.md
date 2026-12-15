@@ -99,7 +99,8 @@ What the counts say:
   (`dock_items`, `finder_recents`, `ssh_keys`, `messages`,
   `call_history`, `notifications`, `notes`, `network_usage`, `mail_messages`,
   `internet_accounts`, `facetime_links`, `device_backups`), what
-  changed on the volume (`fsevents`), what is in the Trash
+  changed on the volume (`fsevents`), what the system's search knows
+  of every file (`spotlight_store`), what is in the Trash
   (`trash_items`), the snapshots each volume holds
   (`volume_snapshots`), the files that say where they came from
   (`file_origins`), who listens to the keyboard (`event_taps`), the power log
@@ -269,7 +270,13 @@ In the order they are proposed:
    `dock_items` (all 2026-12-14). The power log is `power_log` and the
    windows each application had open are `saved_application_state`
    (2026-12-14); the test Mac kept no saved state, so that one is
-   tested on made-up data only. Still to do: the Spotlight store.
+   tested on made-up data only. The Spotlight store is
+   `spotlight_store` (2026-12-14): the volume's store and each
+   person's, in the layout that keeps its names in files beside it
+   and compresses with LZ4. On the test Mac the volume's store gave
+   198,258 items, the count mac_apt gives for it, with a full path
+   worked out for all but some 600. A store of the older layout, or
+   one compressed another way, is said to be so and is not read.
 9. **Network.** Begun 2026-12-13: the interfaces, the neighbour cache
    and the routes are asked of the kernel (`network_interfaces`,
    `arp_cache`, `routing_table`); the resolver files and the system's
@@ -440,7 +447,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `asl` | Covered: `asl_log` |
 | `documentrevisions`, `screentime` | Covered: `document_revisions`, `screen_time` |
 | `savedstate` | Covered: `saved_application_state` |
-| `akd`, `applist`, `ard`, `calculator`, `cfurl_cache`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `printjobs`, `quicklook`, `safaricookies`, `screensharing`, `siri`, `spotlight`, `terminalstate`, `wifi_intelligence` | Not covered |
+| `akd`, `applist`, `ard`, `calculator`, `cfurl_cache`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `printjobs`, `quicklook`, `safaricookies`, `screensharing`, `siri`, `terminalstate`, `wifi_intelligence` | Not covered |
 | `utmpx` | Covered: `utmpx` |
 
 ## osquery
@@ -575,7 +582,8 @@ a pattern.
 | `files/system/trash` | Covered: `trash_items` lists each Trash and `ds_store` reads its own file; the things in a Trash are not collected |
 | `files/system/powerlog` | Covered: `power_log` |
 | `files/system/saved_application_state` | Covered: `saved_application_state` |
-| `files/system/findmy`, `files/applications/spotlight` | Not covered: what the system keeps of what was done |
+| `files/applications/spotlight` | Covered: `spotlight_store` |
+| `files/system/findmy` | Not covered: what the system keeps of what was done |
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
 | `files/logs/macos`, `files/logs/wazuh`, `files/logs/apache`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs |
 | `files/ssh/authorized_keys`, `files/ssh/known_hosts`, `files/ssh/config` | Covered: `authorized_keys`, `known_hosts`, `ssh_config` |

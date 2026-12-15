@@ -1,0 +1,45 @@
+{
+  "artifact_id": "spotlight_store",
+  "display_name": "Spotlight Store",
+  "category": "File System",
+  "description": "The index Spotlight keeps of every file on the volume, and of what each person's programs gave it: a file's name, dates, size, kind, where it came from and much else, kept even for some files since deleted. The store and the tables of names beside it are kept; the far larger files that only speed up searching are left.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist",
+        "/System/Volumes/Data/.Spotlight-V100/Store-V2/*/store.db",
+        "/System/Volumes/Data/.Spotlight-V100/Store-V2/*/.store.db",
+        "/System/Volumes/Data/.Spotlight-V100/Store-V2/*/dbStr-*.map.header",
+        "/System/Volumes/Data/.Spotlight-V100/Store-V2/*/dbStr-*.map.offsets",
+        "/System/Volumes/Data/.Spotlight-V100/Store-V2/*/dbStr-*.map.data",
+        "/System/Volumes/Data/.Spotlight-V100/Store-V3/*/store.db",
+        "/System/Volumes/Data/.Spotlight-V100/Store-V3/*/.store.db",
+        "/System/Volumes/Data/.Spotlight-V100/Store-V3/*/dbStr-*.map.header",
+        "/System/Volumes/Data/.Spotlight-V100/Store-V3/*/dbStr-*.map.offsets",
+        "/System/Volumes/Data/.Spotlight-V100/Store-V3/*/dbStr-*.map.data",
+        "~/Library/Metadata/CoreSpotlight/index.spotlightV*/store.db",
+        "~/Library/Metadata/CoreSpotlight/index.spotlightV*/.store.db",
+        "~/Library/Metadata/CoreSpotlight/index.spotlightV*/dbStr-*.map.header",
+        "~/Library/Metadata/CoreSpotlight/index.spotlightV*/dbStr-*.map.offsets",
+        "~/Library/Metadata/CoreSpotlight/index.spotlightV*/dbStr-*.map.data",
+        "~/Library/Metadata/CoreSpotlight/*/index.spotlightV*/store.db",
+        "~/Library/Metadata/CoreSpotlight/*/index.spotlightV*/.store.db",
+        "~/Library/Metadata/CoreSpotlight/*/index.spotlightV*/dbStr-*.map.header",
+        "~/Library/Metadata/CoreSpotlight/*/index.spotlightV*/dbStr-*.map.offsets",
+        "~/Library/Metadata/CoreSpotlight/*/index.spotlightV*/dbStr-*.map.data"
+      ],
+      "module": "spotlight_store",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "file_knowledge",
+    "file_access",
+    "deleted_items",
+    "file_download"
+  ]
+}

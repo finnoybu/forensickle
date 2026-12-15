@@ -75,6 +75,7 @@ mod mac_policy;
 mod mac_policy_db;
 mod mac_power;
 mod mac_saved_state;
+mod mac_spotlight;
 mod mac_startup;
 mod mac_syslog;
 mod mac_usage;
@@ -477,6 +478,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_office::OfficeFileAccess,
     &mac_power::PowerLog,
     &mac_saved_state::SavedApplicationState,
+    &mac_spotlight::SpotlightStore,
     &mac_syslog::SystemLog,
     &mac_syslog::TimeMachine,
     &mac_syslog::Periodic,
