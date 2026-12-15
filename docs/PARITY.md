@@ -41,9 +41,11 @@ The macOS references were chosen on 2026-12-11. mac_apt is to macOS what
 Zimmerman's tools are to Windows: it reads the files themselves, one plugin
 to a source, and can be run on a package's kept sources once
 `forensickle-agent extract` has written them out. osquery answers from the
-running system, as Velociraptor does. Eighteen comparisons with mac_apt
+running system, as Velociraptor does. Eighteen comparisons with mac_apt,
 two with osquery and one with `log show` have been made (2026-12-13,
 below), and those with mac_apt and `log show` made again on a second Mac.
+Six more comparisons with mac_apt were made on the first Mac on
+2026-12-15.
 osquery was used for live state: it could be run from its package
 without being installed. Nothing on macOS has been compared with
 Velociraptor yet.
@@ -1329,6 +1331,53 @@ has no plugin for. The older forms of these files (Biome before its second
 format, the Wi-Fi settings file, an alias in a quarantine event) are tested
 on made-up data only. This is one Mac; a second, on Intel and macOS 12,
 is below.
+
+### More macOS files on disk, compared with mac_apt (2026-12-15)
+
+Six more artifacts were compared on a `full` package from the same Mac.
+Four are in `run_mac_apt.py` with mappings of their own:
+
+| Artifact | mac_apt plugin | mac_apt records | Matched | Status |
+|---|---|---|---|---|
+| `asl_log` | ASL | 37,911 | 37,911 | At parity |
+| `dock_items` | DOCKITEMS | 31 | 31 | At parity |
+| `notifications` | NOTIFICATIONS | 4 | 4 | At parity |
+| `internet_accounts` | INETACCOUNTS | 7 | 7 | At parity |
+
+Two were compared by hand, since what mac_apt writes of them is too
+large for the harness to hold or is not a table:
+
+| Artifact | mac_apt plugin | mac_apt records | Compared | Result |
+|---|---|---|---|---|
+| `fsevents` | FSEVENTS | 5,926,920 | one record in 64, those whose number divides by 64: 92,375 | Every record found; flags, file number and the changes named are equal in all |
+| `spotlight_store` | SPOTLIGHT | 200,979 items of the volume's store | all | Every item found. The path is equal for all but 536 items whose folders the store does not have, which neither tool can place. Name, kind, type, size, the dates made, changed, added and last used, the count of uses and where a file came from are equal wherever mac_apt has a value |
+
+What the comparison found, and what was changed for it:
+
+- **A Dock item's time was about 97 years late.** The Dock counts
+  seconds from the start of 1904 and they were read as from 2001. Some
+  items keep more above the four bytes of seconds, and that is now left
+  out of the time, as mac_apt's reading has it.
+- **Three things mac_apt reports of a Dock item were not reported** and
+  now are: the kind of thing as the Dock numbers it, the item's own
+  number, and when the folder it is in was last changed.
+- **A hard link was called a file.** A change to a hard link is marked
+  as a file too, and the first mark was taken. 711,590 of the changes on
+  the test Mac are now `hard_link`. The flags themselves were right.
+- **A Spotlight item's display name was a list.** It is now the name,
+  and where the store has it in several languages the rest are kept
+  with the item's other attributes.
+- **The flags of a message in the system log were not reported** and
+  now are.
+- mac_apt's recent items plugin also reads what Finder remembers from
+  its preferences, which is `finder_recents` here; those rows are left
+  out of the `recent_items` comparison.
+
+Not compared: the keychain, which mac_apt reads only from a whole disk
+(the older keychain files agree with `security dump-keychain` on how
+many passwords and keys each holds); messages, call history and notes,
+of which the test Mac has none; and document revisions, whose database
+mac_apt could not open from loose files.
 
 ### macOS live state, compared with osquery (2026-12-13)
 

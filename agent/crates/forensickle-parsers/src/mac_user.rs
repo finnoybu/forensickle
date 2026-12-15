@@ -7,9 +7,12 @@
 //!                         `recent-apps`
 //!   position              its place in that section, from 0
 //!   label, bundle_identifier, tile_type
+//!   file_type, guid       the kind of thing as the Dock numbers it,
+//!                         and the item's own number
 //!   target                the application, folder or file, as a URL
-//!   target_modified       when that was last changed, as the Dock
-//!                         noted it
+//!   target_modified, parent_modified
+//!                         when that, and the folder it is in, was
+//!                         last changed, as the Dock noted it
 //!
 //! `finder_recents`: one entry for each place Finder remembers a person
 //! going: `record` is `recent_folder` (the folders lately opened),
@@ -72,7 +75,8 @@ macro_rules! fields {
 }
 
 fields!(DOCK_FIELDS:
-    "section", "position", "label", "bundle_identifier", "tile_type", "target", "target_modified",
+    "section", "position", "label", "bundle_identifier", "tile_type", "file_type", "guid", "target",
+    "target_modified", "parent_modified",
 );
 
 pub struct DockItems;
@@ -105,11 +109,18 @@ impl Parser for DockItems {
                 for (position, tile) in tiles.iter().enumerate() {
                     let data = tile.get("tile-data");
                     let of = |key: &str| data.and_then(|data| data.get(key));
-                    // The Dock notes times as seconds since 2001.
-                    let modified = of("file-mod-date")
-                        .and_then(Plist::integer)
-                        .filter(|seconds| *seconds > 0)
-                        .and_then(|seconds| mac_time(seconds as f64));
+                    // The Dock notes times as seconds since the start
+                    // of 1904, as the older file system did.
+                    // The seconds are the low four bytes; some items
+                    // carry more above them, which is no part of the time.
+                    let when = |key: &str| {
+                        of(key)
+                            .and_then(Plist::integer)
+                            .map(|seconds| seconds & 0xffff_ffff)
+                            .filter(|seconds| *seconds > 0)
+                            .map(|seconds| (seconds - 2_082_844_800) * 1000)
+                    };
+                    let modified = when("file-mod-date");
                     let mut entry = begin(source, DOCK_FIELDS);
                     entry.insert("section".into(), json!(section));
                     entry.insert("position".into(), json!(position));
@@ -132,6 +143,15 @@ impl Parser for DockItems {
                             .and_then(Plist::text)),
                     );
                     entry.insert("target_modified".into(), json!(modified));
+                    entry.insert("parent_modified".into(), json!(when("parent-mod-date")));
+                    entry.insert(
+                        "file_type".into(),
+                        json!(of("file-type").and_then(Plist::integer)),
+                    );
+                    entry.insert(
+                        "guid".into(),
+                        json!(tile.get("GUID").and_then(Plist::integer)),
+                    );
                     entries.push(Value::Object(entry));
                 }
             }
@@ -632,10 +652,19 @@ mod tests {
                         ("_CFURLStringType", Plist::Integer(15)),
                     ]),
                 ),
-                ("file-mod-date", Plist::Integer(800_000_000)),
+                ("file-mod-date", Plist::Integer(3_782_844_800)),
+                (
+                    "parent-mod-date",
+                    Plist::Integer((53_377 << 32) | 3_782_844_860),
+                ),
+                ("file-type", Plist::Integer(41)),
             ];
             data.extend(bundle.map(|bundle| ("bundle-identifier", text(bundle))));
-            dict(&[("tile-type", text("file-tile")), ("tile-data", dict(&data))])
+            dict(&[
+                ("tile-type", text("file-tile")),
+                ("GUID", Plist::Integer(77)),
+                ("tile-data", dict(&data)),
+            ])
         };
         let dock = binary(&dict(&[
             (
@@ -682,9 +711,14 @@ mod tests {
             (&json!("Other"), &json!("org.example.other"))
         );
         assert_eq!(entries[0]["target"], "file:///Applications/Example.app/");
+        assert_eq!(entries[0]["target_modified"], json!(1_700_000_000_000_i64));
         assert_eq!(
-            entries[0]["target_modified"],
-            json!(mac_time(800_000_000.0))
+            (
+                &entries[0]["parent_modified"],
+                &entries[0]["file_type"],
+                &entries[0]["guid"]
+            ),
+            (&json!(1_700_000_060_000_i64), &json!(41), &json!(77))
         );
         assert_eq!(
             (&entries[2]["section"], &entries[2]["bundle_identifier"]),

@@ -723,6 +723,15 @@ impl SpotlightStore {
                 .iter()
                 .find(|(name, _)| *name == attribute.name)
             {
+                // A name may be given in several languages: the first
+                // is the name, and the rest are kept with the others.
+                Some((_, field)) if *field == "display_name" && value.is_array() => {
+                    let first = value.get(0).cloned().unwrap_or(Value::Null);
+                    entry.insert((*field).to_string(), first);
+                    if value.as_array().is_some_and(|names| names.len() > 1) {
+                        values.insert(attribute.name.clone(), value);
+                    }
+                }
                 Some((_, field)) => {
                     entry.insert((*field).to_string(), value);
                 }
@@ -943,6 +952,7 @@ mod tests {
             attribute(7, 0, "_kMDItemContentCreationDateYear"),
             attribute(12, 2, "kMDItemUsedDates"),
             attribute(99, 0, "kMDItemOdd"),
+            attribute(11, 2, "kMDItemDisplayName"),
         ]);
         let (categories, category_places) = map(&[
             category(b"public.plain-text"),
@@ -954,7 +964,14 @@ mod tests {
         let when = 700_000_000.0f64.to_le_bytes().to_vec();
         let items = [
             item(2, 1, &[(1, text("/"))]),
-            item(40, 2, &[(1, text("Users"))]),
+            item(
+                40,
+                2,
+                &[
+                    (1, text("Users")),
+                    (11, [n(18), b"Users\0Brukere\x16\x02nb\0".to_vec()].concat()),
+                ],
+            ),
             item(
                 41,
                 40,
@@ -1045,6 +1062,11 @@ mod tests {
         );
         assert!(stray["error"].as_str().unwrap().contains("kMDItemOdd"));
         assert_eq!(entries[1]["path"], json!("/Users"));
+        assert_eq!(entries[1]["display_name"], json!("Users"));
+        assert_eq!(
+            entries[1]["values"],
+            json!({"kMDItemDisplayName": ["Users", "Brukere"]})
+        );
         assert_eq!(entries[0]["path"], json!("/"));
     }
 

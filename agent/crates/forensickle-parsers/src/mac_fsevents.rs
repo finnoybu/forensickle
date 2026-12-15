@@ -63,12 +63,13 @@ const CHANGES: [(u32, &str); 16] = [
     (0x0400_0000, "unmounted"),
 ];
 
-/// What each flag says the thing is.
+/// What each flag says the thing is. A hard link is marked as a file
+/// too, so the links come first.
 const TYPES: [(u32, &str); 4] = [
-    (0x0080_0000, "file"),
-    (0x0100_0000, "folder"),
     (0x0010_0000, "hard_link"),
     (0x0040_0000, "symbolic_link"),
+    (0x0080_0000, "file"),
+    (0x0100_0000, "folder"),
 ];
 
 /// The most a file is let unpack to. One is a few megabytes.
@@ -255,6 +256,20 @@ mod tests {
         let mut packer = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
         packer.write_all(data).unwrap();
         packer.finish().unwrap()
+    }
+
+    #[test]
+    fn a_hard_link_is_said_to_be_one_though_it_is_marked_a_file_too() {
+        let data = page(
+            b"2SLD",
+            &[record("Users/ada/twice", 9, 0x0090_0001, Some((5, false)))],
+        );
+        let source = SourceFile::from_bytes(
+            "/System/Volumes/Data/.fseventsd/0000000000a1b2c4",
+            gzip(&data),
+        );
+        let entries = FsEvents.parse(&[source]).unwrap();
+        assert_eq!(entries[0]["item_type"], json!("hard_link"));
     }
 
     #[test]

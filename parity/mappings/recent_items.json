@@ -50,10 +50,14 @@
       ],
       "notes": [
         "mac_apt's Type is its own word for the list an item is in; Forensickle gives the list's name.",
-        "For a place that is no file (AirDrop, the computer, iCloud Drive) mac_apt makes a name of the address or of what the item is marked as; Forensickle gives the address and the mark and leaves the name empty. That is the difference its Name is allowed."
+        "For a place that is no file (AirDrop, the computer, iCloud Drive) mac_apt makes a name of the address or of what the item is marked as; Forensickle gives the address and the mark and leaves the name empty. That is the difference its Name is allowed.",
+        "mac_apt's plugin also reads what Finder remembers from com.apple.finder.plist, which Forensickle reports as another artifact, finder_recents; those rows are left out here."
       ],
       "value_tolerances": {
         "Name": 0.2
+      },
+      "include_theirs": {
+        "Source": "^(?!.*/com\\.apple\\.finder\\.plist$)"
       }
     }
   }

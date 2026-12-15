@@ -74,6 +74,12 @@ PLUGINS = {
     "BIOME": ["~/Library/Biome/streams/", "private/var/db/biome/streams/"],
     "WIFI": ["Library/Preferences/com.apple.wifi.known-networks.plist",
              "Library/Preferences/SystemConfiguration/com.apple.airport.preferences.plist"],
+    # This one reads folders of logs.
+    "ASL": ["var/log/asl/", "var/log/powermanagement/", "var/log/DiagnosticMessages/",
+            "private/var/log/asl/", "private/var/log/powermanagement/", "private/var/log/DiagnosticMessages/"],
+    "DOCKITEMS": ["~/Library/Preferences/com.apple.dock.plist"],
+    "NOTIFICATIONS": ["~/Library/Group Containers/group.com.apple.usernoted/db2/db"],
+    "INETACCOUNTS": ["~/Library/Accounts/Accounts4.sqlite"],
 }
 
 # What is compared: the artifact, the name its mapping has for the
@@ -99,6 +105,10 @@ PAIRS = [
     ("installed_apps", "mac_apt", "INSTALLHISTORY", "InstallHistory"),
     ("biome", "mac_apt", "BIOME", "Biome"),
     ("network_history", "mac_apt", "WIFI", "Wifi"),
+    ("asl_log", "mac_apt", "ASL", "asl_ver2"),
+    ("dock_items", "mac_apt", "DOCKITEMS", "Dock Items"),
+    ("notifications", "mac_apt", "NOTIFICATIONS", "Notifications"),
+    ("internet_accounts", "mac_apt", "INETACCOUNTS", "InternetAccounts"),
 ]
 
 

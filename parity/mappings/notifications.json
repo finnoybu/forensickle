@@ -1,0 +1,50 @@
+{
+  "artifact_id": "notifications",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's NOTIFICATIONS plugin, run on the notification database Forensickle collected",
+      "tool": "mac_apt NOTIFICATIONS",
+      "key": [
+        "Source",
+        "Identifier"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "Identifier": "identifier",
+        "Date": "delivered",
+        "Shown": "presented",
+        "Bundle": "bundle_identifier",
+        "Title": "title",
+        "SubTitle": "subtitle",
+        "Message": "body"
+      },
+      "compare": {
+        "Source": "exact",
+        "Identifier": "exact",
+        "Date": "time_seconds",
+        "Shown": "flag",
+        "Bundle": "exact",
+        "Title": "exact",
+        "SubTitle": "exact",
+        "Message": "exact"
+      },
+      "ignore": [
+        "User",
+        "AppPath",
+        "UUID"
+      ],
+      "notes": [
+        "mac_apt's AppPath is empty for the databases of current versions of macOS, which name a program by its bundle identifier.",
+        "mac_apt's UUID is the record's own identifier written as text; Forensickle gives the record's number in the database."
+      ]
+    }
+  }
+}

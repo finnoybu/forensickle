@@ -1,0 +1,49 @@
+{
+  "artifact_id": "dock_items",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's DOCKITEMS plugin, run on the Dock's property list Forensickle collected",
+      "tool": "mac_apt DOCKITEMS",
+      "key": [
+        "Source",
+        "GUID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "path",
+        "GUID": "guid",
+        "File Label": "label",
+        "Parent Modified": "parent_modified",
+        "File Modified": "target_modified",
+        "File Type": "file_type",
+        "File Path": "target",
+        "Bundle Identifier": "bundle_identifier"
+      },
+      "compare": {
+        "Source": "exact",
+        "GUID": "number",
+        "File Label": "exact",
+        "Parent Modified": "time_seconds",
+        "File Modified": "time_seconds",
+        "File Type": "number",
+        "File Path": "file_url_path",
+        "Bundle Identifier": "exact"
+      },
+      "ignore": [
+        "User",
+        "Recently Used"
+      ],
+      "notes": [
+        "mac_apt gives where an item points as a path; Forensickle gives the address the Dock keeps, which is the same path written as a file address.",
+        "mac_apt marks the items of the recent applications with Yes; Forensickle names the section each item is in."
+      ]
+    }
+  }
+}

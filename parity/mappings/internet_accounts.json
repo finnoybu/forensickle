@@ -1,0 +1,50 @@
+{
+  "artifact_id": "internet_accounts",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's INETACCOUNTS plugin, run on the accounts database Forensickle collected",
+      "tool": "mac_apt INETACCOUNTS",
+      "key": [
+        "Source",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "ID": "account_id",
+        "Type": "account_type",
+        "Name": "description",
+        "Date": "created",
+        "Username": "account_name",
+        "Parent_ID": "parent_id",
+        "Bundle": "owning_bundle",
+        "UUID_or_AccountDSID": "identifier"
+      },
+      "compare": {
+        "Source": "exact",
+        "ID": "number",
+        "Type": "exact",
+        "Name": "exact",
+        "Date": "time_seconds",
+        "Username": "exact",
+        "Parent_ID": "number",
+        "Bundle": "exact",
+        "UUID_or_AccountDSID": "exact"
+      },
+      "ignore": [
+        "User",
+        "UserDisplayName"
+      ],
+      "notes": [
+        "mac_apt's UserDisplayName is read from a property the databases of current versions of macOS no longer keep for an account, and is empty."
+      ]
+    }
+  }
+}

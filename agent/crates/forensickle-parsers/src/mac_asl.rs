@@ -6,6 +6,7 @@
 //!   message_id
 //!   level           emergency, alert, critical, error, warning, notice,
 //!                   info or debug
+//!   flags           the record's flags, as a number
 //!   host, sender, facility
 //!   message
 //!   pid, uid, gid   of the program that sent it
@@ -43,6 +44,7 @@ const FIELDS: &[&str] = &[
     "time",
     "message_id",
     "level",
+    "flags",
     "host",
     "sender",
     "facility",
@@ -143,6 +145,10 @@ fn message(source: &SourceFile, data: &[u8], at: usize) -> Option<(Value, u64)> 
     );
     entry.insert("message_id".into(), json!(be64(data, at + 14)));
     entry.insert("level".into(), json!(LEVELS.get(usize::from(level))));
+    entry.insert(
+        "flags".into(),
+        json!(u16::from_be_bytes([data[at + 36], data[at + 37]])),
+    );
     entry.insert("host".into(), json!(named(66)));
     entry.insert("sender".into(), json!(named(74)));
     entry.insert("facility".into(), json!(named(82)));
@@ -330,7 +336,7 @@ mod tests {
             data.extend(time.to_be_bytes());
             data.extend(250_000_000u32.to_be_bytes());
             data.extend(level.to_be_bytes());
-            data.extend(0u16.to_be_bytes());
+            data.extend(2u16.to_be_bytes());
             for id in [321u32, 501, 20, u32::MAX, 80, 0, 2] {
                 data.extend(id.to_be_bytes());
             }
@@ -380,6 +386,7 @@ mod tests {
             (&first["time"], &first["message_id"], &first["level"]),
             (&json!(1_700_000_000_250i64), &json!(1), &json!("notice"))
         );
+        assert_eq!(first["flags"], json!(2));
         assert_eq!(
             (&first["host"], &first["sender"], &first["facility"]),
             (&json!("mini"), &json!("sshd"), &json!("daemon"))

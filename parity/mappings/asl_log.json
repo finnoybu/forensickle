@@ -1,0 +1,64 @@
+{
+  "artifact_id": "asl_log",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's ASL plugin, run on the log folders Forensickle collected",
+      "tool": "mac_apt ASL",
+      "key": [
+        "Source",
+        "ID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "ID": "message_id",
+        "Timestamp": "time",
+        "Flags": "flags",
+        "Host": "host",
+        "Sender": "sender",
+        "Facility": "facility",
+        "Level": "level",
+        "PID": "pid",
+        "UID": "uid",
+        "GID": "gid",
+        "RefProc": "ref_process",
+        "RefPID": "ref_pid",
+        "Message": "message",
+        "Session": "session"
+      },
+      "compare": {
+        "Source": "exact",
+        "ID": "number",
+        "Timestamp": "time_seconds",
+        "Flags": "number",
+        "Host": "exact",
+        "Sender": "exact",
+        "Facility": "exact",
+        "Level": "text",
+        "PID": "number",
+        "UID": "number",
+        "GID": "number",
+        "RefProc": "exact",
+        "RefPID": "nonzero",
+        "Message": "exact",
+        "Session": "exact"
+      },
+      "ignore": [
+        "Nano",
+        "Key_Value"
+      ],
+      "notes": [
+        "mac_apt gives the part of a second apart, as Nano; Forensickle's time has it to the millisecond.",
+        "mac_apt writes a message's other keys and values as one line of text, Key_Value; Forensickle gives them as an object, extra.",
+        "Where a message names no process it refers to, mac_apt writes 0 and Forensickle leaves it empty."
+      ]
+    }
+  }
+}

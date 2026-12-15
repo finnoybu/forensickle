@@ -22,6 +22,7 @@ import zipfile
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import unquote
 
 MAPPINGS = Path(__file__).resolve().parent / "mappings"
 
@@ -639,6 +640,9 @@ COMPARATORS = {
     "wmi_time": wmi_time,
     # For a tool that only reports whole seconds.
     "time_seconds": lambda v: epoch_ms(v) // 1000,
+    # Where something is, as a path or as the file address of the same
+    # path: with what an address escapes written out, and no slash at the end.
+    "file_url_path": lambda v: unquote(re.sub(r"^file://", "", str(v).strip())).rstrip("/"),
     # TCP states, which some tools abbreviate.
     "tcp_state": lambda v: {"ESTAB": "ESTABLISHED", "SYN_RCVD": "SYN_RECV", "FIN_WAIT_1": "FIN_WAIT1",
                             "FIN_WAIT_2": "FIN_WAIT2", "CLOSED": "CLOSE",
