@@ -49,9 +49,9 @@ Each item is one of:
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 18 | 0 | 0 | 5 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 13 | 1 | 0 | 8 | 5 |
-| mac_apt plugins for macOS (58) | 37 | 1 | 0 | 20 | 0 |
-| osquery tables that a Mac has (158) | 61 | 2 | 4 | 61 | 30 |
+| Velociraptor's exchange, macOS artifacts (27) | 15 | 1 | 0 | 6 | 5 |
+| mac_apt plugins for macOS (58) | 38 | 1 | 0 | 19 | 0 |
+| osquery tables that a Mac has (158) | 67 | 2 | 4 | 55 | 30 |
 | UAC artifacts for macOS (231) | 72 | 3 | 3 | 129 | 24 |
 | Aftermath modules (33) | 29 | 0 | 0 | 1 | 3 |
 | APOLLO databases a Mac has (14) | 10 | 0 | 0 | 4 | 0 |
@@ -104,7 +104,12 @@ What the counts say:
   (`volume_snapshots`), the files that say where they came from
   (`file_origins`), who listens to the keyboard (`event_taps`), what launchd holds and
   runs (`launchd_services`), the files each process has mapped
-  (`process_modules`), the power log
+  (`process_modules`), what each process was given when it started
+  (`process_environment`), the programs that run as their owner
+  (`setuid_programs`), the disk images attached (`disk_images`), what the
+  command-line package managers installed (`software_packages`), what
+  each application fetched and kept (`app_network_cache`), the
+  power log
   (`power_log`), the windows each application had open
   (`saved_application_state`), the remote-control programs (`anydesk`,
   `teamviewer`), the older system log
@@ -391,7 +396,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Network.RecentWifiNetworks` | Covered: `network_history` |
 | `Sys.BashHistory` | Covered: `shell_history`, with the shells' session files |
 | `UnifiedLogParser`, `UnifiedLogHunter` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
-| `Applications.Cache` | Not covered: The `Cache.db` each application keeps of what it fetched |
+| `Applications.Cache` | Covered: `app_network_cache` |
 | `Applications.NetworkUsage` | Not covered |
 | `Applications.Notes` | Covered: `notes` |
 | `Applications.Safari.Downloads` | Covered: `safari_history`, as its `download` records |
@@ -405,7 +410,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Sys.Automator` | Not covered |
 | `System.LocationServices` | Not covered |
 | `System.Man` | Not covered |
-| `System.MountedDiskImages` | Not covered |
+| `System.MountedDiskImages` | Covered: `disk_images` |
 
 Out of scope:
 
@@ -450,7 +455,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `asl` | Covered: `asl_log` |
 | `documentrevisions`, `screentime` | Covered: `document_revisions`, `screen_time` |
 | `savedstate` | Covered: `saved_application_state` |
-| `akd`, `applist`, `ard`, `calculator`, `cfurl_cache`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `printjobs`, `quicklook`, `safaricookies`, `screensharing`, `siri`, `terminalstate`, `wifi_intelligence` | Not covered |
+| `cfurl_cache` | Covered: `app_network_cache`. On the test Mac 2026-12-15: 539 responses in 39 caches, the count `sqlite3` gives |
+| `akd`, `applist`, `ard`, `calculator`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `printjobs`, `quicklook`, `safaricookies`, `screensharing`, `siri`, `terminalstate`, `wifi_intelligence` | Not covered |
 | `utmpx` | Covered: `utmpx` |
 
 ## osquery
@@ -488,7 +494,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `account_policy_data`, `password_policy`, `ad_config` | Not covered: accounts' policies and the directory a Mac is joined to |
 | `alf`, `alf_exceptions`, `alf_explicit_auths` | Covered: `firewall_rules` |
 | `authorization_mechanisms`, `authorizations`, `sudoers` | Covered: `authorization_db`, `sudoers` |
-| `suid_bin` | Not covered: programs that run as their owner |
+| `suid_bin` | Covered: `setuid_programs`. On the test Mac 2026-12-15: 26, the 18 osquery lists among them |
 | `authorized_keys`, `known_hosts`, `ssh_configs`, `sshd_config` | Covered: `authorized_keys`, `known_hosts`, `ssh_config` |
 | `user_ssh_keys` | Covered: `ssh_keys`, from the public keys. Private keys are not collected, so whether one is kept without a passphrase is not said |
 | `gatekeeper_approved_apps`, `xprotect_entries`, `xprotect_meta` | Covered: `gatekeeper_rules`, `xprotect` |
@@ -501,10 +507,11 @@ only about a file the query names (`file`, `hash` and the like).
 | `asl` | Covered: `asl_log` |
 | `kernel_panics` | Not covered: of a panic report more than its first lines |
 | `safari_extensions` | Covered: `browser_extensions`, from Safari's own lists of them: the identifier, the developer's team, whether it is on, since when, and the sites it may read |
-| `package_install_history`, `package_bom`, `homebrew_packages`, `macports_packages`, `npm_packages`, `python_packages`, `jetbrains_plugins`, `vscode_extensions`, `ai_agent_skills`, `browser_plugins`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
+| `homebrew_packages`, `macports_packages`, `npm_packages`, `python_packages` | Covered: `software_packages`. On the test Mac 2026-12-15: 13 formulae and 7 casks, as osquery lists; 64 ports, as the registry holds; 9 Python distributions, as osquery lists. No package was installed by npm |
+| `package_install_history`, `package_bom`, `jetbrains_plugins`, `vscode_extensions`, `ai_agent_skills`, `browser_plugins`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
 | `logged_in_users` | Covered: `utmpx` |
 | `last`, `running_apps`, `screenlock`, `location_services` | Not covered: who was signed in before the last start, and what they had open |
-| `process_envs` | Not covered: what each running process was given. `environment_vars` reads the files that set them for a shell, which is not the same thing |
+| `process_envs` | Covered: `process_environment`. `environment_vars` reads the files that set them for a shell, which is not the same thing |
 | `dns_resolvers`, `routes` | Covered: `dns_resolvers`, `dns_config`, `routing_table` |
 | `wifi_status`, `wifi_scan`, `nfs_shares`, `sharing_preferences`, `etc_protocols`, `etc_services` | Not covered: network settings |
 | `mounts` | Covered: `mount_info` |

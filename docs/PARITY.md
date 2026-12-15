@@ -1473,6 +1473,33 @@ side alone. Without root 699 of 1,060 processes could be read, with
 10,727 files between them. osquery's `process_memory_map` gives
 nothing without root and has not been compared.
 
+### Three more things asked of a running Mac (2026-12-15)
+
+Set beside osquery 5.24.1 and the system's own tools on the test Mac,
+without root:
+
+| Artifact | Reference | Their records | Matched | Result |
+|---|---|---|---|---|
+| `setuid_programs` | `find` over the same folders | 26 | 26 | The same programs, none on either side alone |
+| `setuid_programs` | osquery `suid_bin` | 18 | 18 | All of osquery's are found; it looks in fewer folders |
+| `process_environment` | osquery `process_envs` | 36 processes | 35 | Without root the kernel gives the variables of few processes. In the 35 that both tools read, every variable Forensickle names osquery names too. osquery names eight more in each, the same eight (`ptr_munge`, `executable_cdhash` and others): what the kernel hands the loader after the variables end, which are not variables and are left out. Two processes were in Forensickle's answer alone and one in osquery's; the two were not asked at the same moment. Names were compared, not values |
+
+`disk_images` had nothing to compare: no image was attached. It is
+tested on made-up data.
+
+Two more are read from files, and were set beside the same tools:
+
+| Artifact | Reference | Their records | Matched | Result |
+|---|---|---|---|---|
+| `software_packages` | osquery `homebrew_packages` | 20 | 20 | 13 formulae and 7 casks on both sides |
+| `software_packages` | osquery `python_packages` | 9 | 9 | The same distributions, in the same two folders |
+| `software_packages` | `sqlite3` on MacPorts' registry | 64 | 64 | MacPorts' own `port` would not run on the test Mac's system version, so the registry was counted directly |
+| `app_network_cache` | `sqlite3` on each `Cache.db` | 539 | 539 | 39 caches; 398 responses kept in a file beside, on both sides |
+
+No package had been installed by npm, so that reading is tested on
+made-up data, and osquery's `npm_packages` did not answer within two
+minutes.
+
 ### macOS live state, compared with osquery (2026-12-13)
 
 `parity/run_osquery.py --osquery <osqueryd>` collects the two artifacts

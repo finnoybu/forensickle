@@ -1,0 +1,42 @@
+{
+  "artifact_id": "software_packages",
+  "display_name": "Software Packages",
+  "category": "System and Software",
+  "description": "What was installed by the tools that install from the command line, from each tool's own record: Homebrew's formulae and casks, MacPorts' ports, the packages npm installed for every project, and the Python distributions in the folders shared by all projects. Each with its version, when it was installed where the record says, and whether someone asked for it or it came in as something another needed. None of these go through the installer macOS keeps a history of.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/opt/homebrew/Cellar/*/*/INSTALL_RECEIPT.json",
+        "/opt/homebrew/Caskroom/*/.metadata/INSTALL_RECEIPT.json",
+        "/opt/homebrew/lib/node_modules/*/package.json",
+        "/opt/homebrew/lib/node_modules/@*/*/package.json",
+        "/usr/local/Cellar/*/*/INSTALL_RECEIPT.json",
+        "/usr/local/Caskroom/*/.metadata/INSTALL_RECEIPT.json",
+        "/usr/local/lib/node_modules/*/package.json",
+        "/usr/local/lib/node_modules/@*/*/package.json",
+        "/opt/local/var/macports/registry/registry.db",
+        "/opt/local/var/macports/registry/registry.db-wal",
+        "/opt/local/var/macports/registry/registry.db-shm",
+        "/opt/homebrew/lib/python*/site-packages/*.dist-info/METADATA",
+        "/usr/local/lib/python*/site-packages/*.dist-info/METADATA",
+        "/Library/Python/*/site-packages/*.dist-info/METADATA",
+        "~/Library/Python/*/lib/python/site-packages/*.dist-info/METADATA",
+        "/Library/Frameworks/Python.framework/Versions/3.*/lib/python*/site-packages/*.dist-info/METADATA",
+        "/opt/local/Library/Frameworks/Python.framework/Versions/3.*/lib/python*/site-packages/*.dist-info/METADATA",
+        "/Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.*/lib/python*/site-packages/*.dist-info/METADATA",
+        "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.*/lib/python*/site-packages/*.dist-info/METADATA"
+      ],
+      "module": "software_packages",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "execution",
+    "system_state"
+  ]
+}

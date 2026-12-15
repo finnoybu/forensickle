@@ -1,0 +1,22 @@
+{
+  "artifact_id": "disk_images",
+  "display_name": "Disk Images",
+  "category": "External Devices",
+  "description": "The disk images attached at the moment of collection, as the system lists them: the file each is, its kind, whether it is encrypted or may be written to, who attached it, the devices it is attached as and where its volumes are mounted. What is on an image is on no disk once it is detached.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "disk_images",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "external_devices",
+    "file_access",
+    "system_state"
+  ]
+}

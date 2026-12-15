@@ -1,0 +1,22 @@
+{
+  "artifact_id": "setuid_programs",
+  "display_name": "Setuid Programs",
+  "category": "Persistence",
+  "description": "The programs that run as their owner or their group whoever starts them, found by looking through the folders programs are kept in and every user's own: each with its owner, its permissions, its times and its hashes. macOS has a few of its own. One that is owned by root and is nobody's is how an ordinary account becomes root again.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "setuid_programs",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "privilege_escalation",
+    "persistence",
+    "execution"
+  ]
+}

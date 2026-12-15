@@ -1,0 +1,29 @@
+{
+  "artifact_id": "app_network_cache",
+  "display_name": "App Network Cache",
+  "category": "Network",
+  "description": "What each application fetched over the network and kept, from the cache the system keeps for it: every address with when it was fetched, how it was asked for, how it was answered and what kind of thing came back. It names the servers an application talked to, a tool run once included, long after the connection is gone. What was fetched is not read.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Caches/*/Cache.db",
+        "~/Library/Caches/*/Cache.db-wal",
+        "~/Library/Caches/*/Cache.db-shm",
+        "~/Library/Containers/*/Data/Library/Caches/*/Cache.db",
+        "~/Library/Containers/*/Data/Library/Caches/*/Cache.db-wal",
+        "~/Library/Containers/*/Data/Library/Caches/*/Cache.db-shm"
+      ],
+      "module": "app_network_cache",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "user_activity",
+    "file_download"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "artifact_id": "process_environment",
+  "display_name": "Process Environment",
+  "category": "Program Execution",
+  "description": "What each running process was given when it was started, as the kernel keeps it: every environment variable of every process, with its value. A variable is how a program is told to load a library that is not its own, to send what it fetches through another machine, or where to look for the programs it runs. A value may be a password or a key that a program was handed this way.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "process_environment",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "persistence",
+    "privilege_escalation",
+    "system_state"
+  ]
+}
