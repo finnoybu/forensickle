@@ -3420,6 +3420,9 @@ fn write_streamed(
     sources: &[SourceFile],
     outcome: &Outcome,
 ) -> io::Result<Result<Streamed, String>> {
+    if parser.divided() {
+        return write_divided(zip, artifact_id, identity, parser, sources, outcome);
+    }
     let part = format!("results/{artifact_id}.1.jsonl");
     zip.start_file(part.as_str(), options()).map_err(zip_err)?;
     let mut count = 0u64;
@@ -3504,6 +3507,23 @@ fn write_streamed(
         zip.write_all(&pending)?;
         parts.push(part);
     }
+    with_event_messages(artifact_id, &mut summary);
+    let result_path =
+        write_parts_result(zip, artifact_id, identity, outcome, parts, count, summary)?;
+    Ok(Ok((result_path, count, notes)))
+}
+
+/// Writes the result that names the files a streamed artifact's entries
+/// are in, and gives back its path.
+fn write_parts_result(
+    zip: &mut Zip,
+    artifact_id: &str,
+    identity: &Identity,
+    outcome: &Outcome,
+    parts: Vec<String>,
+    count: u64,
+    summary: serde_json::Value,
+) -> io::Result<String> {
     let result_path = format!("results/{artifact_id}.json");
     let mut envelope = ResultEnvelope::new(
         artifact_id,
@@ -3515,12 +3535,262 @@ fn write_streamed(
     );
     envelope.entries_files = parts;
     envelope.entry_count = Some(count);
-    with_event_messages(artifact_id, &mut summary);
     envelope.summary = summary;
     zip.start_file(result_path.as_str(), options())
         .map_err(zip_err)?;
     serde_json::to_writer_pretty(&mut *zip, &envelope).map_err(io::Error::other)?;
+    Ok(result_path)
+}
+
+/// One part of a divided parse, ready for the package.
+struct PackedPart {
+    /// A package of its own in memory, holding the entries as its one
+    /// file, already compressed.
+    packed: Vec<u8>,
+    count: u64,
+    notes: Vec<String>,
+    summary: serde_json::Value,
+}
+
+/// Does one part of a divided parse: its entries read, put into words and
+/// compressed, all on the calling thread. A part that fails keeps what it
+/// gave before that, and says so.
+fn pack_part(
+    worker: &mut dyn forensickle_parsers::PartWorker,
+    index: usize,
+    watch: &crate::watch::Watch,
+) -> io::Result<PackedPart> {
+    let mut own = ZipWriter::new(io::Cursor::new(Vec::new()));
+    own.start_file("entries", options()).map_err(zip_err)?;
+    let mut pending: Vec<u8> = Vec::with_capacity(PENDING + 64 * 1024);
+    let mut count = 0u64;
+    let mut wrote: io::Result<()> = Ok(());
+    let (ran, mut notes) = forensickle_parsers::notes::taking(|| {
+        worker.part(index, &mut |entry| {
+            let stop =
+                || forensickle_parsers::ParseError::Malformed("the parse was stopped".into());
+            if let Err(e) = serde_json::to_writer(&mut pending, &entry) {
+                wrote = Err(io::Error::other(e));
+                return Err(stop());
+            }
+            pending.push(b'\n');
+            count += 1;
+            if pending.len() >= PENDING {
+                if watch.stopped() {
+                    return Err(stop());
+                }
+                watch.moved();
+                wrote = own.write_all(&pending);
+                pending.clear();
+                if wrote.is_err() {
+                    return Err(stop());
+                }
+            }
+            Ok(())
+        })
+    });
+    wrote?;
+    own.write_all(&pending)?;
+    let summary = ran.unwrap_or_else(|e| {
+        notes.push(format!(
+            "a part could not be parsed: {e}; the {count} entries it gave before that are in the \
+             package"
+        ));
+        serde_json::Value::Null
+    });
+    Ok(PackedPart {
+        packed: own.finish().map_err(zip_err)?.into_inner(),
+        count,
+        notes,
+        summary,
+    })
+}
+
+/// As `write_streamed`, for a parser whose work is in parts: each is read,
+/// put into words and compressed on one of several threads, and goes into
+/// the package as a file of entries of its own, in the parts' own order.
+/// Only compressed parts wait their turn, and no more of them than twice
+/// the threads.
+fn write_divided(
+    zip: &mut Zip,
+    artifact_id: &str,
+    identity: &Identity,
+    parser: &'static dyn forensickle_parsers::Parser,
+    sources: &[SourceFile],
+    outcome: &Outcome,
+) -> io::Result<Result<Streamed, String>> {
+    type Summed = (serde_json::Value, Vec<String>);
+    let parsing = crate::watch::Watch::start(format!("parsing {artifact_id}"), stall_limit());
+    let owned = sources.to_vec();
+    let watch = parsing.clone();
+    let mut count = 0u64;
+    let mut parts = Vec::new();
+    let ran = crate::watch::run_watched(
+        &parsing,
+        move |give: &mut dyn FnMut(PackedPart) -> Result<(), String>| -> Result<Summed, String> {
+            let divided = parser
+                .apart(&owned)
+                .ok_or("the parser has no parts")?
+                .map_err(|e| e.to_string())?;
+            pack_parts(&*divided, &watch, give)
+        },
+        || "the parse was stopped".to_string(),
+        &mut |part: PackedPart| {
+            if part.count == 0 {
+                return Ok(());
+            }
+            let name = format!("results/{artifact_id}.{}.jsonl", parts.len() + 1);
+            let mut packed = zip::ZipArchive::new(io::Cursor::new(part.packed)).map_err(zip_err)?;
+            let entries = packed.by_index_raw(0).map_err(zip_err)?;
+            zip.raw_copy_file_rename(entries, name.as_str())
+                .map_err(zip_err)?;
+            count += part.count;
+            parts.push(name);
+            Ok(())
+        },
+    )?;
+    let (mut summary, notes) = match ran {
+        crate::watch::Parsed::Done(Ok(done)) => done,
+        crate::watch::Parsed::Done(Err(e)) if count == 0 => return Ok(Err(e)),
+        crate::watch::Parsed::Done(Err(e)) => (
+            serde_json::Value::Null,
+            vec![format!(
+                "parsing failed: {e}; the {count} entries it gave before that are in the package"
+            )],
+        ),
+        crate::watch::Parsed::Stalled(e) => (
+            serde_json::Value::Null,
+            vec![format!(
+                "parsing {e}; the {count} entries it gave before that are in the package"
+            )],
+        ),
+        crate::watch::Parsed::Failed => (
+            serde_json::Value::Null,
+            vec![format!(
+                "parsing stopped unexpectedly (the parser failed); the {count} entries it gave \
+                 before that are in the package"
+            )],
+        ),
+    };
+    with_event_messages(artifact_id, &mut summary);
+    let result_path =
+        write_parts_result(zip, artifact_id, identity, outcome, parts, count, summary)?;
     Ok(Ok((result_path, count, notes)))
+}
+
+/// Does the parts of a divided parse on several threads and gives them, in
+/// order, to `give`. Returns the summary of them all, and what was said of
+/// any.
+fn pack_parts(
+    divided: &dyn forensickle_parsers::Apart,
+    watch: &std::sync::Arc<crate::watch::Watch>,
+    give: &mut dyn FnMut(PackedPart) -> Result<(), String>,
+) -> Result<(serde_json::Value, Vec<String>), String> {
+    use std::sync::{Condvar, Mutex, PoisonError};
+
+    struct Turn {
+        /// The next part nobody has begun.
+        next: usize,
+        /// How many have been given.
+        given: usize,
+        /// Nothing more is to be begun.
+        over: bool,
+    }
+    let all = divided.parts();
+    let threads = std::thread::available_parallelism()
+        .map_or(1, |cores| cores.get())
+        .min(all.max(1));
+    let turn = Mutex::new(Turn {
+        next: 0,
+        given: 0,
+        over: false,
+    });
+    let moved_on = Condvar::new();
+    let lock = || turn.lock().unwrap_or_else(PoisonError::into_inner);
+    // Ends the waiting of every thread, however the work ends.
+    let end = || {
+        lock().over = true;
+        moved_on.notify_all();
+    };
+    std::thread::scope(|scope| {
+        let (hand, done) = std::sync::mpsc::channel::<(usize, Result<PackedPart, String>)>();
+        for _ in 0..threads {
+            let hand = hand.clone();
+            let (lock, moved_on) = (&lock, &moved_on);
+            scope.spawn(move || {
+                watch.join_here();
+                let _current = crate::watch::set_current(watch);
+                let mut worker = divided.worker();
+                loop {
+                    let index = {
+                        let mut turn = lock();
+                        while !turn.over && turn.next < all && turn.next >= turn.given + 2 * threads
+                        {
+                            turn = moved_on.wait(turn).unwrap_or_else(PoisonError::into_inner);
+                        }
+                        if turn.over || turn.next >= all {
+                            return;
+                        }
+                        turn.next += 1;
+                        turn.next - 1
+                    };
+                    // A fault in one part costs that part. What the thread
+                    // had looked up may be half made, so it starts afresh.
+                    let part = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        pack_part(&mut *worker, index, watch)
+                    }));
+                    let part = match part {
+                        Ok(part) => part.map_err(|e| e.to_string()),
+                        Err(_) => {
+                            worker = divided.worker();
+                            Ok(PackedPart {
+                                packed: Vec::new(),
+                                count: 0,
+                                notes: vec![format!(
+                                    "part {} of {all} is missing: the parser failed on it",
+                                    index + 1
+                                )],
+                                summary: serde_json::Value::Null,
+                            })
+                        }
+                    };
+                    if hand.send((index, part)).is_err() {
+                        return;
+                    }
+                }
+            });
+        }
+        drop(hand);
+        let mut waiting = BTreeMap::new();
+        let mut summaries = Vec::new();
+        let mut notes: Vec<String> = Vec::new();
+        let mut failed = None;
+        'taking: for (index, part) in done {
+            waiting.insert(index, part);
+            while let Some(part) = waiting.remove(&summaries.len()) {
+                let given = part.and_then(|mut part| {
+                    summaries.push(std::mem::take(&mut part.summary));
+                    for note in std::mem::take(&mut part.notes) {
+                        if !notes.contains(&note) {
+                            notes.push(note);
+                        }
+                    }
+                    give(part)
+                });
+                if let Err(e) = given {
+                    failed = Some(e);
+                    break 'taking;
+                }
+                lock().given = summaries.len();
+                moved_on.notify_all();
+            }
+        }
+        end();
+        match failed {
+            Some(e) => Err(e),
+            None => Ok((divided.summary(summaries), notes)),
+        }
+    })
 }
 
 /// How long a parser that gives all its entries at once (and so has no
@@ -5265,6 +5535,235 @@ mod tests {
                 .any(|name| name.contains("none.1") || name.contains("bad")),
             "{names:?}"
         );
+    }
+
+    /// `Lines`, with each source a part of its own.
+    struct Divided;
+
+    struct Sources<'a>(&'a [SourceFile]);
+
+    impl forensickle_parsers::Apart for Sources<'_> {
+        fn parts(&self) -> usize {
+            self.0.len()
+        }
+        fn worker(&self) -> Box<dyn forensickle_parsers::PartWorker + '_> {
+            Box::new(Sources(self.0))
+        }
+        fn summary(&self, parts: Vec<Value>) -> Value {
+            let lines = parts.iter().filter_map(|part| part["lines"].as_u64());
+            serde_json::json!({ "lines": lines.sum::<u64>() })
+        }
+    }
+
+    impl forensickle_parsers::PartWorker for Sources<'_> {
+        fn part(
+            &mut self,
+            index: usize,
+            sink: &mut dyn FnMut(Value) -> Result<(), forensickle_parsers::ParseError>,
+        ) -> Result<Value, forensickle_parsers::ParseError> {
+            use forensickle_parsers::Parser;
+            let source = &self.0[index];
+            assert_ne!(source.original_path, "panics");
+            // The first take longest, so that later parts are done before.
+            std::thread::sleep(std::time::Duration::from_millis(40 / (index as u64 + 1)));
+            Lines.parse_each(std::slice::from_ref(source), sink)
+        }
+    }
+
+    impl forensickle_parsers::Parser for Divided {
+        fn artifact_id(&self) -> &'static str {
+            "divided"
+        }
+        fn platforms(&self) -> &'static [Platform] {
+            Lines.platforms()
+        }
+        fn fields(&self) -> &'static [&'static str] {
+            Lines.fields()
+        }
+        fn parse(&self, _: &[SourceFile]) -> Result<Vec<Value>, forensickle_parsers::ParseError> {
+            unreachable!("entries are asked for a part at a time")
+        }
+        fn streamed(&self) -> bool {
+            true
+        }
+        fn divided(&self) -> bool {
+            true
+        }
+        fn apart<'a>(
+            &self,
+            sources: &'a [SourceFile],
+        ) -> Option<Result<Box<dyn forensickle_parsers::Apart + 'a>, forensickle_parsers::ParseError>>
+        {
+            Some(Ok(Box::new(Sources(sources))))
+        }
+    }
+
+    #[test]
+    fn parts_done_side_by_side_are_in_the_package_in_their_own_order() {
+        let fx = fixture("divided");
+        let path = fx.dir.join("divided.zip");
+        let outcome = Outcome {
+            status: "collected",
+            parse_on: ParseOn::Endpoint,
+            entries: None,
+            result_path: None,
+            source_files: Vec::new(),
+            messages: Vec::new(),
+            notes: Vec::new(),
+            duration_ms: 0,
+            incomplete: false,
+        };
+        let source =
+            |name: &str, text: &str| SourceFile::from_bytes(name, text.as_bytes().to_vec());
+        let mut zip = package_file(&path, &fx.dir).unwrap();
+        let mut run = |id: &str, sources: &[SourceFile]| {
+            write_streamed(&mut zip, id, &fx.identity, &Divided, sources, &outcome).unwrap()
+        };
+        // Many more parts than threads, one of them of several megabytes
+        // and every tenth with nothing in it.
+        let many: Vec<SourceFile> = (0..200)
+            .map(|index| match index {
+                3 => source("a", &"three\n".repeat(400_000)),
+                _ if index % 10 == 0 => source("a", ""),
+                _ => source("a", &format!("{index}\n{index}\n")),
+            })
+            .collect();
+        assert_eq!(
+            run("many", &many),
+            Ok(("results/many.json".to_string(), 400_358, Vec::new()))
+        );
+        // A part that fails, and one the parser breaks down on, cost
+        // themselves; the rest is there.
+        let (_, count, notes) = run(
+            "some",
+            &[
+                source("a", "one\ndamaged\nfail\n"),
+                source("panics", "two\n"),
+                source("a", "three\n"),
+            ],
+        )
+        .unwrap();
+        assert_eq!((count, notes.len()), (2, 3), "{notes:?}");
+        assert!(notes.iter().any(|note| note.contains("told to")));
+        assert!(notes.iter().any(|note| note.starts_with("part 2 of 3")));
+        assert_eq!(run("none", &[]).unwrap().1, 0);
+        zip.finish().unwrap().flush().unwrap();
+
+        let envelope = |id: &str| -> Value {
+            serde_json::from_slice(&read_entry(&path, &format!("results/{id}.json"))).unwrap()
+        };
+        let all = |id: &str| -> Vec<u8> {
+            let parts = envelope(id)["entries_files"].as_array().unwrap().clone();
+            parts
+                .iter()
+                .flat_map(|part| read_entry(&path, part.as_str().unwrap()))
+                .collect()
+        };
+        let mut expected = Vec::new();
+        for index in (0..200).filter(|index| index % 10 != 0) {
+            let (line, times) = match index {
+                3 => ("three".to_string(), 400_000),
+                _ => (index.to_string(), 2),
+            };
+            for _ in 0..times {
+                expected.extend(format!("{{\"line\":\"{line}\"}}\n").into_bytes());
+            }
+        }
+        assert!(all("many") == expected);
+        assert_eq!(
+            envelope("many")["entries_files"].as_array().unwrap().len(),
+            180
+        );
+        assert_eq!(envelope("many")["summary"]["lines"], 400_358);
+        assert_eq!(all("some"), b"{\"line\":\"one\"}\n{\"line\":\"three\"}\n");
+        assert!(envelope("none")["entries_files"].is_null());
+    }
+
+    /// The unified log's parser, as if its work were not in parts.
+    struct Whole(&'static dyn forensickle_parsers::Parser);
+
+    impl forensickle_parsers::Parser for Whole {
+        fn artifact_id(&self) -> &'static str {
+            self.0.artifact_id()
+        }
+        fn platforms(&self) -> &'static [Platform] {
+            self.0.platforms()
+        }
+        fn fields(&self) -> &'static [&'static str] {
+            self.0.fields()
+        }
+        fn parse(
+            &self,
+            sources: &[SourceFile],
+        ) -> Result<Vec<Value>, forensickle_parsers::ParseError> {
+            self.0.parse(sources)
+        }
+        fn streamed(&self) -> bool {
+            true
+        }
+        fn parse_each(
+            &self,
+            sources: &[SourceFile],
+            sink: &mut dyn FnMut(Value) -> Result<(), forensickle_parsers::ParseError>,
+        ) -> Result<Value, forensickle_parsers::ParseError> {
+            self.0.parse_each(sources, sink)
+        }
+    }
+
+    /// Writes the logs in the folder `FS_LOGS` (holding `diagnostics` and
+    /// `uuidtext`) to a package in the folder `FS_OUT`, whole and in
+    /// parts, and prints how long each took.
+    #[test]
+    #[ignore]
+    fn real_logs_whole_and_in_parts() {
+        let out = PathBuf::from(std::env::var("FS_OUT").unwrap());
+        let mut folders = vec![PathBuf::from(std::env::var("FS_LOGS").unwrap())];
+        let mut sources = Vec::new();
+        while let Some(folder) = folders.pop() {
+            for item in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+                let path = item.path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else {
+                    sources.push(SourceFile::new(path.to_string_lossy(), &path));
+                }
+            }
+        }
+        sources.sort_by(|one, other| one.original_path.cmp(&other.original_path));
+        let outcome = Outcome {
+            status: "collected",
+            parse_on: ParseOn::Endpoint,
+            entries: None,
+            result_path: None,
+            source_files: Vec::new(),
+            messages: Vec::new(),
+            notes: Vec::new(),
+            duration_ms: 0,
+            incomplete: false,
+        };
+        let fx = fixture("real_logs");
+        let log = *forensickle_parsers::all()
+            .iter()
+            .find(|parser| parser.artifact_id() == "unified_log")
+            .unwrap();
+        let whole: &'static Whole = Box::leak(Box::new(Whole(log)));
+        let ways: [(&str, &'static dyn forensickle_parsers::Parser); 2] =
+            [("parts", log), ("whole", whole)];
+        for (name, parser) in ways {
+            let mut zip = package_file(&out.join(format!("{name}.zip")), &out).unwrap();
+            let began = std::time::Instant::now();
+            let wrote = write_streamed(
+                &mut zip,
+                "unified_log",
+                &fx.identity,
+                parser,
+                &sources,
+                &outcome,
+            );
+            let (_, count, notes) = wrote.unwrap().unwrap();
+            println!("{name}: {count} entries, {notes:?}, {:?}", began.elapsed());
+            zip.finish().unwrap().flush().unwrap();
+        }
     }
 
     #[test]

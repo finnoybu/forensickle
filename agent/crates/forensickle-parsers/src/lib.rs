@@ -288,6 +288,19 @@ pub trait Parser: Sync {
         }
         Ok(Value::Null)
     }
+    /// True for a streamed artifact with so many entries that its work is
+    /// in parts, which can be done side by side: see `apart`.
+    fn divided(&self) -> bool {
+        false
+    }
+    /// The parts, where `divided` says there are some. `parse_each` gives
+    /// the same entries as the parts do one after another.
+    fn apart<'a>(
+        &self,
+        _sources: &'a [SourceFile],
+    ) -> Option<Result<Box<dyn Apart + 'a>, ParseError>> {
+        None
+    }
     /// Anything a reader should be told about a parse that went well but
     /// may not look it: sources read correctly that held nothing, for one.
     /// Asked for after `parse`, with what it returned; the remarks go in
@@ -301,6 +314,27 @@ pub trait Parser: Sync {
     fn endpoint(&self) -> Endpoint {
         Endpoint::default()
     }
+}
+
+/// A parse whose parts do not wait on one another.
+pub trait Apart: Sync {
+    /// How many parts there are.
+    fn parts(&self) -> usize;
+    /// What one thread works through parts with. It is kept from one part
+    /// to the next, so what was looked up for one serves another.
+    fn worker(&self) -> Box<dyn PartWorker + '_>;
+    /// The summary of the whole, from that of each part.
+    fn summary(&self, parts: Vec<Value>) -> Value;
+}
+
+/// One thread's share of an `Apart`.
+pub trait PartWorker {
+    /// Gives the entries of one part to `sink`, and returns its summary.
+    fn part(
+        &mut self,
+        index: usize,
+        sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<Value, ParseError>;
 }
 
 /// What only the endpoint can add to parsed entries.

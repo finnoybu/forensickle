@@ -62,12 +62,13 @@
 
 use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 
 use crate::lnk::bytes_of;
-use crate::{ParseError, Parser, ReadSeek, SourceFile};
+use crate::{Apart, ParseError, Parser, PartWorker, ReadSeek, SourceFile};
 
 pub struct UnifiedLog;
 
@@ -482,11 +483,36 @@ struct Wording {
     error: Option<String>,
 }
 
-/// The files wordings are in, read as they are asked for.
-struct Strings<'a> {
+/// The files wordings are in. The programs' own are held once for every
+/// thread, since together they are hundreds of megabytes.
+#[derive(Default)]
+struct Files<'a> {
     text_files: HashMap<String, &'a SourceFile>,
     shared_files: HashMap<String, &'a SourceFile>,
-    texts: HashMap<String, Option<UuidText>>,
+    texts: Mutex<HashMap<String, Arc<Option<UuidText>>>>,
+}
+
+impl Files<'_> {
+    fn text(&self, uuid: &str) -> Arc<Option<UuidText>> {
+        let mut texts = self.texts.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(text) = texts.get(uuid) {
+            return text.clone();
+        }
+        let read = self
+            .text_files
+            .get(uuid)
+            .and_then(|source| bytes_of(source).ok())
+            .and_then(UuidText::read);
+        let read = Arc::new(read);
+        texts.insert(uuid.to_string(), read.clone());
+        read
+    }
+}
+
+/// What one thread has found in the files of wordings so far.
+struct Strings<'a> {
+    files: &'a Files<'a>,
+    texts: HashMap<String, Arc<Option<UuidText>>>,
     shared: HashMap<String, Option<SharedStrings<'a>>>,
     found: HashMap<(String, u64, bool), Wording>,
 }
@@ -494,14 +520,9 @@ struct Strings<'a> {
 impl<'a> Strings<'a> {
     fn text(&mut self, uuid: &str) -> Option<&UuidText> {
         if !self.texts.contains_key(uuid) {
-            let read = self
-                .text_files
-                .get(uuid)
-                .and_then(|source| bytes_of(source).ok())
-                .and_then(UuidText::read);
-            self.texts.insert(uuid.to_string(), read);
+            self.texts.insert(uuid.to_string(), self.files.text(uuid));
         }
-        self.texts.get(uuid)?.as_ref()
+        self.texts.get(uuid)?.as_ref().as_ref()
     }
 
     fn image(&mut self, uuid: &str) -> Option<String> {
@@ -535,6 +556,7 @@ impl<'a> Strings<'a> {
     fn shared(&mut self, uuid: &str) -> Option<&mut SharedStrings<'a>> {
         if !self.shared.contains_key(uuid) {
             let read = self
+                .files
                 .shared_files
                 .get(uuid)
                 .and_then(|source| source.open().ok())
@@ -561,6 +583,7 @@ impl<'a> Strings<'a> {
         }
         if !self.shared.contains_key(uuid) {
             let read = self
+                .files
                 .shared_files
                 .get(uuid)
                 .and_then(|source| source.open().ok())
@@ -1743,96 +1766,160 @@ impl Parser for UnifiedLog {
         sources: &[SourceFile],
         sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
     ) -> Result<Value, ParseError> {
-        let mut clock = Clock::default();
-        let mut strings = Strings {
-            text_files: HashMap::new(),
-            shared_files: HashMap::new(),
-            texts: HashMap::new(),
-            shared: HashMap::new(),
-            found: HashMap::new(),
+        let logs = Logs::of(sources)?;
+        let mut worker = logs.worker();
+        let mut parts = Vec::new();
+        for index in 0..logs.parts() {
+            parts.push(worker.part(index, sink)?);
+        }
+        Ok(logs.summary(parts))
+    }
+
+    fn divided(&self) -> bool {
+        true
+    }
+
+    fn apart<'a>(
+        &self,
+        sources: &'a [SourceFile],
+    ) -> Option<Result<Box<dyn Apart + 'a>, ParseError>> {
+        Some(Logs::of(sources).map(|logs| Box::new(logs) as Box<dyn Apart + 'a>))
+    }
+}
+
+/// The logs to be read, each trace file a part of its own: nothing a
+/// record needs is in another, only in the clock and the wordings.
+struct Logs<'a> {
+    clock: Clock,
+    files: Files<'a>,
+    traces: Vec<&'a SourceFile>,
+}
+
+impl<'a> Logs<'a> {
+    fn of(sources: &'a [SourceFile]) -> Result<Self, ParseError> {
+        let mut logs = Logs {
+            clock: Clock::default(),
+            files: Files::default(),
+            traces: Vec::new(),
         };
-        let mut traces = Vec::new();
         for source in sources {
             match kind(&source.original_path) {
-                Kind::Trace => traces.push(source),
-                Kind::Clock => clock.add(&bytes_of(source)?),
+                Kind::Trace => logs.traces.push(source),
+                Kind::Clock => logs.clock.add(&bytes_of(source)?),
                 Kind::Text(uuid) => {
-                    strings.text_files.insert(uuid, source);
+                    logs.files.text_files.insert(uuid, source);
                 }
                 Kind::Shared(uuid) => {
-                    strings.shared_files.insert(uuid, source);
+                    logs.files.shared_files.insert(uuid, source);
                 }
                 Kind::Other => {}
             }
         }
-        clock.sort();
-        let mut counts: HashMap<&'static str, u64> = HashMap::new();
-        for source in traces {
-            let path = source.original_path.replace('\\', "/");
-            let parts: Vec<&str> = path.split('/').collect();
-            let store = parts.len().checked_sub(2).map(|index| parts[index]);
-            let mut trace = Trace {
-                source: &source.original_path,
-                store: store.unwrap_or_default().to_string(),
-                boot: None,
-                clock: &clock,
-                strings: &mut strings,
-                counts: HashMap::new(),
-                oversize: HashMap::new(),
-            };
-            let bytes = bytes_of(source)?;
-            let mut processes = HashMap::new();
-            let mut failed: Option<String> = None;
-            if u32_at(&bytes, 0) != Some(0x1000) {
-                failed = Some("not a trace file".to_string());
-            }
-            for (tag, body) in chunks(&bytes) {
-                if failed.is_some() {
-                    break;
-                }
-                match tag {
-                    0x1000 => {
-                        // The start the file was written in is in one of
-                        // the header's own parts.
-                        let mut at = 40usize;
-                        while let (Some(part), Some(length)) =
-                            (u32_at(body, at), u32_at(body, at + 4))
-                        {
-                            if part == 0x6102 {
-                                trace.boot =
-                                    body.get(at + 8..at + 24).map(|raw| bare(&uuid_text(raw)));
-                            }
-                            at += 8 + length as usize;
-                        }
-                    }
-                    0x600b => processes = catalog(body).unwrap_or_default(),
-                    0x600d => match decoded(body) {
-                        Ok(set) => {
-                            for (inner, chunk) in chunks(&set) {
-                                match inner {
-                                    0x6001 => trace.firehose(chunk, &processes, sink)?,
-                                    0x6002 => trace.keep_oversize(chunk),
-                                    0x6003 => trace.state(chunk, &processes, sink)?,
-                                    0x6004 => trace.simple(chunk, &processes, sink)?,
-                                    _ => {}
-                                }
-                            }
-                        }
-                        Err(why) => failed = Some(why),
-                    },
-                    _ => {}
-                }
-            }
-            for (name, count) in trace.counts.drain() {
-                *counts.entry(name).or_default() += count;
-            }
-            if let Some(why) = failed {
-                let mut entry = trace.blank();
-                entry.insert("error".into(), json!(why));
-                sink(Value::Object(entry))?;
+        logs.clock.sort();
+        Ok(logs)
+    }
+}
+
+impl Apart for Logs<'_> {
+    fn parts(&self) -> usize {
+        self.traces.len()
+    }
+
+    fn worker(&self) -> Box<dyn PartWorker + '_> {
+        Box::new(Reading {
+            logs: self,
+            strings: Strings {
+                files: &self.files,
+                texts: HashMap::new(),
+                shared: HashMap::new(),
+                found: HashMap::new(),
+            },
+        })
+    }
+
+    fn summary(&self, parts: Vec<Value>) -> Value {
+        let mut counts: HashMap<String, u64> = HashMap::new();
+        for part in &parts {
+            for (name, count) in part.as_object().into_iter().flatten() {
+                *counts.entry(name.clone()).or_default() += count.as_u64().unwrap_or(0);
             }
         }
-        Ok(json!({ "records": counts }))
+        json!({ "records": counts })
+    }
+}
+
+/// One thread's reading of trace files.
+struct Reading<'s> {
+    logs: &'s Logs<'s>,
+    strings: Strings<'s>,
+}
+
+impl PartWorker for Reading<'_> {
+    fn part(
+        &mut self,
+        index: usize,
+        sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<Value, ParseError> {
+        let source = self.logs.traces[index];
+        let path = source.original_path.replace('\\', "/");
+        let parts: Vec<&str> = path.split('/').collect();
+        let store = parts.len().checked_sub(2).map(|index| parts[index]);
+        let mut trace = Trace {
+            source: &source.original_path,
+            store: store.unwrap_or_default().to_string(),
+            boot: None,
+            clock: &self.logs.clock,
+            strings: &mut self.strings,
+            counts: HashMap::new(),
+            oversize: HashMap::new(),
+        };
+        let bytes = bytes_of(source)?;
+        let mut processes = HashMap::new();
+        let mut failed: Option<String> = None;
+        if u32_at(&bytes, 0) != Some(0x1000) {
+            failed = Some("not a trace file".to_string());
+        }
+        for (tag, body) in chunks(&bytes) {
+            if failed.is_some() {
+                break;
+            }
+            match tag {
+                0x1000 => {
+                    // The start the file was written in is in one of
+                    // the header's own parts.
+                    let mut at = 40usize;
+                    while let (Some(part), Some(length)) = (u32_at(body, at), u32_at(body, at + 4))
+                    {
+                        if part == 0x6102 {
+                            trace.boot = body.get(at + 8..at + 24).map(|raw| bare(&uuid_text(raw)));
+                        }
+                        at += 8 + length as usize;
+                    }
+                }
+                0x600b => processes = catalog(body).unwrap_or_default(),
+                0x600d => match decoded(body) {
+                    Ok(set) => {
+                        for (inner, chunk) in chunks(&set) {
+                            match inner {
+                                0x6001 => trace.firehose(chunk, &processes, sink)?,
+                                0x6002 => trace.keep_oversize(chunk),
+                                0x6003 => trace.state(chunk, &processes, sink)?,
+                                0x6004 => trace.simple(chunk, &processes, sink)?,
+                                _ => {}
+                            }
+                        }
+                    }
+                    Err(why) => failed = Some(why),
+                },
+                _ => {}
+            }
+        }
+        if let Some(why) = failed {
+            let mut entry = trace.blank();
+            entry.insert("error".into(), json!(why));
+            sink(Value::Object(entry))?;
+        }
+        Ok(json!(trace.counts))
     }
 }
 
@@ -2293,5 +2380,137 @@ mod tests {
         assert_eq!(lz4(&block, 12).as_deref(), Some(&b"abcabcabcabc"[..]));
         assert_eq!(lz4(&[0x35, b'a', b'b', b'c', 0x09, 0x00], 12), None);
         assert_eq!(lz4(&[0xf0], 12), None);
+    }
+
+    /// How fast the logs in a folder are read, and a number that is the
+    /// same only if every entry is the same and in the same order.
+    /// `FS_LOGS` is a folder holding `diagnostics` and `uuidtext`;
+    /// `FS_LOG_STAGE` is `parse`, `words` (put into words as well),
+    /// `packed` (and compressed) or `same` (the number).
+    #[test]
+    #[ignore]
+    fn real() {
+        use std::hash::Hasher;
+        use std::io::Write;
+
+        let mut folders = vec![std::path::PathBuf::from(std::env::var("FS_LOGS").unwrap())];
+        let mut sources = Vec::new();
+        while let Some(folder) = folders.pop() {
+            for item in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+                let path = item.path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else {
+                    sources.push(SourceFile::new(path.to_string_lossy(), &path));
+                }
+            }
+        }
+        sources.sort_by(|one, other| one.original_path.cmp(&other.original_path));
+        let stage = std::env::var("FS_LOG_STAGE").unwrap();
+        let mut entries = 0u64;
+        let mut bytes = 0u64;
+        let mut line = Vec::new();
+        let mut number = std::collections::hash_map::DefaultHasher::new();
+        let mut packer =
+            flate2::write::DeflateEncoder::new(std::io::sink(), flate2::Compression::new(6));
+        let started = std::time::Instant::now();
+        let threads = std::env::var("FS_LOG_THREADS").ok();
+        if let Some(threads) = threads.and_then(|count| count.parse::<usize>().ok()) {
+            // Read, worded and compressed side by side, with the number of
+            // what each part gave, taken in order.
+            let logs = UnifiedLog.apart(&sources).unwrap().unwrap();
+            let next = std::sync::atomic::AtomicUsize::new(0);
+            let done = Mutex::new(Vec::new());
+            std::thread::scope(|scope| {
+                for _ in 0..threads {
+                    scope.spawn(|| {
+                        let mut worker = logs.worker();
+                        loop {
+                            let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            if index >= logs.parts() {
+                                break;
+                            }
+                            let mut packer = flate2::write::DeflateEncoder::new(
+                                Vec::new(),
+                                flate2::Compression::new(6),
+                            );
+                            let mut line = Vec::new();
+                            worker
+                                .part(index, &mut |entry| {
+                                    serde_json::to_writer(&mut line, &entry).unwrap();
+                                    line.push(b'\n');
+                                    if line.len() > 1 << 20 {
+                                        packer.write_all(&line).unwrap();
+                                        line.clear();
+                                    }
+                                    Ok(())
+                                })
+                                .unwrap();
+                            packer.write_all(&line).unwrap();
+                            done.lock().unwrap().push((index, packer.finish().unwrap()));
+                        }
+                    });
+                }
+            });
+            let took = started.elapsed();
+            let mut done = done.into_inner().unwrap();
+            done.sort();
+            let most = done.iter().map(|(_, part)| part.len()).max();
+            let packed: usize = done.iter().map(|(_, part)| part.len()).sum();
+            // The same pieces as one thread's are cut into.
+            for (_, part) in &done {
+                let mut reader = std::io::BufReader::with_capacity(
+                    1 << 20,
+                    flate2::read::DeflateDecoder::new(part.as_slice()),
+                );
+                while std::io::BufRead::read_until(&mut reader, b'\n', &mut line).unwrap() > 0 {
+                    entries += 1;
+                    if line.len() > 1 << 20 {
+                        bytes += line.len() as u64;
+                        number.write(&line);
+                        line.clear();
+                    }
+                }
+            }
+            number.write(&line);
+            println!(
+                "{threads} threads: {entries} entries, {} bytes, {took:?}, {:x}; \
+                 {} parts, packed {packed}, the largest {most:?}",
+                bytes + line.len() as u64,
+                number.finish(),
+                done.len()
+            );
+            return;
+        }
+        let said = UnifiedLog
+            .parse_each(&sources, &mut |entry| {
+                entries += 1;
+                if stage == "parse" {
+                    return Ok(());
+                }
+                serde_json::to_writer(&mut line, &entry).unwrap();
+                line.push(b'\n');
+                if line.len() > 1 << 20 {
+                    bytes += line.len() as u64;
+                    match stage.as_str() {
+                        "packed" => packer.write_all(&line).unwrap(),
+                        "same" => number.write(&line),
+                        _ => {}
+                    }
+                    line.clear();
+                }
+                Ok(())
+            })
+            .unwrap();
+        number.write(&line);
+        println!(
+            "{stage}: {entries} entries, {} bytes, {:?}, {:x}",
+            bytes + line.len() as u64,
+            started.elapsed(),
+            number.finish()
+        );
+        let mut counts: Vec<_> = said["records"].as_object().unwrap().iter().collect();
+        counts.sort_by_key(|(name, _)| name.to_string());
+        println!("{counts:?}");
     }
 }

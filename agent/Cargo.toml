@@ -37,6 +37,12 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.md-5]
 opt-level = 3
+# And the parsers, with what puts their entries into words: a Mac's own
+# log is some twenty-five million records.
+[profile.release.package.forensickle-parsers]
+opt-level = 3
+[profile.release.package.serde_json]
+opt-level = 3
 
 # Dependencies are optimised even in debug builds: the process collector
 # hashes every running executable, which is very slow unoptimised.

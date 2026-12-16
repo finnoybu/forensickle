@@ -197,7 +197,9 @@ results/<artifact>.<n>.jsonl
                           once, one to a line, written as they are read: a
                           file for each source, or one file where the entries
                           come from the running system or from sources that
-                          have to be read together
+                          have to be read together; the macOS unified log,
+                          read together but divided, has one for each trace
+                          file
 sources/<folder>/<name>   collected source files, each under its own name
                           in a folder named for the folder it was in
 ```
@@ -279,6 +281,15 @@ read side by side. Where Windows cannot say what disk a volume is on, that
 volume's tables are read one at a time. A disk is let go as soon as a
 table has been read from it, while what was read is still being parsed and
 written, so the next table on that disk does not wait for that.
+
+One artifact is also divided within itself: macOS's unified log, some
+twenty-five million records. Each of its trace files is read, put into
+words and compressed on one thread, as many at once as there are
+processors, and goes into the package as a file of entries of its own, in
+the order the files are read in. The entries are those one thread would
+give, in the same order. On the test Mac (2026-12-15) writing the same 201
+trace files took 30 s so and 104 s as one piece. Only compressed parts
+wait for their turn, at most twice as many as there are threads.
 
 Working side by side costs memory, since each lane holds what its artifact
 is holding. Measured on a test machine with four NTFS drives on 2026-12-09:
