@@ -175,7 +175,7 @@ fn entry(bytes: &[u8], source: &str) -> Value {
         "checksum": format!("0x{:08X}", u32_at(0x50)),
         "sector_signature": format!("{:02X} {:02X}", signature[0], signature[1]),
         "signature_valid": signature == [0x55, 0xAA],
-        "boot_code_sha256": format!("{:x}", Sha256::digest(&bytes[CODE..])),
+        "boot_code_sha256": forensickle_core::hash::hex(&Sha256::digest(&bytes[CODE..])),
         "size": bytes.len(),
         "note": if notes.is_empty() { Value::Null } else { json!(notes.join("; ")) },
     })
