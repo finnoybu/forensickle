@@ -54,19 +54,10 @@ pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
     imp::start_elevated(args)
 }
 
-/// Starts this process over, in place and with the same arguments, where
-/// the way macOS started it would hold it back. Called first thing by the
-/// agent. There are two such cases, and one restart puts both right.
+/// Has macOS hold this process answerable for itself, where that is what
+/// stands between it and Full Disk Access. Called first thing by the agent.
 ///
-/// The copy the password dialog starts as root comes from a service of the
-/// system's that macOS runs in the background, and what it starts is held
-/// there too: to the slow processors, whatever priority it asks for. A
-/// collection then takes twice as long or more. That copy says by a
-/// variable that the dialog started it, and starts over as an ordinary
-/// program. One started in the background by any other means is left
-/// there, since whoever started it may have meant it.
-///
-/// The other is Full Disk Access. macOS gives Full Disk Access to a program, and asks it of the program
+/// macOS gives Full Disk Access to a program, and asks it of the program
 /// it holds responsible for a process, which is not always the process's
 /// own. The copy the password dialog starts as root is, on macOS 12 and
 /// earlier at least, the responsibility of the system's own helper that
@@ -75,12 +66,48 @@ pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
 /// answerable for itself, so the elevated copy that finds itself refused
 /// starts itself once more that way, in place, with the same arguments.
 ///
-/// That is done only when root is refused, so a copy that already has the
+/// It is done only when root is refused, so a copy that already has the
 /// right through whatever started it (a terminal given it, under `sudo`)
-/// keeps it. The process starts over only once, and if it cannot be done
-/// goes on as it was. Does nothing on other systems.
-pub fn start_over_if_held_back() {
-    imp::start_over_if_held_back()
+/// keeps it, and only once. If it cannot be done the process goes on as it
+/// was. Does nothing on other systems.
+pub fn answer_for_itself() {
+    imp::answer_for_itself()
+}
+
+/// Has macOS run the copy the password dialog started as a job of its
+/// own. Called first thing by the agent; does nothing in any other copy.
+///
+/// The dialog's copy is started by a service of the system's that macOS
+/// counts as background work, and everything that comes from that service
+/// is kept to the slow processors for as long as it runs. No priority the
+/// copy asks for and no restart of itself changes that: a collection took
+/// more than twice as long as the same one from a terminal. A job that
+/// launchd starts belongs to no such service. So the copy, which is root,
+/// gives launchd a job that runs this program again with the same
+/// arguments, in the session of the person who asked, and ends. The job
+/// is not installed: its file is removed once launchd has read it, and
+/// the job itself by [`end_own_job`], or at the latest by a restart.
+///
+/// The copy does not end until the new one says its window is open, with
+/// [`window_is_open`]. If launchd will not take the job, or takes it and
+/// no window comes of it, the job is taken out again and the copy goes on
+/// as it is: slower, but with a window.
+pub fn leave_the_background() {
+    imp::leave_the_background()
+}
+
+/// Tells the copy that asked launchd for this one that the window is open,
+/// so that it need not open one itself. Called when the window is first
+/// drawn; does nothing after that, or in any other copy.
+pub fn window_is_open() {
+    imp::window_is_open()
+}
+
+/// Takes the job [`leave_the_background`] made out of launchd again. It
+/// ends this process where it is that job, so it is called last of all.
+/// Does nothing in any other copy.
+pub fn end_own_job() {
+    imp::end_own_job()
 }
 
 /// Closes the console window Windows opened for this process, if it opened
@@ -121,17 +148,89 @@ fn quote_windows_argument(argument: &str) -> String {
     quoted
 }
 
-/// Set in the environment of the copy the macOS password dialog starts.
+/// Set in the environment of the copy the macOS password dialog starts,
+/// to the number of the user who asked.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const FROM_DIALOG: &str = "FORENSICKLE_FROM_DIALOG";
 
-/// The AppleScript that starts `program` with `args` as root and returns
-/// without waiting for it. Each argument is quoted for the shell the
+/// Set in the environment of the copy launchd starts, to its job's name.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const OWN_JOB: &str = "FORENSICKLE_JOB";
+
+/// Set in the environment of the copy launchd starts, to the file it makes
+/// once its window is open.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const SAY_OPEN: &str = "FORENSICKLE_SAY_OPEN";
+
+/// How long the window is given to open. The first start of a new build is
+/// slow, since macOS looks the program over before it runs.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const TIME_TO_OPEN: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// Waits for `file` to be there, for as long as `limit`, and says whether
+/// it came.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn comes_to_be(file: &Path, limit: std::time::Duration) -> bool {
+    let began = std::time::Instant::now();
+    loop {
+        if file.exists() {
+            return true;
+        }
+        if began.elapsed() >= limit {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+/// How the names of those jobs begin.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const JOB_PREFIX: &str = "forensickle.window.";
+
+/// What launchd is told of the job `label`: run `program` with `args`
+/// once, now, as the program someone is waiting on that it is, in the
+/// session of user `uid`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn macos_job(
+    label: &str,
+    uid: u32,
+    program: &str,
+    args: &[String],
+    environment: &[(String, String)],
+) -> String {
+    let text = |value: &str| {
+        let value = value
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;");
+        format!("<string>{value}</string>")
+    };
+    let uid = uid.to_string();
+    let command: String = ["/bin/launchctl", "asuser", &uid, program]
+        .into_iter()
+        .chain(args.iter().map(String::as_str))
+        .map(text)
+        .collect();
+    let variables: String = environment
+        .iter()
+        .map(|(name, value)| format!("<key>{name}</key>{}", text(value)))
+        .collect();
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\
+         <key>Label</key>{}<key>ProcessType</key><string>Interactive</string>\
+         <key>RunAtLoad</key><true/><key>ProgramArguments</key><array>{command}</array>\
+         <key>EnvironmentVariables</key><dict>{variables}</dict></dict></plist>\n",
+        text(label)
+    )
+}
+
+/// The AppleScript that starts `program` with `args` as root for user
+/// `uid` and returns without waiting for it. Each argument is quoted for the shell the
 /// script runs, and the whole command for the script it is written in.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-fn macos_script(program: &str, args: &[OsString]) -> String {
+fn macos_script(uid: u32, program: &str, args: &[OsString]) -> String {
     let shell_quote = |text: &str| format!("'{}'", text.replace('\'', "'\\''"));
-    let mut command = format!("{FROM_DIALOG}=1 {}", shell_quote(program));
+    let mut command = format!("{FROM_DIALOG}={uid} {}", shell_quote(program));
     for arg in args {
         command.push(' ');
         command.push_str(&shell_quote(&arg.to_string_lossy()));
@@ -182,7 +281,12 @@ mod imp {
     #[cfg(target_os = "macos")]
     pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
         let program = std::env::current_exe()?;
-        let script = super::macos_script(&program.to_string_lossy(), args);
+        let script = super::macos_script(
+            // SAFETY: the call takes nothing and cannot fail.
+            unsafe { libc::getuid() },
+            &program.to_string_lossy(),
+            args,
+        );
         // By its whole path: the system's own, and not one of that name
         // put where this program would find it first.
         let output = Command::new("/usr/bin/osascript")
@@ -220,15 +324,123 @@ mod imp {
         ))
     }
 
-    /// Set in the environment of the copy started over, so that it is not
-    /// started a second time.
     #[cfg(target_os = "macos")]
-    const STARTED_OVER: &str = "FORENSICKLE_STARTED_OVER";
+    pub fn leave_the_background() {
+        let Some(uid) = std::env::var(super::FROM_DIALOG)
+            .ok()
+            .and_then(|uid| uid.parse().ok())
+        else {
+            return;
+        };
+        // Not for what this copy starts, whichever way it goes on.
+        std::env::remove_var(super::FROM_DIALOG);
+        if crate::privilege::is_elevated() == Some(true) && start_job(uid).is_ok() {
+            std::process::exit(0);
+        }
+    }
 
-    /// `POSIX_SPAWN_PROC_TYPE_APP_DEFAULT`: an ordinary program, and not
-    /// one held in the background.
+    /// Gives launchd a job that runs this program again, and waits for its
+    /// window. An error leaves no job behind.
     #[cfg(target_os = "macos")]
-    const ORDINARY_PROGRAM: libc::c_int = 0x100;
+    fn start_job(uid: u32) -> io::Result<()> {
+        use std::os::unix::fs::DirBuilderExt;
+
+        let unreadable = || io::Error::from(io::ErrorKind::InvalidData);
+        let program = std::env::current_exe()?
+            .into_os_string()
+            .into_string()
+            .map_err(|_| unreadable())?;
+        let args = std::env::args_os()
+            .skip(1)
+            .map(|arg| arg.into_string().map_err(|_| unreadable()))
+            .collect::<io::Result<Vec<_>>>()?;
+        let label = format!("{}{}", super::JOB_PREFIX, std::process::id());
+        // Only what the window needs: anyone on the Mac can ask launchd
+        // what a job's environment is.
+        let mut environment: Vec<(String, String)> =
+            ["HOME", "USER", "LOGNAME", "PATH", "SHELL", "TMPDIR", "LANG"]
+                .into_iter()
+                .filter_map(|name| Some((name.to_string(), std::env::var(name).ok()?)))
+                .collect();
+        // A folder only root can look into, under a name no one can have
+        // put one at: making it fails if it is there.
+        let unique = crate::guid::new_guid(crate::time::epoch_ms_now())
+            .map_err(|_| io::Error::other("no random name could be made"))?;
+        let folder = Path::new("/private/tmp").join(format!("forensickle-{unique}"));
+        std::fs::DirBuilder::new().mode(0o700).create(&folder)?;
+        let file = folder.join("job.plist");
+        let open = folder.join("open");
+        environment.push((super::OWN_JOB.to_string(), label.clone()));
+        environment.push((
+            super::SAY_OPEN.to_string(),
+            open.to_string_lossy().into_owned(),
+        ));
+        let job = super::macos_job(&label, uid, &program, &args, &environment);
+        let started = std::fs::write(&file, job).and_then(|()| {
+            Command::new("/bin/launchctl")
+                .args(["bootstrap", "system"])
+                .arg(&file)
+                .output()
+        });
+        let _ = std::fs::remove_file(&file);
+        let result = match started {
+            Ok(said) if !said.status.success() => {
+                Err(io::Error::other("launchd did not take the job"))
+            }
+            Ok(_) if !super::comes_to_be(&open, super::TIME_TO_OPEN) => {
+                remove_job(&label);
+                Err(io::Error::other("the job opened no window"))
+            }
+            Ok(_) => Ok(()),
+            Err(e) => Err(e),
+        };
+        let _ = std::fs::remove_file(&open);
+        let _ = std::fs::remove_dir(&folder);
+        result
+    }
+
+    /// Takes a job out of launchd, which ends it if it is running.
+    #[cfg(target_os = "macos")]
+    fn remove_job(label: &str) {
+        let _ = Command::new("/bin/launchctl")
+            .arg("bootout")
+            .arg(format!("system/{label}"))
+            .output();
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn window_is_open() {
+        static SAID: std::sync::Once = std::sync::Once::new();
+        SAID.call_once(|| {
+            if let Some(file) = std::env::var_os(super::SAY_OPEN) {
+                let _ = std::fs::File::create_new(file);
+            }
+        });
+    }
+
+    #[cfg(target_os = "macos")]
+    pub fn end_own_job() {
+        let Ok(label) = std::env::var(super::OWN_JOB) else {
+            return;
+        };
+        if label.starts_with(super::JOB_PREFIX) && crate::privilege::is_elevated() == Some(true) {
+            remove_job(&label);
+        }
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    pub fn leave_the_background() {}
+
+    #[cfg(not(target_os = "macos"))]
+    pub fn window_is_open() {}
+
+    #[cfg(not(target_os = "macos"))]
+    pub fn end_own_job() {}
+
+    /// Set in the environment of the copy started answerable for itself,
+    /// so that it is not started a second time.
+    #[cfg(target_os = "macos")]
+    const ANSWERS_FOR_ITSELF: &str = "FORENSICKLE_ANSWERS_FOR_ITSELF";
 
     #[cfg(target_os = "macos")]
     extern "C" {
@@ -239,27 +451,17 @@ mod imp {
             attrs: *mut libc::posix_spawnattr_t,
             disclaim: libc::c_int,
         ) -> libc::c_int;
-
-        /// In the system library, with no public header: what kind of
-        /// program the process a spawn starts is run as.
-        fn posix_spawnattr_setprocesstype_np(
-            attrs: *mut libc::posix_spawnattr_t,
-            kind: libc::c_int,
-        ) -> libc::c_int;
     }
 
     #[cfg(target_os = "macos")]
-    pub fn start_over_if_held_back() {
+    pub fn answer_for_itself() {
         use std::ffi::CString;
         use std::os::unix::ffi::{OsStrExt, OsStringExt};
 
-        if std::env::var_os(STARTED_OVER).is_some() {
-            return;
-        }
-        let in_background = std::env::var_os(super::FROM_DIALOG).is_some();
-        let refused = crate::privilege::is_elevated() == Some(true)
-            && crate::privilege::full_disk_access() == Some(false);
-        if !in_background && !refused {
+        if std::env::var_os(ANSWERS_FOR_ITSELF).is_some()
+            || crate::privilege::is_elevated() != Some(true)
+            || crate::privilege::full_disk_access() != Some(false)
+        {
             return;
         }
         let Ok(program) = std::env::current_exe() else {
@@ -279,7 +481,7 @@ mod imp {
         argv.push(std::ptr::null_mut());
         // Nothing else is running yet: this is the first thing the
         // process does.
-        std::env::set_var(STARTED_OVER, "1");
+        std::env::set_var(ANSWERS_FOR_ITSELF, "1");
         // SAFETY: the attributes are initialised before use and destroyed
         // after; the program, the arguments and the environment are
         // null-terminated and outlive the call. With SETEXEC the call
@@ -287,16 +489,14 @@ mod imp {
         unsafe {
             let mut attrs: libc::posix_spawnattr_t = std::mem::zeroed();
             if libc::posix_spawnattr_init(&mut attrs) != 0 {
-                std::env::remove_var(STARTED_OVER);
+                std::env::remove_var(ANSWERS_FOR_ITSELF);
                 return;
             }
             if libc::posix_spawnattr_setflags(
                 &mut attrs,
                 libc::POSIX_SPAWN_SETEXEC as libc::c_short,
             ) == 0
-                && (!in_background
-                    || posix_spawnattr_setprocesstype_np(&mut attrs, ORDINARY_PROGRAM) == 0)
-                && (!refused || responsibility_spawnattrs_setdisclaim(&mut attrs, 1) == 0)
+                && responsibility_spawnattrs_setdisclaim(&mut attrs, 1) == 0
             {
                 libc::posix_spawn(
                     std::ptr::null_mut(),
@@ -310,11 +510,11 @@ mod imp {
             libc::posix_spawnattr_destroy(&mut attrs);
         }
         // Still here: it could not be done, and the process goes on.
-        std::env::remove_var(STARTED_OVER);
+        std::env::remove_var(ANSWERS_FOR_ITSELF);
     }
 
     #[cfg(not(target_os = "macos"))]
-    pub fn start_over_if_held_back() {}
+    pub fn answer_for_itself() {}
 
     pub fn close_own_console() {}
 
@@ -328,8 +528,8 @@ mod imp {
 #[cfg(windows)]
 mod imp {
     pub use super::win::{
-        close_own_console, redirect_output, run_elevated, start_elevated, start_over_if_held_back,
-        system_folder,
+        answer_for_itself, close_own_console, end_own_job, leave_the_background, redirect_output,
+        run_elevated, start_elevated, system_folder, window_is_open,
     };
 }
 
@@ -458,7 +658,13 @@ mod win {
         Ok(())
     }
 
-    pub fn start_over_if_held_back() {}
+    pub fn leave_the_background() {}
+
+    pub fn window_is_open() {}
+
+    pub fn end_own_job() {}
+
+    pub fn answer_for_itself() {}
 
     pub fn close_own_console() {
         let mut processes = [0u32; 2];
@@ -521,15 +727,53 @@ mod tests {
     #[test]
     fn the_macos_script_quotes_for_the_shell_and_then_for_the_script() {
         let script = super::macos_script(
+            501,
             "/Users/ada/My Tools/forensickle-agent",
             &["--registry".into(), "/tmp/it's \"here\"".into()],
         );
         assert_eq!(
             script,
-            "do shell script \"FORENSICKLE_FROM_DIALOG=1 '/Users/ada/My Tools/forensickle-agent' '--registry' \
+            "do shell script \"FORENSICKLE_FROM_DIALOG=501 '/Users/ada/My Tools/forensickle-agent' '--registry' \
              '/tmp/it'\\\\''s \\\"here\\\"' >/dev/null 2>&1 &\" with prompt \"Forensickle needs \
              administrator rights to collect from this Mac.\" with administrator privileges"
         );
+    }
+
+    #[test]
+    fn the_macos_job_is_a_property_list_with_each_argument_as_it_was() {
+        let job = super::macos_job(
+            "forensickle.window.7",
+            501,
+            "/Users/ada/R&D <tools>/forensickle-agent",
+            &["--registry".into(), "/tmp/it's \"here\"".into()],
+            &[("HOME".into(), "/Users/ada".into())],
+        );
+        assert!(job.contains("<key>Label</key><string>forensickle.window.7</string>"));
+        assert!(job.contains(
+            "<array><string>/bin/launchctl</string><string>asuser</string><string>501</string>\
+             <string>/Users/ada/R&amp;D &lt;tools&gt;/forensickle-agent</string>\
+             <string>--registry</string><string>/tmp/it's \"here\"</string></array>"
+        ));
+        assert!(job.contains("<dict><key>HOME</key><string>/Users/ada</string></dict>"));
+        assert!(!job.contains("KeepAlive"));
+    }
+
+    #[test]
+    fn a_window_that_says_it_is_open_is_waited_for_and_no_longer() {
+        use std::time::{Duration, Instant};
+        let file = std::env::temp_dir().join(format!("fs-open-{}", std::process::id()));
+        let _ = std::fs::remove_file(&file);
+        assert!(!super::comes_to_be(&file, Duration::from_millis(120)));
+        let late = file.clone();
+        let window = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(150));
+            std::fs::write(late, "").unwrap();
+        });
+        let began = Instant::now();
+        assert!(super::comes_to_be(&file, Duration::from_secs(20)));
+        assert!(began.elapsed() < Duration::from_secs(10));
+        window.join().unwrap();
+        std::fs::remove_file(&file).unwrap();
     }
 
     #[test]

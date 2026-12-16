@@ -1022,6 +1022,7 @@ fn log_box(ui: &mut egui::Ui, p: Palette, id: &str, lines: &[(Color32, String)],
 
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        forensickle_core::elevate::window_is_open();
         follow_window(ui.ctx());
         self.receive();
         let p = self.palette(ui);
@@ -1046,6 +1047,9 @@ impl eframe::App for App {
         for thread in self.closing.drain(..) {
             let _ = thread.join();
         }
+        // Quitting from the menu ends the program here, and not where
+        // `main` returns.
+        forensickle_core::elevate::end_own_job();
     }
 }
 

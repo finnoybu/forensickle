@@ -168,8 +168,9 @@ const NEEDS_RIGHTS: &str = "without administrator or root rights, locked system 
     machine cannot be identified";
 
 fn main() -> ExitCode {
-    // Before anything else: this may start the process over.
-    forensickle_core::elevate::start_over_if_held_back();
+    // Before anything else: either may start the process over.
+    forensickle_core::elevate::leave_the_background();
+    forensickle_core::elevate::answer_for_itself();
     let cli = Cli::parse();
     if let Some(relay) = &cli.elevated_relay {
         // This is the elevated copy: its console is hidden, so what it
@@ -187,13 +188,15 @@ fn main() -> ExitCode {
         }
         return run_again_elevated();
     }
-    match run(cli) {
+    let code = match run(cli) {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {
             eprintln!("error: {message}");
             ExitCode::FAILURE
         }
-    }
+    };
+    forensickle_core::elevate::end_own_job();
+    code
 }
 
 /// Asks for administrator or root rights and runs the same command with
