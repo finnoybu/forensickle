@@ -54,10 +54,19 @@ pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
     imp::start_elevated(args)
 }
 
-/// Has macOS hold this process answerable for itself, where that is what
-/// stands between it and Full Disk Access. Called first thing by the agent.
+/// Starts this process over, in place and with the same arguments, where
+/// the way macOS started it would hold it back. Called first thing by the
+/// agent. There are two such cases, and one restart puts both right.
 ///
-/// macOS gives Full Disk Access to a program, and asks it of the program
+/// The copy the password dialog starts as root comes from a service of the
+/// system's that macOS runs in the background, and what it starts is held
+/// there too: to the slow processors, whatever priority it asks for. A
+/// collection then takes twice as long or more. That copy says by a
+/// variable that the dialog started it, and starts over as an ordinary
+/// program. One started in the background by any other means is left
+/// there, since whoever started it may have meant it.
+///
+/// The other is Full Disk Access. macOS gives Full Disk Access to a program, and asks it of the program
 /// it holds responsible for a process, which is not always the process's
 /// own. The copy the password dialog starts as root is, on macOS 12 and
 /// earlier at least, the responsibility of the system's own helper that
@@ -66,12 +75,12 @@ pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
 /// answerable for itself, so the elevated copy that finds itself refused
 /// starts itself once more that way, in place, with the same arguments.
 ///
-/// It is done only when root is refused, so a copy that already has the
+/// That is done only when root is refused, so a copy that already has the
 /// right through whatever started it (a terminal given it, under `sudo`)
-/// keeps it, and only once. If it cannot be done the process goes on as it
-/// was. Does nothing on other systems.
-pub fn answer_for_itself() {
-    imp::answer_for_itself()
+/// keeps it. The process starts over only once, and if it cannot be done
+/// goes on as it was. Does nothing on other systems.
+pub fn start_over_if_held_back() {
+    imp::start_over_if_held_back()
 }
 
 /// Closes the console window Windows opened for this process, if it opened
@@ -112,13 +121,17 @@ fn quote_windows_argument(argument: &str) -> String {
     quoted
 }
 
+/// Set in the environment of the copy the macOS password dialog starts.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+const FROM_DIALOG: &str = "FORENSICKLE_FROM_DIALOG";
+
 /// The AppleScript that starts `program` with `args` as root and returns
 /// without waiting for it. Each argument is quoted for the shell the
 /// script runs, and the whole command for the script it is written in.
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn macos_script(program: &str, args: &[OsString]) -> String {
     let shell_quote = |text: &str| format!("'{}'", text.replace('\'', "'\\''"));
-    let mut command = shell_quote(program);
+    let mut command = format!("{FROM_DIALOG}=1 {}", shell_quote(program));
     for arg in args {
         command.push(' ');
         command.push_str(&shell_quote(&arg.to_string_lossy()));
@@ -207,10 +220,15 @@ mod imp {
         ))
     }
 
-    /// Set in the environment of the copy started answerable for itself,
-    /// so that it is not started a second time.
+    /// Set in the environment of the copy started over, so that it is not
+    /// started a second time.
     #[cfg(target_os = "macos")]
-    const ANSWERS_FOR_ITSELF: &str = "FORENSICKLE_ANSWERS_FOR_ITSELF";
+    const STARTED_OVER: &str = "FORENSICKLE_STARTED_OVER";
+
+    /// `POSIX_SPAWN_PROC_TYPE_APP_DEFAULT`: an ordinary program, and not
+    /// one held in the background.
+    #[cfg(target_os = "macos")]
+    const ORDINARY_PROGRAM: libc::c_int = 0x100;
 
     #[cfg(target_os = "macos")]
     extern "C" {
@@ -221,17 +239,27 @@ mod imp {
             attrs: *mut libc::posix_spawnattr_t,
             disclaim: libc::c_int,
         ) -> libc::c_int;
+
+        /// In the system library, with no public header: what kind of
+        /// program the process a spawn starts is run as.
+        fn posix_spawnattr_setprocesstype_np(
+            attrs: *mut libc::posix_spawnattr_t,
+            kind: libc::c_int,
+        ) -> libc::c_int;
     }
 
     #[cfg(target_os = "macos")]
-    pub fn answer_for_itself() {
+    pub fn start_over_if_held_back() {
         use std::ffi::CString;
         use std::os::unix::ffi::{OsStrExt, OsStringExt};
 
-        if std::env::var_os(ANSWERS_FOR_ITSELF).is_some()
-            || crate::privilege::is_elevated() != Some(true)
-            || crate::privilege::full_disk_access() != Some(false)
-        {
+        if std::env::var_os(STARTED_OVER).is_some() {
+            return;
+        }
+        let in_background = std::env::var_os(super::FROM_DIALOG).is_some();
+        let refused = crate::privilege::is_elevated() == Some(true)
+            && crate::privilege::full_disk_access() == Some(false);
+        if !in_background && !refused {
             return;
         }
         let Ok(program) = std::env::current_exe() else {
@@ -251,7 +279,7 @@ mod imp {
         argv.push(std::ptr::null_mut());
         // Nothing else is running yet: this is the first thing the
         // process does.
-        std::env::set_var(ANSWERS_FOR_ITSELF, "1");
+        std::env::set_var(STARTED_OVER, "1");
         // SAFETY: the attributes are initialised before use and destroyed
         // after; the program, the arguments and the environment are
         // null-terminated and outlive the call. With SETEXEC the call
@@ -259,14 +287,16 @@ mod imp {
         unsafe {
             let mut attrs: libc::posix_spawnattr_t = std::mem::zeroed();
             if libc::posix_spawnattr_init(&mut attrs) != 0 {
-                std::env::remove_var(ANSWERS_FOR_ITSELF);
+                std::env::remove_var(STARTED_OVER);
                 return;
             }
             if libc::posix_spawnattr_setflags(
                 &mut attrs,
                 libc::POSIX_SPAWN_SETEXEC as libc::c_short,
             ) == 0
-                && responsibility_spawnattrs_setdisclaim(&mut attrs, 1) == 0
+                && (!in_background
+                    || posix_spawnattr_setprocesstype_np(&mut attrs, ORDINARY_PROGRAM) == 0)
+                && (!refused || responsibility_spawnattrs_setdisclaim(&mut attrs, 1) == 0)
             {
                 libc::posix_spawn(
                     std::ptr::null_mut(),
@@ -280,11 +310,11 @@ mod imp {
             libc::posix_spawnattr_destroy(&mut attrs);
         }
         // Still here: it could not be done, and the process goes on.
-        std::env::remove_var(ANSWERS_FOR_ITSELF);
+        std::env::remove_var(STARTED_OVER);
     }
 
     #[cfg(not(target_os = "macos"))]
-    pub fn answer_for_itself() {}
+    pub fn start_over_if_held_back() {}
 
     pub fn close_own_console() {}
 
@@ -298,7 +328,7 @@ mod imp {
 #[cfg(windows)]
 mod imp {
     pub use super::win::{
-        answer_for_itself, close_own_console, redirect_output, run_elevated, start_elevated,
+        close_own_console, redirect_output, run_elevated, start_elevated, start_over_if_held_back,
         system_folder,
     };
 }
@@ -428,7 +458,7 @@ mod win {
         Ok(())
     }
 
-    pub fn answer_for_itself() {}
+    pub fn start_over_if_held_back() {}
 
     pub fn close_own_console() {
         let mut processes = [0u32; 2];
@@ -496,7 +526,7 @@ mod tests {
         );
         assert_eq!(
             script,
-            "do shell script \"'/Users/ada/My Tools/forensickle-agent' '--registry' \
+            "do shell script \"FORENSICKLE_FROM_DIALOG=1 '/Users/ada/My Tools/forensickle-agent' '--registry' \
              '/tmp/it'\\\\''s \\\"here\\\"' >/dev/null 2>&1 &\" with prompt \"Forensickle needs \
              administrator rights to collect from this Mac.\" with administrator privileges"
         );

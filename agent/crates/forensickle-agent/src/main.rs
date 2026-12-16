@@ -169,7 +169,7 @@ const NEEDS_RIGHTS: &str = "without administrator or root rights, locked system 
 
 fn main() -> ExitCode {
     // Before anything else: this may start the process over.
-    forensickle_core::elevate::answer_for_itself();
+    forensickle_core::elevate::start_over_if_held_back();
     let cli = Cli::parse();
     if let Some(relay) = &cli.elevated_relay {
         // This is the elevated copy: its console is hidden, so what it
