@@ -706,6 +706,11 @@ impl Parser for Biome {
                 path: source.original_path.clone(),
                 source: error,
             })?;
+            // macOS 12 keeps a property list about each stream beside its
+            // records, which has none in it.
+            if source.original_path.ends_with("/metadata") && bytes.starts_with(b"bplist00") {
+                continue;
+            }
             // A stream's folders also hold files that are not records: a
             // lock, a note of what was synced. An empty file is no record.
             let Some(version) = version(&bytes) else {
@@ -1033,6 +1038,7 @@ mod tests {
                 SourceFile::from_bytes(format!("{folder}3"), long),
                 SourceFile::from_bytes(format!("{folder}lock"), b"something else".to_vec()),
                 SourceFile::from_bytes(format!("{folder}empty"), Vec::new()),
+                SourceFile::from_bytes(format!("{folder}metadata"), b"bplist00\xd0".to_vec()),
             ])
             .unwrap();
         crate::assert_declared_fields("biome", Biome.fields(), &entries);

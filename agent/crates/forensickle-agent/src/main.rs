@@ -412,8 +412,17 @@ fn run(cli: Cli) -> Result<(), String> {
             sources,
         } => {
             use std::io::Write;
-            let parser = forensickle_parsers::lookup(&artifact, Platform::Windows)
-                .ok_or_else(|| format!("no parser for '{artifact}'"))?;
+            // This system's parser first; then another's, since the files
+            // may have come from anywhere.
+            let parser = [
+                Platform::current(),
+                Platform::Windows,
+                Platform::Macos,
+                Platform::Linux,
+            ]
+            .into_iter()
+            .find_map(|platform| forensickle_parsers::lookup(&artifact, platform))
+            .ok_or_else(|| format!("no parser for '{artifact}'"))?;
             let sources = sources
                 .iter()
                 .map(|pair| {

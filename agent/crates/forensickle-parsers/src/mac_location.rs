@@ -14,7 +14,9 @@
 //!                       the program
 //!   authorized          whether it may know, where the list says so
 //!   authorization       the same as a number, as the service gives it
-//!   registered          whether it is set up to ask
+//!   registered          whether it is set up to ask. macOS 12 has a text
+//!                       here, empty or the program's path, which is in
+//!                       `details`
 //!   last_started, last_stopped
 //!                       when it was last being told, UTC epoch ms
 //!   times               every time the list has for it, by name: for
@@ -94,7 +96,14 @@ fn program(source: &SourceFile, client: &str, about: &Plist) -> Value {
             }
         };
         let value = match field {
-            "authorized" | "registered" => json!(value.boolean()),
+            "authorized" | "registered" => match value.boolean() {
+                Some(flag) => json!(flag),
+                // Not a flag on this version: kept as it is.
+                None => {
+                    details.insert(name.clone(), value.to_json());
+                    continue;
+                }
+            },
             _ => value.to_json(),
         };
         entry.insert(field.into(), value);
@@ -182,7 +191,10 @@ mod tests {
             ),
             (
                 "com.example.never",
-                dict(&[("Authorized", Plist::Bool(false))]),
+                dict(&[
+                    ("Authorized", Plist::Bool(false)),
+                    ("Registered", text("/Applications/Never.app")),
+                ]),
             ),
             ("Version", Plist::Integer(3)),
         ]);
@@ -225,6 +237,14 @@ mod tests {
         assert_eq!(
             (&entries[1]["authorized"], &entries[1]["last_stopped"]),
             (&json!(false), &Value::Null)
+        );
+        // As macOS 12 has it.
+        assert_eq!(
+            (&entries[1]["registered"], &entries[1]["details"]),
+            (
+                &Value::Null,
+                &json!({"Registered": "/Applications/Never.app"})
+            )
         );
         assert_eq!(entries[2]["record_type"], "setting");
         assert_eq!(

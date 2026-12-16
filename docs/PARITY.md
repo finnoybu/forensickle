@@ -1512,10 +1512,13 @@ A third keychain, the push service's, is one `security` asks a password
 for before it shows any list, so its 40 were read by Forensickle alone.
 
 The test Mac has no printer and had printed nothing, so `print_jobs` and
-`printers` have not met a file the print service wrote. The folder the
-location service keeps its list in is closed to all but root;
-`location_services` is tested on made-up data, with the file names the
-Mac's own record of changed files gives.
+`printers` have not met a file the print service wrote.
+
+`location_services` has no second tool. Its entries were checked against
+the property lists kept in the package, on two Macs: 31 programs and 20
+times on macOS 27, and 21 programs and 13 times on macOS 12, all the same.
+On macOS 12 `Registered` is a text and not a flag, and was left out; it is
+now in `details`.
 
 ### macOS live state, compared with osquery (2026-12-13)
 
@@ -1640,6 +1643,10 @@ files with no `state.sqlite`.
   showed that two folders of launch items were not named, which is fixed.
 - Core Analytics has no second tool. Its entries were counted against the
   lines of the files: 99 for 99.
+- The artifacts added since were collected there on 2026-12-16, from the
+  window, in 1 min 35 s: 191 artifacts, with no new error. Five property
+  lists that macOS 12 keeps beside Biome's records were said not to be
+  readable, and are now passed over.
 
 ### First Windows run (unelevated, 2026-11-29)
 
