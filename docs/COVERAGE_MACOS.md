@@ -49,13 +49,13 @@ Each item is one of:
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 18 | 0 | 0 | 5 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 15 | 1 | 0 | 6 | 5 |
-| mac_apt plugins for macOS (58) | 38 | 1 | 0 | 19 | 0 |
-| osquery tables that a Mac has (158) | 67 | 2 | 4 | 55 | 30 |
+| Velociraptor's exchange, macOS artifacts (27) | 16 | 1 | 0 | 5 | 5 |
+| mac_apt plugins for macOS (58) | 39 | 1 | 0 | 18 | 0 |
+| osquery tables that a Mac has (158) | 71 | 2 | 4 | 51 | 30 |
 | UAC artifacts for macOS (231) | 72 | 3 | 3 | 129 | 24 |
 | Aftermath modules (33) | 29 | 0 | 0 | 1 | 3 |
 | APOLLO databases a Mac has (14) | 10 | 0 | 0 | 4 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 72 | 2 | 1 | 112 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 73 | 2 | 1 | 111 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -65,8 +65,8 @@ not read.
 
 What the counts say:
 
-- **One hundred and seventy-five artifacts are covered,** 53 of them the
-  AI tool artifacts and 122 the rest: `process_list`,
+- **One hundred and eighty-nine artifacts are covered,** 53 of them the
+  AI tool artifacts and 136 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
@@ -108,7 +108,10 @@ What the counts say:
   (`process_environment`), the programs that run as their owner
   (`setuid_programs`), the disk images attached (`disk_images`), what the
   command-line package managers installed (`software_packages`), what
-  each application fetched and kept (`app_network_cache`), the
+  each application fetched and kept (`app_network_cache`), who may use
+  each keychain item (`keychain_access`), which programs asked where
+  the Mac is (`location_services`), what was printed and on what
+  (`print_jobs`, `printers`), the
   power log
   (`power_log`), the windows each application had open
   (`saved_application_state`), the remote-control programs (`anydesk`,
@@ -408,7 +411,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Network.LittleSnitch` | Not covered |
 | `ParallelsVM.SuspendedMemory` | Not covered |
 | `Sys.Automator` | Not covered |
-| `System.LocationServices` | Not covered |
+| `System.LocationServices` | Covered: `location_services` |
 | `System.Man` | Not covered |
 | `System.MountedDiskImages` | Covered: `disk_images` |
 
@@ -455,8 +458,9 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `asl` | Covered: `asl_log` |
 | `documentrevisions`, `screentime` | Covered: `document_revisions`, `screen_time` |
 | `savedstate` | Covered: `saved_application_state` |
+| `printjobs` | Covered: `print_jobs`, with the service's own list of jobs, which mac_apt does not read. The printed documents are not taken |
 | `cfurl_cache` | Covered: `app_network_cache`. On the test Mac 2026-12-15: 539 responses in 39 caches, the count `sqlite3` gives |
-| `akd`, `applist`, `ard`, `calculator`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `printjobs`, `quicklook`, `safaricookies`, `screensharing`, `siri`, `terminalstate`, `wifi_intelligence` | Not covered |
+| `akd`, `applist`, `ard`, `calculator`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `quicklook`, `safaricookies`, `screensharing`, `siri`, `terminalstate`, `wifi_intelligence` | Not covered |
 | `utmpx` | Covered: `utmpx` |
 
 ## osquery
@@ -477,7 +481,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `unified_log` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `wifi_networks` | Covered: `network_history` |
 | `keychain_items` | Covered: `keychain` |
-| `keychain_acls` | Not covered: who may use each item |
+| `keychain_acls` | Covered: `keychain_access`. On the test Mac 2026-12-15 every program osquery lists (42) is found |
 | `os_version`, `platform_info`, `system_info`, `uptime`, `kernel_info` | Covered: `system_info` |
 | `users` | Covered: `local_accounts` |
 | `groups`, `user_groups` | Covered: `local_groups` |
@@ -510,7 +514,8 @@ only about a file the query names (`file`, `hash` and the like).
 | `homebrew_packages`, `macports_packages`, `npm_packages`, `python_packages` | Covered: `software_packages`. On the test Mac 2026-12-15: 13 formulae and 7 casks, as osquery lists; 64 ports, as the registry holds; 9 Python distributions, as osquery lists. No package was installed by npm |
 | `package_install_history`, `package_bom`, `jetbrains_plugins`, `vscode_extensions`, `ai_agent_skills`, `browser_plugins`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
 | `logged_in_users` | Covered: `utmpx` |
-| `last`, `running_apps`, `screenlock`, `location_services` | Not covered: who was signed in before the last start, and what they had open |
+| `location_services` | Covered: `location_services`, which also gives each program that asked |
+| `last`, `running_apps`, `screenlock` | Not covered: who was signed in before the last start, and what they had open |
 | `process_envs` | Covered: `process_environment`. `environment_vars` reads the files that set them for a shell, which is not the same thing |
 | `dns_resolvers`, `routes` | Covered: `dns_resolvers`, `dns_config`, `routing_table` |
 | `wifi_status`, `wifi_scan`, `nfs_shares`, `sharing_preferences`, `etc_protocols`, `etc_services` | Not covered: network settings |
@@ -519,7 +524,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `time_machine_destinations` | Covered: `time_machine` |
 | `extended_attributes` | Covered: `file_origins`, for the two attributes that say where a file came from, with the names of the rest |
 | `time_machine_backups`, `quicklook_cache` | Not covered: backups and what files carry |
-| `cups_destinations`, `cups_jobs` | Not covered: printing |
+| `cups_destinations`, `cups_jobs` | Covered: `printers`, `print_jobs` |
 | `plist`, `preferences`, `nvram`, `system_controls`, `ulimit_info`, `augeas`, `magic` | Not covered: settings, read by name |
 | `system_profiler`, `device_firmware`, `ibridge_info`, `iokit_devicetree`, `iokit_registry`, `connected_displays`, `pci_devices`, `smbios_tables`, `acpi_tables`, `oem_strings`, `memory_devices`, `memory_arrays`, `memory_array_mapped_addresses`, `memory_device_mapped_addresses`, `memory_error_info`, `cpu_info`, `cpuid`, `gpu_info`, `secureboot` | Not covered: what the hardware is |
 
@@ -750,7 +755,8 @@ and settings.
 | `SafariAutoFillCorrectionsSQLiteDatabaseFile`, `SafariCacheSQLiteDatabaseFile`, `SafariPerSitePreferencesSQLiteDatabaseFile`, `SafariTabSnapshotsMetadataSQLiteDatabaseFile`, `SafariTouchIconCacheSettingsSQLiteDatabaseFile`, `WebKitPubSubSQLiteDatabaseFile` | Not covered: Safari's other files |
 | `BrowserCache`, `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage`, `ChromeStorage`, `ChromePlatformNotifications`, `ChromePreferences`, `ChromeSessionStorage`, `ChromiumBasedBrowsersCache`, `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile`, `FirefoxCache` | Not covered: the browsers' caches and stores |
 | `BashShellConfigurationFile`, `BashShellSessionFile`, `CShellConfigurationFile`, `FishShellHistoryFile`, `KornShellConfigurationFile`, `RootUserShellConfigs`, `ShellConfigurationFile`, `ShellLogoutFile`, `ShellProfileFile`, `TeeShellConfigurationFile`, `ZShellConfigurationFile` | Not covered: the shells' startup and session files |
-| `CupsJobCacheFile`, `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixShadowBackupFile`, `UnixUsersGroups` | Not covered: accounts and groups |
+| `CupsJobCacheFile` | Covered: `print_jobs` |
+| `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixShadowBackupFile`, `UnixUsersGroups` | Not covered: accounts and groups |
 | `UnixSudoersConfigurationFile` | Covered: `sudoers` |
 | `NodeJSPackageManagerCacheFiles`, `JupyterConfigFile`, `NfsExportsFile`, `RedisConfigFile` | Not covered: other programs' settings |
 | `SshdConfigFile`, `SshUserConfigFile` | Covered: `ssh_config` |

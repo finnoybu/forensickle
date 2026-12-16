@@ -1,0 +1,25 @@
+{
+  "artifact_id": "print_jobs",
+  "display_name": "Print Jobs",
+  "category": "System and Software",
+  "description": "What was printed: for each job its name, who printed it, from which program and machine, on which printer, when, how many copies and sheets, and how it ended. The printed documents themselves, which macOS may keep for a day, are not taken.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/spool/cups/c?????*",
+        "/var/spool/cups/cache/job.cache",
+        "/var/spool/cups/cache/job.cache.O"
+      ],
+      "module": "print_jobs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "data_exfiltration"
+  ]
+}

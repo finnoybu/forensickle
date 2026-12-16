@@ -1,0 +1,25 @@
+{
+  "artifact_id": "printers",
+  "display_name": "Printers",
+  "category": "System and Software",
+  "description": "The printers and classes of printers the Mac is set up with: name, address, make, place, which is the default, whether it is shared and when it last changed. A password in a printer's address is not given; a package that keeps source files holds the settings file as it was.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/etc/cups/printers.conf",
+        "/etc/cups/printers.conf.O",
+        "/etc/cups/classes.conf",
+        "/etc/cups/classes.conf.O"
+      ],
+      "module": "printers",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration"
+  ]
+}

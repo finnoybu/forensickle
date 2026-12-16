@@ -110,7 +110,7 @@ const MOST_BYTES: usize = 64;
 /// The most records a table is read for.
 const MOST_RECORDS: usize = 1_000_000;
 
-fn u32_at(data: &[u8], at: usize) -> Option<u32> {
+pub(crate) fn u32_at(data: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_be_bytes(
         data.get(at..at.checked_add(4)?)?.try_into().ok()?,
     ))
@@ -126,7 +126,7 @@ fn four(number: u32) -> Option<String> {
 }
 
 /// Bytes as text where they are text, and as hex where they are not.
-fn text_or_hex(bytes: &[u8]) -> Value {
+pub(crate) fn text_or_hex(bytes: &[u8]) -> Value {
     let trimmed = bytes.strip_suffix(&[0]).unwrap_or(bytes);
     match std::str::from_utf8(trimmed) {
         Ok(text) if !text.is_empty() && !text.chars().any(char::is_control) => json!(text),
@@ -166,13 +166,13 @@ fn date(text: &[u8]) -> Option<i64> {
 }
 
 /// One attribute of a table: what it is called and how it is written.
-struct Attribute {
-    name: String,
+pub(crate) struct Attribute {
+    pub(crate) name: String,
     format: u32,
 }
 
 /// The records of a table, by where each begins.
-fn records(file: &[u8], table: usize) -> Vec<usize> {
+pub(crate) fn records(file: &[u8], table: usize) -> Vec<usize> {
     let slots = u32_at(file, table + 24).unwrap_or(0) as usize;
     (0..slots.min(MOST_RECORDS))
         .filter_map(|slot| u32_at(file, table + 28 + 4 * slot))
@@ -195,12 +195,12 @@ fn number_of(file: &[u8], record: usize, number: usize) -> Option<u32> {
     u32_at(value(file, record, number)?, 0)
 }
 
-fn bytes_in<'a>(file: &'a [u8], record: usize, number: usize) -> Option<&'a [u8]> {
+pub(crate) fn bytes_in<'a>(file: &'a [u8], record: usize, number: usize) -> Option<&'a [u8]> {
     let at = value(file, record, number)?;
     at.get(4..4 + u32_at(at, 0)? as usize)
 }
 
-fn type_of(table: u32) -> String {
+pub(crate) fn type_of(table: u32) -> String {
     match table {
         0x0f => "public_key".into(),
         0x10 => "private_key".into(),
@@ -213,8 +213,12 @@ fn type_of(table: u32) -> String {
     }
 }
 
-/// Reads a keychain of the older kind.
-fn file(source: &SourceFile, bytes: &[u8], entries: &mut Vec<Value>) -> Result<(), String> {
+/// The tables of a keychain of the older kind, each with where it
+/// begins, and what each table's attributes are.
+#[allow(clippy::type_complexity)]
+pub(crate) fn tables_of(
+    bytes: &[u8],
+) -> Result<(Vec<(u32, usize)>, HashMap<u32, Vec<Attribute>>), String> {
     let schema = u32_at(bytes, 12).ok_or("the keychain is cut short")? as usize;
     let count = u32_at(bytes, schema + 4).ok_or("the keychain is cut short")? as usize;
     let mut tables: Vec<(u32, usize)> = Vec::new();
@@ -256,6 +260,12 @@ fn file(source: &SourceFile, bytes: &[u8], entries: &mut Vec<Value>) -> Result<(
             .or_default()
             .push(Attribute { name, format });
     }
+    Ok((tables, attributes))
+}
+
+/// Reads a keychain of the older kind.
+fn file(source: &SourceFile, bytes: &[u8], entries: &mut Vec<Value>) -> Result<(), String> {
+    let (tables, attributes) = tables_of(bytes)?;
     for (id, place) in tables {
         // The tables of items: keys, passwords and certificates. The
         // rest describe the keychain itself.
@@ -439,13 +449,13 @@ impl Parser for Keychain {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::sqlite::build::database as made_database;
     use crate::sqlite::Value as V;
 
     /// A value as a record holds it.
-    enum A<'a> {
+    pub(crate) enum A<'a> {
         Number(u32),
         Bytes(&'a [u8]),
         Date(&'a str),
@@ -453,7 +463,7 @@ mod tests {
     }
 
     /// A record: its number, the size of its data, and its attributes.
-    fn record(number: u32, data: &[u8], attributes: &[A<'_>]) -> Vec<u8> {
+    pub(crate) fn record(number: u32, data: &[u8], attributes: &[A<'_>]) -> Vec<u8> {
         let head = 24 + 4 * attributes.len();
         let mut places = Vec::new();
         let mut body = data.to_vec();
@@ -496,7 +506,7 @@ mod tests {
         out
     }
 
-    fn table(id: u32, records: &[Vec<u8>]) -> Vec<u8> {
+    pub(crate) fn table(id: u32, records: &[Vec<u8>]) -> Vec<u8> {
         // One slot more than there are records, left free.
         let head = 28 + 4 * (records.len() + 1);
         let mut out = Vec::new();
@@ -522,7 +532,7 @@ mod tests {
         out
     }
 
-    fn keychain(tables: &[Vec<u8>]) -> Vec<u8> {
+    pub(crate) fn keychain(tables: &[Vec<u8>]) -> Vec<u8> {
         let mut out = b"kych".to_vec();
         for word in [0x0001_0000u32, 16, 20, 0] {
             out.extend_from_slice(&word.to_be_bytes());
@@ -541,7 +551,7 @@ mod tests {
     }
 
     /// What says a table has an attribute: by four letters or by name.
-    fn says(table: u32, name: &str, format: u32) -> Vec<u8> {
+    pub(crate) fn says(table: u32, name: &str, format: u32) -> Vec<u8> {
         let lettered = name.len() == 4 && name != "Port";
         let number = if lettered {
             u32::from_be_bytes(name.as_bytes().try_into().unwrap())

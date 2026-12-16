@@ -1500,6 +1500,23 @@ No package had been installed by npm, so that reading is tested on
 made-up data, and osquery's `npm_packages` did not answer within two
 minutes.
 
+### Who may use a keychain item, printing and location (2026-12-15)
+
+| Artifact | Reference | Their records | Matched | Result |
+|---|---|---|---|---|
+| `keychain_access` | `security dump-keychain -a` | 45 lists | 45 | Every item of the login and system keychains: for each rule the same purposes, the same programs, whether any program may, and the same groups. The rule that only guards the list against changes is left out |
+| `keychain_access` | osquery `keychain_acls` | 42 programs | 42 | osquery leaves the names of two keys empty, and leaves out one group of programs that Apple's tool shows |
+| `print_jobs` | mac_apt PRINTJOBS | 2 | 2 | Two job files with made-up values, written with CUPS's own library. All 16 values mac_apt gives are the same |
+
+A third keychain, the push service's, is one `security` asks a password
+for before it shows any list, so its 40 were read by Forensickle alone.
+
+The test Mac has no printer and had printed nothing, so `print_jobs` and
+`printers` have not met a file the print service wrote. The folder the
+location service keeps its list in is closed to all but root;
+`location_services` is tested on made-up data, with the file names the
+Mac's own record of changed files gives.
+
 ### macOS live state, compared with osquery (2026-12-13)
 
 `parity/run_osquery.py --osquery <osqueryd>` collects the two artifacts

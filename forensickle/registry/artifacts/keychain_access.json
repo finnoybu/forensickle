@@ -1,0 +1,26 @@
+{
+  "artifact_id": "keychain_access",
+  "display_name": "Keychain Access Rules",
+  "category": "System and Software",
+  "description": "Who may use each item of the older keychain files, and never the secrets: for each rule of each item what it allows, the programs listed with the identifiers and teams their signatures have to show, whether any program may or every one has to ask, and the groups of programs the item is held to.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Keychains/*.keychain-db",
+        "~/Library/Keychains/*.keychain",
+        "/Library/Keychains/*.keychain"
+      ],
+      "module": "keychain_access",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "account_activity",
+    "configuration",
+    "credential_access"
+  ]
+}

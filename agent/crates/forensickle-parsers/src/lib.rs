@@ -69,6 +69,8 @@ mod mac_contacts;
 mod mac_databases;
 mod mac_fsevents;
 mod mac_keychain;
+mod mac_keychain_access;
+mod mac_location;
 mod mac_management;
 mod mac_network;
 mod mac_office;
@@ -77,6 +79,7 @@ mod mac_packages;
 mod mac_policy;
 mod mac_policy_db;
 mod mac_power;
+mod mac_printing;
 mod mac_saved_state;
 mod mac_spotlight;
 mod mac_startup;
@@ -513,6 +516,10 @@ static PARSERS: &[&dyn Parser] = &[
     &cron::CronJobs,
     &install_log::InstallLog,
     &mac_keychain::Keychain,
+    &mac_keychain_access::KeychainAccess,
+    &mac_location::LocationServices,
+    &mac_printing::PrintJobs,
+    &mac_printing::Printers,
     &mac_packages::SoftwarePackages,
     &mac_packages::AppNetworkCache,
     &mac_office::OfficeFileAccess,

@@ -1,0 +1,24 @@
+{
+  "artifact_id": "location_services",
+  "display_name": "Location Services",
+  "category": "System and Software",
+  "description": "Which programs asked where the Mac is: for each whether it was allowed and when it was last being told, and the settings of the location service, whether it is on among them.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/private/var/db/locationd/clients.plist",
+        "/private/var/db/locationd/Library/Preferences/ByHost/com.apple.locationd.*.plist"
+      ],
+      "module": "location_services",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "user_activity"
+  ]
+}
