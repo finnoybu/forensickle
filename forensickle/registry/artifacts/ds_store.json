@@ -2,7 +2,7 @@
   "artifact_id": "ds_store",
   "display_name": ".DS_Store Files",
   "category": "File and Folder Activity",
-  "description": "The file the Finder keeps in a folder it has shown: a record for each thing in the folder it had something to remember of, such as where its icon stood. A name is still there after the file is deleted, and the Trash's file gives where each thing in it was put there from. Read for a person's home folder, the folders in it, the Trash, and the top of each attached volume.",
+  "description": "The file the Finder keeps in a folder it has shown: a record for each thing in the folder it had something to remember of, such as where its icon stood. A name is still there after the file is deleted, and the Trash's file gives where each thing in it was put there from. Read for every folder of a person's home but those inside Library, for iCloud Drive and the Trash, and for the top of each attached volume.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,14 +10,19 @@
   "platforms": {
     "macos": {
       "source_paths": [
-        "~/.DS_Store",
-        "~/.Trash/.DS_Store",
-        "~/*/.DS_Store",
-        "~/Library/Mobile Documents/com~apple~CloudDocs/.DS_Store",
+        "~/**/.DS_Store",
+        "~/Library/.DS_Store",
+        "~/Library/Application Support/.DS_Store",
+        "~/Library/Mobile Documents/com~apple~CloudDocs/**/.DS_Store",
         "/Volumes/*/.DS_Store",
         "/Volumes/*/.Trashes/*/.DS_Store",
         "/Applications/.DS_Store",
-        "/Users/Shared/.DS_Store"
+        "/Users/Shared/**/.DS_Store"
+      ],
+      "skip_folders": [
+        "~/Library",
+        "node_modules",
+        ".git"
       ],
       "module": "ds_store",
       "source_type": "file"

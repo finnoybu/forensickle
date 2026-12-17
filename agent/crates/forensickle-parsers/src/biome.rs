@@ -62,10 +62,11 @@
 //! Times are UTC epoch milliseconds.
 //!
 //! The names in `event` are this parser's own. Apple publishes none, so
-//! each was given from what the field holds in records of macOS 27.2, and
-//! only where that was plain; a field left out of `event` is still in
-//! `fields`. The streams named:
-//!   App.InFocus         `starting` (true as an application comes to the
+//! each was given from what the field holds in records of macOS 27.2 and
+//! of macOS 12.7, and only where that was plain; a field left out of
+//! `event` is still in `fields`. The streams named:
+//!   App.InFocus, and AppLaunch as macOS 12 calls it
+//!                       `starting` (true as an application comes to the
 //!                       front, false as it leaves), `bundle_id`,
 //!                       `version`, `build`
 //!   ScreenTime.AppUsage, App.MediaUsage
@@ -82,9 +83,17 @@
 //!                       many records, so it is the end of a span of
 //!                       time and not when the page was opened. It is in
 //!                       `fields`, and `time` is the nearer of the two)
+//!   Safari.SearchEngine `search_engine`
+//!   ProactiveHarvesting.Safari.PageView
+//!                       `bundle_id`, `url`. The words of the page itself
+//!                       are in `fields`, under 5
+//!   App.Intents.Transcript   `bundle_id`, `intent`
+//!   Discoverability.Signals  `signal` (what was used, such as a screen
+//!                       shot's keys), `detail`, `os_build`
 //!   Notification.Usage, Notification.Delivery
 //!                       `bundle_id`, `notification_id`
-//!   Device.Display.Backlight   `state_code`
+//!   Device.Display.Backlight, and Backlight as macOS 12 calls it
+//!                       `state_code`
 //!   Device.ScreenLocked `locked`
 //!   Device.ExternalDisplay.DisplayConnected   `connected`, `display_id`
 //!   Device.Power.PluggedIn   `plugged_in`
@@ -92,7 +101,9 @@
 //!   Device.Display.TrueTone   `enabled`
 //!   Device.TimeZone     `seconds_from_gmt`, `time_zone`
 //!   Device.BootSession  `boot_session_id`
-//!   Device.Metadata     `os_build`
+//!   Device.Metadata, and DeviceMetadata as macOS 12 calls it
+//!                       `os_build`
+//!   Device.Wireless.WiFi   `network`, `connected`
 //!   Device.Networking.TLS   `host`
 //!   Activity.Level      `level_code`
 //!   LocalAuthentication.UI.Dialogs
@@ -194,18 +205,26 @@ const STARTING: &[Named] = &[
 
 const ENABLED: &[Named] = &[(&["1"], "enabled", Kind::Flag)];
 
-/// The values named in each stream.
+const IN_FOCUS: &[Named] = &[
+    (&["3"], "starting", Kind::Flag),
+    (&["4"], "", Kind::Cocoa),
+    (&["6"], "bundle_id", Kind::Plain),
+    (&["9"], "version", Kind::Plain),
+    (&["10"], "build", Kind::Plain),
+];
+
+const BACKLIGHT: &[Named] = &[
+    (&["1"], "", Kind::Cocoa),
+    (&["2"], "state_code", Kind::Plain),
+];
+
+const METADATA: &[Named] = &[(&["2"], "os_build", Kind::Plain)];
+
+/// The values named in each stream. macOS 12 had other names for three of
+/// them, whose records are laid out the same.
 const STREAMS: &[(&str, &[Named])] = &[
-    (
-        "App.InFocus",
-        &[
-            (&["3"], "starting", Kind::Flag),
-            (&["4"], "", Kind::Cocoa),
-            (&["6"], "bundle_id", Kind::Plain),
-            (&["9"], "version", Kind::Plain),
-            (&["10"], "build", Kind::Plain),
-        ],
-    ),
+    ("App.InFocus", IN_FOCUS),
+    ("AppLaunch", IN_FOCUS),
     ("ScreenTime.AppUsage", STARTING),
     (
         "App.MediaUsage",
@@ -251,6 +270,34 @@ const STREAMS: &[(&str, &[Named])] = &[
     ),
     ("Safari.PageLoad", &[(&["6"], "region", Kind::Plain)]),
     (
+        "Safari.SearchEngine",
+        &[(&["1"], "search_engine", Kind::Plain)],
+    ),
+    (
+        "ProactiveHarvesting.Safari.PageView",
+        &[
+            (&["2"], "bundle_id", Kind::Plain),
+            (&["3"], "", Kind::Cocoa),
+            (&["7"], "url", Kind::Plain),
+        ],
+    ),
+    (
+        "App.Intents.Transcript",
+        &[
+            (&["1"], "bundle_id", Kind::Plain),
+            (&["4"], "", Kind::Unix),
+            (&["6", "1"], "intent", Kind::Plain),
+        ],
+    ),
+    (
+        "Discoverability.Signals",
+        &[
+            (&["1"], "signal", Kind::Plain),
+            (&["2"], "detail", Kind::Plain),
+            (&["3"], "os_build", Kind::Plain),
+        ],
+    ),
+    (
         "Notification.Usage",
         &[
             (&["2"], "", Kind::Cocoa),
@@ -266,13 +313,8 @@ const STREAMS: &[(&str, &[Named])] = &[
             (&["3"], "", Kind::Unix),
         ],
     ),
-    (
-        "Device.Display.Backlight",
-        &[
-            (&["1"], "", Kind::Cocoa),
-            (&["2"], "state_code", Kind::Plain),
-        ],
-    ),
+    ("Device.Display.Backlight", BACKLIGHT),
+    ("Backlight", BACKLIGHT),
     ("Device.ScreenLocked", &[(&["1"], "locked", Kind::Flag)]),
     (
         "Device.ExternalDisplay.DisplayConnected",
@@ -299,7 +341,15 @@ const STREAMS: &[(&str, &[Named])] = &[
         "Device.BootSession",
         &[(&["1"], "boot_session_id", Kind::Plain)],
     ),
-    ("Device.Metadata", &[(&["2"], "os_build", Kind::Plain)]),
+    ("Device.Metadata", METADATA),
+    ("DeviceMetadata", METADATA),
+    (
+        "Device.Wireless.WiFi",
+        &[
+            (&["1"], "network", Kind::Plain),
+            (&["2"], "connected", Kind::Flag),
+        ],
+    ),
     ("Device.Networking.TLS", &[(&["1"], "host", Kind::Plain)]),
     ("Activity.Level", &[(&["1"], "level_code", Kind::Plain)]),
     (
@@ -1020,6 +1070,91 @@ mod tests {
             entries[3]["event"],
             json!({"target": "730000000000001", "offset": 516_528, "length": 106, "reason_code": 2,
                    "removed_by": "ScreenTimeAgent", "policy": "delete-web-history"})
+        );
+    }
+
+    /// What each stream's record of made-up values gives.
+    fn event_of(stream: &str, fields: &[(u8, Put<'_>)]) -> Value {
+        let path = format!("/Users/ada/Library/Biome/streams/restricted/{stream}/local/1");
+        let file = file_2(&[(1, &put(fields))]);
+        let mut entries = Biome.parse(&[SourceFile::from_bytes(path, file)]).unwrap();
+        crate::assert_declared_fields("biome", Biome.fields(), &entries);
+        let entry = entries.remove(0);
+        json!([entry["event"], entry["event_time"]])
+    }
+
+    #[test]
+    fn the_streams_of_macos_12_are_named_as_their_later_ones() {
+        assert_eq!(
+            event_of(
+                "AppLaunch",
+                &[
+                    (2, Put::Number(1)),
+                    (3, Put::Number(0)),
+                    (4, Put::Real(MARCH_MAC)),
+                    (6, Put::Text("com.example.notes")),
+                ]
+            ),
+            json!([{"starting": false, "bundle_id": "com.example.notes"}, MARCH_MS])
+        );
+        assert_eq!(
+            event_of(
+                "Backlight",
+                &[(1, Put::Real(MARCH_MAC)), (2, Put::Number(17))]
+            ),
+            json!([{"state_code": 17}, MARCH_MS])
+        );
+        assert_eq!(
+            event_of("DeviceMetadata", &[(2, Put::Text("21X0000"))]),
+            json!([{"os_build": "21X0000"}, null])
+        );
+    }
+
+    #[test]
+    fn pages_networks_and_intents_are_named() {
+        assert_eq!(
+            event_of(
+                "ProactiveHarvesting.Safari.PageView",
+                &[
+                    (2, Put::Text("com.apple.Safari")),
+                    (3, Put::Real(MARCH_MAC)),
+                    (5, Put::Text("The words of the page")),
+                    (7, Put::Text("https://example.com/")),
+                ]
+            ),
+            json!([{"bundle_id": "com.apple.Safari", "url": "https://example.com/"}, MARCH_MS])
+        );
+        assert_eq!(
+            event_of(
+                "Device.Wireless.WiFi",
+                &[(1, Put::Text("Example Net")), (2, Put::Number(1))]
+            ),
+            json!([{"network": "Example Net", "connected": true}, null])
+        );
+        assert_eq!(
+            event_of(
+                "App.Intents.Transcript",
+                &[
+                    (1, Put::Text("com.example.notes")),
+                    (4, Put::Real(MARCH_MS as f64 / 1000.0)),
+                    (6, Put::Inside(vec![(1, Put::Text("OpenNoteIntent"))])),
+                ]
+            ),
+            json!([{"bundle_id": "com.example.notes", "intent": "OpenNoteIntent"}, MARCH_MS])
+        );
+        assert_eq!(
+            event_of(
+                "Discoverability.Signals",
+                &[
+                    (1, Put::Text("com.example.invoke")),
+                    (2, Put::Text("keyboard.selection")),
+                ]
+            ),
+            json!([{"signal": "com.example.invoke", "detail": "keyboard.selection"}, null])
+        );
+        assert_eq!(
+            event_of("Safari.SearchEngine", &[(1, Put::Text("com.example.www"))]),
+            json!([{"search_engine": "com.example.www"}, null])
         );
     }
 

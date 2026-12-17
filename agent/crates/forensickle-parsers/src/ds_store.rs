@@ -66,7 +66,7 @@ use std::collections::BTreeMap;
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 
-use crate::lnk::bytes_of;
+use crate::lnk::{bytes_of, USER_FILE_HASH_LIMIT};
 use crate::plist::mac_time;
 use crate::psreadline::username_from_path;
 use crate::{blank_on_disk, OnDisk, ParseError, Parser, SourceFile};
@@ -473,7 +473,9 @@ impl Parser for DsStore {
                 size: None,
                 sha1: None,
                 packages: false,
-                hash_limit: None,
+                // Any file a person keeps can be named here, whatever its
+                // size.
+                hash_limit: Some(USER_FILE_HASH_LIMIT),
                 size_low_32: false,
             }],
             ..crate::Endpoint::default()

@@ -420,11 +420,12 @@ fn sources_named(
             {
                 continue;
             }
-            let sources = paths::expand_all(&on_every_drive(&config.source_paths))
-                .paths
-                .iter()
-                .map(|path| shared.key(&path.display().to_string()))
-                .collect();
+            let sources =
+                paths::expand_all_but(&on_every_drive(&config.source_paths), &config.skip_folders)
+                    .paths
+                    .iter()
+                    .map(|path| shared.key(&path.display().to_string()))
+                    .collect();
             named.push((artifact_id.clone(), sources));
         }
     }
@@ -1959,7 +1960,7 @@ fn run_sources(
             paths,
             unresolved: Vec::new(),
         },
-        None => paths::expand_all(&on_every_drive(&config.source_paths)),
+        None => paths::expand_all_but(&on_every_drive(&config.source_paths), &config.skip_folders),
     };
     sort_said(&mut outcome, expansion.unresolved);
 
@@ -2549,7 +2550,8 @@ fn ntfs_piece(
     let found = if let Some((path, _)) = &only {
         vec![path.clone()]
     } else if ordinary_files {
-        let expansion = paths::expand_all(&on_every_drive(&config.source_paths));
+        let expansion =
+            paths::expand_all_but(&on_every_drive(&config.source_paths), &config.skip_folders);
         sort_said(&mut outcome, expansion.unresolved);
         expansion
             .paths
@@ -3978,6 +3980,7 @@ fn run_live(
                             module: config.module.clone(),
                             source_type: SourceType::File,
                             keeps_found_files: false,
+                            skip_folders: Vec::new(),
                         };
                         let copied = run_sources(
                             zip,

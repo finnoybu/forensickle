@@ -82,20 +82,40 @@ pub fn profile_notes(
 
 /// Expands every pattern for the platform this binary runs on.
 pub fn expand_all(patterns: &[String]) -> Expansion {
+    expand_all_but(patterns, &[])
+}
+
+/// As [`expand_all`], with `**` not going into the folders `skip` names:
+/// each a folder's name, or a pattern with a `/` in it for where one is.
+pub fn expand_all_but(patterns: &[String], skip: &[String]) -> Expansion {
     let platform = Platform::current();
+    let windows = platform == Platform::Windows;
     let mut out = Expansion::default();
-    for pattern in patterns {
-        let env = |name: &str| std::env::var(name).ok();
-        match candidate_patterns_profiles(
+    let candidates_of = |pattern: &str| {
+        candidate_patterns_profiles(
             pattern,
             platform,
-            &env,
+            &|name: &str| std::env::var(name).ok(),
             &crate::user_env::values_of,
             profiles_elsewhere(),
-        ) {
+        )
+    };
+    let mut skipped = Vec::new();
+    for folder in skip {
+        if !folder.contains(['/', '\\']) {
+            skipped.push(folder.clone());
+            continue;
+        }
+        match candidates_of(folder) {
+            Ok(candidates) => skipped.extend(candidates),
+            Err(reason) => out.unresolved.push(format!("{folder}: {reason}")),
+        }
+    }
+    for pattern in patterns {
+        match candidates_of(pattern) {
             Ok(candidates) => {
                 for candidate in candidates {
-                    let found = glob_reporting(&candidate, platform == Platform::Windows);
+                    let found = glob_but(&candidate, &skipped, windows);
                     for path in found.paths {
                         if !out.paths.contains(&path) {
                             out.paths.push(path);
@@ -213,14 +233,15 @@ pub fn candidate_patterns_profiles(
                     };
                     let name = &rest[start + 1..start + 1 + len];
                     let upper = name.to_ascii_uppercase();
-                    per_user |= matches!(upper.as_str(), "USERPROFILE" | "APPDATA" | "LOCALAPPDATA");
+                    per_user |=
+                        matches!(upper.as_str(), "USERPROFILE" | "APPDATA" | "LOCALAPPDATA");
                     let value = match upper.as_str() {
                         "USERPROFILE" => profile.to_string(),
                         "APPDATA" => format!("{profile}\\AppData\\Roaming"),
                         "LOCALAPPDATA" => format!("{profile}\\AppData\\Local"),
-                        upper => env(upper).or_else(|| env(name)).ok_or_else(|| {
-                            format!("environment variable %{name}% is not set")
-                        })?,
+                        upper => env(upper)
+                            .or_else(|| env(name))
+                            .ok_or_else(|| format!("environment variable %{name}% is not set"))?,
                     };
                     out.push_str(&rest[..start]);
                     out.push_str(&value);
@@ -286,15 +307,41 @@ pub fn glob(pattern: &str, windows: bool) -> Vec<PathBuf> {
 /// As `glob`, and also says which locations could not be examined. A source
 /// the agent was not allowed to look at must never read as "not there".
 pub fn glob_reporting(pattern: &str, windows: bool) -> Expansion {
+    glob_but(pattern, &[], windows)
+}
+
+/// As `glob_reporting`, with `**` not going into the folders `skip` names.
+fn glob_but(pattern: &str, skip: &[String], windows: bool) -> Expansion {
     let (root, segments) = split(pattern, windows);
     let mut found = Expansion::default();
-    walk(&root, &segments, windows, &mut found);
+    walk(&root, &segments, skip, windows, &mut found);
     found.paths.sort();
     found.paths.dedup();
     found
 }
 
-fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
+/// Whether a folder is one of those `skip` names: by its own name, or, for
+/// a pattern of a whole path, by every part of where it is.
+fn is_skipped(folder: &Path, skip: &[String], windows: bool) -> bool {
+    skip.iter().any(|skip| {
+        if !skip.contains(['/', '\\']) {
+            return folder
+                .file_name()
+                .is_some_and(|name| wildcard_match(skip, &name.to_string_lossy(), windows));
+        }
+        let folder = folder.to_string_lossy();
+        let (root, wanted) = split(skip, windows);
+        let (there, parts) = split(&folder, windows);
+        root == there
+            && wanted.len() == parts.len()
+            && wanted
+                .iter()
+                .zip(&parts)
+                .all(|(wanted, part)| wildcard_match(wanted, part, windows))
+    })
+}
+
+fn walk(base: &Path, segments: &[&str], skip: &[String], windows: bool, found: &mut Expansion) {
     let Some((segment, rest)) = segments.split_first() else {
         // symlink_metadata: a dangling link is still evidence that exists.
         match base.symlink_metadata() {
@@ -317,7 +364,7 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
         .flatten();
     if let Some((name, stream)) = stream {
         let mut files = Expansion::default();
-        walk(base, &[name], windows, &mut files);
+        walk(base, &[name], skip, windows, &mut files);
         found.unresolved.extend(files.unresolved);
         for file in files.paths {
             // A file a cloud service holds is not opened, for a stream or
@@ -341,13 +388,13 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
         return;
     }
     if !segment.contains(['*', '?']) {
-        walk(&base.join(segment), rest, windows, found);
+        walk(&base.join(segment), rest, skip, windows, found);
         return;
     }
     // `**` stands for any number of folders, none included.
     let any_depth = *segment == "**";
     if any_depth {
-        walk(base, rest, windows, found);
+        walk(base, rest, skip, windows, found);
     }
     let dir = if base.as_os_str().is_empty() {
         Path::new(".")
@@ -397,13 +444,16 @@ fn walk(base: &Path, segments: &[&str], windows: bool, found: &mut Expansion) {
         let name = entry.file_name();
         if any_depth {
             // Real folders only: a link to a folder could lead back here.
-            if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                walk(&base.join(&name), segments, windows, found);
+            let folder = base.join(&name);
+            if entry.file_type().is_ok_and(|kind| kind.is_dir())
+                && !is_skipped(&folder, skip, windows)
+            {
+                walk(&folder, segments, skip, windows, found);
             }
             continue;
         }
         if wildcard_match(segment, &name.to_string_lossy(), windows) {
-            walk(&base.join(&name), rest, windows, found);
+            walk(&base.join(&name), rest, skip, windows, found);
         }
     }
 }
@@ -505,9 +555,18 @@ mod tests {
         std::fs::create_dir_all(&there).unwrap();
         let gone = there.join("not-there");
         let profiles = crate::profiles::Profiles::from_pairs([
-            ("C:\\Users\\ada".to_string(), "S-1-5-21-1-2-3-1001".to_string()),
-            (there.display().to_string(), "S-1-5-21-1-2-3-1002".to_string()),
-            (gone.display().to_string(), "S-1-5-21-1-2-3-1003".to_string()),
+            (
+                "C:\\Users\\ada".to_string(),
+                "S-1-5-21-1-2-3-1001".to_string(),
+            ),
+            (
+                there.display().to_string(),
+                "S-1-5-21-1-2-3-1002".to_string(),
+            ),
+            (
+                gone.display().to_string(),
+                "S-1-5-21-1-2-3-1003".to_string(),
+            ),
         ]);
         let notes = profile_notes(&profiles, &win_env);
         assert_eq!(notes.len(), 2, "{notes:?}");
@@ -720,6 +779,38 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
     }
 
+    #[test]
+    fn any_depth_passes_over_the_folders_it_is_told_to() {
+        let root = std::env::temp_dir().join(format!("forensickle-skip-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let kept = [
+            "ada/Documents/a/b/.DS_Store",
+            // Only the folder at the place named is passed over.
+            "ada/Documents/Library/.DS_Store",
+            "ada/.DS_Store",
+        ];
+        let passed = [
+            "ada/Library/Caches/.DS_Store",
+            "ada/Documents/code/node_modules/x/.DS_Store",
+        ];
+        for file in kept.iter().chain(&passed) {
+            let file = root.join(file);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, b"x").unwrap();
+        }
+        let root_text = root.display();
+        let skip = ["node_modules".to_string(), format!("{root_text}/*/Library")];
+        let found = glob_but(&format!("{root_text}/*/**/.DS_Store"), &skip, cfg!(windows));
+        let mut wanted: Vec<PathBuf> = kept.iter().map(|file| root.join(file)).collect();
+        wanted.sort();
+        assert_eq!(found.paths, wanted);
+        assert!(found.unresolved.is_empty(), "{:?}", found.unresolved);
+        // Named outright, it is looked in.
+        let named = format!("{root_text}/*/Library/*/.DS_Store");
+        assert_eq!(glob_but(&named, &skip, cfg!(windows)).paths.len(), 1);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
     /// A folder of users' folders also holds files (macOS keeps one in
     /// `/Users`, and another in `/Applications`). A pattern that goes on
     /// past a wildcard names nothing inside them, and that is not an error.
@@ -736,7 +827,11 @@ mod tests {
             let found = glob_reporting(&format!("{}/{pattern}", root.display()), false);
             assert_eq!(found.paths.len(), 1, "{pattern}: {:?}", found.paths);
             assert!(found.paths[0].starts_with(root.join("ada")));
-            assert!(found.unresolved.is_empty(), "{pattern}: {:?}", found.unresolved);
+            assert!(
+                found.unresolved.is_empty(),
+                "{pattern}: {:?}",
+                found.unresolved
+            );
         }
         std::fs::remove_dir_all(&root).unwrap();
     }
@@ -764,7 +859,7 @@ mod tests {
         // As for a Windows pattern, whatever this is run on.
         let streams = |segments: &[&str]| {
             let mut found = Expansion::default();
-            walk(&dir, segments, true, &mut found);
+            walk(&dir, segments, &[], true, &mut found);
             found.paths.sort();
             found.paths
         };

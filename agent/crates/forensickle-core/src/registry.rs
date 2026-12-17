@@ -89,6 +89,12 @@ pub struct PlatformConfig {
     /// files it finds can be kept, though no source path names them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keeps_found_files: bool,
+    /// Folders `**` in a source path does not go into: a name, for a
+    /// folder of that name at any depth, or a pattern with a `/` in it,
+    /// for that folder alone. A source path that names such a folder
+    /// outright still finds what is in it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub skip_folders: Vec<String>,
 }
 
 /// The groups artifacts are listed under, in the order they are shown:

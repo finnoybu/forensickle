@@ -271,7 +271,10 @@ In the order they are proposed:
    given as they are.
 8. **What the system keeps of what was done.** Biome is read record
    by record since 2026-12-12; the values of some 30
-   streams are named, and the other streams' are still to be. Since macOS 13 it holds much of what
+   streams are named, and the other streams' are still to be. Since
+   2026-12-17 those are named too that macOS 12 calls by other names
+   (`AppLaunch`, `Backlight`, `DeviceMetadata`), and Safari's page
+   views, Wi-Fi networks and intents. Since macOS 13 it holds much of what
    `knowledgeC.db` held, and the machine's own `knowledgeC.db` is in a
    folder macOS keeps from every program. The network use database
    is read as `network_usage` where macOS allows it: on macOS 27 the
@@ -339,7 +342,7 @@ confirmed on a collection run with both.
 | `launch_agents` | Corrected 2026-12-12: `/System/Library/LaunchAgents` is now named beside each user's and the machine's. Corrected 2026-12-13: `/Library/Apple/System/Library/LaunchAgents`, which holds what macOS ships apart from the sealed system, is named too, as osquery has it |
 | `launch_daemons` | Corrected 2026-12-13: `/Library/Apple/System/Library/LaunchDaemons` is now named beside the machine's and the system's, as osquery has it |
 | `core_analytics` | Corrected 2026-12-13: the places it named hold nothing on macOS 27, which keeps the counts in `/private/var/db/analyticsd/state.sqlite` and what names them in `config.sqlite` beside it. Both are now named, with the older places |
-| `ds_store` | Widened 2026-12-13: it named four folders. It now names the home folder, each folder in it, the Trash, the top of iCloud Drive, and the top and the Trash of each attached volume. The reference tools read every folder's; folders further down are still not read |
+| `ds_store` | Widened 2026-12-13: it named four folders. It now names the home folder, each folder in it, the Trash, the top of iCloud Drive, and the top and the Trash of each attached volume. Widened 2026-12-17: it now names every folder of the home folder, of iCloud Drive and of `/Users/Shared`, at any depth, but for those inside `~/Library`, `node_modules` and `.git`. An attached volume's is still read at its top only |
 | `installed_apps` | Corrected 2026-12-12: it named `/Applications` one level down only. It now also names `/System/Applications`, a folder inside either, a user's own `Applications` folder, and `InstallHistory.plist` |
 | `tcc_database` | Corrected 2026-12-12: macOS 27 moved each user's database to `/private/var/containers/Data/ProtectedSystem/<UUID>/Data/Library/Application Support/com.apple.TCC/`, and the old folder is gone. The definition names both, and `REG.db` beside the machine's database, the list macOS keeps of the permissions databases it has known, read as `database` records. On the machine seen it lists a user's at the older place, last seen the day it was moved, and not the container. The container is refused to a program run as root with Full Disk Access (seen on macOS 27.2), so only the machine's database is read there, and the artifact says so |
 | `shell_history` | Corrected 2026-12-12: it named four history files. It now also names the session files zsh and bash keep under `.zsh_sessions` and `.bash_sessions`, and fish's history |
@@ -562,7 +565,7 @@ a pattern.
 | `files/system/quarantine_events` | Covered: `quarantine_events` |
 | `files/system/knowledgec` | Covered: `knowledgec` |
 | `files/system/coreanalytics` | Covered: `core_analytics`, from the database current versions keep the counts in, and from the files older versions wrote |
-| `files/system/ds_store` | Covered: `ds_store`, for the home folder, the folders in it, the Trash and attached volumes; UAC looks in every folder |
+| `files/system/ds_store` | Covered: `ds_store`, for every folder of a home folder but those inside `Library`, and for the Trash and the top of attached volumes; UAC looks in every folder |
 | `files/system/macos_mru` | Covered: `recent_items` |
 | `files/system/keychain` | Covered: `keychain` |
 | `files/system/job_scheduler` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs` |
