@@ -256,7 +256,8 @@ mod tests {
             (&json!("ada"), &Value::Null)
         );
         assert!(
-            file["modified"].is_number() && file["path"].as_str().unwrap().ends_with("/notes.txt")
+            file["modified"].is_number()
+                && Path::new(file["path"].as_str().unwrap()).ends_with("notes.txt")
         );
         #[cfg(unix)]
         assert!(file["changed"].is_number() && file["owner_uid"].is_number());
