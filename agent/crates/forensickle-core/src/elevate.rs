@@ -118,6 +118,18 @@ pub fn close_own_console() {
     imp::close_own_console()
 }
 
+/// Keeps a program about to be started from opening a terminal window.
+///
+/// A command-line program shares the console of whatever started it, and
+/// where there is none Windows opens a window for it. The agent has none
+/// when it was started by double-click, so each program it ran then (the
+/// PowerShell that identifies the machine, for one) flashed up a window of
+/// its own. Where the agent does have a console the program shares it as
+/// before, and Ctrl+C still ends both. Does nothing elsewhere.
+pub fn without_a_window(command: &mut std::process::Command) -> &mut std::process::Command {
+    imp::without_a_window(command)
+}
+
 /// One argument, quoted the way Windows programs take their command line
 /// apart again: quotes around anything with a space, a backslash doubled
 /// only where it comes before a quote.
@@ -518,6 +530,10 @@ mod imp {
 
     pub fn close_own_console() {}
 
+    pub fn without_a_window(command: &mut Command) -> &mut Command {
+        command
+    }
+
     /// Programs are found by the system's own search, which does not look
     /// beside the program that asks.
     pub fn system_folder() -> Option<std::path::PathBuf> {
@@ -529,7 +545,7 @@ mod imp {
 mod imp {
     pub use super::win::{
         answer_for_itself, close_own_console, end_own_job, leave_the_background, redirect_output,
-        run_elevated, start_elevated, system_folder, window_is_open,
+        run_elevated, start_elevated, system_folder, window_is_open, without_a_window,
     };
 }
 
@@ -676,6 +692,23 @@ mod win {
                 FreeConsole();
             }
         }
+    }
+
+    pub fn without_a_window(command: &mut std::process::Command) -> &mut std::process::Command {
+        let mut processes = [0u32; 1];
+        // SAFETY: the buffer is a live local whose length is passed. The
+        // call gives how many processes share this console, and none where
+        // this process has no console.
+        let shared = unsafe { GetConsoleProcessList(processes.as_mut_ptr(), 1) };
+        #[cfg(windows)]
+        if shared == 0 {
+            use std::os::windows::process::CommandExt as _;
+            use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
+            command.creation_flags(CREATE_NO_WINDOW);
+        }
+        #[cfg(not(windows))]
+        let _ = shared;
+        command
     }
 
     /// The System32 folder, as Windows gives it.

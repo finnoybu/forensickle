@@ -416,7 +416,7 @@ fn run_within(
 ) -> std::io::Result<std::process::Output> {
     use std::io::Read;
     use std::process::Stdio;
-    let mut child = command
+    let mut child = forensickle_core::elevate::without_a_window(command)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

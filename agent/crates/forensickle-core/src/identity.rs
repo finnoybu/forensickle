@@ -294,7 +294,10 @@ fn is_virtual(vendor: &str, model: &str) -> Option<bool> {
 /// (see `elevate::system_program`), and gives what it printed.
 fn run(program: &str, args: &[&str]) -> Option<String> {
     let program = crate::elevate::system_program(program)?;
-    let out = Command::new(program).args(args).output().ok()?;
+    let mut command = Command::new(program);
+    let out = crate::elevate::without_a_window(command.args(args))
+        .output()
+        .ok()?;
     out.status
         .success()
         .then(|| String::from_utf8_lossy(&out.stdout).into_owned())

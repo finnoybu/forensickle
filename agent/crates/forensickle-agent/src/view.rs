@@ -274,7 +274,7 @@ pub fn open_in_browser(path: impl AsRef<std::ffi::OsStr>) -> std::io::Result<()>
         c.arg(path);
         c
     };
-    command
+    forensickle_core::elevate::without_a_window(&mut command)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
