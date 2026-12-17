@@ -11,7 +11,11 @@
 //!
 //! To answer quickly the agent first puts every artifact's entries into a
 //! database of its own (SQLite, compiled in), in the system's temporary
-//! folder. The package is read and never changed. The database holds
+//! folder. A few artifacts hold nearly all the entries (a Mac's log alone
+//! has tens of millions), so the report is opened once the others are in,
+//! and those few are indexed while it is read, each in a database of its
+//! own beside the first; the page says how far each has got. The package
+//! is read and never changed. The database holds
 //! the package's entries, so it is removed when the report is closed,
 //! unless it is asked to be kept (`view --keep-index`) so that the same
 //! package opens at once the next time. One that is kept is used again
@@ -29,7 +33,8 @@ use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, RwLock};
 
 use forensickle_core::Registry;
 use rusqlite::types::{Value as Sql, ValueRef};
@@ -53,14 +58,86 @@ struct Table {
     rows: u64,
     /// What each field has held, while the table is being filled.
     seen: Vec<Seen>,
+    /// Whether the table is in a database of its own (see [`own_file`]).
+    apart: bool,
 }
 
 struct Served {
     page: String,
     database: PathBuf,
-    tables: BTreeMap<String, Table>,
+    /// Every artifact whose rows can be asked for, by its id. One whose
+    /// entries are still being indexed is added once they all are.
+    tables: RwLock<BTreeMap<String, Table>>,
+    /// The artifacts still to be indexed when the report was opened.
+    waiting: BTreeMap<String, Waiting>,
     key: String,
 }
+
+/// How far the indexing of one large artifact has got.
+struct Waiting {
+    /// How many entries its result says it has.
+    total: u64,
+    done: AtomicU64,
+    /// Why it could not be indexed, once that is so.
+    failed: std::sync::OnceLock<String>,
+}
+
+/// An artifact whose entries are in files of their own.
+struct Large {
+    artifact: String,
+    /// What its table is called, here and in the name of its database.
+    table: String,
+    columns: Vec<String>,
+    result: Value,
+}
+
+/// An index as far as it must be made before the report is opened: every
+/// artifact but the large ones.
+struct Started {
+    tables: BTreeMap<String, Table>,
+    results: Map<String, Value>,
+    /// Those still to be indexed, none for an index made before.
+    large: Vec<Large>,
+    /// The message templates the machine's catalog gave.
+    templates: Value,
+}
+
+/// Where a large artifact's table is kept: in a database of its own beside
+/// the index, so that it can be filled while the others are read. (SQLite
+/// lets one writer at a time into a database, and keeps readers out of one
+/// while a large change is made to it.)
+fn own_file(database: &Path, table: &str) -> PathBuf {
+    let mut name = database.as_os_str().to_owned();
+    name.push(format!("-{table}"));
+    PathBuf::from(name)
+}
+
+/// Every file an index is made of: the database, then each database beside
+/// it.
+fn index_files(database: &Path) -> Vec<PathBuf> {
+    let mut files = vec![database.to_path_buf()];
+    let name = database.file_name().unwrap_or_default().to_string_lossy();
+    let beside = database
+        .parent()
+        .and_then(|folder| std::fs::read_dir(folder).ok());
+    for entry in beside.into_iter().flatten().flatten() {
+        let other = entry.file_name();
+        let of_this = other
+            .to_string_lossy()
+            .strip_prefix(&*name)
+            .and_then(|rest| rest.strip_prefix("-a"))
+            .is_some_and(|number| number.bytes().all(|c| c.is_ascii_digit()));
+        if of_this {
+            files.push(entry.path());
+        }
+    }
+    files
+}
+
+/// Nothing in an index needs to survive a crash: one left unfinished is
+/// built again.
+const UNSAFE_BUT_QUICK: &str =
+    "PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; PRAGMA temp_store = MEMORY;";
 
 /// Serves the report for `package` until `stop` is set (Ctrl-C at the
 /// command line sets it). `ready` is told the address once the report can
@@ -74,7 +151,7 @@ pub fn serve(
     package: &Path,
     registry: &Registry,
     keep: bool,
-    stop: &std::sync::atomic::AtomicBool,
+    stop: &AtomicBool,
     say: &mut dyn FnMut(&str),
     ready: &mut dyn FnMut(&str),
 ) -> Result<(), String> {
@@ -99,12 +176,12 @@ fn serve_from(
     sha256: &str,
     database: &Path,
     keep: bool,
-    stop: &std::sync::atomic::AtomicBool,
+    stop: &AtomicBool,
     say: &mut dyn FnMut(&str),
     ready: &mut dyn FnMut(&str),
 ) -> Result<(), String> {
-    let indexed = index(package, &data, database, sha256, say);
-    let served = indexed.and_then(|indexed| {
+    let started = index(package, &data, database, sha256, say);
+    let served = started.and_then(|started| {
         say(&if keep {
             format!(
                 "the index is {} and is kept when the report is closed: it holds the \
@@ -118,11 +195,25 @@ fn serve_from(
                 database.display()
             )
         });
-        answer_until(data.take(), indexed, database, stop, ready)
+        answer_until(
+            package,
+            data.take(),
+            started,
+            database,
+            sha256,
+            stop,
+            say,
+            ready,
+        )
     });
     // However serving ended, an index that was not asked to be kept is
-    // not left behind.
-    if !keep {
+    // not left behind, nor is one that was not finished: it could not be
+    // used again.
+    let whole = served.as_ref().is_ok_and(|whole| *whole);
+    if keep && !whole {
+        say("the report was closed before the index was whole, so it is not kept");
+    }
+    if !(keep && whole) {
         say(&match remove_index(database) {
             Ok(()) => "the index is removed".to_string(),
             Err(e) => format!(
@@ -131,50 +222,81 @@ fn serve_from(
             ),
         });
     }
-    served
+    served.map(|_| ())
 }
 
 /// Removes the index, trying for a moment while the last request that was
 /// being answered lets go of it.
 fn remove_index(database: &Path) -> std::io::Result<()> {
     let mut tries = 0;
-    loop {
-        match std::fs::remove_file(database) {
-            Ok(()) => return Ok(()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
-            Err(e) if tries == 20 => return Err(e),
-            Err(_) => {
-                tries += 1;
-                std::thread::sleep(std::time::Duration::from_millis(100));
+    let mut left = Ok(());
+    for file in index_files(database) {
+        loop {
+            match std::fs::remove_file(&file) {
+                Ok(()) => break,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => break,
+                // The others are removed all the same.
+                Err(e) if tries == 20 => {
+                    left = Err(e);
+                    break;
+                }
+                Err(_) => {
+                    tries += 1;
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
             }
         }
     }
+    left
 }
 
-/// Answers requests for the report until `stop` is set.
-fn answer_until(
-    mut data: Value,
-    indexed: Indexed,
-    database: &Path,
-    stop: &std::sync::atomic::AtomicBool,
-    ready: &mut dyn FnMut(&str),
-) -> Result<(), String> {
-    let (tables, mut results) = indexed;
-    // The page is told it is being served, and what each artifact's fields
-    // hold, since it has no rows to work that out from.
-    data["served"] = json!(true);
-    for (artifact, table) in &tables {
-        let types: Map<String, Value> = table
+/// What each field of a table holds, as the page is told it.
+fn types_of(table: &Table) -> Value {
+    Value::Object(
+        table
             .columns
             .iter()
             .zip(&table.types)
             .map(|(column, kind)| (column.clone(), json!(kind)))
-            .collect();
+            .collect(),
+    )
+}
+
+/// Answers requests for the report until `stop` is set, and meanwhile
+/// indexes the large artifacts. Gives back whether the index is whole.
+#[allow(clippy::too_many_arguments)]
+fn answer_until(
+    package: &Path,
+    mut data: Value,
+    started: Started,
+    database: &Path,
+    sha256: &str,
+    stop: &AtomicBool,
+    say: &mut dyn FnMut(&str),
+    ready: &mut dyn FnMut(&str),
+) -> Result<bool, String> {
+    let Started {
+        tables,
+        mut results,
+        mut large,
+        templates,
+    } = started;
+    // The page is told it is being served, and what each artifact's fields
+    // hold, since it has no rows to work that out from.
+    data["served"] = json!(true);
+    for (artifact, table) in &tables {
         if let Some(result) = results.get_mut(artifact) {
-            result["types"] = Value::Object(types);
+            result["types"] = types_of(table);
         }
     }
+    let total = |large: &Large| large.result["entry_count"].as_u64().unwrap_or(0);
+    // The smallest first, so that there is soonest something more to read.
+    large.sort_by_key(total);
+    for one in &large {
+        results.insert(one.artifact.clone(), one.result.clone());
+    }
     data["results"] = Value::Object(results);
+    data["indexing"] = large.iter().map(|one| json!(one.artifact)).collect();
     let key =
         forensickle_core::guid::new_guid(forensickle_core::time::epoch_ms_now())?.replace('-', "");
     let listener = TcpListener::bind(("127.0.0.1", 0))
@@ -183,43 +305,149 @@ fn answer_until(
     let served = Arc::new(Served {
         page: crate::view::render(&data),
         database: database.to_path_buf(),
-        tables,
+        tables: RwLock::new(tables),
+        waiting: large
+            .iter()
+            .map(|one| {
+                let waiting = Waiting {
+                    total: total(one),
+                    done: AtomicU64::new(0),
+                    failed: std::sync::OnceLock::new(),
+                };
+                (one.artifact.clone(), waiting)
+            })
+            .collect(),
         key,
     });
     // Asked every so often whether to stop, between requests.
     listener
         .set_nonblocking(true)
         .map_err(|e| format!("cannot listen on this machine: {e}"))?;
-    ready(&format!("http://127.0.0.1:{port}/{}/", served.key));
-    while !stop.load(std::sync::atomic::Ordering::Relaxed) {
-        let stream = match listener.accept() {
-            Ok((stream, _)) => stream,
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                std::thread::sleep(std::time::Duration::from_millis(100));
-                continue;
-            }
-            Err(_) => continue,
-        };
-        let served = served.clone();
-        std::thread::spawn(move || {
-            // A request that cannot be answered is dropped; the browser
-            // shows that it failed.
-            let _ = stream
-                .set_nonblocking(false)
-                .and_then(|()| answer(stream, &served, port));
-        });
+    if !large.is_empty() {
+        let last = large.last().expect("there is one");
+        say(&format!(
+            "the report can be read now; {} of its artifacts are still being indexed, the largest \
+             {} ({} entries)",
+            large.len(),
+            last.artifact,
+            total(last)
+        ));
     }
-    Ok(())
+    ready(&format!("http://127.0.0.1:{port}/{}/", served.key));
+    let workers = std::thread::available_parallelism()
+        .map_or(1, |n| n.get())
+        .min(large.len());
+    let next = AtomicUsize::new(0);
+    let (tell, told) = mpsc::channel();
+    let mut whole = large.is_empty();
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            let (tell, next, large, served, templates) =
+                (tell.clone(), &next, &large, &served, &templates);
+            scope.spawn(move || {
+                while let Some((at, one)) = {
+                    let at = next.fetch_add(1, Ordering::Relaxed);
+                    large.get(at).map(|one| (at, one))
+                } {
+                    let done = &served.waiting[&one.artifact].done;
+                    // A fault in one is that one's: the rest of the report
+                    // can still be read.
+                    let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        index_large(package, database, one, templates, stop, done)
+                    }))
+                    .unwrap_or_else(|_| Err("a fault in the viewer".to_string()));
+                    if tell.send((at, made)).is_err() || stop.load(Ordering::Relaxed) {
+                        return;
+                    }
+                }
+            });
+        }
+        let mut made: Vec<(&Large, Table)> = Vec::new();
+        let mut answered = 0;
+        while !stop.load(Ordering::Relaxed) {
+            while let Ok((at, result)) = told.try_recv() {
+                let one = &large[at];
+                answered += 1;
+                match result {
+                    Ok(Some(table)) => {
+                        // Those done in a moment are not worth a line each.
+                        if table.rows > 100_000 {
+                            say(&format!("{} is indexed", one.artifact));
+                        }
+                        made.push((one, table.clone()));
+                        served
+                            .tables
+                            .write()
+                            .unwrap_or_else(|poisoned| poisoned.into_inner())
+                            .insert(one.artifact.clone(), table);
+                    }
+                    Ok(None) => {}
+                    Err(why) => {
+                        say(&format!("{} could not be indexed: {why}", one.artifact));
+                        let _ = served.waiting[&one.artifact].failed.set(why);
+                    }
+                }
+                if answered == large.len() && made.len() == large.len() {
+                    match finish(database, &made, sha256) {
+                        Ok(()) => {
+                            whole = true;
+                            say("every artifact is indexed");
+                        }
+                        Err(e) => say(&format!("the index could not be finished: {e}")),
+                    }
+                }
+            }
+            let stream = match listener.accept() {
+                Ok((stream, _)) => stream,
+                Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                    continue;
+                }
+                Err(_) => continue,
+            };
+            let served = served.clone();
+            std::thread::spawn(move || {
+                // A request that cannot be answered is dropped; the browser
+                // shows that it failed.
+                let _ = stream
+                    .set_nonblocking(false)
+                    .and_then(|()| answer(stream, &served, port));
+            });
+        }
+    });
+    Ok(whole)
 }
 
-/// Each artifact's table, and what each one's result says apart from its
-/// entries.
-type Indexed = (BTreeMap<String, Table>, Map<String, Value>);
+/// How far each artifact that was still to be indexed has got, as the page
+/// asks for it: what it needs to show one that is done is given with it.
+fn progress(served: &Served) -> Value {
+    let tables = served
+        .tables
+        .read()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let all: Map<String, Value> = served
+        .waiting
+        .iter()
+        .map(|(artifact, waiting)| {
+            let said = if let Some(table) = tables.get(artifact) {
+                json!({ "state": "ready", "rows": table.rows,
+                        "columns": table.columns, "types": types_of(table) })
+            } else if let Some(why) = waiting.failed.get() {
+                json!({ "state": "failed", "why": why })
+            } else {
+                json!({ "state": "indexing", "total": waiting.total,
+                        "done": waiting.done.load(Ordering::Relaxed) })
+            };
+            (artifact.clone(), said)
+        })
+        .collect();
+    Value::Object(all)
+}
 
 /// What marks a database as finished, and as made the way this version
 /// makes one. A database without it, or with an earlier mark, is built
 /// again.
-const COMPLETE: &str = "complete, every artifact";
+const COMPLETE: &str = "complete, every artifact, large ones apart";
 
 /// The artifacts a package has results for, by the name of each one's
 /// result in the package.
@@ -236,9 +464,11 @@ fn result_names<R: Read + std::io::Seek>(archive: &zip::ZipArchive<R>) -> Vec<(S
     found
 }
 
-/// Puts the entries of every artifact into the database, unless an earlier
-/// viewing of the same package already did, and gives back each artifact's
-/// table with what its result says apart from the entries.
+/// Puts the entries of every artifact but the large ones into the
+/// database, unless an earlier viewing of the same package already did it
+/// for them all, and gives back each artifact's table with what its result
+/// says apart from the entries. The large ones are left for
+/// [`index_large`], which takes far longer: the report is opened first.
 ///
 /// No entry is put in the page. A page that held them all could not be
 /// opened once a package's results came to more than a browser will take
@@ -251,7 +481,7 @@ fn index(
     database: &Path,
     sha256: &str,
     say: &mut dyn FnMut(&str),
-) -> Result<Indexed, String> {
+) -> Result<Started, String> {
     let file = std::fs::File::open(package)
         .map_err(|e| format!("cannot open {}: {e}", package.display()))?;
     let mut archive = zip::ZipArchive::new(BufReader::new(file))
@@ -259,16 +489,22 @@ fn index(
     let wanted = result_names(&archive);
     if let Some(known) = already_indexed(database, &wanted, sha256) {
         say("this package was indexed before; using that index");
-        return Ok(known);
+        let (tables, results) = known;
+        return Ok(Started {
+            tables,
+            results,
+            large: Vec::new(),
+            templates: Value::Null,
+        });
     }
     let failed = |e: rusqlite::Error| format!("the viewer's database: {e}");
-    let _ = std::fs::remove_file(database);
+    for file in index_files(database) {
+        let _ = std::fs::remove_file(file);
+    }
     let mut db = Connection::open(database).map_err(failed)?;
-    // Built once and never changed: nothing here needs to survive a crash,
-    // since a database left unfinished is built again.
+    db.execute_batch(UNSAFE_BUT_QUICK).map_err(failed)?;
     db.execute_batch(
-        "PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF; PRAGMA temp_store = MEMORY;
-         CREATE TABLE meta (artifact TEXT PRIMARY KEY, described TEXT NOT NULL,
+        "CREATE TABLE meta (artifact TEXT PRIMARY KEY, described TEXT NOT NULL,
                             result TEXT NOT NULL);",
     )
     .map_err(failed)?;
@@ -282,10 +518,8 @@ fn index(
     };
     let mut tables = BTreeMap::new();
     let mut results = Map::new();
-    // Artifacts whose entries are in files of their own, left until the
-    // rest have been read: an event log's messages may need the templates
-    // another artifact holds.
-    let mut large: Vec<(usize, String, Value)> = Vec::new();
+    // Artifacts whose entries are in files of their own.
+    let mut large: Vec<Large> = Vec::new();
     let mut templates_held = Value::Null;
     say(&format!(
         "indexing {} artifacts so that every entry can be shown...",
@@ -301,7 +535,18 @@ fn index(
             .as_array()
             .is_some_and(|parts| !parts.is_empty())
         {
-            large.push((number, artifact.clone(), result));
+            let columns = declared(artifact);
+            if columns.is_empty() {
+                record(&db, artifact, None, &result).map_err(failed)?;
+                results.insert(artifact.clone(), result);
+                continue;
+            }
+            large.push(Large {
+                artifact: artifact.clone(),
+                table: format!("a{number}"),
+                columns,
+                result,
+            });
             continue;
         }
         let entries = match result
@@ -361,88 +606,105 @@ fn index(
         tables.insert(artifact.clone(), table);
         results.insert(artifact.clone(), result);
     }
-    for (number, artifact, result) in large {
-        let columns = declared(&artifact);
-        if columns.is_empty() {
-            record(&db, &artifact, None, &result).map_err(failed)?;
-            results.insert(artifact, result);
-            continue;
-        }
-        say(&format!(
-            "indexing {artifact} ({} entries)...",
-            result["entry_count"]
-        ));
-        let parts: Vec<String> = result["entries_files"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|part| part.as_str().map(str::to_string))
-            .collect();
-        // Event logs collected on Windows carry their message templates;
-        // each event's message is put together here, so it is shown,
-        // searched and sorted like any other field.
-        // Where they were parsed away from the machine, the templates the
-        // machine's catalog gave stand in.
-        let held = if result["summary"]["messages"].is_array() {
-            &result["summary"]
-        } else {
-            &templates_held
-        };
-        let templates = forensickle_parsers::event_messages::templates(held);
-        let with_message = |entry: &mut Value| {
-            if !templates.is_empty() && entry["message"].is_null() {
-                let message = forensickle_parsers::event_messages::template_for(&templates, entry)
-                    .and_then(|template| {
-                        forensickle_parsers::event_messages::render(template, &entry["data"])
-                    });
-                if let Some(message) = message {
-                    entry["message"] = message.into();
-                }
+    Ok(Started {
+        tables,
+        results,
+        large,
+        templates: templates_held,
+    })
+}
+
+/// Puts the entries of one large artifact into a database of its own, and
+/// gives back its table. `None` if `stop` was set before it was done.
+/// `done` is kept at how many entries are in.
+fn index_large(
+    package: &Path,
+    database: &Path,
+    large: &Large,
+    templates_held: &Value,
+    stop: &AtomicBool,
+    done: &AtomicU64,
+) -> Result<Option<Table>, String> {
+    let file = std::fs::File::open(package)
+        .map_err(|e| format!("cannot open {}: {e}", package.display()))?;
+    let mut archive = zip::ZipArchive::new(BufReader::new(file))
+        .map_err(|e| format!("{} is not a Forensickle package: {e}", package.display()))?;
+    let mut db = Connection::open(own_file(database, &large.table))
+        .map_err(|e| format!("the viewer's database: {e}"))?;
+    db.execute_batch(UNSAFE_BUT_QUICK)
+        .map_err(|e| format!("the viewer's database: {e}"))?;
+    // Event logs collected on Windows carry their message templates;
+    // each event's message is put together here, so it is shown,
+    // searched and sorted like any other field.
+    // Where they were parsed away from the machine, the templates the
+    // machine's catalog gave stand in.
+    let held = if large.result["summary"]["messages"].is_array() {
+        &large.result["summary"]
+    } else {
+        templates_held
+    };
+    let templates = forensickle_parsers::event_messages::templates(held);
+    let with_message = |entry: &mut Value| {
+        if !templates.is_empty() && entry["message"].is_null() {
+            let message = forensickle_parsers::event_messages::template_for(&templates, entry)
+                .and_then(|template| {
+                    forensickle_parsers::event_messages::render(template, &entry["data"])
+                });
+            if let Some(message) = message {
+                entry["message"] = message.into();
             }
-        };
-        // Every line of every file, one entry to a line.
-        let mut table: Option<Table> = None;
-        for part in &parts {
-            let entry = archive
-                .by_name(part)
-                .map_err(|_| format!("{part} is missing from the package"))?;
-            let mut lines = BufReader::with_capacity(1 << 20, entry)
-                .lines()
-                .filter_map(|line| match line {
-                    Err(e) => Some(Err(format!("{part} cannot be read: {e}"))),
-                    Ok(line) if line.trim().is_empty() => None,
-                    Ok(line) => Some(
+        }
+    };
+    // Every line of every file, one entry to a line.
+    let mut table = empty_table(&mut db, &large.table, large.columns.clone())?;
+    table.apart = true;
+    for part in large.result["entries_files"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+    {
+        let entry = archive
+            .by_name(part)
+            .map_err(|_| format!("{part} is missing from the package"))?;
+        let mut lines = BufReader::with_capacity(1 << 20, entry)
+            .lines()
+            .take_while(|_| !stop.load(Ordering::Relaxed))
+            .filter_map(|line| match line {
+                Err(e) => Some(Err(format!("{part} cannot be read: {e}"))),
+                Ok(line) if line.trim().is_empty() => None,
+                Ok(line) => {
+                    done.fetch_add(1, Ordering::Relaxed);
+                    Some(
                         serde_json::from_str::<Value>(&line)
                             .map(std::borrow::Cow::Owned)
                             .map_err(|e| format!("{part} holds a line that is not an entry: {e}")),
-                    ),
-                });
-            let name = format!("a{number}");
-            table = Some(match table.take() {
-                None => fill(
-                    &mut db,
-                    &name,
-                    columns.clone(),
-                    &mut lines,
-                    Some(&with_message),
-                )?,
-                Some(before) => more(&mut db, before, &mut lines, Some(&with_message))?,
+                    )
+                }
             });
+        table = more(&mut db, table, &mut lines, Some(&with_message))?;
+        if stop.load(Ordering::Relaxed) {
+            return Ok(None);
         }
-        let Some(table) = table else {
-            record(&db, &artifact, None, &result).map_err(failed)?;
-            results.insert(artifact, result);
-            continue;
-        };
-        record(&db, &artifact, Some(&table), &result).map_err(failed)?;
-        tables.insert(artifact.clone(), table);
-        results.insert(artifact, result);
     }
-    // Written last: a database without it was not finished. With it, the
-    // whole hash of the package the database was made from.
-    db.execute("INSERT INTO meta VALUES ('', ?1, ?2)", [COMPLETE, sha256])
-        .map_err(failed)?;
-    Ok((tables, results))
+    if table.rows == 0 {
+        table.types = table.seen.iter().map(|_| "string").collect();
+        table.nested = vec![false; table.columns.len()];
+    }
+    Ok(Some(table))
+}
+
+/// Marks an index as whole, once every large artifact's entries are in:
+/// what each of those holds is written down with the rest, and then, last,
+/// the mark and the whole hash of the package it was made from.
+fn finish(database: &Path, large: &[(&Large, Table)], sha256: &str) -> rusqlite::Result<()> {
+    let mut db = Connection::open(database)?;
+    let all = db.transaction()?;
+    for (large, table) in large {
+        record(&all, &large.artifact, Some(table), &large.result)?;
+    }
+    all.execute("INSERT INTO meta VALUES ('', ?1, ?2)", [COMPLETE, sha256])?;
+    all.commit()
 }
 
 /// Writes down an artifact's table, if it has one, and what its result
@@ -479,19 +741,25 @@ fn fill(
     entries: &mut Entries,
     each: Option<&dyn Fn(&mut Value)>,
 ) -> Result<Table, String> {
+    let table = empty_table(db, name, columns)?;
+    more(db, table, entries, each)
+}
+
+/// Makes the table `name` with a column for each of `columns`.
+fn empty_table(db: &mut Connection, name: &str, columns: Vec<String>) -> Result<Table, String> {
     let failed = |e: rusqlite::Error| format!("the viewer's database: {e}");
     let listed: Vec<String> = (0..columns.len()).map(|n| format!("c{n}")).collect();
     db.execute_batch(&format!("CREATE TABLE {name} ({});", listed.join(", ")))
         .map_err(failed)?;
-    let table = Table {
+    Ok(Table {
         name: name.to_string(),
         types: Vec::new(),
         nested: Vec::new(),
         seen: vec![Seen::default(); columns.len()],
         columns,
         rows: 0,
-    };
-    more(db, table, entries, each)
+        apart: false,
+    })
 }
 
 /// Puts more entries into a table already made.
@@ -534,15 +802,17 @@ fn more(
     Ok(table)
 }
 
-/// The tables and results of a database an earlier viewing finished, if it
-/// was made for exactly the artifacts wanted now.
 /// The index an earlier viewing left at `database`, if it is this
 /// package's and is whole: it says it was finished, it was made from a
 /// package of this hash (its file's name carries only the start of the
 /// hash), it has the artifacts this package has results for, and each of
 /// its tables holds as many rows as it says. Anything else is not used,
 /// and the index is built again.
-fn already_indexed(database: &Path, wanted: &[(String, String)], sha256: &str) -> Option<Indexed> {
+fn already_indexed(
+    database: &Path,
+    wanted: &[(String, String)],
+    sha256: &str,
+) -> Option<(BTreeMap<String, Table>, Map<String, Value>)> {
     let db = Connection::open_with_flags(database, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
     let mut tables = BTreeMap::new();
     let mut results = Map::new();
@@ -578,6 +848,14 @@ fn already_indexed(database: &Path, wanted: &[(String, String)], sha256: &str) -
         return None;
     }
     for table in tables.values() {
+        let apart;
+        let db = if table.apart {
+            let file = own_file(database, &table.name);
+            apart = Connection::open_with_flags(file, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
+            &apart
+        } else {
+            &db
+        };
         let held: i64 = db
             .query_row(&format!("SELECT count(*) FROM {}", table.name), (), |row| {
                 row.get(0)
@@ -593,7 +871,7 @@ fn already_indexed(database: &Path, wanted: &[(String, String)], sha256: &str) -
 fn describe(table: &Table) -> Value {
     json!({
         "name": table.name, "columns": table.columns, "types": table.types,
-        "nested": table.nested, "rows": table.rows,
+        "nested": table.nested, "rows": table.rows, "apart": table.apart,
     })
 }
 
@@ -625,6 +903,7 @@ fn described_table(text: &str) -> Option<Table> {
             .collect(),
         rows: value["rows"].as_u64()?,
         seen: Vec::new(),
+        apart: value["apart"].as_bool()?,
     })
 }
 
@@ -758,6 +1037,12 @@ fn answer(mut stream: TcpStream, served: &Served, port: u16) -> std::io::Result<
             "200 OK",
             "text/html; charset=utf-8",
             served.page.as_bytes(),
+        ),
+        "/progress" => respond(
+            &mut stream,
+            "200 OK",
+            "application/json",
+            progress(served).to_string().as_bytes(),
         ),
         "/rows" => {
             let (status, body) = match rows(served, &parameters(query)) {
@@ -1072,10 +1357,25 @@ fn conditions(
 
 /// One screenful of an artifact's rows, as a request asks for them.
 fn rows(served: &Served, asked: &BTreeMap<String, String>) -> Result<Value, String> {
-    let table = asked
-        .get("a")
-        .and_then(|artifact| served.tables.get(artifact))
-        .ok_or("no such artifact in this report")?;
+    let artifact = asked.get("a").map(String::as_str).unwrap_or_default();
+    let found = served
+        .tables
+        .read()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .get(artifact)
+        .cloned();
+    let Some(table) = &found else {
+        return Err(if served.waiting.contains_key(artifact) {
+            "this artifact's entries are still being indexed".to_string()
+        } else {
+            "no such artifact in this report".to_string()
+        });
+    };
+    let database = if table.apart {
+        own_file(&served.database, &table.name)
+    } else {
+        served.database.clone()
+    };
     let number = |name: &str| asked.get(name).and_then(|text| text.parse::<usize>().ok());
     let offset = number("o").unwrap_or(0);
     let limit = number("n").unwrap_or(200).clamp(1, MOST_ROWS);
@@ -1097,10 +1397,8 @@ fn rows(served: &Served, asked: &BTreeMap<String, String>) -> Result<Value, Stri
         None => " ORDER BY rowid".to_string(),
     };
     let failed = |e: rusqlite::Error| format!("the viewer's database: {e}");
-    let open = || {
-        Connection::open_with_flags(&served.database, OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(failed)
-    };
+    let open =
+        || Connection::open_with_flags(&database, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(failed);
     // How many rows match is counted while the screenful is fetched: each
     // looks at every row, and together they take the time of one.
     let count = || -> Result<u64, String> {
@@ -1225,6 +1523,7 @@ mod tests {
             columns,
             rows: entries.len() as u64,
             seen: Vec::new(),
+            apart: false,
         };
         assert_eq!(
             table.types,
@@ -1239,7 +1538,8 @@ mod tests {
         let served = Served {
             page: String::new(),
             database: database.clone(),
-            tables: [("files".to_string(), table)].into_iter().collect(),
+            tables: RwLock::new([("files".to_string(), table)].into_iter().collect()),
+            waiting: BTreeMap::new(),
             key: "key".into(),
         };
         (served, database)
@@ -1433,15 +1733,47 @@ mod tests {
         (dir, path, data)
     }
 
+    /// An index of every artifact, the large ones included, as it is once
+    /// a report has been open for a while.
+    fn index_all(
+        package: &Path,
+        data: &Value,
+        database: &Path,
+        hash: &str,
+        say: &mut dyn FnMut(&str),
+    ) -> (BTreeMap<String, Table>, Map<String, Value>) {
+        let mut started = index(package, data, database, hash, say).unwrap();
+        let mut made = Vec::new();
+        for large in &started.large {
+            let (stop, done) = (AtomicBool::new(false), AtomicU64::new(0));
+            let table = index_large(package, database, large, &started.templates, &stop, &done)
+                .unwrap()
+                .unwrap();
+            assert_eq!(done.into_inner(), table.rows);
+            started.tables.insert(large.artifact.clone(), table.clone());
+            started
+                .results
+                .insert(large.artifact.clone(), large.result.clone());
+            made.push((large, table));
+        }
+        if !made.is_empty() {
+            finish(database, &made, hash).unwrap();
+        }
+        (started.tables, started.results)
+    }
+
     #[test]
     fn every_artifact_is_indexed_and_no_entry_is_left_for_the_page() {
         let (dir, package, data) = package("all");
         let database = dir.join("index.sqlite");
         let mut said = Vec::new();
-        let (tables, results) = index(&package, &data, &database, "made-up-hash", &mut |line| {
-            said.push(line.to_string())
-        })
-        .unwrap();
+        let (tables, results) =
+            index_all(&package, &data, &database, "made-up-hash", &mut |line| {
+                said.push(line.to_string())
+            });
+        // The large artifact is in a database of its own.
+        assert!(tables["large"].apart && !tables["small"].apart);
+        assert_eq!(index_files(&database).len(), 2);
         assert_eq!(tables.keys().collect::<Vec<_>>(), ["large", "small"]);
 
         // Entries held in a result: a column for each declared field one
@@ -1464,11 +1796,16 @@ mod tests {
         // Entries in files of their own: every line of every file.
         assert_eq!(tables["large"].rows, 3);
         assert_eq!(tables["large"].columns, ["path", "size"]);
+        let (small_columns, large_table) = (
+            tables["small"].columns.clone(),
+            tables["large"].name.clone(),
+        );
 
         let served = Served {
             page: String::new(),
             database: database.clone(),
-            tables,
+            tables: RwLock::new(tables),
+            waiting: BTreeMap::new(),
             key: "key".into(),
         };
         let found = ask(&served, "a=small&s=size&d=desc");
@@ -1487,23 +1824,21 @@ mod tests {
         // given.
         said.clear();
         let (again, results_again) =
-            index(&package, &data, &database, "made-up-hash", &mut |line| {
+            index_all(&package, &data, &database, "made-up-hash", &mut |line| {
                 said.push(line.to_string())
-            })
-            .unwrap();
+            });
         assert_eq!(said, ["this package was indexed before; using that index"]);
         assert_eq!(results_again, results);
-        assert_eq!(again["small"].columns, served.tables["small"].columns);
+        assert_eq!(again["small"].columns, small_columns);
         assert_eq!(again["large"].rows, 3);
 
         // An index made from another package is not this one's, though
         // the start of its hash, and so its file's name, be the same.
         let again = |hash: &str| {
             let mut said = Vec::new();
-            index(&package, &data, &database, hash, &mut |line| {
+            index_all(&package, &data, &database, hash, &mut |line| {
                 said.push(line.to_string())
-            })
-            .unwrap();
+            });
             said
         };
         assert!(again("made-up-hash-of-another")[0].starts_with("indexing 3 artifacts"));
@@ -1513,8 +1848,8 @@ mod tests {
         );
 
         // One that has lost rows since it was made is made again.
-        let db = Connection::open(&database).unwrap();
-        let table = &served.tables["large"].name;
+        let table = &large_table;
+        let db = Connection::open(own_file(&database, table)).unwrap();
         db.execute(&format!("DELETE FROM {table} WHERE rowid = 1"), ())
             .unwrap();
         drop(db);
@@ -1538,8 +1873,10 @@ mod tests {
         let (dir, package, data) = package("closing");
         let database = dir.join("index.sqlite");
         let serve = |keep: bool| {
-            let stop = std::sync::atomic::AtomicBool::new(false);
+            let stop = AtomicBool::new(false);
             let (mut said, mut address) = (Vec::new(), String::new());
+            // One made before is whole as it is opened.
+            let whole = database.exists();
             serve_from(
                 &package,
                 data.clone(),
@@ -1547,13 +1884,20 @@ mod tests {
                 &database,
                 keep,
                 &stop,
-                &mut |line| said.push(line.to_string()),
-                // The report is open: the index is there, and the reader
-                // closes it at once.
+                // The reader closes the report once all of it is there.
+                &mut |line| {
+                    said.push(line.to_string());
+                    if line == "every artifact is indexed" {
+                        stop.store(true, Ordering::Relaxed);
+                    }
+                },
+                // The report is open: the index is there.
                 &mut |at| {
                     assert!(database.exists());
                     address = at.to_string();
-                    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+                    if whole {
+                        stop.store(true, Ordering::Relaxed);
+                    }
                 },
             )
             .unwrap();
@@ -1562,7 +1906,7 @@ mod tests {
         };
         // By default nothing is left, and the reader was told where it was.
         let said = serve(false);
-        assert!(!database.exists());
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "the package");
         let place = database.display().to_string();
         assert!(said.contains(&place) && said.contains("is removed when the report is closed"));
         assert!(said.ends_with("the index is removed"), "{said}");
@@ -1574,9 +1918,27 @@ mod tests {
         assert!(!said.contains("the index is removed"));
         assert!(serve(true).starts_with("this package was indexed before"));
 
+        // Closed before the large artifact is in, it cannot be used again
+        // and is not kept.
+        remove_index(&database).unwrap();
+        let stop = AtomicBool::new(false);
+        let mut said = Vec::new();
+        serve_from(
+            &package,
+            data.clone(),
+            "made-up-hash",
+            &database,
+            true,
+            &stop,
+            &mut |line| said.push(line.to_string()),
+            &mut |_| stop.store(true, Ordering::Relaxed),
+        )
+        .unwrap();
+        assert!(said.join("\n").contains("so it is not kept"), "{said:?}");
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "the package");
+
         // A package that cannot be indexed leaves nothing either.
-        std::fs::remove_file(&database).unwrap();
-        let stop = std::sync::atomic::AtomicBool::new(true);
+        let stop = AtomicBool::new(true);
         let failed = serve_from(
             &dir.join("no_such.zip"),
             data.clone(),
@@ -1589,6 +1951,39 @@ mod tests {
         );
         assert!(failed.is_err() && !database.exists());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// What a page open since before a large artifact was indexed is told
+    /// of it.
+    #[test]
+    fn the_page_is_told_how_far_each_large_artifact_has_got() {
+        let (served, database) = served();
+        let waiting = |done: u64| Waiting {
+            total: 9,
+            done: AtomicU64::new(done),
+            failed: std::sync::OnceLock::new(),
+        };
+        let served = Served {
+            waiting: ["files", "later", "broken"]
+                .map(|id| (id.to_string(), waiting(4)))
+                .into_iter()
+                .collect(),
+            ..served
+        };
+        let _ = served.waiting["broken"].failed.set("made up".into());
+        let said = progress(&served);
+        assert_eq!(said["files"]["state"], "ready");
+        assert_eq!(said["files"]["rows"], 5);
+        assert_eq!(said["files"]["types"]["created"], "time");
+        assert_eq!(
+            said["later"],
+            json!({"state": "indexing", "done": 4, "total": 9})
+        );
+        assert_eq!(said["broken"], json!({"state": "failed", "why": "made up"}));
+        // Its rows cannot be asked for yet, and the answer says why.
+        let refused = rows(&served, &parameters("a=later")).unwrap_err();
+        assert!(refused.contains("still being indexed"));
+        let _ = std::fs::remove_file(database);
     }
 
     #[test]

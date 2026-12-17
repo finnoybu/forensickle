@@ -183,7 +183,9 @@ forensickle-agent collect --profile triage --output <folder>
                                            Run a collection and write the package, with its report inside
 forensickle-agent view <package> --open    Show the report for an existing package. For a very
                                            large one it builds an index in the temporary folder
-                                           and removes it on closing; --keep-index keeps it
+                                           and removes it on closing; --keep-index keeps it;
+                                           it opens at once, and the largest artifacts are
+                                           indexed while it is read
 forensickle-agent extract <package> --to <folder>
                                            Write a package out as files, each source back at the
                                            path it had, and check every one against its hash

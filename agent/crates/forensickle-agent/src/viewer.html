@@ -349,6 +349,11 @@ function buildNav() {
         live.title = 'Read from the running system at the moment of collection';
         name.appendChild(live);
       }
+      if (indexing[id]) {
+        const mark = document.createElement('span');
+        mark.className = 'nav-live nav-indexing';
+        name.appendChild(mark);
+      }
       const badge = document.createElement('span');
       badge.className = 'nav-badge';
       badge.textContent = o.entries != null ? o.entries.toLocaleString() : (o.source_files || []).length ? (o.source_files.length + ' src') : '0';
@@ -634,6 +639,10 @@ function showTab(which) {
     rows = [];
     columns = (catalog[current] && catalog[current].fields) || [];
     scan = { id: current, query: null };
+  } else if (which === 'entries' && indexing[current]) {
+    // Not all there yet: nothing is shown as if it were the whole.
+    rows = [];
+    columns = [];
   } else if (which === 'entries' && isAsked(current)) {
     // The agent has the rows; the page knows only the fields and what
     // each holds.
@@ -665,6 +674,9 @@ function emptyMessage() {
   const o = outcomes[current] || {};
   if (tab === 'sources') return 'No source files were examined for this artifact. Live data has no source file.';
   if (rows.length) return 'No rows match the search and filters.';
+  const at = indexing[current];
+  if (at && at.state === 'failed') return `The entries could not be indexed: ${at.why}`;
+  if (at) return `Indexing the entries: ${at.done.toLocaleString()} of ${at.total.toLocaleString()} so far. They are shown here as soon as they are all in. The rest of the report can be read meanwhile.`;
   if (remote) return remote.failed ? `The entries could not be read: ${remote.failed}` : 'No rows match the search and filters.';
   if (scan) {
     const q = scan.query;
@@ -693,6 +705,44 @@ const isLarge = id => !!(results[id] && (results[id].entries_files || []).length
 const isAsked = id => !!(DATA.served && results[id] && (isLarge(id) || results[id].served_rows));
 let remote = null;       // set while the rows shown are the agent's to give
 
+/* The artifacts the agent was still indexing when it opened the report,
+   each with how far it has got. One is taken out once its rows can be
+   asked for; one that could not be indexed stays, with why. */
+const indexing = {};
+(DATA.indexing || []).forEach(id => { indexing[id] = { state: 'indexing', done: 0, total: (results[id] || {}).entry_count || 0 }; });
+const stillIndexing = () => Object.keys(indexing).some(id => indexing[id].state === 'indexing');
+function followIndexing() {
+  if (!stillIndexing()) return;
+  fetch('progress').then(r => r.json()).then(now => {
+    Object.keys(indexing).forEach(id => {
+      const said = now[id];
+      if (!said) return;
+      const open = current === id && $('artifact').classList.contains('on');
+      if (said.state === 'ready') {
+        delete indexing[id];
+        Object.assign(results[id], { columns: said.columns, types: said.types, entry_count: said.rows });
+        // Whoever is waiting for it is shown it; whoever is reading its
+        // source files is left where they are.
+        if (open) { if (tab === 'entries') showArtifact(id); else $('tab-entries').textContent = `Entries (${said.rows.toLocaleString()})`; }
+      } else {
+        indexing[id] = said;
+        if (open && tab === 'entries') render();
+      }
+      markIndexing(id);
+    });
+    setTimeout(followIndexing, 1000);
+  }).catch(() => setTimeout(followIndexing, 5000));
+}
+/* Says beside an artifact's name that it is not ready to be read. */
+function markIndexing(id) {
+  const mark = document.querySelector(`.nav-item[data-artifact="${CSS.escape(id)}"] .nav-indexing`);
+  if (!mark) return;
+  const at = indexing[id];
+  if (!at) { mark.remove(); return; }
+  mark.textContent = at.state === 'failed' ? 'not read' : at.total ? Math.min(99, Math.floor(100 * at.done / at.total)) + '%' : 'indexing';
+  mark.title = at.state === 'failed' ? `The entries could not be indexed: ${at.why}` : 'The entries are being indexed and are shown once they all are';
+}
+
 /* Draws the table again without asking for anything: the same rows, with
    a different one selected or different columns shown. */
 function redraw() {
@@ -706,6 +756,8 @@ function render() {
     const pages = Math.max(1, Math.ceil(data.length / PAGE));
     if (page >= pages) page = pages - 1;
     draw({ slice: data.slice(page * PAGE, (page + 1) * PAGE), matched: data.length, all: rows.length });
+    // Not "0 rows": there are some, and they are on their way.
+    if (tab === 'entries' && indexing[current]) $('row-count').textContent = indexing[current].state === 'failed' ? 'Not read' : 'Indexing...';
     return;
   }
   // Ask the agent for this screenful. An answer that arrives after a
@@ -1487,6 +1539,8 @@ document.addEventListener('keydown', e => {
 document.title = 'Forensickle report: ' + (identity.hostname || 'unknown host');
 buildNav();
 showOverview();
+Object.keys(indexing).forEach(markIndexing);
+followIndexing();
 </script>
 </body>
 </html>
