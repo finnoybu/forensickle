@@ -372,6 +372,12 @@ pub struct Endpoint {
 /// service's own name.
 pub const SERVICE_STATE_FIELDS: [&str; 3] = ["state", "process_id", "controls_accepted"];
 
+/// A property list of Apple's, in its binary form or written out, as JSON:
+/// for showing one to a reader. `None` if it is not one.
+pub fn property_list(bytes: &[u8]) -> Option<serde_json::Value> {
+    plist::read(bytes).ok().map(|list| list.to_json())
+}
+
 /// Which fields of an entry describe a file the agent can look up on the
 /// endpoint: where it is, and what the artifact recorded about it.
 #[derive(Debug, Clone, Copy)]

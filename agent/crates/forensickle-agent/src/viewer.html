@@ -898,6 +898,43 @@ function laidOutXml(text) {
   const before = text.slice(0, start).trimEnd();
   return (before ? before + '\n' : '') + lines.join('\n');
 }
+/* Makes a source file's place in the package a way to it. The agent shows
+   it as text, whatever it is, and gives a copy of it as it is. The report
+   inside a package can read a copy out of the package once that is open;
+   a report saved as a file of its own has no package to read. */
+function linkSource(val, path, original) {
+  const name = String(original || path).split(/[\\/]/).filter(Boolean).pop() || 'source';
+  const save = document.createElement('a');
+  save.className = 'link';
+  save.textContent = 'Save a copy';
+  if (DATA.served) {
+    const at = 'source?p=' + encodeURIComponent(path);
+    const view = document.createElement('a');
+    view.className = 'link'; view.style.fontSize = 'inherit';
+    view.textContent = path;
+    view.href = at; view.target = '_blank'; view.rel = 'noopener noreferrer';
+    view.title = 'Show this file as text, in a new tab';
+    val.textContent = '';
+    val.appendChild(view);
+    save.href = at + '&save=1'; save.rel = 'noreferrer';
+  } else if (DATA.packed && pkg) {
+    save.href = '#';
+    save.addEventListener('click', e => {
+      e.preventDefault();
+      save.textContent = 'Reading it from the package...';
+      zipStream(pkg, path).then(stream => new Response(stream).blob()).then(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' }));
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+        save.textContent = 'Save a copy';
+      }).catch(err => { save.textContent = `It could not be read: ${err.message || err}`; });
+    });
+  } else return;
+  save.title = 'The file as it was collected. Treat it as evidence: it may not be safe to open';
+  val.append(document.createElement('br'), save);
+}
 function showDetail() {
   const panel = $('detail'), body = $('detail-body');
   if (!selected) { panel.classList.remove('on'); return; }
@@ -934,6 +971,7 @@ function showDetail() {
         val.append(document.createTextNode(laid), document.createElement('br'), toggle);
       }
     }
+    if (tab === 'sources' && col === 'package_path' && v) linkSource(val, v, selected.original_path);
     field.append(k, val);
     body.appendChild(field);
   });

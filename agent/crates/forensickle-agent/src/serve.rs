@@ -71,6 +71,11 @@ struct Served {
     /// The artifacts still to be indexed when the report was opened.
     waiting: BTreeMap<String, Waiting>,
     key: String,
+    package: PathBuf,
+    /// The source files the package holds, by the name each has in it, and
+    /// the path each had on the endpoint. Nothing else in the package is
+    /// given out by name.
+    sources: BTreeMap<String, String>,
 }
 
 /// How far the indexing of one large artifact has got.
@@ -297,6 +302,7 @@ fn answer_until(
     }
     data["results"] = Value::Object(results);
     data["indexing"] = large.iter().map(|one| json!(one.artifact)).collect();
+    let sources = kept_sources(&data["manifest"]);
     let key =
         forensickle_core::guid::new_guid(forensickle_core::time::epoch_ms_now())?.replace('-', "");
     let listener = TcpListener::bind(("127.0.0.1", 0))
@@ -318,6 +324,8 @@ fn answer_until(
             })
             .collect(),
         key,
+        package: package.to_path_buf(),
+        sources,
     });
     // Asked every so often whether to stop, between requests.
     listener
@@ -1044,6 +1052,7 @@ fn answer(mut stream: TcpStream, served: &Served, port: u16) -> std::io::Result<
             "application/json",
             progress(served).to_string().as_bytes(),
         ),
+        "/source" => source(&mut stream, served, &parameters(query)),
         "/rows" => {
             let (status, body) = match rows(served, &parameters(query)) {
                 Ok(found) => ("200 OK", found),
@@ -1058,6 +1067,203 @@ fn answer(mut stream: TcpStream, served: &Served, port: u16) -> std::io::Result<
         }
         _ => respond(&mut stream, "404 Not Found", "text/plain", b"not found"),
     }
+}
+
+/// The source files a package holds, as its manifest lists them.
+fn kept_sources(manifest: &Value) -> BTreeMap<String, String> {
+    manifest["artifacts"]
+        .as_object()
+        .into_iter()
+        .flat_map(|artifacts| artifacts.values())
+        .flat_map(|artifact| artifact["source_files"].as_array().into_iter().flatten())
+        .filter_map(|source| {
+            let kept = source["package_path"].as_str()?;
+            let original = source["original_path"].as_str().unwrap_or(kept);
+            Some((kept.to_string(), original.to_string()))
+        })
+        .collect()
+}
+
+/// How much of a file is looked at to say what it is, and how much of one
+/// that is not text is written out.
+const LOOKED_AT: usize = 64 * 1024;
+/// The largest property list written out as text.
+const LARGEST_LIST: u64 = 32 * 1024 * 1024;
+
+/// What a source file is shown as.
+enum Shown {
+    /// As it is, in the character set named.
+    Text(&'static str),
+    /// Written out by the viewer.
+    Written(String),
+}
+
+/// Says how to show a file that begins with `head` and is `size` long.
+fn shown(head: &[u8], size: u64) -> Shown {
+    if head.starts_with(&[0xff, 0xfe]) {
+        return Shown::Text("utf-16le");
+    }
+    if head.starts_with(&[0xfe, 0xff]) {
+        return Shown::Text("utf-16be");
+    }
+    // Text has no zero in it, and little that is not printed. Letters
+    // outside the plain alphabet are all past 127 and are not counted.
+    let odd = head
+        .iter()
+        .filter(|&&c| c < 0x20 && !matches!(c, b'\t' | b'\n' | b'\r' | 0x0c | 0x1b))
+        .count();
+    if !head.contains(&0) && odd * 50 <= head.len() {
+        return Shown::Text("utf-8");
+    }
+    Shown::Written(dump(head, size))
+}
+
+/// Bytes as a reader of files shows them: where, in hexadecimal, and the
+/// letters among them.
+fn dump(head: &[u8], size: u64) -> String {
+    use std::fmt::Write;
+    let mut out = format!("This file is not text. It is {size} bytes long");
+    out.push_str(&if size > head.len() as u64 {
+        format!(
+            "; the first {} are shown. Save a copy to open it in another program.\n\n",
+            head.len()
+        )
+    } else {
+        ".\n\n".to_string()
+    });
+    for (n, line) in head.chunks(16).enumerate() {
+        let _ = write!(out, "{:08x}  ", n * 16);
+        for at in 0..16 {
+            match line.get(at) {
+                Some(byte) => {
+                    let _ = write!(out, "{byte:02x} ");
+                }
+                None => out.push_str("   "),
+            }
+            if at == 7 {
+                out.push(' ');
+            }
+        }
+        out.push(' ');
+        out.extend(line.iter().map(|&byte| match byte {
+            0x20..=0x7e => byte as char,
+            _ => '.',
+        }));
+        out.push('\n');
+    }
+    out
+}
+
+/// One of the package's source files: to look at, or (`save`) to keep a
+/// copy of as it is.
+///
+/// A source is whatever was on the endpoint, so a browser is never given
+/// one to make sense of. To look at it is always plain text, whatever it
+/// is: a page shows its markup and a script its lines. The browser is told
+/// too to run nothing in it, to guess at nothing, and to treat it as from
+/// somewhere else than the report, so that nothing in it could ask the
+/// agent for the rest of the package.
+fn source(
+    stream: &mut TcpStream,
+    served: &Served,
+    asked: &BTreeMap<String, String>,
+) -> std::io::Result<()> {
+    let name = asked.get("p").map(String::as_str).unwrap_or_default();
+    let Some(original) = served.sources.get(name) else {
+        return respond(
+            stream,
+            "404 Not Found",
+            "text/plain",
+            b"no such source in this package",
+        );
+    };
+    let unread = |stream: &mut TcpStream, why: String| {
+        let why = format!("{name} cannot be read from the package: {why}");
+        respond(
+            stream,
+            "500 Internal Server Error",
+            "text/plain; charset=utf-8",
+            why.as_bytes(),
+        )
+    };
+    let archive = std::fs::File::open(&served.package)
+        .map_err(|e| e.to_string())
+        .and_then(|file| zip::ZipArchive::new(BufReader::new(file)).map_err(|e| e.to_string()));
+    let mut archive = match archive {
+        Ok(archive) => archive,
+        Err(why) => return unread(stream, why),
+    };
+    let mut entry = match archive.by_name(name) {
+        Ok(entry) => entry,
+        Err(e) => return unread(stream, e.to_string()),
+    };
+    let size = entry.size();
+    let save = asked.contains_key("save");
+    let mut head = Vec::new();
+    if let Err(e) = entry.by_ref().take(LOOKED_AT as u64).read_to_end(&mut head) {
+        return unread(stream, e.to_string());
+    }
+    let (kind, held) = if save {
+        ("application/octet-stream".to_string(), None)
+    } else if head.starts_with(b"bplist") && size <= LARGEST_LIST {
+        if let Err(e) = entry.read_to_end(&mut head) {
+            return unread(stream, e.to_string());
+        }
+        let text = match forensickle_parsers::property_list(&head) {
+            Some(list) => format!(
+                "A property list in Apple's binary form, written out here as JSON: times are \
+                 milliseconds since 1970, and raw bytes are in hexadecimal, shortened past 64. Save a \
+                 copy for the file itself.\n\n{}\n",
+                serde_json::to_string_pretty(&list).unwrap_or_default()
+            ),
+            None => dump(&head[..head.len().min(LOOKED_AT)], size),
+        };
+        ("text/plain; charset=utf-8".to_string(), Some(text))
+    } else {
+        match shown(&head, size) {
+            Shown::Text(set) => (format!("text/plain; charset={set}"), None),
+            Shown::Written(text) => ("text/plain; charset=utf-8".to_string(), Some(text)),
+        }
+    };
+    let length = held.as_ref().map_or(size, |text| text.len() as u64);
+    write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\nContent-Length: {length}\r\n\
+         Content-Security-Policy: default-src 'none'; sandbox\r\n\
+         Cross-Origin-Resource-Policy: same-origin\r\nReferrer-Policy: no-referrer\r\n\
+         Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n"
+    )?;
+    if save {
+        write!(
+            stream,
+            "Content-Disposition: attachment; filename*=UTF-8''{}\r\n",
+            file_name(original)
+        )?;
+    }
+    stream.write_all(b"\r\n")?;
+    match held {
+        Some(text) => stream.write_all(text.as_bytes())?,
+        None => {
+            stream.write_all(&head)?;
+            std::io::copy(&mut entry, stream)?;
+        }
+    }
+    stream.flush()
+}
+
+/// The name a copy of a source is saved under: the one it had, with every
+/// character but the plainest written as `%xx`.
+fn file_name(original: &str) -> String {
+    let name = original
+        .rsplit(['/', '\\'])
+        .find(|part| !part.is_empty())
+        .unwrap_or("source");
+    name.bytes()
+        .map(|c| match c {
+            b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b'.' | b'-' | b'_' => (c as char).to_string(),
+            c => format!("%{c:02X}"),
+        })
+        .collect()
 }
 
 fn respond(stream: &mut TcpStream, status: &str, kind: &str, body: &[u8]) -> std::io::Result<()> {
@@ -1540,6 +1746,8 @@ mod tests {
             database: database.clone(),
             tables: RwLock::new([("files".to_string(), table)].into_iter().collect()),
             waiting: BTreeMap::new(),
+            package: PathBuf::new(),
+            sources: BTreeMap::new(),
             key: "key".into(),
         };
         (served, database)
@@ -1806,6 +2014,8 @@ mod tests {
             database: database.clone(),
             tables: RwLock::new(tables),
             waiting: BTreeMap::new(),
+            package: PathBuf::new(),
+            sources: BTreeMap::new(),
             key: "key".into(),
         };
         let found = ask(&served, "a=small&s=size&d=desc");
@@ -1951,6 +2161,89 @@ mod tests {
         );
         assert!(failed.is_err() && !database.exists());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_source_is_shown_as_text_and_never_as_what_it_is() {
+        use zip::write::SimpleFileOptions;
+        let (served, database) = served();
+        let dir = database.with_extension("dir");
+        std::fs::create_dir_all(&dir).unwrap();
+        let package = dir.join("made_up.zip");
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&package).unwrap());
+        let page = "<html><script>alert(1)</script></html>";
+        let files: [(&str, &str, &[u8]); 4] = [
+            (
+                "sources/00/page.html",
+                "/Users/ada/page.html",
+                page.as_bytes(),
+            ),
+            (
+                "sources/01/tool",
+                "C:\\Users\\ada\\a \"b\".exe",
+                b"MZ\x00\x01 made up",
+            ),
+            ("sources/02/wide.txt", r"C:\wide.txt", b"\xff\xfeh\x00i\x00"),
+            ("sources/03/empty", "/empty", b""),
+        ];
+        for (name, _, bytes) in files {
+            zip.start_file(name, SimpleFileOptions::default()).unwrap();
+            zip.write_all(bytes).unwrap();
+        }
+        // In the package, and not one of its sources.
+        zip.start_file("collection.log", SimpleFileOptions::default())
+            .unwrap();
+        zip.write_all(b"not a source").unwrap();
+        zip.finish().unwrap();
+        let listed: Vec<Value> = files
+            .iter()
+            .map(|(name, original, _)| json!({"package_path": name, "original_path": original}))
+            .chain([json!({"package_path": null, "original_path": "/not/kept"})])
+            .collect();
+        let sources = kept_sources(&json!({"artifacts": {"made_up": {"source_files": listed}}}));
+        assert_eq!(sources.len(), 4);
+        let served = Served {
+            package,
+            sources,
+            ..served
+        };
+        let get = |query: &str| {
+            let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            let mut near = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+            let (mut far, _) = listener.accept().unwrap();
+            source(&mut far, &served, &parameters(query)).unwrap();
+            drop(far);
+            let mut answer = Vec::new();
+            near.read_to_end(&mut answer).unwrap();
+            String::from_utf8_lossy(&answer).into_owned()
+        };
+        let shown = get("p=sources/00/page.html");
+        assert!(shown.contains("Content-Type: text/plain; charset=utf-8\r\n"));
+        assert!(shown.contains("Content-Security-Policy: default-src 'none'; sandbox\r\n"));
+        assert!(shown.contains("nosniff") && shown.ends_with(page));
+        let shown = get("p=sources/01/tool");
+        assert!(shown.contains("text/plain") && shown.contains("It is 12 bytes long."));
+        assert!(shown.contains("00000000  4d 5a 00 01 20"), "{shown}");
+        assert!(shown.contains("MZ.. made up"));
+        assert!(get("p=sources/02/wide.txt").contains("charset=utf-16le"));
+        assert!(get("p=sources/03/empty").contains("Content-Length: 0\r\n"));
+
+        // A copy is the file as it is, under the name it had, and no
+        // character of that name ends the line it is written on.
+        let saved = get("p=sources/01/tool&save=1");
+        assert!(saved.contains("Content-Type: application/octet-stream"));
+        assert!(saved.contains("attachment; filename*=UTF-8''a%20%22b%22.exe\r\n"));
+        assert!(saved.ends_with("MZ\0\u{1} made up"));
+
+        // Nothing but a source is given out.
+        for other in ["collection.log", "../made_up.zip", "/not/kept", ""] {
+            assert!(
+                get(&format!("p={other}")).starts_with("HTTP/1.1 404"),
+                "{other}"
+            );
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+        let _ = std::fs::remove_file(database);
     }
 
     /// What a page open since before a large artifact was indexed is told
