@@ -25,6 +25,7 @@ mod biome;
 mod bits;
 mod bookmarks;
 mod browser;
+pub mod browser_cache;
 mod browser_data;
 mod browser_saved;
 mod browser_traces;

@@ -1,0 +1,447 @@
+//! What each browser kept of what it fetched.
+//!
+//! `browser_cache`: one entry for each thing in a browser's cache.
+//!   source              the file it is in
+//!   username            whose browser it is
+//!   browser, profile    the browser, and the profile of it
+//!   url                 the address it came from
+//!   top_site            the site in the address bar when it was fetched
+//!   frame_site          the site of the part of the page that asked
+//!                       (Chromium)
+//!   method              how it was asked for, where that is known
+//!   status              the server's answer, as a number
+//!   content_type, content_encoding, content_length
+//!                       what the server said of the body
+//!   body_size           how much of the body is kept, in bytes
+//!   body_sha256         the hash of the body as it is kept. Where
+//!                       `content_encoding` names a compression, or
+//!                       `recompressed` is true, that is of the compressed
+//!                       body and not of the file a reader would see
+//!   in_pieces           true for something fetched in parts, as a film is:
+//!                       `body_size` is then what the parts come to
+//!   recompressed        true where the browser compressed the body itself
+//!   request_time, response_time
+//!                       when it was asked for and answered (Chromium).
+//!                       Asking again whether it had changed moves both
+//!   last_used           when the browser last took it from the cache
+//!   entry_modified      when the entry was last written (Firefox)
+//!   expiry_time         when the browser takes it to be out of date
+//!                       (Firefox)
+//!   fetch_count         how often it was used (Firefox)
+//!   server_date         the time by the server's clock when it answered
+//!   last_modified       when the server says the thing last changed
+//!   server_address, server_port
+//!                       the server it came from, or the proxy
+//!   response_headers    everything the server said of it, one line each.
+//!                       A cookie is said to be there and is not given
+//!   cache_key           what the browser keeps it under
+//!   file_created, file_modified
+//!   error               why the file could not be read, or not all of it
+//!
+//! The files are read where they are. They are not kept in the package:
+//! there are thousands, and they hold the pages and pictures themselves.
+//!
+//! A cached thing was fetched by the browser and need not have been looked
+//! at: a page fetches what it is made of, and advertisements theirs.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+
+use forensickle_core::Platform;
+use forensickle_parsers::browser_cache::{
+    chromium_entry, chromium_index, chromium_pieces, firefox_entry, CACHE_FIELDS,
+};
+use serde_json::{json, Map, Value};
+
+use crate::{LiveCollector, LiveError};
+
+const BEFORE: [&str; 4] = ["source", "username", "browser", "profile"];
+const AFTER: [&str; 3] = ["file_created", "file_modified", "error"];
+const COUNT: usize = BEFORE.len() + CACHE_FIELDS.len() + AFTER.len();
+
+const FIELDS: [&str; COUNT] = {
+    let mut fields = [""; COUNT];
+    let mut at = 0;
+    while at < COUNT {
+        fields[at] = if at < BEFORE.len() {
+            BEFORE[at]
+        } else if at < BEFORE.len() + CACHE_FIELDS.len() {
+            CACHE_FIELDS[at - BEFORE.len()]
+        } else {
+            AFTER[at - BEFORE.len() - CACHE_FIELDS.len()]
+        };
+        at += 1;
+    }
+    fields
+};
+
+/// Where each browser keeps its caches, under `Library/Caches` of a
+/// person's home folder. The folders in it are its profiles.
+const CHROMIUM: [(&str, &str); 18] = [
+    ("Google/Chrome", "Chrome"),
+    ("Google/Chrome Beta", "Chrome Beta"),
+    ("Google/Chrome Dev", "Chrome Dev"),
+    ("Google/Chrome Canary", "Chrome Canary"),
+    ("Chromium", "Chromium"),
+    ("Microsoft Edge", "Edge"),
+    ("Microsoft Edge Beta", "Edge Beta"),
+    ("Microsoft Edge Dev", "Edge Dev"),
+    ("Microsoft Edge Canary", "Edge Canary"),
+    ("BraveSoftware/Brave-Browser", "Brave"),
+    ("BraveSoftware/Brave-Browser-Beta", "Brave Beta"),
+    ("BraveSoftware/Brave-Browser-Nightly", "Brave Nightly"),
+    ("com.operasoftware.Opera", "Opera"),
+    ("com.operasoftware.OperaGX", "Opera GX"),
+    ("com.operasoftware.OperaNext", "Opera Beta"),
+    ("com.operasoftware.OperaDeveloper", "Opera Developer"),
+    ("Vivaldi", "Vivaldi"),
+    ("Arc/User Data", "Arc"),
+];
+const FIREFOX: &str = "Firefox/Profiles";
+
+/// How far below a profile a cache is looked for: one that an extension
+/// has to itself is the furthest down.
+const DEEPEST: usize = 6;
+/// The largest file read. A browser keeps nothing near it.
+const LARGEST: u64 = 512 * 1024 * 1024;
+
+/// What is in a folder, in order. One that is not there is empty; one that
+/// cannot be listed is an error.
+fn listed(folder: &Path) -> Result<Vec<PathBuf>, String> {
+    match std::fs::read_dir(folder) {
+        Ok(listing) => {
+            let mut found: Vec<PathBuf> = listing.flatten().map(|item| item.path()).collect();
+            found.sort();
+            Ok(found)
+        }
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => Ok(Vec::new()),
+        Err(why) if why.kind() == std::io::ErrorKind::NotADirectory => Ok(Vec::new()),
+        Err(why) => Err(format!("the folder could not be listed: {why}")),
+    }
+}
+
+fn name_of(path: &Path) -> String {
+    path.file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// Whose cache an entry is in.
+struct Owner<'a> {
+    username: &'a str,
+    browser: &'a str,
+    profile: &'a str,
+}
+
+type Sink<'a> = dyn FnMut(Value) -> Result<(), LiveError> + 'a;
+
+fn entry(owner: &Owner<'_>, source: &Path) -> Map<String, Value> {
+    let mut entry: Map<String, Value> = FIELDS
+        .iter()
+        .map(|field| (field.to_string(), Value::Null))
+        .collect();
+    entry.insert("source".into(), json!(source.to_string_lossy()));
+    entry.insert("username".into(), json!(owner.username));
+    entry.insert("browser".into(), json!(owner.browser));
+    entry.insert("profile".into(), json!(owner.profile));
+    entry
+}
+
+fn failed(owner: &Owner<'_>, source: &Path, why: String) -> Value {
+    let mut entry = entry(owner, source);
+    entry.insert("error".into(), json!(why));
+    Value::Object(entry)
+}
+
+/// The entry for one file, read by `reader`. `None` for a file that went
+/// while the cache was being read, which a browser in use sees to.
+fn read_file(
+    owner: &Owner<'_>,
+    path: &Path,
+    reader: fn(&[u8]) -> (Map<String, Value>, Option<String>),
+) -> Option<Map<String, Value>> {
+    let mut entry = entry(owner, path);
+    let read = path.symlink_metadata().and_then(|found| {
+        let time = |time: std::io::Result<std::time::SystemTime>| {
+            json!(time.ok().map(forensickle_core::time::epoch_ms))
+        };
+        entry.insert("file_created".into(), time(found.created()));
+        entry.insert("file_modified".into(), time(found.modified()));
+        if !found.is_file() || found.len() > LARGEST {
+            return Err(std::io::Error::other("it is not a file, or is too large"));
+        }
+        std::fs::read(path)
+    });
+    let error = match read {
+        Ok(bytes) => {
+            let (read, error) = reader(&bytes);
+            entry.extend(read);
+            error
+        }
+        Err(why) if why.kind() == std::io::ErrorKind::NotFound => return None,
+        Err(why) => Some(format!("the file could not be read: {why}")),
+    };
+    entry.insert("error".into(), json!(error));
+    Some(entry)
+}
+
+/// The files of one Chromium cache.
+fn chromium_cache(
+    owner: &Owner<'_>,
+    folder: &Path,
+    files: &[PathBuf],
+    sink: &mut Sink<'_>,
+) -> Result<(), LiveError> {
+    let used: HashMap<String, i64> = std::fs::read(folder.join("index-dir/the-real-index"))
+        .ok()
+        .and_then(|bytes| chromium_index(&bytes))
+        .unwrap_or_default()
+        .into_iter()
+        .collect();
+    for path in files {
+        let name = name_of(path);
+        let Some(hash) = name
+            .strip_suffix("_0")
+            .filter(|hash| hash.len() == 16 && hash.bytes().all(|c| c.is_ascii_hexdigit()))
+        else {
+            continue;
+        };
+        let Some(mut entry) = read_file(owner, path, chromium_entry) else {
+            continue;
+        };
+        entry.insert("last_used".into(), json!(used.get(hash)));
+        let pieces = std::fs::read(folder.join(format!("{hash}_s")))
+            .ok()
+            .and_then(|bytes| chromium_pieces(&bytes));
+        if let Some(held) = pieces {
+            entry.insert("in_pieces".into(), json!(true));
+            entry.insert("body_size".into(), json!(held));
+            entry.insert("body_sha256".into(), Value::Null);
+        }
+        sink(Value::Object(entry))?;
+    }
+    Ok(())
+}
+
+/// The caches at any depth of a Chromium profile: the profile's own, and
+/// those that extensions have to themselves.
+fn chromium_profile(
+    owner: &Owner<'_>,
+    folder: &Path,
+    depth: usize,
+    sink: &mut Sink<'_>,
+) -> Result<(), LiveError> {
+    let inside = match listed(folder) {
+        Ok(inside) => inside,
+        Err(why) => return sink(failed(owner, folder, why)),
+    };
+    if inside.iter().any(|path| name_of(path) == "index-dir") {
+        return chromium_cache(owner, folder, &inside, sink);
+    }
+    for next in inside {
+        // What scripts were compiled to, which has no address of its own
+        // worth having: each is of a script in the cache proper.
+        if depth < DEEPEST && name_of(&next) != "Code Cache" && is_folder(&next) {
+            chromium_profile(owner, &next, depth + 1, sink)?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether there is a folder at a path, and not a link to one.
+fn is_folder(path: &Path) -> bool {
+    path.symlink_metadata().is_ok_and(|found| found.is_dir())
+}
+
+/// Every cache under one person's folder of caches.
+fn caches(caches: &Path, username: &str, sink: &mut Sink<'_>) -> Result<(), LiveError> {
+    // Said once for a person whose folders cannot be read.
+    if let Err(why) = listed(caches) {
+        let mut entry = entry(
+            &Owner {
+                username,
+                browser: "",
+                profile: "",
+            },
+            caches,
+        );
+        entry.insert("browser".into(), Value::Null);
+        entry.insert("profile".into(), Value::Null);
+        entry.insert("error".into(), json!(why));
+        return sink(Value::Object(entry));
+    }
+    for (place, browser) in CHROMIUM {
+        let root = caches.join(place);
+        match listed(&root) {
+            Ok(profiles) => {
+                for profile in profiles.iter().filter(|path| is_folder(path)) {
+                    let name = name_of(profile);
+                    chromium_profile(
+                        &Owner {
+                            username,
+                            browser,
+                            profile: &name,
+                        },
+                        profile,
+                        0,
+                        sink,
+                    )?;
+                }
+            }
+            Err(why) => sink(failed(
+                &Owner {
+                    username,
+                    browser,
+                    profile: "",
+                },
+                &root,
+                why,
+            ))?,
+        }
+    }
+    let root = caches.join(FIREFOX);
+    let browser = "Firefox";
+    match listed(&root) {
+        Ok(profiles) => {
+            for profile in profiles {
+                let name = name_of(&profile);
+                let owner = Owner {
+                    username,
+                    browser,
+                    profile: &name,
+                };
+                let folder = profile.join("cache2/entries");
+                match listed(&folder) {
+                    Ok(files) => {
+                        for path in files {
+                            if let Some(entry) = read_file(&owner, &path, firefox_entry) {
+                                sink(Value::Object(entry))?;
+                            }
+                        }
+                    }
+                    Err(why) => sink(failed(&owner, &folder, why))?,
+                }
+            }
+        }
+        Err(why) => sink(failed(
+            &Owner {
+                username,
+                browser,
+                profile: "",
+            },
+            &root,
+            why,
+        ))?,
+    }
+    Ok(())
+}
+
+pub struct BrowserCache;
+
+impl LiveCollector for BrowserCache {
+    fn artifact_id(&self) -> &'static str {
+        "browser_cache"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &FIELDS
+    }
+
+    fn streamed(&self) -> bool {
+        true
+    }
+
+    fn collect(&self) -> Result<Vec<Value>, LiveError> {
+        let mut entries = Vec::new();
+        self.collect_each(&mut |entry| {
+            entries.push(entry);
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+
+    fn collect_each(
+        &self,
+        sink: &mut dyn FnMut(Value) -> Result<(), LiveError>,
+    ) -> Result<(), LiveError> {
+        let mut homes: Vec<PathBuf> = listed(Path::new("/Users")).unwrap_or_default();
+        homes.retain(|home| is_folder(home));
+        homes.push(PathBuf::from("/var/root"));
+        for home in homes {
+            caches(&home.join("Library/Caches"), &name_of(&home), sink)?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The caches of this Mac, written to the file `FS_DUMP` names.
+    #[test]
+    #[ignore]
+    fn dump() {
+        if let Ok(path) = std::env::var("FS_DUMP") {
+            let entries = BrowserCache.collect().unwrap();
+            std::fs::write(path, serde_json::to_vec(&entries).unwrap()).unwrap();
+        }
+    }
+
+    #[test]
+    fn each_browsers_caches_are_found_and_every_file_accounted_for() {
+        let root = std::env::temp_dir().join(format!("fs-cache-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let write = |path: &str, bytes: &[u8]| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, bytes).unwrap();
+        };
+        let cache = "Google/Chrome/Default/Cache/Cache_Data";
+        // A damaged entry is an entry that says so; what is not an entry
+        // at all is passed over.
+        write(&format!("{cache}/00000000000000ab_0"), b"damaged");
+        write(&format!("{cache}/index"), b"x");
+        write(&format!("{cache}/index-dir/the-real-index"), b"x");
+        let compiled = "Google/Chrome/Default/Code Cache/js";
+        write(&format!("{compiled}/00000000000000ab_0"), b"x");
+        write(&format!("{compiled}/index-dir/the-real-index"), b"x");
+        let own = "Microsoft Edge/Profile 1/Storage/ext/abc/def/Cache/Cache_Data";
+        write(&format!("{own}/00000000000000cd_0"), b"damaged");
+        write(&format!("{own}/index-dir/the-real-index"), b"x");
+        write("Firefox/Profiles/made.up/cache2/entries/0A1B", b"damaged");
+        write("Firefox/Profiles/made.up/cache2/index", b"x");
+
+        let mut entries = Vec::new();
+        caches(&root, "ada", &mut |entry| {
+            entries.push(entry);
+            Ok(())
+        })
+        .unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        forensickle_parsers::assert_declared_fields("browser_cache", &FIELDS, &entries);
+        let found: Vec<(&str, &str)> = entries
+            .iter()
+            .map(|entry| {
+                assert!(entry["error"].is_string() && entry["username"] == "ada");
+                assert!(entry["file_modified"].is_number());
+                (
+                    entry["browser"].as_str().unwrap(),
+                    entry["profile"].as_str().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("Chrome", "Default"),
+                ("Edge", "Profile 1"),
+                ("Firefox", "made.up")
+            ]
+        );
+    }
+}

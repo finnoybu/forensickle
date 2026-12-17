@@ -100,7 +100,8 @@ What the counts say:
   `internet_accounts`, `facetime_links`, `device_backups`), what
   changed on the volume (`fsevents`), what the system's search knows
   of every file (`spotlight_store`), what is in the Trash
-  (`trash_items`), the snapshots each volume holds
+  (`trash_items`), what the browsers hold in their caches
+  (`browser_cache`), the snapshots each volume holds
   (`volume_snapshots`), the files that say where they came from
   (`file_origins`), who listens to the keyboard (`event_taps`), what launchd holds and
   runs (`launchd_services`), the files each process has mapped
@@ -375,7 +376,8 @@ evidence on a Mac. The process list it compares with is its own
 | `Generic.System.Pstree`, `Generic.System.ProcessSiblings` | Covered: `process_list`. Each process names its parent |
 | `Generic.Network.InterfaceAddresses` | Covered: `network_interfaces` |
 | `Generic.Client.Info` | Covered: `system_info` |
-| `Generic.Applications.Chrome.Cache`, `Generic.Applications.Chrome.SessionStorage` | Not covered |
+| `Generic.Applications.Chrome.Cache` | Covered: `browser_cache` |
+| `Generic.Applications.Chrome.SessionStorage` | Not covered |
 | `Generic.System.EfiSignatures` | Not covered |
 
 Out of scope:
@@ -589,7 +591,7 @@ a pattern.
 | `files/applications/ai_tools/claude_code`, `files/applications/ai_tools/claude_desktop`, `files/applications/ai_tools/codex`, `files/applications/ai_tools/copilot` | Covered: the Claude Code, Claude desktop app, Codex and Copilot CLI artifacts |
 | `files/applications/ai_tools/amp`, `files/applications/ai_tools/codebuff`, `files/applications/ai_tools/cursor`, `files/applications/ai_tools/droid`, `files/applications/ai_tools/gemini`, `files/applications/ai_tools/goose`, `files/applications/ai_tools/hermes`, `files/applications/ai_tools/kilo`, `files/applications/ai_tools/kimi`, `files/applications/ai_tools/kiro`, `files/applications/ai_tools/openclaw`, `files/applications/ai_tools/opencode`, `files/applications/ai_tools/pi_agent`, `files/applications/ai_tools/qwen` | Not covered: AI tools Forensickle reads on no platform |
 | `files/browsers/vivaldi` | Covered: `vivaldi_history`, and Vivaldi's files in the artifacts every Chromium browser shares |
-| `files/browsers/cache` | Not covered |
+| `files/browsers/cache` | Covered: `browser_cache` lists what Chromium browsers and Firefox hold, with a hash of each; the cached files are not collected. Safari's cache is not read |
 | `files/system/macos_system_extensions`, `files/system/macos_emond`, `files/system/macos_security_agent_plugins`, `files/system/macos_scripting_additions`, `system/security_authorizationdb` | Covered: `system_extensions`, `emond_rules`, `security_agent_plugins`, `scripting_additions`, `authorization_db`. UAC copies the folders whole; Forensickle reads each bundle's description and hashes its program |
 | `files/system/macos_privilegedhelpertools` | Covered: `privileged_helper_tools` |
 | `files/system/startup_items` | Covered: `startup_items` |
@@ -756,7 +758,8 @@ and settings.
 | `MacOSSystemPolicySQLiteDatabaseFile` | Covered: `gatekeeper_rules` |
 | `SafariCookies`, `SafariExtensions`, `SafariFaviconsCacheSQLiteDatabaseFile` | Covered: `browser_cookies`, `browser_extensions`, `browser_favicons` |
 | `SafariAutoFillCorrectionsSQLiteDatabaseFile`, `SafariCacheSQLiteDatabaseFile`, `SafariPerSitePreferencesSQLiteDatabaseFile`, `SafariTabSnapshotsMetadataSQLiteDatabaseFile`, `SafariTouchIconCacheSettingsSQLiteDatabaseFile`, `WebKitPubSubSQLiteDatabaseFile` | Not covered: Safari's other files |
-| `BrowserCache`, `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage`, `ChromeStorage`, `ChromePlatformNotifications`, `ChromePreferences`, `ChromeSessionStorage`, `ChromiumBasedBrowsersCache`, `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile`, `FirefoxCache` | Not covered: the browsers' caches and stores |
+| `BrowserCache`, `ChromiumBasedBrowsersCache`, `FirefoxCache` | Covered: `browser_cache`, which lists what is in them and does not copy it |
+| `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage`, `ChromeStorage`, `ChromePlatformNotifications`, `ChromePreferences`, `ChromeSessionStorage`, `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile` | Not covered: the browsers' other stores |
 | `BashShellConfigurationFile`, `BashShellSessionFile`, `CShellConfigurationFile`, `FishShellHistoryFile`, `KornShellConfigurationFile`, `RootUserShellConfigs`, `ShellConfigurationFile`, `ShellLogoutFile`, `ShellProfileFile`, `TeeShellConfigurationFile`, `ZShellConfigurationFile` | Not covered: the shells' startup and session files |
 | `CupsJobCacheFile` | Covered: `print_jobs` |
 | `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixShadowBackupFile`, `UnixUsersGroups` | Not covered: accounts and groups |

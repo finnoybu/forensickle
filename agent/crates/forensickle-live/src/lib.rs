@@ -11,6 +11,7 @@ use serde_json::Value;
 mod arp_cache;
 mod audit_policy;
 mod bitlocker;
+mod browser_cache;
 mod dns_cache;
 mod drivers;
 pub mod event_messages;
@@ -252,6 +253,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &mac_kernel::ApfsVolumes,
     &mac_kernel::DnsResolvers,
     &mac_trash::TrashItems,
+    &browser_cache::BrowserCache,
     &mac_files::VolumeSnapshots,
     &mac_files::FileOrigins,
     &mac_files::EventTaps,

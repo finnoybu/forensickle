@@ -1520,6 +1520,27 @@ times on macOS 27, and 21 programs and 13 times on macOS 12, all the same.
 On macOS 12 `Registered` is a text and not a flag, and was left out; it is
 now in `details`.
 
+### What the browsers hold in their caches (`browser_cache`, 2026-12-17)
+
+The caches of Chrome, Edge, Brave, Opera and Firefox on the test Mac, read
+where they were: 11,619 things in 1.5 seconds, none with an error.
+
+| Browsers | Compared with | Things | Found | Result |
+|---|---|---|---|---|
+| Chrome, Edge, Brave, Opera | `ccl_chromium_reader` 0.4.1 | 8,166 | 8,166 | At parity. The key, the address, when it was asked for and answered and the kind are equal for all, and the hash of the body for the 8,145 not fetched in pieces |
+| Firefox | A short script that shares nothing with the parser | 3,453 | 3,453 | Every value compared is equal. Each file's name is the SHA-1 of the key read from it |
+
+- **When each was last used** comes from the cache's own index, and is
+  there for every Chromium entry. `ccl_chromium_reader` does not give it
+  with the entries, so it was compared by script.
+- **A newer Chromium keeps the hash of what an answer depended on in a
+  new form.** The old form is read too, on made-up data only.
+- **Not seen on a real machine**: Arc and Vivaldi, which were not
+  installed, a Firefox entry encrypted by the browser (said to be so and
+  not read), and Firefox entries from before version 4.
+- **Not read**: Safari's cache, the layout Chromium uses on Windows, and
+  the caches of applications built on Chromium.
+
 ### macOS live state, compared with osquery (2026-12-13)
 
 `parity/run_osquery.py --osquery <osqueryd>` collects the two artifacts
