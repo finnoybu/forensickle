@@ -54,6 +54,10 @@
 //!   time                UTC epoch ms
 //!   logout_time         UTC epoch ms, in `wtmpdb`, which keeps the two
 //!                       in one row
+//!   time_usec, logout_time_usec
+//!                       the same in microseconds since 1970, as the
+//!                       file has them, where it keeps microseconds
+//!                       (the files of the `utmp` kind and `wtmpdb`)
 //!   service             the PAM service, in `wtmpdb` and `lastlog2`
 //!
 //! The files of the `utmp` kind (`wtmp`, `btmp`, `utmp`) are read as
@@ -380,7 +384,7 @@ impl Parser for LinuxGroups {
 fields!(LOGIN_FIELDS:
     "log", "index", "type", "user", "uid", "terminal", "terminal_id", "host",
     "address", "pid", "session", "termination", "exit_status", "time",
-    "logout_time", "service",
+    "logout_time", "time_usec", "logout_time_usec", "service",
 );
 
 /// One record of a file of the `utmp` kind on 64-bit Linux.
@@ -528,6 +532,10 @@ fn utmp(source: &SourceFile, kind: &str, entries: &mut Vec<Value>) -> Result<(),
             "time".into(),
             json!((seconds != 0 || micros != 0).then_some(seconds * 1000 + micros / 1000)),
         );
+        entry.insert(
+            "time_usec".into(),
+            json!((seconds != 0 || micros != 0).then_some(seconds * 1_000_000 + micros)),
+        );
         entry.insert("address".into(), json!(address(&record[348..364])));
         entries.push(Value::Object(entry));
     }
@@ -570,9 +578,9 @@ fn lastlog(source: &SourceFile, entries: &mut Vec<Value>) -> Result<(), ParseErr
     Ok(())
 }
 
-/// A time in microseconds, as the SQLite stores keep them, in ms.
+/// A time in microseconds, as the SQLite stores keep them.
 fn usec(row: &Row<'_>, column: &str) -> Option<i64> {
-    row.integer(column).filter(|t| *t != 0).map(|t| t / 1000)
+    row.integer(column).filter(|t| *t != 0)
 }
 
 fn database(
@@ -602,8 +610,15 @@ fn database(
             entry.insert("index".into(), json!(row.integer("ID").unwrap_or(number)));
             entry.insert("type".into(), json!(row.integer("Type").map(wtmpdb_type)));
             entry.insert("user".into(), json!(row.text("User")));
-            entry.insert("time".into(), json!(usec(row, "Login")));
-            entry.insert("logout_time".into(), json!(usec(row, "Logout")));
+            let login = usec(row, "Login");
+            let logout = usec(row, "Logout");
+            entry.insert("time".into(), json!(login.map(|t| t.div_euclid(1000))));
+            entry.insert(
+                "logout_time".into(),
+                json!(logout.map(|t| t.div_euclid(1000))),
+            );
+            entry.insert("time_usec".into(), json!(login));
+            entry.insert("logout_time_usec".into(), json!(logout));
             entry.insert("terminal".into(), json!(row.text("TTY")));
             entry.insert("host".into(), json!(row.text("RemoteHost")));
             entry.insert("service".into(), json!(row.text("Service")));
@@ -806,6 +821,10 @@ mod tests {
         assert_eq!(entries[1]["address"], "192.0.2.10");
         assert_eq!(entries[1]["session"], 7);
         assert_eq!(entries[1]["time"], i64::from(MARCH_S) * 1000 + 250);
+        assert_eq!(
+            entries[1]["time_usec"],
+            i64::from(MARCH_S) * 1_000_000 + 250_999
+        );
         assert_eq!(entries[1]["termination"], Value::Null);
         assert_eq!(entries[2]["address"], "2001:db8::1");
         assert_eq!(entries[3]["type"], "dead_process");
@@ -834,6 +853,7 @@ mod tests {
         assert_eq!(entries[0]["log"], "lastlog");
         assert_eq!(entries[0]["uid"], 1000);
         assert_eq!(entries[0]["time"], i64::from(MARCH_S) * 1000);
+        assert_eq!(entries[0]["time_usec"], Value::Null);
         assert_eq!(entries[0]["terminal"], "pts/0");
         assert_eq!(entries[0]["host"], "192.0.2.10");
     }
@@ -877,6 +897,9 @@ mod tests {
             entries[1]["logout_time"],
             i64::from(MARCH_S) * 1000 + 60_000
         );
+        assert_eq!(entries[1]["time_usec"], login);
+        assert_eq!(entries[1]["logout_time_usec"], login + 60_000_000);
+        assert_eq!(entries[0]["logout_time_usec"], Value::Null);
         assert_eq!(entries[1]["service"], "sshd");
         assert_eq!(entries[2]["log"], "lastlog2");
         assert_eq!(entries[2]["user"], "ada");

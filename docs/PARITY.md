@@ -1707,9 +1707,7 @@ On the same Debian 13 machine, from one collection:
   `utmpdump` does not print the session, end of process or exit status
   fields, so those are not compared. `utmpdump` gives microseconds and 16
   of the 37 times carry detail below the millisecond that Forensickle
-  does not give. The one used place of `lastlog` is read with no errors
-  but has not been compared with another tool: Debian 13 no longer ships
-  a `lastlog` that reads it.
+  did not give.
 - `sudo_timestamps`: on Linux `sudo` counts its times from when the
   machine started, not as dates; they are given in fields of their own
   (`session_started_since_boot`, `authenticated_since_boot`). The one
@@ -1719,6 +1717,33 @@ On the same Debian 13 machine, from one collection:
   macOS and Linux.
 - `sudoers` and `pam_config` read with no errors. Not compared with
   another tool.
+
+#### Sign-ins from other addresses (2026-12-18)
+
+The machine's sign-in records had no host or address, so those fields had
+only been compared empty. Three test users were made and each signed in
+once over SSH with a key, from `127.0.0.1`, `::1` and the machine's own
+address on the local network, and the machine was collected again.
+`login_records` now also gives `time_usec` and `logout_time_usec`: the
+same times in microseconds since 1970, as `wtmp`, `btmp`, `utmp` and
+`wtmpdb` keep them (`lastlog` and `lastlog2` keep whole seconds and leave
+them empty).
+
+- `wtmp`: all 40 records agree with `utmpdump` on every field it prints,
+  three of them with an IPv4 or IPv6 address, and `time_usec` agrees with
+  its microseconds on all 40.
+- `lastlog`: all 4 users signed in agree with `lastlog` from Debian 12's
+  login 4.13 on time, terminal (the 8 characters it prints) and host. Its
+  other 27 users have never signed in, and Forensickle gives no record
+  for them.
+- `wtmpdb`: its 33 sessions agree with `wtmpdb last --json` on user,
+  terminal, host, time signed in and time signed out, to the second, the
+  most it prints; 19 have a host.
+- `local_accounts` and `local_groups`: 31 accounts and 59 groups, still
+  equal to `getent`.
+
+A failed sign-in, which would be written to `btmp`, was not made, so
+`btmp` is still read only from made-up files in the tests.
 
 ### First Windows run (unelevated, 2026-11-29)
 
