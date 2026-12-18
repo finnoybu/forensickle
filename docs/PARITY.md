@@ -1812,6 +1812,25 @@ with the same checks as there. On the same Debian 13 machine:
 - Not found on this machine, so read only from made-up files: Claude
   Code's helpers and plans.
 
+### Linux browsers, and who an entry's user is (2026-12-18)
+
+The browsers keep the same databases on Linux as on Windows and macOS,
+so the parsers read them unchanged; only where they are differs. No
+browser is installed on the machine, so small Chrome, Chromium and
+Firefox databases (the latter both as installed and as a snap) were made
+in those places in one home, collected, and removed: each gave its two
+visits, with the right profile and times. Brave and Opera, which read as
+Chrome does, are found by their Linux definitions but were not tried.
+
+That collection showed that no Linux entry had had a user: a user was
+read only from a `Users` folder, as Windows and macOS have. It is now
+read from `/home/<name>` (and `/var/home/<name>`), and `root` from
+`/root`. Of the 6,758 entries from a home in the next collection, 6,745
+give a user, every one the home's owner by `/etc/passwd`. The other 13
+are from `open_files` and `process_list`, where `path` is a file a
+process has open, not where the entry was read. A home elsewhere (a
+service account's) still gives none, which its path alone does not tell.
+
 ### Linux firewall rules (2026-12-18)
 
 On the same Debian 13 machine, which runs ufw, from one collection: 444

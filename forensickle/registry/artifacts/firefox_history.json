@@ -30,7 +30,13 @@
       "source_paths": [
         "~/.mozilla/firefox/*/places.sqlite",
         "~/.mozilla/firefox/*/places.sqlite-journal",
-        "~/.mozilla/firefox/*/places.sqlite-wal"
+        "~/.mozilla/firefox/*/places.sqlite-wal",
+        "~/snap/firefox/common/.mozilla/firefox/*/places.sqlite",
+        "~/snap/firefox/common/.mozilla/firefox/*/places.sqlite-journal",
+        "~/snap/firefox/common/.mozilla/firefox/*/places.sqlite-wal",
+        "~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/places.sqlite",
+        "~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/places.sqlite-journal",
+        "~/.var/app/org.mozilla.firefox/.mozilla/firefox/*/places.sqlite-wal"
       ],
       "module": "firefox_history",
       "source_type": "sqlite_database"

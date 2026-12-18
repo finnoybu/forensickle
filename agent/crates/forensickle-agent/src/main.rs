@@ -580,14 +580,10 @@ mod pending_parsers {
     const MACOS: &[&str] = &[];
     const LINUX: &[&str] = &[
         "auditd",
-        "brave_history",
-        "chrome_history",
         "dns_config",
         "environment_vars",
-        "firefox_history",
         "freedesktop_trash",
         "mount_info",
-        "opera_history",
         "xdg_autostart",
     ];
 

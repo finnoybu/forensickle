@@ -615,8 +615,14 @@ impl Parser for Chromium {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        // The databases are the same on macOS; only the folder differs.
-        &[Platform::Windows, Platform::Macos]
+        // The databases are the same on macOS and Linux; only the folder
+        // differs. Only the browsers with a Linux definition read there.
+        match self.0 {
+            "chrome_history" | "brave_history" | "opera_history" => {
+                &[Platform::Windows, Platform::Macos, Platform::Linux]
+            }
+            _ => &[Platform::Windows, Platform::Macos],
+        }
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -915,8 +921,9 @@ impl Parser for Firefox {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        // The databases are the same on macOS; only the folder differs.
-        &[Platform::Windows, Platform::Macos]
+        // The databases are the same on macOS and Linux; only the folder
+        // differs.
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -1307,7 +1314,17 @@ mod tests {
             "firefox_history",
         ] {
             assert!(crate::lookup(id, Platform::Macos).is_some(), "{id}");
-            assert!(crate::lookup(id, Platform::Linux).is_none(), "{id}");
+            let on_linux = [
+                "chrome_history",
+                "brave_history",
+                "opera_history",
+                "firefox_history",
+            ];
+            assert_eq!(
+                crate::lookup(id, Platform::Linux).is_some(),
+                on_linux.contains(&id),
+                "{id}"
+            );
         }
         assert!(crate::lookup("safari_history", Platform::Macos).is_some());
         assert!(crate::lookup("safari_history", Platform::Windows).is_none());
