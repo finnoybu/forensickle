@@ -52,6 +52,20 @@ pub struct SourceRecord {
     /// are of what was read, from here to the end.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub starts_at: Option<u64>,
+    /// Where the path points, when it is a link, as the link says it,
+    /// whether or not anything is there. A link's content is that of what
+    /// it points at.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link_target: Option<String>,
+    /// What the path is, when it is not an ordinary file: a
+    /// `character_device` (a link to `/dev/null`, as a masked systemd unit
+    /// or a shell history sent nowhere is), a `block_device`, a `fifo`, a
+    /// `socket`, or a `link_to_nothing` (a link whose target is not
+    /// there). Such a path is recorded and not opened: `size` is 0,
+    /// `sha256` is empty, and the times are the path's own. Absent for an
+    /// ordinary file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
     /// True when the source itself travels with the results.
     pub preserved: bool,
     /// Where the source sits inside the package, when preserved.

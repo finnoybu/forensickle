@@ -1775,10 +1775,17 @@ On the same Debian 13 machine, from one collection:
   that one file describes with no drop-in, all 127 services and 10
   timers have the `Description` that `systemctl show` gives.
 
-Not yet collected: a unit masked by a link to `/dev/null` (5 here, in
-`/usr/lib/systemd/system`). The collector passes over a path that is not
-an ordinary file, so a link to a device is not in the package, and where
-a link points is not recorded for any file.
+A unit masked by a link to `/dev/null` (5 here, in
+`/usr/lib/systemd/system`) was at first not collected: the collector
+passed over any path that was not an ordinary file. Such a path is now
+recorded and not opened (see `docs/ARCHITECTURE.md`): all 5 are in the
+package as `character_device`, with `/dev/null` as their `link_target`,
+the same 5 `systemctl list-unit-files --state=masked` gives, and each is
+a unit with no settings in the results. The other 40 artifacts collected
+the same sources as before, and the same entries apart from the three
+read from the running system (processes, connections, the journal),
+which change between runs; 99 sources were links and say where they
+point.
 
 ### First Windows run (unelevated, 2026-11-29)
 

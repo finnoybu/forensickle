@@ -552,6 +552,18 @@ chose. It is null where the setting could not be read. A source's own
 `accessed` time is read before the agent opens the file, so it is the time as
 the agent found it either way.
 
+On macOS and Linux a source may be a link, or not an ordinary file at all. A
+link's record has `link_target`: where it points, as the link says it, whether
+or not anything is there; its content is that of what it points at. A path a
+pattern matched that is neither a folder nor an ordinary file is recorded and
+not opened, since a device can give bytes without end (`/dev/zero`) and a fifo
+can wait for ever: its record has `kind` (`character_device`, `block_device`,
+`fifo`, `socket`, or `link_to_nothing` for a link whose target is not there),
+`size` 0, an empty `sha256`, and the path's own times, and the log says so.
+The parser is given it as an empty file, so that it is in the results too.
+A unit masked by a link to `/dev/null`, or a shell history sent there, is
+found this way. A folder a wildcard matched is passed over, as before.
+
 What an investigator should know about a file read this way: it is what was
 on the disk at that moment. Changes Windows was still holding in memory are
 not in it, and the file may have changed while it was read. A hive collected

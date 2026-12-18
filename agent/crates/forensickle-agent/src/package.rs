@@ -1986,7 +1986,74 @@ fn run_sources(
             outcome.messages.push(said);
             continue;
         }
-        if path.metadata().is_ok_and(|m| !m.is_file()) {
+        // Where a link points, as it says it. On macOS and Linux only:
+        // Windows is not yet tried with links and paths of other kinds,
+        // which it passes over as before.
+        let link_target = path
+            .symlink_metadata()
+            .ok()
+            .filter(|m| !cfg!(windows) && m.file_type().is_symlink())
+            .and_then(|_| std::fs::read_link(path).ok())
+            .map(|target| target.display().to_string());
+        let unread = match path.metadata() {
+            Ok(m) if m.is_dir() => continue,
+            Ok(m) if cfg!(windows) && !m.is_file() => continue,
+            Ok(m) => special_kind(&m),
+            Err(e) if e.kind() == io::ErrorKind::NotFound && link_target.is_some() => {
+                Some("link_to_nothing")
+            }
+            Err(_) => None,
+        };
+        if let Some(kind) = unread {
+            // Recorded, not opened: a device can give bytes without end
+            // (`/dev/zero`) or wait for ever (a fifo), and what it is says
+            // what matters (a unit masked by a link to `/dev/null`).
+            let original_path = path.display().to_string();
+            let own = path.symlink_metadata().ok();
+            let of = |time: io::Result<std::time::SystemTime>| time.ok().map(time::epoch_ms);
+            let modified = own.as_ref().and_then(|m| of(m.modified()));
+            let created = own.as_ref().and_then(|m| of(m.created()));
+            let accessed = own.as_ref().and_then(|m| of(m.accessed()));
+            let changed = forensickle_core::filetimes::changed(path);
+            let user_sid = profiles.sid_for(&original_path).map(str::to_string);
+            let pointing = link_target
+                .as_deref()
+                .map(|target| format!(", a link to {target}"))
+                .unwrap_or_default();
+            log.line(format!(
+                "{original_path}: {kind}{pointing}: recorded, not opened"
+            ));
+            outcome.source_files.push(SourceRecord {
+                original_path: original_path.clone(),
+                size: 0,
+                sha256: String::new(),
+                modified,
+                created,
+                accessed,
+                changed,
+                user_sid: user_sid.clone(),
+                read_from_volume: false,
+                read_method: None,
+                starts_at: None,
+                link_target,
+                kind: Some(kind.to_string()),
+                preserved: false,
+                package_path: None,
+            });
+            // The parser is given it as empty, so that it is in the
+            // results as well as in the list of sources.
+            if parser.is_some() {
+                readable.push(SourceFile {
+                    original_path,
+                    content: Content::Bytes(std::sync::Arc::new(Vec::new())),
+                    created,
+                    modified,
+                    accessed,
+                    changed,
+                    size: Some(0),
+                    user_sid,
+                });
+            }
             continue;
         }
         let original_path = path.display().to_string();
@@ -2176,6 +2243,8 @@ fn run_sources(
                     read_from_volume,
                     read_method: read_method(read_from_volume),
                     starts_at: None,
+                    link_target,
+                    kind: None,
                     preserved: package_path.is_some(),
                     package_path,
                 });
@@ -2288,6 +2357,8 @@ fn run_sources(
                 read_from_volume: copied.read_from_volume,
                 read_method: read_method(copied.read_from_volume),
                 starts_at: None,
+                link_target: None,
+                kind: None,
                 preserved: package_path.is_some(),
                 package_path,
             });
@@ -2505,6 +2576,32 @@ fn ntfs_finish(
 /// Works through an artifact's sources, or (`only`) the one given, whose
 /// file of entries is given that number.
 #[allow(clippy::too_many_arguments)]
+/// What a path that is neither a folder nor an ordinary file is, for its
+/// record; nothing for an ordinary file.
+fn special_kind(metadata: &std::fs::Metadata) -> Option<&'static str> {
+    if metadata.is_file() || metadata.is_dir() {
+        return None;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::FileTypeExt;
+        let kind = metadata.file_type();
+        if kind.is_char_device() {
+            return Some("character_device");
+        }
+        if kind.is_block_device() {
+            return Some("block_device");
+        }
+        if kind.is_fifo() {
+            return Some("fifo");
+        }
+        if kind.is_socket() {
+            return Some("socket");
+        }
+    }
+    Some("other")
+}
+
 fn ntfs_piece(
     zip: &mut Zip,
     mut kept: Option<&mut Zip>,
@@ -2910,6 +3007,8 @@ fn ntfs_piece(
                                         read_from_volume: from_volume,
                                         read_method: read_method(from_volume),
                                         starts_at: None,
+                                        link_target: None,
+                                        kind: None,
                                         preserved: kept.is_some(),
                                         package_path: kept,
                                     });
@@ -3072,6 +3171,8 @@ fn ntfs_piece(
             read_from_volume,
             read_method: read_method(read_from_volume),
             starts_at: (skipped > 0).then_some(skipped),
+            link_target: None,
+            kind: None,
             preserved: package_path.is_some(),
             package_path,
         });
@@ -4710,6 +4811,104 @@ mod tests {
         // A source only one artifact names is not held for anyone.
         let alone = Shared::plan(&fx.registry, &profile(Collect::Upload), Platform::current());
         assert!(alone.uses.is_empty());
+        std::fs::remove_dir_all(&fx.dir).unwrap();
+    }
+
+    /// A link is recorded with where it points, and a path that is not an
+    /// ordinary file (a link to `/dev/null`, a fifo, a link to nothing) is
+    /// recorded without being opened: a fifo opened would wait for ever.
+    #[cfg(unix)]
+    #[test]
+    fn links_and_paths_that_are_not_files_are_recorded_and_not_opened() {
+        use std::os::unix::fs::symlink;
+        let fx = fixture("special");
+        let units = fx.dir.join("etc/units");
+        std::fs::create_dir_all(units.join("folder.service")).unwrap();
+        std::fs::write(units.join("real.service"), "[Unit]\nDescription=Real\n").unwrap();
+        symlink("/dev/null", units.join("masked.service")).unwrap();
+        symlink("real.service", units.join("linked.service")).unwrap();
+        symlink(units.join("gone"), units.join("gone.service")).unwrap();
+        let made = std::process::Command::new("mkfifo")
+            .arg(units.join("pipe.service"))
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let platform = Platform::current().as_str();
+        let registry =
+            Registry::from_definitions(vec![serde_json::from_value(serde_json::json!({
+                "artifact_id": "systemd_services", "display_name": "units", "category": "Test",
+                "can_parse": true, "can_retain": true, "parse_location": "client",
+                "platforms": { platform: {
+                    "source_paths": [format!("{}/*.service", units.display())],
+                    "source_type": "file" } }
+            }))
+            .unwrap()])
+            .unwrap();
+        let profile = Profile {
+            name: "special".into(),
+            artifacts: [(
+                "systemd_services".to_string(),
+                ArtifactSetting {
+                    parse: true,
+                    collect: Collect::Upload,
+                    parse_location: None,
+                },
+            )]
+            .into_iter()
+            .collect(),
+        };
+        let run = collect(
+            &registry,
+            &profile,
+            &fx.identity,
+            History::default(),
+            &fx.dir.join("out"),
+        )
+        .unwrap();
+        let outcome = &run.manifest.artifacts["systemd_services"];
+        let record = |name: &str| {
+            outcome
+                .source_files
+                .iter()
+                .find(|r| r.original_path.ends_with(&format!("/{name}")))
+                .unwrap_or_else(|| panic!("{name} not recorded: {:?}", outcome.source_files))
+        };
+        // The folder a wildcard matched is passed over, as before.
+        assert_eq!(outcome.source_files.len(), 5, "{:?}", outcome.source_files);
+        let real = record("real.service");
+        assert_eq!(
+            (real.kind.as_deref(), real.link_target.as_deref()),
+            (None, None)
+        );
+        assert!(real.preserved);
+        let linked = record("linked.service");
+        assert_eq!(linked.link_target.as_deref(), Some("real.service"));
+        assert_eq!(linked.kind, None);
+        assert_eq!(linked.sha256, real.sha256);
+        let masked = record("masked.service");
+        assert_eq!(masked.kind.as_deref(), Some("character_device"));
+        assert_eq!(masked.link_target.as_deref(), Some("/dev/null"));
+        assert_eq!((masked.size, masked.sha256.as_str()), (0, ""));
+        assert!(!masked.preserved && masked.read_method.is_none());
+        assert!(masked.modified.is_some());
+        let gone = record("gone.service");
+        assert_eq!(gone.kind.as_deref(), Some("link_to_nothing"));
+        assert!(gone.link_target.as_deref().unwrap().ends_with("/gone"));
+        assert_eq!(record("pipe.service").kind.as_deref(), Some("fifo"));
+        let log = String::from_utf8(read_entry(&run.package_path, LOG_NAME)).unwrap();
+        assert!(log
+            .lines()
+            .any(|l| l.contains("masked.service: character_device, a link to /dev/null")));
+        // On Linux the unit parser has each of them: the masked one as a
+        // unit with no settings.
+        if cfg!(target_os = "linux") {
+            assert_eq!(
+                outcome.status, "parsed_and_collected",
+                "{:?}",
+                outcome.messages
+            );
+            assert_eq!(outcome.entries, Some(5));
+        }
         std::fs::remove_dir_all(&fx.dir).unwrap();
     }
 
