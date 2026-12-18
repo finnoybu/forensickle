@@ -59,6 +59,7 @@ mod installed_software;
 mod jumplist;
 mod launchd;
 pub mod leveldb;
+mod linux_accounts;
 mod lnk;
 mod login_items;
 mod mac_accounts;
@@ -523,6 +524,9 @@ static PARSERS: &[&dyn Parser] = &[
     &shell_history::ShellHistory,
     &cron::CronJobs,
     &systemd_journal::SystemdJournal,
+    &linux_accounts::LinuxAccounts,
+    &linux_accounts::LinuxGroups,
+    &linux_accounts::LoginRecords,
     &install_log::InstallLog,
     &mac_keychain::Keychain,
     &mac_keychain_access::KeychainAccess,

@@ -30,6 +30,15 @@
 //!   authenticated         when the password was last given there
 //!   terminal_or_parent    the terminal's device number, or the parent
 //!                         process, by `record_type`
+//!   session_started_since_boot, authenticated_since_boot
+//!                         on Linux, where `sudo` counts both times from
+//!                         when the machine started and not as a date:
+//!                         milliseconds since then. `session_started` and
+//!                         `authenticated` are empty there. The files are
+//!                         in `/run`, which is emptied at each start, so
+//!                         the start is the one the machine was in when
+//!                         collected. On Linux a file may be named for
+//!                         the user's number, not their name
 //!
 //! `gatekeeper_last_rejection`: one entry for the last program
 //! Gatekeeper refused, where it has refused one: `rejected_at`,
@@ -222,12 +231,13 @@ impl Parser for PrivilegedHelperTools {
 fields!(SUDO_FIELDS:
     "sudo_user", "record_type", "disabled", "any_user", "auth_user_id", "session_id",
     "session_started", "authenticated", "terminal_or_parent",
+    "session_started_since_boot", "authenticated_since_boot",
 );
 
 /// The records of one of `sudo`'s timestamp files. Each begins with its
 /// version and its own length, so a record of a length not known is
 /// stepped over by that length.
-fn sudo_records(bytes: &[u8]) -> Result<Vec<Value>, String> {
+fn sudo_records(bytes: &[u8], since_boot: bool) -> Result<Vec<Value>, String> {
     let u16_at = |at: usize| {
         bytes
             .get(at..at + 2)
@@ -264,6 +274,17 @@ fn sudo_records(bytes: &[u8]) -> Result<Vec<Value>, String> {
         } else {
             (None, i64_at(at + 16), at + 32)
         };
+        let ms = |seconds: Option<i64>| {
+            seconds
+                .filter(|seconds| *seconds > 0)
+                .map(|seconds| seconds * 1000)
+        };
+        let given = given.filter(|_| kind != 4);
+        let (started, given, started_boot, given_boot) = if since_boot {
+            (None, None, ms(started), ms(given))
+        } else {
+            (ms(started), ms(given), None, None)
+        };
         records.push(json!({
             "record_type": match kind {
                 1 => "global".to_string(),
@@ -276,8 +297,10 @@ fn sudo_records(bytes: &[u8]) -> Result<Vec<Value>, String> {
             "any_user": flags & 2 != 0,
             "auth_user_id": i32_at(at + 8).map(|id| id as u32),
             "session_id": i32_at(at + 12),
-            "session_started": started.filter(|seconds| *seconds > 0).map(|seconds| seconds * 1000),
-            "authenticated": given.filter(|seconds| *seconds > 0 && kind != 4).map(|seconds| seconds * 1000),
+            "session_started": started,
+            "authenticated": given,
+            "session_started_since_boot": started_boot,
+            "authenticated_since_boot": given_boot,
             "terminal_or_parent": i32_at(last).filter(|_| last + 4 <= at + size && (kind == 2 || kind == 3)),
         }));
         at += size;
@@ -293,7 +316,7 @@ impl Parser for SudoTimestamps {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -304,7 +327,10 @@ impl Parser for SudoTimestamps {
         let mut entries = Vec::new();
         for source in sources {
             let user = file_name(&source.original_path);
-            match sudo_records(&bytes_of(source)?) {
+            // macOS keeps them in /var/db/sudo; Linux in /run/sudo,
+            // /var/run/sudo or /var/lib/sudo.
+            let since_boot = !source.original_path.starts_with("/var/db/");
+            match sudo_records(&bytes_of(source)?, since_boot) {
                 Ok(records) => {
                     for record in records {
                         let mut entry = begin(source, SUDO_FIELDS);
@@ -774,6 +800,28 @@ mod tests {
         );
         assert_eq!(entries[3]["sudo_user"], "grace");
         assert!(entries[3]["error"].is_string());
+    }
+
+    #[test]
+    fn on_linux_the_times_are_counted_from_the_machines_start() {
+        let bytes = record(2, 0, 1000, 4242, 50, 829, 0x8800);
+        let entries = SudoTimestamps
+            .parse(&[SourceFile::from_bytes("/run/sudo/ts/1000", bytes)])
+            .unwrap();
+        crate::assert_declared_fields("sudo_timestamps", SudoTimestamps.fields(), &entries);
+        let tty = &entries[0];
+        assert_eq!(tty["sudo_user"], "1000");
+        assert_eq!(
+            (&tty["session_started"], &tty["authenticated"]),
+            (&Value::Null, &Value::Null)
+        );
+        assert_eq!(
+            (
+                &tty["session_started_since_boot"],
+                &tty["authenticated_since_boot"]
+            ),
+            (&json!(50_000), &json!(829_000))
+        );
     }
 
     #[test]

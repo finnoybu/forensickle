@@ -117,7 +117,10 @@
 //!
 //! `pam_config`: the modules asked when someone signs in, by service. A
 //! module added here sees every password. One entry for each line:
-//!   service             the file's name: `sudo`, `sshd`, `login`...
+//!   service             the file's name: `sudo`, `sshd`, `login`...; in
+//!                       `/etc/pam.conf`, the line's first word
+//!                       A line `@include <file>` (Linux) is type
+//!                       `include` with the file as its `module`
 //!   line
 //!   type                `auth`, `account`, `password` or `session`
 //!   control             `required`, `sufficient`, `optional`...
@@ -863,7 +866,7 @@ impl Parser for Sudoers {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -932,7 +935,7 @@ impl Parser for PamConfig {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -942,13 +945,36 @@ impl Parser for PamConfig {
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         let mut entries = Vec::new();
         for source in sources {
-            let service = file_name(&source.original_path);
+            let name = file_name(&source.original_path);
+            // `/etc/pam.conf` holds every service, each line beginning
+            // with its name; a file in `/etc/pam.d` is one service.
+            let one_file = name == "pam.conf";
             for (index, line) in text_of(source)?.lines().enumerate() {
                 let line = line.split('#').next().unwrap_or_default().trim();
+                let (service, line) = if one_file {
+                    match line.split_once(char::is_whitespace) {
+                        Some((service, rest)) => (service, rest.trim_start()),
+                        None => continue,
+                    }
+                } else {
+                    (name, line)
+                };
                 let Some((kind, rest)) = line.split_once(char::is_whitespace) else {
                     continue;
                 };
                 let rest = rest.trim_start();
+                // `@include common-auth` (Linux) brings in another file's
+                // lines: given as type `include`, the file as the module.
+                if kind == "@include" {
+                    let mut entry = begin(source, PAM_FIELDS);
+                    entry.insert("service".into(), json!(service));
+                    entry.insert("line".into(), json!(index + 1));
+                    entry.insert("type".into(), json!("include"));
+                    entry.insert("module".into(), json!(rest));
+                    entry.insert("arguments".into(), json!(Vec::<&str>::new()));
+                    entries.push(Value::Object(entry));
+                    continue;
+                }
                 // What to do with the module's answer is one word, or
                 // several between square brackets.
                 let (control, rest) = match rest.strip_prefix('[') {
@@ -1368,6 +1394,43 @@ mod tests {
         assert_eq!(entries[2]["control"], "[success=1 default=ignore]");
         assert_eq!(entries[2]["module"], "/usr/local/lib/pam_extra.so");
         assert_eq!(entries[2]["arguments"], json!(["debug"]));
+    }
+
+    #[test]
+    fn linux_includes_and_the_one_file_of_every_service_are_read() {
+        let pam_d = "@include common-auth\n\
+            session    optional   pam_motd.so  motd=/run/motd.dynamic\n";
+        let pam_conf = "# service type control module\n\
+            login   auth   required   pam_unix.so nullok\n\
+            other   account required  pam_deny.so\n";
+        let entries = PamConfig
+            .parse(&[
+                SourceFile::from_bytes("/etc/pam.d/sshd", pam_d.as_bytes().to_vec()),
+                SourceFile::from_bytes("/etc/pam.conf", pam_conf.as_bytes().to_vec()),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("pam_config", PamConfig.fields(), &entries);
+        assert_eq!(entries.len(), 4);
+        assert_eq!(
+            (
+                &entries[0]["service"],
+                &entries[0]["type"],
+                &entries[0]["module"]
+            ),
+            (&json!("sshd"), &json!("include"), &json!("common-auth"))
+        );
+        assert_eq!(entries[1]["arguments"], json!(["motd=/run/motd.dynamic"]));
+        assert_eq!(
+            (
+                &entries[2]["service"],
+                &entries[2]["type"],
+                &entries[2]["line"]
+            ),
+            (&json!("login"), &json!("auth"), &json!(2))
+        );
+        assert_eq!(entries[2]["module"], "pam_unix.so");
+        assert_eq!(entries[3]["service"], "other");
+        assert_eq!(entries[3]["control"], "required");
     }
 
     /// Reads this Mac's own files and prints how many entries each gave

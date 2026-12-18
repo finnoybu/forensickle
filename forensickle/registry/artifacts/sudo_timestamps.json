@@ -14,6 +14,15 @@
       ],
       "module": "sudo_timestamps",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "/run/sudo/ts/*",
+        "/var/run/sudo/ts/*",
+        "/var/lib/sudo/ts/*"
+      ],
+      "module": "sudo_timestamps",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

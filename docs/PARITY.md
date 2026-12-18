@@ -1688,6 +1688,32 @@ text and no field given twice in one entry; both are read in the tests,
 from made-up files, and not yet seen in a real one. Files compressed with
 XZ or LZ4 (older systemd) are likewise tested from made-up files only.
 
+### Linux accounts and sign-ins (2026-12-17)
+
+On the same Debian 13 machine, from one collection:
+
+- `local_accounts`: all 28 accounts of `/etc/passwd` and `/etc/shadow`
+  agree with `getent passwd` and `getent shadow`: number, group, comment,
+  home, shell, password hash and the day the password was last set.
+- `local_groups`: all 56 groups agree with `getent group`: number and
+  members.
+- `login_records`: the 47 rows of the wtmpdb store (`/var/log/wtmp.db`,
+  which replaces `wtmp` on Debian 13): its 17 starts of the machine and
+  30 sessions agree with `wtmpdb last --json` on user, terminal, time
+  signed in and time signed out. The 37 records of the binary `wtmp` and
+  the one used place of `lastlog` are read with no errors but have not
+  been compared with another tool: Debian 13 no longer ships `utmpdump`
+  or a `last` that reads them.
+- `sudo_timestamps`: on Linux `sudo` counts its times from when the
+  machine started, not as dates; they are given in fields of their own
+  (`session_started_since_boot`, `authenticated_since_boot`). The one
+  file there was first collected twice, as `/run/sudo/ts/...` and as
+  `/var/run/sudo/ts/...`, `/var/run` being a link to `/run`: since then
+  a file two patterns reach through different folders is found once, on
+  macOS and Linux.
+- `sudoers` and `pam_config` read with no errors. Not compared with
+  another tool.
+
 ### First Windows run (unelevated, 2026-11-29)
 
 - 364 processes, 348 sockets, 4,130 PSReadLine lines, 0 DNS cache entries.

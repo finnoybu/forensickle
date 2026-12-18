@@ -15,6 +15,14 @@
       ],
       "module": "sudoers",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "/etc/sudoers",
+        "/etc/sudoers.d/*"
+      ],
+      "module": "sudoers",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

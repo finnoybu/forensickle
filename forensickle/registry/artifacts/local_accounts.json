@@ -2,7 +2,7 @@
   "artifact_id": "local_accounts",
   "display_name": "Local Accounts",
   "category": "System and Software",
-  "description": "The machine's own accounts: each account's name and number, when it was made, when its password was last set, and what it may do. On Windows from the SAM hive, with SIDs and groups; on a Mac from the directory service's files, where a password hash is said to be there and is not given.",
+  "description": "The machine's own accounts: each account's name and number, when it was made, when its password was last set, and what it may do. On Windows from the SAM hive, with SIDs and groups; on a Mac from the directory service's files, where a password hash is said to be there and is not given; on Linux from /etc/passwd and /etc/shadow, with the password hash as stored and its ageing.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -20,6 +20,14 @@
     "macos": {
       "source_paths": [
         "/var/db/dslocal/nodes/Default/users/*.plist"
+      ],
+      "module": "local_accounts",
+      "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "/etc/passwd",
+        "/etc/shadow"
       ],
       "module": "local_accounts",
       "source_type": "file"

@@ -2,7 +2,7 @@
   "artifact_id": "local_groups",
   "display_name": "Local Groups",
   "category": "System and Software",
-  "description": "The machine's own groups, those the system comes with and any made on the machine, each with its members. On Windows from the SAM hive; on a Mac from the directory service's files.",
+  "description": "The machine's own groups, those the system comes with and any made on the machine, each with its members. On Windows from the SAM hive; on a Mac from the directory service's files; on Linux from /etc/group and /etc/gshadow, with each group's administrators.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -20,6 +20,14 @@
     "macos": {
       "source_paths": [
         "/var/db/dslocal/nodes/Default/groups/*.plist"
+      ],
+      "module": "local_groups",
+      "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "/etc/group",
+        "/etc/gshadow"
       ],
       "module": "local_groups",
       "source_type": "file"
