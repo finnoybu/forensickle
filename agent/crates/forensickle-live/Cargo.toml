@@ -12,15 +12,13 @@ serde_json.workspace = true
 thiserror.workspace = true
 
 # The cross-platform process library is not used on Windows, where the
-# collectors call the Windows API directly.
+# collectors call the Windows API directly. libc gives the kernel's own
+# count of a process's threads on macOS, which the process library does
+# not, and the user database's name for a user's number on macOS and Linux.
 [target.'cfg(not(windows))'.dependencies]
+libc = "0.2"
 netstat2 = "0.11"
 sysinfo = { version = "0.37", default-features = false, features = ["system", "user"] }
-
-# The kernel's own count of a process's threads, which the process
-# library does not give on macOS.
-[target.'cfg(target_os = "macos")'.dependencies]
-libc = "0.2"
 
 # WMI, for the DNS client cache. Its COM bindings only build on Windows.
 [target.'cfg(windows)'.dependencies]
