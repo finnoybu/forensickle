@@ -664,7 +664,7 @@ impl Parser for ClaudeCodeConnectorLogs {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Macos]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -687,8 +687,15 @@ impl Parser for ClaudeCodeConnectorLogs {
     fn parse_each(&self, sources: &[SourceFile], sink: &mut Sink<'_>) -> Result<Value, ParseError> {
         let mut count = 0u64;
         for source in sources {
-            // `...\Cache\<where it was run>\mcp-logs-<connector>\<file>`.
-            let (_, parts) = under(&source.original_path, "Cache").unwrap_or_default();
+            // `...\claude-cli-nodejs\Cache\<where it was run>\mcp-logs-<connector>\<file>`
+            // on Windows; on macOS (`~/Library/Caches`) and Linux
+            // (`~/.cache`) the folder is named for the project with no
+            // `Cache` before it.
+            let (_, mut parts) =
+                under(&source.original_path, "claude-cli-nodejs").unwrap_or_default();
+            if parts.len() > 3 && parts[0].eq_ignore_ascii_case("Cache") {
+                parts.remove(0);
+            }
             let folder = parts.first().map(|part| part.to_string());
             let connector = parts
                 .get(1)
@@ -986,5 +993,23 @@ mod tests {
         assert!(logs[1]["raw"].as_str().unwrap().contains("extra"));
         assert_eq!(logs[2]["raw"], "not json");
         assert!(logs[2]["error"].as_str().unwrap().starts_with("not JSON"));
+
+        // macOS and Linux keep no `Cache` folder before the project's.
+        for path in [
+            "/Users/ada/Library/Caches/claude-cli-nodejs/-Users-ada-site/mcp-logs-mail/a.jsonl",
+            "/home/ada/.cache/claude-cli-nodejs/-home-ada-site/mcp-logs-mail/a.jsonl",
+        ] {
+            let logs = ClaudeCodeConnectorLogs
+                .parse(&[SourceFile::from_bytes(
+                    path,
+                    b"{\"debug\":\"x\"}\n".to_vec(),
+                )])
+                .unwrap();
+            assert!(logs[0]["project_folder"]
+                .as_str()
+                .unwrap()
+                .ends_with("-ada-site"));
+            assert_eq!(logs[0]["connector"], "mail");
+        }
     }
 }
