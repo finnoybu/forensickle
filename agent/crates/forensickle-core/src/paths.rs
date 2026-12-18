@@ -38,18 +38,57 @@ pub fn users_folder(env: &dyn Fn(&str) -> Option<String>) -> String {
     format!("{drive}\\Users")
 }
 
-/// The profile folders of this machine that are not in [`users_folder`],
-/// read once from its list of profiles.
+/// The profile folders of this machine that are not where profiles are
+/// by default, read once: on Windows from its list of profiles, outside
+/// [`users_folder`]; on Linux the home folders `/etc/passwd` gives that
+/// are not `/root` or a folder of `/home`, such as a service account's
+/// `/var/www` or `/var/lib/postgresql`, where a key that lets someone in
+/// can be kept as well as in a person's.
 fn profiles_elsewhere() -> &'static [String] {
     static ELSEWHERE: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-    ELSEWHERE.get_or_init(|| {
-        let env = |name: &str| std::env::var(name).ok();
-        crate::profiles::Profiles::load()
-            .outside(&users_folder(&env))
-            .into_iter()
-            .map(|(folder, _)| folder)
-            .collect()
+    ELSEWHERE.get_or_init(|| match Platform::current() {
+        Platform::Windows => {
+            let env = |name: &str| std::env::var(name).ok();
+            crate::profiles::Profiles::load()
+                .outside(&users_folder(&env))
+                .into_iter()
+                .map(|(folder, _)| folder)
+                .collect()
+        }
+        Platform::Linux => std::fs::read("/etc/passwd")
+            .map(|bytes| {
+                linux_homes_elsewhere(&String::from_utf8_lossy(&bytes))
+                    .into_iter()
+                    .filter(|home| Path::new(if home.is_empty() { "/" } else { home }).is_dir())
+                    .collect()
+            })
+            .unwrap_or_default(),
+        Platform::Macos => Vec::new(),
     })
+}
+
+/// The home folders of a Linux `/etc/passwd` that `~` does not reach as
+/// `/root` or `/home/*`, each once, without a trailing `/` (so `/` is
+/// empty).
+fn linux_homes_elsewhere(passwd: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for line in passwd.lines() {
+        let Some(home) = line.split(':').nth(5) else {
+            continue;
+        };
+        if !home.starts_with('/') {
+            continue;
+        }
+        let home = home.trim_end_matches('/').to_string();
+        let in_home = home
+            .strip_prefix("/home/")
+            .is_some_and(|rest| !rest.is_empty() && !rest.contains('/'));
+        if home == "/root" || home == "/home" || in_home || out.contains(&home) {
+            continue;
+        }
+        out.push(home);
+    }
+    out
 }
 
 /// What a collection's log is to say of the profiles that are not in
@@ -297,7 +336,18 @@ pub fn candidate_patterns_profiles(
             } else {
                 ["/root", "/home/*"]
             };
-            Ok(homes.iter().map(|home| format!("{home}{tail}")).collect())
+            let mut out: Vec<String> = homes.iter().map(|home| format!("{home}{tail}")).collect();
+            // A home elsewhere can be `/` or `/usr`: a pattern that goes
+            // down every folder is not followed from there.
+            if !tail.contains("**") {
+                for home in elsewhere {
+                    let there = format!("{home}{tail}");
+                    if !out.contains(&there) {
+                        out.push(there);
+                    }
+                }
+            }
+            Ok(out)
         }
     }
 }
@@ -627,6 +677,61 @@ mod tests {
             vec!["C:\\Windows\\System32\\winevt\\Logs\\*.evtx"]
         );
         assert!(candidate_patterns("%NOPE%\\x", Platform::Windows, &win_env).is_err());
+    }
+
+    #[test]
+    fn linux_homes_outside_root_and_home_are_searched_too() {
+        let passwd = "root:x:0:0:root:/root:/bin/bash\n\
+            daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n\
+            www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin\n\
+            web2:x:34:34::/var/www/:/usr/sbin/nologin\n\
+            ada:x:1000:1000:Ada:/home/ada:/bin/bash\n\
+            deep:x:1001:1001::/home/team/deep:/bin/bash\n\
+            nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin\n\
+            odd:x:2:2::/:/usr/sbin/nologin\n\
+            broken line\n";
+        let elsewhere = linux_homes_elsewhere(passwd);
+        assert_eq!(
+            elsewhere,
+            vec![
+                "/usr/sbin",
+                "/var/www",
+                "/home/team/deep",
+                "/nonexistent",
+                ""
+            ]
+        );
+        let none = |_: &str| None;
+        let nowhere = |_: &str| Vec::new();
+        let found = candidate_patterns_profiles(
+            "~/.ssh/authorized_keys",
+            Platform::Linux,
+            &none,
+            &nowhere,
+            &elsewhere,
+        )
+        .unwrap();
+        assert_eq!(
+            found,
+            vec![
+                "/root/.ssh/authorized_keys",
+                "/home/*/.ssh/authorized_keys",
+                "/usr/sbin/.ssh/authorized_keys",
+                "/var/www/.ssh/authorized_keys",
+                "/home/team/deep/.ssh/authorized_keys",
+                "/nonexistent/.ssh/authorized_keys",
+                "/.ssh/authorized_keys",
+            ]
+        );
+        let deep = candidate_patterns_profiles(
+            "~/**/notes.txt",
+            Platform::Linux,
+            &none,
+            &nowhere,
+            &elsewhere,
+        )
+        .unwrap();
+        assert_eq!(deep, vec!["/root/**/notes.txt", "/home/*/**/notes.txt"]);
     }
 
     #[test]
