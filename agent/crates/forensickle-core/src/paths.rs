@@ -111,15 +111,36 @@ pub fn expand_all_but(patterns: &[String], skip: &[String]) -> Expansion {
             Err(reason) => out.unresolved.push(format!("{folder}: {reason}")),
         }
     }
+    // The entry each path found is, by its folder's real path and its own
+    // name. On macOS and Linux two patterns can reach one entry through
+    // different folders (`/var/run` is a link to `/run` on Linux): it is
+    // found once, by the first. Two links to one file are two entries,
+    // and both are found.
+    let mut targets: Vec<PathBuf> = Vec::new();
     for pattern in patterns {
         match candidates_of(pattern) {
             Ok(candidates) => {
                 for candidate in candidates {
                     let found = glob_but(&candidate, &skipped, windows);
                     for path in found.paths {
-                        if !out.paths.contains(&path) {
-                            out.paths.push(path);
+                        if out.paths.contains(&path) {
+                            continue;
                         }
+                        if !windows {
+                            let entry =
+                                path.parent()
+                                    .zip(path.file_name())
+                                    .and_then(|(folder, name)| {
+                                        std::fs::canonicalize(folder).ok().map(|f| f.join(name))
+                                    });
+                            if let Some(target) = entry {
+                                if targets.contains(&target) {
+                                    continue;
+                                }
+                                targets.push(target);
+                            }
+                        }
+                        out.paths.push(path);
                     }
                     // Several patterns often pass through one folder (a
                     // database, its journal and its log): a folder that
@@ -876,6 +897,35 @@ mod tests {
         );
         assert!(streams(&["Downloads", "plain.txt:Zone.Identifier"]).is_empty());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_reached_by_two_paths_is_found_once_by_the_first() {
+        let root = std::env::temp_dir().join(format!("forensickle-twice-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("run/ts")).unwrap();
+        std::fs::write(root.join("run/ts/1000"), b"x").unwrap();
+        std::os::unix::fs::symlink(root.join("run"), root.join("var-run")).unwrap();
+        // A link to nothing is still found, once: it is evidence in
+        // itself. And a second link to the file is an entry of its own.
+        std::os::unix::fs::symlink(root.join("gone"), root.join("run/ts/dangling")).unwrap();
+        std::os::unix::fs::symlink(root.join("run/ts/1000"), root.join("run/ts/again")).unwrap();
+        let patterns = [
+            format!("{}/run/ts/*", root.display()),
+            format!("{}/var-run/ts/*", root.display()),
+        ];
+        let mut found = expand_all(&patterns).paths;
+        found.sort();
+        assert_eq!(
+            found,
+            vec![
+                root.join("run/ts/1000"),
+                root.join("run/ts/again"),
+                root.join("run/ts/dangling")
+            ]
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[cfg(unix)]
