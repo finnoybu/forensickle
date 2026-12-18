@@ -71,8 +71,21 @@ impl Parser for PsReadLine {
     }
 }
 
-/// The folder name directly under `Users` in a profile path.
+/// The user a path is in the home of: the folder name directly under
+/// `Users` (Windows, macOS), or under `/home` or `/var/home` (Linux), and
+/// `root` for `/root`. Empty for a home elsewhere (a service account's),
+/// which the path alone does not tell.
 pub(crate) fn username_from_path(path: &str) -> Option<&str> {
+    // Linux first: a folder named `users` inside a home is not macOS's.
+    if let Some(rest) = path
+        .strip_prefix("/home/")
+        .or_else(|| path.strip_prefix("/var/home/"))
+    {
+        return rest.split('/').next().filter(|name| !name.is_empty());
+    }
+    if path == "/root" || path.starts_with("/root/") {
+        return Some("root");
+    }
     let mut segments = path.split(['\\', '/']);
     segments.find(|s| s.eq_ignore_ascii_case("users"))?;
     segments.next().filter(|name| !name.is_empty())
@@ -97,6 +110,24 @@ mod tests {
         );
         for bytes in crate::text::as_utf16(text) {
             assert_eq!(read(&bytes), plain);
+        }
+    }
+    #[test]
+    fn the_user_is_read_from_a_home_on_each_system() {
+        let cases = [
+            ("C:\\Users\\jsmith\\NTUSER.DAT", Some("jsmith")),
+            ("/Users/ada/Library/x", Some("ada")),
+            ("/home/ada/.bashrc", Some("ada")),
+            ("/home/ada/users/team/notes", Some("ada")),
+            ("/var/home/ada/.zshrc", Some("ada")),
+            ("/root/.bashrc", Some("root")),
+            ("/root", Some("root")),
+            ("/rootfs/x", None),
+            ("/usr/share/ollama/.ollama/history", None),
+            ("/home/", None),
+        ];
+        for (path, user) in cases {
+            assert_eq!(username_from_path(path), user, "{path}");
         }
     }
     use crate::text::temp_source;
