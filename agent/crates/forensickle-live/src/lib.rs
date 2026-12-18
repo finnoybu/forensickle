@@ -23,6 +23,7 @@ mod mac_kernel;
 mod mac_launchd;
 mod mac_modules;
 mod mac_network;
+mod linux_state;
 mod mac_state;
 mod mac_trash;
 mod net_sessions;
@@ -244,6 +245,8 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &mac_state::SystemInfo,
     &mac_state::MountInfo,
     &mac_state::OpenFiles,
+    &linux_state::SystemInfo,
+    &linux_state::OpenFiles,
     &mac_network::MacInterfaces,
     &mac_network::MacNeighbours,
     &mac_network::RoutingTable,

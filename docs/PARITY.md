@@ -1812,6 +1812,41 @@ with the same checks as there. On the same Debian 13 machine:
 - Not found on this machine, so read only from made-up files: Claude
   Code's helpers and plans.
 
+### Linux system, open files, networks and Docker (2026-12-18)
+
+On the same Debian 13 machine, from one collection, as root:
+
+- `system_info` (read from `/proc`, `/sys` and `/etc`): 20 facts. The 14
+  that a tool on the machine also gives agree with it: the host's name
+  and the kernel's release, version and architecture (`hostname`,
+  `uname`), the system's name (`/etc/os-release`), the time zone
+  (`timedatectl`), the logical and physical processors (`nproc`,
+  `lscpu`), the memory (`free`), when it started (`uptime -s`, to the
+  second), the machine's and this start's identifiers, and the
+  firmware's model and identifier.
+- `open_files` (from `/proc/<pid>/fd` and `fdinfo`): 559, of the 35
+  processes with any. Against `lsof` a few minutes later, for the 32
+  processes in both: 538 of 540 descriptors are in both, and all 158
+  files among them have the same path. The one file open after it was
+  deleted is the one `lsof +L1` gives as a descriptor; its other 29 are
+  deleted files mapped into memory or running programs replaced since,
+  which are not descriptors.
+- `network_history`: the machine gets its address from dhcpcd, and no
+  NetworkManager or wpa_supplicant is there. The one lease agrees with
+  `dhcpcd -U` on all 7 fields read from it (address, mask, router, name
+  servers, DHCP server, lease time, domain). NetworkManager's files,
+  dhclient's and systemd-networkd's leases and wpa_supplicant's networks
+  are read only from made-up files.
+- `docker_containers` (from the engine's own files): the one container
+  agrees with `docker inspect` on all 17 fields compared (name, image
+  and its identifier, the times it was made, started and stopped,
+  whether it runs, its process, exit code, privileged, network mode,
+  binds, environment, command, restarts, mounts and networks), its 12
+  log lines with `docker logs` by their times, and the one image name
+  with `docker images`. A container's `hostconfig.json` is read beside
+  its `config.v2.json`; at first a collection, which gives a streamed
+  parser one source at a time, made two half containers of them.
+
 ### First Windows run (unelevated, 2026-11-29)
 
 - 364 processes, 348 sockets, 4,130 PSReadLine lines, 0 DNS cache entries.

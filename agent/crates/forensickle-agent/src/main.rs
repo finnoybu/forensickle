@@ -585,7 +585,6 @@ mod pending_parsers {
         "brave_history",
         "chrome_history",
         "dns_config",
-        "docker_containers",
         "environment_vars",
         "firefox_history",
         "firewall_rules",
@@ -594,12 +593,9 @@ mod pending_parsers {
         "kernel_modules",
         "ld_preload",
         "mount_info",
-        "network_history",
-        "open_files",
         "opera_history",
         "shell_configs",
         "syslog",
-        "system_info",
         "xdg_autostart",
     ];
 

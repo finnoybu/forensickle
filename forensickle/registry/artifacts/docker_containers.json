@@ -2,7 +2,7 @@
   "artifact_id": "docker_containers",
   "display_name": "Docker Containers",
   "category": "System and Software",
-  "description": "Docker container configuration, logs, and image metadata for running and stopped containers.",
+  "description": "Docker container configuration, logs, and image metadata for running and stopped containers, read from the files the Docker engine keeps (rootless Docker's too): each container with its command, environment, state, mounts, networks and how the host let it run (privileged, binds, capabilities, ports), each line its containers wrote, and each image name.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -11,10 +11,18 @@
     "linux": {
       "source_paths": [
         "/var/lib/docker/containers/*/config.v2.json",
-        "/var/lib/docker/containers/*/*.log"
+        "/var/lib/docker/containers/*/hostconfig.json",
+        "/var/lib/docker/containers/*/*-json.log",
+        "/var/lib/docker/containers/*/*-json.log.*",
+        "/var/lib/docker/image/*/repositories.json",
+        "~/.local/share/docker/containers/*/config.v2.json",
+        "~/.local/share/docker/containers/*/hostconfig.json",
+        "~/.local/share/docker/containers/*/*-json.log",
+        "~/.local/share/docker/containers/*/*-json.log.*",
+        "~/.local/share/docker/image/*/repositories.json"
       ],
       "module": "docker_containers",
-      "source_type": "live_data"
+      "source_type": "file"
     }
   },
   "investigative_tags": [

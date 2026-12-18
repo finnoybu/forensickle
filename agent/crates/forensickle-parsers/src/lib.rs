@@ -39,6 +39,7 @@ mod core_analytics;
 mod cron;
 mod cryptnet_cache;
 mod defender;
+mod docker;
 mod device_records;
 mod ds_store;
 mod environment;
@@ -60,6 +61,7 @@ mod jumplist;
 mod launchd;
 pub mod leveldb;
 mod linux_accounts;
+mod linux_network;
 mod linux_packages;
 mod lnk;
 mod login_items;
@@ -533,6 +535,8 @@ static PARSERS: &[&dyn Parser] = &[
     &systemd_units::SystemdTimers,
     &linux_packages::InstalledPackages,
     &linux_packages::PackageManagerLogs,
+    &linux_network::LinuxNetworkHistory,
+    &docker::DockerContainers,
     &install_log::InstallLog,
     &mac_keychain::Keychain,
     &mac_keychain_access::KeychainAccess,
