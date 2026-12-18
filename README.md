@@ -11,7 +11,7 @@ It is built for people who need forensic data without a forensics department: so
 
 Forensickle is a forensics tool only. It does not monitor endpoints, block threats, or replace an EDR or XDR product.
 
-> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 190 of the 192 artifacts it defines, checked on one Mac, with seventeen of them compared with mac_apt, two with osquery and the unified log with Apple's own command (see `docs/PARITY.md`). Linux has its artifacts defined and five parsed, and the server side is a prototype. Expect things to change.
+> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 190 of the 192 artifacts it defines, checked on one Mac, with seventeen of them compared with mac_apt, two with osquery and the unified log with Apple's own command (see `docs/PARITY.md`). Linux has its artifacts defined and six parsed, the systemd journal among them, compared with `journalctl` entry by entry, and the server side is a prototype. Expect things to change.
 
 ## Get Started Quick
 
@@ -83,7 +83,7 @@ The sections below say how it works, what it collects and how each artifact was 
 | Artifact definitions | 348 defined across Windows, macOS and Linux |
 | Windows artifacts parsed on the endpoint | 230 of 237, listed by group below |
 | macOS artifacts parsed on the endpoint | 190 of 192, listed by group below. The rest are collected and not yet parsed |
-| Linux artifacts parsed on the endpoint | 5 of 37: the process list, network connections, the hosts file, shell history and cron jobs. Shell history and cron jobs are tested with made-up files only. The rest are collected and not yet parsed |
+| Linux artifacts parsed on the endpoint | 6 of 37: the process list, network connections, the hosts file, shell history, cron jobs and the systemd journal. Shell history and cron jobs have been read from real files on one machine but not compared with another tool. The journal agrees with `journalctl` on every field of every entry on one machine (see `docs/PARITY.md`). The rest are collected and not yet parsed |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor, Autopsy or more than one of them. Results are in [docs/PARITY.md](docs/PARITY.md), and what those tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md). The macOS artifacts are not yet compared in that way; what seven macOS tools read, set against what Forensickle reads, is in [docs/COVERAGE_MACOS.md](docs/COVERAGE_MACOS.md) |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the test machine, with two file tables, every folder's index on both drives and the whole registry, took 3 minutes 2 seconds (2026-12-04); most of that is reading the folders' indexes on its hard disk |
 | Source file collection | Working, including locked files on Windows (NTFS). On macOS it needs Full Disk Access, and two folders macOS keeps from every program even then (the machine's KnowledgeC and, from macOS 27, each user's permissions database) are reported as not read |

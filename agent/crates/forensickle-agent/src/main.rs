@@ -607,7 +607,6 @@ mod pending_parsers {
         "ssh_config",
         "syslog",
         "system_info",
-        "systemd_journal",
         "systemd_services",
         "systemd_timers",
         "xdg_autostart",

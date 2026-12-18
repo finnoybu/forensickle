@@ -32,7 +32,8 @@ time:
 | macOS live state (processes, sockets, signed-in users, mounts) | Velociraptor | osquery |
 | macOS files on disk (property lists, SQLite databases, the shared file lists, FSEvents, the Spotlight store) | mac_apt | Velociraptor, where it has the artifact |
 | macOS sources Apple alone defines (the unified log, the background task list, the keychain) | Apple's own commands on the same machine (`log show`, `sfltool`, `security`) | mac_apt |
-| Linux artifacts | Velociraptor | none |
+| Linux sources systemd alone defines (the journal) | systemd's own commands on the same machine (`journalctl`) | none |
+| Other Linux artifacts | Velociraptor | none |
 
 Zimmerman's tools parse files and have no equivalent for live state, so
 Velociraptor is the reference there.
@@ -1668,6 +1669,24 @@ files with no `state.sqlite`.
   window, in 1 min 35 s: 191 artifacts, with no new error. Five property
   lists that macOS 12 keeps beside Biome's records were said not to be
   readable, and are now passed over.
+
+### The systemd journal, compared with `journalctl` (2026-12-17)
+
+The first Linux artifact compared. One collection on a Debian 13 machine
+(systemd 257) kept 18 journal files, all of the compact format with
+fields compressed by ZSTD, four of them set aside by journald as not
+closed cleanly. `parity/run_journalctl.py` writes each file out of the
+package, has `journalctl --file ... -o json --all` give every entry of it,
+and pairs the entries by file, sequence number and time.
+
+All 168,269 entries pair, with none on only one side. Every field of
+every pair agrees: about 3.1 million values, the ones given a name of
+their own (`message`, `unit`, `pid` and the rest) and those kept in
+`fields`, with the time in microseconds, the time since the machine
+started and the boot. That machine's journal had no value that is not
+text and no field given twice in one entry; both are read in the tests,
+from made-up files, and not yet seen in a real one. Files compressed with
+XZ or LZ4 (older systemd) are likewise tested from made-up files only.
 
 ### First Windows run (unelevated, 2026-11-29)
 

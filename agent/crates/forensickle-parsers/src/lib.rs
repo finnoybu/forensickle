@@ -129,6 +129,7 @@ mod spotlight_shortcuts;
 mod sqlite;
 mod srum;
 mod startup_folders;
+mod systemd_journal;
 mod task_cache;
 mod text;
 mod thumbcache;
@@ -521,6 +522,7 @@ static PARSERS: &[&dyn Parser] = &[
     &biome::Biome,
     &shell_history::ShellHistory,
     &cron::CronJobs,
+    &systemd_journal::SystemdJournal,
     &install_log::InstallLog,
     &mac_keychain::Keychain,
     &mac_keychain_access::KeychainAccess,
