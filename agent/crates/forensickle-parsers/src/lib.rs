@@ -60,6 +60,7 @@ mod jumplist;
 mod launchd;
 pub mod leveldb;
 mod linux_accounts;
+mod linux_packages;
 mod lnk;
 mod login_items;
 mod mac_accounts;
@@ -131,6 +132,7 @@ mod sqlite;
 mod srum;
 mod startup_folders;
 mod systemd_journal;
+mod systemd_units;
 mod task_cache;
 mod text;
 mod thumbcache;
@@ -527,6 +529,10 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_accounts::LinuxAccounts,
     &linux_accounts::LinuxGroups,
     &linux_accounts::LoginRecords,
+    &systemd_units::SystemdServices,
+    &systemd_units::SystemdTimers,
+    &linux_packages::InstalledPackages,
+    &linux_packages::PackageManagerLogs,
     &install_log::InstallLog,
     &mac_keychain::Keychain,
     &mac_keychain_access::KeychainAccess,

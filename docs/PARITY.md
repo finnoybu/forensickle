@@ -1745,6 +1745,41 @@ them empty).
 A failed sign-in, which would be written to `btmp`, was not made, so
 `btmp` is still read only from made-up files in the tests.
 
+### Linux services, packages and SSH (2026-12-18)
+
+On the same Debian 13 machine, from one collection:
+
+- `installed_packages`: all 1,029 packages of `/var/lib/dpkg/status`
+  agree with `dpkg-query` on name, version, architecture, status and
+  installed size, all 582 settings files on path, MD5 and whether dpkg
+  marks them obsolete, and all 1,029 descriptions' first lines. Two of
+  those first lines end in a space, which dpkg keeps; it is kept too.
+  The copy dpkg keeps from before its last change and the seven copies
+  in `/var/backups` are read as well (8,187 entries); they are not
+  compared.
+- `package_manager_logs`: all 14,229 lines of `dpkg.log` and its older
+  parts, gzip ones included, are read and dated. apt's `history.log`
+  gives 201 runs; the packages each list names, by action (1,049
+  installed, 342 upgraded, 131 removed, 50 purged), agree with a count
+  of the file's own lines. Both logs write the machine's clock time
+  with no zone, so `time` is empty and `time_local` is given.
+- `authorized_keys` and `known_hosts`: the fingerprint of each of the 1
+  and 5 keys agrees with `ssh-keygen -l`. `ssh_config`: 22 settings,
+  one for each line of the 3 files that says something.
+- `systemd_services`, `systemd_timers`: 245 and 20 files read: 168 and
+  11 units' own files, 8 drop-ins, 69 and 9 links that enable a unit.
+  The units the links in `/etc/systemd/system` enable are the ones
+  `systemctl list-unit-files --state=enabled` gives: 8 of 8 timers, and
+  24 of 24 services once a template (`name@.service`) is matched with
+  the instance its link names (`name@tty1.service`). Of the system units
+  that one file describes with no drop-in, all 127 services and 10
+  timers have the `Description` that `systemctl show` gives.
+
+Not yet collected: a unit masked by a link to `/dev/null` (5 here, in
+`/usr/lib/systemd/system`). The collector passes over a path that is not
+an ordinary file, so a link to a device is not in the package, and where
+a link points is not recorded for any file.
+
 ### First Windows run (unelevated, 2026-11-29)
 
 - 364 processes, 348 sockets, 4,130 PSReadLine lines, 0 DNS cache entries.

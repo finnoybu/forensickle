@@ -13,7 +13,8 @@
         "~/.ssh/config",
         "/etc/ssh/sshd_config",
         "/etc/ssh/ssh_config",
-        "/etc/ssh/sshd_config.d/*"
+        "/etc/ssh/sshd_config.d/*",
+        "/etc/ssh/ssh_config.d/*"
       ],
       "module": "ssh_config",
       "source_type": "file"

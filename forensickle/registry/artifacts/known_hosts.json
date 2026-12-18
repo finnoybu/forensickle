@@ -11,7 +11,10 @@
     "linux": {
       "source_paths": [
         "~/.ssh/known_hosts",
-        "/etc/ssh/ssh_known_hosts"
+        "~/.ssh/known_hosts2",
+        "~/.ssh/known_hosts.old",
+        "/etc/ssh/ssh_known_hosts",
+        "/etc/ssh/ssh_known_hosts2"
       ],
       "module": "known_hosts",
       "source_type": "file"

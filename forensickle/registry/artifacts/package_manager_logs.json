@@ -2,7 +2,7 @@
   "artifact_id": "package_manager_logs",
   "display_name": "Package Manager Logs",
   "category": "Logs",
-  "description": "Linux package manager logs recording software install, update, and removal operations.",
+  "description": "Linux package manager logs recording software install, update, and removal operations: each package of each apt run with its command line and the user who ran it, and each line of dpkg's log, older parts compressed with gzip or xz included. yum and dnf logs are given line by line.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

@@ -22,6 +22,8 @@
 //! `explicit_auth` (a program that must always be asked about), and
 //! `pf_rule` (a `line` of the packet filter's files, as `text`).
 //!
+//! The three SSH artifacts below are read the same way on Linux.
+//!
 //! `ssh_config`: one entry for each setting: `scope` (`server` or
 //! `client`), `line`, `block` (the `Host` or `Match` it is under),
 //! `keyword` and `value`.
@@ -142,7 +144,7 @@ impl Parser for SshConfig {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -196,7 +198,7 @@ impl Parser for AuthorizedKeys {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -253,7 +255,7 @@ impl Parser for KnownHosts {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
