@@ -63,6 +63,7 @@ pub mod leveldb;
 mod linux_accounts;
 mod linux_network;
 mod linux_packages;
+mod linux_startup;
 mod lnk;
 mod login_items;
 mod mac_accounts;
@@ -537,6 +538,10 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_packages::PackageManagerLogs,
     &linux_network::LinuxNetworkHistory,
     &docker::DockerContainers,
+    &linux_startup::LdPreload,
+    &linux_startup::ShellConfigs,
+    &linux_startup::InitScripts,
+    &linux_startup::KernelModules,
     &install_log::InstallLog,
     &mac_keychain::Keychain,
     &mac_keychain_access::KeychainAccess,

@@ -11,7 +11,8 @@
     "linux": {
       "source_paths": [
         "/var/spool/at/*",
-        "/var/spool/atjobs/*"
+        "/var/spool/atjobs/*",
+        "/var/spool/cron/atjobs/*"
       ],
       "module": "at_jobs",
       "source_type": "file"

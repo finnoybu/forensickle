@@ -2,7 +2,7 @@
   "artifact_id": "kernel_modules",
   "display_name": "Kernel Modules",
   "category": "System and Software",
-  "description": "Linux loaded kernel modules and module configuration files that extend kernel functionality.",
+  "description": "Linux loaded kernel modules and module configuration files that extend kernel functionality: each module loaded with its size, users and taint marks, each one told to load at boot, and each modprobe setting, commands run in place of loading a module included.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -13,7 +13,16 @@
         "/proc/modules",
         "/etc/modules",
         "/etc/modprobe.d/*",
-        "/etc/modules-load.d/*"
+        "/etc/modules-load.d/*",
+        "/etc/modprobe.conf",
+        "/run/modprobe.d/*",
+        "/usr/local/lib/modprobe.d/*",
+        "/usr/lib/modprobe.d/*",
+        "/lib/modprobe.d/*",
+        "/run/modules-load.d/*",
+        "/usr/local/lib/modules-load.d/*",
+        "/usr/lib/modules-load.d/*",
+        "/lib/modules-load.d/*"
       ],
       "module": "kernel_modules",
       "source_type": "file"

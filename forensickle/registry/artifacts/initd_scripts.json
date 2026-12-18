@@ -2,7 +2,7 @@
   "artifact_id": "initd_scripts",
   "display_name": "Init.d Scripts",
   "category": "Persistence",
-  "description": "Linux SysV init scripts that run services during system startup and shutdown.",
+  "description": "Linux SysV init scripts that run services during system startup and shutdown: each script with its header and text, and each link in an rc folder that starts or stops one at a runlevel.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -11,7 +11,11 @@
     "linux": {
       "source_paths": [
         "/etc/init.d/*",
-        "/etc/rc.local"
+        "/etc/rc.local",
+        "/etc/rc?.d/*",
+        "/etc/rc.d/init.d/*",
+        "/etc/rc.d/rc.local",
+        "/etc/rc.d/rc?.d/*"
       ],
       "module": "initd_scripts",
       "source_type": "file"

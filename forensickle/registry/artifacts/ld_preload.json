@@ -12,7 +12,8 @@
       "source_paths": [
         "/etc/ld.so.preload",
         "/etc/ld.so.conf",
-        "/etc/ld.so.conf.d/*"
+        "/etc/ld.so.conf.d/*",
+        "/etc/ld.so.conf.d/**/*"
       ],
       "module": "ld_preload",
       "source_type": "file"

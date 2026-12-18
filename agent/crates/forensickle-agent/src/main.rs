@@ -579,7 +579,6 @@ mod pending_parsers {
     /// out of the list, and the test below says so if it is left in.
     const MACOS: &[&str] = &[];
     const LINUX: &[&str] = &[
-        "at_jobs",
         "auditd",
         "auth_log",
         "brave_history",
@@ -589,12 +588,8 @@ mod pending_parsers {
         "firefox_history",
         "firewall_rules",
         "freedesktop_trash",
-        "initd_scripts",
-        "kernel_modules",
-        "ld_preload",
         "mount_info",
         "opera_history",
-        "shell_configs",
         "syslog",
         "xdg_autostart",
     ];

@@ -1812,6 +1812,31 @@ with the same checks as there. On the same Debian 13 machine:
 - Not found on this machine, so read only from made-up files: Claude
   Code's helpers and plans.
 
+### Linux persistence: preload, shell files, init scripts, modules and at (2026-12-18)
+
+On the same Debian 13 machine, from one collection, as root:
+
+- `at_jobs`: the machine had no `at`, so it was installed for the check
+  and one job queued for 2030. The job's number, queue, time to run and
+  command agree with `atq` and `at -c`. Linux `at` writes the same job
+  files as macOS, so the macOS parser reads both. `at`, and the mail
+  server it brought with it, were then removed.
+- `kernel_modules`: 166 loaded modules, the same names as `lsmod`, and
+  all 166 agree on size and number of users. The 19 `blacklist` and 8
+  `options` settings are the ones `modprobe -c` gives. Its 68 `softdep`
+  lines are not in any settings file: depmod writes them from the
+  modules themselves into `modules.softdep`, which is not read here.
+- `ld_preload`: no `/etc/ld.so.preload` on this machine. Every folder
+  `ldconfig -v` takes from the settings files is given; of the two given
+  that it does not list, one does not exist and the other it searches
+  anyway.
+- `initd_scripts`: every script in `/etc/init.d` (all with an LSB
+  header), and the 66 links in the `rc` folders, the same by runlevel,
+  start or stop, order and script as the folders hold.
+- `shell_configs`: all 15 start-up files on the machine, in `/etc` and
+  in every home `/etc/passwd` names, are read. For each, the lines given
+  equal those `grep` finds that are not blank and not only a comment.
+
 ### Linux system, open files, networks and Docker (2026-12-18)
 
 On the same Debian 13 machine, from one collection, as root:
