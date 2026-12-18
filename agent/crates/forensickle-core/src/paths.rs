@@ -338,8 +338,15 @@ pub fn candidate_patterns_profiles(
             };
             let mut out: Vec<String> = homes.iter().map(|home| format!("{home}{tail}")).collect();
             // A home elsewhere can be `/` or `/usr`: a pattern that goes
-            // down every folder is not followed from there.
-            if !tail.contains("**") {
+            // down folders from the home itself (`~/**`, `~/*/...`) is not
+            // followed from there. One that names its first folder
+            // (`~/.ollama/**`) stays inside that folder, and is.
+            let first = tail
+                .trim_start_matches('/')
+                .split('/')
+                .next()
+                .unwrap_or_default();
+            if !(tail.contains("**") && first.contains(['*', '?'])) {
                 for home in elsewhere {
                     let there = format!("{home}{tail}");
                     if !out.contains(&there) {
@@ -732,6 +739,16 @@ mod tests {
         )
         .unwrap();
         assert_eq!(deep, vec!["/root/**/notes.txt", "/home/*/**/notes.txt"]);
+        let named = candidate_patterns_profiles(
+            "~/.ollama/models/**/*",
+            Platform::Linux,
+            &none,
+            &nowhere,
+            &elsewhere,
+        )
+        .unwrap();
+        assert_eq!(named.len(), 7);
+        assert_eq!(named[6], "/.ollama/models/**/*");
     }
 
     #[test]
