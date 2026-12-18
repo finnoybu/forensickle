@@ -1700,10 +1700,16 @@ On the same Debian 13 machine, from one collection:
 - `login_records`: the 47 rows of the wtmpdb store (`/var/log/wtmp.db`,
   which replaces `wtmp` on Debian 13): its 17 starts of the machine and
   30 sessions agree with `wtmpdb last --json` on user, terminal, time
-  signed in and time signed out. The 37 records of the binary `wtmp` and
-  the one used place of `lastlog` are read with no errors but have not
-  been compared with another tool: Debian 13 no longer ships `utmpdump`
-  or a `last` that reads them.
+  signed in and time signed out. The 37 records of the binary `wtmp`
+  (21 sign-in prompts, 16 sessions) agree with `utmpdump` from Debian 12's
+  util-linux 2.38.1, run on the collected copy, on type, process, terminal
+  id, user, terminal, host, address and time, to the millisecond.
+  `utmpdump` does not print the session, end of process or exit status
+  fields, so those are not compared. `utmpdump` gives microseconds and 16
+  of the 37 times carry detail below the millisecond that Forensickle
+  does not give. The one used place of `lastlog` is read with no errors
+  but has not been compared with another tool: Debian 13 no longer ships
+  a `lastlog` that reads it.
 - `sudo_timestamps`: on Linux `sudo` counts its times from when the
   machine started, not as dates; they are given in fields of their own
   (`session_started_since_boot`, `authenticated_since_boot`). The one
