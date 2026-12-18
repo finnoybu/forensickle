@@ -8,6 +8,14 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "linux": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%/shell-snapshots/*",
+        "%CLAUDE_CONFIG_DIR%/backups/*"
+      ],
+      "module": "claude_code_settings_files",
+      "source_type": "file"
+    },
     "windows": {
       "source_paths": [
         "%CLAUDE_CONFIG_DIR%\\shell-snapshots\\*",

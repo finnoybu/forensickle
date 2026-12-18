@@ -8,6 +8,13 @@
   "parse_location": "client",
   "timeout": 900,
   "platforms": {
+    "linux": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%/projects/*/memory/**/*.md"
+      ],
+      "module": "claude_code_memory",
+      "source_type": "file"
+    },
     "windows": {
       "source_paths": [
         "%CLAUDE_CONFIG_DIR%\\projects\\*\\memory\\**\\*.md"

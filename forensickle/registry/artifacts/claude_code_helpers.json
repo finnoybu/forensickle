@@ -8,6 +8,13 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "linux": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%/projects/**/subagents/*.json"
+      ],
+      "module": "claude_code_helpers",
+      "source_type": "file"
+    },
     "windows": {
       "source_paths": [
         "%CLAUDE_CONFIG_DIR%\\projects\\**\\subagents\\*.json"

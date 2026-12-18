@@ -781,7 +781,13 @@ impl Parser for ClaudeCodeMessages {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Macos]
+        // Claude Code runs on Linux too; the desktop app, whose
+        // conversations this also reads, does not.
+        if self.id.starts_with("claude_code") {
+            &[Platform::Windows, Platform::Macos, Platform::Linux]
+        } else {
+            &[Platform::Windows, Platform::Macos]
+        }
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -980,7 +986,13 @@ impl Parser for ClaudeCodeSessions {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Macos]
+        // Claude Code runs on Linux too; the desktop app, whose
+        // conversations this also reads, does not.
+        if self.id.starts_with("claude_code") {
+            &[Platform::Windows, Platform::Macos, Platform::Linux]
+        } else {
+            &[Platform::Windows, Platform::Macos]
+        }
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -1153,7 +1165,7 @@ impl Parser for ClaudeCodeHistory {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Macos]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -2069,7 +2081,7 @@ impl Parser for AiToolCredentials {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Macos]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {

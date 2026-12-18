@@ -8,6 +8,13 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.ollama/history"
+      ],
+      "module": "ollama_history",
+      "source_type": "file"
+    },
     "windows": {
       "source_paths": [
         "%USERPROFILE%\\.ollama\\history"

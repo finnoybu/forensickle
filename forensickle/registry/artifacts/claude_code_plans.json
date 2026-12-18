@@ -8,6 +8,13 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "linux": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%/plans/*"
+      ],
+      "module": "claude_code_plans",
+      "source_type": "file"
+    },
     "windows": {
       "source_paths": [
         "%CLAUDE_CONFIG_DIR%\\plans\\*"

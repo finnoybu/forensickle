@@ -8,6 +8,14 @@
   "parse_location": "client",
   "timeout": 900,
   "platforms": {
+    "linux": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%/file-history/**/*",
+        "%CLAUDE_CONFIG_DIR%/projects/**/*.jsonl"
+      ],
+      "module": "claude_code_file_history",
+      "source_type": "file"
+    },
     "windows": {
       "source_paths": [
         "%CLAUDE_CONFIG_DIR%\\file-history\\**\\*",

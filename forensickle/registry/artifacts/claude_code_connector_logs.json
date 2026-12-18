@@ -8,6 +8,13 @@
   "parse_location": "client",
   "timeout": 1800,
   "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.cache/claude-cli-nodejs/*/mcp-logs-*/*.jsonl"
+      ],
+      "module": "claude_code_connector_logs",
+      "source_type": "file"
+    },
     "windows": {
       "source_paths": [
         "%LOCALAPPDATA%\\claude-cli-nodejs\\Cache\\*\\mcp-logs-*\\*.jsonl"

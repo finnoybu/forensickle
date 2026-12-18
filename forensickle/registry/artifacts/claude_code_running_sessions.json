@@ -8,6 +8,13 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "linux": {
+      "source_paths": [
+        "%CLAUDE_CONFIG_DIR%/sessions/*.json"
+      ],
+      "module": "claude_code_running_sessions",
+      "source_type": "file"
+    },
     "windows": {
       "source_paths": [
         "%CLAUDE_CONFIG_DIR%\\sessions\\*.json"

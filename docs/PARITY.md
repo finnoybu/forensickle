@@ -1787,6 +1787,31 @@ read from the running system (processes, connections, the journal),
 which change between runs; 99 sources were links and say where they
 point.
 
+### Linux AI tools: Claude Code and Ollama (2026-12-18)
+
+The Claude Code and Ollama parsers of macOS and Windows run on Linux too,
+with the same checks as there. On the same Debian 13 machine:
+
+- Claude Code: the prompt history (32), the transcript's messages (3,899)
+  and the connector logs (362, in 21 files) give one entry for each line
+  of the copies the package kept. The connector logs are in
+  `~/.cache/claude-cli-nodejs/<project>/` on Linux, as in
+  `~/Library/Caches/claude-cli-nodejs/<project>/` on macOS, with no
+  `Cache` folder before the project's as on Windows; the project and the
+  connector were read only from the Windows form until now, and are read
+  from all three.
+- Ollama: on Linux it runs as a service whose home is
+  `/usr/share/ollama`, so its models are there. All 4 models were found
+  there and agree with `ollama list` by name and tag; the service's own
+  key was found among the sign-in files. A per-user pattern that names
+  its first folder (`~/.ollama/...`) is now followed into such homes even
+  when it goes on with `**`; one that goes down from the home itself
+  (`~/**`) is still not, as the home can be `/`. Its log is in the
+  journal, and its desktop app (conversations, settings) does not exist
+  on Linux.
+- Not found on this machine, so read only from made-up files: Claude
+  Code's helpers and plans.
+
 ### First Windows run (unelevated, 2026-11-29)
 
 - 364 processes, 348 sockets, 4,130 PSReadLine lines, 0 DNS cache entries.
