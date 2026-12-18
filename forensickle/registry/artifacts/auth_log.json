@@ -13,7 +13,9 @@
         "/var/log/auth.log",
         "/var/log/auth.log.*",
         "/var/log/secure",
-        "/var/log/secure.*"
+        "/var/log/secure.*",
+        "/var/log/auth.log-*",
+        "/var/log/secure-*"
       ],
       "module": "auth_log",
       "source_type": "file"

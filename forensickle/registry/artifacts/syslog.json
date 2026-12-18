@@ -13,7 +13,9 @@
         "/var/log/syslog",
         "/var/log/syslog.*",
         "/var/log/messages",
-        "/var/log/messages.*"
+        "/var/log/messages.*",
+        "/var/log/syslog-*",
+        "/var/log/messages-*"
       ],
       "module": "syslog",
       "source_type": "file"

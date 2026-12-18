@@ -40,7 +40,7 @@
 //!                       machine's own clock) and all it printed
 //!                       (`text`)
 
-use std::io::Read;
+use std::io::{BufRead, BufReader, Read};
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
@@ -230,6 +230,148 @@ fn plain(source: &SourceFile) -> Result<Result<String, String>, ParseError> {
     Ok(Ok(String::from_utf8_lossy(&text).into_owned()))
 }
 
+/// Each message of a text log, given to `sink` as it is read; returns how
+/// many. Lines that do not begin with a time are more of the message
+/// before, or, at the head of a file, a message of their own.
+fn each_message(source: &SourceFile, sink: &mut Sink<'_>) -> Result<u64, ParseError> {
+    let io = |e| ParseError::Io {
+        path: source.original_path.clone(),
+        source: e,
+    };
+    let mut head = Vec::new();
+    source
+        .open()
+        .map_err(io)?
+        .take(3)
+        .read_to_end(&mut head)
+        .map_err(io)?;
+    let packed = head.starts_with(&[0x1f, 0x8b]);
+    if head.starts_with(b"BZh") {
+        sink(failed(
+            source,
+            SYSLOG_FIELDS,
+            "compressed with bzip2, which is not read",
+        ))?;
+        return Ok(1);
+    }
+    let opened = source.open().map_err(io)?;
+    let reader: Box<dyn BufRead + '_> = if packed {
+        Box::new(BufReader::new(flate2::read::MultiGzDecoder::new(opened)))
+    } else {
+        Box::new(BufReader::new(opened))
+    };
+    // The year a line without one was written in is the year the file
+    // was last written, or the one before where that would put the line
+    // after the file's end.
+    let written = source
+        .modified
+        .map(|modified| (year_of(modified), modified));
+    let mut count = 0;
+    let mut pending: Option<Map<String, Value>> = None;
+    for (number, read) in reader.split(b'\n').enumerate() {
+        let bytes = match read {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                if let Some(done) = pending.take() {
+                    sink(Value::Object(done))?;
+                    count += 1;
+                }
+                let why = if packed {
+                    format!("its gzip compression could not be undone: {error}")
+                } else {
+                    format!("reading stopped: {error}")
+                };
+                sink(failed(source, SYSLOG_FIELDS, why))?;
+                return Ok(count + 1);
+            }
+        };
+        let text = String::from_utf8_lossy(&bytes);
+        let line = text.strip_suffix('\r').unwrap_or(&text);
+        let Some(found) = stamp(line) else {
+            if line.trim().is_empty() {
+                continue;
+            }
+            match pending.as_mut() {
+                Some(before) => {
+                    let had = before["message"].as_str().unwrap_or("").to_string();
+                    before.insert("message".into(), json!(format!("{had}\n{line}")));
+                }
+                None => {
+                    let mut entry = begin(source, SYSLOG_FIELDS);
+                    entry.insert("line".into(), json!(number + 1));
+                    entry.insert("message".into(), json!(line));
+                    pending = Some(entry);
+                }
+            }
+            continue;
+        };
+        if let Some(done) = pending.take() {
+            sink(Value::Object(done))?;
+            count += 1;
+        }
+        let mut entry = begin(source, SYSLOG_FIELDS);
+        entry.insert("line".into(), json!(number + 1));
+        entry.insert("time".into(), json!(found.time));
+        entry.insert("time_text".into(), json!(found.text));
+        if let (Some((month, day, (hour, minute, second))), Some((year, modified))) =
+            (found.yearless, written)
+        {
+            let of = |year: i64| {
+                (days_to(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second) * 1000
+            };
+            // A day's allowance: the line is in the machine's own time
+            // and the file's time is in UTC.
+            let year = if of(year) > modified + 86_400_000 {
+                year - 1
+            } else {
+                year
+            };
+            entry.insert(
+                "time_local".into(),
+                json!(format!(
+                    "{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}"
+                )),
+            );
+        }
+        // `host program[123]: message`; a line the log's own keeper adds,
+        // `--- last message repeated 2 times ---`, has no program.
+        let (host, rest) = found.rest.split_once(' ').unwrap_or((found.rest, ""));
+        if host.starts_with("---") {
+            entry.insert("message".into(), json!(found.rest));
+        } else {
+            entry.insert("host".into(), json!(host));
+            // The program is one word: `name:`, `name[123]:`, or
+            // `name[123]` with more before the colon.
+            let (tag, message) = rest.split_once(' ').unwrap_or((rest, ""));
+            let named = tag
+                .strip_suffix(':')
+                .or_else(|| tag.ends_with(']').then_some(tag));
+            match named.filter(|tag| !tag.is_empty()) {
+                Some(tag) => {
+                    let (program, after) = tag.split_once('[').unwrap_or((tag, ""));
+                    entry.insert("process".into(), json!(program));
+                    entry.insert(
+                        "pid".into(),
+                        json!(after.trim_end_matches(']').parse::<u64>().ok()),
+                    );
+                    entry.insert("message".into(), json!(message));
+                }
+                None => {
+                    entry.insert("message".into(), json!(rest));
+                }
+            }
+        }
+        pending = Some(entry);
+    }
+    if let Some(done) = pending.take() {
+        sink(Value::Object(done))?;
+        count += 1;
+    }
+    Ok(count)
+}
+
+type Sink<'a> = dyn FnMut(Value) -> Result<(), ParseError> + 'a;
+
 pub struct SystemLog;
 
 impl Parser for SystemLog {
@@ -246,100 +388,55 @@ impl Parser for SystemLog {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let mut entries: Vec<Value> = Vec::new();
+        let mut entries = Vec::new();
         for source in sources {
-            let text = match plain(source)? {
-                Ok(text) => text,
-                Err(why) => {
-                    entries.push(failed(source, SYSLOG_FIELDS, why));
-                    continue;
-                }
-            };
-            let first = entries.len();
-            // The year a line without one was written in is the year
-            // the file was last written, or the one before where that
-            // would put the line after the file's end.
-            let written = source
-                .modified
-                .map(|modified| (year_of(modified), modified));
-            for (number, line) in text.lines().enumerate() {
-                let Some(found) = stamp(line) else {
-                    if line.trim().is_empty() {
-                        continue;
-                    }
-                    // More of the message before, or a line that
-                    // stands alone at the head of a file.
-                    if let Some(Value::Object(before)) =
-                        entries.get_mut(first..).and_then(|own| own.last_mut())
-                    {
-                        let had = before["message"].as_str().unwrap_or("").to_string();
-                        before.insert("message".into(), json!(format!("{had}\n{line}")));
-                    } else {
-                        let mut entry = begin(source, SYSLOG_FIELDS);
-                        entry.insert("line".into(), json!(number + 1));
-                        entry.insert("message".into(), json!(line));
-                        entries.push(Value::Object(entry));
-                    }
-                    continue;
-                };
-                let mut entry = begin(source, SYSLOG_FIELDS);
-                entry.insert("line".into(), json!(number + 1));
-                entry.insert("time".into(), json!(found.time));
-                entry.insert("time_text".into(), json!(found.text));
-                if let (Some((month, day, (hour, minute, second))), Some((year, modified))) =
-                    (found.yearless, written)
-                {
-                    let of = |year: i64| {
-                        (days_to(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second)
-                            * 1000
-                    };
-                    // A day's allowance: the line is in the machine's
-                    // own time and the file's time is in UTC.
-                    let year = if of(year) > modified + 86_400_000 {
-                        year - 1
-                    } else {
-                        year
-                    };
-                    entry.insert(
-                        "time_local".into(),
-                        json!(format!(
-                            "{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02}"
-                        )),
-                    );
-                }
-                // `host program[123]: message`; a line the log's own
-                // keeper adds, `--- last message repeated 2 times ---`,
-                // has no program.
-                let (host, rest) = found.rest.split_once(' ').unwrap_or((found.rest, ""));
-                if host.starts_with("---") {
-                    entry.insert("message".into(), json!(found.rest));
-                } else {
-                    entry.insert("host".into(), json!(host));
-                    // The program is one word: `name:`, `name[123]:`, or
-                    // `name[123]` with more before the colon.
-                    let (tag, message) = rest.split_once(' ').unwrap_or((rest, ""));
-                    let named = tag
-                        .strip_suffix(':')
-                        .or_else(|| tag.ends_with(']').then_some(tag));
-                    match named.filter(|tag| !tag.is_empty()) {
-                        Some(tag) => {
-                            let (program, after) = tag.split_once('[').unwrap_or((tag, ""));
-                            entry.insert("process".into(), json!(program));
-                            entry.insert(
-                                "pid".into(),
-                                json!(after.trim_end_matches(']').parse::<u64>().ok()),
-                            );
-                            entry.insert("message".into(), json!(message));
-                        }
-                        None => {
-                            entry.insert("message".into(), json!(rest));
-                        }
-                    }
-                }
-                entries.push(Value::Object(entry));
-            }
+            each_message(source, &mut |entry| {
+                entries.push(entry);
+                Ok(())
+            })?;
         }
         Ok(entries)
+    }
+}
+
+/// Linux's text logs, as a syslog daemon (rsyslog, syslog-ng) writes
+/// them: `auth_log` (`auth.log`, `secure`) and `syslog` (`syslog`,
+/// `messages`), with the same fields as `system_log`. A machine that
+/// keeps its log only in the systemd journal has neither.
+pub struct LinuxLog(pub &'static str);
+
+impl Parser for LinuxLog {
+    fn artifact_id(&self) -> &'static str {
+        self.0
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Linux]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        SYSLOG_FIELDS
+    }
+
+    fn streamed(&self) -> bool {
+        true
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        self.parse_each(sources, &mut |entry| {
+            entries.push(entry);
+            Ok(())
+        })?;
+        Ok(entries)
+    }
+
+    fn parse_each(&self, sources: &[SourceFile], sink: &mut Sink<'_>) -> Result<Value, ParseError> {
+        let mut messages = 0;
+        for source in sources {
+            messages += each_message(source, sink)?;
+        }
+        Ok(json!({ "messages": messages }))
     }
 }
 
@@ -611,6 +708,39 @@ mod tests {
             (&json!("kernel"), &Value::Null)
         );
         assert!(entries[1]["error"].as_str().unwrap().contains("bzip2"));
+    }
+
+    #[test]
+    fn linux_logs_are_read_as_the_system_log_is() {
+        let text = "Mar  1 09:30:00 box sshd[7]: Accepted publickey for ada from 192.0.2.4 port 50000 ssh2\n\
+            2024-03-01T09:30:01.123456-05:00 box sudo:      ada : TTY=pts/0 ; PWD=/home/ada ; USER=root ; COMMAND=/usr/bin/id\n\
+            2024-03-01T09:30:02.000000+00:00 box kernel: [    1.000000] a line\r\n\
+            \tand more of it\n";
+        let mut source = SourceFile::from_bytes("/var/log/auth.log", text.as_bytes().to_vec());
+        source.modified = Some(days_to(2024, 3, 2) * 86_400_000);
+        let mut entries = Vec::new();
+        let summary = LinuxLog("auth_log")
+            .parse_each(&[source], &mut |entry| {
+                entries.push(entry);
+                Ok(())
+            })
+            .unwrap();
+        crate::assert_declared_fields("auth_log", SYSLOG_FIELDS, &entries);
+        assert_eq!(summary, json!({ "messages": 3 }));
+        assert_eq!(entries[0]["process"], "sshd");
+        assert_eq!(entries[0]["time_local"], "2024-03-01 09:30:00");
+        assert_eq!(entries[1]["process"], "sudo");
+        assert_eq!(entries[1]["pid"], Value::Null);
+        assert_eq!(entries[1]["time"], 1_709_303_401_123_i64);
+        assert_eq!(
+            entries[1]["message"],
+            "     ada : TTY=pts/0 ; PWD=/home/ada ; USER=root ; COMMAND=/usr/bin/id"
+        );
+        assert_eq!(
+            entries[2]["message"],
+            "[    1.000000] a line\n\tand more of it"
+        );
+        assert_eq!(entries[2]["line"], 3);
     }
 
     #[test]

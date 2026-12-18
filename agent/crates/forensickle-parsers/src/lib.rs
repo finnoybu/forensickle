@@ -556,6 +556,8 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_saved_state::SavedApplicationState,
     &mac_spotlight::SpotlightStore,
     &mac_syslog::SystemLog,
+    &mac_syslog::LinuxLog("auth_log"),
+    &mac_syslog::LinuxLog("syslog"),
     &mac_syslog::TimeMachine,
     &mac_syslog::Periodic,
     &login_items::LoginItems,

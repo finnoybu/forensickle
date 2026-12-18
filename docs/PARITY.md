@@ -1812,6 +1812,28 @@ with the same checks as there. On the same Debian 13 machine:
 - Not found on this machine, so read only from made-up files: Claude
   Code's helpers and plans.
 
+### Linux text logs: auth_log and syslog (2026-12-18)
+
+The machine keeps its log only in the systemd journal, so rsyslog was
+installed for the check, a few messages written (with `logger`, and by
+using `sudo`), the machine collected, and rsyslog and the files it wrote
+then removed. rsyslog writes each line with an RFC 3339 time, which
+gives `time` in UTC; the older form without a year or zone, which
+`system_log` reads on macOS, is read the same way here.
+
+- `auth_log`: 16 lines, 16 entries, and every one is in the journal with
+  the same program, process and message, its time within a second.
+- `syslog`: 2,335 lines, 2,335 entries. The 8 that are not the kernel's
+  are in the journal the same way. The other 2,327 are the kernel's own
+  messages since the machine started, which rsyslog read from the
+  kernel's buffer as it started: every one is in the journal word for
+  word (the journal has 108 more the buffer no longer held), but
+  rsyslog wrote them all with the second it started, not when each
+  happened. An examiner should take a kernel line's time in such a file
+  as when it was written down, and the journal's as when it happened.
+- Both are read a line at a time, so a large log is not held whole; a
+  line that does not begin with a time is more of the message before.
+
 ### Linux persistence: preload, shell files, init scripts, modules and at (2026-12-18)
 
 On the same Debian 13 machine, from one collection, as root:

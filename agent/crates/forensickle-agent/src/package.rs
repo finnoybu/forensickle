@@ -4647,7 +4647,7 @@ mod tests {
         let registry = Registry::from_definitions(vec![
             def("hosts_file", "hosts"),
             def("dns_config", "missing"),
-            def("syslog", "other.conf"),
+            def("unported_log", "other.conf"),
         ])
         .unwrap();
         Fixture {
@@ -4665,7 +4665,7 @@ mod tests {
         };
         Profile {
             name: "test".into(),
-            artifacts: ["hosts_file", "dns_config", "syslog"]
+            artifacts: ["hosts_file", "dns_config", "unported_log"]
                 .into_iter()
                 .map(|id| (id.to_string(), setting))
                 .collect(),
@@ -4765,7 +4765,7 @@ mod tests {
             .unwrap()
         };
         let registry =
-            Registry::from_definitions(vec![def("dns_config"), def("hosts_file"), def("syslog")])
+            Registry::from_definitions(vec![def("dns_config"), def("hosts_file"), def("unported_log")])
                 .unwrap();
         let shared = Shared::plan(&registry, &profile(Collect::Upload), Platform::current());
         assert_eq!(shared.uses.values().copied().collect::<Vec<_>>(), [3]);
@@ -4784,7 +4784,7 @@ mod tests {
             .filter(|name| name.starts_with("sources"))
             .collect();
         assert_eq!(sources.len(), 1, "kept once: {sources:?}");
-        let records: Vec<&SourceRecord> = ["dns_config", "hosts_file", "syslog"]
+        let records: Vec<&SourceRecord> = ["dns_config", "hosts_file", "unported_log"]
             .iter()
             .map(|id| &run.manifest.artifacts[*id].source_files[0])
             .collect();
@@ -4804,7 +4804,7 @@ mod tests {
             })
         };
         assert!(!handed("dns_config"));
-        assert!(handed("hosts_file") && handed("syslog"));
+        assert!(handed("hosts_file") && handed("unported_log"));
         // The parser was given the shared reading.
         assert_eq!(run.manifest.artifacts["hosts_file"].entries, Some(2));
 
@@ -5086,10 +5086,10 @@ mod tests {
             }))
             .unwrap()
         };
-        // `syslog` names every file of the folder and `hosts_file` one of
-        // them. Only `syslog` is asked for.
+        // `unported_log` names every file of the folder and `hosts_file` one of
+        // them. Only `unported_log` is asked for.
         let registry =
-            Registry::from_definitions(vec![def("hosts_file", "hosts"), def("syslog", "*")])
+            Registry::from_definitions(vec![def("hosts_file", "hosts"), def("unported_log", "*")])
                 .unwrap();
         let setting = ArtifactSetting {
             parse: true,
@@ -5098,7 +5098,7 @@ mod tests {
         };
         let profile = Profile {
             name: "named_twice".into(),
-            artifacts: [("syslog".to_string(), setting)].into_iter().collect(),
+            artifacts: [("unported_log".to_string(), setting)].into_iter().collect(),
         };
         let run = collect(
             &registry,
@@ -5108,7 +5108,7 @@ mod tests {
             &fx.dir.join("out"),
         )
         .unwrap();
-        let records = &run.manifest.artifacts["syslog"].source_files;
+        let records = &run.manifest.artifacts["unported_log"].source_files;
         assert_eq!(records.len(), 2);
         for record in records {
             assert!(record.preserved, "{}", record.original_path);
@@ -6053,7 +6053,7 @@ mod tests {
             hash::hash_file(&fx.dir.join("etc/hosts")).unwrap().0
         );
         assert_eq!(run.manifest.artifacts["dns_config"].status, "no_sources");
-        assert_eq!(run.manifest.artifacts["syslog"].status, "parser_not_ported");
+        assert_eq!(run.manifest.artifacts["unported_log"].status, "parser_not_ported");
 
         let envelope: Value =
             serde_json::from_slice(&read_entry(&run.package_path, "results/hosts_file.json"))
@@ -6505,9 +6505,9 @@ mod tests {
         assert_eq!(record.size, packaged.len() as u64);
 
         // No parser yet, but the source is still preserved for later.
-        let syslog = &run.manifest.artifacts["syslog"];
-        assert_eq!(syslog.status, "collected");
-        assert!(syslog.source_files[0].preserved);
+        let unported = &run.manifest.artifacts["unported_log"];
+        assert_eq!(unported.status, "collected");
+        assert!(unported.source_files[0].preserved);
         std::fs::remove_dir_all(&fx.dir).unwrap();
     }
 }
