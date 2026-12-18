@@ -585,7 +585,6 @@ mod pending_parsers {
         "dns_config",
         "environment_vars",
         "firefox_history",
-        "firewall_rules",
         "freedesktop_trash",
         "mount_info",
         "opera_history",

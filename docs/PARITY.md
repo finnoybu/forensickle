@@ -1812,6 +1812,26 @@ with the same checks as there. On the same Debian 13 machine:
 - Not found on this machine, so read only from made-up files: Claude
   Code's helpers and plans.
 
+### Linux firewall rules (2026-12-18)
+
+On the same Debian 13 machine, which runs ufw, from one collection: 444
+entries from 29 files (ufw's rules, their backups, settings, start-up
+scripts and 39 application profiles, and an nftables file that is not
+loaded).
+
+- The 4 rules given to ufw agree with `ufw status numbered` on action,
+  port and protocol, and the 39 profiles with `ufw app list`.
+- ufw's three current IPv4 and three IPv6 rule files were loaded
+  together into a namespace of their own, and what iptables made of them
+  read back with `iptables-save`: the same number of rules in every
+  chain (42 and 80), and every rule agrees on protocol, ports, action,
+  interfaces and connection state. Two things differ only in how
+  iptables writes them back: it names `icmpv6` as `ipv6-icmp`, and it
+  adds `-m tcp` and `/32`, so a rule's text is not word for word what
+  the file says. Forensickle gives what the file says.
+- ufw makes some chains in its own code rather than in its files, so
+  loading its files alone fails; they were declared first for the check.
+
 ### Linux text logs: auth_log and syslog (2026-12-18)
 
 The machine keeps its log only in the systemd journal, so rsyslog was

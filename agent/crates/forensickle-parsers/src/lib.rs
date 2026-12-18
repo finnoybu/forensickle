@@ -61,6 +61,7 @@ mod jumplist;
 mod launchd;
 pub mod leveldb;
 mod linux_accounts;
+mod linux_firewall;
 mod linux_network;
 mod linux_packages;
 mod linux_startup;
@@ -558,6 +559,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_syslog::SystemLog,
     &mac_syslog::LinuxLog("auth_log"),
     &mac_syslog::LinuxLog("syslog"),
+    &linux_firewall::LinuxFirewall,
     &mac_syslog::TimeMachine,
     &mac_syslog::Periodic,
     &login_items::LoginItems,

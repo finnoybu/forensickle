@@ -2,7 +2,7 @@
   "artifact_id": "firewall_rules",
   "display_name": "Firewall Rules",
   "category": "Network",
-  "description": "Firewall rules. On Windows, every rule the registry holds, with the program, ports and addresses it is for, and each profile's settings: whether the firewall is on and whether it logs. On Linux, iptables and nftables rules.",
+  "description": "Firewall rules. On Windows, every rule the registry holds, with the program, ports and addresses it is for, and each profile's settings: whether the firewall is on and whether it logs. On Linux, the rules the machine loads as it starts: iptables' saved rule sets with each rule's parts, nftables' files, and ufw's rules (each as it was given to ufw, its backups included), settings, application profiles and start-up scripts.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -24,7 +24,15 @@
       "source_paths": [
         "/etc/iptables/rules.v4",
         "/etc/iptables/rules.v6",
-        "/etc/nftables.conf"
+        "/etc/nftables.conf",
+        "/etc/nftables.d/*",
+        "/etc/nftables/*",
+        "/etc/sysconfig/nftables.conf",
+        "/etc/sysconfig/iptables",
+        "/etc/sysconfig/ip6tables",
+        "/etc/ufw/*",
+        "/etc/ufw/applications.d/*",
+        "/etc/default/ufw"
       ],
       "module": "firewall_rules",
       "source_type": "file"
