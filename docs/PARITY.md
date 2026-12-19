@@ -1852,7 +1852,8 @@ SELinux refused, and failed sign-ins over SSH, with `su` and with `sudo`.
 - **A build for any Linux.** The agent built on Debian 13 does not start
   on Rocky 9, which has an older C library. Built for
   `x86_64-unknown-linux-musl` it has no need of one, and that build made
-  both of these collections.
+  both of these collections. `agent/linux/build.sh` makes it, and it is the
+  standard Linux build.
 
 ### Linux audit log, mounts, names, trash and more of systemd (2026-12-19)
 

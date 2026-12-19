@@ -15,7 +15,7 @@ Forensickle is a forensics tool only. It does not monitor endpoints, block threa
 
 ## Get Started Quick
 
-Want to try it before reading about it? On a Windows machine, this takes you from nothing to a report in about ten minutes. For a Mac, see [On a Mac](#on-a-mac) below.
+Want to try it before reading about it? On a Windows machine, this takes you from nothing to a report in about ten minutes. For a Mac, see [On a Mac](#on-a-mac) below, and for Linux, [On Linux](#on-linux).
 
 > **This is alpha software.** It is being tested, not released. It only reads from the machine it runs on, but run it on a machine you are free to experiment with, and expect rough edges. Windows is the platform that is furthest along; macOS works and is newer.
 
@@ -32,7 +32,7 @@ Want to try it before reading about it? On a Windows machine, this takes you fro
    target\release\forensickle-agent.exe collect --profile triage --output C:\forensickle-out
    ```
    `triage` is the quickest profile. `standard` and `full` gather more and take longer.
-5. **Read the report.** When it finishes it names the package it wrote. Beside it, in `C:\forensickle-out`, is an HTML report: open that in any browser. No server and no internet connection are needed.
+5. **Read the report.** When it finishes it names the package it wrote. Run `target\release\forensickle-agent.exe view <package>` with that name, and it writes an HTML report beside the package: open that in any browser. No internet connection is needed. (A large package is shown to your browser by the program itself instead.)
 
 Prefer a window to a command line? Run `target\release\forensickle-agent.exe` with nothing after it, pick where the package goes and which profile to use, and press the button.
 
@@ -51,6 +51,33 @@ The steps are the same with two differences: the program is best run as an appli
 5. **Read the report**, as above.
 
 The application is signed for the Mac that built it only. Sent to another Mac it will not open until the person there allows it (Privacy & Security, Open Anyway). From a command line, the same collection is `sudo agent/target/release/forensickle-agent collect --profile triage --output ~/forensickle-out`, with Full Disk Access given to the terminal it is run from.
+
+### On Linux
+
+The standard Linux build is one file with everything it needs inside it. Build it once, on any Linux machine you like, and copy it to the machines you collect from, older ones included.
+
+1. **Install Rust and get the code**, as above, then add what a self-contained build needs (on Debian or Ubuntu):
+   ```
+   sudo apt install musl-tools
+   rustup target add x86_64-unknown-linux-musl
+   ```
+2. **Build it.** From the folder you got:
+   ```
+   agent/linux/build.sh
+   ```
+   This writes `agent/target/release/forensickle-linux-x86_64` and says its SHA-256.
+3. **Run a collection**, on that machine or on one you copied the file to:
+   ```
+   sudo ./forensickle-linux-x86_64 collect --profile full --output ~/forensickle-out
+   ```
+   Use `full`: the two quicker profiles gather very little on Linux so far.
+4. **Read the report.** When it finishes it names the package it wrote. This writes the report beside it, as an HTML file to open in any browser:
+   ```
+   sudo ./forensickle-linux-x86_64 view <package>
+   ```
+   A large package is shown by the program itself instead, to a browser on the same machine. To read one from a machine with no browser, copy the package to one that has.
+
+It has been run on Debian 13 and on Rocky Linux 9 and 10. It is for the command line and has no window.
 
 Two things to know before you share what it produces:
 
@@ -166,15 +193,7 @@ The program is written to `agent/target/release/forensickle-agent` (`forensickle
 
 For a build with the command line only and no window, add `--no-default-features`.
 
-A Linux build made this way needs a C library at least as new as the one it was built with, so it may not start on an older system. To make one that runs on any x86-64 Linux, whatever its C library, on Debian or Ubuntu:
-
-```
-sudo apt install musl-tools
-rustup target add x86_64-unknown-linux-musl
-cargo build --release --no-default-features --target x86_64-unknown-linux-musl
-```
-
-That build is for the command line: it cannot open the window.
+On Linux, `agent/linux/build.sh` makes the standard build, one file that runs on any Linux of the same processor (see [On Linux](#on-linux)). It is for the command line only. `cargo build --release` makes one with the window, which needs a C library at least as new as the one it was built with and so may not start on an older system.
 
 ## Usage
 
