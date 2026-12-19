@@ -28,9 +28,27 @@
 //!                  name), `chain` (or the set or map it is in), and for
 //!                  a chain's `type` line, `policy`
 //!   `setting`      a setting of ufw (`ufw.conf`, `/etc/default/ufw`,
-//!                  `sysctl.conf`): `rule_name` and `value`
+//!                  `sysctl.conf`) or firewalld (`firewalld.conf`): `rule_name` and `value`
 //!   `application`  an application profile of ufw: `rule_name`, and the
 //!                  ports it opens as `destination_port`
+//!   `zone`         a zone of firewalld, or a policy between zones:
+//!                  `chain` (its name), `comment` (what it calls itself)
+//!                  and `policy`, what it does with what no rule of it
+//!                  covers (`DROP`, `%%REJECT%%`, `ACCEPT`; empty for the
+//!                  usual, which is to reject)
+//!   `zone_rule`    one thing a zone or policy says: `chain` (the zone),
+//!                  `rule_name` (the kind: `service`, `port`, `source`,
+//!                  `interface`, `rule` for a rich rule, `masquerade`,
+//!                  ...), `value` (a service's or interface's name), and
+//!                  what it gives of `protocol`, `source`, `destination`,
+//!                  `source_port`, `destination_port` and `action`
+//!   `definition`   one thing a service, set of addresses, ICMP type or
+//!                  helper of one's own says, or a rule of `direct.xml`:
+//!                  `chain` is the file's name
+//!                  firewalld's files are its permanent settings. Those
+//!                  it ships are in `/usr/lib/firewalld`, and a file of
+//!                  the same name in `/etc/firewalld` is used in its
+//!                  place. An older copy it keeps ends in `.old`
 //!   `script_line`  a line of a script ufw runs as it starts or stops
 //!                  (`before.init`, `after.init`)
 
@@ -108,13 +126,22 @@ impl Parser for LinuxFirewall {
                 entry.insert("text".into(), json!(said));
                 entry
             };
-            if path.contains("/applications.d/") {
+            if name.ends_with(".xml") || name.ends_with(".xml.old") {
+                if let Err(why) = firewalld(name, &text, &entry, &mut entries) {
+                    let mut entry = begin(source, FIELDS);
+                    entry.insert("error".into(), json!(why));
+                    entries.push(Value::Object(entry));
+                }
+            } else if path.contains("/applications.d/") {
                 applications(&text, &entry, &mut entries);
             } else if name.ends_with(".init") {
                 for (line, said) in said_lines(&text) {
                     entries.push(Value::Object(entry("script_line", line, &said)));
                 }
-            } else if name == "ufw.conf" || name == "sysctl.conf" || path.ends_with("/default/ufw")
+            } else if name == "ufw.conf"
+                || name == "sysctl.conf"
+                || name.starts_with("firewalld.conf")
+                || path.ends_with("/default/ufw")
             {
                 for (line, said) in said_lines(&text) {
                     let mut found = entry("setting", line, &said);
@@ -138,6 +165,110 @@ impl Parser for LinuxFirewall {
 }
 
 type Begin<'a> = dyn Fn(&str, usize, &str) -> Map<String, Value> + 'a;
+
+/// One of firewalld's files: a zone, a policy, or a definition.
+fn firewalld(
+    name: &str,
+    text: &str,
+    entry: &Begin<'_>,
+    entries: &mut Vec<Value>,
+) -> Result<(), String> {
+    let document = roxmltree::Document::parse(text).map_err(|why| format!("not read: {why}"))?;
+    let root = document.root_element();
+    let line =
+        |node: roxmltree::Node<'_, '_>| document.text_pos_at(node.range().start).row as usize;
+    let file = name.trim_end_matches(".old").trim_end_matches(".xml");
+    let rules = matches!(root.tag_name().name(), "zone" | "policy");
+    if rules {
+        let said = root
+            .children()
+            .find(|node| node.has_tag_name("short"))
+            .and_then(|node| node.text());
+        let tag = text[root.range()].split('>').next().unwrap_or_default();
+        let mut zone = entry("zone", line(root), &format!("{tag}>"));
+        zone.insert("chain".into(), json!(file));
+        zone.insert("policy".into(), json!(root.attribute("target")));
+        zone.insert("comment".into(), json!(said));
+        entries.push(Value::Object(zone));
+    }
+    for node in root.children().filter(roxmltree::Node::is_element) {
+        let kind = node.tag_name().name();
+        if matches!(kind, "short" | "description") {
+            continue;
+        }
+        let record = if rules { "zone_rule" } else { "definition" };
+        let mut found = entry(record, line(node), &text[node.range()]);
+        found.insert("chain".into(), json!(file));
+        found.insert("rule_name".into(), json!(kind));
+        // A rich rule says what it does in the elements inside it; the
+        // rest say it themselves.
+        for part in node.descendants().filter(roxmltree::Node::is_element) {
+            let place = |part: roxmltree::Node<'_, '_>| {
+                let said = ["address", "mac", "ipset"]
+                    .iter()
+                    .find_map(|key| part.attribute(*key))?;
+                let not = matches!(part.attribute("invert"), Some("True" | "true" | "yes"));
+                Some(if not {
+                    format!("!{said}")
+                } else {
+                    said.to_string()
+                })
+            };
+            let mut set = |field: &str, value: Option<String>| {
+                if let Some(value) = value {
+                    found.insert(field.into(), json!(value));
+                }
+            };
+            let own = |key: &str| part.attribute(key).map(str::to_string);
+            match part.tag_name().name() {
+                "source" => set("source", place(part)),
+                "destination" => set(
+                    "destination",
+                    place(part).or_else(|| own("ipv4")).or_else(|| own("ipv6")),
+                ),
+                "port" | "forward-port" => {
+                    set("destination_port", own("port"));
+                    set("protocol", own("protocol"));
+                    if let Some(to) = own("to-addr").or_else(|| own("to-port")) {
+                        let port = own("to-addr").and(own("to-port"));
+                        set(
+                            "action",
+                            Some(match port {
+                                Some(port) => format!("forward to {to}:{port}"),
+                                None => format!("forward to {to}"),
+                            }),
+                        );
+                    }
+                }
+                "source-port" => {
+                    set("source_port", own("port"));
+                    set("protocol", own("protocol"));
+                }
+                "protocol" => set("protocol", own("value")),
+                "accept" | "reject" | "drop" | "mark" => {
+                    set("action", Some(part.tag_name().name().to_string()));
+                }
+                "service" | "interface" | "icmp-block" | "icmp-type" | "helper" | "module"
+                | "ingress-zone" | "egress-zone" | "include" | "option" => {
+                    set("value", own("name").or_else(|| own("service")));
+                }
+                // Text, as an address of a set or a rule given direct.
+                "entry" | "passthrough" => set("value", part.text().map(str::to_string)),
+                "chain" => set("value", own("chain")),
+                _ => {}
+            }
+        }
+        if root.has_tag_name("direct") && kind == "rule" {
+            for (field, key) in [("table", "table"), ("value", "chain")] {
+                if let Some(said) = node.attribute(key) {
+                    found.insert(field.into(), json!(said));
+                }
+            }
+        }
+        entries.push(Value::Object(found));
+    }
+    Ok(())
+}
 
 /// Lines that say something, numbered from 1.
 fn said_lines(text: &str) -> Vec<(usize, String)> {
@@ -501,5 +632,55 @@ mod tests {
             .collect();
         assert_eq!(script.len(), 1);
         assert_eq!(script[0]["text"], "set -e");
+    }
+
+    #[test]
+    fn firewallds_zones_give_what_each_lets_in() {
+        let zone = r#"<?xml version="1.0" encoding="utf-8"?>
+<zone target="DROP">
+  <short>Work</short>
+  <description>Made up.</description>
+  <service name="ssh"/>
+  <source address="192.0.2.0/24"/>
+  <port port="8080" protocol="tcp"/>
+  <rule family="ipv4">
+    <source address="198.51.100.7" invert="True"/>
+    <port port="53" protocol="udp"/>
+    <accept/>
+  </rule>
+  <forward-port port="80" protocol="tcp" to-port="8080" to-addr="192.0.2.9"/>
+</zone>
+"#;
+        let entries = LinuxFirewall
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/etc/firewalld/zones/work.xml.old",
+                    zone.as_bytes().to_vec(),
+                ),
+                SourceFile::from_bytes(
+                    "/etc/firewalld/firewalld.conf",
+                    b"DefaultZone=work\n".to_vec(),
+                ),
+                SourceFile::from_bytes("/etc/firewalld/zones/bad.xml", b"<zone>".to_vec()),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("firewall_rules", FIELDS, &entries);
+        assert_eq!(entries.len(), 8);
+        assert_eq!(entries[0]["record"], "zone");
+        assert_eq!(entries[0]["chain"], "work");
+        assert_eq!(entries[0]["policy"], "DROP");
+        assert_eq!(entries[0]["comment"], "Work");
+        assert_eq!(entries[1]["rule_name"], "service");
+        assert_eq!(entries[1]["value"], "ssh");
+        assert_eq!(entries[1]["line"], 5);
+        assert_eq!(entries[2]["source"], "192.0.2.0/24");
+        assert_eq!(entries[3]["destination_port"], "8080");
+        assert_eq!(entries[4]["source"], "!198.51.100.7");
+        assert_eq!(entries[4]["protocol"], "udp");
+        assert_eq!(entries[4]["action"], "accept");
+        assert_eq!(entries[5]["action"], "forward to 192.0.2.9:8080");
+        assert_eq!(entries[6]["record"], "setting");
+        assert_eq!(entries[6]["rule_name"], "DefaultZone");
+        assert!(entries[7]["error"].as_str().unwrap().contains("not read"));
     }
 }

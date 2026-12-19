@@ -1812,6 +1812,48 @@ with the same checks as there. On the same Debian 13 machine:
 - Not found on this machine, so read only from made-up files: Claude
   Code's helpers and plans.
 
+### Linux of Red Hat's kind: Rocky Linux 9 and 10 (2026-12-19)
+
+Two virtual machines, from the publisher's images of Rocky Linux 9.9 and
+10.3. On each, by script: packages installed and one removed, firewalld
+rules, a person added, a service, a cron job and an `at` job, a file
+SELinux refused, and failed sign-ins over SSH, with `su` and with `sudo`.
+
+- **RPM's packages** are read from its database, 492 on Rocky 10 and 467
+  on Rocky 9. Name, version, architecture, time installed, size, signing
+  key and build host agree with `rpm -qa` for every one, as do the 433
+  and 434 settings files with their hashes and flags, the number of files
+  (59,891 and 57,047), and the 230 and 222 scripts packages run.
+- **A signature is not checked.** `signed`, `signing_key` and
+  `signed_time` are what the package's record says. The names and hashes
+  of all the files are in the database and are not given.
+- **dnf's history** agrees with a second reading of its database by
+  SQLite: 492 and 498 changes, each with its transaction, package,
+  architecture and action. The dates and command lines were compared by
+  eye with `dnf history`. Upgrades, and failed transactions, are tested
+  on made-up data only. The version dnf 5 keeps (Fedora) is not read.
+- **firewalld's** zones were read by eye against the files. What it ships
+  in `/usr/lib/firewalld` is read too, since a zone nobody has changed is
+  only there. What a service it ships opens (`http`, port 80) is not
+  given.
+- **Failed sign-ins** over SSH and with `su` are in `btmp` on both, which
+  on Debian 13 only those with `su` were.
+- **Unchanged parsers** agree with the machines' own commands: accounts
+  28 and 26 (`getent`), groups 48 and 46, loaded modules 66 and 66
+  (`lsmod`), and the 297 and 250 units `systemctl` lists of the kinds
+  read (services, timers, sockets and paths) were all found.
+- **Rocky 9 has a second journal**, in `/run`, under the number the
+  machine had when it first started. Most of what it holds is in the
+  other one too. `journalctl` gives such entries once; here each file is
+  read, so they are given for each file.
+- **More logs** are collected as `syslog`: `cron`, `maillog`, and the
+  `cron.log`, `mail.log`, `kern.log`, `daemon.log` and `user.log` of
+  Debian's kind.
+- **A build for any Linux.** The agent built on Debian 13 does not start
+  on Rocky 9, which has an older C library. Built for
+  `x86_64-unknown-linux-musl` it has no need of one, and that build made
+  both of these collections.
+
 ### Linux audit log, mounts, names, trash and more of systemd (2026-12-19)
 
 With these, every artifact defined for Linux has a parser. Each was read

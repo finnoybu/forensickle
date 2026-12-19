@@ -26,8 +26,28 @@
 //!                   `obsolete` where dpkg marks it so): a file that no
 //!                   longer has that hash was changed after
 //!   other_fields    every other field, by name
-//! The RPM database (`rpmdb.sqlite`) is collected and not yet read: it
-//! gives one entry saying so.
+//! and for each package RPM's database holds
+//! (`/var/lib/rpm/rpmdb.sqlite`, with its write-ahead log), with
+//! `database` `rpm`, the same fields where RPM has them (`version` is
+//! `epoch:version-release`, `section` RPM's group, `maintainer` its
+//! packager, `source` its source package, `replaces` what it obsoletes),
+//! and:
+//!   vendor, license, build_host, build_time
+//!   installed_time  when it was put in place, which dpkg does not keep
+//!   installed_bytes its size
+//!   signed          whether it carries a signature. The signature is
+//!                   not checked: `signing_key` and `signed_time` are
+//!                   what it says of itself
+//!   file_count      how many files it has. Their names and hashes are
+//!                   in the database, and are not given here
+//!   conffiles       its settings files, each with the hash it came with
+//!                   (`path`, the hash by the name of its kind, and
+//!                   `kept_if_changed`)
+//!   scripts         what it runs as it is installed or removed: `when`,
+//!                   `program` and `text`
+//! A key given to RPM is a package too, named `gpg-pubkey`. The older
+//! forms of RPM's database (`Packages`, `Packages.db`) are collected and
+//! not read: each gives one entry saying so.
 //!
 //! `package_manager_logs`: one entry for each thing done.
 //! - `apt_history` (`/var/log/apt/history.log`, older parts beside it,
@@ -41,8 +61,19 @@
 //!   `configure`, `trigproc`, `status`, `startup`, `conffile`), with
 //!   what the line gives of `package`, `architecture`, `old_version`,
 //!   `version`, `state` and `conffile`.
-//! - `yum`, `dnf`: one entry for each line, as `text`; not yet read
-//!   further.
+//! - `dnf_history` (`/var/lib/dnf/history.sqlite`, with its write-ahead
+//!   log): an entry for each package of each transaction, with its
+//!   `transaction` number, `time` and `end_time` (UTC), `command_line`
+//!   (what was given to dnf), `requested_by` (the user's number),
+//!   `transaction_state` and `comment`, and the package's `action`,
+//!   `reason` (`user`, `dependency`, `weak_dependency`, `group`, ...),
+//!   `state` and `repository`. A transaction that changed no package, or
+//!   that dnf kept the `output` of, has an entry of its own.
+//! - `yum`, `dnf` (`dnf.log`), `dnf_rpm` (`dnf.rpm.log`): one entry for
+//!   each line, with its `time` and `level`, and where it says what was
+//!   done to a package, `action`, `package`, `architecture` and
+//!   `version` or `old_version`. yum writes no year: its time is only in
+//!   `time_text`.
 //!
 //! Older parts compressed with gzip or xz are read.
 //! Fields of every entry: `log`, `line`, `time`, `time_local`,
@@ -63,7 +94,7 @@ use crate::{ParseError, Parser, SourceFile};
 
 macro_rules! fields {
     ($name:ident: $($own:literal),* $(,)?) => {
-        const $name: &[&str] = &[
+        pub(crate) const $name: &[&str] = &[
             "path", "name", "username", "user_sid", "file_created", "file_modified",
             "file_accessed", "file_changed", "file_size",
             $($own,)*
@@ -72,7 +103,7 @@ macro_rules! fields {
     };
 }
 
-fn begin(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
+pub(crate) fn begin(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
     let mut entry = file_fields(source);
     for field in fields {
         entry.entry((*field).to_string()).or_insert(Value::Null);
@@ -116,6 +147,8 @@ fields!(PACKAGE_FIELDS:
     "maintainer", "section", "priority", "homepage", "installed_size", "essential",
     "protected", "summary", "description", "depends", "pre_depends", "recommends",
     "suggests", "conflicts", "breaks", "replaces", "provides", "conffiles", "other_fields",
+    "vendor", "license", "build_host", "build_time", "installed_time", "installed_bytes",
+    "signed", "signing_key", "signed_time", "file_count", "scripts",
 );
 
 pub struct InstalledPackages;
@@ -137,12 +170,19 @@ impl Parser for InstalledPackages {
         let mut entries = Vec::new();
         for source in sources {
             let name = file_name(&source.original_path);
-            if name.starts_with("rpmdb") {
+            if crate::sqlite::is_side_file(name) {
+                continue;
+            }
+            if name == "rpmdb.sqlite" {
+                crate::linux_rpm::packages(sources, source, &mut entries)?;
+                continue;
+            }
+            if name == "Packages" || name == "Packages.db" {
                 let mut entry = begin(source, PACKAGE_FIELDS);
                 entry.insert("database".into(), json!("rpm"));
                 entry.insert(
                     "error".into(),
-                    json!("the RPM database is collected and not yet read"),
+                    json!("an older form of RPM's database, collected and not read"),
                 );
                 entries.push(Value::Object(entry));
                 continue;
@@ -294,7 +334,8 @@ fn package(
 fields!(LOG_FIELDS:
     "log", "line", "time", "time_local", "time_text", "end_local", "action", "package",
     "architecture", "old_version", "version", "automatic", "state", "conffile",
-    "command_line", "requested_by", "run_error", "text",
+    "command_line", "requested_by", "run_error", "text", "level", "transaction", "end_time",
+    "transaction_state", "comment", "reason", "repository", "output",
 );
 
 pub struct PackageManagerLogs;
@@ -316,12 +357,21 @@ impl Parser for PackageManagerLogs {
         let mut entries = Vec::new();
         for source in sources {
             let name = file_name(&source.original_path);
+            if crate::sqlite::is_side_file(name) {
+                continue;
+            }
+            if name == "history.sqlite" {
+                crate::linux_rpm::history(sources, source, &mut entries)?;
+                continue;
+            }
             let log = if name.starts_with("history.log") {
                 "apt_history"
             } else if name.starts_with("dpkg.log") {
                 "dpkg"
             } else if name.starts_with("yum") {
                 "yum"
+            } else if name.starts_with("dnf.rpm") {
+                "dnf_rpm"
             } else if name.starts_with("dnf") {
                 "dnf"
             } else {
@@ -349,6 +399,7 @@ impl Parser for PackageManagerLogs {
                         entry.insert("log".into(), json!(log));
                         entry.insert("line".into(), json!(at + 1));
                         entry.insert("text".into(), json!(line));
+                        crate::linux_rpm::log_line(&mut entry, line);
                         entries.push(Value::Object(entry));
                     }
                 }
@@ -583,7 +634,7 @@ mod tests {
             .parse(&[
                 source("/var/lib/dpkg/status", STATUS.as_bytes()),
                 source("/var/backups/dpkg.status.1.gz", &packed),
-                source("/var/lib/rpm/rpmdb.sqlite", b"SQLite format 3\0"),
+                source("/var/lib/rpm/Packages", b"\0\0\0\0"),
             ])
             .unwrap();
         crate::assert_declared_fields("installed_packages", PACKAGE_FIELDS, &entries);
@@ -612,10 +663,7 @@ mod tests {
         assert_eq!(entries[2]["database"], "backup");
         assert_eq!(entries[2]["package"], "example");
         assert_eq!(entries[4]["database"], "rpm");
-        assert!(entries[4]["error"]
-            .as_str()
-            .unwrap()
-            .contains("not yet read"));
+        assert!(entries[4]["error"].as_str().unwrap().contains("not read"));
     }
 
     #[test]

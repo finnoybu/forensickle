@@ -2,7 +2,7 @@
   "artifact_id": "package_manager_logs",
   "display_name": "Package Manager Logs",
   "category": "Logs",
-  "description": "Linux package manager logs recording software install, update, and removal operations: each package of each apt run with its command line and the user who ran it, and each line of dpkg's log, older parts compressed with gzip or xz included. yum and dnf logs are given line by line.",
+  "description": "Linux package manager logs recording software install, update, and removal operations: each package of each apt run with its command line and the user who ran it, and each line of dpkg's log, older parts compressed with gzip or xz included. dnf's history gives each package of each transaction with its command line and the number of the user who ran it, and the logs of yum and dnf are given line by line with the package each line is about.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -15,7 +15,13 @@
         "/var/log/dpkg.log",
         "/var/log/dpkg.log.*",
         "/var/log/yum.log",
-        "/var/log/dnf.log"
+        "/var/log/dnf.log",
+        "/var/log/dnf.log.*",
+        "/var/log/dnf.rpm.log",
+        "/var/log/dnf.rpm.log.*",
+        "/var/log/yum.log-*",
+        "/var/lib/dnf/history.sqlite",
+        "/var/lib/dnf/history.sqlite-wal"
       ],
       "module": "package_manager_logs",
       "source_type": "file"

@@ -2,7 +2,7 @@
   "artifact_id": "installed_packages",
   "display_name": "Installed Packages",
   "category": "System and Software",
-  "description": "Linux installed software packages from dpkg, rpm, and other package managers. dpkg's database is read with the copy it keeps from before its last change and the daily copies in /var/backups, so that a package removed since can still be seen, with the settings files each package put in place and their hashes. The RPM database is collected and not yet read.",
+  "description": "Linux installed software packages from dpkg, rpm, and other package managers. dpkg's database is read with the copy it keeps from before its last change and the daily copies in /var/backups, so that a package removed since can still be seen, with the settings files each package put in place and their hashes. RPM's database gives each package with when it was installed, who built it, whether it carries a signature and by which key, its settings files with their hashes, and the scripts it runs.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -13,7 +13,10 @@
         "/var/lib/dpkg/status",
         "/var/lib/dpkg/status-old",
         "/var/backups/dpkg.status.*",
-        "/var/lib/rpm/rpmdb.sqlite"
+        "/var/lib/rpm/rpmdb.sqlite",
+        "/var/lib/rpm/rpmdb.sqlite-wal",
+        "/var/lib/rpm/Packages",
+        "/var/lib/rpm/Packages.db"
       ],
       "module": "installed_packages",
       "source_type": "file"
