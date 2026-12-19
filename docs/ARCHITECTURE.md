@@ -825,8 +825,6 @@ reads it. Such a mistake must cost one artifact and not the collection:
   accounts. The bearer token is a placeholder for real agent authentication.
 - **Agent.** No installer or
   service.
-- **The macOS triage and standard profiles** have not been run on a Mac yet:
-  their lists were chosen from the definitions.
 
 ## Build and run
 
