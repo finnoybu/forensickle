@@ -581,10 +581,8 @@ mod pending_parsers {
     const LINUX: &[&str] = &[
         "auditd",
         "dns_config",
-        "environment_vars",
         "freedesktop_trash",
         "mount_info",
-        "xdg_autostart",
     ];
 
     /// A definition that says an artifact can be parsed on a platform has

@@ -1,13 +1,19 @@
-//! Environment variables on macOS, as the files that set them say.
+//! Environment variables on macOS and Linux, as the files that set them
+//! say.
 //!
-//! macOS keeps no one list of them. A program started from a shell is
+//! Neither keeps one list of them. A program started from a shell is
 //! given what the shell's start-up files set, and those are read here:
 //! the machine's in `/etc` and each person's in their home folder. The
 //! search path is put together by `path_helper` from `/etc/paths` and
 //! the files in `/etc/paths.d`, one folder to a line.
 //!
+//! On Linux the files a desktop session's scripts are in are read too,
+//! and those PAM and systemd take variables from, which are not a
+//! shell's (see `linux_environment`).
+//!
 //! They decide where programs are looked for, and a number of them make
-//! a program load code it was not written to (`DYLD_INSERT_LIBRARIES`,
+//! a program load code it was not written to
+//! (`DYLD_INSERT_LIBRARIES`, `LD_PRELOAD`,
 //! a folder put first in `PATH`). So they are both a setting worth
 //! knowing and a way of staying on a machine.
 //!
@@ -23,12 +29,17 @@
 //!                      machine's
 //!   file_modified      when the file was last written, UTC epoch ms
 //!   scope              `machine` or `user`
-//!   shell              `zsh`, `bash`, `sh`, `fish`, `launchd`, or
-//!                      `path_helper` for the lists of folders
+//!   shell              `zsh`, `bash`, `sh`, `csh`, `fish`, `launchd`,
+//!                      `path_helper` for the lists of folders, or
+//!                      `pam` or `systemd` for the files those read
 //!   line               the line's number in the file
 //!   action             `set`, `export` (an existing variable passed on,
 //!                      with no value given), `unset`, `path entry`,
-//!                      `reads file`, or `runs command`
+//!                      `reads file`, or `runs command`. In PAM's and
+//!                      systemd's files also `set by default` (a
+//!                      `DEFAULT` of `pam_env.conf`, used where its
+//!                      `OVERRIDE` is empty) and `ignored` (a line the
+//!                      program would not take)
 //!   name               the variable; `PATH` or `MANPATH` for an entry
 //!                      of a list of folders
 //!   value              what it is set to, as written: a reference to
@@ -38,16 +49,18 @@
 //!   statement          the line as written
 //!
 //! What a launch agent or daemon is given is in its own property list,
-//! and is with the launch items.
+//! and is with the launch items; what a systemd service is given is in
+//! its unit.
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 
+use crate::linux_environment::{pam_conf, pam_environment, systemd};
 use crate::lnk::bytes_of;
 use crate::psreadline::username_from_path;
 use crate::{ParseError, Parser, SourceFile};
 
-pub struct EnvironmentVarsMac;
+pub struct EnvironmentFiles;
 
 const FIELDS: [&str; 11] = [
     "source",
@@ -66,10 +79,10 @@ const FIELDS: [&str; 11] = [
 /// The longest file read as a start-up file: more is not one.
 const LARGEST: usize = 4 * 1024 * 1024;
 
-struct Found {
-    action: &'static str,
-    name: Option<String>,
-    value: Option<String>,
+pub(crate) struct Found {
+    pub(crate) action: &'static str,
+    pub(crate) name: Option<String>,
+    pub(crate) value: Option<String>,
     exported: Option<bool>,
 }
 
@@ -84,6 +97,19 @@ fn kind(path: &str) -> (&'static str, Option<&'static str>) {
         ("path_helper", Some("MANPATH"))
     } else if name == "launchd.conf" {
         ("launchd", None)
+    } else if path.ends_with("/etc/default/locale")
+        || matches!(name, "environment" | "pam_env.conf" | ".pam_environment")
+    {
+        ("pam", None)
+    } else if path.contains("/environment.d/") || name == "locale.conf" {
+        ("systemd", None)
+    } else if name.ends_with(".csh")
+        || matches!(
+            name,
+            "csh.cshrc" | "csh.login" | ".cshrc" | ".tcshrc" | ".login"
+        )
+    {
+        ("csh", None)
     } else if name.ends_with(".fish") {
         ("fish", None)
     } else if name.contains("zsh") || name.starts_with(".zprofile") || name == ".zlogin" {
@@ -197,7 +223,7 @@ fn unquoted(value: &str) -> String {
     }
 }
 
-fn is_name(text: &str) -> bool {
+pub(crate) fn is_name(text: &str) -> bool {
     let mut chars = text.chars();
     chars
         .next()
@@ -212,7 +238,7 @@ fn assignment(word: &str) -> Option<(String, String)> {
     is_name(name).then(|| (name.to_string(), unquoted(value)))
 }
 
-fn found(
+pub(crate) fn found(
     action: &'static str,
     name: Option<&str>,
     value: Option<String>,
@@ -320,13 +346,13 @@ fn read(statement: &str, shell: &str) -> Vec<Found> {
     }
 }
 
-impl Parser for EnvironmentVarsMac {
+impl Parser for EnvironmentFiles {
     fn artifact_id(&self) -> &'static str {
         "environment_vars"
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -364,6 +390,23 @@ impl Parser for EnvironmentVarsMac {
                 entry.insert("statement".into(), json!(statement));
                 entries.push(Value::Object(entry));
             };
+            let others = match shell {
+                "pam"
+                    if path.ends_with("environment") && !path.ends_with(".pam_environment")
+                        || path.ends_with("/locale") =>
+                {
+                    Some(pam_environment(&text))
+                }
+                "pam" => Some(pam_conf(&text)),
+                "systemd" => Some(systemd(&text)),
+                _ => None,
+            };
+            if let Some(others) = others {
+                for (line, statement, found) in others {
+                    push(line, &statement, found);
+                }
+                continue;
+            }
             // A line that ends in a backslash goes on in the next.
             let mut whole = String::new();
             let mut began = 0;
@@ -400,6 +443,12 @@ impl Parser for EnvironmentVarsMac {
                     for lead in ["then ", "else ", "do ", "{ "] {
                         bare = bare.strip_prefix(lead).unwrap_or(bare).trim_start();
                     }
+                    // So is what stands after a `case`'s pattern.
+                    if let Some((pattern, after)) = bare.split_once(')') {
+                        if !pattern.contains(['(', ' ', '"', '\'', '=']) {
+                            bare = after.trim_start();
+                        }
+                    }
                     for found in read(bare, shell) {
                         push(began, &statement, found);
                     }
@@ -416,10 +465,10 @@ mod tests {
     use crate::assert_declared_fields;
 
     fn read_file(path: &str, text: &str) -> Vec<Value> {
-        let entries = EnvironmentVarsMac
+        let entries = EnvironmentFiles
             .parse(&[SourceFile::from_bytes(path, text.as_bytes().to_vec())])
             .unwrap();
-        assert_declared_fields("environment_vars", EnvironmentVarsMac.fields(), &entries);
+        assert_declared_fields("environment_vars", EnvironmentFiles.fields(), &entries);
         entries
     }
 
@@ -531,6 +580,28 @@ mod tests {
         assert_eq!(short(&launchd[1]), ("set".into(), "X".into(), "a b".into()));
         assert_eq!(read_file("/etc/bashrc", "PS1='x'\n")[0]["shell"], "bash");
         assert_eq!(read_file("/etc/profile", "A=1\n")[0]["shell"], "sh");
+
+        // Linux's own, and what follows a pattern of a `case`.
+        let shell = |path: &str, text: &str| read_file(path, text)[0]["shell"].clone();
+        assert_eq!(shell("/etc/environment", "A=1\n"), "pam");
+        assert_eq!(shell("/etc/default/locale", "LANG=C\n"), "pam");
+        assert_eq!(shell("/etc/environment.d/10-a.conf", "A=1\n"), "systemd");
+        assert_eq!(shell("/etc/profile.d/a.csh", "setenv A 1\n"), "csh");
+        let own = read_file(
+            "/home/ada/.pam_environment",
+            "LD_PRELOAD OVERRIDE=/tmp/a.so\n",
+        );
+        assert_eq!(
+            short(&own[0]),
+            ("set".into(), "LD_PRELOAD".into(), "/tmp/a.so".into())
+        );
+        assert_eq!(own[0]["username"], "ada");
+        let case = read_file(
+            "/home/ada/.bashrc",
+            "case \"$TERM\" in\n  xterm|*-256color) export A=yes;;\nesac\n",
+        );
+        assert_eq!(case.len(), 1);
+        assert_eq!(short(&case[0]), ("set".into(), "A".into(), "yes".into()));
 
         // What is not text is not read as a start-up file.
         assert!(read_file("/Users/ada/.zshrc", "A=1\u{0}\n").is_empty());

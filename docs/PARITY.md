@@ -1812,6 +1812,32 @@ with the same checks as there. On the same Debian 13 machine:
 - Not found on this machine, so read only from made-up files: Claude
   Code's helpers and plans.
 
+### Linux environment variables and desktop autostart (2026-12-19)
+
+On the same Debian 13 machine, from one collection: 134 environment
+entries from 30 files and 5 autostart entries from 5. Besides the
+machine's own files, a made-up file of each awkward form (quotes,
+comments, lines carried over, names that are not valid) was put in one
+home for the collection and removed.
+
+- The files PAM and systemd read do not follow a shell's rules, so each
+  is read as its own program reads it, and what is expected in the tests
+  is what `pam_env` 1.7.0 and systemd 257 gave for the same lines. For
+  PAM a `#` ends a value even inside quotes; for systemd it does not end
+  one at all. A line the program would not take is given as `ignored`.
+- Two lines are given where the program took nothing: `NAME=` in
+  `environment.d`, given as set to nothing, and a line of `pam_env.conf`
+  with a comment after it, which that version of PAM rejects for the space
+  before the `#`.
+- A value is given as written: `${NAME}` in one is not followed.
+- The autostart entries agree with GLib's reading of the same files on
+  every setting given. Where `Exec` is written twice, GLib takes the last
+  and systemd's own generator the first, so different desktops start
+  different programs from one file. The last is given as `exec`, and
+  `earlier_values` gives the lines before it.
+- What each running process was given (`/proc/<pid>/environ`) is not read
+  on Linux. On macOS that is `process_environment`.
+
 ### Linux browsers, and who an entry's user is (2026-12-18)
 
 The browsers keep the same databases on Linux as on Windows and macOS,

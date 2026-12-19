@@ -11,7 +11,11 @@
     "linux": {
       "source_paths": [
         "~/.config/autostart/*.desktop",
-        "/etc/xdg/autostart/*.desktop"
+        "/etc/xdg/autostart/*.desktop",
+        "/etc/xdg/*/autostart/*.desktop",
+        "/usr/etc/xdg/autostart/*.desktop",
+        "/usr/share/gnome/autostart/*.desktop",
+        "/usr/share/autostart/*.desktop"
       ],
       "module": "xdg_autostart",
       "source_type": "file"

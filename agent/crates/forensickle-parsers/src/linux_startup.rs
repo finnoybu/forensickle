@@ -1,6 +1,7 @@
 //! What a Linux machine loads or runs that is neither a systemd unit nor a
 //! cron job: libraries put into every program, the shells' start-up
-//! files, the old init scripts, and kernel modules.
+//! files, the old init scripts, kernel modules, and what a desktop
+//! session starts.
 //!
 //! The artifacts here share the fields of the file an entry is from
 //! (`path`, `name`, `username`, `user_sid`, `file_created`,
@@ -70,6 +71,33 @@
 //!                       loading or removing it), `blacklist`, `softdep`
 //!   arguments           what follows the module's name
 //!   text                the line
+//!
+//! `xdg_autostart`: the programs a desktop session starts as a person
+//! signs in, one entry for each `.desktop` file. Its settings are given as
+//! written, those in its `[Desktop Entry]` group:
+//!   scope               `system` or `user`. A user's file replaces the
+//!                       system's of the same name, for that user
+//!   type                `Application` for one that runs something
+//!   entry_name, comment what it calls itself, in no one language
+//!   exec                the command run
+//!   try_exec            a program that has to be there for it to start
+//!   working_folder      the folder it is run in (`Path`)
+//!   hidden              `true`: as if the file were not there, which is
+//!                       how a user turns one off
+//!   no_display          `true`: left out of menus and, in many desktops,
+//!                       of the list of what starts. It still starts
+//!   only_show_in, not_show_in
+//!                       the desktops it starts in, or does not
+//!   condition           GNOME's `AutostartCondition`
+//!   gnome_enabled       `false`: turned off for GNOME
+//!   delay               seconds GNOME waits first
+//!   earlier_values      where one of these settings is written more than
+//!                       once, the lines before the last. The fields give
+//!                       the last, which GLib (GNOME, Xfce) goes by;
+//!                       systemd goes by the first, so what runs can
+//!                       depend on the desktop
+//!   text                the whole file, the settings not named here
+//!                       included
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
@@ -543,12 +571,137 @@ impl Parser for KernelModules {
     }
 }
 
+// --------------------------------------------------------- xdg_autostart
+
+pub struct XdgAutostart;
+
+fields!(AUTOSTART_FIELDS: "scope", "type", "entry_name", "comment", "exec", "try_exec",
+    "working_folder", "hidden", "no_display", "only_show_in", "not_show_in", "condition",
+    "gnome_enabled", "delay", "earlier_values", "text");
+
+impl Parser for XdgAutostart {
+    fn artifact_id(&self) -> &'static str {
+        "xdg_autostart"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Linux]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        AUTOSTART_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let text = match text_of(source) {
+                Ok(text) => text,
+                Err(error) => {
+                    entries.push(failed(source, AUTOSTART_FIELDS, error));
+                    continue;
+                }
+            };
+            let mut entry = begin(source, AUTOSTART_FIELDS);
+            let system = ["/etc/", "/usr/"]
+                .iter()
+                .any(|top| source.original_path.starts_with(top));
+            put(&mut entry, "scope", if system { "system" } else { "user" });
+            let mut inside = false;
+            let mut given: Vec<(&str, &str)> = Vec::new();
+            let mut earlier: Vec<&str> = Vec::new();
+            for line in text.lines() {
+                let line = line.trim();
+                if line.starts_with('[') {
+                    inside = line == "[Desktop Entry]";
+                    continue;
+                }
+                if !inside || line.starts_with('#') {
+                    continue;
+                }
+                let Some((key, value)) = line.split_once('=') else {
+                    continue;
+                };
+                let value = value.trim_start();
+                let field = match key.trim_end() {
+                    "Type" => "type",
+                    "Name" => "entry_name",
+                    "Comment" => "comment",
+                    "Exec" => "exec",
+                    "TryExec" => "try_exec",
+                    "Path" => "working_folder",
+                    "Hidden" => "hidden",
+                    "NoDisplay" => "no_display",
+                    "OnlyShowIn" => "only_show_in",
+                    "NotShowIn" => "not_show_in",
+                    "AutostartCondition" => "condition",
+                    "X-GNOME-Autostart-enabled" => "gnome_enabled",
+                    "X-GNOME-Autostart-Delay" => "delay",
+                    _ => continue,
+                };
+                match given.iter_mut().find(|(known, _)| *known == field) {
+                    Some((_, before)) => earlier.push(std::mem::replace(before, line)),
+                    None => given.push((field, line)),
+                }
+                let value = match (field, value) {
+                    ("hidden" | "no_display" | "gnome_enabled", "true" | "false") => {
+                        json!(value == "true")
+                    }
+                    ("delay", _) => value.parse::<u64>().map_or(json!(value), |n| json!(n)),
+                    _ => json!(value),
+                };
+                put(&mut entry, field, value);
+            }
+            if !earlier.is_empty() {
+                put(&mut entry, "earlier_values", json!(earlier));
+            }
+            put(&mut entry, "text", text);
+            entries.push(Value::Object(entry));
+        }
+        Ok(entries)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn source(path: &str, text: &str) -> SourceFile {
         SourceFile::from_bytes(path, text.as_bytes().to_vec())
+    }
+
+    #[test]
+    fn what_a_desktop_session_starts_is_given() {
+        let hidden = "[Desktop Entry]\nType=Application\nName=Updater\nHidden=true\n";
+        let entries = XdgAutostart
+            .parse(&[
+                source(
+                    "/home/ada/.config/autostart/updater.desktop",
+                    "# made up\n[Desktop Entry]\nType=Application\nName=Updater\nName[de]=Neuer\n\
+                     Exec=/usr/bin/first\nExec = sh -c \"/tmp/.x --a=b\"\nNoDisplay=true\n\
+                     OnlyShowIn=GNOME;XFCE;\nX-GNOME-Autostart-Delay=30\n\
+                     X-GNOME-Autostart-enabled=false\n\n\
+                     [Desktop Action New]\nName=Other\nExec=/usr/bin/other\n",
+                ),
+                source("/etc/xdg/autostart/updater.desktop", hidden),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("xdg_autostart", AUTOSTART_FIELDS, &entries);
+        let own = &entries[0];
+        assert_eq!(own["username"], "ada");
+        assert_eq!(own["scope"], "user");
+        assert_eq!(own["entry_name"], "Updater");
+        assert_eq!(own["exec"], "sh -c \"/tmp/.x --a=b\"");
+        assert_eq!(own["earlier_values"], json!(["Exec=/usr/bin/first"]));
+        assert_eq!(own["no_display"], true);
+        assert_eq!(own["hidden"], Value::Null);
+        assert_eq!(own["only_show_in"], "GNOME;XFCE;");
+        assert_eq!(own["delay"], 30);
+        assert_eq!(own["gnome_enabled"], false);
+        assert!(own["text"].as_str().unwrap().contains("Desktop Action"));
+        assert_eq!(entries[1]["scope"], "system");
+        assert_eq!(entries[1]["hidden"], true);
+        assert_eq!(entries[1]["exec"], Value::Null);
     }
 
     #[test]
