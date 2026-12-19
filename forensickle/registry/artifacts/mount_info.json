@@ -11,7 +11,6 @@
     "linux": {
       "source_paths": [
         "/etc/fstab",
-        "/proc/mounts",
         "/proc/self/mountinfo"
       ],
       "module": "mount_info",

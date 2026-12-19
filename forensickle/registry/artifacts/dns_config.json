@@ -2,7 +2,7 @@
   "artifact_id": "dns_config",
   "display_name": "DNS Configuration",
   "category": "Network",
-  "description": "Where the machine asks for names: its resolver files and, on a Mac, each network service with the name servers, search domains, addresses and proxies set for it by hand.",
+  "description": "Where the machine asks for names: its resolver files and, on a Mac, each network service with the name servers, search domains, addresses and proxies set for it by hand; on Linux, the order names are looked for in and the settings of systemd-resolved and dnsmasq.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -12,7 +12,19 @@
       "source_paths": [
         "/etc/resolv.conf",
         "/etc/systemd/resolved.conf",
-        "/etc/nsswitch.conf"
+        "/etc/nsswitch.conf",
+        "/etc/systemd/resolved.conf.d/*.conf",
+        "/run/systemd/resolved.conf.d/*.conf",
+        "/usr/local/lib/systemd/resolved.conf.d/*.conf",
+        "/usr/lib/systemd/resolved.conf.d/*.conf",
+        "/run/systemd/resolve/resolv.conf",
+        "/run/systemd/resolve/stub-resolv.conf",
+        "/etc/resolvconf/resolv.conf.d/*",
+        "/run/resolvconf/interface/*",
+        "/etc/dnsmasq.conf",
+        "/etc/dnsmasq.d/*",
+        "/etc/host.conf",
+        "/etc/gai.conf"
       ],
       "module": "dns_config",
       "source_type": "file"

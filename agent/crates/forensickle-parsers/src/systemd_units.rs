@@ -1,19 +1,20 @@
-//! systemd's unit files on Linux: `systemd_services` (`*.service`) and
-//! `systemd_timers` (`*.timer`), read the same way, one entry for each
-//! setting.
+//! systemd's unit files on Linux: `systemd_services` (`*.service`, and
+//! the `*.socket` and `*.path` that start a service when something
+//! connects or a file appears) and `systemd_timers` (`*.timer`), read the
+//! same way, one entry for each setting.
 //!
 //! A unit is made of more than its own file. A file in a folder named
 //! after it with `.d` (`ssh.service.d/override.conf`) changes it: a
 //! `drop_in`, the usual place to replace what a unit runs without
-//! touching its file. A link in a folder named after another unit with
+//! touching its file; in `service.d` it changes every service. A link in a folder named after another unit with
 //! `.wants`, `.requires` or `.upholds` (`multi-user.target.wants/`) is
 //! how a unit is enabled: it is started with that one. Each such file
 //! is read and given with what it is.
 //!
 //! Fields:
 //!   unit        the unit the file is for (`ssh.service`); for a drop-in,
-//!               the unit it changes
-//!   unit_type   `service` or `timer`
+//!               the unit it changes, or `service` for all of them
+//!   unit_type   `service`, `socket`, `path` or `timer`
 //!   role        `unit` (the unit's own file), `drop_in`, or `wants`,
 //!               `requires` or `upholds` (a link that enables it)
 //!   started_with
@@ -231,7 +232,8 @@ fn units(sources: &[SourceFile]) -> Vec<Value> {
             let unit_type = place
                 .unit
                 .rsplit_once('.')
-                .map(|(_, kind)| kind.to_string());
+                // `service.d` is for every unit of that type.
+                .map_or(place.unit.as_str(), |(_, kind)| kind);
             entry.insert("unit".into(), json!(place.unit));
             entry.insert("unit_type".into(), json!(unit_type));
             entry.insert("role".into(), json!(place.role));
@@ -312,6 +314,24 @@ mod tests {
         assert_eq!(entries[4]["key"], "Environment");
         assert_eq!(entries[4]["value"], "A=1");
         assert_eq!(entries[5]["section"], "Install");
+
+        // One that starts a service, and a change to every service.
+        let entries = SystemdServices
+            .parse(&[
+                source(
+                    "/etc/systemd/system/example.path",
+                    "[Path]\nPathExists=/tmp/go\n",
+                ),
+                source(
+                    "/etc/systemd/system/service.d/all.conf",
+                    "[Service]\nExecStartPre=/tmp/a\n",
+                ),
+            ])
+            .unwrap();
+        assert_eq!(entries[0]["unit_type"], "path");
+        assert_eq!(entries[1]["unit"], "service");
+        assert_eq!(entries[1]["unit_type"], "service");
+        assert_eq!(entries[1]["role"], "drop_in");
     }
 
     #[test]

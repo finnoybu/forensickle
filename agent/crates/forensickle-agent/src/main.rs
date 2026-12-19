@@ -574,16 +574,10 @@ mod pending_parsers {
     use forensickle_core::{Platform, Registry};
 
     /// The artifacts marked as parsable on a platform that have no parser
-    /// there yet. Windows has none. macOS and Linux wait until Windows is
-    /// finished: when a parser is written for one of these, its name comes
-    /// out of the list, and the test below says so if it is left in.
+    /// there yet: none today. One added before its parser is written is
+    /// named here, and the test below says so if it is left in after.
     const MACOS: &[&str] = &[];
-    const LINUX: &[&str] = &[
-        "auditd",
-        "dns_config",
-        "freedesktop_trash",
-        "mount_info",
-    ];
+    const LINUX: &[&str] = &[];
 
     /// A definition that says an artifact can be parsed on a platform has
     /// a parser there, or is one of those known to be waiting for one.

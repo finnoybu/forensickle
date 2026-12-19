@@ -61,7 +61,9 @@ mod jumplist;
 mod launchd;
 pub mod leveldb;
 mod linux_accounts;
+mod linux_audit;
 mod linux_environment;
+mod linux_files;
 mod linux_firewall;
 mod linux_network;
 mod linux_packages;
@@ -545,6 +547,9 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_startup::InitScripts,
     &linux_startup::KernelModules,
     &linux_startup::XdgAutostart,
+    &linux_audit::AuditLog,
+    &linux_files::LinuxMounts,
+    &linux_files::FreedesktopTrash,
     &install_log::InstallLog,
     &mac_keychain::Keychain,
     &mac_keychain_access::KeychainAccess,
@@ -597,7 +602,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_network::SshConfig,
     &mac_network::AuthorizedKeys,
     &mac_network::KnownHosts,
-    &mac_network::MacDnsConfig,
+    &mac_network::DnsConfig,
     &mac_network::MacFirewall,
     &mac_management::ManagedPreferences,
     &mac_management::RemoteManagement,

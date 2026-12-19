@@ -13,6 +13,11 @@
 //!   servers and search domains set by hand (`dns_servers`,
 //!   `search_domains`), and its proxy settings as written (`proxies`).
 //! - `host`: the machine's names, `keyword` saying which.
+//! - `lookup`: Linux's `nsswitch.conf`, where names of each kind are
+//!   looked for and in what order: `keyword` (`hosts`) and `values`
+//!   (`files`, `dns`).
+//! - `setting`: a line of systemd-resolved's, dnsmasq's, `host.conf`'s or
+//!   `gai.conf`'s settings, as `keyword` and `values`.
 //!
 //! `firewall_rules`, by `record`: `setting` (a switch of the
 //! application firewall: `rule_name` and `state`), `service` (a
@@ -303,15 +308,31 @@ fields!(DNS_FIELDS:
     "ipv6_method", "dns_servers", "search_domains", "proxies",
 );
 
-pub struct MacDnsConfig;
+pub struct DnsConfig;
 
-impl Parser for MacDnsConfig {
+/// What a file that Linux finds names with is, where it is not written
+/// as `resolv.conf` is: `lookup` or `setting`.
+fn linux_names(path: &str) -> Option<&'static str> {
+    let name = file_name(path);
+    if name == "nsswitch.conf" {
+        Some("lookup")
+    } else if path.contains("/resolved.conf")
+        || path.contains("/dnsmasq.")
+        || matches!(name, "host.conf" | "gai.conf")
+    {
+        Some("setting")
+    } else {
+        None
+    }
+}
+
+impl Parser for DnsConfig {
     fn artifact_id(&self) -> &'static str {
         "dns_config"
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -321,12 +342,41 @@ impl Parser for MacDnsConfig {
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         let mut entries = Vec::new();
         for source in sources {
+            if let Some(record) = linux_names(&source.original_path) {
+                for (number, line) in said(&text_of(source)?) {
+                    if line.starts_with([';', '[']) {
+                        continue;
+                    }
+                    let (keyword, rest) = match record {
+                        "lookup" => line.split_once(':'),
+                        _ => line
+                            .split_once('=')
+                            .or_else(|| line.split_once(char::is_whitespace)),
+                    }
+                    .unwrap_or((line, ""));
+                    // A comment after a setting, where a space is before it.
+                    let values: Vec<&str> = rest
+                        .split_whitespace()
+                        .take_while(|word| !word.starts_with('#'))
+                        .collect();
+                    let mut entry = begin(source, DNS_FIELDS);
+                    entry.insert("record".into(), json!(record));
+                    entry.insert("line".into(), json!(number));
+                    entry.insert("keyword".into(), json!(keyword.trim()));
+                    entry.insert("values".into(), json!(values));
+                    entries.push(Value::Object(entry));
+                }
+                continue;
+            }
             if !source.original_path.ends_with(".plist") {
                 let domain = source
                     .original_path
                     .contains("/resolver/")
                     .then(|| file_name(&source.original_path));
                 for (number, line) in said(&text_of(source)?) {
+                    if line.starts_with(';') {
+                        continue;
+                    }
                     let mut words = line.split_whitespace();
                     let mut entry = begin(source, DNS_FIELDS);
                     entry.insert("record".into(), json!("resolver"));
@@ -504,6 +554,62 @@ mod tests {
 
     // The public key of a pair made for this test and thrown away.
     const KEY: &str = "AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+
+    #[test]
+    fn linuxs_ways_of_finding_names_are_read() {
+        let read = |path: &str, text: &str| {
+            let entries = DnsConfig
+                .parse(&[SourceFile::from_bytes(path, text.as_bytes().to_vec())])
+                .unwrap();
+            crate::assert_declared_fields("dns_config", DnsConfig.fields(), &entries);
+            entries
+                .iter()
+                .map(|e| json!([e["record"], e["line"], e["keyword"], e["values"]]))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            read(
+                "/etc/nsswitch.conf",
+                "# made up\nhosts:  files [NOTFOUND=return] dns # last\n"
+            ),
+            [json!([
+                "lookup",
+                2,
+                "hosts",
+                ["files", "[NOTFOUND=return]", "dns"]
+            ])]
+        );
+        assert_eq!(
+            read(
+                "/etc/systemd/resolved.conf.d/a.conf",
+                "[Resolve]\n; no\nDNS=192.0.2.1 192.0.2.2#dns.example\n"
+            ),
+            [json!([
+                "setting",
+                3,
+                "DNS",
+                ["192.0.2.1", "192.0.2.2#dns.example"]
+            ])]
+        );
+        assert_eq!(
+            read(
+                "/etc/dnsmasq.d/a.conf",
+                "no-resolv\naddress=/bank.example/192.0.2.66\n"
+            ),
+            [
+                json!(["setting", 1, "no-resolv", []]),
+                json!(["setting", 2, "address", ["/bank.example/192.0.2.66"]])
+            ]
+        );
+        assert_eq!(
+            read("/etc/host.conf", "multi on\n"),
+            [json!(["setting", 1, "multi", ["on"]])]
+        );
+        assert_eq!(
+            read("/etc/resolv.conf", "; no\nnameserver 192.0.2.1\n"),
+            [json!(["resolver", 2, "nameserver", ["192.0.2.1"]])]
+        );
+    }
 
     #[test]
     fn base64_goes_there_and_back() {
@@ -694,7 +800,7 @@ mod tests {
                 )]),
             ),
         ]));
-        let entries = MacDnsConfig
+        let entries = DnsConfig
             .parse(&[
                 SourceFile::from_bytes(
                     "/etc/resolv.conf",
@@ -715,7 +821,7 @@ mod tests {
                 ),
             ])
             .unwrap();
-        crate::assert_declared_fields("dns_config", MacDnsConfig.fields(), &entries);
+        crate::assert_declared_fields("dns_config", DnsConfig.fields(), &entries);
         assert_eq!(entries.len(), 7);
         assert_eq!(
             (&entries[0]["keyword"], &entries[0]["values"]),
@@ -888,7 +994,7 @@ mod tests {
         show("known_hosts", hosts, "key_type");
         show(
             "dns_config",
-            MacDnsConfig
+            DnsConfig
                 .parse(&read(&[
                     "/etc/resolv.conf",
                     "/Library/Preferences/SystemConfiguration/preferences.plist",
