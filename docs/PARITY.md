@@ -1812,6 +1812,41 @@ with the same checks as there. On the same Debian 13 machine:
 - Not found on this machine, so read only from made-up files: Claude
   Code's helpers and plans.
 
+### Linux audit log, mounts, names, trash and more of systemd (2026-12-19)
+
+With these, every artifact defined for Linux has a parser. Each was read
+from what the machine's own programs wrote, on the same Debian 13 machine.
+
+- `auditd`: the daemon was installed, two rules set, and commands, file
+  changes, `sudo` and failed sign-ins made. All 216 records pair with
+  those `ausearch -i` gives for the same file, and every value compared
+  agrees (it prints the records of one event in reverse). Texts the
+  kernel wrote as hexadecimal are given as text. An event's records are
+  entries of their own, joined by `serial`. Names are given where the log
+  holds them (its `ENRICHED` format, the default); in a `RAW` log only
+  the numbers are. The daemon's rules are not read.
+- `mount_info`: 30 of 30 mounts agree with `findmnt` on device, place,
+  kind and parent. `/proc/mounts` is no longer collected: it is the same
+  table with less in it. Sizes and free space, given on macOS, are not.
+- `dns_config`: the resolver's, `nsswitch.conf`'s and `host.conf`'s lines,
+  13, each read by eye. systemd-resolved and dnsmasq are not on the
+  machine: made-up files only.
+- `freedesktop_trash`: six things put in the trash with `gio trash`, from
+  a home and from another volume, one of them then deleted for good, are
+  given with where they were, when, and whether they are still there. The
+  time is the desktop's own, with no zone. Files in a folder that was
+  trashed are not listed.
+- `systemd_services` now reads `.socket` and `.path` units, which start a
+  service when something connects or a file appears, and drop-ins that
+  change every unit of a type (`service.d`). The 23 such units
+  `systemctl` lists are all there. Mounts, targets and slices, which run
+  nothing themselves, are not read.
+- **Failed sign-ins on Debian 13 are mostly not in `btmp`.** Ones over SSH
+  and at a console prompt left it empty, and the programs that take them
+  do not name the file; they are in the journal, and in the audit log
+  where there is one. A wrong password given to `su` is in it: two such
+  records agree with `utmpdump`.
+
 ### Linux beside Velociraptor, and real browser history (2026-12-19)
 
 Velociraptor 0.77.5, run as root on the same Debian 13 machine close to
@@ -1863,9 +1898,6 @@ and a download.
 
 Still missing beside other tools, not yet done:
 
-- systemd units other than services and timers. `.socket` and `.path`
-  units start a service when something connects or a file appears, so they
-  are ways of staying on a machine.
 - Whether a systemd service is running now. What is read is its files.
 - The file a loaded kernel module came from.
 - The machine's own public SSH host keys.
