@@ -825,8 +825,8 @@ reads it. Such a mistake must cost one artifact and not the collection:
   accounts. The bearer token is a placeholder for real agent authentication.
 - **Agent.** No installer or
   service.
-- **Triage and standard profiles** for macOS and Linux. The lists are the
-  Windows ones filtered by platform, which leaves very little.
+- **Triage and standard profiles** for macOS. The lists are the Windows
+  ones filtered by platform, which leaves very little. Linux has its own.
 
 ## Build and run
 

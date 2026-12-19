@@ -68,9 +68,9 @@ The standard Linux build is one file with everything it needs inside it. Build i
    This writes `agent/target/release/forensickle-linux-x86_64` and says its SHA-256.
 3. **Run a collection**, on that machine or on one you copied the file to:
    ```
-   sudo ./forensickle-linux-x86_64 collect --profile full --output ~/forensickle-out
+   sudo ./forensickle-linux-x86_64 collect --profile triage --output ~/forensickle-out
    ```
-   Use `full`: the two quicker profiles gather very little on Linux so far.
+   `triage` has processes, connections, accounts, sign-ins, shell history and everything that starts by itself. `standard` adds the journal and logs, packages, browser history, trash and Docker. `full` adds the AI tools, and is the only one that also keeps a copy of the files it read.
 4. **Read the report.** When it finishes it names the package it wrote. This writes the report beside it, as an HTML file to open in any browser:
    ```
    sudo ./forensickle-linux-x86_64 view <package>

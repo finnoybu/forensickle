@@ -17,7 +17,8 @@ pub const CONFIG_MARKER: &str = "forensickle_config";
 pub const CONFIG_VERSION: &str = "2.0";
 
 /// Fast first look: live state, persistence, and the sources every Windows
-/// investigation needs. Mirrors the list in the Python collector.
+/// investigation needs. Mirrors the list in the Python collector. macOS has
+/// what it shares with it; Linux has lists of its own.
 const TRIAGE: &[&str] = &[
     "process_list",
     "network_connections",
@@ -57,6 +58,55 @@ const STANDARD_EXTRA: &[&str] = &[
     "usb_device_history",
     "drivers",
     "defender_logs",
+];
+
+/// The same first look on Linux: live state, who can sign in and who did,
+/// and everything that starts by itself.
+const LINUX_TRIAGE: &[&str] = &[
+    "process_list",
+    "network_connections",
+    "hosts_file",
+    "system_info",
+    "login_records",
+    "local_accounts",
+    "local_groups",
+    "sudoers",
+    "sudo_timestamps",
+    "shell_history",
+    "authorized_keys",
+    "known_hosts",
+    "ssh_config",
+    "systemd_services",
+    "systemd_timers",
+    "cron_jobs",
+    "at_jobs",
+    "initd_scripts",
+    "shell_configs",
+    "xdg_autostart",
+    "ld_preload",
+    "kernel_modules",
+    "firewall_rules",
+];
+
+const LINUX_STANDARD_EXTRA: &[&str] = &[
+    "systemd_journal",
+    "syslog",
+    "auth_log",
+    "auditd",
+    "installed_packages",
+    "package_manager_logs",
+    "chrome_history",
+    "firefox_history",
+    "brave_history",
+    "opera_history",
+    "freedesktop_trash",
+    "open_files",
+    "mount_info",
+    "docker_containers",
+    "pam_config",
+    "environment_vars",
+    "dns_config",
+    "network_history",
 ];
 
 pub const BUILTIN_PROFILES: &[&str] = &["triage", "standard", "full"];
@@ -144,10 +194,14 @@ struct ConfigOut<'a> {
 impl Profile {
     /// A built-in profile, limited to artifacts the platform supports.
     pub fn builtin(name: &str, registry: &Registry, platform: Platform) -> Result<Profile> {
+        let (triage, standard_extra) = match platform {
+            Platform::Linux => (LINUX_TRIAGE, LINUX_STANDARD_EXTRA),
+            _ => (TRIAGE, STANDARD_EXTRA),
+        };
         let (ids, collect_all): (Vec<&str>, bool) = match name {
-            "triage" => (TRIAGE.to_vec(), false),
+            "triage" => (triage.to_vec(), false),
             "standard" => (
-                TRIAGE.iter().chain(STANDARD_EXTRA).copied().collect(),
+                triage.iter().chain(standard_extra).copied().collect(),
                 false,
             ),
             "full" => (
@@ -350,6 +404,29 @@ mod tests {
             }
         }
         assert!(Profile::builtin("nope", &reg, Platform::Linux).is_err());
+    }
+
+    #[test]
+    fn every_linux_artifact_is_in_a_quicker_profile_or_left_to_full_on_purpose() {
+        let reg = reg();
+        let triage = Profile::builtin("triage", &reg, Platform::Linux).unwrap();
+        let standard = Profile::builtin("standard", &reg, Platform::Linux).unwrap();
+        // Each name in the lists is an artifact Linux has.
+        assert_eq!(triage.artifacts.len(), LINUX_TRIAGE.len());
+        assert_eq!(
+            standard.artifacts.len(),
+            LINUX_TRIAGE.len() + LINUX_STANDARD_EXTRA.len()
+        );
+        // The AI tools' files are large and personal: full has them.
+        let left = |id: &str| {
+            id.starts_with("claude_code_")
+                || id.starts_with("ollama_")
+                || id == "ai_tool_credentials"
+        };
+        for def in reg.for_platform(Platform::Linux) {
+            let id = def.artifact_id.as_str();
+            assert_ne!(standard.artifacts.contains_key(id), left(id), "{id}");
+        }
     }
 
     #[test]
