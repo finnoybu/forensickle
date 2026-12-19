@@ -1406,6 +1406,8 @@ impl App {
                     let description = match self.choice {
                         Some("triage") if cfg!(target_os = "linux") => "Quick snapshot: processes, connections, accounts, sign-ins and what starts by itself. Parse only.",
                         Some("standard") if cfg!(target_os = "linux") => "General investigation: Triage plus the journal and logs, packages, browser history and Docker.",
+                        Some("triage") if cfg!(target_os = "macos") => "Quick snapshot: processes, connections, accounts, sign-ins, what starts by itself and what programs were let do. Parse only.",
+                        Some("standard") if cfg!(target_os = "macos") => "General investigation: Triage plus browser history, applications, text logs, recent items and devices. Not the unified log.",
                         Some("triage") => "Quick snapshot: processes, connections, persistence and the hosts file. Parse only.",
                         Some("standard") => "General investigation: Triage plus browser history, execution artifacts and SRUM.",
                         Some("full") => "Complete collection: every artifact, keeping the source files.",

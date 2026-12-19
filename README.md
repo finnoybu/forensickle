@@ -47,7 +47,7 @@ The steps are the same with two differences: the program is best run as an appli
    ```
    This builds the agent and writes `agent/target/release/Forensickle.app`. Add `--universal` for one application that runs on both Apple silicon and Intel Macs.
 3. **Give it Full Disk Access.** Open Forensickle. If it says Full Disk Access is missing, let it open System Settings (Privacy & Security, Full Disk Access), switch Forensickle on there, then quit and reopen it. Without it macOS keeps much of what matters from every program, the administrator included; a collection still runs, and says what it could not read.
-4. **Run a collection.** Pick where the package goes and a profile, and press the button. macOS asks for an administrator's password, because a collection runs with administrator rights.
+4. **Run a collection.** Pick where the package goes and a profile, and press the button. Triage is the quickest. Standard adds browser history, applications, text logs and devices. Full adds the unified log, the record of changed files, messages, mail and the AI tools, and is the only one that also keeps a copy of the files it read. macOS asks for an administrator's password, because a collection runs with administrator rights.
 5. **Read the report**, as above.
 
 The application is signed for the Mac that built it only. Sent to another Mac it will not open until the person there allows it (Privacy & Security, Open Anyway). From a command line, the same collection is `sudo agent/target/release/forensickle-agent collect --profile triage --output ~/forensickle-out`, with Full Disk Access given to the terminal it is run from.

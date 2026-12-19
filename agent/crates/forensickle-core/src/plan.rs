@@ -17,8 +17,8 @@ pub const CONFIG_MARKER: &str = "forensickle_config";
 pub const CONFIG_VERSION: &str = "2.0";
 
 /// Fast first look: live state, persistence, and the sources every Windows
-/// investigation needs. Mirrors the list in the Python collector. macOS has
-/// what it shares with it; Linux has lists of its own.
+/// investigation needs. Mirrors the list in the Python collector. Linux
+/// and macOS have lists of their own.
 const TRIAGE: &[&str] = &[
     "process_list",
     "network_connections",
@@ -109,6 +109,112 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "network_history",
 ];
 
+/// The same on a Mac, with what it let programs do and where what was
+/// downloaded came from.
+const MACOS_TRIAGE: &[&str] = &[
+    "process_list",
+    "network_connections",
+    "hosts_file",
+    "arp_cache",
+    "system_info",
+    "network_interfaces",
+    "dns_resolvers",
+    "local_accounts",
+    "local_groups",
+    "login_window",
+    "login_history",
+    "utmpx",
+    "sudoers",
+    "sudo_timestamps",
+    "shell_history",
+    "authorized_keys",
+    "known_hosts",
+    "ssh_config",
+    "remote_management",
+    "launch_agents",
+    "launch_daemons",
+    "launchd_overrides",
+    "launchd_services",
+    "login_items",
+    "cron_jobs",
+    "at_jobs",
+    "periodic",
+    "emond_rules",
+    "startup_items",
+    "kernel_extensions",
+    "kext_policy",
+    "system_extensions",
+    "privileged_helper_tools",
+    "scripting_additions",
+    "security_agent_plugins",
+    "authorization_db",
+    "event_taps",
+    "configuration_profiles",
+    "tcc_database",
+    "security_settings",
+    "firewall_rules",
+    "gatekeeper_rules",
+    "gatekeeper_last_rejection",
+    "exec_policy",
+    "quarantine_events",
+    "xprotect_events",
+];
+
+/// What takes long on a Mac in use (the unified log, the record of changed
+/// files, Spotlight's index) and what people wrote to each other are left
+/// to full.
+const MACOS_STANDARD_EXTRA: &[&str] = &[
+    "safari_history",
+    "chrome_history",
+    "edge_history",
+    "brave_history",
+    "opera_history",
+    "firefox_history",
+    "arc_history",
+    "vivaldi_history",
+    "browser_extensions",
+    "system_log",
+    "asl_log",
+    "install_log",
+    "installed_apps",
+    "software_packages",
+    "pam_config",
+    "environment_vars",
+    "managed_preferences",
+    "setuid_programs",
+    "drivers",
+    "process_environment",
+    "process_modules",
+    "open_files",
+    "crash_reports",
+    "knowledgec",
+    "screen_time",
+    "notarization_tickets",
+    "xprotect",
+    "mount_info",
+    "apfs_volumes",
+    "volume_snapshots",
+    "disk_images",
+    "trash_items",
+    "file_origins",
+    "recent_items",
+    "finder_recents",
+    "dock_items",
+    "saved_application_state",
+    "spotlight_shortcuts",
+    "usb_devices",
+    "bluetooth_devices",
+    "anydesk",
+    "teamviewer",
+    "ssh_keys",
+    "shares",
+    "network_history",
+    "network_usage",
+    "dhcp_leases",
+    "dns_config",
+    "routing_table",
+];
+
 pub const BUILTIN_PROFILES: &[&str] = &["triage", "standard", "full"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -196,7 +302,8 @@ impl Profile {
     pub fn builtin(name: &str, registry: &Registry, platform: Platform) -> Result<Profile> {
         let (triage, standard_extra) = match platform {
             Platform::Linux => (LINUX_TRIAGE, LINUX_STANDARD_EXTRA),
-            _ => (TRIAGE, STANDARD_EXTRA),
+            Platform::Macos => (MACOS_TRIAGE, MACOS_STANDARD_EXTRA),
+            Platform::Windows => (TRIAGE, STANDARD_EXTRA),
         };
         let (ids, collect_all): (Vec<&str>, bool) = match name {
             "triage" => (triage.to_vec(), false),
@@ -426,6 +533,71 @@ mod tests {
         for def in reg.for_platform(Platform::Linux) {
             let id = def.artifact_id.as_str();
             assert_ne!(standard.artifacts.contains_key(id), left(id), "{id}");
+        }
+    }
+
+    /// What a Mac has that only full collects, besides the AI tools.
+    const MACOS_FULL_ONLY: &[&str] = &[
+        "app_network_cache",
+        "biome",
+        "browser_addresses",
+        "browser_autofill",
+        "browser_bookmarks",
+        "browser_cache",
+        "browser_cookies",
+        "browser_favicons",
+        "browser_logins",
+        "browser_media_history",
+        "browser_payment_cards",
+        "browser_sessions",
+        "browser_suggestions",
+        "call_history",
+        "core_analytics",
+        "device_backups",
+        "document_revisions",
+        "dropbox_metadata",
+        "ds_store",
+        "edge_collections",
+        "edge_history_screenshots",
+        "edge_navigation_history",
+        "facetime_links",
+        "fsevents",
+        "google_drive_logs",
+        "internet_accounts",
+        "keychain",
+        "keychain_access",
+        "location_services",
+        "mail_messages",
+        "messages",
+        "notes",
+        "notifications",
+        "office_file_access",
+        "office_settings",
+        "onedrive_files",
+        "onedrive_logs",
+        "power_log",
+        "print_jobs",
+        "printers",
+        "spotlight_store",
+        "time_machine",
+        "unified_log",
+    ];
+
+    #[test]
+    fn every_mac_artifact_is_in_a_quicker_profile_or_left_to_full_on_purpose() {
+        let reg = reg();
+        let triage = Profile::builtin("triage", &reg, Platform::Macos).unwrap();
+        let standard = Profile::builtin("standard", &reg, Platform::Macos).unwrap();
+        assert_eq!(triage.artifacts.len(), MACOS_TRIAGE.len());
+        assert_eq!(
+            standard.artifacts.len(),
+            MACOS_TRIAGE.len() + MACOS_STANDARD_EXTRA.len()
+        );
+        for def in reg.for_platform(Platform::Macos) {
+            let id = def.artifact_id.as_str();
+            let left =
+                def.only_when_asked || def.category == "AI Tools" || MACOS_FULL_ONLY.contains(&id);
+            assert_ne!(standard.artifacts.contains_key(id), left, "{id}");
         }
     }
 
