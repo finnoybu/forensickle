@@ -5,10 +5,19 @@ use std::collections::HashMap;
 pub struct Summary {
     pub name: String,
     pub path: Option<String>,
+    /// The file to read for what is running, where it is not at `path`.
+    pub image: Option<String>,
     pub command_line: Option<String>,
     pub parent_pid: Option<u32>,
     /// `DOMAIN\name` on Windows, the account name elsewhere.
     pub user: Option<String>,
+}
+
+impl Summary {
+    /// The file to hash for what is running.
+    pub fn file(&self) -> Option<&str> {
+        self.image.as_deref().or(self.path.as_deref())
+    }
 }
 
 /// pid -> what is worth knowing about its process, for every process.
@@ -33,6 +42,7 @@ fn windows_summaries() -> HashMap<u32, Summary> {
             let summary = Summary {
                 name: p.name,
                 path: p.path,
+                image: None,
                 command_line: p.command_line,
                 parent_pid: Some(p.parent_pid),
                 user: p.token.and_then(|token| token.user),
@@ -49,13 +59,14 @@ fn portable_summaries() -> HashMap<u32, Summary> {
         .system
         .processes()
         .iter()
-        .filter(|(_, p)| p.thread_kind().is_none())
+        .filter(|(_, p)| is_process(p))
         .map(|(pid, p)| {
             (
                 pid.as_u32(),
                 Summary {
                     name: p.name().to_string_lossy().into_owned(),
                     path: p.exe().map(|e| e.display().to_string()),
+                    image: running_file(pid.as_u32()).and_then(|file| file.image),
                     command_line: command_line(p.cmd()),
                     parent_pid: p.parent().map(|pid| pid.as_u32()),
                     user: p.user_id().and_then(|id| snapshot.user_name(id)),
@@ -63,6 +74,51 @@ fn portable_summaries() -> HashMap<u32, Summary> {
             )
         })
         .collect()
+}
+
+/// Whether the library's entry is a process. On Linux it also gives an
+/// entry to each further thread of a program, which is not one. The
+/// kernel's own threads are: each has its own pid, as `ps` shows.
+#[cfg(not(windows))]
+pub fn is_process(p: &sysinfo::Process) -> bool {
+    p.thread_kind() != Some(sysinfo::ThreadKind::Userland)
+}
+
+/// Where the file a process runs is now.
+#[cfg(not(windows))]
+#[derive(Debug, PartialEq)]
+pub struct RunningFile {
+    /// Where to read it, where that is not at the process's path.
+    pub image: Option<String>,
+    /// Whether it is still where the process was started from.
+    pub on_disk: bool,
+}
+
+/// What Linux keeps of the file a process runs. The kernel holds it open
+/// under `/proc` after it has been deleted, or replaced by another at the
+/// same path, and for a process in a container, whose paths are not the
+/// machine's: the file at the path would then be a different one.
+#[cfg(target_os = "linux")]
+pub fn running_file(pid: u32) -> Option<RunningFile> {
+    use std::os::unix::fs::MetadataExt;
+
+    let link = format!("/proc/{pid}/exe");
+    let target = std::fs::read_link(&link).ok()?;
+    let running = std::fs::metadata(&link).ok()?;
+    let same = |path: std::path::PathBuf| {
+        std::fs::metadata(path)
+            .is_ok_and(|found| (found.dev(), found.ino()) == (running.dev(), running.ino()))
+    };
+    let below = target.strip_prefix("/").unwrap_or(&target);
+    Some(RunningFile {
+        image: (!same(target.clone())).then_some(link),
+        on_disk: same(std::path::Path::new(&format!("/proc/{pid}/root")).join(below)),
+    })
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+pub fn running_file(_pid: u32) -> Option<RunningFile> {
+    None
 }
 
 /// One snapshot of the process table through the cross-platform library.

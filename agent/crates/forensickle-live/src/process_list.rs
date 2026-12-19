@@ -44,11 +44,14 @@
 //!   cpu_subtype               arm64, x86_64; and the kernel's number for
 //!                             which of that kind
 //!   on_disk                   whether its executable is still where it
-//!                             was run from
+//!                             was run from. On Linux, false too where
+//!                             another file has taken its place
 //!   unique_id                 a number macOS gives a process and never gives
 //!   parent_unique_id          another, as it does a pid; and its parent's
 //!   executable_uuid           the identifier built into its executable
-//!   md5, sha1, sha256         of the executable, when it can be read
+//!   md5, sha1, sha256         of the executable, when it can be read. On
+//!                             Linux, of the file that is running, though
+//!                             it has been deleted or is in a container
 //!   signature_status          trusted or untrusted: whether Windows trusts
 //!                             the executable's Authenticode signature
 //!   signature_error           why not: no_signature, bad_digest, expired, ...
@@ -63,7 +66,9 @@
 //!
 //! Fields a platform cannot supply are null. On macOS and Linux that is
 //! everything from `handles` down to `privileges` except the totals, and
-//! every signature field; on Linux `created` has one-second resolution. On Windows
+//! every signature field; on Linux `created` has one-second resolution, `name`
+//! is cut at 15 characters by the kernel, and the kernel's own threads are
+//! listed, with no path or command line. On Windows
 //! it is everything from `working_directory` down to `wired_memory`. On macOS
 //! `path` is the file the kernel is running, with any link in the path
 //! the process was started by followed; the two parts of the processor
@@ -83,6 +88,8 @@ struct Entry {
     pid: u32,
     name: String,
     path: Option<String>,
+    /// The file to hash, where it is not the one at `path`.
+    image: Option<String>,
     command_line: Option<String>,
     parent_pid: Option<u32>,
     parent: Option<String>,
@@ -263,14 +270,19 @@ impl LiveCollector for ProcessList {
         let mut entries = gather()?;
         entries.sort_by_key(|e| e.pid);
         // Many processes share one executable; hash and verify each file once.
-        let facts = exe::examine(entries.iter().filter_map(|e| e.path.as_deref()));
+        let facts = exe::examine(
+            entries
+                .iter()
+                .filter_map(|e| e.image.as_deref().or(e.path.as_deref())),
+        );
         let unknown = Facts::default();
         Ok(entries
             .into_iter()
             .map(|entry| {
                 let facts = entry
-                    .path
+                    .image
                     .as_deref()
+                    .or(entry.path.as_deref())
                     .and_then(|p| facts.get(p))
                     .unwrap_or(&unknown);
                 entry.into_value(facts)
@@ -782,8 +794,7 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
         .system
         .processes()
         .values()
-        // On Linux every thread is listed as a process; keep real ones.
-        .filter(|p| p.thread_kind().is_none())
+        .filter(|p| crate::processes::is_process(p))
         .map(|p| {
             let disk = p.disk_usage();
             let native = native(p.pid().as_u32());
@@ -793,9 +804,13 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
             let path = native
                 .path
                 .or_else(|| p.exe().map(|e| e.display().to_string()));
-            let on_disk = path
-                .as_deref()
-                .map(|path| std::path::Path::new(path).exists());
+            let file = crate::processes::running_file(p.pid().as_u32());
+            let on_disk = match &file {
+                Some(file) => Some(file.on_disk),
+                None => path
+                    .as_deref()
+                    .map(|path| std::path::Path::new(path).exists()),
+            };
             let folder = |path: Option<&std::path::Path>| {
                 path.map(|path| path.display().to_string())
                     .filter(|path| !path.is_empty())
@@ -804,9 +819,15 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
                 pid: p.pid().as_u32(),
                 name: p.name().to_string_lossy().into_owned(),
                 path,
+                image: file.and_then(|file| file.image),
                 on_disk,
                 command_line: command_line(p.cmd()),
-                parent_pid: p.parent().map(|pid| pid.as_u32()),
+                // The kernel starts the first process and its own threads:
+                // their parent is 0, which the library leaves out.
+                parent_pid: p
+                    .parent()
+                    .map(|pid| pid.as_u32())
+                    .or(cfg!(target_os = "linux").then_some(0)),
                 parent: p
                     .parent()
                     .and_then(|pid| snapshot.system.process(pid))
@@ -971,6 +992,54 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("Microsoft"));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_hashes_the_file_that_runs_and_not_the_one_now_at_its_path() {
+        let folder = std::env::temp_dir().join(format!("fs-replaced-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let copy = folder.join("worker");
+        std::fs::copy("/bin/sleep", &copy).unwrap();
+        let sum = forensickle_core::hash::hash_file_all(&copy).unwrap().sha256;
+        let mut child = std::process::Command::new(&copy).arg("60").spawn().unwrap();
+        let find = || {
+            let entries = ProcessList.collect().unwrap();
+            entries
+                .into_iter()
+                .find(|e| e["pid"] == child.id())
+                .unwrap()
+        };
+        let before = find();
+        std::fs::remove_file(&copy).unwrap();
+        let deleted = find();
+        std::fs::write(&copy, "another file").unwrap();
+        let replaced = find();
+        child.kill().unwrap();
+        child.wait().unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
+
+        assert_eq!(before["on_disk"], true);
+        for entry in [&before, &deleted, &replaced] {
+            assert_eq!(entry["path"], copy.display().to_string());
+            assert_eq!(entry["sha256"], sum);
+        }
+        assert_eq!(deleted["on_disk"], false);
+        assert_eq!(replaced["on_disk"], false);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_lists_the_kernels_own_threads() {
+        // A container does not see them.
+        if std::fs::read_to_string("/proc/2/comm").is_ok_and(|name| name == "kthreadd\n") {
+            let entries = ProcessList.collect().unwrap();
+            let kernel = entries.iter().find(|e| e["pid"] == 2).unwrap();
+            assert_eq!(kernel["name"], "kthreadd");
+            assert_eq!(kernel["parent_pid"], 0);
+            assert_eq!(kernel["path"], Value::Null);
+            assert!(entries.iter().any(|e| e["parent_pid"] == 2));
+        }
     }
 
     #[cfg(target_os = "macos")]

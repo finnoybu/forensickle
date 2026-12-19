@@ -1812,6 +1812,64 @@ with the same checks as there. On the same Debian 13 machine:
 - Not found on this machine, so read only from made-up files: Claude
   Code's helpers and plans.
 
+### Linux beside Velociraptor, and real browser history (2026-12-19)
+
+Velociraptor 0.77.5, run as root on the same Debian 13 machine close to
+the collection, with its built-in Linux artifacts.
+
+| Artifact | Compared | Agree |
+|---|---|---|
+| `installed_packages` | package, version, architecture | 1028 of 1029 |
+| `kernel_modules` (loaded) | name, size, users, state | 166 of 166 |
+| `local_accounts` | name, ids, home, shell, description | 28 of 28 |
+| `local_groups` | name, id, members | 56 of 56 |
+| `login_records` (sessions) | user, terminal, times, host or address | 52 of 52 |
+| `cron_jobs` | schedule, user, command | 6 of 7 jobs, 9 of 9 scripts |
+| `shell_history` | file, command | 377 of 377 |
+| `authorized_keys`, `known_hosts` | type, key | 1 of 1, 5 of 5 |
+| `network_connections` | TCP listeners | all |
+| `process_list` | user, command line, start | 547 of 547 in both lists |
+
+- The package that differs: Velociraptor takes a word of a description
+  for a field. The cron job: it reads a person's own crontab as if it
+  named a user, so the command's first word is given as one, and lists
+  the job twice. Its 5 further lines of history are empty.
+- **Processes were missing.** The kernel's own threads (512 of 555
+  processes) were left out with the threads of programs. They are listed
+  now; a program that calls itself `kworker` is told by having a path.
+- **The wrong file could be hashed.** A process whose file had been
+  deleted or replaced since it started, or that runs in a container, had
+  the file now at its path hashed, or none, and `on_disk` could say it was
+  still there. What is hashed is now the file that is running, which Linux
+  keeps under `/proc/<pid>/exe`. In the next collection all 33 hashes
+  compared were those of the running files, and `on_disk` was false for the
+  11 processes the kernel says run a deleted file.
+- A process's `name` is the kernel's, cut at 15 characters. Velociraptor
+  gives a longer one for some.
+
+Chromium 156 and Firefox 153 ESR were then installed and used on a virtual
+screen: addresses typed, a page read again, the back button, a redirect
+and a download.
+
+- **Firefox had moved.** It now keeps its profiles in
+  `~/.config/mozilla/firefox`, where they were not looked for; the made-up
+  files of 2026-12-18 were in the old place. Both are read now. The same
+  change is allowed for in the snap and flatpak places, which have not been
+  seen.
+- Chromium: 8 visits and 1 download, the same as Hindsight 2026.11 (visits:
+  address, title, time, transition) and SQLECmd 2026.11 (which has times to
+  the second only).
+- Firefox: 9 visits, the same as SQLECmd.
+
+Still missing beside other tools, not yet done:
+
+- systemd units other than services and timers. `.socket` and `.path`
+  units start a service when something connects or a file appears, so they
+  are ways of staying on a machine.
+- Whether a systemd service is running now. What is read is its files.
+- The file a loaded kernel module came from.
+- The machine's own public SSH host keys.
+
 ### Linux environment variables and desktop autostart (2026-12-19)
 
 On the same Debian 13 machine, from one collection: 134 environment

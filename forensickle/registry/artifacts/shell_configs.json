@@ -34,7 +34,17 @@
         "/etc/zlogin",
         "/etc/zlogout",
         "/etc/bashrc",
-        "/etc/profile.d/**/*"
+        "/etc/profile.d/**/*",
+        "/etc/skel/.profile",
+        "/etc/skel/.bashrc",
+        "/etc/skel/.bash_profile",
+        "/etc/skel/.bash_login",
+        "/etc/skel/.bash_logout",
+        "/etc/skel/.zshenv",
+        "/etc/skel/.zprofile",
+        "/etc/skel/.zshrc",
+        "/etc/skel/.zlogin",
+        "/etc/skel/.zlogout"
       ],
       "module": "shell_configs",
       "source_type": "file"

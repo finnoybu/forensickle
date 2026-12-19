@@ -85,7 +85,7 @@ impl LiveCollector for NetworkConnections {
         let facts = exe::examine(
             sockets
                 .iter()
-                .filter_map(|s| processes.get(&s.pid?)?.path.as_deref()),
+                .filter_map(|s| processes.get(&s.pid?)?.file()),
         );
         let unknown = Facts::default();
 
@@ -110,7 +110,9 @@ impl LiveCollector for NetworkConnections {
                     "process_user": process.and_then(|p| p.user.as_deref()),
                 });
                 if let Value::Object(object) = &mut entry {
-                    path.and_then(|p| facts.get(p))
+                    process
+                        .and_then(|p| p.file())
+                        .and_then(|p| facts.get(p))
                         .unwrap_or(&unknown)
                         .write(object, "process_");
                 }
