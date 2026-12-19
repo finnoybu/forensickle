@@ -1027,6 +1027,7 @@ dependencies = [
  "flate2",
  "forensickle-core",
  "lzma-rs",
+ "lzxd",
  "roxmltree",
  "ruzstd",
  "serde_json",
@@ -1612,6 +1613,12 @@ dependencies = [
  "byteorder",
  "crc",
 ]
+
+[[package]]
+name = "lzxd"
+version = "0.2.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c17f346186eccb574ba5581acefc514f0c70a642db4f96e245034a0a158a7168"
 
 [[package]]
 name = "md-5"

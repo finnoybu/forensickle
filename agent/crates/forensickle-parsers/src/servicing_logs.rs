@@ -13,8 +13,10 @@
 //! # `cbs_log`
 //!
 //! From `CBS.log` and the `CbsPersist_*.log` files it is moved to as it
-//! fills. Older history is compressed into `CbsPersist_*.cab` files, which
-//! are not read. Two kinds of entry (`record`):
+//! fills, and from the `CbsPersist_*.cab` files Windows later compresses
+//! those into, deleting the log: the log is unpacked from the cabinet and
+//! read as any other. An entry from one has the cabinet as its `source`
+//! and its line in the log inside. Two kinds of entry (`record`):
 //!
 //!   feature_change   a feature whose state was set
 //!   package_change   a change to a package that was reported: an update,
@@ -154,12 +156,17 @@ fn last_field<'a>(text: &'a str, label: &str) -> Option<&'a str> {
 /// one written as UTF-16 is read as that. A log is hundreds of megabytes
 /// on a machine that has been serviced for years, so it is read where it
 /// is and its lines are made into text one at a time, as they are asked
-/// for.
+/// for. A log compressed into a cabinet is unpacked first, whole.
 fn lines_of(source: &SourceFile) -> Result<LinesOf<'_>, ParseError> {
-    let data = source.whole().map_err(|e| ParseError::Io {
+    let mut data = source.whole().map_err(|e| ParseError::Io {
         path: source.original_path.clone(),
         source: e,
     })?;
+    if crate::cabinet::is_cabinet(&data) {
+        let (_, log) = crate::cabinet::first_file(&data)
+            .map_err(|error| ParseError::Malformed(format!("{}: {error}", source.original_path)))?;
+        data = std::borrow::Cow::Owned(log);
+    }
     if crate::text::encoding_of(&data).0 != crate::text::Encoding::Utf8 {
         let lines: Vec<(usize, String)> = text_of(&data)
             .lines()
@@ -256,7 +263,7 @@ impl Parser for CbsLog {
         let mut entries = Vec::new();
         for source in sources {
             let name = name_of(source);
-            if !name.ends_with(".log") || !name.starts_with("cbs") {
+            if !name.starts_with("cbs") || !(name.ends_with(".log") || name.ends_with(".cab")) {
                 continue;
             }
             // The session begun last, and how each session ended. A
@@ -554,12 +561,9 @@ mod tests {
 2024-03-02 11:00:00, Info                  CBS    Session: 31091300_2222 initialized by client WindowsUpdateAgent, external staging directory: (null)\r\n\
 2024-03-02 11:00:03, Info                  CBS    Exec: Setting Install State for package: y, Package: Windows-Defender-Client-Package~31bf3856ad364e35~amd64~~10.0.22621.1, Update: Windows-Defender, current State: Installed, new state: Staged, RemovePayload: 1\r\n";
         let source = SourceFile::from_bytes(CBS, log.as_bytes().to_vec());
-        // A compressed log beside it is not read.
-        let cab = SourceFile::from_bytes(
-            r"C:\Windows\Logs\CBS\CbsPersist_20240301.cab",
-            b"MSCF".to_vec(),
-        );
-        let entries = CbsLog.parse(&[source, cab]).unwrap();
+        // A file beside it that is not a servicing log is not read.
+        let other = SourceFile::from_bytes(r"C:\Windows\Logs\CBS\FilterList.log", b"x".to_vec());
+        let entries = CbsLog.parse(&[source, other]).unwrap();
         crate::assert_declared_fields("cbs_log", &CBS_FIELDS, &entries);
         assert_eq!(entries.len(), 3);
         let telnet = &entries[0];
@@ -597,6 +601,63 @@ mod tests {
         assert_eq!(defender["remove_payload"], true);
         assert_eq!(defender["client"], "WindowsUpdateAgent");
         assert_eq!(defender["session_result"], Value::Null);
+    }
+
+    /// A log Windows has compressed is read as the log was: the same
+    /// entries, with the cabinet as their source and the line in the log.
+    #[test]
+    fn a_log_compressed_into_a_cabinet_is_read_from_it() {
+        const CAB: &str = r"C:\Windows\Logs\CBS\CbsPersist_20240301091500.cab";
+        let packed = SourceFile::from_bytes(CAB, crate::cabinet::tests::PACKED.to_vec());
+        let entries = CbsLog.parse(&[packed]).unwrap();
+        crate::assert_declared_fields("cbs_log", &CBS_FIELDS, &entries);
+        assert_eq!(entries.len(), 1);
+        let telnet = &entries[0];
+        assert_eq!(telnet["source"], CAB);
+        assert_eq!(telnet["line"], 450);
+        assert_eq!(telnet["time_local"], "2024-03-01 09:07:30");
+        assert_eq!(telnet["feature"], "TelnetClient");
+        assert_eq!(telnet["new_state"], "Installed");
+        assert_eq!(telnet["client"], "DISM Package Manager Provider");
+        assert_eq!(telnet["session"], "31091234_1111");
+        assert_eq!(telnet["session_result"], "0x00000000 - S_OK");
+
+        // The same from a cabinet that holds the log as it is.
+        let (_, log) = crate::cabinet::first_file(crate::cabinet::tests::PACKED).unwrap();
+        let stored = crate::cabinet::tests::stored("CbsPersist_20240301091500.log", &log);
+        let again = CbsLog
+            .parse(&[SourceFile::from_bytes(CAB, stored)])
+            .unwrap();
+        assert_eq!(again, entries);
+
+        // A cabinet that cannot be unpacked is an error that names it, not
+        // a log with nothing in it.
+        let cut = &crate::cabinet::tests::PACKED[..9_000];
+        let error = CbsLog
+            .parse(&[SourceFile::from_bytes(CAB, cut.to_vec())])
+            .unwrap_err();
+        assert!(error.to_string().contains("CbsPersist_20240301091500.cab"));
+    }
+
+    /// The servicing logs of a real machine, cabinets and all: how many
+    /// entries each gives. `FS_CBS` is the folder they are in.
+    #[test]
+    #[ignore]
+    fn real() {
+        let Ok(folder) = std::env::var("FS_CBS") else {
+            return;
+        };
+        for file in std::fs::read_dir(folder).unwrap().flatten() {
+            let name = file.file_name().to_string_lossy().into_owned();
+            let source = SourceFile::new(name.clone(), file.path());
+            let started = std::time::Instant::now();
+            match CbsLog.parse(&[source]) {
+                Ok(entries) => {
+                    println!("{name}: {} entries, {:?}", entries.len(), started.elapsed())
+                }
+                Err(error) => println!("{name}: {error}"),
+            }
+        }
     }
 
     #[test]

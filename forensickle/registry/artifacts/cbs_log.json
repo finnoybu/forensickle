@@ -2,7 +2,7 @@
   "artifact_id": "cbs_log",
   "display_name": "Servicing Log (CBS)",
   "category": "Logs",
-  "description": "From Windows' servicing log: each feature that was turned on or off and each package that was added, removed or updated, with when, what asked for it and how it ended. Times are as the machine's clock showed them.",
+  "description": "From Windows' servicing log: each feature that was turned on or off and each package that was added, removed or updated, with when, what asked for it and how it ended. Older logs that Windows has compressed into cabinet files are unpacked and read too. Times are as the machine's clock showed them.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -11,7 +11,8 @@
     "windows": {
       "source_paths": [
         "%SYSTEMROOT%\\Logs\\CBS\\CBS.log",
-        "%SYSTEMROOT%\\Logs\\CBS\\CbsPersist_*.log"
+        "%SYSTEMROOT%\\Logs\\CBS\\CbsPersist_*.log",
+        "%SYSTEMROOT%\\Logs\\CBS\\CbsPersist_*.cab"
       ],
       "module": "cbs_log",
       "source_type": "file"

@@ -29,6 +29,7 @@ pub mod browser_cache;
 mod browser_data;
 mod browser_saved;
 mod browser_traces;
+mod cabinet;
 mod certificates;
 mod cfb;
 mod claude_desktop;
