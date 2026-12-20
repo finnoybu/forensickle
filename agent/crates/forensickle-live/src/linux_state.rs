@@ -33,6 +33,22 @@
 //!                         length, inode and the device it is on
 //! A process that may not be asked gives no entries, so without root this
 //! is the collecting user's own processes.
+//!
+//! `process_environment`: what each running process was given when it
+//! was started, from `/proc/<pid>/environ`, as on macOS. A variable is how
+//! a program is told to load a library that is not its own (`LD_PRELOAD`),
+//! to send what it fetches through another machine, or where to look for
+//! the programs it runs. One entry for each variable of each process, in
+//! the order kept; a process the kernel will not give has one, with the
+//! reason. A process that has none (the kernel's own) has no entries.
+//!   pid, process_name
+//!   variable, value
+//!   error
+//! What is read is the part of the process's memory its variables were
+//! put in as it started. A variable the program set or changed later is
+//! not there, and a program can write over that part: some (`sshd`,
+//! `postgres`) write the name they show in the process list across it.
+//! Text with no `=` in it is given whole as `variable`, with no `value`.
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
@@ -414,9 +430,151 @@ fn open_entry(
     entry
 }
 
+const ENVIRONMENT_FIELDS: [&str; 5] = ["pid", "process_name", "variable", "value", "error"];
+
+pub struct ProcessEnvironment;
+
+impl LiveCollector for ProcessEnvironment {
+    fn artifact_id(&self) -> &'static str {
+        "process_environment"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Linux]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        &ENVIRONMENT_FIELDS
+    }
+
+    fn collect(&self) -> Result<Vec<Value>, LiveError> {
+        let processes = std::fs::read_dir("/proc")
+            .map_err(|error| LiveError::Failed(format!("/proc cannot be listed: {error}")))?;
+        let mut pids: Vec<i32> = processes
+            .filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok())
+            .collect();
+        pids.sort_unstable();
+        let mut out = Vec::new();
+        for pid in pids {
+            let base = format!("/proc/{pid}");
+            let name = std::fs::read_to_string(format!("{base}/comm"))
+                .ok()
+                .map(|n| n.trim_end_matches('\n').to_string());
+            let found = match std::fs::read(format!("{base}/environ")) {
+                Ok(bytes) => Ok(bytes),
+                // Gone since it was listed.
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+                Err(error) if error.raw_os_error() == Some(3) => continue,
+                Err(error) => Err(format!("its variables could not be read: {error}")),
+            };
+            environment_entries(pid, name.as_deref(), found, &mut out);
+        }
+        Ok(out)
+    }
+}
+
+/// An entry for each variable in what `/proc/<pid>/environ` gave: texts
+/// ended by a nought, each `name=value`.
+fn environment_entries(
+    pid: i32,
+    process: Option<&str>,
+    found: Result<Vec<u8>, String>,
+    out: &mut Vec<Value>,
+) {
+    let mut start = Map::new();
+    for field in ENVIRONMENT_FIELDS {
+        start.insert(field.to_string(), Value::Null);
+    }
+    start.insert("pid".into(), json!(pid));
+    start.insert("process_name".into(), json!(process));
+    let bytes = match found {
+        Ok(bytes) => bytes,
+        Err(why) => {
+            start.insert("error".into(), json!(why));
+            out.push(Value::Object(start));
+            return;
+        }
+    };
+    for text in bytes.split(|byte| *byte == 0) {
+        if text.is_empty() {
+            continue;
+        }
+        let text = String::from_utf8_lossy(text);
+        let mut entry = start.clone();
+        match text.split_once('=') {
+            Some((name, value)) => {
+                entry.insert("variable".into(), json!(name));
+                entry.insert("value".into(), json!(value));
+            }
+            None => {
+                entry.insert("variable".into(), json!(text));
+            }
+        }
+        out.push(Value::Object(entry));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_variable_of_each_process_is_an_entry() {
+        let mut out = Vec::new();
+        environment_entries(
+            42,
+            Some("example"),
+            Ok(
+                b"HOME=/home/ada\0LD_PRELOAD=/tmp/odd.so\0EMPTY=\0A=b=c\0sshd: ada [priv]\0\0\0"
+                    .to_vec(),
+            ),
+            &mut out,
+        );
+        environment_entries(2, Some("kthreadd"), Ok(Vec::new()), &mut out);
+        environment_entries(
+            1,
+            Some("systemd"),
+            Err("its variables could not be read: Permission denied (os error 13)".into()),
+            &mut out,
+        );
+        forensickle_parsers::assert_declared_fields(
+            "process_environment",
+            ProcessEnvironment.fields(),
+            &out,
+        );
+        assert_eq!(out.len(), 6);
+        assert_eq!(
+            (
+                &out[1]["pid"],
+                &out[1]["process_name"],
+                &out[1]["variable"],
+                &out[1]["value"]
+            ),
+            (
+                &json!(42),
+                &json!("example"),
+                &json!("LD_PRELOAD"),
+                &json!("/tmp/odd.so")
+            )
+        );
+        assert_eq!(out[2]["value"], "");
+        assert_eq!(
+            (&out[3]["variable"], &out[3]["value"]),
+            (&json!("A"), &json!("b=c"))
+        );
+        assert_eq!(
+            (&out[4]["variable"], &out[4]["value"]),
+            (&json!("sshd: ada [priv]"), &Value::Null)
+        );
+        assert_eq!(
+            (&out[5]["pid"], &out[5]["variable"]),
+            (&json!(1), &Value::Null)
+        );
+        assert!(out[5]["error"]
+            .as_str()
+            .unwrap()
+            .contains("Permission denied"));
+    }
 
     #[test]
     fn the_machines_facts_are_read_from_its_files() {

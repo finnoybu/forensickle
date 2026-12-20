@@ -2150,6 +2150,28 @@ of the machine's own, and a rich rule refuses `samba` to some addresses.
 - **The shipped services have no entries of their own.** There are over
   200 and most are not used. Those a zone names are given with it.
 
+### Each process's environment variables on Linux (`process_environment`, 2026-12-20)
+
+Read from `/proc/<pid>/environ`, on Debian 13 and Rocky Linux 10, with a
+process started for the test with variables of known values: one that
+holds `=`, one of two lines, an empty one, `LD_PRELOAD` and `PATH`.
+
+- **Every process agrees** with the same files read by `tr` at the same
+  time, 40 processes on Debian and 43 on Rocky, variable for variable.
+  The only differences were values of more than one line, which `tr`
+  counts as more than one. The test process's five variables came back
+  as they were given, the two lines and the empty value included.
+- **What some programs write over their variables is given as it is.**
+  `dhcpcd` and `sshd` write the name they show in the process list into
+  that part of their memory, so text with no `=` in it is given whole as
+  `variable`. Variables a program set after it started are not there.
+- **A process caught as it starts** can have what systemd had before it
+  became the program: once, just after Rocky started, two `agetty`
+  processes, still named `(agetty)`, had two variables, and a moment
+  later seven.
+- **Without root** the agent asks for it, as it does for everything, so
+  a process the kernel will not give was seen only on made-up data.
+
 ### Linux audit log, mounts, names, trash and more of systemd (2026-12-19)
 
 With these, every artifact defined for Linux has a parser. Each was read

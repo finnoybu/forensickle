@@ -101,6 +101,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "opera_history",
     "freedesktop_trash",
     "open_files",
+    "process_environment",
     "mount_info",
     "docker_containers",
     "pam_config",

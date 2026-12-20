@@ -248,6 +248,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &mac_state::OpenFiles,
     &linux_state::SystemInfo,
     &linux_state::OpenFiles,
+    &linux_state::ProcessEnvironment,
     &mac_network::MacInterfaces,
     &mac_network::MacNeighbours,
     &mac_network::RoutingTable,

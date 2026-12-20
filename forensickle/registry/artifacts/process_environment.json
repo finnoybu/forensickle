@@ -8,6 +8,11 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "process_environment",
+      "source_type": "live_data"
+    },
     "macos": {
       "source_paths": [],
       "module": "process_environment",
