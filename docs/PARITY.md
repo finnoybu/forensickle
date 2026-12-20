@@ -2231,6 +2231,34 @@ daemon with no rules, was read as it was.
   and are not read. A host key that `sshd_config` keeps somewhere else
   is not followed.
 
+### Other programs' histories and GTK's recent files (`program_histories`, `recently_used`, 2026-12-20)
+
+Checked on Debian 13 and Rocky Linux 10, after typing into each program
+through a terminal as a person would: vim (9.1), Python, SQLite, psql,
+the MariaDB client on Debian and MySQL's name for it on Rocky, Node,
+redis-cli on Debian and valkey-cli on Rocky, less and wget, and adding
+files to GTK's list of recent files, one of them then deleted.
+
+- **vim agrees with vim**: the commands, searches and input lines, the
+  registers' text and the marks and jumps agree with what vim itself
+  shows of the same file (`:history`, `:registers`, `:marks`,
+  `:jumps`). vim folds repeated marks and jumps when it reads the file;
+  each is given as stored. The times are vim's own, in whole seconds.
+  A `viminfo` from before Vim 8 has no times, and is tested on made-up
+  data only; Neovim's file (`main.shada`) is not read.
+- **The other histories agree with their files' lines**, MySQL's and
+  MariaDB's with libedit's escapes undone (`\040` is a space). None of
+  them keeps times; the order is the file's.
+- **less**: searches were seen; its shell commands and marks (kept only
+  when less is told to) are tested on made-up data only.
+- **wget**: the site it reached is in its list with the time and lifetime
+  the file gives.
+- **GTK's recent files agree with GTK** (`Gtk.RecentManager`): every
+  file, type, the times added, changed and visited, each program, its
+  count and time, and whether the file is still there. The command a
+  program is run with is given as stored (`'gedit %u'`), where GTK puts
+  the file in.
+
 ### Virtual machines on Linux (`virtual_machines`, 2026-12-20)
 
 What libvirt and VirtualBox keep of the machines they run, checked on a

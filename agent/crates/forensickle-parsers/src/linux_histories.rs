@@ -1,0 +1,999 @@
+//! What other programs than the shell remember of what was typed into them
+//! and opened with them (`program_histories`), and the desktop's list of
+//! recently used files (`recently_used`). Where a shell's history has been
+//! cleared or never kept, these are often what is left of the commands a
+//! person ran: the statements sent to a database, the lines typed into
+//! Python, the files opened and edited in vim.
+//!
+//! `program_histories`, by `program`:
+//!   `vim`        `~/.viminfo`: by `record`, the `command`s, `search`es,
+//!                `expression`s, `input` lines and `debug` lines typed,
+//!                each with its `time` (Vim 8 on); the text of each
+//!                `register` (`mark` is its name, `register_type`
+//!                `LINE`, `CHAR` or `BLOCK`); the `file_mark`s (`'0` is
+//!                where the last file edited was left) and the `jump`s
+//!                between files, each with `target_path`, `line_number`,
+//!                `column` and `time`; the marks set in each file
+//!                (`file_mark` too, with the time the file was last
+//!                edited, from its `*` line); the last `search_pattern`,
+//!                `substitute_pattern` and `replacement`; the `buffer`
+//!                list where kept. Anything else is `other`
+//!   `python`, `sqlite3`, `psql`, `mysql`, `mariadb`, `node`, `redis-cli`,
+//!   `valkey-cli`: a `command` for each entry. None of these keep times.
+//!                MySQL's and MariaDB's files, written by libedit, escape
+//!                characters (`\040` is a space) and are given unescaped;
+//!                psql's marks a newline in a statement with a byte 1,
+//!                given as a newline. Node's is newest first; the others
+//!                are oldest first
+//!   `less`       `~/.lesshst`: the `search`es and `shell` commands typed,
+//!                and `file_mark`s where less was told to keep them
+//!   `wget`       `~/.wget-hsts`: a `site` that told wget to use only
+//!                HTTPS: `host`, `port` (0 is the usual one),
+//!                `include_subdomains`, `time` (when it was first seen)
+//!                and `expires`. A site in it is one wget reached
+//! Each entry has its `line` in the file. A path in vim's files beginning
+//! `~/` is given in `target_path` from the folder the file is in, which is
+//! the person's home; `text` has it as written. Where `target_path` is
+//! given, the file is looked up where the agent runs (`on_disk_*`).
+//!
+//! `recently_used`: `~/.local/share/recently-used.xbel`, which GTK
+//! programs write to when a file is opened or saved: an entry for each
+//! file and each program that used it: `uri`, `target_path` (for a local
+//! file), `title`, `description`, `mime_type`, when it was `added`,
+//! `modified` and `visited`, the `application`, the command it is run with
+//! (`application_exec`), how many times it used the file
+//! (`application_count`) and when last (`application_time`), the
+//! `groups`, and `private` (shown only to the programs that added it).
+//! A file in the list that is no longer there is a lead in itself; the
+//! file is looked up where the agent runs.
+//!
+//! Times are UTC epoch ms.
+
+use forensickle_core::Platform;
+use serde_json::{json, Map, Value};
+
+use crate::lnk::USER_FILE_HASH_LIMIT;
+use crate::mac_startup::{begin, file_name};
+use crate::{blank_on_disk, Endpoint, OnDisk, ParseError, Parser, SourceFile};
+
+const LOOKUP: [OnDisk; 1] = [OnDisk {
+    prefix: "on_disk",
+    path: "target_path",
+    modified: None,
+    size: None,
+    sha1: None,
+    packages: false,
+    hash_limit: Some(USER_FILE_HASH_LIMIT),
+    size_low_32: false,
+}];
+
+const ON_DISK: [&str; 10] = [
+    "on_disk_found",
+    "on_disk_size",
+    "on_disk_modified",
+    "on_disk_created",
+    "on_disk_accessed",
+    "on_disk_changed",
+    "on_disk_md5",
+    "on_disk_sha1",
+    "on_disk_sha256",
+    "on_disk_unchanged",
+];
+
+const HISTORY_FIELDS: &[&str] = &[
+    "path",
+    "name",
+    "username",
+    "user_sid",
+    "file_created",
+    "file_modified",
+    "file_accessed",
+    "file_changed",
+    "file_size",
+    "program",
+    "record",
+    "line",
+    "time",
+    "text",
+    "target_path",
+    "line_number",
+    "column",
+    "mark",
+    "register_type",
+    "host",
+    "port",
+    "include_subdomains",
+    "expires",
+    ON_DISK[0],
+    ON_DISK[1],
+    ON_DISK[2],
+    ON_DISK[3],
+    ON_DISK[4],
+    ON_DISK[5],
+    ON_DISK[6],
+    ON_DISK[7],
+    ON_DISK[8],
+    ON_DISK[9],
+    "error",
+];
+
+const RECENT_FIELDS: &[&str] = &[
+    "path",
+    "name",
+    "username",
+    "user_sid",
+    "file_created",
+    "file_modified",
+    "file_accessed",
+    "file_changed",
+    "file_size",
+    "uri",
+    "target_path",
+    "title",
+    "description",
+    "mime_type",
+    "added",
+    "modified",
+    "visited",
+    "application",
+    "application_exec",
+    "application_count",
+    "application_time",
+    "groups",
+    "private",
+    ON_DISK[0],
+    ON_DISK[1],
+    ON_DISK[2],
+    ON_DISK[3],
+    ON_DISK[4],
+    ON_DISK[5],
+    ON_DISK[6],
+    ON_DISK[7],
+    ON_DISK[8],
+    ON_DISK[9],
+    "error",
+];
+
+fn start(source: &SourceFile, fields: &[&str]) -> Map<String, Value> {
+    let mut entry = begin(source, fields);
+    blank_on_disk(&mut entry);
+    entry
+}
+
+fn text_of(source: &SourceFile) -> Result<Result<String, String>, ParseError> {
+    crate::linux_packages::plain_text(source)
+}
+
+/// The folder a file is in, which for these is the person's home.
+fn home(path: &str) -> &str {
+    path.rsplit_once('/').map_or("", |(folder, _)| folder)
+}
+
+pub struct ProgramHistories;
+
+impl Parser for ProgramHistories {
+    fn artifact_id(&self) -> &'static str {
+        "program_histories"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Linux]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        HISTORY_FIELDS
+    }
+
+    fn endpoint(&self) -> Endpoint {
+        Endpoint {
+            files: &LOOKUP,
+            ..Endpoint::default()
+        }
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let program = program(&source.original_path);
+            let new = |record: &str, line: usize| {
+                let mut entry = start(source, HISTORY_FIELDS);
+                entry.insert("program".into(), json!(program));
+                entry.insert("record".into(), json!(record));
+                entry.insert("line".into(), json!(line));
+                entry
+            };
+            let text = match text_of(source)? {
+                Ok(text) => text,
+                Err(why) => {
+                    let mut entry = new("error", 0);
+                    entry.insert("line".into(), Value::Null);
+                    entry.insert("record".into(), Value::Null);
+                    entry.insert("error".into(), json!(why));
+                    entries.push(Value::Object(entry));
+                    continue;
+                }
+            };
+            match program {
+                "vim" => vim(&text, home(&source.original_path), &new, &mut entries),
+                "less" => less(&text, &new, &mut entries),
+                "wget" => wget(&text, &new, &mut entries),
+                _ => commands(program, &text, &new, &mut entries),
+            }
+        }
+        Ok(entries)
+    }
+}
+
+/// Which program wrote a file, by its name.
+fn program(path: &str) -> &'static str {
+    match file_name(path) {
+        ".viminfo" | "viminfo" => "vim",
+        ".python_history" => "python",
+        ".sqlite_history" => "sqlite3",
+        ".psql_history" => "psql",
+        ".mysql_history" => "mysql",
+        ".mariadb_history" => "mariadb",
+        ".node_repl_history" => "node",
+        ".rediscli_history" => "redis-cli",
+        ".valkeycli_history" => "valkey-cli",
+        ".lesshst" => "less",
+        ".wget-hsts" => "wget",
+        _ => "other",
+    }
+}
+
+/// libedit's escapes, as MySQL's history is written: `\040` and the like
+/// for a character by its octal number, `\\` for a backslash.
+fn unescape(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'\\' {
+            let digits = &bytes[at + 1..(at + 4).min(bytes.len())];
+            if digits.len() == 3 && digits.iter().all(|d| (b'0'..=b'7').contains(d)) {
+                let value = digits
+                    .iter()
+                    .fold(0u32, |sum, digit| sum * 8 + u32::from(digit - b'0'));
+                if let Ok(byte) = u8::try_from(value) {
+                    out.push(byte);
+                    at += 4;
+                    continue;
+                }
+            }
+            if bytes.get(at + 1) == Some(&b'\\') {
+                out.push(b'\\');
+                at += 2;
+                continue;
+            }
+        }
+        out.push(bytes[at]);
+        at += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// A file of one command to a line.
+fn commands(
+    program: &str,
+    text: &str,
+    new: &dyn Fn(&str, usize) -> Map<String, Value>,
+    entries: &mut Vec<Value>,
+) {
+    let libedit = text.starts_with("_HiStOrY_V2_");
+    for (at, line) in text.lines().enumerate() {
+        if line.is_empty() || (libedit && at == 0) {
+            continue;
+        }
+        let said = if libedit {
+            unescape(line)
+        } else if program == "psql" {
+            line.replace('\u{1}', "\n")
+        } else {
+            line.to_string()
+        };
+        let mut entry = new("command", at + 1);
+        entry.insert("text".into(), json!(said));
+        entries.push(Value::Object(entry));
+    }
+}
+
+/// less's history: sections `.search`, `.shell` and `.mark`.
+fn less(text: &str, new: &dyn Fn(&str, usize) -> Map<String, Value>, entries: &mut Vec<Value>) {
+    let mut section = "";
+    for (at, line) in text.lines().enumerate() {
+        if line == ".less-history-file:" || line.is_empty() {
+            continue;
+        }
+        if let Some(name) = line.strip_prefix('.') {
+            section = match name {
+                "search" => "search",
+                "shell" => "shell",
+                "mark" => "file_mark",
+                _ => "other",
+            };
+            continue;
+        }
+        let mut entry = new(if section.is_empty() { "other" } else { section }, at + 1);
+        if section == "file_mark" {
+            // `m <letter> <screen line> <byte position> <file>`
+            let mut parts = line.splitn(5, ' ');
+            let _ = parts.next();
+            entry.insert("mark".into(), json!(parts.next()));
+            let _ = parts.next();
+            entry.insert(
+                "column".into(),
+                json!(parts.next().and_then(|p| p.parse::<u64>().ok())),
+            );
+            entry.insert("target_path".into(), json!(parts.next()));
+            entry.insert("text".into(), json!(line));
+        } else {
+            entry.insert("text".into(), json!(line.strip_prefix('"').unwrap_or(line)));
+        }
+        entries.push(Value::Object(entry));
+    }
+}
+
+/// wget's list of sites that asked for HTTPS only.
+fn wget(text: &str, new: &dyn Fn(&str, usize) -> Map<String, Value>, entries: &mut Vec<Value>) {
+    for (at, line) in text.lines().enumerate() {
+        if line.starts_with('#') || line.trim().is_empty() {
+            continue;
+        }
+        let parts: Vec<&str> = line.split('\t').collect();
+        let number = |index: usize| parts.get(index).and_then(|p| p.trim().parse::<i64>().ok());
+        let mut entry = new("site", at + 1);
+        entry.insert("text".into(), json!(line));
+        if parts.len() < 5 {
+            entry.insert("error".into(), json!("not read: fewer than five parts"));
+        }
+        entry.insert("host".into(), json!(parts.first()));
+        entry.insert("port".into(), json!(number(1)));
+        entry.insert(
+            "include_subdomains".into(),
+            json!(number(2).map(|n| n != 0)),
+        );
+        let created = number(3);
+        entry.insert("time".into(), json!(created.map(|s| s * 1000)));
+        entry.insert(
+            "expires".into(),
+            json!(created.zip(number(4)).map(|(c, age)| (c + age) * 1000)),
+        );
+        entries.push(Value::Object(entry));
+    }
+}
+
+// ------------------------------------------------------------------ vim
+
+/// A path vim wrote, made whole: `~/` is the home the file is in.
+fn vim_path(home: &str, written: &str) -> String {
+    match written.strip_prefix("~/") {
+        Some(rest) if !home.is_empty() => format!("{home}/{rest}"),
+        _ => written.to_string(),
+    }
+}
+
+/// A string in one of vim's `|` lines: `"text"` with `\"` and `\\`.
+fn quoted(text: &str) -> Option<String> {
+    let inner = text.strip_prefix('"')?;
+    let mut out = String::new();
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => out.push(chars.next()?),
+            '"' => return Some(out),
+            other => out.push(other),
+        }
+    }
+    Some(out)
+}
+
+/// The parts of a `|` line: numbers, and strings in quotes (which may hold
+/// commas).
+fn bar_parts(line: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut rest = line.trim_start_matches('|');
+    loop {
+        if rest.starts_with('"') {
+            let value = quoted(rest).unwrap_or_default();
+            // Past the closing quote.
+            let mut escaped = false;
+            let mut end = rest.len();
+            for (index, c) in rest.char_indices().skip(1) {
+                if escaped {
+                    escaped = false;
+                } else if c == '\\' {
+                    escaped = true;
+                } else if c == '"' {
+                    end = index + 1;
+                    break;
+                }
+            }
+            parts.push(value);
+            rest = &rest[end..];
+            match rest.strip_prefix(',') {
+                Some(next) => rest = next,
+                None => break,
+            }
+        } else {
+            match rest.split_once(',') {
+                Some((part, next)) => {
+                    parts.push(part.to_string());
+                    rest = next;
+                }
+                None => {
+                    parts.push(rest.to_string());
+                    break;
+                }
+            }
+        }
+    }
+    parts
+}
+
+const HISTORY_SECTIONS: [(&str, &str); 5] = [
+    ("# Command Line History", "command"),
+    ("# Search String History", "search"),
+    ("# Expression History", "expression"),
+    ("# Input Line History", "input"),
+    ("# Debug Line History", "debug"),
+];
+
+fn vim(
+    text: &str,
+    home: &str,
+    new: &dyn Fn(&str, usize) -> Map<String, Value>,
+    entries: &mut Vec<Value>,
+) {
+    let mut section = "";
+    // The marks within one file: its path, and the time from its `*` line.
+    let mut in_file: Option<(String, Option<i64>)> = None;
+    let mut last: Option<usize> = None;
+    for (at, line) in text.lines().enumerate() {
+        let number = at + 1;
+        if line.starts_with('#') {
+            section = HISTORY_SECTIONS
+                .iter()
+                .find(|(header, _)| line.starts_with(header))
+                .map(|(_, record)| *record)
+                .unwrap_or(match line {
+                    l if l.starts_with("# Registers") => "register",
+                    l if l.starts_with("# File marks") => "file_mark",
+                    l if l.starts_with("# Jumplist") => "jump",
+                    l if l.starts_with("# History of marks within files") => "in_file",
+                    l if l.starts_with("# Buffer list") => "buffer",
+                    _ => "",
+                });
+            last = None;
+            in_file = None;
+            continue;
+        }
+        if line.trim().is_empty() || line == "|1,4" || line.starts_with("*encoding=") {
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix('|') {
+            // What vim 8 on adds to the line before: its time, and the text
+            // as written.
+            if rest.starts_with('<') {
+                continue;
+            }
+            let parts = bar_parts(line);
+            let Some(index) = last else {
+                // A line of its own, which no line before it explains.
+                if parts.first().is_some_and(|kind| kind != "1") {
+                    let mut entry = new("other", number);
+                    entry.insert("text".into(), json!(line));
+                    entries.push(Value::Object(entry));
+                }
+                continue;
+            };
+            let time_at = match parts.first().map(String::as_str) {
+                Some("2") => 2,
+                Some("3") => 6,
+                Some("4") => 4,
+                _ => continue,
+            };
+            let time = parts.get(time_at).and_then(|t| t.parse::<i64>().ok());
+            if let Some(entry) = entries.get_mut(index) {
+                entry["time"] = json!(time.filter(|t| *t > 0).map(|t| t * 1000));
+                if parts[0] == "2" {
+                    if let Some(said) = parts.get(4) {
+                        entry["text"] = json!(said);
+                    }
+                }
+            }
+            continue;
+        }
+        if let Some(content) = line.strip_prefix('\t') {
+            match (section, last) {
+                ("register", Some(index)) => {
+                    // A line of the register's text.
+                    let entry = &mut entries[index];
+                    let before = entry["text"].as_str().map(str::to_string);
+                    entry["text"] = json!(match before {
+                        Some(before) => format!("{before}\n{content}"),
+                        None => content.to_string(),
+                    });
+                }
+                ("in_file", _) => {
+                    let Some((target, time)) = in_file.as_mut() else {
+                        continue;
+                    };
+                    let mut parts = content.split('\t');
+                    let mark = parts.next().unwrap_or_default();
+                    let first = parts.next().and_then(|p| p.parse::<i64>().ok());
+                    let second = parts.next().and_then(|p| p.parse::<i64>().ok());
+                    if mark == "*" {
+                        *time = first.map(|t| t * 1000);
+                        continue;
+                    }
+                    let mut entry = new("file_mark", number);
+                    entry.insert("mark".into(), json!(mark));
+                    entry.insert("line_number".into(), json!(first));
+                    entry.insert("column".into(), json!(second));
+                    entry.insert("target_path".into(), json!(target.clone()));
+                    entry.insert("time".into(), json!(*time));
+                    entry.insert("text".into(), json!(content));
+                    entries.push(Value::Object(entry));
+                }
+                _ => {}
+            }
+            continue;
+        }
+        let mut entry;
+        match section {
+            "command" | "search" | "expression" | "input" | "debug" => {
+                entry = new(section, number);
+                // `:`, `@`, `=`, `>` and a search's `?` and the character
+                // that ended it.
+                let skip = if section == "search" { 2 } else { 1 };
+                entry.insert("text".into(), json!(line.get(skip..).unwrap_or_default()));
+            }
+            "register" => {
+                // `"a\tLINE\t0`, the first `"` showing the one last used.
+                entry = new("register", number);
+                let name = line.trim_start_matches('"');
+                let mut parts = name.split('\t');
+                entry.insert("mark".into(), json!(parts.next()));
+                entry.insert("register_type".into(), json!(parts.next()));
+            }
+            "file_mark" | "jump" | "buffer" => {
+                // `'0  2  0  ~/notes.txt`, `-'  2  0  ...`, `%\tpath\t2\t0`
+                entry = new(section, number);
+                let (mark, rest) = if section == "buffer" {
+                    ("", line.trim_start_matches('%').trim_start())
+                } else if section == "jump" {
+                    ("", line.trim_start_matches("-'"))
+                } else {
+                    (
+                        line.get(1..2).unwrap_or_default(),
+                        line.get(2..).unwrap_or_default(),
+                    )
+                };
+                let mut parts = rest.split_whitespace();
+                if section == "buffer" {
+                    let mut tabbed = rest.split('\t');
+                    let target = tabbed.next().unwrap_or_default();
+                    entry.insert("target_path".into(), json!(vim_path(home, target)));
+                    entry.insert(
+                        "line_number".into(),
+                        json!(tabbed.next().and_then(|p| p.parse::<i64>().ok())),
+                    );
+                    entry.insert(
+                        "column".into(),
+                        json!(tabbed.next().and_then(|p| p.parse::<i64>().ok())),
+                    );
+                } else {
+                    let line_number = parts.next().and_then(|p| p.parse::<i64>().ok());
+                    let column = parts.next().and_then(|p| p.parse::<i64>().ok());
+                    let target = parts.collect::<Vec<_>>().join(" ");
+                    if !mark.is_empty() {
+                        entry.insert("mark".into(), json!(mark));
+                    }
+                    entry.insert("line_number".into(), json!(line_number));
+                    entry.insert("column".into(), json!(column));
+                    entry.insert("target_path".into(), json!(vim_path(home, &target)));
+                }
+                entry.insert("text".into(), json!(line));
+            }
+            "in_file" => {
+                if let Some(target) = line.strip_prefix("> ") {
+                    in_file = Some((vim_path(home, target), None));
+                    last = None;
+                    continue;
+                }
+                entry = new("other", number);
+                entry.insert("text".into(), json!(line));
+            }
+            _ => {
+                let (record, said) = if let Some(rest) = line.strip_prefix('~') {
+                    if line == "~H" || line == "~h" {
+                        continue;
+                    }
+                    // `~MSle0/pattern`: four flags, the offset, `~` if it
+                    // was the one last used, then `/` for a search or `&`
+                    // for a substitution.
+                    let rest = rest.get(4..).unwrap_or_default();
+                    let rest = rest.trim_start_matches(|c: char| c.is_ascii_digit() || c == '-');
+                    let rest = rest.strip_prefix('~').unwrap_or(rest);
+                    match rest.split_at_checked(1) {
+                        Some(("&", said)) => ("substitute_pattern", said.to_string()),
+                        Some(("/", said)) => ("search_pattern", said.to_string()),
+                        _ => ("other", line.to_string()),
+                    }
+                } else if let Some(said) = line.strip_prefix('$') {
+                    ("replacement", said.to_string())
+                } else {
+                    ("other", line.to_string())
+                };
+                entry = new(record, number);
+                entry.insert("text".into(), json!(said));
+            }
+        }
+        last = Some(entries.len());
+        entries.push(Value::Object(entry));
+    }
+}
+
+// ------------------------------------------------------- recently used
+
+pub struct RecentlyUsed;
+
+impl Parser for RecentlyUsed {
+    fn artifact_id(&self) -> &'static str {
+        "recently_used"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Linux]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        RECENT_FIELDS
+    }
+
+    fn endpoint(&self) -> Endpoint {
+        Endpoint {
+            files: &LOOKUP,
+            ..Endpoint::default()
+        }
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            let read = text_of(source)?.and_then(|text| {
+                let document =
+                    roxmltree::Document::parse(&text).map_err(|why| format!("not read: {why}"))?;
+                bookmarks(source, &document, &mut entries);
+                Ok(())
+            });
+            if let Err(why) = read {
+                let mut entry = start(source, RECENT_FIELDS);
+                entry.insert("error".into(), json!(why));
+                entries.push(Value::Object(entry));
+            }
+        }
+        Ok(entries)
+    }
+}
+
+/// `%20` and the like in a URI, undone.
+fn percent_decoded(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'%' {
+            if let Some(value) = text
+                .get(at + 1..at + 3)
+                .and_then(|hex| u8::from_str_radix(hex, 16).ok())
+            {
+                out.push(value);
+                at += 3;
+                continue;
+            }
+        }
+        out.push(bytes[at]);
+        at += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+fn bookmarks(source: &SourceFile, document: &roxmltree::Document<'_>, entries: &mut Vec<Value>) {
+    let time = |node: roxmltree::Node<'_, '_>, name: &str| {
+        node.attribute(name).and_then(crate::wer::iso_time)
+    };
+    for bookmark in document
+        .root_element()
+        .children()
+        .filter(|n| n.has_tag_name("bookmark"))
+    {
+        let mut entry = start(source, RECENT_FIELDS);
+        let uri = bookmark.attribute("href");
+        entry.insert("uri".into(), json!(uri));
+        entry.insert(
+            "target_path".into(),
+            json!(uri
+                .and_then(|uri| uri.strip_prefix("file://"))
+                .map(percent_decoded)),
+        );
+        let said = |tag: &str| {
+            bookmark
+                .children()
+                .find(|n| n.has_tag_name(tag))
+                .and_then(|n| n.text())
+                .map(str::to_string)
+        };
+        entry.insert("title".into(), json!(said("title")));
+        entry.insert("description".into(), json!(said("desc")));
+        entry.insert("added".into(), json!(time(bookmark, "added")));
+        entry.insert("modified".into(), json!(time(bookmark, "modified")));
+        entry.insert("visited".into(), json!(time(bookmark, "visited")));
+        let in_it = |tag: &'static str| {
+            bookmark
+                .descendants()
+                .filter(move |n| n.tag_name().name() == tag)
+        };
+        entry.insert(
+            "mime_type".into(),
+            json!(in_it("mime-type").next().and_then(|n| n.attribute("type"))),
+        );
+        let groups: Vec<&str> = in_it("group").filter_map(|n| n.text()).collect();
+        entry.insert(
+            "groups".into(),
+            if groups.is_empty() {
+                Value::Null
+            } else {
+                json!(groups)
+            },
+        );
+        entry.insert("private".into(), json!(in_it("private").next().is_some()));
+        let applications: Vec<_> = in_it("application").collect();
+        if applications.is_empty() {
+            entries.push(Value::Object(entry));
+            continue;
+        }
+        for application in applications {
+            let mut entry = entry.clone();
+            entry.insert("application".into(), json!(application.attribute("name")));
+            entry.insert(
+                "application_exec".into(),
+                json!(application.attribute("exec")),
+            );
+            entry.insert(
+                "application_count".into(),
+                json!(application
+                    .attribute("count")
+                    .and_then(|c| c.parse::<u64>().ok())),
+            );
+            entry.insert(
+                "application_time".into(),
+                json!(time(application, "modified").or_else(|| {
+                    application
+                        .attribute("timestamp")
+                        .and_then(|s| s.parse::<i64>().ok())
+                        .map(|s| s * 1000)
+                })),
+            );
+            entries.push(Value::Object(entry));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(parser: &dyn Parser, path: &str, text: &str) -> Vec<Value> {
+        let source = SourceFile::from_bytes(path, text.as_bytes().to_vec());
+        let entries = parser.parse(&[source]).unwrap();
+        crate::assert_declared_fields(parser.artifact_id(), parser.fields(), &entries);
+        entries
+    }
+
+    const VIMINFO: &str = "# This viminfo file was generated by Vim 9.1.\n\
+|1,4\n\
+*encoding=utf-8\n\
+~H\n\
+# Last Search Pattern:\n\
+~MSle0/second\n\
+\n\
+# Last Substitute Search Pattern:\n\
+~MSle0~&second\n\
+\n\
+# Last Substitute String:\n\
+$2nd\n\
+\n\
+# Command Line History (newest to oldest):\n\
+:wq\n\
+|2,0,1709285400,,\"wq\"\n\
+:echo \"a, b\"\n\
+|2,0,1709285300,,\"echo \\\"a, b\\\"\"\n\
+\n\
+# Search String History (newest to oldest):\n\
+?/localhost\n\
+|2,1,1709285200,47,\"localhost\"\n\
+\n\
+# Input Line History (newest to oldest):\n\
+@ada\n\
+\n\
+# Registers:\n\
+\"\"a\tLINE\t0\n\
+\tfirst line\n\
+\tsecond line\n\
+|3,1,10,1,2,0,1709285100,\"first line\",\"second line\"\n\
+\n\
+# File marks:\n\
+'0  2  0  ~/notes.txt\n\
+|4,48,2,0,1709285400,\"~/notes.txt\"\n\
+\n\
+# Jumplist (newest first):\n\
+-'  1  0  /etc/hosts\n\
+|4,39,1,0,1709285000,\"/etc/hosts\"\n\
+\n\
+# History of marks within files (newest to oldest):\n\
+\n\
+> ~/notes.txt\n\
+\t*\t1709285400\t0\n\
+\t\"\t2\t0\n\
+\tb\t1\t0\n";
+
+    #[test]
+    fn vims_file_gives_what_was_typed_and_opened_with_its_times() {
+        let entries = read(&ProgramHistories, "/home/ada/.viminfo", VIMINFO);
+        let seen: Vec<(&str, &str)> = entries
+            .iter()
+            .map(|e| {
+                (
+                    e["record"].as_str().unwrap(),
+                    e["text"].as_str().unwrap_or(""),
+                )
+            })
+            .collect();
+        assert_eq!(
+            &seen[..7],
+            &[
+                ("search_pattern", "second"),
+                ("substitute_pattern", "second"),
+                ("replacement", "2nd"),
+                ("command", "wq"),
+                ("command", "echo \"a, b\""),
+                ("search", "localhost"),
+                ("input", "ada"),
+            ]
+        );
+        assert_eq!(entries[3]["time"], 1_709_285_400_000_i64);
+        assert_eq!(entries[3]["program"], "vim");
+        assert_eq!(entries[3]["line"], 15);
+        assert_eq!(entries[6]["time"], Value::Null, "no time was kept");
+        let register = &entries[7];
+        assert_eq!(register["record"], "register");
+        assert_eq!(register["mark"], "a");
+        assert_eq!(register["register_type"], "LINE");
+        assert_eq!(register["text"], "first line\nsecond line");
+        assert_eq!(register["time"], 1_709_285_100_000_i64);
+        let mark = &entries[8];
+        assert_eq!(
+            (&mark["record"], &mark["mark"], &mark["line_number"]),
+            (&json!("file_mark"), &json!("0"), &json!(2))
+        );
+        assert_eq!(mark["target_path"], "/home/ada/notes.txt");
+        assert_eq!(mark["text"], "'0  2  0  ~/notes.txt");
+        assert_eq!(entries[9]["record"], "jump");
+        assert_eq!(entries[9]["target_path"], "/etc/hosts");
+        assert_eq!(entries[9]["time"], 1_709_285_000_000_i64);
+        let in_file: Vec<&Value> = entries[10..].iter().collect();
+        assert_eq!(in_file.len(), 2);
+        assert_eq!(in_file[1]["mark"], "b");
+        assert_eq!(in_file[1]["target_path"], "/home/ada/notes.txt");
+        assert_eq!(in_file[1]["time"], 1_709_285_400_000_i64);
+    }
+
+    #[test]
+    fn a_vim_file_from_before_vim_8_has_no_times() {
+        let entries = read(
+            &ProgramHistories,
+            "/root/.viminfo",
+            "# Command Line History (newest to oldest):\n:q\n\n# File marks:\n'0  1  0  ~/a b.txt\n",
+        );
+        assert_eq!(entries[0]["text"], "q");
+        assert_eq!(entries[0]["time"], Value::Null);
+        assert_eq!(entries[1]["target_path"], "/root/a b.txt");
+    }
+
+    #[test]
+    fn each_line_of_a_programs_history_is_a_command() {
+        let entries = read(
+            &ProgramHistories,
+            "/home/ada/.mysql_history",
+            "_HiStOrY_V2_\nshow\\040databases;\nselect\\040'a\\040b\\134\\\\';\n",
+        );
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["program"], "mysql");
+        assert_eq!(entries[0]["text"], "show databases;");
+        assert_eq!(entries[0]["line"], 2);
+        assert_eq!(entries[1]["text"], "select 'a b\\\\';");
+        let entries = read(
+            &ProgramHistories,
+            "/home/ada/.psql_history",
+            "select 1\u{1}from t;\n\\q\n",
+        );
+        assert_eq!(entries[0]["text"], "select 1\nfrom t;");
+        let entries = read(&ProgramHistories, "/home/ada/.node_repl_history", "b\na");
+        assert_eq!(entries[1]["text"], "a");
+        assert_eq!(entries[0]["program"], "node");
+    }
+
+    #[test]
+    fn less_and_wget_give_their_own() {
+        let entries = read(
+            &ProgramHistories,
+            "/home/ada/.lesshst",
+            ".less-history-file:\n.search\n\"ssh\n.shell\n\"ls -l\n.mark\nm a 1 1234 /etc/services\n",
+        );
+        let seen: Vec<(&Value, &Value)> =
+            entries.iter().map(|e| (&e["record"], &e["text"])).collect();
+        assert_eq!(seen[0], (&json!("search"), &json!("ssh")));
+        assert_eq!(seen[1], (&json!("shell"), &json!("ls -l")));
+        assert_eq!(entries[2]["target_path"], "/etc/services");
+        assert_eq!(entries[2]["mark"], "a");
+        let entries = read(
+            &ProgramHistories,
+            "/home/ada/.wget-hsts",
+            "# HSTS 1.0 Known Hosts database for GNU Wget.\nexample.invalid\t0\t1\t1709285400\t31536000\n",
+        );
+        let site = &entries[0];
+        assert_eq!(site["record"], "site");
+        assert_eq!(site["host"], "example.invalid");
+        assert_eq!(site["include_subdomains"], true);
+        assert_eq!(site["time"], 1_709_285_400_000_i64);
+        assert_eq!(site["expires"], (1_709_285_400_i64 + 31_536_000) * 1000);
+    }
+
+    #[test]
+    fn each_file_each_program_used_is_an_entry() {
+        let xbel = r#"<?xml version="1.0" encoding="UTF-8"?>
+<xbel version="1.0" xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks" xmlns:mime="http://www.freedesktop.org/standards/shared-mime-info">
+  <bookmark href="file:///home/ada/lab%20file.txt" added="2024-03-01T09:30:00.123456Z" modified="2024-03-01T09:31:00Z" visited="2024-03-01T09:30:00Z">
+    <title>lab</title>
+    <info><metadata owner="http://freedesktop.org">
+      <mime:mime-type type="text/plain"/>
+      <bookmark:groups><bookmark:group>lab-group</bookmark:group></bookmark:groups>
+      <bookmark:applications>
+        <bookmark:application name="gedit" exec="&apos;gedit %u&apos;" modified="2024-03-01T09:31:00Z" count="2"/>
+        <bookmark:application name="eog" exec="&apos;eog %u&apos;" timestamp="1709285400" count="1"/>
+      </bookmark:applications>
+      <bookmark:private/>
+    </metadata></info>
+  </bookmark>
+  <bookmark href="https://example.invalid/" added="2024-03-01T09:30:00Z"/>
+</xbel>"#;
+        let entries = read(
+            &RecentlyUsed,
+            "/home/ada/.local/share/recently-used.xbel",
+            xbel,
+        );
+        assert_eq!(entries.len(), 3);
+        let first = &entries[0];
+        assert_eq!(first["target_path"], "/home/ada/lab file.txt");
+        assert_eq!(first["title"], "lab");
+        assert_eq!(first["mime_type"], "text/plain");
+        assert_eq!(first["added"], 1_709_285_400_123_i64);
+        assert_eq!(first["application"], "gedit");
+        assert_eq!(first["application_exec"], "'gedit %u'");
+        assert_eq!(first["application_count"], 2);
+        assert_eq!(first["application_time"], 1_709_285_460_000_i64);
+        assert_eq!(first["groups"], json!(["lab-group"]));
+        assert_eq!(first["private"], true);
+        assert_eq!(entries[1]["application_time"], 1_709_285_400_000_i64);
+        assert_eq!(entries[2]["target_path"], Value::Null);
+        assert_eq!(entries[2]["application"], Value::Null);
+        let broken = read(
+            &RecentlyUsed,
+            "/home/ada/.local/share/recently-used.xbel",
+            "<xbel>",
+        );
+        assert!(broken[0]["error"].as_str().unwrap().contains("not read"));
+    }
+}

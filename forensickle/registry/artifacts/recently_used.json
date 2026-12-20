@@ -1,0 +1,24 @@
+{
+  "artifact_id": "recently_used",
+  "display_name": "Recently Used Files (GTK)",
+  "category": "File and Folder Activity",
+  "description": "The list GTK programs keep of the files a person opened or saved, ~/.local/share/recently-used.xbel: each file with when it was added, changed and last visited, its type, and each program that used it, how many times and when last. A file still listed that is no longer there is looked up and shown missing.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.local/share/recently-used.xbel"
+      ],
+      "module": "recently_used",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "file_access",
+    "user_activity",
+    "file_knowledge"
+  ]
+}

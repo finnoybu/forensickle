@@ -65,6 +65,7 @@ mod linux_accounts;
 mod linux_audit;
 mod linux_audit_rules;
 mod linux_vms;
+mod linux_histories;
 mod linux_environment;
 mod linux_files;
 mod linux_firewall;
@@ -614,6 +615,8 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_network::SshHostKeys,
     &linux_audit_rules::AuditRules,
     &linux_vms::VirtualMachines,
+    &linux_histories::ProgramHistories,
+    &linux_histories::RecentlyUsed,
     &mac_network::DnsConfig,
     &mac_network::MacFirewall,
     &mac_management::ManagedPreferences,
