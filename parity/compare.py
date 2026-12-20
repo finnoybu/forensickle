@@ -533,6 +533,19 @@ def text_or_hex(value):
     return text
 
 
+def base64_or_twice(value) -> str:
+    """Base64 as it is, or what it holds where that is base64 again."""
+    import base64
+    import binascii
+    text = str(value).strip()
+    try:
+        inner = base64.b64decode(text, validate=True).decode("ascii")
+        base64.b64decode(inner, validate=True)
+    except (binascii.Error, UnicodeDecodeError, ValueError):
+        return text
+    return inner if inner else text
+
+
 def guid_or_bytes(value):
     """A GUID, from one written as a GUID or as the 32 hexadecimal digits of
     its bytes in the order they are stored (the first three parts are
@@ -907,6 +920,9 @@ COMPARATORS = {
     # A port, where one tool writes 0 for none; an address, where one
     # writes the address that means any or nothing at all.
     "port_or_none": lambda v: int(float(v)) or None,
+    # Bytes written as base64, from a tool that writes them so twice
+    # over: what it gives is the base64 of the base64.
+    "base64_or_twice": base64_or_twice,
     # A socket's kind, where one tool says TCP or UDP and another also
     # says which family of address ("tcp6").
     "ip_protocol": lambda v: str(v).strip().casefold().rstrip("46"),

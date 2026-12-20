@@ -213,11 +213,13 @@
         "Velociraptor says whether a process's file has been deleted; Forensickle says whether it is on disk, which is the same thing the other way round, and the two are not compared value for value.",
         "Velociraptor's name for a process is what it was started as, the first word of its command line, and as root that is most often the whole path of the program; the last part of it is compared with the name the kernel gives. They differ for a shell started under another name, as sh or as a login shell: two in a hundred may.",
         "The kernel's own process has no program. Velociraptor gives it the hashes of nothing and its name as its command line; Forensickle gives it neither, and it is left out of the comparison.",
-        "Velociraptor gives the user a process is acting as, and Forensickle the user who owns it, with the number of the one it acts as beside (effective_user_id). They differ for a program that changes user, such as the login window: two in a hundred may."
+        "Velociraptor gives the user a process is acting as, and Forensickle the user who owns it, with the number of the one it acts as beside (effective_user_id). They differ for a program that changes user, such as the login window: two in a hundred may.",
+        "A process that is starting as it is read may not yet give its command line to one of the two tools: one in a hundred may differ for that. In a run on 2026-12-20 one of 828 did, a shell started in that second."
       ],
       "value_tolerances": {
         "Username": 0.02,
-        "Name": 0.02
+        "Name": 0.02,
+        "CommandLine": 0.01
       }
     }
   }

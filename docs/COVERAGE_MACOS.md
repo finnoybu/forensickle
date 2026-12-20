@@ -20,8 +20,8 @@ were last gone through as a whole on 2026-12-20.
 "Covered" here says the source is read. Whether the reading agrees with
 another tool's is for `docs/PARITY.md`, which records the comparisons
 made so far on two Macs: with mac_apt, with osquery, with Apple's
-`log show`, and for the browsers' caches with `ccl_chromium_reader`.
-Nothing on macOS has been compared with Velociraptor yet.
+`log show`, for the browsers' caches with `ccl_chromium_reader`, and
+since 2026-12-20 with Velociraptor, for thirteen artifacts.
 
 Each item is one of:
 

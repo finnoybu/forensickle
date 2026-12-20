@@ -51,8 +51,8 @@ The same day every macOS artifact that another tool at hand reads
 was set beside that tool: sixteen more, twelve with osquery and four
 with mac_apt.
 osquery was used for live state: it could be run from its package
-without being installed. Nothing on macOS has been compared with
-Velociraptor yet.
+without being installed. Velociraptor was set beside thirteen macOS
+artifacts on 2026-12-20, below.
 
 ## The rule
 
@@ -1541,6 +1541,70 @@ where they were: 11,619 things in 1.5 seconds, none with an error.
   not read), and Firefox entries from before version 4.
 - **Not read**: Safari's cache, the layout Chromium uses on Windows, and
   the caches of applications built on Chromium.
+
+### macOS beside Velociraptor (2026-12-20)
+
+`sudo python3 parity/run.py --velociraptor <velociraptor> --agent <agent>`
+runs the agent and then Velociraptor for every artifact with a reference
+named `velociraptor_macos`, one after the other and both as root, from a
+terminal that has Full Disk Access. Velociraptor 0.77.5 on the test Mac
+(Apple silicon, macOS 27.2):
+
+| Artifact | Velociraptor's | Its records | Matched | Status |
+|---|---|---|---|---|
+| `hosts_file` | `Generic.System.HostsFile` | 3 | 3 | At parity |
+| `process_list` | `MacOS.Sys.Pslist` | 843 | 828 | At parity: path, parent, command line, start and the three hashes equal on all but one command line; the rest started or ended between the two readings |
+| `network_connections` | `MacOS.Network.Netstat` | 28 | 28 | At parity |
+| `network_interfaces` | `Generic.Network.InterfaceAddresses` | 28 | 28 | At parity |
+| `launch_agents` | `MacOS.Detection.Autoruns` | 491 | 491 | At parity: the program and its three hashes equal on all |
+| `launch_daemons` | `MacOS.Detection.Autoruns` | 429 | 429 | At parity, the same |
+| `setuid_programs` | `MacOS.Sys.SUID` | 18 | 18 | At parity; Forensickle finds eight more, in the folders of applications |
+| `installed_apps` (the installer's history) | `MacOS.Detection.InstallHistory` | 75 | 75 | At parity |
+| `quarantine_events` | `MacOS.System.QuarantineEvents` | 33 | 33 | At parity |
+| `tcc_database` | `MacOS.System.TCC` | 17 | 17 | At parity, on all thirteen of its values |
+| `dock_items` | `MacOS.System.Dock` | 27 | 27 | At parity after two fields were added (below) |
+| `chrome_history` | `MacOS.Applications.Chrome.History` | 63 addresses | 63 | At parity |
+| `local_accounts` | `MacOS.System.Users` | 4 | 4 | Every value equal. One of its columns is not reported: the Apple account an account is joined to, which no account of the test Mac has |
+
+What the comparison found, and what was changed for it:
+
+- **Two things Velociraptor reports of a Dock item were not reported**
+  and now are: whether a tile is a program's own addition
+  (`dock_extra`), and the Dock's own record of where the item is
+  (`bookmark`).
+- **The parent of the first process was given as nothing** for each of
+  its connections, where the process list gives 0. The library says
+  nothing of a parent that is the kernel's own; it is 0 now.
+- **Ten launch agents are links** into a part of the system kept apart
+  from the rest. Velociraptor gives the time the link was made, and
+  Forensickle the time of the file the link leads to, which is the file
+  it read. Three in a hundred of those times are let differ.
+- **A process's name and user are not the same thing in the two.**
+  Velociraptor's name is what the program was started as, and
+  Forensickle's the kernel's: they differ for a shell started as `sh`
+  or as a login shell (5 of 817 in one run). Velociraptor's user is the
+  one the process acts as, and Forensickle's the one that owns it, with
+  the number of the other beside (`effective_user_id`): they differ for
+  a program that changes user, such as the login window (5 of 817).
+  Two in a hundred of each are let differ.
+- Velociraptor gives the kernel's own process the hashes of nothing and
+  its name as its command line. Forensickle gives it neither, and it is
+  left out.
+
+Not compared, and why:
+
+- Nothing to compare on the test Mac: `MacOS.System.TimeMachine` (no
+  backups are set up, and every value is empty).
+- Velociraptor gave nothing, run as root: `MacOS.System.Wifi`, which
+  reads a file this version of macOS no longer has, and
+  `MacOS.System.Packages`.
+- Not the same thing: `MacOS.Applications.MRU` gives every value of
+  Finder's preferences by its place in the file, where `finder_recents`
+  gives the places it names; `Generic.Client.Info` is of Velociraptor's
+  own client.
+- Not yet tried: `MacOS.Forensics.FSEvents` and
+  `MacOS.Logs.UnifiedLogsHunter`, which are large, and
+  `Generic.Applications.Chrome.Cache`.
 
 ### macOS live state, compared with osquery (2026-12-13)
 

@@ -75,10 +75,13 @@
         "ParentModDate": "time_seconds",
         "BundleIdentifier": "exact",
         "DockExtra": "flag",
-        "Book": "exact"
+        "Book": "base64_or_twice"
       },
       "ignore": [
         "_Source"
+      ],
+      "notes": [
+        "Velociraptor writes the Dock's record of where an item is as base64 of base64; it is undone once before the two are compared."
       ]
     }
   }
