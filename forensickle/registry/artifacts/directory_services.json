@@ -1,0 +1,24 @@
+{
+  "artifact_id": "directory_services",
+  "display_name": "Directory Services",
+  "category": "System and Software",
+  "description": "How the Mac looks accounts up and which directory it is joined to, from Open Directory's configurations: the search policies, with the nodes accounts and contacts are looked for in and in what order, and each Active Directory or LDAP node the Mac is bound to, with the domain, forest, trust account and Kerberos principal the binding uses. A Mac joined to a domain takes its accounts and policies from there.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Library/Preferences/OpenDirectory/Configurations/*.plist",
+        "/Library/Preferences/OpenDirectory/Configurations/*/*.plist"
+      ],
+      "module": "directory_services",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "system_state"
+  ]
+}

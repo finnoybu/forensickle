@@ -1,0 +1,34 @@
+{
+  "artifact_id": "less_history",
+  "display_name": "Less History",
+  "category": "Program Execution",
+  "description": "What was searched for and run from the less pager, from the history file it keeps for each person: each pattern searched for, each command run from the pager, and each mark set, newest last. A search for a word in a file, or a command run from inside the pager, is a thing done at the keyboard that shell history does not show.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 60,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/.lesshst",
+        "~/.local/state/lesshst"
+      ],
+      "module": "less_history",
+      "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.lesshst",
+        "~/.local/state/lesshst",
+        "/root/.lesshst",
+        "/root/.local/state/lesshst"
+      ],
+      "module": "less_history",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity"
+  ]
+}

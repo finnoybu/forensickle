@@ -222,7 +222,7 @@ impl<'a> Archive<'a> {
     }
 
     /// The names and values of a dictionary.
-    fn named(&self, dictionary: Option<&'a Plist>) -> Vec<(&'a str, &'a Plist)> {
+    pub(crate) fn named(&self, dictionary: Option<&'a Plist>) -> Vec<(&'a str, &'a Plist)> {
         let Some(dictionary) = dictionary else {
             return Vec::new();
         };

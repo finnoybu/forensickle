@@ -1,0 +1,42 @@
+{
+  "artifact_id": "terminal_saved_state",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's TERMINALSTATE plugin, run on the saved state Forensickle collected",
+      "key": [
+        "Source",
+        "WorkingDir",
+        "Title"
+      ],
+      "fields": {
+        "Source": "path",
+        "Title": "window_title",
+        "WorkingDir": "working_directory",
+        "Content": "text"
+      },
+      "compare": {
+        "Source": "exact",
+        "Title": "exact",
+        "WorkingDir": "file_url_path",
+        "Content": "text_no_space"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": [
+        "mac_apt gives one row for each window, with the text of its tabs run together; Forensickle gives each tab. A window with one tab compares whole; one with more is paired with its first tab and the text differs by the other tabs'.",
+        "mac_apt gives the folder as the address Terminal keeps; Forensickle gives the path it names.",
+        "mac_apt runs a tab's lines together; Forensickle ends each with a line break. The text is compared without spaces and line breaks."
+      ],
+      "tool": "mac_apt TERMINALSTATE",
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      }
+    }
+  }
+}

@@ -81,6 +81,11 @@ PLUGINS = {
     "NOTIFICATIONS": ["~/Library/Group Containers/group.com.apple.usernoted/db2/db"],
     "INETACCOUNTS": ["~/Library/Accounts/Accounts4.sqlite"],
     "APPLIST": ["~/Library/Application Support/com.apple.spotlight/appList.dat"],
+    "TERMINALSTATE": ["~/Library/Saved Application State/com.apple.Terminal.savedState/"],
+    "LESSHST": ["~/.lesshst", "~/.local/state/lesshst"],
+    "DOMAINS": ["Library/Preferences/OpenDirectory/Configurations/Active Directory/"],
+    "QUICKLOOK": ["var/folders/*/*/C/com.apple.QuickLook.thumbnailcache/", "private/var/folders/*/*/C/com.apple.QuickLook.thumbnailcache/",
+                  "var/folders/*/*/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/", "private/var/folders/*/*/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/"],
     "LAUNCHPAD": ["var/folders/*/*/0/com.apple.dock.launchpad/db/db",
                   "private/var/folders/*/*/0/com.apple.dock.launchpad/db/db"],
 }
@@ -114,6 +119,10 @@ PAIRS = [
     ("internet_accounts", "mac_apt", "INETACCOUNTS", "InternetAccounts"),
     ("spotlight_app_list", "mac_apt", "APPLIST", "Apps"),
     ("launchpad_items", "mac_apt", "LAUNCHPAD", "Launchpad Items"),
+    ("terminal_saved_state", "mac_apt", "TERMINALSTATE", "TerminalState"),
+    ("less_history", "mac_apt", "LESSHST", "LessHistory"),
+    ("directory_services", "mac_apt", "DOMAINS", "Domain_ActiveDirectory"),
+    ("quicklook_cache", "mac_apt", "QUICKLOOK", "QuickLook"),
 ]
 
 

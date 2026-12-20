@@ -1,0 +1,58 @@
+{
+  "artifact_id": "quicklook_cache",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's QUICKLOOK plugin, run on the cache Forensickle collected",
+      "key": [
+        "Source",
+        "row_id"
+      ],
+      "fields": {
+        "Source": "source",
+        "row_id": "thumbnail_id",
+        "Folder": "folder",
+        "File_Name": "file_name",
+        "Hit_Count": "hit_count",
+        "Last_Hit_Date": "last_hit",
+        "bitmap_data_location": "bitmap_location",
+        "bitmap_data_length": "bitmap_length",
+        "Width": "width",
+        "Height": "height",
+        "fs_id": "fs_id",
+        "inode": "inode"
+      },
+      "compare": {
+        "Source": "exact",
+        "row_id": "number",
+        "Folder": "exact",
+        "File_Name": "exact",
+        "Hit_Count": "number",
+        "Last_Hit_Date": "time_seconds",
+        "bitmap_data_location": "number",
+        "bitmap_data_length": "number",
+        "Width": "number",
+        "Height": "number",
+        "fs_id": "exact",
+        "inode": "number"
+      },
+      "ignore": [
+        "version"
+      ],
+      "include_ours": {
+        "thumbnail_id": "^\\d+$"
+      },
+      "notes": [
+        "mac_apt gives one row for each thumbnail; Forensickle also gives a file with no thumbnail left, which is left out here."
+      ],
+      "tool": "mac_apt QUICKLOOK",
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "artifact_id": "terminal_saved_state",
+  "display_name": "Terminal Saved State",
+  "category": "Program Execution",
+  "description": "What was on the screen in each Terminal window when Terminal was last left, read from the saved state macOS keeps so that Terminal can come back as it was: for each tab of each window, the folder it was in, its profile and every line of text it was showing, scrollback included, decrypted with the keys the state's own list of windows holds. It is what the person saw and typed, and it outlasts Terminal's being quit until Terminal is next left.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Saved Application State/com.apple.Terminal.savedState/windows.plist",
+        "~/Library/Saved Application State/com.apple.Terminal.savedState/data.data"
+      ],
+      "module": "terminal_saved_state",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity"
+  ]
+}

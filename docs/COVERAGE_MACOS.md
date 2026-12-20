@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 199 artifacts
-Forensickle has for macOS, 197 of them read by a parser.
+of eight tools and collections, one by one, against the 203 artifacts
+Forensickle has for macOS, 201 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -49,7 +49,7 @@ Each item is one of:
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 19 | 0 | 0 | 4 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 18 | 0 | 0 | 4 | 5 |
-| mac_apt plugins for macOS (58) | 45 | 0 | 0 | 13 | 0 |
+| mac_apt plugins for macOS (58) | 49 | 0 | 0 | 9 | 0 |
 | osquery tables that a Mac has (158) | 78 | 0 | 3 | 47 | 30 |
 | UAC artifacts for macOS (231) | 87 | 1 | 2 | 119 | 22 |
 | Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
@@ -64,8 +64,8 @@ not read; an item covered in part is counted as covered.
 
 What the counts say:
 
-- **One hundred and ninety-seven artifacts are covered,** 53 of them the
-  AI tool artifacts and 144 the rest: `process_list`,
+- **Two hundred and one artifacts are covered,** 53 of them the
+  AI tool artifacts and 148 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
@@ -73,6 +73,8 @@ What the counts say:
   `launch_daemons`, `installed_apps`, `launch_services`,
   `launchpad_items`, `spotlight_app_list`, `code_signatures`,
   `contact_interactions`, `app_sandboxes`, `xprotect_reports`,
+  `terminal_saved_state`, `quicklook_cache`, `directory_services`,
+  `less_history`,
   `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
   `cron_jobs`, `install_log`, `login_items`, `network_history`,
@@ -493,7 +495,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `printjobs` | Covered: `print_jobs`, with the service's own list of jobs, which mac_apt does not read. The printed documents are not taken |
 | `cfurl_cache` | Covered: `app_network_cache`. On the test Mac 2026-12-15: 539 responses in 39 caches, the count `sqlite3` gives |
 | `applist`, `launchpad` | Covered: `spotlight_app_list`, `launchpad_items` (2026-12-20). Beside them `launch_services` reads what Launch Services itself has registered, which no tool here reads |
-| `akd`, `ard`, `calculator`, `domains`, `iCloud`, `iDeviceInfo`, `lesshst`, `msrdc`, `quicklook`, `screensharing`, `siri`, `terminalstate`, `wifi_intelligence` | Not covered |
+| `quicklook`, `terminalstate`, `domains`, `lesshst` | Covered: `quicklook_cache`, `terminal_saved_state`, `directory_services`, `less_history` (2026-12-20). The thumbnail cache's folder is kept from every program on macOS 12 and 27, so the cache is read where a version lets it be, or from an image |
+| `akd`, `ard`, `calculator`, `iCloud`, `iDeviceInfo`, `msrdc`, `screensharing`, `siri`, `wifi_intelligence` | Not covered: none of these has a source on the test Macs (Siri's sessions, the Wi-Fi intelligence database and the calculator's history are kept by newer versions; the AuthKit, Remote Desktop, iCloud Drive session, iPod and Screen Sharing files were not there), so they wait for a Mac that has them |
 | `utmpx` | Covered: `utmpx` |
 | `safaricookies` | Covered: `browser_cookies`, from Safari's own file of cookies. The list of sites Safari will reach only securely, which the plugin reads beside it, is not read |
 

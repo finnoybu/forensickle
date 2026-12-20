@@ -1,0 +1,46 @@
+{
+  "artifact_id": "less_history",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's LESSHST plugin, run on the history file Forensickle collected",
+      "key": [
+        "Source",
+        "Type",
+        "Order"
+      ],
+      "fields": {
+        "Source": "path",
+        "Type": "section",
+        "Order": "position",
+        "Value": "value",
+        "Mark": "mark",
+        "Line": "line",
+        "File_Position": "file"
+      },
+      "compare": {
+        "Source": "exact",
+        "Type": "text",
+        "Order": "number",
+        "Value": "exact",
+        "Mark": "exact",
+        "Line": "number",
+        "File_Position": "exact"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": [
+        "mac_apt names the sections in capitals; the names are compared regardless of case."
+      ],
+      "tool": "mac_apt LESSHST",
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      }
+    }
+  }
+}

@@ -1938,6 +1938,24 @@ files with no `state.sqlite`.
   one, is named too. `xprotect_reports` reads the report files older
   versions of macOS wrote; this Mac has none, and the parser keeps every
   key of a report so that a version's differences are not lost.
+- **Terminal's saved state, the Quick Look cache, the directory
+  bindings and the less history** (2026-12-20, the rest of the first
+  tier's mac_apt items). `terminal_saved_state` decrypts each window's
+  record with the key its list holds and gives every tab's text, folder
+  and profile: on this Mac 14 tabs of 9 windows, 808 lines in the
+  longest. mac_apt's TERMINALSTATE plugin, run on the same two files,
+  gave 5 windows: all 5 pair on the title and the folder, and the text
+  is the same on the 3 windows with one tab; on the 2 with more mac_apt
+  runs the tabs together where Forensickle gives each, and the text is
+  compared without spaces and line breaks, since mac_apt keeps none.
+  `directory_services` read this Mac's two search policies; mac_apt's
+  DOMAINS reads the Active Directory bindings alone, and this Mac has
+  none, so the binding is on made-up data. `quicklook_cache` is refused
+  on macOS 12 to root with Full Disk Access, like the network usage and
+  Screen Time stores, and is now given as kept by macOS; the parser is
+  on made-up data from mac_apt's reading of the schema. `less_history`
+  has no file on this Mac; the format is plain and tested on made-up
+  data.
 - Velociraptor 0.77.4, run beside the agent with `parity/run.py`
   (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
   compared, eleven at parity, and `local_accounts` as there, with the

@@ -1,0 +1,29 @@
+{
+  "artifact_id": "quicklook_cache",
+  "display_name": "Quick Look Cache",
+  "category": "File and Folder Activity",
+  "description": "The files a person has had Quick Look make a thumbnail of, from the thumbnail cache under each person's temporary folders: each file's folder, name and number on its volume, and for each thumbnail its size, how often it was asked for and when last. A file shown in the Finder, previewed or picked in a dialog is here, and stays after the file is gone. The pictures themselves are kept in the file beside the index and are not taken out of it. macOS 12 and 27 keep the cache's folder from every program, an administrator's with Full Disk Access included; where that holds, the collection says the artifact was kept by macOS.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/folders/*/*/C/com.apple.QuickLook.thumbnailcache/index.sqlite",
+        "/var/folders/*/*/C/com.apple.QuickLook.thumbnailcache/index.sqlite-wal",
+        "/var/folders/*/*/C/com.apple.QuickLook.thumbnailcache/index.sqlite-shm",
+        "/var/folders/*/*/C/com.apple.QuickLook.thumbnailcache/thumbnails.data",
+        "/var/folders/*/*/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/index.sqlite",
+        "/var/folders/*/*/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/index.sqlite-wal",
+        "/var/folders/*/*/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/index.sqlite-shm",
+        "/var/folders/*/*/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/thumbnails.data"
+      ],
+      "module": "quicklook_cache",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}

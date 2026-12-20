@@ -84,9 +84,11 @@ mod mac_interactions;
 mod mac_apps;
 mod mac_asl;
 mod mac_bluetooth;
+mod less_history;
 mod mac_contacts;
 mod mac_containers;
 mod mac_databases;
+mod mac_directory_services;
 mod mac_fsevents;
 mod mac_keychain;
 mod mac_keychain_access;
@@ -99,11 +101,13 @@ mod mac_packages;
 mod mac_policy;
 mod mac_policy_db;
 mod mac_power;
+mod mac_quicklook;
 mod mac_printing;
 mod mac_saved_state;
 mod mac_spotlight;
 mod mac_startup;
 mod mac_syslog;
+mod mac_terminal_state;
 mod mac_usage;
 mod mac_user;
 mod mac_wifi;
@@ -642,6 +646,10 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_apple::Notifications,
     &mac_interactions::ContactInteractions,
     &mac_containers::AppSandboxes,
+    &mac_terminal_state::TerminalSavedState,
+    &mac_quicklook::QuicklookCache,
+    &mac_directory_services::DirectoryServices,
+    &less_history::LessHistory,
     &mac_xprotect_reports::XprotectReports,
     &mac_apple::Notes,
     &mac_apple::NetworkUsage,

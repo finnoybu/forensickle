@@ -1,0 +1,50 @@
+{
+  "artifact_id": "directory_services",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's DOMAINS plugin, run on the configurations Forensickle collected",
+      "key": [
+        "node name"
+      ],
+      "include_ours": {
+        "module": "^ActiveDirectory$"
+      },
+      "fields": {
+        "node name": "node_name",
+        "trustaccount": "trust_account",
+        "trustkerberosprincipal": "trust_kerberos_principal",
+        "trusttype": "trust_type",
+        "allow multi-domain": "allow_multi_domain",
+        "cache last user logon": "cache_last_user_logon",
+        "domain": "domain",
+        "forest": "forest"
+      },
+      "compare": {
+        "node name": "exact",
+        "trustaccount": "exact",
+        "trustkerberosprincipal": "exact",
+        "trusttype": "exact",
+        "allow multi-domain": "flag",
+        "cache last user logon": "flag",
+        "domain": "exact",
+        "forest": "exact"
+      },
+      "ignore": [
+        "trust domain",
+        "source"
+      ],
+      "notes": [
+        "mac_apt reads the Active Directory bindings alone; Forensickle also gives the search policies, which are left out here."
+      ],
+      "tool": "mac_apt DOMAINS",
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      }
+    }
+  }
+}

@@ -3310,15 +3310,17 @@ const SEALED_FOLDERS: [&str; 2] = [
 ];
 
 /// Folders that have been refused to root with Full Disk Access (the first
-/// two on macOS 12 and 27, the third on 27), and are by that sign kept the
-/// same way. It has not been proved, so only what was seen is said of them, and only where the
-/// collection had Full Disk Access: without it, granting it may be all
-/// that is needed. Each is the end of a folder's path, since some are in a
-/// folder of each person's with a name of its own.
-const REFUSED_FOLDERS: [&str; 3] = [
+/// two on macOS 12 and 27, the third on 27, the fourth on 12), and are by
+/// that sign kept the same way. It has not been proved, so only what was
+/// seen is said of them, and only where the collection had Full Disk
+/// Access: without it, granting it may be all that is needed. Each is the
+/// end of a folder's path, since some are in a folder of each person's
+/// with a name of its own.
+const REFUSED_FOLDERS: [&str; 4] = [
     "/var/networkd/db",
     "/com.apple.ScreenTimeAgent/Store",
     "/var/db/ConfigurationProfiles/Store",
+    "/com.apple.QuickLook.thumbnailcache",
 ];
 
 /// How macOS's "operation not permitted" ends a message.
@@ -4376,13 +4378,15 @@ mod tests {
             "cannot list /var/db/ConfigurationProfiles/Store: Operation not permitted (os error 1)".to_string(),
             "cannot read /var/networkd/db/netusage.sqlite: Input/output error (os error 5)".to_string(),
             "cannot list /var/networkd/dbother: Operation not permitted (os error 1)".to_string(),
+            "cannot read /var/folders/ab/made_up/C/com.apple.QuickLook.thumbnailcache/index.sqlite: Operation not permitted (os error 1)".to_string(),
         ];
         let said = sealed_folders(refused.clone(), true);
-        assert_eq!(said.len(), 5, "{said:?}");
+        assert_eq!(said.len(), 6, "{said:?}");
+        assert!(said[5].starts_with("macOS refused /var/folders/ab/made_up/C/com.apple.QuickLook.thumbnailcache although"));
         assert!(said[0].starts_with("macOS refused /var/networkd/db although"));
         assert!(said[1].starts_with(&format!("macOS refused {store} although")));
         assert!(said[2].starts_with("macOS refused /var/db/ConfigurationProfiles/Store although"));
-        assert_eq!(said[3..], refused[4..]);
+        assert_eq!(said[3..5], refused[4..6]);
         // Nothing read is still not nothing there.
         assert!(went_wrong(&said[..1]));
         assert_eq!(sealed_folders(refused.clone(), false), refused);

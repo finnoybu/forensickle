@@ -884,6 +884,9 @@ COMPARATORS = {
         if str(name).strip())) or None,
     # RECmd's True and False, or a JSON true and false.
     "flag": lambda v: str(v).strip().casefold() in ("true", "1"),
+    # Text compared without its spaces and line breaks, where one tool
+    # keeps a line's end and the other runs the lines together.
+    "text_no_space": lambda v: "".join(str(v).split()).casefold() or None,
     # Whether a code signature holds: osquery's 1 and 0, where Forensickle
     # says `valid`, `invalid`, `unsigned` or `unchecked`.
     "signature_valid": lambda v: str(v).strip().casefold() in ("true", "1", "valid"),

@@ -114,6 +114,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "environment_vars",
     "dns_config",
     "network_history",
+    "less_history",
 ];
 
 /// The same on a Mac, with what it let programs do and where what was
@@ -188,6 +189,9 @@ const MACOS_STANDARD_EXTRA: &[&str] = &[
     "launch_services",
     "code_signatures",
     "app_sandboxes",
+    "directory_services",
+    "less_history",
+    "quicklook_cache",
     "launchpad_items",
     "spotlight_app_list",
     "software_packages",
@@ -566,6 +570,7 @@ mod tests {
         "browser_suggestions",
         "call_history",
         "contact_interactions",
+        "terminal_saved_state",
         "core_analytics",
         "device_backups",
         "document_revisions",
