@@ -51,6 +51,37 @@
         "mac_apt is given single files and so names no user; Forensickle takes the user from the path.",
         "Forensickle also names the kind of event its number stands for."
       ]
+    },
+    "velociraptor_macos": {
+      "source": "MacOS.System.QuarantineEvents",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "EventUUID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "DownloadTime": "time",
+        "DownloadURL": "data_url",
+        "Origin": "origin_url",
+        "AgentName": "agent_name",
+        "AgentBundle": "agent_bundle_identifier",
+        "User": "username",
+        "EventUUID": "event_id"
+      },
+      "compare": {
+        "DownloadTime": "time_seconds",
+        "DownloadURL": "exact",
+        "Origin": "exact",
+        "AgentName": "exact",
+        "AgentBundle": "exact",
+        "User": "exact",
+        "EventUUID": "exact"
+      },
+      "ignore": [
+        "_Source"
+      ]
     }
   }
 }

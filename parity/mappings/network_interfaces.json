@@ -34,6 +34,43 @@
         "_Source",
         "Details"
       ]
+    },
+    "velociraptor_macos": {
+      "source": "Generic.Network.InterfaceAddresses",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "Name",
+        "IP"
+      ],
+      "explode_ours": "ip_addresses",
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Index": "interface_index",
+        "MTU": "mtu",
+        "Name": "name",
+        "HardwareAddr": "mac_address",
+        "Flags": "flags",
+        "IP": "ip_addresses",
+        "Mask": "prefix_lengths"
+      },
+      "compare": {
+        "Index": "number",
+        "MTU": "number",
+        "Name": "exact",
+        "HardwareAddr": "mac",
+        "Flags": "skip",
+        "IP": "text",
+        "Mask": "skip"
+      },
+      "ignore": [
+        "_Source"
+      ],
+      "notes": [
+        "Velociraptor writes a row for each address of an interface, and Forensickle an interface with its addresses; each address is compared as a record.",
+        "Velociraptor gives an address's mask in hexadecimal and Forensickle the length of its prefix, and the flags as one text where Forensickle has a list. Both are reported and not compared value for value."
+      ]
     }
   }
 }

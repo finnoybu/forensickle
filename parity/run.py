@@ -2,10 +2,18 @@
 """Collect with Forensickle and a reference tool side by side, then compare.
 
     python parity/run.py --velociraptor var/tools/velociraptor.exe
+    sudo python3 parity/run.py --velociraptor ~/tools/bin/velociraptor \
+        --agent agent/target/release/forensickle-agent
 
 Runs the agent, then Velociraptor for every artifact that has a Velociraptor
-mapping, as close together as possible, and prints one verdict per artifact.
-Everything it writes goes under var/parity/, which git ignores.
+mapping for the system it is run on, as close together as possible, and
+prints one verdict per artifact. Everything it writes goes under
+var/parity/, which git ignores.
+
+On a Mac or on Linux give --agent: without it the agent is built first,
+and a build made as root leaves files in the build folder that only root
+can replace. On a Mac the terminal it is run from needs Full Disk Access,
+or both tools are refused the same files and the comparison says little.
 
 Run it elevated: both tools need it, and a comparison is only fair if they
 ran with the same rights.
@@ -28,6 +36,17 @@ ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = os.name == "nt"
 
 
+# What this system is called in a mapping.
+PLATFORM = "windows" if WINDOWS else "macos" if sys.platform == "darwin" else "linux"
+
+
+def here(ref: dict) -> bool:
+    """Whether a reference is for the system this is run on. One that
+    names its system ("platform") is for that system alone; one that names
+    none is as it was before any did, and is for Windows."""
+    return ref.get("platform", "windows") == PLATFORM
+
+
 def mapped_artifacts(reference: str) -> dict[str, dict[str, str]]:
     """artifact id -> the reference tool's name for it, under each
     reference it is compared by. An artifact compared with several tables
@@ -37,7 +56,7 @@ def mapped_artifacts(reference: str) -> dict[str, dict[str, str]]:
     for path in sorted(harness.MAPPINGS.glob("*.json")):
         mapping = json.loads(path.read_text(encoding="utf-8"))
         for name, ref in mapping.get("references", {}).items():
-            if (name == reference or name.startswith(reference + "_")) and ref.get("source"):
+            if (name == reference or name.startswith(reference + "_")) and ref.get("source") and here(ref):
                 found.setdefault(mapping["artifact_id"], {})[name] = ref["source"]
     return found
 

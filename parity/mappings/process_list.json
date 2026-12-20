@@ -158,6 +158,57 @@
         "For a process that has ended and waits to be collected by its parent, osquery writes -1 for the unique ids and no name; the kernel gives Forensickle no unique id for one either, and its name is from the kernel's table.",
         "osquery gives a start to the second; Forensickle gives the kernel's, to the millisecond, and the two are compared to the second."
       ]
+    },
+    "velociraptor_macos": {
+      "source": "MacOS.Sys.Pslist",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "Pid"
+      ],
+      "record_tolerance": 0.05,
+      "value_tolerance": 0.0,
+      "exclude_theirs": {
+        "Name": [
+          "velociraptor"
+        ]
+      },
+      "fields": {
+        "Pid": "pid",
+        "Ppid": "parent_pid",
+        "Name": "name",
+        "CommandLine": "command_line",
+        "Exe": "path",
+        "Hash.MD5": "md5",
+        "Hash.SHA1": "sha1",
+        "Hash.SHA256": "sha256",
+        "Username": "user",
+        "CreateTime": "created",
+        "RSS": "memory",
+        "Deleted": "on_disk"
+      },
+      "compare": {
+        "Pid": "number",
+        "Ppid": "number",
+        "Name": "exact",
+        "CommandLine": "exact",
+        "Exe": "exact",
+        "Hash.MD5": "text",
+        "Hash.SHA1": "text",
+        "Hash.SHA256": "text",
+        "Username": "exact",
+        "CreateTime": "time_seconds",
+        "RSS": "skip",
+        "Deleted": "skip"
+      },
+      "ignore": [
+        "_Source"
+      ],
+      "notes": [
+        "The two tools read the process table a few seconds apart, so a process that started or ended between them is in one list only: five in a hundred are allowed.",
+        "Memory changes from one moment to the next and is not compared value for value.",
+        "Velociraptor says whether a process's file has been deleted; Forensickle says whether it is on disk, which is the same thing the other way round, and the two are not compared value for value."
+      ]
     }
   }
 }

@@ -1,0 +1,50 @@
+{
+  "artifact_id": "launch_agents",
+  "references": {
+    "velociraptor_macos": {
+      "source": "MacOS.Detection.Autoruns",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "OSPath"
+      ],
+      "include_theirs": {
+        "_Source": "LaunchAgentsDaemons$",
+        "OSPath": "/LaunchAgents/"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "OSPath": "path",
+        "Mtime": "file_modified",
+        "Disabled": "disabled",
+        "Program": "binary",
+        "Hash.MD5": "on_disk_md5",
+        "Hash.SHA1": "on_disk_sha1",
+        "Hash.SHA256": "on_disk_sha256"
+      },
+      "compare": {
+        "OSPath": "exact",
+        "Mtime": "time_seconds",
+        "Disabled": "flag",
+        "Program": "exact",
+        "Hash.MD5": "text",
+        "Hash.SHA1": "text",
+        "Hash.SHA256": "text"
+      },
+      "ignore": [
+        "_Source",
+        "LaunchdConfig",
+        "Upload"
+      ],
+      "notes": [
+        "Velociraptor gives the whole of each property list as it is; Forensickle sets its keys out as fields of their own, and they are not compared one by one here.",
+        "One run of the Velociraptor artifact serves launch agents and launch daemons, each compared with the files of its own folders.",
+        "Ten of the launch agents macOS ships are links into a part of the system kept apart from the rest. Velociraptor gives the time the link was made; Forensickle gives the time of the file the link leads to, which is the file it read. Three in a hundred of the times may differ for that."
+      ],
+      "value_tolerances": {
+        "Mtime": 0.03
+      }
+    }
+  }
+}

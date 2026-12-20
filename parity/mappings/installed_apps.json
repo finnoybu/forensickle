@@ -39,6 +39,43 @@
         "ContentType": "exact"
       },
       "notes": []
+    },
+    "velociraptor_macos": {
+      "source": "MacOS.Detection.InstallHistory",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "DisplayName",
+        "InstallDate"
+      ],
+      "include_ours": {
+        "record": "^install$"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "DisplayName": "app_name",
+        "DisplayVersion": "version",
+        "ProcessName": "install_process_name",
+        "InstallDate": "install_date",
+        "ContentType": "content_type",
+        "PackageIdentifiers": "package_identifiers"
+      },
+      "compare": {
+        "DisplayName": "exact",
+        "DisplayVersion": "exact",
+        "ProcessName": "exact",
+        "InstallDate": "time_seconds",
+        "ContentType": "exact",
+        "PackageIdentifiers": "skip"
+      },
+      "ignore": [
+        "_Source"
+      ],
+      "notes": [
+        "Velociraptor reads the installer's history alone; of Forensickle's entries those of that history are compared, and not the applications or the receipts.",
+        "The package identifiers are a list in both, written differently, and are not compared value for value."
+      ]
     }
   }
 }

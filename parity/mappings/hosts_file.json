@@ -24,6 +24,40 @@
       "ignore": [
         "_Source"
       ]
+    },
+    "velociraptor_macos": {
+      "source": "Generic.System.HostsFile",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "Address",
+        "Hostname"
+      ],
+      "include_theirs": {
+        "_Source": "/Hosts$"
+      },
+      "explode_ours": "hostnames",
+      "explode_theirs": "Hostname",
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "OSPath": "source",
+        "Address": "ip",
+        "Hostname": "hostnames",
+        "Comment": "comment"
+      },
+      "compare": {
+        "OSPath": "exact",
+        "Address": "text",
+        "Hostname": "text",
+        "Comment": "text"
+      },
+      "ignore": [
+        "_Source"
+      ],
+      "notes": [
+        "Velociraptor writes each line twice, once with its names as a list and once a name to a row; the first is compared."
+      ]
     }
   }
 }

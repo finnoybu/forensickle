@@ -1,0 +1,38 @@
+{
+  "artifact_id": "setuid_programs",
+  "references": {
+    "velociraptor_macos": {
+      "source": "MacOS.Sys.SUID",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "OSPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Mode": "mode",
+        "OSPath": "path",
+        "Size": "size",
+        "Mtime": "modified",
+        "OwnerID": "owner_id",
+        "GroupID": "group_id"
+      },
+      "compare": {
+        "Mode": "skip",
+        "OSPath": "exact",
+        "Size": "number",
+        "Mtime": "time_seconds",
+        "OwnerID": "number",
+        "GroupID": "number"
+      },
+      "ignore": [
+        "_Source"
+      ],
+      "notes": [
+        "Velociraptor writes the permissions as letters and Forensickle as the number; both are reported and not compared value for value.",
+        "Velociraptor looks in the folders macOS keeps its own programs in. Forensickle looks in more, so it finds the programs applications have installed as well."
+      ]
+    }
+  }
+}

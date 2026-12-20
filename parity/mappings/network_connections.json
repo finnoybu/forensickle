@@ -118,6 +118,61 @@
       "value_tolerances": {
         "state": 0.05
       }
+    },
+    "velociraptor_macos": {
+      "source": "MacOS.Network.Netstat",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "Pid",
+        "Laddr",
+        "Lport",
+        "Rport"
+      ],
+      "record_tolerance": 0.1,
+      "value_tolerance": 0.0,
+      "value_tolerances": {
+        "Status": 0.1
+      },
+      "fields": {
+        "Laddr": "local_address",
+        "Lport": "local_port",
+        "Raddr": "remote_address",
+        "Rport": "remote_port",
+        "Pid": "pid",
+        "Status": "state",
+        "Type": "protocol",
+        "ProcInfo.Name": "process_path",
+        "ProcInfo.Ppid": "process_parent_pid",
+        "ProcInfo.CommandLine": "command_line",
+        "ProcInfo.Username": "process_user"
+      },
+      "compare": {
+        "Laddr": "text",
+        "Lport": "port",
+        "Raddr": "text",
+        "Rport": "port",
+        "Pid": "number",
+        "Status": "tcp_state",
+        "Type": "skip",
+        "ProcInfo.Name": "exact",
+        "ProcInfo.Ppid": "number",
+        "ProcInfo.CommandLine": "exact",
+        "ProcInfo.Username": "exact"
+      },
+      "ignore": [
+        "_Source",
+        "CallChain",
+        "ChildrenTree"
+      ],
+      "ignore_inside": [
+        "ProcInfo"
+      ],
+      "notes": [
+        "Connections open and close between the two readings, so one in ten of the reference's may be missing, and a connection found in both may have moved from one state to the next.",
+        "Velociraptor gives a connection's kind as TCP or UDP; Forensickle also says which family of address, and the two are not compared value for value.",
+        "Velociraptor carries the whole of what it knows of the process with each connection; the path, the parent, the command line and the user are compared, and the rest is in process_list."
+      ]
     }
   }
 }

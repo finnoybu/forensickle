@@ -44,6 +44,43 @@
         "mac_apt gives where an item points as a path; Forensickle gives the address the Dock keeps, which is the same path written as a file address.",
         "mac_apt marks the items of the recent applications with Yes; Forensickle names the section each item is in."
       ]
+    },
+    "velociraptor_macos": {
+      "source": "MacOS.System.Dock",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "OSPath",
+        "GUID"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "OSPath": "path",
+        "GUID": "guid",
+        "FileLabel": "label",
+        "AppLocation": "target",
+        "FileModDate": "target_modified",
+        "ParentModDate": "parent_modified",
+        "BundleIdentifier": "bundle_identifier",
+        "DockExtra": null,
+        "Book": null
+      },
+      "compare": {
+        "OSPath": "exact",
+        "GUID": "number",
+        "FileLabel": "exact",
+        "AppLocation": "exact",
+        "FileModDate": "time_seconds",
+        "ParentModDate": "time_seconds",
+        "BundleIdentifier": "exact"
+      },
+      "ignore": [
+        "_Source"
+      ],
+      "notes": [
+        "Velociraptor gives the bookmark the Dock keeps for each item as it is stored, and whether the item is a program's own addition to the Dock. Forensickle reports neither."
+      ]
     }
   }
 }
