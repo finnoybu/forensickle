@@ -1622,48 +1622,73 @@ and a signpost's telemetry mark is given as its value. 431 lines of
 `log show` had no entry: records macOS had not yet written to disk when
 the files were collected, 47 of which were found in a file written after.
 
-#### Older records that `log show` does not give (2026-12-20)
+#### Records that `log show` does not give (2026-12-20)
 
 The comparison above was of one minute. Over the whole of a store the two
-do not give the same records: on the test Mac (macOS 27.2) a collection
-had 23,759,313 entries, and for days more than a week back it has many
-that `log show` does not. For one such day, thirteen days before the
-collection, Forensickle has 86,436 entries and `log show` 102 (79 log
-lines and signposts, the rest marks of its own).
+do not give the same records. A collection of the test Mac (macOS 27.2)
+had 23,759,313 entries; `log show`, asked for everything about an hour
+later, gave 22,700,781 records beside its own marks of time. Every
+record of both was paired on machine time and thread:
 
-What was found, by pairing that day's records on machine time and thread:
+| | Records |
+|---|---|
+| In both | 21,003,258 |
+| Forensickle's alone, in trace files `log show` gives nothing from | 2,755,822 |
+| Forensickle's alone, in files `log show` does give | 233 |
+| `log show`'s alone | 1,697,523 |
 
-- **All 79 are in Forensickle's entries**, with the same time.
-- **Every record `log show` leaves out is in an older trace file, and
-  every one it gives is in a newer one.** The 86,357 left out are in
-  22 files of the `Special` folder, the newest record of each more than
-  seven and a half days before the collection, and in the oldest file
-  of `Signpost`. Of that day's records not one from those files is
-  given, and not one from a newer file is left out. The files are whole
-  and are read without an error; macOS has not yet deleted them, and
-  its own reader passes them over.
-- **It is not a matter of the record.** Each record may say for how many
-  days it is to be kept, and that is now reported
-  (`time_to_live_days`). Of the records left out that day, most say 8
-  days, and others 14, 15, 21 and 30; of those given, some say 2, 5 and
-  7. A record is not hidden because its own days have passed.
-- If every `Special` file numbered before the first that is given is
-  passed over, as that day suggests and the counts of the twelve days
-  around it bear out, those files hold 846,047 entries of that
-  collection that are not of the level `Info`. Only the one day was
-  paired record by record.
+- **What `log show` has alone was written after the collection.** It
+  gave 1,739,244 records for the hour and nine minutes between the end
+  of the collection and the end of its own run.
+- **What Forensickle has alone is whole files.** Of the 259 trace files
+  collected, `log show` gave not one record from 121 (117 of `Special`,
+  three of `Persist`, one of `Signpost`), and those hold all but 233 of
+  the entries it did not give. From the other 138 files it gave every
+  record but those 233, fewer than one in 90,000, most of them a
+  program's account of its own state, which the two key differently.
+- **So in every file Apple's reader reads, the two agree record for
+  record,** and Forensickle reads no record wrongly there. The files
+  it passes over are whole, are of the same form, and are read without
+  an error; macOS has not yet deleted them.
+- Two days were also paired with the values to hand, thirteen and seven
+  days before the collection: every record `log show` gave was among
+  Forensickle's with the same time (79 of 79, and 515,894 of 517,512,
+  the rest being state records), and every record it left out was in a
+  file it gave nothing from.
 
 So Forensickle gives what is in the files, which is more than `log show`
-gives, and an examiner comparing the two should expect it.
+gives, and an examiner setting the two side by side should expect it.
 
-Not explained, and not to be read as settled: on five other days the
-counts differ by tens or hundreds of thousands in files `log show` does
-read, in both directions, and no rule tried accounts for them (a
-record's days having passed; the classes `log show` names in its own
-marks, "TTL less than 7 days begins" and the like; one age for every
-file). What decides which files are passed over was not found either:
-the nearest that fits is the file's number in its folder. Nothing says
-which entries Apple's reader would hide; that is still to do.
+What decides which files Apple's reader passes over was not found:
+
+- **Not their number or their age.** The files passed over are mostly
+  the older ones, but three of the oldest are given, and for some days
+  files given and files passed over lie between one another.
+- **Not a record's own days.** Each record may say for how many days
+  it is to be kept, and that is now reported (`time_to_live_days`;
+  1 to 30 on the test Mac). Records marked 8 to 30 days are left out
+  at thirteen days old, and records marked 1 to 3 days are given at
+  seven.
+- **Not the cut-offs macOS keeps.** `/private/var/db/diagnostics/version.plist`
+  holds, for each of five classes (1, 3, 7, 14 and 30 days), the
+  earliest moment still kept, and `log show` writes a mark at each
+  ("TTL less than 7 days begins"). Neither hiding each record before
+  its class's cut-off, nor giving a file if any record in it is past
+  its cut-off, gives what was seen.
+- What the files passed over have in common is that they are smaller
+  (1.0 to 1.4 MB, where a full one is 2 MB) and hold no record marked
+  for three days or fewer, as if already thinned. The rest of that
+  folder, where macOS's own account may be, can be read by root alone
+  and is not collected.
+
+Still to do: collect `version.plist` with the log, so that the cut-offs
+are in the package; and say of each entry whether Apple's reader would
+give it, which needs the rule.
+
+`parity/run_log_show.py` could not be used for this on macOS 27: the
+archive it puts together is one `log show` of that version will not
+open (it stops at once, having warned of missing metadata), where that
+of macOS 12 did. The pairing was made against the running system.
 
 ### A second Mac: Intel, macOS 12 (2026-12-13)
 
