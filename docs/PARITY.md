@@ -1635,19 +1635,23 @@ What was found, by pairing that day's records on machine time and thread:
 
 - **All 79 are in Forensickle's entries**, with the same time.
 - **Every record `log show` leaves out is in an older trace file, and
-  every one it gives is in a newer one.** The 86,357 left out are in the
-  39 files of the `Special` folder whose newest record is eight days old
-  or more, and in the oldest file of `Signpost`. Not one record of those
-  files is given, and not one record of a newer file is left out. The
-  files are whole and are read without an error; macOS has not yet
-  deleted them, and its own reader passes them over.
+  every one it gives is in a newer one.** The 86,357 left out are in
+  22 files of the `Special` folder, the newest record of each more than
+  seven and a half days before the collection, and in the oldest file
+  of `Signpost`. Of that day's records not one from those files is
+  given, and not one from a newer file is left out. The files are whole
+  and are read without an error; macOS has not yet deleted them, and
+  its own reader passes them over.
 - **It is not a matter of the record.** Each record may say for how many
   days it is to be kept, and that is now reported
   (`time_to_live_days`). Of the records left out that day, most say 8
   days, and others 14, 15, 21 and 30; of those given, some say 2, 5 and
   7. A record is not hidden because its own days have passed.
-- Counted over that collection, the files passed over hold 846,047
-  entries that are not of the level `Info`.
+- If every `Special` file numbered before the first that is given is
+  passed over, as that day suggests and the counts of the twelve days
+  around it bear out, those files hold 846,047 entries of that
+  collection that are not of the level `Info`. Only the one day was
+  paired record by record.
 
 So Forensickle gives what is in the files, which is more than `log show`
 gives, and an examiner comparing the two should expect it.
