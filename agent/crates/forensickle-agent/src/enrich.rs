@@ -245,7 +245,8 @@ fn apply_with(
     let mut elsewhere = 0u32;
     let field = |suffix: &str| format!("{}_{suffix}", spec.prefix);
     let mut packages: HashMap<String, Installed> = HashMap::new();
-    let (mut found_count, mut unreadable, mut too_large, mut cloud_only) = (0u32, 0u32, 0u32, 0u32);
+    let (mut found_count, mut unreadable, mut too_large, mut cloud_only, mut folders) =
+        (0u32, 0u32, 0u32, 0u32, 0u32);
     // First what each entry names, so that the files can be read together;
     // then what was found is written into the entries.
     let mut named: Vec<Option<(Option<PathBuf>, Option<Installed>)>> = Vec::new();
@@ -332,6 +333,7 @@ fn apply_with(
             Some(found) => {
                 found_count += 1;
                 too_large += found.too_large as u32;
+                folders += found.folder as u32;
                 cloud_only += found.cloud_only as u32;
                 unreadable += (found.hashes.is_none()
                     && !found.folder
@@ -389,6 +391,14 @@ fn apply_with(
             "{elsewhere} entries name a file on a drive that is not one of this machine's own \
              (a network drive, say). It was not looked for, so as not to reach another machine; \
              their {}_found is empty",
+            spec.prefix
+        ));
+    }
+    if folders > 0 {
+        notes.push(format!(
+            "{folders} of the {found_count} entries whose path was found name a folder, not a \
+             file: {}_found is true for a folder, and it has no size or hash of its own, so \
+             those fields are empty",
             spec.prefix
         ));
     }
@@ -1059,13 +1069,30 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("report.pdf");
         std::fs::write(&file, b"abc").unwrap();
+        let folder = dir.join("Helper.app");
+        std::fs::create_dir(&folder).unwrap();
         let mut entries = vec![
             blank(&file.display().to_string()),
             blank(&dir.join("gone.pdf").display().to_string()),
             blank("Downloads/report.pdf"),
+            blank(&folder.display().to_string()),
         ];
-        apply_with(&mut entries, &SPEC, None, None);
+        let said = apply_with(&mut entries, &SPEC, None, None);
         std::fs::remove_dir_all(&dir).unwrap();
+        // A folder at the path is found, with no size or hash, and the
+        // notes say so; it is not an unreadable file.
+        assert_eq!(entries[3]["on_disk_found"], true);
+        assert!(entries[3]["on_disk_size"].is_null());
+        assert!(entries[3]["on_disk_sha256"].is_null());
+        assert!(entries[3]["on_disk_modified"].is_i64());
+        assert!(
+            said.notes
+                .iter()
+                .any(|n| n.starts_with("1 of the 2 entries whose path was found name a folder")),
+            "{:?}",
+            said.notes
+        );
+        assert!(said.problems.is_empty(), "{:?}", said.problems);
         assert_eq!(entries[0]["on_disk_found"], true);
         assert_eq!(entries[0]["on_disk_size"], 3);
         assert_eq!(

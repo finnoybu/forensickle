@@ -444,7 +444,9 @@ pub const PACKAGE_INSTALL_FIELDS: [&str; 3] = [
 /// each beginning with the lookup's prefix:
 ///   on_disk_found      true if a file is at the path now, false if not;
 ///                      null if nobody looked (the entry has no ordinary
-///                      path, or it was parsed away from the endpoint)
+///                      path, or it was parsed away from the endpoint).
+///                      Also true for a folder at the path, which has no
+///                      size or hashes; the artifact's notes say how many
 ///   on_disk_size       its size in bytes
 ///   on_disk_modified   when its contents last changed, UTC epoch ms
 ///   on_disk_created    when it was created
