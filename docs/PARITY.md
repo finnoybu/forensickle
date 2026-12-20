@@ -1853,6 +1853,43 @@ files with no `state.sqlite`.
   own store beside it, in 12.5 seconds for both; the kinds of document,
   the entries of the Services menu and the extension points are left
   out on purpose.
+- **The whole unified log beside Velociraptor's reader** (2026-12-20,
+  `parity/run_velociraptor_log.py`). macOS 12 packs every trace file
+  with LZ4, so on this Mac Velociraptor 0.77.4 reads all 43 of them,
+  and the comparison the first Mac could make on two files is made on
+  the whole store: 7,873,724 records in Forensickle's reading and
+  7,873,162 in Velociraptor's, from the same bytes written out of one
+  package. Paired on the second, the thread, the process, the sending
+  library, the subsystem, the category, the level, the kind of event
+  and the wording: 7,868,459, which is 99.94% of Velociraptor's
+  records. Forensickle has 5,265 more and Velociraptor 4,703, among
+  them the records of a program's state, the records of loss, and a
+  sending library the two name differently. Of the paired records the
+  message is the same on 5,189,718 (66%), and where it differs the
+  wording says why. In each kind Apple's `log show`, paired with the
+  same store on 2026-12-13, writes it as Forensickle does, but one:
+  - Velociraptor keeps a line's ending newline (23% of the differences)
+    and gives a pointer without `0x` and in capitals, a hexadecimal
+    number in capitals, a decimal with every digit it has, and an
+    unsigned number as signed (20%); Apple writes none of these so.
+  - For a signpost Velociraptor puts a heading with the signpost's
+    number and a name, and the kind of each value, into the message
+    (26%); Apple gives the message alone and the rest in fields of
+    their own, as Forensickle does.
+  - A value hidden behind a hash is `<mask.hash: '...'>` in Apple's
+    and Forensickle's, and the bare hash in Velociraptor's; a UUID has
+    its dashes in the first two and none in the third (16%).
+  - **Where Velociraptor is nearer Apple:** a value of a kind a program
+    names for itself (`mdns:rrtype`, `mdns:addrmv`, `network:tcp_flags`,
+    `odtypes:`, `location:`) is a word in Apple's and Velociraptor's
+    output and its number in Forensickle's: 5% of the differences, one
+    message in sixty. This was known from the `log show` comparison,
+    and is the one thing of the log's wording left to do.
+  - The rest (10%) is wording with a `%{public}@` value, where the two
+    differ for one of the reasons above inside the same second and the
+    pairing cannot say which.
+  Velociraptor read the store in 24 minutes and wrote 5.4 GB; the agent
+  read it in 73 seconds during the collection.
 - Velociraptor 0.77.4, run beside the agent with `parity/run.py`
   (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
   compared, eleven at parity, and `local_accounts` as there, with the
