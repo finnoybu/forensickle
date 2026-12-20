@@ -1,0 +1,36 @@
+{
+  "artifact_id": "podman_containers",
+  "display_name": "Podman Containers",
+  "category": "System and Software",
+  "description": "Podman's containers, pods, volumes and images, read from the files Podman keeps (those a person ran without root too): each container with the command it was made with as typed, what it ran, its environment, state and times, mounts, ports, networks and how the host let it run (privileged, the host's processes, capabilities, devices); the exits Podman recorded, including those of containers since removed; each image name; and the lines a container wrote where it kept its own log.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/lib/containers/storage/db.sql",
+        "/var/lib/containers/storage/db.sql-wal",
+        "/var/lib/containers/storage/db.sql-journal",
+        "/var/lib/containers/storage/*-containers/containers.json",
+        "/var/lib/containers/storage/*-images/images.json",
+        "/var/lib/containers/storage/*-containers/*/userdata/ctr.log",
+        "~/.local/share/containers/storage/db.sql",
+        "~/.local/share/containers/storage/db.sql-wal",
+        "~/.local/share/containers/storage/db.sql-journal",
+        "~/.local/share/containers/storage/*-containers/containers.json",
+        "~/.local/share/containers/storage/*-images/images.json",
+        "~/.local/share/containers/storage/*-containers/*/userdata/ctr.log"
+      ],
+      "module": "podman_containers",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "network_activity",
+    "lateral_movement",
+    "anti_forensics"
+  ]
+}

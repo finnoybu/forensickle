@@ -196,7 +196,7 @@ fn json_of(source: &SourceFile) -> Result<Value, String> {
 }
 
 /// A time Docker writes, in ms; its "never" (`0001-01-01...`) is none.
-fn time(value: &Value) -> Option<i64> {
+pub(crate) fn time(value: &Value) -> Option<i64> {
     let text = value.as_str()?;
     if text.starts_with("0001-01-01") {
         return None;

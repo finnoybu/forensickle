@@ -2279,6 +2279,36 @@ daemon with no rules, was read as it was.
   and are not read. A host key that `sshd_config` keeps somewhere else
   is not followed.
 
+### Podman (`podman_containers`, 2026-12-20)
+
+Checked on Rocky Linux 10 (Podman 6.1) and Rocky Linux 9 (Podman 5.8),
+both keeping their state in SQLite, after running containers as root and
+as a person: one left running with a port, a folder of the host given
+read only and a made-up secret in its environment, keeping its own log;
+one privileged, sharing the host's processes and network, that exited
+with an error; one made and then removed; a pod with a container; a
+named volume; and two run without root, one keeping its own log.
+
+- **Agrees with `podman inspect`, for root and the person**: every
+  container's name, image, state, process, exit code, the times it was
+  made and started, the command it was made with, whether it was
+  privileged or shared the host's processes, its ports, the host's
+  folders it was given and its pod. Its environment agrees but for
+  `HOME` and `HOSTNAME`, which `inspect` works out as it runs and which
+  are not stored. The images, pods and volumes agree with `podman
+  images`, `pod ps` and `volume ls`, and the containers' own logs with
+  `podman logs`.
+- **A removed container is still seen**: Podman keeps the exit of a
+  container after it is removed, with its identifier and time, and it
+  is given with `removed` true.
+- **The state is the one in each container's record**: the number in the
+  column beside it was 1 for every container, whatever its state.
+- **Not read**: an older Podman's BoltDB database (`bolt_state.db`, the
+  default before Podman 5 on some systems); the storage library's list
+  of containers, which is read, then names them without their settings.
+  Logs kept in the systemd journal, Podman's default, are in the journal
+  artifact, not here.
+
 ### Other programs' histories and GTK's recent files (`program_histories`, `recently_used`, 2026-12-20)
 
 Checked on Debian 13 and Rocky Linux 10, after typing into each program

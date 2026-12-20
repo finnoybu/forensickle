@@ -66,6 +66,7 @@ mod linux_audit;
 mod linux_audit_rules;
 mod linux_vms;
 mod linux_histories;
+mod podman;
 mod linux_environment;
 mod linux_files;
 mod linux_firewall;
@@ -620,6 +621,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_vms::VirtualMachines,
     &linux_histories::ProgramHistories,
     &linux_histories::RecentlyUsed,
+    &podman::PodmanContainers,
     &mac_network::DnsConfig,
     &mac_network::MacFirewall,
     &mac_management::ManagedPreferences,
