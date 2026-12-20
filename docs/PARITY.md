@@ -1890,6 +1890,26 @@ files with no `state.sqlite`.
     pairing cannot say which.
   Velociraptor read the store in 24 minutes and wrote 5.4 GB; the agent
   read it in 73 seconds during the collection.
+- **The log's wording brought to Apple's** (2026-12-20, later the same
+  day, `parity/run_log_show.py` on a fresh collection of the log alone,
+  7,988,035 records, every one paired with `log show`'s, one in sixteen
+  compared value by value): the message is the same on 499,163 of
+  499,324 (99.97%), from 99.0% on 2026-12-13. What changed: a value of a
+  kind a program names for itself is now the word the system writes for
+  it, where the kind is known: the mDNS kinds (record type, add or
+  remove, yes or no, acceptable, protocol, negative reason, options, the
+  header's id, flags and counts), the network kinds (TCP state and
+  flags, IPv4 and IPv6 addresses), Open Directory's errors, Core
+  Location's authorization, reachability, IOKit messages and SQLite
+  results; `errno` 0 is `Success`; and a value hidden behind a hash is
+  the hash whatever its kind. The tables were taken from the pairing
+  with `log show` itself on this Mac and checked back against it. A
+  signpost now carries its name and whether it is unique within the
+  process, the system or a thread, as `log show` gives them. Left: 161
+  messages in the sample (3 in 10,000), among them a Core Location state
+  given as bytes where the system writes a JSON object; 18 activities
+  whose sending library the two name differently, and 5 log lines
+  likewise, all in one boot.
 - Velociraptor 0.77.4, run beside the agent with `parity/run.py`
   (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
   compared, eleven at parity, and `local_accounts` as there, with the
