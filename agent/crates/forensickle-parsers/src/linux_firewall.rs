@@ -41,16 +41,29 @@
 //!                  `interface`, `rule` for a rich rule, `masquerade`,
 //!                  ...), `value` (a service's or interface's name), and
 //!                  what it gives of `protocol`, `source`, `destination`,
-//!                  `source_port`, `destination_port` and `action`
+//!                  `source_port`, `destination_port` and `action`.
+//!                  One that names a service has `service_file`, the file
+//!                  that says what the service is, and `service_ports`,
+//!                  what that file covers: for each part the `service` (its
+//!                  own name, or that of one it includes), and `port`,
+//!                  `source_port` or `protocol`, the `helper` the kernel
+//!                  follows it with, and `destination` where it is only
+//!                  for some addresses. Both are empty where no file
+//!                  collected says. An older copy of a zone is given with
+//!                  what its services are now
 //!   `definition`   one thing a service, set of addresses, ICMP type or
 //!                  helper of one's own says, or a rule of `direct.xml`:
 //!                  `chain` is the file's name
 //!                  firewalld's files are its permanent settings. Those
 //!                  it ships are in `/usr/lib/firewalld`, and a file of
 //!                  the same name in `/etc/firewalld` is used in its
-//!                  place. An older copy it keeps ends in `.old`
+//!                  place. An older copy it keeps ends in `.old`. The
+//!                  services it ships have no entries of their own: there
+//!                  are over 200, and most are not in use
 //!   `script_line`  a line of a script ufw runs as it starts or stops
 //!                  (`before.init`, `after.init`)
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
@@ -85,6 +98,8 @@ const FIELDS: &[&str] = &[
     "comment",
     "rule_name",
     "value",
+    "service_file",
+    "service_ports",
     "line",
     "text",
     "error",
@@ -107,6 +122,7 @@ impl Parser for LinuxFirewall {
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         let mut entries = Vec::new();
+        let services = Services::read(sources);
         for source in sources {
             let text = match text_of(source) {
                 Ok(text) => text,
@@ -127,7 +143,12 @@ impl Parser for LinuxFirewall {
                 entry
             };
             if name.ends_with(".xml") || name.ends_with(".xml.old") {
-                if let Err(why) = firewalld(name, &text, &entry, &mut entries) {
+                let read = if path.starts_with(SHIPPED) {
+                    document(&text).map(|_| ())
+                } else {
+                    firewalld(name, &text, &services, &entry, &mut entries)
+                };
+                if let Err(why) = read {
                     let mut entry = begin(source, FIELDS);
                     entry.insert("error".into(), json!(why));
                     entries.push(Value::Object(entry));
@@ -166,14 +187,134 @@ impl Parser for LinuxFirewall {
 
 type Begin<'a> = dyn Fn(&str, usize, &str) -> Map<String, Value> + 'a;
 
+/// Where firewalld ships what it knows of services, and where a file of
+/// the same name is used in its place.
+const SHIPPED: &str = "/usr/lib/firewalld/services/";
+const OWN: &str = "/etc/firewalld/services/";
+
+fn document(text: &str) -> Result<roxmltree::Document<'_>, String> {
+    roxmltree::Document::parse(text).map_err(|why| format!("not read: {why}"))
+}
+
+/// The address or addresses a `destination` names.
+fn both_kinds(part: roxmltree::Node<'_, '_>) -> Option<String> {
+    let said: Vec<&str> = ["ipv4", "ipv6"]
+        .iter()
+        .filter_map(|key| part.attribute(*key))
+        .collect();
+    (!said.is_empty()).then(|| said.join(", "))
+}
+
+/// What firewalld's services are, by name.
+#[derive(Default)]
+struct Services(BTreeMap<String, Service>);
+
+struct Service {
+    path: String,
+    covers: Vec<Map<String, Value>>,
+    includes: Vec<String>,
+}
+
+impl Services {
+    fn read(sources: &[SourceFile]) -> Self {
+        let mut services = Self::default();
+        // The machine's own last, so that they take the place of what is
+        // shipped. One that is not XML is left out, as firewalld does.
+        for folder in [SHIPPED, OWN] {
+            for source in sources {
+                let Some(name) = source
+                    .original_path
+                    .strip_prefix(folder)
+                    .and_then(|name| name.strip_suffix(".xml"))
+                else {
+                    continue;
+                };
+                // A file that cannot be read has an entry that says so.
+                let Ok(text) = text_of(source) else { continue };
+                let Ok(document) = document(&text) else {
+                    continue;
+                };
+                let service = Service::read(&source.original_path, name, document.root_element());
+                services.0.insert(name.to_string(), service);
+            }
+        }
+        services
+    }
+
+    /// The file a service is in, and what it and all it includes cover.
+    fn covers(&self, name: &str) -> Option<(&str, Vec<Value>)> {
+        let first = self.0.get(name)?;
+        let mut seen = BTreeSet::from([name]);
+        let mut waiting = VecDeque::from([first]);
+        let mut covers = Vec::new();
+        while let Some(service) = waiting.pop_front() {
+            covers.extend(service.covers.iter().cloned().map(Value::Object));
+            for name in &service.includes {
+                if seen.insert(name) {
+                    waiting.extend(self.0.get(name));
+                }
+            }
+        }
+        Some((&first.path, covers))
+    }
+}
+
+impl Service {
+    fn read(path: &str, name: &str, root: roxmltree::Node<'_, '_>) -> Self {
+        let parts = || root.children().filter(roxmltree::Node::is_element);
+        let destination = parts()
+            .find(|part| part.has_tag_name("destination"))
+            .and_then(both_kinds);
+        let (mut covers, mut includes) = (Vec::new(), Vec::new());
+        for part in parts() {
+            let own = |key: &str| part.attribute(key).filter(|said| !said.is_empty());
+            let mut cover = Map::new();
+            let mut set = |field: &str, value: Option<&str>| {
+                if let Some(value) = value {
+                    cover.insert(field.into(), json!(value));
+                }
+            };
+            match part.tag_name().name() {
+                // With no port, all of the protocol.
+                "port" => {
+                    set("port", own("port"));
+                    set("protocol", own("protocol"));
+                }
+                "source-port" => {
+                    set("source_port", own("port"));
+                    set("protocol", own("protocol"));
+                }
+                "protocol" => set("protocol", own("value")),
+                // `module` is the older way to name a helper.
+                "helper" | "module" => set("helper", own("name")),
+                "include" => includes.extend(own("service").map(str::to_string)),
+                _ => {}
+            }
+            if !cover.is_empty() {
+                cover.insert("service".into(), json!(name));
+                if let Some(destination) = &destination {
+                    cover.insert("destination".into(), json!(destination));
+                }
+                covers.push(cover);
+            }
+        }
+        Self {
+            path: path.to_string(),
+            covers,
+            includes,
+        }
+    }
+}
+
 /// One of firewalld's files: a zone, a policy, or a definition.
 fn firewalld(
     name: &str,
     text: &str,
+    services: &Services,
     entry: &Begin<'_>,
     entries: &mut Vec<Value>,
 ) -> Result<(), String> {
-    let document = roxmltree::Document::parse(text).map_err(|why| format!("not read: {why}"))?;
+    let document = document(text)?;
     let root = document.root_element();
     let line =
         |node: roxmltree::Node<'_, '_>| document.text_pos_at(node.range().start).row as usize;
@@ -222,10 +363,7 @@ fn firewalld(
             let own = |key: &str| part.attribute(key).map(str::to_string);
             match part.tag_name().name() {
                 "source" => set("source", place(part)),
-                "destination" => set(
-                    "destination",
-                    place(part).or_else(|| own("ipv4")).or_else(|| own("ipv6")),
-                ),
+                "destination" => set("destination", place(part).or_else(|| both_kinds(part))),
                 "port" | "forward-port" => {
                     set("destination_port", own("port"));
                     set("protocol", own("protocol"));
@@ -256,6 +394,15 @@ fn firewalld(
                 "entry" | "passthrough" => set("value", part.text().map(str::to_string)),
                 "chain" => set("value", own("chain")),
                 _ => {}
+            }
+            if rules && part.has_tag_name("service") {
+                if let Some((path, covers)) = part
+                    .attribute("name")
+                    .and_then(|name| services.covers(name))
+                {
+                    found.insert("service_file".into(), json!(path));
+                    found.insert("service_ports".into(), json!(covers));
+                }
             }
         }
         if root.has_tag_name("direct") && kind == "rule" {
@@ -681,6 +828,76 @@ mod tests {
         assert_eq!(entries[5]["action"], "forward to 192.0.2.9:8080");
         assert_eq!(entries[6]["record"], "setting");
         assert_eq!(entries[6]["rule_name"], "DefaultZone");
+        assert!(entries[7]["error"].as_str().unwrap().contains("not read"));
+    }
+
+    #[test]
+    fn a_zones_service_is_given_with_what_it_covers() {
+        let file = |path: &str, text: &str| SourceFile::from_bytes(path, text.as_bytes().to_vec());
+        let entries = LinuxFirewall
+            .parse(&[
+                file(
+                    "/etc/firewalld/zones/work.xml",
+                    r#"<zone><service name="share"/><service name="ssh"/><service name="gone"/><rule><service name="found"/><drop/></rule></zone>"#,
+                ),
+                // Two that include each other, and one that is not there.
+                file(
+                    "/usr/lib/firewalld/services/share.xml",
+                    r#"<service><port port="445" protocol="tcp"/><include service="found"/><include service="gone"/></service>"#,
+                ),
+                file(
+                    "/usr/lib/firewalld/services/found.xml",
+                    r#"<service><destination ipv4="192.0.2.1" ipv6="2001:db8::1"/><source-port port="1900" protocol="udp"/><protocol value="esp"/><include service="share"/></service>"#,
+                ),
+                // One's own file is used in place of the one shipped.
+                file(
+                    "/etc/firewalld/services/ssh.xml",
+                    r#"<service><port port="2222" protocol="tcp"/><helper name="ftp"/></service>"#,
+                ),
+                file(
+                    "/usr/lib/firewalld/services/ssh.xml",
+                    r#"<service><port port="22" protocol="tcp"/></service>"#,
+                ),
+                file("/usr/lib/firewalld/services/bad.xml", "<service>"),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("firewall_rules", FIELDS, &entries);
+        // The zone, its four rules, the two parts of one's own service, and
+        // the file that is not XML.
+        assert_eq!(entries.len(), 8);
+        let found = json!([
+            {"service": "found", "source_port": "1900", "protocol": "udp",
+             "destination": "192.0.2.1, 2001:db8::1"},
+            {"service": "found", "protocol": "esp", "destination": "192.0.2.1, 2001:db8::1"},
+        ]);
+        let share = json!({"service": "share", "port": "445", "protocol": "tcp"});
+        assert_eq!(
+            entries[1]["service_file"],
+            "/usr/lib/firewalld/services/share.xml"
+        );
+        assert_eq!(
+            entries[1]["service_ports"],
+            json!([share, found[0], found[1]])
+        );
+        assert_eq!(
+            entries[2]["service_file"],
+            "/etc/firewalld/services/ssh.xml"
+        );
+        assert_eq!(
+            entries[2]["service_ports"],
+            json!([
+                {"service": "ssh", "port": "2222", "protocol": "tcp"},
+                {"service": "ssh", "helper": "ftp"},
+            ])
+        );
+        assert_eq!(entries[3]["value"], "gone");
+        assert_eq!(entries[3]["service_ports"], Value::Null);
+        assert_eq!(entries[4]["action"], "drop");
+        assert_eq!(
+            entries[4]["service_ports"],
+            json!([found[0], found[1], share])
+        );
+        assert_eq!(entries[5]["record"], "definition");
         assert!(entries[7]["error"].as_str().unwrap().contains("not read"));
     }
 }

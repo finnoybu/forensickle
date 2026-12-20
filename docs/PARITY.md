@@ -2024,8 +2024,8 @@ SELinux refused, and failed sign-ins over SSH, with `su` and with `sudo`.
   on made-up data only. The version dnf 5 keeps (Fedora) is below.
 - **firewalld's** zones were read by eye against the files. What it ships
   in `/usr/lib/firewalld` is read too, since a zone nobody has changed is
-  only there. What a service it ships opens (`http`, port 80) is not
-  given.
+  only there. What each service a zone names covers is given with it
+  (see below).
 - **Failed sign-ins** over SSH and with `su` are in `btmp` on both, which
   on Debian 13 only those with `su` were.
 - **Unchanged parsers** agree with the machines' own commands: accounts
@@ -2108,6 +2108,30 @@ is installed and one whose script fails after.
   packages yum skipped and errors yum kept. A repository whose address
   was changed (`rurl`) is not tested at all. No older part of zypper's
   history (`history-<date>.xz`) was seen.
+
+### What a firewalld service lets in: Rocky Linux 9 and 10 (2026-12-20)
+
+On each machine a zone was made that names every service firewalld
+ships (225 on Rocky 9, 263 on Rocky 10), and one of the machine's own,
+with a range of ports, a protocol, an address it is limited to, and a
+service it includes. The shipped `ssh` was given a second port by a file
+of the machine's own, and a rich rule refuses `samba` to some addresses.
+
+- **Every service agrees with `firewall-cmd --info-service`**, 226 of
+  226 and 264 of 264: ports, protocols, source ports, helpers and the
+  addresses a service is limited to. Each service a service includes is
+  given with its own parts, as firewalld applies them, and those agree
+  too.
+- **A file of the machine's own is used in place of the one shipped**,
+  as firewalld does: `ssh` is given with ports 22 and 2222, and
+  `service_file` says which file was used.
+- **A service file that is not XML** has an entry that says so, and the
+  service is given with what the shipped file of that name says. What
+  firewalld does then differs: on Rocky 9 it did not start at all, and
+  on Rocky 10 it set aside every file of the machine's own and used only
+  what it ships. Neither is worked out here; the error entry is the sign.
+- **The shipped services have no entries of their own.** There are over
+  200 and most are not used. Those a zone names are given with it.
 
 ### Linux audit log, mounts, names, trash and more of systemd (2026-12-19)
 

@@ -2,7 +2,7 @@
   "artifact_id": "firewall_rules",
   "display_name": "Firewall Rules",
   "category": "Network",
-  "description": "Firewall rules. On Windows, every rule the registry holds, with the program, ports and addresses it is for, and each profile's settings: whether the firewall is on and whether it logs. On Linux, the rules the machine loads as it starts: iptables' saved rule sets with each rule's parts, nftables' files, firewalld's zones and policies (those it ships, and the machine's own, which take their place), and ufw's rules (each as it was given to ufw, its backups included), settings, application profiles and start-up scripts.",
+  "description": "Firewall rules. On Windows, every rule the registry holds, with the program, ports and addresses it is for, and each profile's settings: whether the firewall is on and whether it logs. On Linux, the rules the machine loads as it starts: iptables' saved rule sets with each rule's parts, nftables' files, firewalld's zones and policies (those it ships, and the machine's own, which take their place), each service a zone lets in with the ports, protocols and addresses it covers, and ufw's rules (each as it was given to ufw, its backups included), settings, application profiles and start-up scripts.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -43,6 +43,7 @@
         "/etc/firewalld/ipsets/*",
         "/etc/firewalld/icmptypes/*",
         "/etc/firewalld/helpers/*",
+        "/usr/lib/firewalld/services/*",
         "/usr/lib/firewalld/zones/*",
         "/usr/lib/firewalld/policies/*"
       ],
