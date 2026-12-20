@@ -827,6 +827,8 @@ fn status_colour(status: &str, p: Palette) -> Color32 {
         "parsed" | "collected" | "parsed_and_collected" => SUCCESS,
         "error" => ERROR,
         "no_sources" => p.muted,
+        // Not an error, and not nothing: it is there and macOS keeps it.
+        "kept_by_macos" => WARNING,
         _ => WARNING,
     }
 }
@@ -840,6 +842,7 @@ fn status_text(status: &str) -> &'static str {
         "no_sources" => "nothing found on this machine",
         "parser_not_ported" => "collected only: no parser yet",
         "collector_not_ported" => "not collected: not supported yet",
+        "kept_by_macos" => "kept by macOS: only an image of the disk has it",
         "error" => "error",
         _ => "unknown",
     }
@@ -1790,12 +1793,19 @@ impl App {
                     };
                     ui.label(bold(title, 18.0).color(colour));
                     ui.add_space(PAD_INNER);
+                    let kept = count(&["kept_by_macos"]);
                     ui.label(format!(
-                        "Artifacts: {}  |  Parsed: {}  |  Collected: {}  |  Errors: {}",
+                        "Artifacts: {}  |  Parsed: {}  |  Collected: {}  |  Errors: {}{}",
                         self.finished.len(),
                         count(&["parsed", "parsed_and_collected"]),
                         count(&["collected", "parsed_and_collected"]),
                         count(&["error"]),
+                        // Said only where there is one: most machines have none.
+                        if kept > 0 {
+                            format!("  |  Kept by macOS: {kept}")
+                        } else {
+                            String::new()
+                        },
                     ));
                     if incomplete > 0 {
                         ui.label(
@@ -2187,6 +2197,7 @@ mod tests {
             "no_sources",
             "parser_not_ported",
             "collector_not_ported",
+            "kept_by_macos",
             "error",
         ] {
             assert_ne!(status_text(status), "unknown", "{status}");

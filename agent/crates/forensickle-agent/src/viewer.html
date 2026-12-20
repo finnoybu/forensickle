@@ -272,6 +272,7 @@ const STATUS = {
   parsed: ['Parsed', 'ok'], collected: ['Collected', 'ok'], parsed_and_collected: ['Parsed and collected', 'ok'],
   no_sources: ['Nothing found', 'idle'], parser_not_ported: ['No parser yet', 'warn'],
   collector_not_ported: ['Cannot collect yet', 'warn'], error: ['Error', 'bad'],
+  kept_by_macos: ['Kept by macOS', 'warn'],
 };
 // What a reader needs to know about the instance ID, in their terms. A
 // strong ID needs no comment. How the grade is worked out is in the docs,
@@ -380,7 +381,8 @@ function showOverview() {
   const sources = ids.reduce((n, id) => n + (outcomes[id].source_files || []).length, 0);
   const preserved = ids.reduce((n, id) => n + (outcomes[id].source_files || []).filter(s => s.preserved).length, 0);
   const problems = ids.filter(id => statusOf(outcomes[id])[1] === 'bad').length;
-  const pending = ids.filter(id => statusOf(outcomes[id])[1] === 'warn').length;
+  const kept = ids.filter(id => outcomes[id].status === 'kept_by_macos').length;
+  const pending = ids.filter(id => statusOf(outcomes[id])[1] === 'warn').length - kept;
   const noted = ids.filter(id => (outcomes[id].messages || []).length).length;
   const fact = (k, v, mono) => `<dt>${esc(k)}</dt><dd${mono ? ' class="mono"' : ''}>${v == null || v === '' ? '<span class="null">not recorded</span>' : esc(v)}</dd>`;
 
@@ -472,6 +474,9 @@ function showOverview() {
   }
   if (pending) {
     html += `<p class="muted" style="margin-top:12px;line-height:1.5">${pending} artifact${pending > 1 ? 's were' : ' was'} requested that this version of the agent cannot yet parse or collect. Nothing was skipped silently: each is listed above by its status, and its own page says why.</p>`;
+  }
+  if (kept) {
+    html += `<p class="muted" style="margin-top:12px;line-height:1.5">${kept} artifact${kept > 1 ? 's are' : ' is'} kept by macOS: what ${kept > 1 ? 'they hold' : 'it holds'} is on this Mac, and macOS gives it to no program, an administrator's with Full Disk Access included. Nothing went wrong in the collection. It can be had only from an image of the disk.</p>`;
   }
   const view = $('overview');
   view.innerHTML = html;
@@ -696,6 +701,7 @@ function emptyMessage() {
     case 'collected': return 'The source was collected without being parsed. It is inside the package under sources/.';
     case 'parser_not_ported': return 'This version of the agent has no parser for this artifact yet.';
     case 'collector_not_ported': return 'This version of the agent cannot collect this kind of source yet.';
+    case 'kept_by_macos': return 'macOS keeps this from every program, an administrator\'s with Full Disk Access included, so nothing was read. It is there, and can be had only from an image of the disk. See the notes above.';
     case 'error': return 'This artifact failed. See the notes above.';
     default: return 'The parser ran and found no entries.';
   }

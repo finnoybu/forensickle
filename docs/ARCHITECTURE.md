@@ -229,6 +229,19 @@ log has both, each marked as what it is. A package made before the two were
 told apart has everything in `messages`; the manifest's version did not
 change, since a reader that knows nothing of `notes` loses nothing it had.
 
+An artifact none of whose sources could be read, for the one reason that
+macOS keeps them from every program, has the outcome `kept_by_macos` and
+not `error` (since 2026-12-20). Its `messages` name each folder kept. It
+is not counted among the errors: nothing went wrong that the collection
+or the person running it could have put right, and the data is there, to
+be had only from an image of the disk. It is given only where every
+failure of the artifact is of that kind, and for the folders macOS has
+merely been seen to refuse, only where the collection had Full Disk
+Access; one other failure, or no such access, leaves it an `error`. An
+artifact that read some of its sources keeps its outcome and names the
+folder kept in its `messages`. The manifest's version did not change: a
+reader that does not know the outcome shows it as one it does not know.
+
 A collected source is stored under its own name, in a folder named for the
 folder it was in on the endpoint: the first sixteen hexadecimal digits of the
 SHA-256 of that folder's path. The path is written for hashing with `/`

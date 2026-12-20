@@ -62,7 +62,8 @@ def read_ours(package: Path, artifact: str) -> list[dict]:
     outcome = (manifest.get("artifacts") or {}).get(artifact) if isinstance(manifest, dict) else None
     if not isinstance(outcome, dict):
         raise Unreadable("the package's manifest does not list the artifact")
-    if outcome.get("status") == "error":
+    # An artifact macOS kept every source of was not collected either.
+    if outcome.get("status") in ("error", "kept_by_macos"):
         # Packages made before the two were told apart have only messages.
         said = "; ".join(
             str(m) for m in (outcome.get("messages") or []) + (outcome.get("notes") or [])

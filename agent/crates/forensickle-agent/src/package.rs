@@ -128,7 +128,7 @@ pub enum Progress<'a> {
 #[derive(Debug, Serialize)]
 pub struct Outcome {
     /// parsed | collected | parsed_and_collected | no_sources |
-    /// parser_not_ported | collector_not_ported | error
+    /// parser_not_ported | collector_not_ported | kept_by_macos | error
     pub status: &'static str,
     pub parse_on: ParseOn,
     pub entries: Option<usize>,
@@ -1187,6 +1187,9 @@ fn log_outcome(log: &mut Log, artifact_id: &str, outcome: &mut Outcome) {
     let refused = outcome.messages.iter().any(|said| said.contains(REFUSED));
     let had_access = refused && forensickle_core::privilege::full_disk_access() == Some(true);
     outcome.messages = sealed_folders(std::mem::take(&mut outcome.messages), had_access);
+    if kept_by_macos(outcome) {
+        outcome.status = KEPT_BY_MACOS;
+    }
     // Work stopped anywhere in the artifact says so in its notes.
     if outcome
         .messages
@@ -3321,6 +3324,31 @@ const REFUSED_FOLDERS: [&str; 3] = [
 /// How macOS's "operation not permitted" ends a message.
 const REFUSED: &str = "(os error 1)";
 
+/// The outcome of an artifact none of whose sources could be read, for
+/// the one reason that macOS keeps them from every program. It is not an
+/// error: nothing went wrong that the collection or the person running
+/// it could have put right, and what is there can be had only from an
+/// image of the disk.
+const KEPT_BY_MACOS: &str = "kept_by_macos";
+
+/// How a message begins that `sealed_folders` wrote for a folder macOS
+/// keeps to itself.
+const KEPT_STARTS: [&str; 2] = ["macOS keeps ", "macOS refused "];
+
+/// True if an artifact came to an error only because macOS kept every
+/// source of it: nothing was read, and each thing that went wrong is a
+/// folder `sealed_folders` has said is kept. One other failure among them
+/// leaves it an error.
+fn kept_by_macos(outcome: &Outcome) -> bool {
+    outcome.status == "error"
+        && outcome.source_files.is_empty()
+        && !outcome.messages.is_empty()
+        && outcome
+            .messages
+            .iter()
+            .all(|message| KEPT_STARTS.iter().any(|start| message.starts_with(start)))
+}
+
 /// The folder in `REFUSED_FOLDERS` a message names, by its whole path.
 fn refused_folder(message: &str) -> Option<&str> {
     let path = message.find('/')?;
@@ -4306,6 +4334,39 @@ mod tests {
     }
 
     #[test]
+    fn an_artifact_macos_kept_every_source_of_is_kept_and_not_an_error() {
+        let refused = |messages: &[&str]| Outcome {
+            status: "error",
+            parse_on: ParseOn::Endpoint,
+            entries: None,
+            result_path: None,
+            source_files: Vec::new(),
+            messages: sealed_folders(messages.iter().map(|m| m.to_string()).collect(), true),
+            notes: Vec::new(),
+            duration_ms: 0,
+            incomplete: false,
+        };
+        let usage =
+            "cannot read /var/networkd/db/netusage.sqlite: Operation not permitted (os error 1)";
+        let knowledge =
+            "cannot list /private/var/db/CoreDuet/Knowledge: Operation not permitted (os error 1)";
+        assert!(kept_by_macos(&refused(&[usage])));
+        assert!(kept_by_macos(&refused(&[usage, knowledge])));
+        // One other failure among them, and it is an error still.
+        let other = "cannot read /var/networkd/db/netusage.sqlite: Input/output error (os error 5)";
+        assert!(!kept_by_macos(&refused(&[usage, other])));
+        // Without Full Disk Access, granting it may be all that is needed.
+        let mut without = refused(&[]);
+        without.messages = sealed_folders(vec![usage.to_string()], false);
+        assert!(!kept_by_macos(&without));
+        // Nothing said is nothing found, and something read is not this.
+        assert!(!kept_by_macos(&refused(&[])));
+        let mut read = refused(&[usage]);
+        read.status = "parsed";
+        assert!(!kept_by_macos(&read));
+    }
+
+    #[test]
     fn a_folder_refused_with_full_disk_access_is_said_plainly_and_without_it_as_it_was() {
         let store = "/private/var/folders/ab/made_up/0/com.apple.ScreenTimeAgent/Store";
         let refused = vec![
@@ -4322,7 +4383,7 @@ mod tests {
         assert!(said[1].starts_with(&format!("macOS refused {store} although")));
         assert!(said[2].starts_with("macOS refused /var/db/ConfigurationProfiles/Store although"));
         assert_eq!(said[3..], refused[4..]);
-        // Nothing read is still something gone wrong, not nothing there.
+        // Nothing read is still not nothing there.
         assert!(went_wrong(&said[..1]));
         assert_eq!(sealed_folders(refused.clone(), false), refused);
     }
@@ -4821,9 +4882,12 @@ mod tests {
             }))
             .unwrap()
         };
-        let registry =
-            Registry::from_definitions(vec![def("dns_config"), def("hosts_file"), def("unported_log")])
-                .unwrap();
+        let registry = Registry::from_definitions(vec![
+            def("dns_config"),
+            def("hosts_file"),
+            def("unported_log"),
+        ])
+        .unwrap();
         let shared = Shared::plan(&registry, &profile(Collect::Upload), Platform::current());
         assert_eq!(shared.uses.values().copied().collect::<Vec<_>>(), [3]);
 
@@ -5155,7 +5219,9 @@ mod tests {
         };
         let profile = Profile {
             name: "named_twice".into(),
-            artifacts: [("unported_log".to_string(), setting)].into_iter().collect(),
+            artifacts: [("unported_log".to_string(), setting)]
+                .into_iter()
+                .collect(),
         };
         let run = collect(
             &registry,
@@ -6110,7 +6176,10 @@ mod tests {
             hash::hash_file(&fx.dir.join("etc/hosts")).unwrap().0
         );
         assert_eq!(run.manifest.artifacts["dns_config"].status, "no_sources");
-        assert_eq!(run.manifest.artifacts["unported_log"].status, "parser_not_ported");
+        assert_eq!(
+            run.manifest.artifacts["unported_log"].status,
+            "parser_not_ported"
+        );
 
         let envelope: Value =
             serde_json::from_slice(&read_entry(&run.package_path, "results/hosts_file.json"))

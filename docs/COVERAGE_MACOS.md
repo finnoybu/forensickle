@@ -146,7 +146,8 @@ What the counts say:
   (macOS 27.2, 2026-12-20), run as an administrator with Full Disk
   Access, the full profile ran 191 artifacts: 157 gave entries, 32 had
   nothing to read there (a program not installed, a thing never used)
-  and 2 were refused by macOS (`network_usage`, `screen_time`).
+  and 2 were refused by macOS (`network_usage`, `screen_time`). Such an
+  artifact is now reported as kept by macOS and not as an error.
 - **What is still missing is listed by tool below.** What the tools
   agree on and Forensickle lacked is under "The gaps that matter most",
   with what has been done about each.
@@ -365,8 +366,8 @@ four rows are folders macOS refused to such a collection.
 | `shell_history` | Corrected 2026-12-12: it named four history files. It now also names the session files zsh and bash keep under `.zsh_sessions` and `.bash_sessions`, and fish's history |
 | `environment_vars` | Corrected 2026-12-13: it was marked as parsed from files and named none for macOS. It now names the shells' start-up files and the lists of folders for the search path, for the machine and each person |
 | `knowledgec` | The machine's own database, in `/private/var/db/CoreDuet/Knowledge`, is refused on macOS 12 and macOS 27. Each person's is read. The artifact says which was not |
-| `network_usage` | `/var/networkd/db` is refused on macOS 12 and macOS 27, so nothing is read and the artifact ends as an error that says so |
-| `screen_time` | Each person's `com.apple.ScreenTimeAgent/Store` under `/var/folders` is refused on macOS 12 and macOS 27, so nothing is read and the artifact ends as an error that says so |
+| `network_usage` | `/var/networkd/db` is refused on macOS 12 and macOS 27, so nothing is read and the artifact's outcome is `kept_by_macos`, with a note that says so |
+| `screen_time` | Each person's `com.apple.ScreenTimeAgent/Store` under `/var/folders` is refused on macOS 12 and macOS 27, so nothing is read and the artifact's outcome is `kept_by_macos`, with a note that says so |
 | `configuration_profiles` | `/var/db/ConfigurationProfiles/Store` could not be listed on macOS 27. The settings files beside it are read |
 
 ## Velociraptor

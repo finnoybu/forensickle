@@ -50,6 +50,8 @@ def test_an_artifact_the_package_says_had_no_sources_is_empty_and_not_unreadable
      {"results/widgets.json": {"entries": [], "entries_files": ["results/widgets.1.jsonl"]}}, "cannot be read"),
     # The agent failed on it.
     ({"widgets": {"status": "error", "messages": ["it fell over"]}}, {}, "it fell over"),
+    # macOS kept every source of it.
+    ({"widgets": {"status": "kept_by_macos", "messages": ["macOS keeps it"]}}, {}, "macOS keeps it"),
     # The package does not know of it.
     ({"gadgets": {"status": "parsed", "entries": 1}}, {}, "does not list"),
 ])
