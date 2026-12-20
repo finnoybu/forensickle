@@ -48,8 +48,17 @@
 //!                      activity its own number
 //!   parent_activity_id for an activity, the one it was begun within
 //!   signpost_id        for a signpost, what pairs a begin with its end
-//!   message            the wording with its values put in. A value the
-//!                      system did not keep reads `<private>`
+//!   signpost_name      for a signpost, the name the program gave it
+//!   signpost_scope     for a signpost, `process`, `system` or `thread`:
+//!                      what its number is unique within
+//!   message            the wording with its values put in, as the
+//!                      system's own `log show` writes it: a value the
+//!                      system did not keep reads `<private>`, one hidden
+//!                      behind a hash `<mask.hash: '...'>`, and a value
+//!                      of a kind a program names for itself (a DNS
+//!                      record type, a TCP state, an Open Directory
+//!                      error, an address) is given as the word for it
+//!                      where the kind is known, else as its number
 //!   format             the wording as written
 //!   state              for a state record, what the program gave: its
 //!                      `kind` (`plist`, `protobuf` or `custom`); the
@@ -72,7 +81,7 @@ use crate::{Apart, ParseError, Parser, PartWorker, ReadSeek, SourceFile};
 
 pub struct UnifiedLog;
 
-const FIELDS: [&str; 24] = [
+const FIELDS: [&str; 26] = [
     "source",
     "store",
     "time",
@@ -97,6 +106,8 @@ const FIELDS: [&str; 24] = [
     "signpost_id",
     "parent_activity_id",
     "time_to_live_days",
+    "signpost_name",
+    "signpost_scope",
 ];
 
 /// The most a chunk set is let grow to when it is decoded.
@@ -484,6 +495,16 @@ struct Wording {
     error: Option<String>,
 }
 
+/// Where a record's wordings are kept: in a program's or a library's own
+/// file of strings, named by its identifier, or in the shared file.
+enum Place {
+    Text(String),
+    Shared,
+    /// An image the record points into that the process did not list.
+    Unlisted,
+    Unknown,
+}
+
 /// The files wordings are in. The programs' own are held once for every
 /// thread, since together they are hundreds of megabytes.
 #[derive(Default)]
@@ -768,10 +789,471 @@ fn items(data: &[u8], private: &[u8], private_base: usize) -> Vec<Item> {
         .collect()
 }
 
+/// The kind a wording names for a value, of the kinds a program names
+/// for itself: `mdns:rrtype` in `public, mdns:rrtype`.
+fn named_kind(kind: &str) -> Option<&str> {
+    kind.split(',')
+        .map(str::trim)
+        .find(|part| part.contains(':') && !part.starts_with("signpost."))
+}
+
+/// A number of a kind a program names for itself, as the system writes
+/// it: a word for what the number means, where the kind is known.
+fn typed_number(kind: &str, raw: &[u8]) -> Option<String> {
+    // What is hidden behind a hash is the hash, whatever its kind.
+    if kind.contains("mask.hash") {
+        return None;
+    }
+    let name = named_kind(kind)?;
+    let value = number(raw, false);
+    let signed = number(raw, true);
+    let word = match name {
+        "mdns:addrmv" => match value {
+            0 => "rmv",
+            _ => "add",
+        }
+        .to_string(),
+        "mdns:yesno" => if value == 0 { "no" } else { "yes" }.to_string(),
+        "mdns:acceptable" => if value == 0 {
+            "unacceptable"
+        } else {
+            "acceptable"
+        }
+        .to_string(),
+        "mdns:rrtype" => dns_type(value),
+        "mdns:protocol" => match value {
+            1 => "UDP".to_string(),
+            2 => "TCP".to_string(),
+            4 => "HTTPS".to_string(),
+            other => other.to_string(),
+        },
+        "mdns:nreason" => match value {
+            1 => "no-data".to_string(),
+            2 => "nxdomain".to_string(),
+            3 => "query-suppressed".to_string(),
+            4 => "no-dns-service".to_string(),
+            other => other.to_string(),
+        },
+        // A DNS header's id and flags, or its four counts, where the
+        // program logged them as one number: the first field highest.
+        "mdns:dns.idflags" => {
+            let (id, flags) = ((value >> 16) as u16, value as u16);
+            format!(
+                "id: 0x{id:04X} ({id}), flags: 0x{flags:04X} ({})",
+                dns_flags(flags)
+            )
+        }
+        "mdns:dns.counts" => format!(
+            "{}/{}/{}/{}",
+            (value >> 48) as u16,
+            (value >> 32) as u16,
+            (value >> 16) as u16,
+            value as u16
+        ),
+        "mdns:gaiopts" => {
+            let names: Vec<&str> = [(0x4, "in-app-browser"), (0x8, "use-failover")]
+                .iter()
+                .filter(|(bit, _)| value & bit != 0)
+                .map(|(_, name)| *name)
+                .collect();
+            format!("0x{value:X} {{{}}}", names.join(", "))
+        }
+        "network:tcp_state" => match value {
+            0 => "CLOSED",
+            1 => "LISTEN",
+            2 => "SYN_SENT",
+            3 => "SYN_RECEIVED",
+            4 => "ESTABLISHED",
+            5 => "CLOSE_WAIT",
+            6 => "FIN_WAIT_1",
+            7 => "CLOSING",
+            8 => "LAST_ACK",
+            9 => "FIN_WAIT_2",
+            10 => "TIME_WAIT",
+            _ => return Some(value.to_string()),
+        }
+        .to_string(),
+        "network:tcp_flags" => {
+            let letters: String = [
+                (0x01, 'F'),
+                (0x02, 'S'),
+                (0x04, 'R'),
+                (0x08, 'P'),
+                (0x10, '.'),
+                (0x20, 'U'),
+                (0x40, 'E'),
+                (0x80, 'C'),
+            ]
+            .iter()
+            .filter(|(bit, _)| value & bit != 0)
+            .map(|(_, letter)| *letter)
+            .collect();
+            format!("[{letters}]")
+        }
+        "odtypes:ODError" => od_error(signed),
+        "location:CLClientAuthorizationStatus" => match value {
+            0 => "\"NotDetermined\"",
+            1 => "\"Restricted\"",
+            2 => "\"Denied\"",
+            3 => "\"AuthorizedAlways\"",
+            4 => "\"AuthorizedWhenInUse\"",
+            _ => return Some(value.to_string()),
+        }
+        .to_string(),
+        "location:CLDaemonStatus_Type::Reachability" => match value {
+            0 => "\"kReachabilityUnavailable\"",
+            1 => "\"kReachabilitySmall\"",
+            2 => "\"kReachabilityLarge\"",
+            _ => return Some(value.to_string()),
+        }
+        .to_string(),
+        "location:IOMessage" => match value {
+            0xe000_0240 => "\"CanSystemPowerOff\"",
+            0xe000_0250 => "\"SystemWillPowerOff\"",
+            0xe000_0270 => "\"CanSystemSleep\"",
+            0xe000_0280 => "\"SystemWillSleep\"",
+            0xe000_0290 => "\"SystemWillNotSleep\"",
+            0xe000_0300 => "\"SystemHasPoweredOn\"",
+            0xe000_0310 => "\"SystemWillRestart\"",
+            0xe000_0320 => "\"SystemWillPowerOn\"",
+            0xe000_0330 => "\"SystemPagingOff\"",
+            _ => return Some(signed.to_string()),
+        }
+        .to_string(),
+        "location:CLSubHarvesterIdentifier" => match value {
+            10 => "\"Avenger\"".to_string(),
+            _ => return None,
+        },
+        _ => return None,
+    };
+    Some(word)
+}
+
+/// Bytes of a kind a program names for itself, as the system writes
+/// them: an address as an address, a DNS header as its fields.
+fn typed_bytes(kind: &str, raw: &[u8]) -> Option<String> {
+    if kind.contains("mask.hash") {
+        return None;
+    }
+    let name = named_kind(kind)?;
+    let be16 = |at: usize| u16::from_be_bytes([raw[at], raw[at + 1]]);
+    let shown = match (name, raw.len()) {
+        ("network:in_addr" | "mdnsresponder:ip_addr", 4) => {
+            format!("{}.{}.{}.{}", raw[0], raw[1], raw[2], raw[3])
+        }
+        ("network:in6_addr" | "mdnsresponder:ip_addr", 16) => ipv6_text(raw),
+        ("mdnsresponder:mac_addr", 6) => raw
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<Vec<_>>()
+            .join(":"),
+        ("mdnsresponder:domain_name", _) => domain_name(raw)?,
+        ("mdns:dns.counts", 8) => {
+            format!("{}/{}/{}/{}", be16(0), be16(2), be16(4), be16(6))
+        }
+        ("mdns:dns.idflags", 4) => {
+            let (id, flags) = (be16(0), be16(2));
+            format!(
+                "id: 0x{id:04X} ({id}), flags: 0x{flags:04X} ({})",
+                dns_flags(flags)
+            )
+        }
+        ("mdns:dnshdr", 12) => {
+            let (id, flags) = (be16(0), be16(2));
+            format!(
+                "id: 0x{id:04X} ({id}), flags: 0x{flags:04X} ({}), counts: {}/{}/{}/{}",
+                dns_flags(flags),
+                be16(4),
+                be16(6),
+                be16(8),
+                be16(10)
+            )
+        }
+        ("location:SqliteResult", 4) => {
+            let code = u32::from_le_bytes([raw[0], raw[1], raw[2], raw[3]]);
+            format!("\"{}\"", sqlite_result(code))
+        }
+        _ => return None,
+    };
+    Some(shown)
+}
+
+/// An IPv6 address in its shortest form, as the system writes it.
+fn ipv6_text(raw: &[u8]) -> String {
+    let words: Vec<u16> = raw
+        .chunks(2)
+        .map(|pair| u16::from_be_bytes([pair[0], *pair.get(1).unwrap_or(&0)]))
+        .collect();
+    // The longest run of zero words, two or more, is written as `::`.
+    let (mut best_at, mut best_len) = (None, 1);
+    let mut at = 0;
+    while at < words.len() {
+        if words[at] == 0 {
+            let start = at;
+            while at < words.len() && words[at] == 0 {
+                at += 1;
+            }
+            if at - start > best_len {
+                (best_at, best_len) = (Some(start), at - start);
+            }
+        } else {
+            at += 1;
+        }
+    }
+    let hex = |word: &u16| format!("{word:x}");
+    match best_at {
+        Some(start) => format!(
+            "{}::{}",
+            words[..start].iter().map(hex).collect::<Vec<_>>().join(":"),
+            words[start + best_len..]
+                .iter()
+                .map(hex)
+                .collect::<Vec<_>>()
+                .join(":")
+        ),
+        None => words.iter().map(hex).collect::<Vec<_>>().join(":"),
+    }
+}
+
+/// A DNS name as it is kept: each label after its length, and a nought
+/// at the end.
+fn domain_name(raw: &[u8]) -> Option<String> {
+    let mut labels = Vec::new();
+    let mut at = 0;
+    while at < raw.len() {
+        let length = raw[at] as usize;
+        if length == 0 {
+            break;
+        }
+        let label = raw.get(at + 1..at + 1 + length)?;
+        labels.push(String::from_utf8_lossy(label).into_owned());
+        at += 1 + length;
+    }
+    if labels.is_empty() {
+        return None;
+    }
+    Some(format!("{}.", labels.join(".")))
+}
+
+/// A DNS record type's name.
+fn dns_type(number: i128) -> String {
+    match number {
+        1 => "A",
+        2 => "NS",
+        5 => "CNAME",
+        6 => "SOA",
+        12 => "PTR",
+        13 => "HINFO",
+        15 => "MX",
+        16 => "TXT",
+        17 => "RP",
+        18 => "AFSDB",
+        24 => "SIG",
+        25 => "KEY",
+        28 => "AAAA",
+        29 => "LOC",
+        33 => "SRV",
+        35 => "NAPTR",
+        36 => "KX",
+        37 => "CERT",
+        39 => "DNAME",
+        41 => "OPT",
+        43 => "DS",
+        44 => "SSHFP",
+        45 => "IPSECKEY",
+        46 => "RRSIG",
+        47 => "NSEC",
+        48 => "DNSKEY",
+        49 => "DHCID",
+        50 => "NSEC3",
+        51 => "NSEC3PARAM",
+        52 => "TLSA",
+        59 => "CDS",
+        60 => "CDNSKEY",
+        61 => "OPENPGPKEY",
+        64 => "SVCB",
+        65 => "HTTPS",
+        99 => "SPF",
+        108 => "EUI48",
+        109 => "EUI64",
+        249 => "TKEY",
+        250 => "TSIG",
+        251 => "IXFR",
+        252 => "AXFR",
+        255 => "ANY",
+        256 => "URI",
+        257 => "CAA",
+        other => return other.to_string(),
+    }
+    .to_string()
+}
+
+/// The flags of a DNS header as `mDNSResponder` names them: whether a
+/// query or a response, the operation, the bits set, the result.
+fn dns_flags(flags: u16) -> String {
+    let mut parts = vec![format!(
+        "{}/{}",
+        if flags & 0x8000 != 0 { "R" } else { "Q" },
+        match (flags >> 11) & 0xf {
+            0 => "Query".to_string(),
+            1 => "IQuery".to_string(),
+            2 => "Status".to_string(),
+            4 => "Notify".to_string(),
+            5 => "Update".to_string(),
+            other => other.to_string(),
+        }
+    )];
+    for (bit, name) in [
+        (0x0400, "AA"),
+        (0x0200, "TC"),
+        (0x0100, "RD"),
+        (0x0080, "RA"),
+        (0x0020, "AD"),
+        (0x0010, "CD"),
+    ] {
+        if flags & bit != 0 {
+            parts.push(name.to_string());
+        }
+    }
+    parts.push(
+        match flags & 0xf {
+            0 => "NoError",
+            1 => "FormErr",
+            2 => "ServFail",
+            3 => "NXDomain",
+            4 => "NotImp",
+            5 => "Refused",
+            6 => "YXDomain",
+            7 => "YXRRSet",
+            8 => "NXRRSet",
+            9 => "NotAuth",
+            10 => "NotZone",
+            _ => "?",
+        }
+        .to_string(),
+    );
+    parts.join(", ")
+}
+
+/// An Open Directory error's name.
+fn od_error(number: i128) -> String {
+    match number {
+        0 => "ODNoError",
+        2 => "Not Found",
+        1000 => "ODErrorSessionLocalOnlyDaemonInUse",
+        1001 => "ODErrorSessionNormalDaemonInUse",
+        1002 => "ODErrorSessionDaemonNotRunning",
+        1003 => "ODErrorSessionDaemonRefused",
+        1100 => "ODErrorSessionProxyCommunicationError",
+        1101 => "ODErrorSessionProxyVersionMismatch",
+        1102 => "ODErrorSessionProxyIPUnreachable",
+        1103 => "ODErrorSessionProxyUnknownHost",
+        2000 => "ODErrorNodeUnknownName",
+        2001 => "ODErrorNodeUnknownType",
+        2002 => "ODErrorNodeDisabled",
+        2100 => "ODErrorNodeConnectionFailed",
+        2200 => "ODErrorNodeUnknownHost",
+        3000 => "ODErrorQuerySynchronize",
+        3100 => "ODErrorQueryInvalidMatchType",
+        3101 => "ODErrorQueryUnsupportedMatchType",
+        3102 => "ODErrorQueryTimeout",
+        4000 => "ODErrorRecordReadOnlyNode",
+        4001 => "ODErrorRecordPermissionError",
+        4100 => "ODErrorRecordParameterError",
+        4101 => "ODErrorRecordInvalidType",
+        4102 => "ODErrorRecordAlreadyExists",
+        4103 => "ODErrorRecordTypeDisabled",
+        4104 => "ODErrorRecordNoLongerExists",
+        4200 => "ODErrorRecordAttributeUnknownType",
+        4201 => "ODErrorRecordAttributeNotFound",
+        4202 => "ODErrorRecordAttributeValueSchemaError",
+        4203 => "ODErrorRecordAttributeValueNotFound",
+        5000 => "ODErrorCredentialsInvalid",
+        5001 => "ODErrorCredentialsInvalidComputer",
+        5100 => "ODErrorCredentialsMethodNotSupported",
+        5101 => "ODErrorCredentialsNotAuthorized",
+        5102 => "ODErrorCredentialsParameterError",
+        5103 => "ODErrorCredentialsOperationFailed",
+        5200 => "ODErrorCredentialsServerUnreachable",
+        5201 => "ODErrorCredentialsServerNotFound",
+        5202 => "ODErrorCredentialsServerError",
+        5203 => "ODErrorCredentialsServerTimeout",
+        5204 => "ODErrorCredentialsContactPrimary",
+        5205 => "ODErrorCredentialsServerCommunicationError",
+        5300 => "ODErrorCredentialsAccountNotFound",
+        5301 => "ODErrorCredentialsAccountDisabled",
+        5302 => "ODErrorCredentialsAccountExpired",
+        5303 => "ODErrorCredentialsAccountInactive",
+        5304 => "ODErrorCredentialsAccountTemporarilyLocked",
+        5305 => "ODErrorCredentialsAccountLocked",
+        5400 => "ODErrorCredentialsPasswordExpired",
+        5401 => "ODErrorCredentialsPasswordChangeRequired",
+        5402 => "ODErrorCredentialsPasswordQualityFailed",
+        5403 => "ODErrorCredentialsPasswordTooShort",
+        5404 => "ODErrorCredentialsPasswordTooLong",
+        5405 => "ODErrorCredentialsPasswordNeedsLetter",
+        5406 => "ODErrorCredentialsPasswordNeedsDigit",
+        5407 => "ODErrorCredentialsPasswordChangeTooSoon",
+        5408 => "ODErrorCredentialsPasswordUnrecoverable",
+        5500 => "ODErrorCredentialsInvalidLogonHours",
+        6000 => "ODErrorPolicyUnsupported",
+        6001 => "ODErrorPolicyOutOfRange",
+        10000 => "ODErrorPluginOperationNotSupported",
+        10001 => "ODErrorPluginError",
+        10002 => "ODErrorDaemonError",
+        10003 => "ODErrorPluginOperationTimeout",
+        other => return other.to_string(),
+    }
+    .to_string()
+}
+
+/// A SQLite result code's name.
+fn sqlite_result(code: u32) -> String {
+    const NAMES: [&str; 29] = [
+        "SQLITE_OK",
+        "SQLITE_ERROR",
+        "SQLITE_INTERNAL",
+        "SQLITE_PERM",
+        "SQLITE_ABORT",
+        "SQLITE_BUSY",
+        "SQLITE_LOCKED",
+        "SQLITE_NOMEM",
+        "SQLITE_READONLY",
+        "SQLITE_INTERRUPT",
+        "SQLITE_IOERR",
+        "SQLITE_CORRUPT",
+        "SQLITE_NOTFOUND",
+        "SQLITE_FULL",
+        "SQLITE_CANTOPEN",
+        "SQLITE_PROTOCOL",
+        "SQLITE_EMPTY",
+        "SQLITE_SCHEMA",
+        "SQLITE_TOOBIG",
+        "SQLITE_CONSTRAINT",
+        "SQLITE_MISMATCH",
+        "SQLITE_MISUSE",
+        "SQLITE_NOLFS",
+        "SQLITE_AUTH",
+        "SQLITE_FORMAT",
+        "SQLITE_RANGE",
+        "SQLITE_NOTADB",
+        "SQLITE_NOTICE",
+        "SQLITE_WARNING",
+    ];
+    match code {
+        100 => "SQLITE_ROW".to_string(),
+        101 => "SQLITE_DONE".to_string(),
+        other => NAMES
+            .get((other & 0xff) as usize)
+            .map(|name| name.to_string())
+            .unwrap_or_else(|| other.to_string()),
+    }
+}
+
 /// What an error number of the system means, as `strerror` gives it.
 fn errno(number: i128) -> String {
     const MEANINGS: [&str; 107] = [
-        "Undefined error: 0",
+        "Success",
         "Operation not permitted",
         "No such file or directory",
         "No such process",
@@ -1107,112 +1589,126 @@ pub(crate) fn rendered(format: &str, values: &[Item]) -> String {
                 conversion,
                 'd' | 'i' | 'D' | 'u' | 'U' | 'x' | 'X' | 'o' | 'O'
             );
-        let shown = match (conversion, value) {
-            ('m', value) => match value {
-                Some(Item::Number(raw)) => number(raw, true).to_string(),
-                _ => String::new(),
-            },
-            (_, None) if lone => "<private>".to_string(),
-            (_, None) => "<decode: missing data>".to_string(),
-            (_, Some(Item::Private)) => "<private>".to_string(),
-            (_, Some(Item::Absent)) => "(null)".to_string(),
-            (_, Some(Item::Precision(_))) => String::new(),
-            (_, Some(Item::Text(text))) => {
-                let text: String = match precision {
-                    Some(most) => text.chars().take(most).collect(),
-                    None => text.clone(),
-                };
-                if kind.contains("location:escape_only") {
-                    let escaped = text
-                        .replace('\\', "\\\\")
-                        .replace('"', "\\\"")
-                        .replace('/', "\\/");
-                    format!("\"{escaped}\"")
-                } else {
-                    text
+        let typed = match value {
+            Some(Item::Number(raw)) => typed_number(&kind, raw),
+            Some(Item::Bytes(raw)) => typed_bytes(&kind, raw),
+            _ => None,
+        };
+        // A value written as a word is not padded to the width a number
+        // was asked for.
+        let decoded = typed.is_some();
+        let shown = if let Some(typed) = typed {
+            typed
+        } else {
+            match (conversion, value) {
+                ('m', value) => match value {
+                    Some(Item::Number(raw)) => number(raw, true).to_string(),
+                    _ => String::new(),
+                },
+                (_, None) if lone => "<private>".to_string(),
+                (_, None) => "<decode: missing data>".to_string(),
+                (_, Some(Item::Private)) => "<private>".to_string(),
+                (_, Some(Item::Absent)) => "(null)".to_string(),
+                (_, Some(Item::Precision(_))) => String::new(),
+                (_, Some(Item::Text(text))) => {
+                    let text: String = match precision {
+                        Some(most) => text.chars().take(most).collect(),
+                        None => text.clone(),
+                    };
+                    if kind.contains("location:escape_only") {
+                        let escaped = text
+                            .replace('\\', "\\\\")
+                            .replace('"', "\\\"")
+                            .replace('/', "\\/");
+                        format!("\"{escaped}\"")
+                    } else {
+                        text
+                    }
                 }
-            }
-            (_, Some(Item::Bytes(bytes))) => {
-                if kind.contains("uuid_t") && bytes.len() == 16 {
-                    uuid_text(bytes)
-                } else if kind.contains("mask.hash") {
-                    format!("<mask.hash: '{}'>", base64(bytes))
-                } else {
-                    let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02X}")).collect();
-                    format!("'{}'", hex.join(" "))
+                (_, Some(Item::Bytes(bytes))) => {
+                    if kind.contains("uuid_t") && bytes.len() == 16 {
+                        uuid_text(bytes)
+                    } else if kind.contains("mask.hash") {
+                        format!("<mask.hash: '{}'>", base64(bytes))
+                    } else {
+                        let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02X}")).collect();
+                        format!("'{}'", hex.join(" "))
+                    }
                 }
-            }
-            (conversion, Some(Item::Number(raw))) => {
-                let shout = kind.contains("BOOL");
-                let kind = kind.to_ascii_lowercase();
-                match conversion {
-                    'd' | 'i' | 'D' => {
-                        let value = number(raw, true);
-                        if shout {
-                            if value != 0 { "YES" } else { "NO" }.to_string()
-                        } else if kind.contains("errno") {
-                            format!("[{value}: {}]", errno(value))
-                        } else if kind.contains("bool") {
-                            (value != 0).to_string()
-                        } else {
-                            let sign = if value < 0 {
-                                "-"
-                            } else if plus {
-                                "+"
+                (conversion, Some(Item::Number(raw))) => {
+                    let shout = kind.contains("BOOL");
+                    let kind = kind.to_ascii_lowercase();
+                    match conversion {
+                        'd' | 'i' | 'D' => {
+                            let value = number(raw, true);
+                            if shout {
+                                if value != 0 { "YES" } else { "NO" }.to_string()
+                            } else if kind.contains("errno") {
+                                format!("[{value}: {}]", errno(value))
+                            } else if kind.contains("bool") {
+                                (value != 0).to_string()
                             } else {
-                                ""
+                                let sign = if value < 0 {
+                                    "-"
+                                } else if plus {
+                                    "+"
+                                } else {
+                                    ""
+                                };
+                                format!("{sign}{}", digits_of(value.unsigned_abs().to_string()))
+                            }
+                        }
+                        'u' | 'U' => digits_of(number(raw, false).to_string()),
+                        'x' => {
+                            let value = number(raw, false);
+                            let text = digits_of(format!("{value:x}"));
+                            // Nought is marked as no base.
+                            if alternate && value != 0 {
+                                format!("0x{text}")
+                            } else {
+                                text
+                            }
+                        }
+                        'X' => {
+                            let value = number(raw, false);
+                            let text = digits_of(format!("{value:X}"));
+                            if alternate && value != 0 {
+                                format!("0X{text}")
+                            } else {
+                                text
+                            }
+                        }
+                        'o' | 'O' => digits_of(format!("{:o}", number(raw, false))),
+                        'p' => format!("0x{:x}", number(raw, false)),
+                        'c' | 'C' => char::from_u32(number(raw, false) as u32)
+                            .map(String::from)
+                            .unwrap_or_default(),
+                        'f' | 'F' | 'e' | 'E' | 'g' | 'G' | 'a' | 'A' => {
+                            let value = if raw.len() == 4 {
+                                f32::from_bits(number(raw, false) as u32) as f64
+                            } else {
+                                f64::from_bits(number(raw, false) as u64)
                             };
-                            format!("{sign}{}", digits_of(value.unsigned_abs().to_string()))
+                            match conversion {
+                                _ if value.is_nan() => "nan".to_string(),
+                                _ if value.is_infinite() && value > 0.0 => "inf".to_string(),
+                                _ if value.is_infinite() => "-inf".to_string(),
+                                'f' | 'F' => format!("{value:.*}", precision.unwrap_or(6)),
+                                'e' => exponent_form(value, precision.unwrap_or(6)),
+                                'E' => exponent_form(value, precision.unwrap_or(6)).to_uppercase(),
+                                'g' => shortest_form(value, precision, alternate),
+                                'G' => shortest_form(value, precision, alternate).to_uppercase(),
+                                _ => format!("{value}"),
+                            }
                         }
+                        _ => number(raw, true).to_string(),
                     }
-                    'u' | 'U' => digits_of(number(raw, false).to_string()),
-                    'x' => {
-                        let value = number(raw, false);
-                        let text = digits_of(format!("{value:x}"));
-                        // Nought is marked as no base.
-                        if alternate && value != 0 {
-                            format!("0x{text}")
-                        } else {
-                            text
-                        }
-                    }
-                    'X' => {
-                        let value = number(raw, false);
-                        let text = digits_of(format!("{value:X}"));
-                        if alternate && value != 0 {
-                            format!("0X{text}")
-                        } else {
-                            text
-                        }
-                    }
-                    'o' | 'O' => digits_of(format!("{:o}", number(raw, false))),
-                    'p' => format!("0x{:x}", number(raw, false)),
-                    'c' | 'C' => char::from_u32(number(raw, false) as u32)
-                        .map(String::from)
-                        .unwrap_or_default(),
-                    'f' | 'F' | 'e' | 'E' | 'g' | 'G' | 'a' | 'A' => {
-                        let value = if raw.len() == 4 {
-                            f32::from_bits(number(raw, false) as u32) as f64
-                        } else {
-                            f64::from_bits(number(raw, false) as u64)
-                        };
-                        match conversion {
-                            _ if value.is_nan() => "nan".to_string(),
-                            _ if value.is_infinite() && value > 0.0 => "inf".to_string(),
-                            _ if value.is_infinite() => "-inf".to_string(),
-                            'f' | 'F' => format!("{value:.*}", precision.unwrap_or(6)),
-                            'e' => exponent_form(value, precision.unwrap_or(6)),
-                            'E' => exponent_form(value, precision.unwrap_or(6)).to_uppercase(),
-                            'g' => shortest_form(value, precision, alternate),
-                            'G' => shortest_form(value, precision, alternate).to_uppercase(),
-                            _ => format!("{value}"),
-                        }
-                    }
-                    _ => number(raw, true).to_string(),
                 }
             }
         };
-        if kept {
+        if kept && decoded {
+            out.push_str(&shown);
+        } else if kept {
             let zero = zero && !(whole && precision.is_some());
             out.push_str(&padded(shown, width, left, zero));
         } else {
@@ -1538,20 +2034,20 @@ impl Trace<'_, '_> {
         let counter = u32_at(data, at).unwrap_or(0) as u64;
         at += 4;
         let location = location as u64;
-        let main = process.main_uuid.clone().unwrap_or_default();
-        let wording = match flags & 0x000e {
-            0x2 => self.strings.in_text(&main, location),
+        // Where this record's wordings are, and the high bits of a place
+        // in the shared file where the record gives them.
+        let (place, high): (Place, u64) = match flags & 0x000e {
+            0x2 => (
+                Place::Text(process.main_uuid.clone().unwrap_or_default()),
+                0,
+            ),
             0x4 => {
-                let mut offset = location;
+                let mut high = 0;
                 if flags & 0x0020 != 0 {
-                    offset |= (u16_at(data, at).unwrap_or(0) as u64) << 31;
+                    high = (u16_at(data, at).unwrap_or(0) as u64) << 31;
                     at += 2;
                 }
-                if location & 0x8000_0000 != 0 {
-                    Wording::default()
-                } else {
-                    self.shared(process, offset)
-                }
+                (Place::Shared, high)
             }
             0x8 => {
                 let whole = (u16_at(data, at).unwrap_or(0) as u64) << 32 | counter;
@@ -1561,32 +2057,27 @@ impl Trace<'_, '_> {
                     .iter()
                     .find(|(load, size, _)| whole >= *load && whole < load + size)
                     .map(|(_, _, uuid)| uuid.clone());
-                match image {
-                    Some(uuid) => self.strings.in_text(&uuid, location),
-                    None => Wording {
-                        error: Some("the image the message is from is not listed".to_string()),
-                        ..Wording::default()
-                    },
-                }
+                (image.map(Place::Text).unwrap_or(Place::Unlisted), 0)
             }
             0xa => {
                 let uuid = data.get(at..at + 16).map(|raw| bare(&uuid_text(raw)));
                 at += 16;
-                self.strings.in_text(&uuid.unwrap_or_default(), location)
+                (Place::Text(uuid.unwrap_or_default()), 0)
             }
             0xc => {
-                let mut offset = location;
                 if flags & 0x0020 != 0 {
                     at += 2;
                 }
-                offset |= (u16_at(data, at).unwrap_or(0) as u64) << 31;
+                let high = (u16_at(data, at).unwrap_or(0) as u64) << 31;
                 at += 2;
-                self.shared(process, offset)
+                (Place::Shared, high)
             }
-            _ => Wording {
-                error: Some("the message's wording is kept in a way that is not known".to_string()),
-                ..Wording::default()
-            },
+            _ => (Place::Unknown, 0),
+        };
+        let wording = if flags & 0x000e == 0x4 && location & 0x8000_0000 != 0 {
+            Wording::default()
+        } else {
+            self.wording_at(process, &place, location | high)
         };
         if flags & 0x0200 != 0 && kind != 2 {
             let id = u16_at(data, at).unwrap_or(0);
@@ -1607,6 +2098,15 @@ impl Trace<'_, '_> {
                     _ => "event",
                 }),
             );
+            entry.insert(
+                "signpost_scope".into(),
+                json!(match log_type & 0xc0 {
+                    0x40 => Some("process"),
+                    0x80 => Some("system"),
+                    0xc0 => Some("thread"),
+                    _ => None,
+                }),
+            );
         } else if kind == 4 {
             entry.insert("level".into(), json!(level(log_type)));
         }
@@ -1623,11 +2123,21 @@ impl Trace<'_, '_> {
             elsewhere = u16_at(data, at).map(u32::from);
             at += 2;
         }
+        // A signpost's name is a wording of its own, kept where the
+        // record's wording is.
         if kind == 6 && flags & 0x8000 != 0 {
+            let mut offset = u32_at(data, at).unwrap_or(0) as u64;
             at += 4;
             if flags & 0x000e == 0xc {
+                offset |= (u16_at(data, at).unwrap_or(0) as u64) << 31;
                 at += 2;
+            } else {
+                offset |= high;
             }
+            entry.insert(
+                "signpost_name".into(),
+                json!(self.wording_at(process, &place, offset).format),
+            );
         }
         // A wording whose place has its top bit set is no wording: the
         // message is the one text the record carries.
@@ -1671,6 +2181,22 @@ impl Trace<'_, '_> {
             None => {
                 entry.insert("error".into(), json!(wording.error));
             }
+        }
+    }
+
+    /// The wording at `offset` in `place`.
+    fn wording_at(&mut self, process: &Process, place: &Place, offset: u64) -> Wording {
+        match place {
+            Place::Text(uuid) => self.strings.in_text(uuid, offset),
+            Place::Shared => self.shared(process, offset),
+            Place::Unlisted => Wording {
+                error: Some("the image the message is from is not listed".to_string()),
+                ..Wording::default()
+            },
+            Place::Unknown => Wording {
+                error: Some("the message's wording is kept in a way that is not known".to_string()),
+                ..Wording::default()
+            },
         }
     }
 
@@ -2073,16 +2599,20 @@ mod tests {
     fn uuidtext() -> Vec<u8> {
         let first = b"%{public}s took %d ms\0";
         let second = b"gone: %@\0";
+        let third = b"DaemonInitStarted\0";
         let mut out = 0x6677_8899u32.to_le_bytes().to_vec();
         out.extend(2u32.to_le_bytes());
         out.extend(1u32.to_le_bytes());
-        out.extend(2u32.to_le_bytes());
+        out.extend(3u32.to_le_bytes());
         out.extend(0x100u32.to_le_bytes());
         out.extend((first.len() as u32).to_le_bytes());
         out.extend(0x900u32.to_le_bytes());
         out.extend((second.len() as u32).to_le_bytes());
+        out.extend(0xa00u32.to_le_bytes());
+        out.extend((third.len() as u32).to_le_bytes());
         out.extend(first);
         out.extend(second);
+        out.extend(third);
         out.extend(b"/Applications/Editor.app/Contents/MacOS/Editor\0");
         out
     }
@@ -2090,7 +2620,19 @@ mod tests {
     /// One record: its level, its flags, where its wording is, how many
     /// ticks after the chunk's start, and what it carries.
     fn record(level: u8, flags: u16, location: u32, after: u32, data: &[u8]) -> Vec<u8> {
-        let mut out = vec![4, level];
+        record_of(4, level, flags, location, after, data)
+    }
+
+    /// A record of any kind: 4 is a log, 6 a signpost.
+    fn record_of(
+        kind: u8,
+        level: u8,
+        flags: u16,
+        location: u32,
+        after: u32,
+        data: &[u8],
+    ) -> Vec<u8> {
+        let mut out = vec![kind, level];
         out.extend(flags.to_le_bytes());
         out.extend(location.to_le_bytes());
         out.extend(77u64.to_le_bytes());
@@ -2158,6 +2700,16 @@ mod tests {
         let mut records = record(0x10, flags, 0x100, 500_000_000, &said);
         records.extend(record(0x00, 0x0002, 0x900, 1_500_000_000, &kept_back));
 
+        let mut out = chunk(0x1000, &header);
+        out.extend(chunk(0x600b, &catalog));
+        let mut inner = firehose(&records);
+        inner.extend(more);
+        out.extend(chunk(0x600d, &wrap(&inner)));
+        out
+    }
+
+    /// A chunk of records of the one process.
+    fn firehose(records: &[u8]) -> Vec<u8> {
         let mut firehose = 500u64.to_le_bytes().to_vec();
         firehose.extend(9u32.to_le_bytes());
         firehose.extend([0u8; 4]);
@@ -2166,13 +2718,7 @@ mod tests {
         firehose.extend([0u8; 4]);
         firehose.extend(0u64.to_le_bytes());
         firehose.extend(records);
-
-        let mut out = chunk(0x1000, &header);
-        out.extend(chunk(0x600b, &catalog));
-        let mut inner = chunk(0x6001, &firehose);
-        inner.extend(more);
-        out.extend(chunk(0x600d, &wrap(&inner)));
-        out
+        chunk(0x6001, &firehose)
     }
 
     fn plain(inner: &[u8]) -> Vec<u8> {
@@ -2271,6 +2817,180 @@ mod tests {
             })
         );
         assert!(entries[0]["state"].is_null());
+    }
+
+    #[test]
+    fn a_value_of_a_kind_a_program_names_is_written_as_the_system_writes_it() {
+        let n = |value: u32| Item::Number(value.to_le_bytes().to_vec());
+        let b = |bytes: &[u8]| Item::Bytes(bytes.to_vec());
+        assert_eq!(
+            rendered(
+                "event: %{mdns:addrmv}d type: %{mdns:rrtype}d expired: %{mdns:yesno}d",
+                &[n(1), n(28), n(0)]
+            ),
+            "event: add type: AAAA expired: no"
+        );
+        assert_eq!(
+            rendered("%{mdns:rrtype}d %{mdns:rrtype}d", &[n(65), n(999)]),
+            "HTTPS 999"
+        );
+        assert_eq!(
+            rendered(
+                "%{mdns:protocol}d %{mdns:nreason}d %{mdns:acceptable}d",
+                &[n(1), n(3), n(1)]
+            ),
+            "UDP query-suppressed acceptable"
+        );
+        assert_eq!(
+            rendered("%{mdns:gaiopts}X", &[n(0xc)]),
+            "0xC {in-app-browser, use-failover}"
+        );
+        assert_eq!(
+            rendered(
+                "%{network:tcp_state}d %{network:tcp_flags}x",
+                &[n(2), n(0xc2)]
+            ),
+            "SYN_SENT [SEC]"
+        );
+        assert_eq!(rendered("%{network:tcp_flags}x", &[n(0x11)]), "[F.]");
+        assert_eq!(
+            rendered("%{odtypes:ODError}d %{odtypes:ODError}d", &[n(2000), n(7)]),
+            "ODErrorNodeUnknownName 7"
+        );
+        assert_eq!(
+            rendered("%{public, location:CLClientAuthorizationStatus}d", &[n(3)]),
+            "\"AuthorizedAlways\""
+        );
+        assert_eq!(
+            rendered("%{public, location:IOMessage}lld", &[n(0xe000_0280)]),
+            "\"SystemWillSleep\""
+        );
+        assert_eq!(
+            rendered(
+                "%{public, network:in_addr}.4P %{public, network:in6_addr}.16P",
+                &[
+                    b(&[224, 0, 0, 251]),
+                    b(&[0xff, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xfb])
+                ]
+            ),
+            "224.0.0.251 ff02::fb"
+        );
+        assert_eq!(
+            rendered(
+                "%{mdns:dns.counts}.8P %{mdns:dns.idflags}.4P",
+                &[b(&[0, 1, 0, 2, 0, 0, 0, 0]), b(&[0xf0, 0x3b, 0x81, 0x80])]
+            ),
+            "1/2/0/0 id: 0xF03B (61499), flags: 0x8180 (R/Query, RD, RA, NoError)"
+        );
+        assert_eq!(
+            rendered(
+                "%{public,mdns:dnshdr}.12P",
+                &[b(&[0x44, 0x4d, 0x81, 0x80, 0, 1, 0, 2, 0, 0, 0, 0])]
+            ),
+            "id: 0x444D (17485), flags: 0x8180 (R/Query, RD, RA, NoError), counts: 1/2/0/0"
+        );
+        // What is hidden behind a hash is the hash, whatever kind it was.
+        assert_eq!(
+            rendered(
+                "%{private, mask.hash, mdnsresponder:ip_addr}.16P %{private, mask.hash, mdns:rrtype}d",
+                &[b(&[1u8; 16]), n(1)]
+            ),
+            "<mask.hash: 'AQEBAQEBAQEBAQEBAQEBAQ=='> 1"
+        );
+        // The same header's fields logged as numbers.
+        assert_eq!(
+            rendered(
+                "%{mdns:dns.idflags}08X, counts: %{mdns:dns.counts}016llX",
+                &[
+                    n(0xF523_0100),
+                    Item::Number(0x0001_0000_0001_0000u64.to_le_bytes().to_vec())
+                ]
+            ),
+            "id: 0xF523 (62755), flags: 0x0100 (Q/Query, RD, NoError), counts: 1/0/1/0"
+        );
+        assert_eq!(
+            rendered("%{public, location:SqliteResult}.*P", &[b(&[0, 0, 0, 0])]),
+            "\"SQLITE_OK\""
+        );
+        assert_eq!(
+            rendered(
+                "%{public, mdnsresponder:domain_name}.*P %{public, mdnsresponder:mac_addr}.6P",
+                &[
+                    b(b"\x05_http\x04_tcp\x05local\x00"),
+                    b(&[0xa8, 0x20, 0x66, 0x01, 0x02, 0x03])
+                ]
+            ),
+            "_http._tcp.local. a8:20:66:01:02:03"
+        );
+        // A signpost's annotation is given as the value alone. The
+        // system's `log show` wraps it in markers for the tools that read
+        // signposts, which the comparison with it takes off.
+        assert_eq!(
+            rendered(
+                "%{public, signpost.description:begin_time}llu seed=%{public, name=seed}d",
+                &[Item::Number(16789189549000u64.to_le_bytes().to_vec()), n(7)]
+            ),
+            "16789189549000 seed=7"
+        );
+        // A kind not known is written as it was.
+        assert_eq!(rendered("%{other:thing}d", &[n(5)]), "5");
+        assert_eq!(
+            ipv6_text(&[0x20, 1, 0xd, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]),
+            "2001:db8::1"
+        );
+        assert_eq!(ipv6_text(&[0; 16]), "::");
+    }
+
+    #[test]
+    fn a_signpost_is_given_with_its_name_and_scope() {
+        // A process signpost begun, named by a wording of its own, with
+        // a value the system did not keep.
+        let mut data = 0x1240u32.to_le_bytes().to_vec();
+        data.extend(0x1122u64.to_le_bytes());
+        data.extend(0xa00u32.to_le_bytes());
+        data.extend([0, 1, 0x41, 4, 0, 0, 0, 0]);
+        let begun = record_of(6, 0x41, 0x8002, 0x900, 3_000_000_000, &data);
+        // A system signpost event with no name.
+        let mut plain_data = 0x1244u32.to_le_bytes().to_vec();
+        plain_data.extend(0x1123u64.to_le_bytes());
+        plain_data.extend([0, 1, 0x41, 4, 0, 0, 0, 0]);
+        let mut records = begun;
+        records.extend(record_of(
+            6,
+            0x80,
+            0x0002,
+            0x900,
+            3_500_000_000,
+            &plain_data,
+        ));
+        let entries = UnifiedLog
+            .parse(&sources(trace_with(&plain, &firehose(&records))))
+            .unwrap();
+        crate::assert_declared_fields("unified_log", UnifiedLog.fields(), &entries);
+        assert_eq!(entries.len(), 4, "{entries:#?}");
+        let begun = &entries[2];
+        assert_eq!(begun["event_type"], "signpost");
+        assert_eq!(
+            (
+                &begun["level"],
+                &begun["signpost_scope"],
+                &begun["signpost_id"]
+            ),
+            (&json!("begin"), &json!("process"), &json!(0x1122))
+        );
+        assert_eq!(begun["signpost_name"], "DaemonInitStarted");
+        assert_eq!(begun["message"], "gone: <private>");
+        let event = &entries[3];
+        assert_eq!(
+            (
+                &event["level"],
+                &event["signpost_scope"],
+                &event["signpost_name"]
+            ),
+            (&json!("event"), &json!("system"), &Value::Null)
+        );
+        // A log has neither.
+        assert!(entries[0]["signpost_scope"].is_null() && entries[0]["signpost_name"].is_null());
     }
 
     #[test]
