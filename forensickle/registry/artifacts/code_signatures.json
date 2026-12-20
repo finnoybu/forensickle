@@ -1,0 +1,22 @@
+{
+  "artifact_id": "code_signatures",
+  "display_name": "Code Signatures",
+  "category": "System and Software",
+  "description": "Who signed each application on the Mac and whether the signature still holds, asked of the system's own codesign: for every application in the applications folders, each person's own included, and every privileged helper tool, the signing team and certificate chain, the identifier, the hash that stands for the code, when it was signed, the hardened runtime and other flags, and the check of the program as it is on disk now against its signature. A program with no signature, or whose signature no longer holds, is one Gatekeeper would refuse or that was changed after it was made.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "code_signatures",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "system_state",
+    "execution"
+  ]
+}

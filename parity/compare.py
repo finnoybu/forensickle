@@ -884,6 +884,9 @@ COMPARATORS = {
         if str(name).strip())) or None,
     # RECmd's True and False, or a JSON true and false.
     "flag": lambda v: str(v).strip().casefold() in ("true", "1"),
+    # Whether a code signature holds: osquery's 1 and 0, where Forensickle
+    # says `valid`, `invalid`, `unsigned` or `unchecked`.
+    "signature_valid": lambda v: str(v).strip().casefold() in ("true", "1", "valid"),
     # What a permission is asked for by, as the database's number or in
     # words.
     "tcc_client_type": lambda v: {"0": "bundle identifier", "1": "path",

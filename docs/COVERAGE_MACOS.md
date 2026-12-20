@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 195 artifacts
-Forensickle has for macOS, 193 of them read by a parser.
+of eight tools and collections, one by one, against the 196 artifacts
+Forensickle has for macOS, 194 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -50,7 +50,7 @@ Each item is one of:
 | Velociraptor's own macOS artifacts (28) | 19 | 0 | 0 | 4 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 18 | 0 | 0 | 4 | 5 |
 | mac_apt plugins for macOS (58) | 45 | 0 | 0 | 13 | 0 |
-| osquery tables that a Mac has (158) | 75 | 0 | 3 | 50 | 30 |
+| osquery tables that a Mac has (158) | 76 | 0 | 3 | 49 | 30 |
 | UAC artifacts for macOS (231) | 87 | 1 | 2 | 119 | 22 |
 | Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
 | APOLLO databases a Mac has (14) | 13 | 0 | 0 | 1 | 0 |
@@ -64,14 +64,15 @@ not read; an item covered in part is counted as covered.
 
 What the counts say:
 
-- **One hundred and ninety-three artifacts are covered,** 53 of them the
-  AI tool artifacts and 140 the rest: `process_list`,
+- **One hundred and ninety-four artifacts are covered,** 53 of them the
+  AI tool artifacts and 141 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `launch_services`,
-  `launchpad_items`, `spotlight_app_list`, `quarantine_events`,
+  `launchpad_items`, `spotlight_app_list`, `code_signatures`,
+  `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
   `cron_jobs`, `install_log`, `login_items`, `network_history`,
   `recent_items`, `spotlight_shortcuts`, `ds_store`,
@@ -535,7 +536,8 @@ only about a file the query names (`file`, `hash` and the like).
 | `user_ssh_keys` | Covered: `ssh_keys`, from the public keys. Private keys are not collected, so whether one is kept without a passphrase is not said |
 | `gatekeeper_approved_apps`, `xprotect_entries`, `xprotect_meta` | Covered: `gatekeeper_rules`, `xprotect` |
 | `gatekeeper`, `sip_config` | Covered: `security_settings` |
-| `xprotect_reports`, `sandboxes`, `signature` | Not covered: what XProtect reported, sandboxes and code signatures |
+| `signature` | Covered: `code_signatures` (2026-12-20), for the applications in the applications folders and the privileged helper tools, with the check of each signature against the program on disk, which the table does not make |
+| `xprotect_reports`, `sandboxes` | Not covered: what XProtect reported, and sandboxes |
 | `system_extensions`, `launchd_overrides` | Covered: `system_extensions`, `launchd_overrides` |
 | `kernel_extensions` | Covered: `drivers` |
 | `event_taps` | Covered: `event_taps`. On the test Mac 2026-12-14: 5 taps, all the system's own |

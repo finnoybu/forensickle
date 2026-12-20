@@ -184,6 +184,7 @@ const MACOS_STANDARD_EXTRA: &[&str] = &[
     "install_log",
     "installed_apps",
     "launch_services",
+    "code_signatures",
     "launchpad_items",
     "spotlight_app_list",
     "software_packages",

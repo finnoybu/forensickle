@@ -1,0 +1,42 @@
+{
+  "artifact_id": "code_signatures",
+  "references": {
+    "osquery": {
+      "source": "select s.path, s.identifier, s.team_identifier, s.authority, s.cdhash, s.signed from apps a join signature s on s.path = a.path where s.arch = ''",
+      "tool": "osquery signature, for each application its apps table lists",
+      "key": [
+        "path"
+      ],
+      "include_theirs": {
+        "path": "^(/Applications|/System/Applications|/Users/[^/]+/Applications)/([^/]+/)?[^/]+\\.app$"
+      },
+      "include_ours": {
+        "kind": "^application$"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "path": "path",
+        "identifier": "identifier",
+        "team_identifier": "team_id",
+        "authority": "signer",
+        "cdhash": "cdhash",
+        "signed": "validity"
+      },
+      "compare": {
+        "path": "exact",
+        "identifier": "exact",
+        "team_identifier": "text",
+        "authority": "exact",
+        "cdhash": "text",
+        "signed": "signature_valid"
+      },
+      "notes": [
+        "osquery gives one row for the whole program and one for each architecture's slice; the whole program's row (an empty arch) is compared, as Forensickle describes the whole.",
+        "osquery's apps table also lists the helper applications inside other applications and those in the system's own folders, which Forensickle does not look at; the applications in the applications folders, one subfolder deep, are compared.",
+        "Forensickle also checks the signature against the program on disk (validity, requirement_met), gives the certificate chain, the flags, the hash kind and when it was signed, which the table does not.",
+        "osquery's signed is 0 both for a program with no signature and for one whose signature no longer holds; it is compared with whether Forensickle found the signature valid."
+      ]
+    }
+  }
+}

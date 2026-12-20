@@ -22,6 +22,7 @@ mod mac_files;
 mod mac_kernel;
 mod mac_launch_services;
 mod mac_launchd;
+mod mac_signatures;
 mod mac_modules;
 mod mac_network;
 mod linux_state;
@@ -264,6 +265,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &mac_files::EventTaps,
     &mac_launchd::LaunchdServices,
     &mac_launch_services::LaunchServices,
+    &mac_signatures::CodeSignatures,
     &mac_checks::ProcessEnvironment,
     &mac_checks::SetuidPrograms,
     &mac_checks::DiskImages,

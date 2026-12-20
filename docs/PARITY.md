@@ -1910,6 +1910,20 @@ files with no `state.sqlite`.
   given as bytes where the system writes a JSON object; 18 activities
   whose sending library the two name differently, and 5 log lines
   likewise, all in one boot.
+- **Code signatures** (`code_signatures`, added 2026-12-20, the first of
+  the macOS first tier): who signed each application in the applications
+  folders and each privileged helper tool, by `codesign`, and whether the
+  signature still holds against the program on disk. Compared with
+  osquery's `signature` table for every application its `apps` table
+  lists in those folders: 69 of 69, the identifier, the signer, the
+  team and the code's hash equal on all, and osquery's `signed` equal to
+  whether Forensickle found the signature valid on all, the two it found
+  altered included (a modified Info.plist in one, a sealed resource
+  missing or changed in another), with the reason given. Seventy
+  programs in 41 seconds, so in standard. osquery's 205 rows for the
+  helper applications inside other applications and the system's own
+  folders are not compared; Forensickle does not look there yet. osquery
+  reads the entitlements as well, which Forensickle does not.
 - Velociraptor 0.77.4, run beside the agent with `parity/run.py`
   (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
   compared, eleven at parity, and `local_accounts` as there, with the
