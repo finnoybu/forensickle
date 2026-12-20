@@ -1184,7 +1184,9 @@ enum Told {
 /// Says in the log what an artifact came to: each source, each note, and
 /// the outcome.
 fn log_outcome(log: &mut Log, artifact_id: &str, outcome: &mut Outcome) {
-    outcome.messages = sealed_folders(std::mem::take(&mut outcome.messages));
+    let refused = outcome.messages.iter().any(|said| said.contains(REFUSED));
+    let had_access = refused && forensickle_core::privilege::full_disk_access() == Some(true);
+    outcome.messages = sealed_folders(std::mem::take(&mut outcome.messages), had_access);
     // Work stopped anywhere in the artifact says so in its notes.
     if outcome
         .messages
@@ -3304,16 +3306,42 @@ const SEALED_FOLDERS: [&str; 2] = [
     "/private/var/containers/Data/ProtectedSystem",
 ];
 
+/// Folders that have been refused to root with Full Disk Access (the first
+/// two on macOS 12 and 27, the third on 27), and are by that sign kept the
+/// same way. It has not been proved, so only what was seen is said of them, and only where the
+/// collection had Full Disk Access: without it, granting it may be all
+/// that is needed. Each is the end of a folder's path, since some are in a
+/// folder of each person's with a name of its own.
+const REFUSED_FOLDERS: [&str; 3] = [
+    "/var/networkd/db",
+    "/com.apple.ScreenTimeAgent/Store",
+    "/var/db/ConfigurationProfiles/Store",
+];
+
+/// How macOS's "operation not permitted" ends a message.
+const REFUSED: &str = "(os error 1)";
+
+/// The folder in `REFUSED_FOLDERS` a message names, by its whole path.
+fn refused_folder(message: &str) -> Option<&str> {
+    let path = message.find('/')?;
+    REFUSED_FOLDERS.iter().find_map(|folder| {
+        let end = message.find(folder)? + folder.len();
+        message[end..]
+            .starts_with(['/', ':'])
+            .then(|| &message[path..end])
+    })
+}
+
 /// Says once, and in words that tell a reader what to do, that a folder
 /// macOS keeps from every program was refused. Each file in it is refused
 /// with the same bare error, which reads as if granting something would
 /// help; nothing would.
-fn sealed_folders(messages: Vec<String>) -> Vec<String> {
+fn sealed_folders(messages: Vec<String>, had_access: bool) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for message in messages {
         let sealed = SEALED_FOLDERS.iter().find(|folder| {
             (message.contains(&format!("{folder}/")) || message.contains(&format!("{folder}:")))
-                && message.contains("(os error 1)")
+                && message.contains(REFUSED)
         });
         let message = match sealed {
             Some(folder) => format!(
@@ -3321,7 +3349,14 @@ fn sealed_folders(messages: Vec<String>) -> Vec<String> {
                  or without, so nothing in it was read. What it holds can be had only from \
                  an image of the disk"
             ),
-            None => message,
+            None => match refused_folder(&message) {
+                Some(folder) if had_access && message.contains(REFUSED) => format!(
+                    "macOS refused {folder} although the collection had Full Disk Access, so \
+                     what was refused in it was not read. macOS keeps some folders from every \
+                     program but its own; what they hold can be had only from an image of the disk"
+                ),
+                _ => message,
+            },
         };
         if !out.contains(&message) {
             out.push(message);
@@ -4260,7 +4295,7 @@ mod tests {
             "cannot read /Users/ada/Library/Safari/History.db: Operation not permitted (os error 1)".to_string(),
             "cannot list /private/var/containers/Data/ProtectedSystem: Operation not permitted (os error 1)".to_string(),
             "cannot read /private/var/db/CoreDuet/Knowledge/knowledgeC.db: No such file or directory (os error 2)".to_string(),
-        ]);
+        ], true);
         assert_eq!(said.len(), 4, "{said:?}");
         assert!(
             said[2].starts_with("macOS keeps /private/var/containers/Data/ProtectedSystem from")
@@ -4268,6 +4303,28 @@ mod tests {
         assert!(said[0].starts_with("macOS keeps /private/var/db/CoreDuet/Knowledge from"));
         assert!(said[1].contains("History.db"));
         assert!(said[3].contains("os error 2"));
+    }
+
+    #[test]
+    fn a_folder_refused_with_full_disk_access_is_said_plainly_and_without_it_as_it_was() {
+        let store = "/private/var/folders/ab/made_up/0/com.apple.ScreenTimeAgent/Store";
+        let refused = vec![
+            "cannot read /var/networkd/db/netusage.sqlite: Operation not permitted (os error 1)".to_string(),
+            "cannot read /var/networkd/db/netusage.sqlite-wal: Operation not permitted (os error 1)".to_string(),
+            format!("cannot read {store}/RMAdminStore-Local.sqlite: Operation not permitted (os error 1)"),
+            "cannot list /var/db/ConfigurationProfiles/Store: Operation not permitted (os error 1)".to_string(),
+            "cannot read /var/networkd/db/netusage.sqlite: Input/output error (os error 5)".to_string(),
+            "cannot list /var/networkd/dbother: Operation not permitted (os error 1)".to_string(),
+        ];
+        let said = sealed_folders(refused.clone(), true);
+        assert_eq!(said.len(), 5, "{said:?}");
+        assert!(said[0].starts_with("macOS refused /var/networkd/db although"));
+        assert!(said[1].starts_with(&format!("macOS refused {store} although")));
+        assert!(said[2].starts_with("macOS refused /var/db/ConfigurationProfiles/Store although"));
+        assert_eq!(said[3..], refused[4..]);
+        // Nothing read is still something gone wrong, not nothing there.
+        assert!(went_wrong(&said[..1]));
+        assert_eq!(sealed_folders(refused.clone(), false), refused);
     }
 
     use super::*;
