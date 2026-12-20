@@ -1606,6 +1606,9 @@ Not compared, and why:
   `MacOS.Logs.UnifiedLogsHunter`, which are large, and
   `Generic.Applications.Chrome.Cache`.
 
+The same comparisons were made on the second Mac, on macOS 12: see
+"A second Mac" below.
+
 ### macOS live state, compared with osquery (2026-12-13)
 
 `parity/run_osquery.py --osquery <osqueryd>` collects the two artifacts
@@ -1798,6 +1801,25 @@ files with no `state.sqlite`.
   showed that two folders of launch items were not named, which is fixed.
 - Core Analytics has no second tool. Its entries were counted against the
   lines of the files: 99 for 99.
+- Velociraptor 0.77.4, run beside the agent with `parity/run.py`
+  (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
+  compared, eleven at parity, and `local_accounts` as there, with the
+  Apple account column not reported. Records matched, of the reference's:
+  hosts file 3 of 3, connections 24 of 25 (one closed between the two
+  readings), interfaces 21 of 21, launch agents 359 of 359 after one was
+  left out (below), launch daemons 385 of 385, setuid programs 18 of 18,
+  the installer's history 148 of 148, quarantine events 207 of 207, the
+  TCC databases 93 of 93, the Dock 18 of 18, Chrome 86 of 86 and accounts
+  5 of 5. Two mappings were corrected by this Mac. Velociraptor names the
+  owner of a TCC permission as the word System for the machine's database
+  and as the account's name for a person's, which only shows where root
+  may read a person's database (macOS 12 lets it, macOS 27 does not); the
+  name is now compared with Forensickle's `username`. And a launch agent
+  on this Mac names a folder as its program: Velociraptor gives the
+  hashes of nothing for it, Forensickle no hash, and such rows are left
+  out. The process list was not compared: that build of Velociraptor
+  says its process plugin is not implemented for the architecture, and
+  gives no rows.
 - The artifacts added since were collected there on 2026-12-16, from the
   window, in 1 min 35 s: 191 artifacts, with no new error. Five property
   lists that macOS 12 keeps beside Biome's records were said not to be

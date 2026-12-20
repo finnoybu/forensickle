@@ -71,7 +71,7 @@
         "Client": "client",
         "ClientType": "client_type",
         "Allowed": "auth",
-        "User": "scope",
+        "User": "username",
         "LastModified": "last_modified",
         "_AuthReason": "auth_reason",
         "_AuthVersion": "auth_version",
@@ -103,8 +103,15 @@
       "notes": [
         "Velociraptor gives the requirement a program's signature must meet as it is stored; Forensickle says whether there is one. The two are not compared value for value.",
         "Two columns Velociraptor carries had no value in any row seen, and are not mapped: the policy a permission came from, and the signature of a second program.",
-        "Of Forensickle's entries the permissions are compared, and not its records of the databases themselves."
-      ]
+        "Of Forensickle's entries the permissions are compared, and not its records of the databases themselves.",
+        "Velociraptor's User is the word System for the machine's database and the account's name for a person's. Forensickle gives the account's name (username) and, apart from it, whether a database is the machine's or a person's (scope). The account's name is compared; the machine's rows have nothing to compare against."
+      ],
+      "rewrite_theirs": {
+        "User": [
+          "^System$",
+          ""
+        ]
+      }
     }
   }
 }

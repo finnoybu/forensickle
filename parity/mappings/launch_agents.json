@@ -40,10 +40,16 @@
       "notes": [
         "Velociraptor gives the whole of each property list as it is; Forensickle sets its keys out as fields of their own, and they are not compared one by one here.",
         "One run of the Velociraptor artifact serves launch agents and launch daemons, each compared with the files of its own folders.",
-        "Ten of the launch agents macOS ships are links into a part of the system kept apart from the rest. Velociraptor gives the time the link was made; Forensickle gives the time of the file the link leads to, which is the file it read. Three in a hundred of the times may differ for that."
+        "Ten of the launch agents macOS ships are links into a part of the system kept apart from the rest. Velociraptor gives the time the link was made; Forensickle gives the time of the file the link leads to, which is the file it read. Three in a hundred of the times may differ for that.",
+        "Where the program a property list names is a folder, Velociraptor gives the hashes of nothing. Forensickle gives no hash and says the path is there. Such rows are left out."
       ],
       "value_tolerances": {
         "Mtime": 0.03
+      },
+      "exclude_theirs": {
+        "Hash.MD5": [
+          "d41d8cd98f00b204e9800998ecf8427e"
+        ]
       }
     }
   }

@@ -39,8 +39,14 @@
       ],
       "notes": [
         "Velociraptor gives the whole of each property list as it is; Forensickle sets its keys out as fields of their own, and they are not compared one by one here.",
-        "One run of the Velociraptor artifact serves launch agents and launch daemons, each compared with the files of its own folders."
-      ]
+        "One run of the Velociraptor artifact serves launch agents and launch daemons, each compared with the files of its own folders.",
+        "Where the program a property list names is a folder, Velociraptor gives the hashes of nothing. Forensickle gives no hash and says the path is there. Such rows are left out."
+      ],
+      "exclude_theirs": {
+        "Hash.MD5": [
+          "d41d8cd98f00b204e9800998ecf8427e"
+        ]
+      }
     }
   }
 }
