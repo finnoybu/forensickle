@@ -27,7 +27,8 @@
 //!                   longer has that hash was changed after
 //!   other_fields    every other field, by name
 //! and for each package RPM's database holds
-//! (`/var/lib/rpm/rpmdb.sqlite`, with its write-ahead log), with
+//! (`/var/lib/rpm/rpmdb.sqlite`, with its write-ahead log, or the older
+//! `Packages` and `Packages.db`), with
 //! `database` `rpm`, the same fields where RPM has them (`version` is
 //! `epoch:version-release`, `section` RPM's group, `maintainer` its
 //! packager, `source` its source package, `replaces` what it obsoletes),
@@ -45,9 +46,9 @@
 //!                   `kept_if_changed`)
 //!   scripts         what it runs as it is installed or removed: `when`,
 //!                   `program` and `text`
-//! A key given to RPM is a package too, named `gpg-pubkey`. The older
-//! forms of RPM's database (`Packages`, `Packages.db`) are collected and
-//! not read: each gives one entry saying so.
+//! A key given to RPM is a package too, named `gpg-pubkey`. A part of the
+//! database that is damaged gives one entry that says so, and the rest is
+//! read.
 //!
 //! `package_manager_logs`: one entry for each thing done.
 //! - `apt_history` (`/var/log/apt/history.log`, older parts beside it,
@@ -173,18 +174,8 @@ impl Parser for InstalledPackages {
             if crate::sqlite::is_side_file(name) {
                 continue;
             }
-            if name == "rpmdb.sqlite" {
+            if matches!(name, "rpmdb.sqlite" | "Packages" | "Packages.db") {
                 crate::linux_rpm::packages(sources, source, &mut entries)?;
-                continue;
-            }
-            if name == "Packages" || name == "Packages.db" {
-                let mut entry = begin(source, PACKAGE_FIELDS);
-                entry.insert("database".into(), json!("rpm"));
-                entry.insert(
-                    "error".into(),
-                    json!("an older form of RPM's database, collected and not read"),
-                );
-                entries.push(Value::Object(entry));
                 continue;
             }
             let database = if name == "status" {
@@ -663,7 +654,7 @@ mod tests {
         assert_eq!(entries[2]["database"], "backup");
         assert_eq!(entries[2]["package"], "example");
         assert_eq!(entries[4]["database"], "rpm");
-        assert!(entries[4]["error"].as_str().unwrap().contains("not read"));
+        assert!(entries[4]["error"].as_str().unwrap().contains("cut short"));
     }
 
     #[test]

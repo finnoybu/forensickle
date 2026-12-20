@@ -77,7 +77,7 @@ The standard Linux build is one file with everything it needs inside it. Build i
    ```
    A large package is shown by the program itself instead, to a browser on the same machine. To read one from a machine with no browser, copy the package to one that has.
 
-It has been run on Debian 13 and on Rocky Linux 9 and 10. It is for the command line and has no window.
+It has been run on Debian 13, Rocky Linux 8, 9 and 10, CentOS 7 and openSUSE Leap 15.6. It is for the command line and has no window.
 
 Two things to know before you share what it produces:
 

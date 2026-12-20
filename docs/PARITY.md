@@ -1924,6 +1924,35 @@ SELinux refused, and failed sign-ins over SSH, with `su` and with `sudo`.
   both of these collections. `agent/linux/build.sh` makes it, and it is the
   standard Linux build.
 
+### RPM's older databases: Rocky Linux 8, CentOS 7, openSUSE Leap 15.6 (2026-12-20)
+
+Three virtual machines, from the publishers' images. On each, packages
+were installed and one removed, the database was copied, and `rpm` was
+asked what it held. Before this, these databases were collected and not
+read.
+
+- **Berkeley DB** (`Packages`) is what all three have: 495 packages on
+  Rocky 8, 312 on CentOS 7 and 381 on openSUSE. Name, version,
+  architecture, time installed, size, signing key and build host agree
+  with `rpm -qa` for every one, as do the 499, 390 and 581 settings files
+  with their hashes and flags, the number of files (58,247, 40,095 and
+  28,121), and the 378, 430 and 580 scripts.
+- **RPM's own form** (`Packages.db`, called `ndb`), which newer SUSE
+  systems have, was made by `rpmdb` from openSUSE's database, with two
+  packages then taken out. All 379 that were left agree in the same way.
+  It has not been seen on a system that uses it from the start.
+- **Damage** is tested on made-up files only, as is a database written by
+  a big-endian machine. A part that cannot be read is said, and the rest
+  is given.
+- **What was removed** is not looked for in the parts of the file no
+  longer in use.
+- The standard Linux build ran a full collection on all three, and the
+  packages in each collection agree with `rpm` too. The other artifacts
+  were not compared there.
+- **Not collected yet:** the history yum keeps on CentOS 7
+  (`/var/lib/yum/history`) and the one zypper keeps on openSUSE
+  (`/var/log/zypp/history`).
+
 ### Linux audit log, mounts, names, trash and more of systemd (2026-12-19)
 
 With these, every artifact defined for Linux has a parser. Each was read

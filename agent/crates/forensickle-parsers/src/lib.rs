@@ -124,6 +124,7 @@ mod recycle_bin;
 mod registry;
 mod registry_settings;
 mod remote_access;
+mod rpm_files;
 mod run_keys;
 mod safari_data;
 mod scheduled_tasks;

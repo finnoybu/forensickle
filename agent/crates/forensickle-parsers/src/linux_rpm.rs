@@ -3,7 +3,7 @@
 //! Linux has. `linux_packages` says what the fields are.
 //!
 //! RPM keeps one header for each package, in the table `Packages` of
-//! `rpmdb.sqlite`. A header is the number of its tags and the size of its
+//! `rpmdb.sqlite`, or in an older file (see `rpm_files`). A header is the number of its tags and the size of its
 //! data, big-endian; 16 bytes for each tag (its number, the kind of its
 //! values, where they start, how many there are); then the data.
 
@@ -318,7 +318,8 @@ fn package(entry: &mut Map<String, Value>, header: &Header<'_>) {
     }
 }
 
-/// An entry for each package of `rpmdb.sqlite`.
+/// An entry for each package of RPM's database: `rpmdb.sqlite`, or one of
+/// the files it was kept in before.
 pub(crate) fn packages(
     sources: &[SourceFile],
     source: &SourceFile,
@@ -329,23 +330,38 @@ pub(crate) fn packages(
         entry.insert("database".into(), json!("rpm"));
         entry
     };
-    let read = match open_beside(sources, source)? {
-        Ok(database) => database.rows("Packages", &mut |number, row| {
-            let mut entry = start();
-            match row
-                .blob("blob")
-                .ok_or_else(|| "a package's row holds no header".to_string())
-                .and_then(Header::read)
-            {
-                Ok(header) => package(&mut entry, &header),
-                Err(why) => {
-                    entry.insert("error".into(), json!(format!("package {number}: {why}")));
-                }
+    let mut give = |number: i64, held: Result<&[u8], String>| {
+        let mut entry = start();
+        match held.and_then(Header::read) {
+            Ok(header) => package(&mut entry, &header),
+            Err(why) => {
+                entry.insert("error".into(), json!(format!("package {number}: {why}")));
             }
-            entries.push(Value::Object(entry));
-            Ok(())
-        }),
-        Err(why) => Err(why),
+        }
+        entries.push(Value::Object(entry));
+    };
+    let read = if source.original_path.ends_with(".sqlite") {
+        open_beside(sources, source)?.and_then(|database| {
+            database.rows("Packages", &mut |number, row| {
+                let held = row.blob("blob");
+                give(
+                    number,
+                    held.ok_or_else(|| "its row holds no header".to_string()),
+                );
+                Ok(())
+            })
+        })
+    } else {
+        let file = source.open().map_err(|e| ParseError::Io {
+            path: source.original_path.clone(),
+            source: e,
+        })?;
+        crate::rpm_files::headers(file, &mut |number, held| {
+            give(
+                i64::from(number),
+                held.as_deref().map_err(|why| why.clone()),
+            );
+        })
     };
     if let Err(why) = read {
         let mut entry = start();
@@ -853,6 +869,35 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("package 3: the package's header is cut short"));
+    }
+
+    #[test]
+    fn the_older_forms_of_rpms_database_give_the_same_entries() {
+        let named = |name| {
+            header(&[
+                (1000, Tag::Text(name)),
+                (1001, Tag::Text("1")),
+                (1002, Tag::Text("2.el8")),
+            ])
+        };
+        let held = [named("example"), vec![0; 3], named("other")];
+        for (name, file) in [
+            ("Packages", crate::rpm_files::tests::berkeley(&held, false)),
+            ("Packages.db", crate::rpm_files::tests::ndb_file(&held)),
+        ] {
+            let path = format!("/var/lib/rpm/{name}");
+            let entries = InstalledPackages
+                .parse(&[SourceFile::from_bytes(path, file)])
+                .unwrap();
+            crate::assert_declared_fields("installed_packages", PACKAGE_FIELDS, &entries);
+            assert_eq!(entries.len(), 3);
+            assert_eq!(entries[0]["database"], "rpm");
+            assert_eq!(entries[0]["package"], "example");
+            assert_eq!(entries[0]["version"], "1-2.el8");
+            let why = entries[1]["error"].as_str().unwrap();
+            assert!(why.contains("package 2: the package's header is cut short"));
+            assert_eq!(entries[2]["package"], "other");
+        }
     }
 
     #[test]
