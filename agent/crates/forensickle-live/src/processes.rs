@@ -68,7 +68,12 @@ fn portable_summaries() -> HashMap<u32, Summary> {
                     path: p.exe().map(|e| e.display().to_string()),
                     image: running_file(pid.as_u32()).and_then(|file| file.image),
                     command_line: command_line(p.cmd()),
-                    parent_pid: p.parent().map(|pid| pid.as_u32()),
+                    // The library gives no parent where the kernel's
+                    // own is the parent, which the kernel numbers 0.
+                    parent_pid: p
+                        .parent()
+                        .map(|parent| parent.as_u32())
+                        .or((pid.as_u32() != 0).then_some(0)),
                     user: p.user_id().and_then(|id| snapshot.user_name(id)),
                 },
             )

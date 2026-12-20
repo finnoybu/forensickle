@@ -171,6 +171,9 @@
       "exclude_theirs": {
         "Name": [
           "velociraptor"
+        ],
+        "Pid": [
+          "0"
         ]
       },
       "fields": {
@@ -190,7 +193,7 @@
       "compare": {
         "Pid": "number",
         "Ppid": "number",
-        "Name": "exact",
+        "Name": "file_name",
         "CommandLine": "exact",
         "Exe": "exact",
         "Hash.MD5": "text",
@@ -207,8 +210,15 @@
       "notes": [
         "The two tools read the process table a few seconds apart, so a process that started or ended between them is in one list only: five in a hundred are allowed.",
         "Memory changes from one moment to the next and is not compared value for value.",
-        "Velociraptor says whether a process's file has been deleted; Forensickle says whether it is on disk, which is the same thing the other way round, and the two are not compared value for value."
-      ]
+        "Velociraptor says whether a process's file has been deleted; Forensickle says whether it is on disk, which is the same thing the other way round, and the two are not compared value for value.",
+        "Velociraptor's name for a process is what it was started as, the first word of its command line, and as root that is most often the whole path of the program; the last part of it is compared with the name the kernel gives. They differ for a shell started under another name, as sh or as a login shell: two in a hundred may.",
+        "The kernel's own process has no program. Velociraptor gives it the hashes of nothing and its name as its command line; Forensickle gives it neither, and it is left out of the comparison.",
+        "Velociraptor gives the user a process is acting as, and Forensickle the user who owns it, with the number of the one it acts as beside (effective_user_id). They differ for a program that changes user, such as the login window: two in a hundred may."
+      ],
+      "value_tolerances": {
+        "Username": 0.02,
+        "Name": 0.02
+      }
     }
   }
 }

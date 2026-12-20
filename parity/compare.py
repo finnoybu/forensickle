@@ -850,10 +850,14 @@ COMPARATORS = {
     "flag": lambda v: str(v).strip().casefold() in ("true", "1"),
     # What a permission is asked for by, as the database's number or in
     # words.
-    "tcc_client_type": lambda v: {"0": "bundle identifier", "1": "path"}.get(str(v).strip(), str(v).strip()),
+    "tcc_client_type": lambda v: {"0": "bundle identifier", "1": "path",
+                                  # As Velociraptor names the two.
+                                  "console": "bundle identifier", "service/script": "path",
+                                  }.get(str(v).strip().casefold(), str(v).strip()),
     # Whether a permission is given, from a tool that writes true or
     # false and one that names the decision.
-    "tcc_allowed": lambda v: {"true": "allowed", "false": "denied"}.get(str(v).strip().casefold(),
+    "tcc_allowed": lambda v: {"true": "allowed", "false": "denied",
+                              "yes": "allowed", "no": "denied"}.get(str(v).strip().casefold(),
                                                                        str(v).strip().casefold()),
     # The word a permissions database holds where no second program is
     # named: nothing.
@@ -903,6 +907,9 @@ COMPARATORS = {
     # A port, where one tool writes 0 for none; an address, where one
     # writes the address that means any or nothing at all.
     "port_or_none": lambda v: int(float(v)) or None,
+    # A socket's kind, where one tool says TCP or UDP and another also
+    # says which family of address ("tcp6").
+    "ip_protocol": lambda v: str(v).strip().casefold().rstrip("46"),
     "address_or_none": lambda v: None if str(v).strip() in ("", "0.0.0.0", "::", "*") else str(v).strip().casefold(),
     # What follows the equals sign, from a tool that writes a label
     # before a value ("uuid=...").

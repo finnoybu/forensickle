@@ -284,6 +284,51 @@
         "Its URL is the first address the download was asked of; Forensickle gives the whole chain, of which the first is compared.",
         "Its Other_Info holds how much arrived and the whole size, in words; how much arrived is compared."
       ]
+    },
+    "velociraptor_macos": {
+      "source": "MacOS.Applications.Chrome.History",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "OSPath",
+        "visited_url"
+      ],
+      "include_ours": {
+        "record": "^visit$"
+      },
+      "record_tolerance": 0.02,
+      "value_tolerance": 0.0,
+      "value_tolerances": {
+        "visit_count": 0.05,
+        "last_visit_time": 0.05
+      },
+      "fields": {
+        "User": "username",
+        "OSPath": "source",
+        "visited_url": "url",
+        "title": "title",
+        "visit_count": "visit_count",
+        "typed_count": "typed_count",
+        "last_visit_time": "last_visit_time"
+      },
+      "compare": {
+        "User": "exact",
+        "OSPath": "exact",
+        "visited_url": "exact",
+        "title": "exact",
+        "visit_count": "number",
+        "typed_count": "number",
+        "last_visit_time": "time_seconds"
+      },
+      "ignore": [
+        "_Source",
+        "Mtime"
+      ],
+      "notes": [
+        "Velociraptor gives each address once, with how many times it was visited; Forensickle gives each visit, and every visit of an address carries that address's count and last time, so any one of them is compared.",
+        "The browser may be in use between the two readings: two addresses in a hundred may be new, and five in a hundred of the counts and last times may have moved on.",
+        "Velociraptor gives the history file's own time with every row. Forensickle gives it once, with the file, in the package's manifest; it changes whenever the browser is open, and is not compared."
+      ]
     }
   }
 }

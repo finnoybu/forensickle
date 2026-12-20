@@ -125,6 +125,7 @@
       "platform": "macos",
       "key": [
         "Pid",
+        "Type",
         "Laddr",
         "Lport",
         "Rport"
@@ -150,11 +151,11 @@
       "compare": {
         "Laddr": "text",
         "Lport": "port",
-        "Raddr": "text",
+        "Raddr": "address_or_none",
         "Rport": "port",
         "Pid": "number",
         "Status": "tcp_state",
-        "Type": "skip",
+        "Type": "ip_protocol",
         "ProcInfo.Name": "exact",
         "ProcInfo.Ppid": "number",
         "ProcInfo.CommandLine": "exact",
@@ -170,7 +171,7 @@
       ],
       "notes": [
         "Connections open and close between the two readings, so one in ten of the reference's may be missing, and a connection found in both may have moved from one state to the next.",
-        "Velociraptor gives a connection's kind as TCP or UDP; Forensickle also says which family of address, and the two are not compared value for value.",
+        "Velociraptor gives a connection's kind as TCP or UDP; Forensickle also says which family of address, which is left off before the two are compared.",
         "Velociraptor carries the whole of what it knows of the process with each connection; the path, the parent, the command line and the user are compared, and the rest is in process_list."
       ]
     }

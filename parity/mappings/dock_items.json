@@ -63,8 +63,8 @@
         "FileModDate": "target_modified",
         "ParentModDate": "parent_modified",
         "BundleIdentifier": "bundle_identifier",
-        "DockExtra": null,
-        "Book": null
+        "DockExtra": "dock_extra",
+        "Book": "bookmark"
       },
       "compare": {
         "OSPath": "exact",
@@ -73,13 +73,12 @@
         "AppLocation": "exact",
         "FileModDate": "time_seconds",
         "ParentModDate": "time_seconds",
-        "BundleIdentifier": "exact"
+        "BundleIdentifier": "exact",
+        "DockExtra": "flag",
+        "Book": "exact"
       },
       "ignore": [
         "_Source"
-      ],
-      "notes": [
-        "Velociraptor gives the bookmark the Dock keeps for each item as it is stored, and whether the item is a program's own addition to the Dock. Forensickle reports neither."
       ]
     }
   }

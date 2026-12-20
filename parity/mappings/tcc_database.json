@@ -50,6 +50,61 @@
           "database"
         ]
       }
+    },
+    "velociraptor_macos": {
+      "source": "MacOS.System.TCC",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "_OSPath",
+        "Service",
+        "Client"
+      ],
+      "include_ours": {
+        "record": "^permission$"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "_OSPath": "source",
+        "Service": "service",
+        "Client": "client",
+        "ClientType": "client_type",
+        "Allowed": "auth",
+        "User": "scope",
+        "LastModified": "last_modified",
+        "_AuthReason": "auth_reason",
+        "_AuthVersion": "auth_version",
+        "_Flags": "flags",
+        "IndirectObjectIdentifier": "indirect_object_identifier",
+        "_IndirectObjectIdentifierType": "indirect_object_identifier_type",
+        "_CSReq": "has_requirement"
+      },
+      "compare": {
+        "_OSPath": "exact",
+        "Service": "exact",
+        "Client": "exact",
+        "ClientType": "tcc_client_type",
+        "Allowed": "tcc_allowed",
+        "User": "text",
+        "LastModified": "time_seconds",
+        "_AuthReason": "number",
+        "_AuthVersion": "number",
+        "_Flags": "number",
+        "IndirectObjectIdentifier": "tcc_unused",
+        "_IndirectObjectIdentifierType": "number",
+        "_CSReq": "skip"
+      },
+      "ignore": [
+        "_Source",
+        "_PolicyId",
+        "_IndirectObjectCodeIdentity"
+      ],
+      "notes": [
+        "Velociraptor gives the requirement a program's signature must meet as it is stored; Forensickle says whether there is one. The two are not compared value for value.",
+        "Two columns Velociraptor carries had no value in any row seen, and are not mapped: the policy a permission came from, and the signature of a second program.",
+        "Of Forensickle's entries the permissions are compared, and not its records of the databases themselves."
+      ]
     }
   }
 }

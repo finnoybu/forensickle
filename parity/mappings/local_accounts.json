@@ -71,6 +71,50 @@
         "RECmd gives each account flag a column of its own. Forensickle lists the flags that are set, and has a field of its own for the four asked after most.",
         "RECmd does not say whether a password hash is stored, give the account's SID, or give the name, surname, drive, script and profile the hive has for it."
       ]
+    },
+    "velociraptor_macos": {
+      "source": "MacOS.System.Users",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "Name"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Name": "account_name",
+        "RealName": "full_name",
+        "Uid": "uid",
+        "Gid": "gid",
+        "UUid": "generated_uid",
+        "UserShell": "shell",
+        "HomeDir": "home_directory",
+        "AppleId": null,
+        "CreationTime": "created",
+        "FailedLoginCount": "failed_login_count",
+        "FailedLoginTimestamp": "last_failed_login",
+        "PasswordLastSetTime": "password_last_set"
+      },
+      "compare": {
+        "Name": "exact",
+        "RealName": "exact",
+        "Uid": "number",
+        "Gid": "number",
+        "UUid": "text",
+        "UserShell": "exact",
+        "HomeDir": "exact",
+        "CreationTime": "time_seconds",
+        "FailedLoginCount": "number",
+        "FailedLoginTimestamp": "time_seconds_or_unset",
+        "PasswordLastSetTime": "time_seconds"
+      },
+      "ignore": [
+        "_Source"
+      ],
+      "notes": [
+        "Velociraptor lists the accounts a person may sign in to and a few of the system's; Forensickle lists every account the directory holds.",
+        "Velociraptor has a column for the Apple account an account is joined to. No account of the Mac it was run on has one, and Forensickle does not report it: a gap, and not one that could be checked there."
+      ]
     }
   }
 }

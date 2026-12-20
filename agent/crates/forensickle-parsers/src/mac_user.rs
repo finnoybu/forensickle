@@ -76,7 +76,7 @@ macro_rules! fields {
 
 fields!(DOCK_FIELDS:
     "section", "position", "label", "bundle_identifier", "tile_type", "file_type", "guid", "target",
-    "target_modified", "parent_modified",
+    "target_modified", "parent_modified", "dock_extra", "bookmark",
 );
 
 pub struct DockItems;
@@ -151,6 +151,20 @@ impl Parser for DockItems {
                     entry.insert(
                         "guid".into(),
                         json!(tile.get("GUID").and_then(Plist::integer)),
+                    );
+                    // Whether the tile is one a program added for itself.
+                    entry.insert(
+                        "dock_extra".into(),
+                        json!(of("dock-extra").and_then(Plist::boolean)),
+                    );
+                    // The Dock's own record of where the item is, as it
+                    // is kept: it still names a file that has since moved.
+                    entry.insert(
+                        "bookmark".into(),
+                        json!(of("book").and_then(|book| match book {
+                            Plist::Data(bytes) => Some(crate::unified_log::base64(bytes)),
+                            _ => None,
+                        })),
                     );
                     entries.push(Value::Object(entry));
                 }
@@ -660,6 +674,11 @@ mod tests {
                 ("file-type", Plist::Integer(41)),
             ];
             data.extend(bundle.map(|bundle| ("bundle-identifier", text(bundle))));
+            // A program's own tile says it is one, and has its bookmark.
+            if bundle.is_some() {
+                data.push(("dock-extra", Plist::Bool(false)));
+                data.push(("book", Plist::Data(b"book\x00\x01".to_vec())));
+            }
             dict(&[
                 ("tile-type", text("file-tile")),
                 ("GUID", Plist::Integer(77)),
@@ -702,6 +721,10 @@ mod tests {
             .unwrap();
         crate::assert_declared_fields("dock_items", DockItems.fields(), &entries);
         assert_eq!(entries.len(), 4);
+        assert_eq!(entries[0]["dock_extra"], false);
+        assert_eq!(entries[0]["bookmark"], "Ym9vawAB");
+        assert_eq!(entries[2]["dock_extra"], Value::Null);
+        assert_eq!(entries[2]["bookmark"], Value::Null);
         assert_eq!(
             (&entries[1]["section"], &entries[1]["position"]),
             (&json!("persistent-apps"), &json!(1))
