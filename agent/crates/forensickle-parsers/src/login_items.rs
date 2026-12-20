@@ -177,14 +177,14 @@ const KINDS: [(i64, &str); 11] = [
 const FLAGS: [(i64, &str); 2] = [(0x1, "legacy"), (0x40, "sandboxed")];
 
 /// A keyed archive: values that name one another by number.
-struct Archive<'a> {
-    objects: &'a [Plist],
+pub(crate) struct Archive<'a> {
+    pub(crate) objects: &'a [Plist],
 }
 
 impl<'a> Archive<'a> {
     /// The value itself, where a value is the number of another. What
     /// the archive writes for "nothing" is nothing.
-    fn value(&self, value: &'a Plist) -> Option<&'a Plist> {
+    pub(crate) fn value(&self, value: &'a Plist) -> Option<&'a Plist> {
         let value = match value {
             Plist::Uid(number) => self.objects.get(usize::try_from(*number).ok()?)?,
             other => other,
@@ -192,16 +192,16 @@ impl<'a> Archive<'a> {
         (value.text() != Some("$null")).then_some(value)
     }
 
-    fn field(&self, object: &'a Plist, name: &str) -> Option<&'a Plist> {
+    pub(crate) fn field(&self, object: &'a Plist, name: &str) -> Option<&'a Plist> {
         self.value(object.get(name)?)
     }
 
-    fn text(&self, object: &'a Plist, name: &str) -> Option<&'a str> {
+    pub(crate) fn text(&self, object: &'a Plist, name: &str) -> Option<&'a str> {
         self.field(object, name)?.text()
     }
 
     /// The members of an array.
-    fn members(&self, array: Option<&'a Plist>) -> Vec<&'a Plist> {
+    pub(crate) fn members(&self, array: Option<&'a Plist>) -> Vec<&'a Plist> {
         array
             .and_then(|array| array.get("NS.objects"))
             .map(|members| members.list())

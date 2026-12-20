@@ -1836,6 +1836,23 @@ files with no `state.sqlite`.
   showed that two folders of launch items were not named, which is fixed.
 - Core Analytics has no second tool. Its entries were counted against the
   lines of the files: 99 for 99.
+- Two lists of applications added on this Mac (2026-12-20), compared
+  with mac_apt 1.39.0 on the package they were first collected in:
+  `spotlight_app_list` (APPLIST), 342 of 342 applications, the name,
+  bundle identifier and path equal on all; and `launchpad_items`
+  (LAUNCHPAD), 117 of 117 applications, the title, path, category and
+  time equal on all. Forensickle also gives each application's page,
+  place and folder in Launchpad, the folders themselves, what is being
+  downloaded, and the Dashboard's widgets where a Mac still has them,
+  which mac_apt does not read. A third list, `launch_services`, is what
+  Launch Services itself has registered, by the system's own
+  `lsregister -dump` run as each person signed in; no reference tool
+  here reads it, and it was checked against the dump's own counts: the
+  490 applications, 3,832 claims, 7 handler preferences, 8 containers
+  and 216 plugins of one person's dump are each an entry, with root's
+  own store beside it, in 12.5 seconds for both; the kinds of document,
+  the entries of the Services menu and the extension points are left
+  out on purpose.
 - Velociraptor 0.77.4, run beside the agent with `parity/run.py`
   (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
   compared, eleven at parity, and `local_accounts` as there, with the

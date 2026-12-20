@@ -75,7 +75,7 @@ fn part<'a>(printed: &'a str, name: &str) -> Vec<&'a str> {
 
 /// The domains of the users signed in, from what was printed of the
 /// system's.
-fn user_domains(printed: &str) -> Vec<String> {
+pub(crate) fn user_domains(printed: &str) -> Vec<String> {
     part(printed, "subdomains")
         .into_iter()
         .map(str::trim)

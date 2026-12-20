@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 192 artifacts
-Forensickle has for macOS, 190 of them read by a parser.
+of eight tools and collections, one by one, against the 195 artifacts
+Forensickle has for macOS, 193 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -49,11 +49,11 @@ Each item is one of:
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 19 | 0 | 0 | 4 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 18 | 0 | 0 | 4 | 5 |
-| mac_apt plugins for macOS (58) | 43 | 0 | 0 | 15 | 0 |
+| mac_apt plugins for macOS (58) | 45 | 0 | 0 | 13 | 0 |
 | osquery tables that a Mac has (158) | 75 | 0 | 3 | 50 | 30 |
 | UAC artifacts for macOS (231) | 87 | 1 | 2 | 119 | 22 |
 | Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
-| APOLLO databases a Mac has (14) | 12 | 0 | 0 | 2 | 0 |
+| APOLLO databases a Mac has (14) | 13 | 0 | 0 | 1 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 88 | 1 | 1 | 97 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
@@ -64,13 +64,14 @@ not read; an item covered in part is counted as covered.
 
 What the counts say:
 
-- **One hundred and ninety artifacts are covered,** 53 of them the
-  AI tool artifacts and 137 the rest: `process_list`,
+- **One hundred and ninety-three artifacts are covered,** 53 of them the
+  AI tool artifacts and 140 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
-  `launch_daemons`, `installed_apps`, `quarantine_events`,
+  `launch_daemons`, `installed_apps`, `launch_services`,
+  `launchpad_items`, `spotlight_app_list`, `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
   `cron_jobs`, `install_log`, `login_items`, `network_history`,
   `recent_items`, `spotlight_shortcuts`, `ds_store`,
@@ -489,7 +490,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `savedstate` | Covered: `saved_application_state` |
 | `printjobs` | Covered: `print_jobs`, with the service's own list of jobs, which mac_apt does not read. The printed documents are not taken |
 | `cfurl_cache` | Covered: `app_network_cache`. On the test Mac 2026-12-15: 539 responses in 39 caches, the count `sqlite3` gives |
-| `akd`, `applist`, `ard`, `calculator`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `quicklook`, `screensharing`, `siri`, `terminalstate`, `wifi_intelligence` | Not covered |
+| `applist`, `launchpad` | Covered: `spotlight_app_list`, `launchpad_items` (2026-12-20). Beside them `launch_services` reads what Launch Services itself has registered, which no tool here reads |
+| `akd`, `ard`, `calculator`, `domains`, `iCloud`, `iDeviceInfo`, `lesshst`, `msrdc`, `quicklook`, `screensharing`, `siri`, `terminalstate`, `wifi_intelligence` | Not covered |
 | `utmpx` | Covered: `utmpx` |
 | `safaricookies` | Covered: `browser_cookies`, from Safari's own file of cookies. The list of sites Safari will reach only securely, which the plugin reads beside it, is not read |
 
@@ -728,7 +730,7 @@ database, since a database is what Forensickle would read.
 | `chat.db` | Covered: `messages` |
 | `CallHistory.storedata` | Covered: `call_history` |
 | Notification Center's database | Covered: `notifications` |
-| Launchpad's database | Not covered |
+| Launchpad's database | Covered: `launchpad_items` |
 
 ## ForensicArtifacts
 

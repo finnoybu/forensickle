@@ -1,0 +1,26 @@
+{
+  "artifact_id": "launchpad_items",
+  "display_name": "Launchpad Items",
+  "category": "System and Software",
+  "description": "What Launchpad shows each person: the applications, by page and folder and in the order the person left them, each with its bundle identifier, its App Store number and kind where it came from there, when it was last changed, and where it was. An application removed from the disk stays listed until Launchpad notices, and one being downloaded from the App Store is listed before it arrives. The database is under the person's temporary folders, which do not name the person; the folder is given, and each process's environment names it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/var/folders/*/*/0/com.apple.dock.launchpad/db/db",
+        "/var/folders/*/*/0/com.apple.dock.launchpad/db/db-wal",
+        "/var/folders/*/*/0/com.apple.dock.launchpad/db/db-shm",
+        "/var/folders/*/*/0/com.apple.dock.launchpad/db/db-journal"
+      ],
+      "module": "launchpad_items",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "user_activity"
+  ]
+}

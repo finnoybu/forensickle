@@ -1,0 +1,40 @@
+{
+  "artifact_id": "spotlight_app_list",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's APPLIST plugin, run on the list Forensickle collected",
+      "tool": "mac_apt APPLIST",
+      "key": [
+        "Source",
+        "URL"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "path",
+        "Display Name": "app_name",
+        "Bundle ID": "bundle_identifier",
+        "URL": "app_path"
+      },
+      "compare": {
+        "Source": "exact",
+        "Display Name": "exact",
+        "Bundle ID": "exact",
+        "URL": "file_url_path"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": [
+        "mac_apt gives the address with its escapes undone; Forensickle gives the address as written and the path it names, and the path is compared.",
+        "Forensickle also gives Spotlight's own number for each application, which mac_apt does not read."
+      ]
+    }
+  }
+}

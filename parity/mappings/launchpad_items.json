@@ -1,0 +1,48 @@
+{
+  "artifact_id": "launchpad_items",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's LAUNCHPAD plugin, run on the database Forensickle collected",
+      "tool": "mac_apt LAUNCHPAD",
+      "key": [
+        "Source",
+        "Bundle ID",
+        "App Title"
+      ],
+      "include_ours": {
+        "record": "^app$"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "App Title": "title",
+        "Bundle ID": "bundle_identifier",
+        "Category": "category",
+        "Db Modified date": "modified",
+        "File Path": "path"
+      },
+      "compare": {
+        "Source": "exact",
+        "App Title": "exact",
+        "Bundle ID": "exact",
+        "Category": "exact",
+        "Db Modified date": "time_seconds",
+        "File Path": "exact"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": [
+        "mac_apt gives the applications alone; Forensickle also gives the folders, the applications being downloaded, and each application's page and place, and those entries are left out here.",
+        "mac_apt names the user from the image it reads; a database given to it on its own has none, and the column is not compared."
+      ]
+    }
+  }
+}

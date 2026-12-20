@@ -80,6 +80,9 @@ PLUGINS = {
     "DOCKITEMS": ["~/Library/Preferences/com.apple.dock.plist"],
     "NOTIFICATIONS": ["~/Library/Group Containers/group.com.apple.usernoted/db2/db"],
     "INETACCOUNTS": ["~/Library/Accounts/Accounts4.sqlite"],
+    "APPLIST": ["~/Library/Application Support/com.apple.spotlight/appList.dat"],
+    "LAUNCHPAD": ["var/folders/*/*/0/com.apple.dock.launchpad/db/db",
+                  "private/var/folders/*/*/0/com.apple.dock.launchpad/db/db"],
 }
 
 # What is compared: the artifact, the name its mapping has for the
@@ -109,6 +112,8 @@ PAIRS = [
     ("dock_items", "mac_apt", "DOCKITEMS", "Dock Items"),
     ("notifications", "mac_apt", "NOTIFICATIONS", "Notifications"),
     ("internet_accounts", "mac_apt", "INETACCOUNTS", "InternetAccounts"),
+    ("spotlight_app_list", "mac_apt", "APPLIST", "Apps"),
+    ("launchpad_items", "mac_apt", "LAUNCHPAD", "Launchpad Items"),
 ]
 
 

@@ -167,7 +167,7 @@ fields!(TRASH_FIELDS: "record", "trash", "original_path", "trashed_path", "time_
     "on_disk_sha256", "on_disk_unchanged");
 
 /// A path as it is in an address: a space is `%20`.
-fn percent(text: &str) -> String {
+pub(crate) fn percent(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut at = 0;

@@ -74,6 +74,7 @@ mod linux_startup;
 mod lnk;
 mod login_items;
 mod mac_accounts;
+mod mac_app_lists;
 mod mac_apple;
 mod mac_apps;
 mod mac_asl;
@@ -623,6 +624,8 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_user::SshKeys,
     &mac_user::Messages,
     &mac_user::CallHistory,
+    &mac_app_lists::LaunchpadItems,
+    &mac_app_lists::SpotlightAppList,
     &mac_apple::Notifications,
     &mac_apple::Notes,
     &mac_apple::NetworkUsage,
