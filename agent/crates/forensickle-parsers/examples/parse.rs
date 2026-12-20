@@ -9,7 +9,12 @@ use forensickle_parsers::SourceFile;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let parser = forensickle_parsers::lookup(&args[0], Platform::Windows).expect("no such parser");
+    // The parser for Windows where there is one, and otherwise the one for
+    // whichever system has it.
+    let parser = [Platform::Windows, Platform::Macos, Platform::Linux]
+        .into_iter()
+        .find_map(|platform| forensickle_parsers::lookup(&args[0], platform))
+        .expect("no such parser");
     let sources: Vec<SourceFile> = args[1..]
         .iter()
         .map(|pair| {

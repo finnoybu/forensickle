@@ -72,7 +72,7 @@ use crate::{Apart, ParseError, Parser, PartWorker, ReadSeek, SourceFile};
 
 pub struct UnifiedLog;
 
-const FIELDS: [&str; 23] = [
+const FIELDS: [&str; 24] = [
     "source",
     "store",
     "time",
@@ -96,6 +96,7 @@ const FIELDS: [&str; 23] = [
     "error",
     "signpost_id",
     "parent_activity_id",
+    "time_to_live_days",
 ];
 
 /// The most a chunk set is let grow to when it is decoded.
@@ -1609,7 +1610,12 @@ impl Trace<'_, '_> {
         } else if kind == 4 {
             entry.insert("level".into(), json!(level(log_type)));
         }
+        // How many days the program asked for the record to be kept. macOS
+        // leaves a record in its file after that, and stops showing it.
         if flags & 0x0400 != 0 {
+            if let Some(days) = data.get(at) {
+                entry.insert("time_to_live_days".into(), json!(days));
+            }
             at += 1;
         }
         let mut elsewhere: Option<u32> = None;
@@ -2104,6 +2110,12 @@ mod tests {
 
     /// The same file with more chunks after the one of records.
     fn trace_with(wrap: &dyn Fn(&[u8]) -> Vec<u8>, more: &[u8]) -> Vec<u8> {
+        trace_kept(wrap, more, None)
+    }
+
+    /// The same file, whose first record says for how many days it is to
+    /// be kept where `days` is given.
+    fn trace_kept(wrap: &dyn Fn(&[u8]) -> Vec<u8>, more: &[u8], days: Option<u8>) -> Vec<u8> {
         let mut header = vec![0u8; 40];
         header.extend(0x6102u32.to_le_bytes());
         header.extend(24u32.to_le_bytes());
@@ -2135,13 +2147,15 @@ mod tests {
         // The first: a text and a number, filed under a subsystem.
         let mut said = 0x1234u32.to_le_bytes().to_vec();
         said.extend(7u16.to_le_bytes());
+        said.extend(days);
         said.extend([0, 2, 0x22, 4, 0, 0, 5, 0, 0x00, 4]);
         said.extend(12i32.to_le_bytes());
         said.extend(b"sync\0");
         // The second: an object the system did not keep.
         let mut kept_back = 0x1238u32.to_le_bytes().to_vec();
         kept_back.extend([0, 1, 0x41, 4, 0, 0, 0, 0]);
-        let mut records = record(0x10, 0x0202, 0x100, 500_000_000, &said);
+        let flags = if days.is_some() { 0x0602 } else { 0x0202 };
+        let mut records = record(0x10, flags, 0x100, 500_000_000, &said);
         records.extend(record(0x00, 0x0002, 0x900, 1_500_000_000, &kept_back));
 
         let mut firehose = 500u64.to_le_bytes().to_vec();
@@ -2310,6 +2324,23 @@ mod tests {
             assert_eq!(second["message"], "gone: <private>");
             assert_eq!(second["subsystem"], Value::Null);
         }
+    }
+
+    #[test]
+    fn how_long_a_record_was_to_be_kept_is_given_where_the_record_says() {
+        let plainly = UnifiedLog.parse(&sources(trace(&plain))).unwrap();
+        let kept = UnifiedLog
+            .parse(&sources(trace_kept(&plain, &[], Some(8))))
+            .unwrap();
+        crate::assert_declared_fields("unified_log", UnifiedLog.fields(), &kept);
+        assert_eq!(kept[0]["time_to_live_days"], 8);
+        // The rest of the record is read as it was without it.
+        assert_eq!(kept[0]["message"], plainly[0]["message"]);
+        assert_eq!(kept[0]["subsystem"], plainly[0]["subsystem"]);
+        assert_eq!(kept[0]["category"], plainly[0]["category"]);
+        // A record that does not say is given none.
+        assert_eq!(kept[1]["time_to_live_days"], Value::Null);
+        assert_eq!(plainly[0]["time_to_live_days"], Value::Null);
     }
 
     #[test]

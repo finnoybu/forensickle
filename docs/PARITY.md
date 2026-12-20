@@ -1622,6 +1622,45 @@ and a signpost's telemetry mark is given as its value. 431 lines of
 `log show` had no entry: records macOS had not yet written to disk when
 the files were collected, 47 of which were found in a file written after.
 
+#### Older records that `log show` does not give (2026-12-20)
+
+The comparison above was of one minute. Over the whole of a store the two
+do not give the same records: on the test Mac (macOS 27.2) a collection
+had 23,759,313 entries, and for days more than a week back it has many
+that `log show` does not. For one such day, thirteen days before the
+collection, Forensickle has 86,436 entries and `log show` 102 (79 log
+lines and signposts, the rest marks of its own).
+
+What was found, by pairing that day's records on machine time and thread:
+
+- **All 79 are in Forensickle's entries**, with the same time.
+- **Every record `log show` leaves out is in an older trace file, and
+  every one it gives is in a newer one.** The 86,357 left out are in the
+  39 files of the `Special` folder whose newest record is eight days old
+  or more, and in the oldest file of `Signpost`. Not one record of those
+  files is given, and not one record of a newer file is left out. The
+  files are whole and are read without an error; macOS has not yet
+  deleted them, and its own reader passes them over.
+- **It is not a matter of the record.** Each record may say for how many
+  days it is to be kept, and that is now reported
+  (`time_to_live_days`). Of the records left out that day, most say 8
+  days, and others 14, 15, 21 and 30; of those given, some say 2, 5 and
+  7. A record is not hidden because its own days have passed.
+- Counted over that collection, the files passed over hold 846,047
+  entries that are not of the level `Info`.
+
+So Forensickle gives what is in the files, which is more than `log show`
+gives, and an examiner comparing the two should expect it.
+
+Not explained, and not to be read as settled: on five other days the
+counts differ by tens or hundreds of thousands in files `log show` does
+read, in both directions, and no rule tried accounts for them (a
+record's days having passed; the classes `log show` names in its own
+marks, "TTL less than 7 days begins" and the like; one age for every
+file). What decides which files are passed over was not found either:
+the nearest that fits is the file's number in its folder. Nothing says
+which entries Apple's reader would hide; that is still to do.
+
 ### A second Mac: Intel, macOS 12 (2026-12-13)
 
 The comparisons above were made again on an Intel Mac running macOS 12.7,
