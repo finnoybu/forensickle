@@ -66,7 +66,9 @@
 //!
 //! Fields a platform cannot supply are null. On macOS and Linux that is
 //! everything from `handles` down to `privileges` except the totals, and
-//! every signature field; on Linux `created` has one-second resolution, `name`
+//! every signature field; on macOS `handles` is given too, as the count
+//! of files, sockets, pipes and the like the kernel says the process has
+//! open, which `open_files` lists one by one; on Linux `created` has one-second resolution, `name`
 //! is cut at 15 characters by the kernel, and the kernel's own threads are
 //! listed, with no path or command line. On Windows
 //! it is everything from `working_directory` down to `wired_memory`. On macOS
@@ -404,6 +406,9 @@ fn gather_windows() -> Result<Vec<Entry>, LiveError> {
 struct Native {
     path: Option<String>,
     threads: Option<u32>,
+    /// How many things the process has open, as the kernel counts them.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    handles: Option<u32>,
     user_time_ms: Option<u64>,
     kernel_time_ms: Option<u64>,
     process_group: Option<u32>,
@@ -529,6 +534,7 @@ fn native(pid: u32) -> Native {
     }
     if let Some(bsd) = pid_info::<libc::proc_bsdinfo>(pid, libc::PROC_PIDTBSDINFO) {
         found.process_group = Some(bsd.pbi_pgid);
+        found.handles = Some(bsd.pbi_nfiles);
         found.nice = Some(bsd.pbi_nice);
         found.saved_user_id = Some(bsd.pbi_svuid.to_string());
         found.saved_group_id = Some(bsd.pbi_svgid.to_string());
@@ -770,6 +776,7 @@ fn left_out(entries: &mut Vec<Entry>) {
                 .to_string(),
             ),
             threads: more.threads,
+            handles: more.handles,
             user_time_ms: more.user_time_ms,
             kernel_time_ms: more.kernel_time_ms,
             translated: more.translated.or(Some(listed.translated)),
@@ -862,6 +869,7 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
                     .tasks()
                     .map(|tasks| tasks.len() as u32 + 1)
                     .or(native.threads),
+                handles: native.handles,
                 cpu_time_ms: Some(p.accumulated_cpu_time()),
                 bytes_read: Some(disk.total_read_bytes),
                 bytes_write: Some(disk.total_written_bytes),
@@ -1063,6 +1071,8 @@ mod tests {
         assert_eq!(me["group_id"], me["effective_group_id"]);
         assert_eq!(me["user_id"], me["saved_user_id"]);
         assert!(me["process_group"].as_u64().unwrap() > 0);
+        // A test has at least what it reads from, writes to and complains to.
+        assert!(me["handles"].as_u64().unwrap() >= 3);
         assert_eq!(me["nice"], 0);
         assert!(me["user"].is_string());
         assert!(me["user_time_ms"].is_u64() && me["kernel_time_ms"].is_u64());

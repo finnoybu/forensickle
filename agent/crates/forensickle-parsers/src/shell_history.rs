@@ -28,6 +28,10 @@
 //!                       one in root's own folder
 //!   shell               `bash`, `zsh`, `fish` or `sh`, by the file's name
 //!   session             for a session's file, the session's name
+//!   session_ended       when Terminal saved the session, which it does
+//!                       as the window closes or the Mac shuts down:
+//!                       the time in the `.session` file beside the
+//!                       history, where there is one
 //!   line                the line the command begins on, counted from 1
 //!   command             as typed; several lines for one that had them
 //!   time                when it was run, where the file says
@@ -42,7 +46,7 @@ use crate::{ParseError, Parser, SourceFile};
 
 pub struct ShellHistory;
 
-const FIELDS: [&str; 14] = [
+const FIELDS: [&str; 15] = [
     "path",
     "username",
     "user_sid",
@@ -53,6 +57,7 @@ const FIELDS: [&str; 14] = [
     "file_size",
     "shell",
     "session",
+    "session_ended",
     "line",
     "command",
     "time",
@@ -86,6 +91,22 @@ fn kind(path: &str) -> (&'static str, Option<&str>) {
         (_, "fish_history" | ".fish_history") => ("fish", None),
         _ => ("sh", None),
     }
+}
+
+/// When Terminal saved a session, from the file it wrote to say so when
+/// the session is restored: `echo Restored session: "$(/bin/date -r
+/// 1700000000)"`. The time is the only number of its length in it.
+fn saved(text: &str) -> Option<i64> {
+    text.split(|c: char| !c.is_ascii_digit()).find_map(seconds)
+}
+
+/// The folder and the session a file in a sessions folder is of, if it is
+/// the file that says when the session was saved.
+fn session_file(path: &str) -> Option<(&str, &str)> {
+    let (folder, name) = path.rsplit_once('/')?;
+    let session = name.strip_suffix(".session")?;
+    (folder.ends_with("/.zsh_sessions") || folder.ends_with("/.bash_sessions"))
+        .then_some((folder, session))
 }
 
 /// zsh's own form for some bytes, undone: a marker, then the byte with
@@ -220,14 +241,36 @@ impl Parser for ShellHistory {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        // When each session was saved, by its folder and its name.
+        let mut ended: std::collections::HashMap<(&str, &str), i64> =
+            std::collections::HashMap::new();
+        for source in sources {
+            let Some(of) = session_file(&source.original_path) else {
+                continue;
+            };
+            let bytes = source.whole().map_err(|error| ParseError::Io {
+                path: source.original_path.clone(),
+                source: error,
+            })?;
+            if let Some(time) = saved(&String::from_utf8_lossy(&bytes)) {
+                ended.insert(of, time);
+            }
+        }
         let mut entries = Vec::new();
         for source in sources {
             let path = source.original_path.as_str();
+            if session_file(path).is_some() {
+                continue;
+            }
             let bytes = source.whole().map_err(|error| ParseError::Io {
                 path: path.to_string(),
                 source: error,
             })?;
             let (shell, session) = kind(path);
+            let session_ended = session.and_then(|session| {
+                let (folder, _) = path.rsplit_once('/')?;
+                ended.get(&(folder, session)).copied()
+            });
             let text = match shell {
                 "zsh" => String::from_utf8_lossy(&unmeta(&bytes)).into_owned(),
                 _ => String::from_utf8_lossy(&bytes).into_owned(),
@@ -248,6 +291,7 @@ impl Parser for ShellHistory {
                 entry.insert("file_size".into(), json!(source.size));
                 entry.insert("shell".into(), json!(shell));
                 entry.insert("session".into(), json!(session));
+                entry.insert("session_ended".into(), json!(session_ended));
                 entry.insert("line".into(), json!(command.line));
                 entry.insert("command".into(), json!(command.text));
                 entry.insert("time".into(), json!(command.time));
@@ -331,6 +375,37 @@ mod tests {
         let session = read("/Users/ada/.zsh_sessions/0A1B2C3D-0000.history", b"pwd\n");
         assert_eq!(session[0]["shell"], "zsh");
         assert_eq!(session[0]["session"], "0A1B2C3D-0000");
+
+        assert_eq!(session[0]["session_ended"], Value::Null);
+
+        // The file beside a session's history says when it was saved; it
+        // gives no command of its own, and is no other session's.
+        let both = ShellHistory
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/Users/ada/.zsh_sessions/0A1B2C3D-0000.session",
+                    b"echo Restored session: \"$(/bin/date -r 1709251200)\"\n".to_vec(),
+                ),
+                SourceFile::from_bytes(
+                    "/Users/ada/.zsh_sessions/0A1B2C3D-0000.history",
+                    b"pwd\n".to_vec(),
+                ),
+                SourceFile::from_bytes(
+                    "/Users/ada/.zsh_sessions/FFFF0000-1111.history",
+                    b"ls\n".to_vec(),
+                ),
+                SourceFile::from_bytes(
+                    "/Users/bob/.zsh_sessions/0A1B2C3D-0000.history",
+                    b"id\n".to_vec(),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("shell_history", ShellHistory.fields(), &both);
+        assert_eq!(both.len(), 3);
+        assert_eq!(both[0]["command"], "pwd");
+        assert_eq!(both[0]["session_ended"], 1_709_251_200_000i64);
+        assert_eq!(both[1]["session_ended"], Value::Null);
+        assert_eq!(both[2]["session_ended"], Value::Null);
 
         let other = read("/root/.sh_history", b"uname -a\n");
         assert_eq!(other[0]["shell"], "sh");

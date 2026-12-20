@@ -2,7 +2,7 @@
   "artifact_id": "unified_log",
   "display_name": "Unified Log",
   "category": "Logs",
-  "description": "macOS Unified Logging system capturing os_log messages from all processes and subsystems.",
+  "description": "macOS Unified Logging system capturing os_log messages from all processes and subsystems. Every record in the log's files is given, those among them that macOS's own log command no longer shows; the file in which macOS notes how far back each class of record is still kept is collected beside them and not read.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -12,6 +12,7 @@
       "source_paths": [
         "/private/var/db/diagnostics/**/*.tracev3",
         "/private/var/db/diagnostics/timesync/*.timesync",
+        "/private/var/db/diagnostics/version.plist",
         "/private/var/db/uuidtext/*/*"
       ],
       "module": "unified_log",

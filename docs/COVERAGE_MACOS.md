@@ -187,8 +187,9 @@ In the order they are proposed:
 1. **Correct the definitions that name a wrong or old path.** Listed
    under "Definitions to check" below. A definition that matches no file
    collects nothing, whatever parser is written for it.
-2. **Parse what is defined.** Done: no definition of KI-13 is left
-   for macOS. The reader of property lists is written and serves
+2. **Parse what is defined.** Done: no definition marked as parsed is
+   left without a parser for macOS, nor for Linux, and the entry that
+   said so is gone from `docs/KNOWN_ISSUES.md`. The reader of property lists is written and serves
    `launch_agents`, `launch_daemons` and `installed_apps`;
    `login_items` is read with it, as a keyed archive, and so is
    `network_history`. The SQLite databases are parsed

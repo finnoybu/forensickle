@@ -2,7 +2,7 @@
   "artifact_id": "screen_time",
   "display_name": "Screen Time",
   "category": "Program Execution",
-  "description": "The time spent in each program and on each site, in the stretches Screen Time counts it by, with the notifications and pickups counted, the device and the person. It is kept only where Screen Time is switched on. On a recent macOS, 27 for one, the store is kept from every program, an administrator's included, and the collection then says it could not be read; it is read on an older macOS and from a copy of a disk.",
+  "description": "The time spent in each program and on each site, in the stretches Screen Time counts it by, with the notifications and pickups counted, the device and the person. It is kept only where Screen Time is switched on. On the Macs it has been tried on, macOS 12 and macOS 27, the store is in a folder macOS keeps from every program, an administrator's with Full Disk Access included; the collection then reports the artifact as kept by macOS and reads nothing. No real one has been read yet: the parser is tested on made-up data, and is for an older macOS, if one allows it, and for files taken from an image of a disk.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

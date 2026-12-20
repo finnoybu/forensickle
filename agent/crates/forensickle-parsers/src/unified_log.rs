@@ -2344,6 +2344,17 @@ mod tests {
     }
 
     #[test]
+    fn a_file_of_the_log_that_is_not_read_changes_nothing() {
+        let alone = UnifiedLog.parse(&sources(trace(&plain))).unwrap();
+        let mut with = sources(trace(&plain));
+        with.push(SourceFile::from_bytes(
+            "/private/var/db/diagnostics/version.plist",
+            b"<?xml version=\"1.0\"?><plist><dict/></plist>".to_vec(),
+        ));
+        assert_eq!(UnifiedLog.parse(&with).unwrap(), alone);
+    }
+
+    #[test]
     fn what_cannot_be_read_is_said_and_never_a_panic() {
         // No file of wordings and no clock: the record is given, and
         // why it has no message.

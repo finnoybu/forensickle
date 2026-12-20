@@ -1681,9 +1681,10 @@ What decides which files Apple's reader passes over was not found:
   folder, where macOS's own account may be, can be read by root alone
   and is not collected.
 
-Still to do: collect `version.plist` with the log, so that the cut-offs
-are in the package; and say of each entry whether Apple's reader would
-give it, which needs the rule.
+`version.plist` is collected with the log since 2026-12-20, so that the
+cut-offs are in the package; it is kept and not read. Still to do: say
+of each entry whether Apple's reader would give it, which needs the
+rule.
 
 `parity/run_log_show.py` could not be used for this on macOS 27: the
 archive it puts together is one `log show` of that version will not
