@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use serde_json::{json, Map, Value};
 
 use crate::linux_packages::{begin, LOG_FIELDS, PACKAGE_FIELDS};
-use crate::sqlite::open_beside;
+use crate::sqlite::{open_beside, Database};
 use crate::{ParseError, SourceFile};
 
 /// The most tags, and bytes of data, RPM itself takes in a header.
@@ -131,7 +131,7 @@ impl<'a> Header<'a> {
 }
 
 /// `epoch:version-release`, with no epoch where the package has none.
-fn full_version(epoch: Option<u64>, version: &str, release: &str) -> String {
+pub(crate) fn full_version(epoch: Option<u64>, version: &str, release: &str) -> String {
     match epoch {
         Some(epoch) => format!("{epoch}:{version}-{release}"),
         None => format!("{version}-{release}"),
@@ -409,9 +409,32 @@ struct Item {
     transaction: i64,
     item: i64,
     repository: Option<i64>,
-    action: i64,
-    reason: i64,
-    state: i64,
+    action: String,
+    reason: String,
+    state: String,
+}
+
+/// The names dnf 5 keeps for its numbers, in a table of their own.
+fn names(database: &Database, table: &str) -> Result<BTreeMap<i64, String>, String> {
+    let mut names = BTreeMap::new();
+    if database.has_table(table) {
+        database.rows(table, &mut |number, row| {
+            if let Some(name) = row.text("name") {
+                names.insert(row.integer("id").unwrap_or(number), name);
+            }
+            Ok(())
+        })?;
+    }
+    Ok(names)
+}
+
+/// What a number stands for, as dnf 5 names it (`Reason Change`, given as
+/// `reason_change`).
+fn worded(number: i64, names: &BTreeMap<i64, String>) -> String {
+    names.get(&number).map_or_else(
+        || number.to_string(),
+        |name| name.to_lowercase().replace(' ', "_"),
+    )
 }
 
 struct Thing {
@@ -421,26 +444,42 @@ struct Thing {
 }
 
 /// An entry for each package of each of dnf's transactions, from
-/// `/var/lib/dnf/history.sqlite`, and one for each transaction that
-/// changed no package or that dnf kept the output of.
+/// `/var/lib/dnf/history.sqlite` or dnf 5's `transaction_history.sqlite`,
+/// and one for each transaction that changed no package or that dnf kept
+/// the output of.
 pub(crate) fn history(
     sources: &[SourceFile],
     source: &SourceFile,
     entries: &mut Vec<Value>,
 ) -> Result<(), ParseError> {
+    let five = source.original_path.ends_with("transaction_history.sqlite");
+    let log = if five { "dnf5_history" } else { "dnf_history" };
     let read = open_beside(sources, source)?.and_then(|database| {
+        let actions = names(&database, "trans_item_action")?;
+        let reasons = names(&database, "trans_item_reason")?;
+        let item_states = names(&database, "trans_item_state")?;
+        let states = names(&database, "trans_state")?;
+        let packages = names(&database, "pkg_name")?;
+        let architectures = names(&database, "arch")?;
         let mut items: BTreeMap<i64, Vec<Item>> = BTreeMap::new();
         database.rows("trans_item", &mut |number, row| {
             let get = |name: &str| row.integer(name);
             let transaction = get("trans_id").unwrap_or_default();
+            let word = |old: &str, new: &str, known: &[&str], kept: &BTreeMap<i64, String>| {
+                if five {
+                    worded(get(new).unwrap_or_default(), kept)
+                } else {
+                    named(get(old).unwrap_or_default(), known)
+                }
+            };
             items.entry(transaction).or_default().push(Item {
                 number: get("id").unwrap_or(number),
                 transaction,
                 item: get("item_id").unwrap_or_default(),
                 repository: get("repo_id"),
-                action: get("action").unwrap_or_default(),
-                reason: get("reason").unwrap_or_default(),
-                state: get("state").unwrap_or_default(),
+                action: word("action", "action_id", ACTIONS, &actions),
+                reason: word("reason", "reason_id", REASONS, &reasons),
+                state: word("state", "state_id", STATES, &item_states),
             });
             Ok(())
         })?;
@@ -452,13 +491,17 @@ pub(crate) fn history(
             things.insert(
                 row.integer("item_id").unwrap_or(number),
                 Thing {
-                    name: row.text("name"),
+                    name: row
+                        .text("name")
+                        .or_else(|| packages.get(&row.integer("name_id")?).cloned()),
                     version: Some(full_version(
                         epoch.map(|epoch| epoch as u64),
                         &part("version"),
                         &part("release"),
                     )),
-                    architecture: row.text("arch"),
+                    architecture: row
+                        .text("arch")
+                        .or_else(|| architectures.get(&row.integer("arch_id")?).cloned()),
                 },
             );
             Ok(())
@@ -499,6 +542,35 @@ pub(crate) fn history(
                 Ok(())
             })?;
         }
+        // dnf 5 has a table for this too, and was seen to leave it empty.
+        // What took the place of what is then told by the name: a package
+        // put in place of one the same transaction replaced.
+        if five && replaced.is_empty() {
+            for changes in items.values() {
+                for new in changes {
+                    if !matches!(new.action.as_str(), "upgrade" | "downgrade" | "reinstall") {
+                        continue;
+                    }
+                    let Some(thing) = things.get(&new.item) else {
+                        continue;
+                    };
+                    let same: Vec<(&Item, &Thing)> = changes
+                        .iter()
+                        .filter(|old| old.action == "replaced")
+                        .filter_map(|old| Some((old, things.get(&old.item)?)))
+                        .filter(|(_, old)| old.name.is_some() && old.name == thing.name)
+                        .collect();
+                    let alike = |old: &Thing| old.architecture == thing.architecture;
+                    let any_alike = same.iter().any(|(_, old)| alike(old));
+                    let olds = same
+                        .iter()
+                        .filter(|(_, old)| alike(old) || !any_alike)
+                        .map(|(old, _)| old.number)
+                        .collect();
+                    replaced.insert(new.number, olds);
+                }
+            }
+        }
         let mut output: BTreeMap<i64, Vec<String>> = BTreeMap::new();
         if database.has_table("console_output") {
             database.rows("console_output", &mut |_, row| {
@@ -520,7 +592,6 @@ pub(crate) fn history(
             let thing = things.get(&item.item);
             let name = thing.and_then(|thing| thing.name.clone());
             let version = thing.and_then(|thing| thing.version.clone());
-            let action = named(item.action, ACTIONS);
             // The version of the same package that this one took the
             // place of.
             let before: Vec<String> = replaced
@@ -532,14 +603,17 @@ pub(crate) fn history(
                 .filter_map(|old| old.version.clone())
                 .collect();
             // What is taken away is the old version.
-            let gone = matches!(item.action, 3 | 5 | 7 | 8 | 10);
+            let gone = matches!(
+                item.action.as_str(),
+                "downgraded" | "obsoleted" | "upgraded" | "remove" | "reinstalled" | "replaced"
+            );
             let (old, new) = if gone {
                 (version, None)
             } else {
                 ((!before.is_empty()).then(|| before.join(", ")), version)
             };
             for (field, value) in [
-                ("action", json!(action)),
+                ("action", json!(item.action)),
                 ("package", json!(name)),
                 (
                     "architecture",
@@ -547,9 +621,15 @@ pub(crate) fn history(
                 ),
                 ("old_version", json!(old)),
                 ("version", json!(new)),
-                ("reason", json!(named(item.reason, REASONS))),
-                ("automatic", json!(matches!(item.reason, 1 | 4))),
-                ("state", json!(named(item.state, STATES))),
+                ("reason", json!(item.reason)),
+                (
+                    "automatic",
+                    json!(matches!(
+                        item.reason.as_str(),
+                        "dependency" | "weak_dependency"
+                    )),
+                ),
+                ("state", json!(item.state)),
                 (
                     "repository",
                     json!(item
@@ -579,14 +659,19 @@ pub(crate) fn history(
             let user = row
                 .integer("user_id")
                 .filter(|user| *user >= 0 && *user != 0xFFFF_FFFF);
-            let state = row.integer("state").map(|state| named(state, STATES));
+            let state = if five {
+                row.integer("state_id").map(|state| worded(state, &states))
+            } else {
+                row.integer("state").map(|state| named(state, STATES))
+            };
+            let command = row.text(if five { "description" } else { "cmdline" });
             let mut entry = begin(source, LOG_FIELDS);
             for (field, value) in [
-                ("log", json!("dnf_history")),
+                ("log", json!(log)),
                 ("transaction", json!(id)),
                 ("time", json!(seconds("dt_begin"))),
                 ("end_time", json!(seconds("dt_end"))),
-                ("command_line", json!(row.text("cmdline"))),
+                ("command_line", json!(command)),
                 ("requested_by", json!(user.map(|user| user.to_string()))),
                 ("transaction_state", json!(state)),
                 (
@@ -611,7 +696,7 @@ pub(crate) fn history(
         // Changes whose transaction's own row is gone.
         for item in items.values().flatten() {
             let mut entry = begin(source, LOG_FIELDS);
-            entry.insert("log".into(), json!("dnf_history"));
+            entry.insert("log".into(), json!(log));
             entry.insert("transaction".into(), json!(item.transaction));
             entries.push(change(entry, item));
         }
@@ -619,7 +704,7 @@ pub(crate) fn history(
     });
     if let Err(why) = read {
         let mut entry = begin(source, LOG_FIELDS);
-        entry.insert("log".into(), json!("dnf_history"));
+        entry.insert("log".into(), json!(log));
         entry.insert("error".into(), json!(why));
         entries.push(Value::Object(entry));
     }
@@ -678,8 +763,19 @@ pub(crate) fn log_line(entry: &mut Map<String, Value>, line: &str) {
     if let Some(time) = dated {
         entry.insert("time".into(), json!(time));
         entry.insert("time_text".into(), json!(words[0]));
-        entry.insert("level".into(), json!(words.get(1)));
+        let mut level = words.get(1).copied();
         said = words.get(2).copied().unwrap_or_default();
+        // dnf 5 puts its process's number, as `[1234]`, before the level.
+        let process = level
+            .and_then(|word| word.strip_prefix('[')?.strip_suffix(']'))
+            .and_then(|number| number.parse::<u64>().ok());
+        if process.is_some() {
+            entry.insert("process_id".into(), json!(process));
+            let (next, rest) = said.split_once(' ').unwrap_or((said, ""));
+            level = Some(next);
+            said = rest;
+        }
+        entry.insert("level".into(), json!(level));
     } else if line.get(6..7) == Some(" ") && line.get(9..10) == Some(":") {
         // yum's `Mar 01 09:30:00`, with no year.
         if let (Some(stamp), Some(rest)) = (line.get(..15), line.get(16..)) {
@@ -898,6 +994,80 @@ mod tests {
             assert!(why.contains("package 2: the package's header is cut short"));
             assert_eq!(entries[2]["package"], "other");
         }
+    }
+
+    #[test]
+    fn dnf_5s_history_gives_each_package_by_the_names_it_keeps() {
+        let i = V::Integer;
+        let named = |names: &[&str]| -> Vec<(i64, Vec<V>)> {
+            (1..)
+                .zip(names)
+                .map(|(id, name)| (id, vec![V::Null, t(name)]))
+                .collect()
+        };
+        let file = database(&[
+            ("trans_state", "CREATE TABLE trans_state(id INTEGER PRIMARY KEY, name TEXT)", named(&["Started", "Ok", "Error"])),
+            ("trans_item_state", "CREATE TABLE trans_item_state(id INTEGER PRIMARY KEY, name TEXT)", named(&["Started", "Ok", "Error"])),
+            ("trans_item_action", "CREATE TABLE trans_item_action(id INTEGER PRIMARY KEY, name TEXT)", named(&["Install", "Upgrade", "Downgrade", "Reinstall", "Remove", "Replaced", "Reason Change"])),
+            ("trans_item_reason", "CREATE TABLE trans_item_reason(id INTEGER PRIMARY KEY, name TEXT)", named(&["Dependency", "User", "Clean", "Weak Dependency"])),
+            ("pkg_name", "CREATE TABLE pkg_name(id INTEGER PRIMARY KEY, name TEXT)", named(&["example", "old-example"])),
+            ("arch", "CREATE TABLE arch(id INTEGER PRIMARY KEY, name TEXT)", named(&["noarch", "x86_64"])),
+            ("repo", "CREATE TABLE repo(id INTEGER PRIMARY KEY, repoid TEXT)", vec![(1, vec![V::Null, t("updates")])]),
+            ("trans", "CREATE TABLE trans(id INTEGER PRIMARY KEY, dt_begin INTEGER, dt_end INTEGER, user_id INTEGER, description TEXT, comment TEXT, state_id INTEGER)", vec![
+                (1, vec![V::Null, i(MARCH), i(MARCH + 5), i(1000), t("dnf upgrade example"), t(""), i(2)]),
+                (2, vec![V::Null, i(MARCH + 60), V::Null, i(1000), t("dnf mark dependency example"), t("by hand"), i(3)]),
+            ]),
+            ("trans_item", "CREATE TABLE trans_item(id INTEGER PRIMARY KEY, trans_id INTEGER, item_id INTEGER, repo_id INTEGER, action_id INTEGER, reason_id INTEGER, state_id INTEGER)", vec![
+                (1, vec![V::Null, i(1), i(2), i(1), i(2), i(2), i(1)]),
+                (2, vec![V::Null, i(1), i(1), i(1), i(6), i(2), i(1)]),
+                (3, vec![V::Null, i(1), i(3), i(1), i(6), i(4), i(1)]),
+                (4, vec![V::Null, i(2), i(2), i(1), i(7), i(1), i(9)]),
+            ]),
+            ("rpm", "CREATE TABLE rpm(item_id INTEGER, name_id INTEGER, epoch INTEGER, version TEXT, release TEXT, arch_id INTEGER)", vec![
+                (1, vec![i(1), i(1), i(0), t("1.0"), t("1"), i(2)]),
+                (2, vec![i(2), i(1), i(0), t("1.1"), t("1"), i(2)]),
+                (3, vec![i(3), i(2), i(3), t("0.9"), t("1"), i(1)]),
+            ]),
+        ]);
+        let entries = PackageManagerLogs
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/usr/lib/sysimage/libdnf5/transaction_history.sqlite",
+                    file,
+                ),
+                SourceFile::from_bytes(
+                    "/var/log/dnf5.log",
+                    b"2024-03-01T09:30:00+0000 [42] INFO DNF5 finished\n".to_vec(),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("package_manager_logs", LOG_FIELDS, &entries);
+        assert_eq!(entries.len(), 5);
+        assert_eq!(entries[0]["log"], "dnf5_history");
+        assert_eq!(entries[0]["command_line"], "dnf upgrade example");
+        assert_eq!(entries[0]["transaction_state"], "ok");
+        assert_eq!(entries[0]["state"], "started");
+        assert_eq!(entries[0]["action"], "upgrade");
+        assert_eq!(entries[0]["package"], "example");
+        assert_eq!(entries[0]["architecture"], "x86_64");
+        assert_eq!(entries[0]["old_version"], "1.0-1");
+        assert_eq!(entries[0]["version"], "1.1-1");
+        assert_eq!(entries[0]["repository"], "updates");
+        assert_eq!(entries[1]["action"], "replaced");
+        assert_eq!(entries[1]["old_version"], "1.0-1");
+        assert_eq!(entries[1]["version"], Value::Null);
+        assert_eq!(entries[2]["package"], "old-example");
+        assert_eq!(entries[2]["old_version"], "3:0.9-1");
+        assert_eq!(entries[2]["automatic"], true);
+        assert_eq!(entries[3]["action"], "reason_change");
+        assert_eq!(entries[3]["comment"], "by hand");
+        assert_eq!(entries[3]["transaction_state"], "error");
+        // A number the database has no name for.
+        assert_eq!(entries[3]["state"], "9");
+        assert_eq!(entries[4]["log"], "dnf5");
+        assert_eq!(entries[4]["time"], MARCH * 1000);
+        assert_eq!(entries[4]["process_id"], 42);
+        assert_eq!(entries[4]["level"], "INFO");
     }
 
     #[test]

@@ -67,6 +67,7 @@ mod linux_environment;
 mod linux_files;
 mod linux_firewall;
 mod linux_network;
+mod linux_package_history;
 mod linux_packages;
 mod linux_rpm;
 mod linux_startup;

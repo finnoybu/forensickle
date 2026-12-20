@@ -1986,7 +1986,7 @@ SELinux refused, and failed sign-ins over SSH, with `su` and with `sudo`.
   SQLite: 492 and 498 changes, each with its transaction, package,
   architecture and action. The dates and command lines were compared by
   eye with `dnf history`. Upgrades, and failed transactions, are tested
-  on made-up data only. The version dnf 5 keeps (Fedora) is not read.
+  on made-up data only. The version dnf 5 keeps (Fedora) is below.
 - **firewalld's** zones were read by eye against the files. What it ships
   in `/usr/lib/firewalld` is read too, since a zone nobody has changed is
   only there. What a service it ships opens (`http`, port 80) is not
@@ -2038,6 +2038,41 @@ read.
 - **Not collected yet:** the history yum keeps on CentOS 7
   (`/var/lib/yum/history`) and the one zypper keeps on openSUSE
   (`/var/log/zypp/history`).
+
+### What yum, zypper and dnf 5 did: CentOS 7, openSUSE Leap 15.6, Fedora 45 (2026-12-20)
+
+Three virtual machines, from the publishers' images. On each, by script:
+packages installed, removed, upgraded, downgraded and reinstalled, a
+group or a pattern of them installed, one whose script fails before it
+is installed and one whose script fails after.
+
+- **yum's history** (CentOS 7, 13 transactions): all 83 changes agree
+  with a second reading of the database by SQLite, and in transaction,
+  action, package and version with `yum history info`. For 11 packages
+  replaced by an upgrade `yum` prints a repository with a question mark
+  (`@?base`). The history does not hold it, so it is empty here.
+- **dnf 5's history** (Fedora 45, 17 transactions): all 1,084 changes
+  agree with SQLite and with `dnf history info`, reasons and repositories
+  included. dnf 5 left every package's own state at `started`, in
+  transactions that went well too, so `transaction_state` is the one to
+  go by. It also left its table of what replaced what empty, so
+  `old_version` is told by the package's name.
+- **A failed script is not a failed install.** dnf 5 gives the whole
+  transaction as `error` where a script failed after its package was put
+  in place; yum gives the same case as done. `installed_packages` says
+  what is there.
+- **zypper's history** (openSUSE): every line is an entry, 676 of them,
+  with the 1,883 lines of what scripts said in 387 more. The 524 installs
+  and 97 patches agree with the file split a second way; zypper has no
+  command that shows this history. An upgrade is written as an install,
+  with no version before. A package that failed to install has no line of
+  its own, only what its script said. Adding, renaming and removing a
+  repository are in it.
+- **Fedora's packages**: 521, the same as `rpm -qa`.
+- Tested on made-up data only: a yum transaction that never ended,
+  packages yum skipped and errors yum kept. A repository whose address
+  was changed (`rurl`) is not tested at all. No older part of zypper's
+  history (`history-<date>.xz`) was seen.
 
 ### Linux audit log, mounts, names, trash and more of systemd (2026-12-19)
 

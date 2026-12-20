@@ -70,8 +70,34 @@
 //!   `reason` (`user`, `dependency`, `weak_dependency`, `group`, ...),
 //!   `state` and `repository`. A transaction that changed no package, or
 //!   that dnf kept the `output` of, has an entry of its own.
-//! - `yum`, `dnf` (`dnf.log`), `dnf_rpm` (`dnf.rpm.log`): one entry for
-//!   each line, with its `time` and `level`, and where it says what was
+//! - `dnf5_history` (`/usr/lib/sysimage/libdnf5/transaction_history.sqlite`,
+//!   Fedora): the same, by the names dnf 5 keeps in it. Two things differ.
+//!   A package's own `state` is `started` even where the transaction went
+//!   well, so go by `transaction_state` (`ok`, `error`, `started`). And
+//!   what an upgrade took the place of is told by the name: `old_version`
+//!   is that of the package of the same name the transaction replaced.
+//! - `yum_history` (`/var/lib/yum/history/history-<date>.sqlite`, Red Hat
+//!   7 and before): the same, with `return_code`, the package's `checksum`,
+//!   and `run_error` (the errors yum kept). yum writes the command without
+//!   its own name. `action` is in dnf's words, and `state` is `done`,
+//!   `not_done`, or `skipped` for a package left out. `transaction_state`
+//!   is `unfinished` where no end was written. `repository` is where that
+//!   version of the package last came from. The packages yum itself ran
+//!   with are not given.
+//! - `zypp_history` (`/var/log/zypp/history`, SUSE): one entry for each
+//!   line, its time with no zone (`time_local`). `action` is zypper's word:
+//!   `command`, `install` (an upgrade too: the version before is not
+//!   written), `remove`, `patch`, and for a repository `radd`, `rremove`,
+//!   `ralias` (renamed) and `rurl`. `requested_by` is `user@machine`, on a
+//!   package only where somebody asked for it: `automatic` is true where
+//!   it is empty. `command_line` of a package is that of the last
+//!   `command` before it, which zypper writes at the start of each run. A
+//!   patch has its `severity`, `category`, `old_state` and `state`. What a
+//!   package's scripts said has an entry of its own (`action` `output`),
+//!   before the package's line, or with no such line where it failed.
+//! - `yum`, `dnf` (`dnf.log`), `dnf_rpm` (`dnf.rpm.log`), `dnf5`
+//!   (`dnf5.log`, with its `process_id`): one entry for each line, with
+//!   its `time` and `level`, and where it says what was
 //!   done to a package, `action`, `package`, `architecture` and
 //!   `version` or `old_version`. yum writes no year: its time is only in
 //!   `time_text`.
@@ -326,7 +352,9 @@ fields!(LOG_FIELDS:
     "log", "line", "time", "time_local", "time_text", "end_local", "action", "package",
     "architecture", "old_version", "version", "automatic", "state", "conffile",
     "command_line", "requested_by", "run_error", "text", "level", "transaction", "end_time",
-    "transaction_state", "comment", "reason", "repository", "output",
+    "transaction_state", "comment", "reason", "repository", "output", "process_id",
+    "return_code", "checksum", "url", "old_repository", "severity", "category", "old_state",
+    "user_data",
 );
 
 pub struct PackageManagerLogs;
@@ -351,18 +379,26 @@ impl Parser for PackageManagerLogs {
             if crate::sqlite::is_side_file(name) {
                 continue;
             }
-            if name == "history.sqlite" {
+            if matches!(name, "history.sqlite" | "transaction_history.sqlite") {
                 crate::linux_rpm::history(sources, source, &mut entries)?;
+                continue;
+            }
+            if name.starts_with("history-") && name.ends_with(".sqlite") {
+                crate::linux_package_history::yum(sources, source, &mut entries)?;
                 continue;
             }
             let log = if name.starts_with("history.log") {
                 "apt_history"
+            } else if name.starts_with("history") {
+                "zypp_history"
             } else if name.starts_with("dpkg.log") {
                 "dpkg"
             } else if name.starts_with("yum") {
                 "yum"
             } else if name.starts_with("dnf.rpm") {
                 "dnf_rpm"
+            } else if name.starts_with("dnf5") {
+                "dnf5"
             } else if name.starts_with("dnf") {
                 "dnf"
             } else {
@@ -381,6 +417,9 @@ impl Parser for PackageManagerLogs {
             match log {
                 "apt_history" => apt_history(source, &text, &mut entries),
                 "dpkg" => dpkg_log(source, &text, &mut entries),
+                "zypp_history" => {
+                    crate::linux_package_history::zypp(source, &text, &mut entries);
+                }
                 _ => {
                     for (at, line) in text.lines().enumerate() {
                         if line.trim().is_empty() {
@@ -401,7 +440,7 @@ impl Parser for PackageManagerLogs {
 }
 
 /// `2024-03-01  09:30:00` as apt writes it, as `2024-03-01 09:30:00`.
-fn local(text: &str) -> Option<String> {
+pub(crate) fn local(text: &str) -> Option<String> {
     let words: Vec<&str> = text.split_whitespace().collect();
     let [date, time] = words[..] else {
         return None;
