@@ -546,6 +546,29 @@ def base64_or_twice(value) -> str:
     return inner if inner else text
 
 
+# The bit of a change's flags that each of Velociraptor's names for one
+# stands for, as seen on every record of a Mac's log of changes.
+FSEVENT_BITS = {
+    "fse_create_file": 0, "fse_delete": 1, "fse_stat_changed": 2, "fse_rename": 3, "fse_content_modified": 4,
+    "fse_finder_info_changed": 6, "fse_create_dir": 7, "fse_chown": 8, "fse_xattr_modified": 9,
+    "fse_xattr_removed": 10, "fse_clone": 14, "fse_mode_last_hlink": 19, "fse_mode_hlink": 20,
+    "issymboliclink": 22, "isfile": 23, "isdirectory": 24,
+}
+
+
+def fsevent_flags(value):
+    """A change's flags as their number, from the number or from the
+    names of the flags set. A name not known is left as it was written,
+    so that it shows as a difference and is not passed over."""
+    text = str(value).strip()
+    if re.fullmatch(r"\d+(\.0)?", text):
+        return int(float(text))
+    names = [name.strip().casefold() for name in text.split(",") if name.strip()]
+    if any(name not in FSEVENT_BITS for name in names):
+        return text
+    return sum(1 << FSEVENT_BITS[name] for name in names)
+
+
 def guid_or_bytes(value):
     """A GUID, from one written as a GUID or as the 32 hexadecimal digits of
     its bytes in the order they are stored (the first three parts are
@@ -920,6 +943,15 @@ COMPARATORS = {
     # A port, where one tool writes 0 for none; an address, where one
     # writes the address that means any or nothing at all.
     "port_or_none": lambda v: int(float(v)) or None,
+    # The folder a browser's cache is in, from a tool that names the
+    # folder and one that names a file in the `Cache_Data` under it.
+    "cache_folder": lambda v: str(v).strip().split("/Cache_Data")[0].rstrip("/"),
+    # A reply's status, as its number or as the line it came in
+    # ("HTTP/1.1 200 OK").
+    "http_status": lambda v: (re.findall(r"(?<![\d.])\d{3}(?!\d)", str(v)) or [None])[0],
+    "fsevent_flags": fsevent_flags,
+    # A path with or without the stroke it begins with.
+    "no_leading_slash": lambda v: str(v).strip().lstrip("/"),
     # Bytes written as base64, from a tool that writes them so twice
     # over: what it gives is the base64 of the base64.
     "base64_or_twice": base64_or_twice,

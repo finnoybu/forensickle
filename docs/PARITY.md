@@ -1565,6 +1565,8 @@ terminal that has Full Disk Access. Velociraptor 0.77.5 on the test Mac
 | `dock_items` | `MacOS.System.Dock` | 27 | 27 | At parity after two fields were added (below) |
 | `chrome_history` | `MacOS.Applications.Chrome.History` | 63 addresses | 63 | At parity |
 | `local_accounts` | `MacOS.System.Users` | 4 | 4 | Every value equal. One of its columns is not reported: the Apple account an account is joined to, which no account of the test Mac has |
+| `fsevents` | `MacOS.Forensics.FSEvents` | 245,700 | 245,700 | At parity: the path, the file's number and the flags equal on every record. Both read the files kept in one package |
+| `browser_cache` (Chrome, Edge, Brave) | `Generic.Applications.Chrome.Cache` | 6,968 | 6,968 | At parity: address, key, site, status, kind, encoding and the four times equal on all; the size of the body on all but 15 fetched in pieces. Velociraptor run without root on the caches as they were two hours after the package |
 
 What the comparison found, and what was changed for it:
 
@@ -1602,9 +1604,42 @@ Not compared, and why:
   Finder's preferences by its place in the file, where `finder_recents`
   gives the places it names; `Generic.Client.Info` is of Velociraptor's
   own client.
-- Not yet tried: `MacOS.Forensics.FSEvents` and
-  `MacOS.Logs.UnifiedLogsHunter`, which are large, and
-  `Generic.Applications.Chrome.Cache`.
+
+#### The unified log beside Velociraptor's own reader (2026-12-20)
+
+Velociraptor reads the log's trace files with a reader of its own
+(`MacOS.Logs.UnifiedLogsHunter`), so it is a third reading beside
+Forensickle's and Apple's. It was pointed at the files kept in one
+package, written back out, so that both read the same bytes.
+
+- **It gave records from 2 of the 268 trace files, and nothing from the
+  rest, with no word of why.** The two are the only ones whose chunks
+  are packed with LZ4; they were written before that Mac was upgraded
+  to macOS 27. The other 266 are packed with LZBITMAP, as everything
+  macOS 27 writes is. Velociraptor 0.77.5 cannot be a reference for
+  the log of a current Mac.
+- **On those two files, every log line it gives is among
+  Forensickle's**: 58,544 of 58,544, with the same second, thread,
+  wording, level, subsystem, category, sending library and process.
+  Its 84 records of a program's state are matched in number by
+  Forensickle's 84.
+- **Forensickle has 73 log lines more in those files.** Apple's
+  `log show` gives the same 73: it gave every log line Forensickle has
+  for both files when the whole store was paired with it.
+- **The message is the same in 57,375 of the 58,544** (98.0%). In the
+  other 1,169 a value is set out differently, and in each kind seen
+  Forensickle's is as `log show` writes it: a number the program
+  called unsigned is given as 4294967295 where Velociraptor writes -1;
+  a decimal has six places; a value the program asked to have hidden
+  behind a hash is written `<mask.hash: '...'>`; and a missing text is
+  `(null)`.
+
+Not compared, and why:
+
+- A harness would have to hold millions of records, and with
+  Velociraptor reading so little of a current log there is nothing for
+  it to check: the unified log has no reference named
+  `velociraptor_macos`.
 
 The same comparisons were made on the second Mac, on macOS 12: see
 "A second Mac" below.

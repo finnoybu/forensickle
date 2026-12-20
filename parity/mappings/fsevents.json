@@ -1,0 +1,43 @@
+{
+  "artifact_id": "fsevents",
+  "references": {
+    "velociraptor_macos": {
+      "source": "MacOS.Forensics.FSEvents",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "SourceFile",
+        "EntryId",
+        "EntryPath"
+      ],
+      "record_tolerance": 0.02,
+      "value_tolerance": 0.0,
+      "fields": {
+        "EntryPath": "path",
+        "EntryId": "event_id",
+        "EntryFlags": "flags",
+        "FileId": "node_id",
+        "SourceFile": "source",
+        "SourceMtime": "file_modified"
+      },
+      "compare": {
+        "EntryPath": "no_leading_slash",
+        "EntryId": "number",
+        "EntryFlags": "fsevent_flags",
+        "FileId": "number",
+        "SourceFile": "file_name",
+        "SourceMtime": "time_seconds"
+      },
+      "ignore": [
+        "_Source",
+        "SourceBtime",
+        "Version"
+      ],
+      "notes": [
+        "Velociraptor names the flags set on a change, and Forensickle gives their number with the changes they stand for; the names are turned into the number before the two are compared. On a run of 2026-12-20 over the same files, all 245,700 records paired, and the flags, the file's number and the path were equal on every one.",
+        "macOS writes these files as it goes: run one after the other on a live machine, the newest file may hold more for the second tool, and two records in a hundred may be in one alone.",
+        "Velociraptor gives with every record when the file it is from was made, and the version of the file's form. Forensickle gives the file's times once, with the file, in the package's manifest."
+      ]
+    }
+  }
+}

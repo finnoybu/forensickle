@@ -1,0 +1,70 @@
+{
+  "artifact_id": "browser_cache",
+  "references": {
+    "velociraptor_macos": {
+      "source": "Generic.Applications.Chrome.Cache",
+      "tool": "Velociraptor on macOS, run as root beside the agent",
+      "platform": "macos",
+      "key": [
+        "CacheDir",
+        "EntryID"
+      ],
+      "include_ours": {
+        "browser": "^(Chrome|Edge|Brave)$"
+      },
+      "record_tolerance": 0.1,
+      "value_tolerance": 0.0,
+      "value_tolerances": {
+        "LastUsed": 0.05,
+        "BodySize": 0.01
+      },
+      "fields": {
+        "CacheDir": "source",
+        "EntryID": "source",
+        "URL": "url",
+        "TopFrameSite": "top_site",
+        "Key": "cache_key",
+        "Status": "status",
+        "ContentType": "content_type",
+        "ContentEncoding": "content_encoding",
+        "BodySize": "body_size",
+        "CreationTime": "file_created",
+        "LastUsed": "last_used",
+        "RequestTime": "request_time",
+        "ResponseTime": "response_time",
+        "Headers": "response_headers"
+      },
+      "compare": {
+        "CacheDir": "cache_folder",
+        "EntryID": "file_name",
+        "URL": "exact",
+        "TopFrameSite": "exact",
+        "Key": "exact",
+        "Status": "http_status",
+        "ContentType": "exact",
+        "ContentEncoding": "exact",
+        "BodySize": "number",
+        "CreationTime": "time_seconds",
+        "LastUsed": "time_seconds",
+        "RequestTime": "time_seconds",
+        "ResponseTime": "time_seconds",
+        "Headers": "skip"
+      },
+      "ignore": [
+        "_Source",
+        "Format",
+        "State",
+        "Body",
+        "BodyStatus",
+        "Upload"
+      ],
+      "notes": [
+        "The browsers Velociraptor looks for on a Mac are Chrome, Edge, Brave and Chromium; of Forensickle's entries those of the first three are compared, and not Opera's or Firefox's.",
+        "A cache changes while its browser is open: one in ten of the reference's entries may be gone or new between the two readings, and one in twenty of the times an entry was last used may have moved on.",
+        "Velociraptor says which of Chromium's two layouts an entry is kept in, which on a Mac is always the one, and can be asked for the body of a reply; neither is a value of the entry, and they are not mapped.",
+        "The reply's headers are a list of names and values in both, set out differently, and are not compared value for value.",
+        "A reply the browser fetched in pieces is kept as a list of the pieces it has. Velociraptor gives such an entry a body of no size; Forensickle gives the size of the pieces held. One in a hundred of the sizes may differ for that: 15 of 6,968 did in a run on 2026-12-20, every one of them fetched in pieces."
+      ]
+    }
+  }
+}
