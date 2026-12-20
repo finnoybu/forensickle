@@ -64,6 +64,7 @@ pub mod leveldb;
 mod linux_accounts;
 mod linux_audit;
 mod linux_audit_rules;
+mod linux_vms;
 mod linux_environment;
 mod linux_files;
 mod linux_firewall;
@@ -612,6 +613,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_network::KnownHosts,
     &mac_network::SshHostKeys,
     &linux_audit_rules::AuditRules,
+    &linux_vms::VirtualMachines,
     &mac_network::DnsConfig,
     &mac_network::MacFirewall,
     &mac_management::ManagedPreferences,

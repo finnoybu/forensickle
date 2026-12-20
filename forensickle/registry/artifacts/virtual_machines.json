@@ -1,0 +1,42 @@
+{
+  "artifact_id": "virtual_machines",
+  "display_name": "Virtual Machines",
+  "category": "System and Software",
+  "description": "The virtual machines libvirt and VirtualBox keep: each machine with its disks, the folders of this machine it could reach and whether it could write to them, its network adapters and forwarded ports, devices given to it and its snapshots; the addresses libvirt gave them; and the log of each run, with the command each was started with and when each stopped. A program run inside a virtual machine is not seen by what watches the machine it runs on, and these files are often what is left to say that it was there. Disk images and saved memory are looked up where they are and not collected.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/libvirt/qemu/*.xml",
+        "/etc/libvirt/qemu/networks/*.xml",
+        "/run/libvirt/qemu/*.xml",
+        "/var/lib/libvirt/qemu/snapshot/*/*.xml",
+        "/var/lib/libvirt/dnsmasq/*.status",
+        "/var/log/libvirt/qemu/*.log",
+        "/var/log/libvirt/qemu/*.log.*",
+        "~/.config/libvirt/qemu/*.xml",
+        "~/.config/libvirt/qemu/snapshot/*/*.xml",
+        "~/.cache/libvirt/qemu/log/*.log",
+        "~/.cache/libvirt/qemu/log/*.log.*",
+        "~/.config/VirtualBox/VirtualBox.xml",
+        "~/.config/VirtualBox/VirtualBox.xml-prev",
+        "~/.config/VirtualBox/VBoxSVC.log",
+        "~/.config/VirtualBox/VBoxSVC.log.*",
+        "~/VirtualBox VMs/*/*.vbox",
+        "~/VirtualBox VMs/*/*.vbox-prev",
+        "~/VirtualBox VMs/*/Logs/VBox.log",
+        "~/VirtualBox VMs/*/Logs/VBox.log.*"
+      ],
+      "module": "virtual_machines",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "anti_forensics",
+    "system_state"
+  ]
+}

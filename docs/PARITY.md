@@ -2194,6 +2194,38 @@ daemon with no rules, was read as it was.
   and are not read. A host key that `sshd_config` keeps somewhere else
   is not followed.
 
+### Virtual machines on Linux (`virtual_machines`, 2026-12-20)
+
+What libvirt and VirtualBox keep of the machines they run, checked on a
+Debian 13 test machine running libvirt 11.3 (QEMU 10.0) and VirtualBox
+7.2. Activity was made for it: machines run, stopped, saved, given a
+snapshot, given folders of the machine and forwarded ports, taken off
+VirtualBox's list with their files left, and removed from libvirt with
+their logs left; one person's own libvirt machine as well as the
+system's.
+
+- **Agrees with `virsh` and `VBoxManage`**: every machine, with its
+  identifier, memory, processors and state (`virsh list --all`,
+  `dominfo`), each disk (`domblklist`, `VBoxManage list hdds`, including
+  a differencing disk and where it is attached), each adapter and its
+  address (`domiflist`, `showvminfo`), the snapshots (`snapshot-list`),
+  the DHCP leases (`net-dhcp-leases`), VirtualBox's port forward and
+  shared folders and the time a machine's state last changed
+  (`showvminfo --machinereadable`), and the machines on VirtualBox's list
+  (`list vms`). The lines of VirtualBox's logs agree in number with the
+  files (6,671 for the machines, 456 for its service), and libvirt's
+  starts (4) and stops (3) with the lines that say so.
+- **What the commands no longer show is kept**: a VirtualBox machine
+  taken off the list is still read from its folder, with `registered`
+  false, and a libvirt machine removed has its log, whose start names its
+  network address and so the lease it was given.
+- **Only the usual folder is collected**: a VirtualBox machine kept
+  elsewhere is named in the list and its own files are not read, and a
+  disk image or saved memory is looked up where it is and not collected.
+- **Not covered**: VMware, Hyper-V, Proxmox, GNOME Boxes' own files and
+  any other hypervisor; libvirt's machines kept by other services (LXC,
+  Xen). These were not seen here, and nothing is claimed for them.
+
 ### Linux audit log, mounts, names, trash and more of systemd (2026-12-19)
 
 With these, every artifact defined for Linux has a parser. Each was read

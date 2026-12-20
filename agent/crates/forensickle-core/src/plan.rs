@@ -106,6 +106,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "process_environment",
     "mount_info",
     "docker_containers",
+    "virtual_machines",
     "pam_config",
     "environment_vars",
     "dns_config",

@@ -1,0 +1,1446 @@
+//! `virtual_machines` (Linux): the virtual machines libvirt and VirtualBox
+//! keep on the machine, what each could reach on it, and when each ran.
+//! A program run inside a virtual machine is not seen by what watches the
+//! machine it runs on; these files are often what is left to say that it
+//! was there, what it was given, and when it ran.
+//!
+//! Read from what each keeps on disk; nothing is run:
+//! - libvirt, the system's: the machines it knows (`/etc/libvirt/qemu`),
+//!   those running now (`/run/libvirt/qemu`), their snapshots
+//!   (`/var/lib/libvirt/qemu/snapshot`), its networks, the addresses its
+//!   DHCP server gave (`/var/lib/libvirt/dnsmasq/*.status`), and the log
+//!   of each machine (`/var/log/libvirt/qemu`). A person's own libvirt
+//!   keeps the same under `~/.config/libvirt` and `~/.cache/libvirt`.
+//! - VirtualBox: each person's list of machines (`VirtualBox.xml`), each
+//!   machine's settings (`<name>.vbox`, and the copy before its last change,
+//!   `.vbox-prev`), and the logs of each machine's last four runs
+//!   (`VBox.log`) and of VirtualBox's service. Only machines in the usual
+//!   folder (`~/VirtualBox VMs`) are collected; one kept elsewhere is
+//!   named in the list, with `registered`, and its own files are not.
+//!
+//! By `record`, each with `hypervisor` (`libvirt`, `virtualbox`) and the
+//! `machine` it is about:
+//!   `machine`       `machine_uuid`, `os_type`, `memory_mb`, `cpus`,
+//!                   `description`; for libvirt, the machine `state` and
+//!                   its `process_id` where it is running; for VirtualBox,
+//!                   `time` (when its state last changed), `registered`
+//!                   (whether its person's list still names it: false is a
+//!                   machine taken off the list and left on disk; the copy
+//!                   of the list from before its last change is not asked)
+//!                   and
+//!                   `previous_copy` (from `.vbox-prev`)
+//!   `disk`          `disk_path` (made whole where it was written relative
+//!                   to the settings), `disk_format`, `device` (where it
+//!                   is attached; empty for one that is not), `read_only`.
+//!                   The file is looked up where the agent runs
+//!                   (`on_disk_*`) and not collected
+//!   `saved_state`   VirtualBox's file of a machine's memory, saved when it
+//!                   was set aside: `disk_path`, looked up the same way
+//!   `shared_folder` a folder of this machine the virtual one can reach:
+//!                   `host_path`, `guest_name` (what the guest calls it)
+//!                   and `writable`
+//!   `adapter`       a network adapter: `mac`, `network` (`nat`,
+//!                   `bridged`, a libvirt network's name, ...), `device`
+//!                   (the interface or bridge it is joined to)
+//!   `port_forward`  a port of this machine passed to the virtual one:
+//!                   `protocol`, `host_ip`, `host_port`, `guest_ip`,
+//!                   `guest_port`
+//!   `passthrough`   a device of this machine given to the virtual one
+//!                   (USB, PCI): `device`
+//!   `snapshot`      `snapshot`, `time` (when it was taken), `state` (of
+//!                   the machine then), `description`
+//!   `registration`  a machine on a person's VirtualBox list:
+//!                   `machine_uuid`, `settings_file`
+//!   `network`       a libvirt network, or a VirtualBox DHCP server:
+//!                   `network`, `bridge`, `forward_mode`, `address_range`
+//!   `lease`         an address libvirt's DHCP server gave: `ip_address`,
+//!                   `mac`, `expires`, and `machine` where an adapter has
+//!                   that network address, or else where a start in a
+//!                   machine's log gave it to QEMU: a machine libvirt no
+//!                   longer has can still have its log
+//!   `log`           a line of a log, with `line` and `text`, and `time`
+//!                   where it can be told. In libvirt's, each start of
+//!                   the machine is one entry with `state` `starting` and
+//!                   the `command_line` QEMU was started with, and each
+//!                   stop has `state` `shutting down` and its `reason`
+//!                   (`destroyed`, `shutdown`, `saved`, ...). In
+//!                   VirtualBox's, a line's time is when the log was opened
+//!                   and how long after that the line was written, and a
+//!                   change of the machine's state is in `state`
+//! Times are UTC epoch ms.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use forensickle_core::Platform;
+use serde_json::{json, Map, Value};
+
+use crate::lnk::USER_FILE_HASH_LIMIT;
+use crate::mac_startup::{begin, file_name};
+use crate::{blank_on_disk, Endpoint, OnDisk, ParseError, Parser, SourceFile};
+
+const FIELDS: &[&str] = &[
+    "path",
+    "name",
+    "username",
+    "user_sid",
+    "file_created",
+    "file_modified",
+    "file_accessed",
+    "file_changed",
+    "file_size",
+    "record",
+    "hypervisor",
+    "machine",
+    "machine_uuid",
+    "previous_copy",
+    "registered",
+    "os_type",
+    "memory_mb",
+    "cpus",
+    "state",
+    "reason",
+    "process_id",
+    "description",
+    "settings_file",
+    "disk_path",
+    "disk_format",
+    "device",
+    "read_only",
+    "host_path",
+    "guest_name",
+    "writable",
+    "mac",
+    "network",
+    "bridge",
+    "forward_mode",
+    "address_range",
+    "protocol",
+    "host_ip",
+    "host_port",
+    "guest_ip",
+    "guest_port",
+    "ip_address",
+    "expires",
+    "snapshot",
+    "time",
+    "time_text",
+    "line",
+    "text",
+    "command_line",
+    "on_disk_found",
+    "on_disk_size",
+    "on_disk_modified",
+    "on_disk_created",
+    "on_disk_accessed",
+    "on_disk_changed",
+    "on_disk_md5",
+    "on_disk_sha1",
+    "on_disk_sha256",
+    "on_disk_unchanged",
+    "error",
+];
+
+const LOOKUP: [OnDisk; 1] = [OnDisk {
+    prefix: "on_disk",
+    path: "disk_path",
+    modified: None,
+    size: None,
+    sha1: None,
+    packages: false,
+    hash_limit: Some(USER_FILE_HASH_LIMIT),
+    size_low_32: false,
+}];
+
+pub struct VirtualMachines;
+
+impl Parser for VirtualMachines {
+    fn artifact_id(&self) -> &'static str {
+        "virtual_machines"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Linux]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        FIELDS
+    }
+
+    fn endpoint(&self) -> Endpoint {
+        Endpoint {
+            files: &LOOKUP,
+            ..Endpoint::default()
+        }
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        // What one file says is needed to read another: which machines a
+        // person's VirtualBox list names, and which machine has an address.
+        let mut registered: Option<BTreeSet<String>> = None;
+        for source in sources {
+            // The list as it is, not the copy kept from before its last
+            // change, which can still name a machine taken off it.
+            let path = &source.original_path;
+            if kind(path) == Kind::VirtualBoxList && !path.ends_with("-prev") {
+                let text = crate::linux_packages::plain_text(source)?.unwrap_or_default();
+                let listed = registered.get_or_insert_with(BTreeSet::new);
+                if let Ok(document) = roxmltree::Document::parse(&text) {
+                    for entry in elements(document.root_element(), "MachineEntry") {
+                        listed.extend(entry.attribute("src").map(str::to_string));
+                    }
+                }
+            }
+        }
+        let mut entries = Vec::new();
+        for source in sources {
+            let path = source.original_path.as_str();
+            let kind = kind(path);
+            let text = match crate::linux_packages::plain_text(source)? {
+                Ok(text) => text,
+                Err(why) => {
+                    let mut entry = start(source, kind.hypervisor(), None);
+                    entry.insert("error".into(), json!(why));
+                    entries.push(Value::Object(entry));
+                    continue;
+                }
+            };
+            let read = match kind {
+                Kind::Domain => libvirt_domain(source, &text, &mut entries),
+                Kind::Status => libvirt_status(source, &text, &mut entries),
+                Kind::Snapshot => libvirt_snapshot(source, &text, &mut entries),
+                Kind::Network => libvirt_network(source, &text, &mut entries),
+                Kind::Leases => {
+                    leases(source, &text, &mut entries);
+                    Ok(())
+                }
+                Kind::LibvirtLog => {
+                    libvirt_log(source, &text, &mut entries);
+                    Ok(())
+                }
+                Kind::VirtualBoxList => virtualbox_list(source, &text, &mut entries),
+                Kind::VirtualBoxMachine => {
+                    virtualbox_machine(source, &text, registered.as_ref(), &mut entries)
+                }
+                Kind::VirtualBoxLog => {
+                    virtualbox_log(source, &text, &mut entries);
+                    Ok(())
+                }
+            };
+            if let Err(why) = read {
+                let mut entry = start(source, kind.hypervisor(), None);
+                entry.insert("error".into(), json!(why));
+                entries.push(Value::Object(entry));
+            }
+        }
+        // An address the DHCP server gave, to the machine with that adapter,
+        // or, for one libvirt no longer has, whose start in its log names it.
+        let mut machines: BTreeMap<String, Value> = BTreeMap::new();
+        for entry in &entries {
+            if entry["record"] == "log" && entry["state"] == "starting" {
+                let command = entry["command_line"].as_str().unwrap_or_default();
+                for (at, _) in command.match_indices("\"mac\":\"") {
+                    let mac: String = command[at + 7..].chars().take(17).collect();
+                    machines.insert(mac.to_ascii_lowercase(), entry["machine"].clone());
+                }
+            }
+        }
+        for entry in entries.iter().filter(|entry| entry["record"] == "adapter") {
+            if let Some(mac) = entry["mac"].as_str() {
+                machines.insert(mac.to_ascii_lowercase(), entry["machine"].clone());
+            }
+        }
+        for entry in entries
+            .iter_mut()
+            .filter(|entry| entry["record"] == "lease")
+        {
+            let found = entry["mac"]
+                .as_str()
+                .and_then(|mac| machines.get(&mac.to_ascii_lowercase()))
+                .cloned();
+            if let Some(machine) = found {
+                entry["machine"] = machine;
+            }
+        }
+        Ok(entries)
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kind {
+    Domain,
+    Status,
+    Snapshot,
+    Network,
+    Leases,
+    LibvirtLog,
+    VirtualBoxList,
+    VirtualBoxMachine,
+    VirtualBoxLog,
+}
+
+impl Kind {
+    fn hypervisor(self) -> &'static str {
+        match self {
+            Kind::VirtualBoxList | Kind::VirtualBoxMachine | Kind::VirtualBoxLog => "virtualbox",
+            _ => "libvirt",
+        }
+    }
+}
+
+/// What a file is, by where it is.
+fn kind(path: &str) -> Kind {
+    let name = file_name(path);
+    if name.starts_with("VirtualBox.xml") {
+        Kind::VirtualBoxList
+    } else if name.ends_with(".vbox") || name.ends_with(".vbox-prev") {
+        Kind::VirtualBoxMachine
+    } else if name.starts_with("VBox") {
+        Kind::VirtualBoxLog
+    } else if name.ends_with(".status") {
+        Kind::Leases
+    } else if path.contains("/snapshot/") {
+        Kind::Snapshot
+    } else if path.contains("/networks/") {
+        Kind::Network
+    } else if path.starts_with("/run/") {
+        Kind::Status
+    } else if name.ends_with(".xml") {
+        Kind::Domain
+    } else {
+        Kind::LibvirtLog
+    }
+}
+
+fn start(source: &SourceFile, hypervisor: &str, record: Option<&str>) -> Map<String, Value> {
+    let mut entry = begin(source, FIELDS);
+    blank_on_disk(&mut entry);
+    entry.insert("hypervisor".into(), json!(hypervisor));
+    entry.insert("record".into(), json!(record));
+    entry
+}
+
+fn set(entry: &mut Map<String, Value>, field: &str, value: Option<impl Into<Value>>) {
+    if let Some(value) = value {
+        entry.insert(field.into(), value.into());
+    }
+}
+
+fn elements<'a, 'i>(
+    node: roxmltree::Node<'a, 'i>,
+    tag: &'a str,
+) -> impl Iterator<Item = roxmltree::Node<'a, 'i>> + 'a {
+    node.descendants().filter(move |n| n.has_tag_name(tag))
+}
+
+fn child<'a, 'i>(node: roxmltree::Node<'a, 'i>, tag: &str) -> Option<roxmltree::Node<'a, 'i>> {
+    node.children().find(|n| n.has_tag_name(tag))
+}
+
+fn child_text(node: roxmltree::Node<'_, '_>, tag: &str) -> Option<String> {
+    child(node, tag)?.text().map(|text| text.trim().to_string())
+}
+
+fn document(text: &str) -> Result<roxmltree::Document<'_>, String> {
+    roxmltree::Document::parse(text).map_err(|why| format!("not read: {why}"))
+}
+
+// -------------------------------------------------------------- libvirt
+
+/// A size libvirt gives with its unit, in MiB.
+fn mebibytes(node: Option<roxmltree::Node<'_, '_>>) -> Option<u64> {
+    let node = node?;
+    let amount: u64 = node.text()?.trim().parse().ok()?;
+    let unit = node.attribute("unit").unwrap_or("KiB");
+    let bytes = match unit.to_ascii_lowercase().as_str() {
+        "b" | "bytes" => amount,
+        "k" | "kib" => amount << 10,
+        "kb" => amount * 1000,
+        "m" | "mib" => amount << 20,
+        "mb" => amount * 1_000_000,
+        "g" | "gib" => amount << 30,
+        "gb" => amount * 1_000_000_000,
+        "t" | "tib" => amount << 40,
+        _ => return None,
+    };
+    Some(bytes >> 20)
+}
+
+/// A machine libvirt keeps: itself, and its disks, shared folders,
+/// adapters and the devices given to it.
+fn libvirt_domain(source: &SourceFile, text: &str, entries: &mut Vec<Value>) -> Result<(), String> {
+    let document = document(text)?;
+    domain(source, document.root_element(), entries);
+    Ok(())
+}
+
+fn domain(source: &SourceFile, root: roxmltree::Node<'_, '_>, entries: &mut Vec<Value>) {
+    let name = child_text(root, "name");
+    let new = |record: &str| {
+        let mut entry = start(source, "libvirt", Some(record));
+        set(&mut entry, "machine", name.clone());
+        entry
+    };
+    let mut machine = new("machine");
+    set(&mut machine, "machine_uuid", child_text(root, "uuid"));
+    set(&mut machine, "memory_mb", mebibytes(child(root, "memory")));
+    set(
+        &mut machine,
+        "cpus",
+        child_text(root, "vcpu").and_then(|cpus| cpus.parse::<u64>().ok()),
+    );
+    let os = child(root, "os").and_then(|os| child(os, "type"));
+    set(
+        &mut machine,
+        "os_type",
+        os.map(|os| {
+            [os.attribute("arch"), os.attribute("machine"), os.text()]
+                .into_iter()
+                .flatten()
+                .collect::<Vec<_>>()
+                .join(" ")
+        }),
+    );
+    let said: Vec<String> = ["title", "description"]
+        .iter()
+        .filter_map(|tag| child_text(root, tag))
+        .collect();
+    set(
+        &mut machine,
+        "description",
+        (!said.is_empty()).then(|| said.join("\n")),
+    );
+    entries.push(Value::Object(machine));
+    let Some(devices) = child(root, "devices") else {
+        return;
+    };
+    for device in devices.children().filter(roxmltree::Node::is_element) {
+        let source_of = child(device, "source");
+        let from = |key: &str| source_of.and_then(|s| s.attribute(key)).map(str::to_string);
+        let target = child(device, "target");
+        let read_only = child(device, "readonly").is_some();
+        match device.tag_name().name() {
+            "disk" => {
+                let mut entry = new("disk");
+                let place = from("file").or_else(|| from("dev")).or_else(|| {
+                    let name = from("name")?;
+                    Some(match from("protocol") {
+                        Some(protocol) => format!("{protocol}:{name}"),
+                        None => name,
+                    })
+                });
+                set(&mut entry, "disk_path", place);
+                set(
+                    &mut entry,
+                    "disk_format",
+                    child(device, "driver").and_then(|d| d.attribute("type")),
+                );
+                let kind = device.attribute("device").unwrap_or("disk");
+                set(
+                    &mut entry,
+                    "device",
+                    target
+                        .and_then(|t| t.attribute("dev"))
+                        .map(|dev| format!("{kind} {dev}")),
+                );
+                entry.insert("read_only".into(), json!(read_only));
+                entries.push(Value::Object(entry));
+            }
+            "filesystem" => {
+                let mut entry = new("shared_folder");
+                set(
+                    &mut entry,
+                    "host_path",
+                    from("dir").or_else(|| from("file")),
+                );
+                set(
+                    &mut entry,
+                    "guest_name",
+                    target.and_then(|t| t.attribute("dir")),
+                );
+                entry.insert("writable".into(), json!(!read_only));
+                entries.push(Value::Object(entry));
+            }
+            "interface" => {
+                let mut entry = new("adapter");
+                set(
+                    &mut entry,
+                    "mac",
+                    child(device, "mac").and_then(|m| m.attribute("address")),
+                );
+                let kind = device.attribute("type");
+                set(
+                    &mut entry,
+                    "network",
+                    from("network").or_else(|| kind.map(str::to_string)),
+                );
+                set(
+                    &mut entry,
+                    "device",
+                    from("bridge")
+                        .or_else(|| from("dev"))
+                        .or_else(|| target.and_then(|t| t.attribute("dev")).map(str::to_string)),
+                );
+                let mac = entry.get("mac").cloned();
+                entries.push(Value::Object(entry));
+                // What `passt` passes on, for a person's own machine.
+                for forward in elements(device, "portForward") {
+                    for range in elements(forward, "range") {
+                        let mut entry = new("port_forward");
+                        set(&mut entry, "mac", mac.clone());
+                        set(&mut entry, "protocol", forward.attribute("proto"));
+                        set(&mut entry, "host_ip", forward.attribute("address"));
+                        set(&mut entry, "host_port", range.attribute("start"));
+                        set(&mut entry, "guest_port", range.attribute("to"));
+                        entries.push(Value::Object(entry));
+                    }
+                }
+            }
+            "hostdev" => {
+                let mut entry = new("passthrough");
+                let kind = device.attribute("type").unwrap_or("device");
+                let said = source_of.map(|s| {
+                    let mut parts = vec![kind.to_string()];
+                    for part in s.descendants().filter(roxmltree::Node::is_element).skip(1) {
+                        let attributes: Vec<String> = part
+                            .attributes()
+                            .map(|a| format!("{}={}", a.name(), a.value()))
+                            .collect();
+                        parts.push(format!(
+                            "{} {}",
+                            part.tag_name().name(),
+                            attributes.join(" ")
+                        ));
+                    }
+                    parts.join("; ")
+                });
+                set(&mut entry, "device", said);
+                entries.push(Value::Object(entry));
+            }
+            _ => {}
+        }
+    }
+}
+
+/// A machine running now: libvirt's record of it, its state and process.
+fn libvirt_status(source: &SourceFile, text: &str, entries: &mut Vec<Value>) -> Result<(), String> {
+    let document = document(text)?;
+    let root = document.root_element();
+    let domain = child(root, "domain");
+    let mut entry = start(source, "libvirt", Some("machine"));
+    set(
+        &mut entry,
+        "machine",
+        domain.and_then(|d| child_text(d, "name")),
+    );
+    set(
+        &mut entry,
+        "machine_uuid",
+        domain.and_then(|d| child_text(d, "uuid")),
+    );
+    set(&mut entry, "state", root.attribute("state"));
+    set(&mut entry, "reason", root.attribute("reason"));
+    set(
+        &mut entry,
+        "process_id",
+        root.attribute("pid")
+            .and_then(|pid| pid.parse::<u64>().ok()),
+    );
+    entries.push(Value::Object(entry));
+    Ok(())
+}
+
+fn libvirt_snapshot(
+    source: &SourceFile,
+    text: &str,
+    entries: &mut Vec<Value>,
+) -> Result<(), String> {
+    let document = document(text)?;
+    let root = document.root_element();
+    let mut entry = start(source, "libvirt", Some("snapshot"));
+    set(
+        &mut entry,
+        "machine",
+        child(root, "domain").and_then(|d| child_text(d, "name")),
+    );
+    set(&mut entry, "snapshot", child_text(root, "name"));
+    set(&mut entry, "description", child_text(root, "description"));
+    set(&mut entry, "state", child_text(root, "state"));
+    set(
+        &mut entry,
+        "time",
+        child_text(root, "creationTime")
+            .and_then(|seconds| seconds.parse::<i64>().ok())
+            .map(|seconds| seconds * 1000),
+    );
+    entries.push(Value::Object(entry));
+    Ok(())
+}
+
+fn libvirt_network(
+    source: &SourceFile,
+    text: &str,
+    entries: &mut Vec<Value>,
+) -> Result<(), String> {
+    let document = document(text)?;
+    let root = document.root_element();
+    let mut entry = start(source, "libvirt", Some("network"));
+    set(&mut entry, "network", child_text(root, "name"));
+    set(
+        &mut entry,
+        "bridge",
+        child(root, "bridge").and_then(|b| b.attribute("name")),
+    );
+    set(
+        &mut entry,
+        "forward_mode",
+        child(root, "forward").map(|f| f.attribute("mode").unwrap_or("nat")),
+    );
+    let ranges: Vec<String> = elements(root, "ip")
+        .map(|ip| {
+            let mut said = [
+                ip.attribute("address"),
+                ip.attribute("netmask").or(ip.attribute("prefix")),
+            ]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join("/");
+            for range in elements(ip, "range") {
+                let ends: Vec<&str> = [range.attribute("start"), range.attribute("end")]
+                    .into_iter()
+                    .flatten()
+                    .collect();
+                said.push_str(&format!(", DHCP {}", ends.join(" to ")));
+            }
+            said
+        })
+        .collect();
+    set(
+        &mut entry,
+        "address_range",
+        (!ranges.is_empty()).then(|| ranges.join("; ")),
+    );
+    entries.push(Value::Object(entry));
+    Ok(())
+}
+
+/// The addresses libvirt's DHCP server gave, as `dnsmasq` keeps them.
+fn leases(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    let given: Value = match serde_json::from_str(if text.trim().is_empty() { "[]" } else { text })
+    {
+        Ok(given) => given,
+        Err(why) => {
+            let mut entry = start(source, "libvirt", Some("lease"));
+            entry.insert("error".into(), json!(format!("not read: {why}")));
+            entries.push(Value::Object(entry));
+            return;
+        }
+    };
+    for lease in given.as_array().into_iter().flatten() {
+        let mut entry = start(source, "libvirt", Some("lease"));
+        set(&mut entry, "ip_address", lease["ip-address"].as_str());
+        set(&mut entry, "mac", lease["mac-address"].as_str());
+        set(&mut entry, "guest_name", lease["hostname"].as_str());
+        set(
+            &mut entry,
+            "expires",
+            lease["expiry-time"].as_i64().map(|seconds| seconds * 1000),
+        );
+        entry.insert("text".into(), json!(lease.to_string()));
+        entries.push(Value::Object(entry));
+    }
+}
+
+/// `2024-03-01 09:30:00.123+0000` as libvirt writes it, or QEMU's
+/// `2024-03-01T09:30:00.123456Z`, to UTC epoch ms.
+fn logged_time(text: &str) -> Option<i64> {
+    let stamp = text.get(..19)?;
+    let rest = &text[19..];
+    let (fraction, zone) = match rest.find(['+', '-', 'Z']) {
+        Some(at) => (&rest[..at], &rest[at..]),
+        None => (rest, ""),
+    };
+    let iso = format!("{}{}", stamp.replacen(' ', "T", 1), fraction);
+    let utc = crate::wer::iso_time(&iso)?;
+    let offset = match zone.get(..1) {
+        Some(sign @ ("+" | "-")) => {
+            let digits: String = zone[1..]
+                .chars()
+                .filter(char::is_ascii_digit)
+                .take(4)
+                .collect();
+            let minutes = digits.get(..2)?.parse::<i64>().ok()? * 60
+                + digits.get(2..4)?.parse::<i64>().ok()?;
+            if sign == "-" {
+                -minutes
+            } else {
+                minutes
+            }
+        }
+        _ => 0,
+    };
+    Some(utc - offset * 60_000)
+}
+
+/// libvirt's log of one machine: an entry for each start, with the command
+/// it ran, and for each other line.
+fn libvirt_log(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    let machine = file_name(&source.original_path)
+        .split(".log")
+        .next()
+        .map(str::to_string);
+    let lines: Vec<&str> = text.lines().collect();
+    let mut at = 0;
+    while at < lines.len() {
+        let line = lines[at];
+        let first = at;
+        at += 1;
+        if line.trim().is_empty() {
+            continue;
+        }
+        let mut entry = start(source, "libvirt", Some("log"));
+        set(&mut entry, "machine", machine.clone());
+        entry.insert("line".into(), json!(first + 1));
+        let time = logged_time(line);
+        set(&mut entry, "time", time);
+        let said = match line.find(": ") {
+            Some(colon) if time.is_some() && colon <= 30 => &line[colon + 2..],
+            _ => line,
+        };
+        let mut whole = vec![line];
+        if said.starts_with("starting up") {
+            entry.insert("state".into(), json!("starting"));
+            // The command, a line for each part, each but the last ending
+            // with a backslash.
+            let mut command = Vec::new();
+            while at < lines.len() {
+                let part = lines[at];
+                whole.push(part);
+                at += 1;
+                match part.strip_suffix(" \\") {
+                    Some(part) => command.push(part),
+                    None => {
+                        command.push(part);
+                        break;
+                    }
+                }
+            }
+            entry.insert("command_line".into(), json!(command.join(" ")));
+        } else if let Some(reason) = said.strip_prefix("shutting down") {
+            entry.insert("state".into(), json!("shutting down"));
+            set(
+                &mut entry,
+                "reason",
+                reason.split("reason=").nth(1).map(|r| r.trim().to_string()),
+            );
+        }
+        entry.insert("text".into(), json!(whole.join("\n")));
+        entries.push(Value::Object(entry));
+    }
+}
+
+// ----------------------------------------------------------- VirtualBox
+
+/// A person's VirtualBox list: the machines it names, and its networks.
+fn virtualbox_list(
+    source: &SourceFile,
+    text: &str,
+    entries: &mut Vec<Value>,
+) -> Result<(), String> {
+    let document = document(text)?;
+    let root = document.root_element();
+    let previous = source.original_path.ends_with("-prev");
+    for listed in elements(root, "MachineEntry") {
+        let mut entry = start(source, "virtualbox", Some("registration"));
+        set(
+            &mut entry,
+            "machine_uuid",
+            listed.attribute("uuid").map(braceless),
+        );
+        set(&mut entry, "settings_file", listed.attribute("src"));
+        set(
+            &mut entry,
+            "machine",
+            listed
+                .attribute("src")
+                .map(|src| file_name(src).trim_end_matches(".vbox").to_string()),
+        );
+        entry.insert("previous_copy".into(), json!(previous));
+        entries.push(Value::Object(entry));
+    }
+    for server in elements(root, "DHCPServer") {
+        let mut entry = start(source, "virtualbox", Some("network"));
+        set(&mut entry, "network", server.attribute("networkName"));
+        let range = [
+            server.attribute("IPAddress"),
+            server.attribute("networkMask"),
+        ]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join("/");
+        let given: Vec<&str> = [server.attribute("lowerIP"), server.attribute("upperIP")]
+            .into_iter()
+            .flatten()
+            .collect();
+        set(
+            &mut entry,
+            "address_range",
+            Some(format!("{range}, DHCP {}", given.join(" to "))),
+        );
+        entry.insert("previous_copy".into(), json!(previous));
+        entries.push(Value::Object(entry));
+    }
+    // Disks the list keeps for all machines, as older versions did.
+    if let Some(registry) = elements(root, "MediaRegistry").next() {
+        let folder = parent(&source.original_path);
+        media(
+            source,
+            registry,
+            None,
+            &folder,
+            &BTreeMap::new(),
+            previous,
+            entries,
+        );
+    }
+    Ok(())
+}
+
+fn braceless(uuid: &str) -> String {
+    uuid.trim_matches(['{', '}']).to_string()
+}
+
+fn parent(path: &str) -> String {
+    path.rsplit_once('/')
+        .map_or("", |(folder, _)| folder)
+        .to_string()
+}
+
+/// A path the settings give, made whole where it is written relative to
+/// them.
+fn whole_path(folder: &str, written: &str) -> String {
+    if written.starts_with('/') || folder.is_empty() {
+        written.to_string()
+    } else {
+        format!("{folder}/{written}")
+    }
+}
+
+/// The disks, CDs and floppies a registry of media names, each with where
+/// it is attached, if it is.
+fn media(
+    source: &SourceFile,
+    registry: roxmltree::Node<'_, '_>,
+    machine: Option<&str>,
+    folder: &str,
+    attached: &BTreeMap<String, String>,
+    previous: bool,
+    entries: &mut Vec<Value>,
+) {
+    for medium in registry
+        .descendants()
+        .filter(|n| n.has_tag_name("HardDisk") || n.has_tag_name("Image"))
+    {
+        let Some(location) = medium.attribute("location") else {
+            continue;
+        };
+        let mut entry = start(source, "virtualbox", Some("disk"));
+        set(&mut entry, "machine", machine);
+        set(&mut entry, "disk_path", Some(whole_path(folder, location)));
+        set(&mut entry, "disk_format", medium.attribute("format"));
+        let uuid = medium.attribute("uuid").map(braceless);
+        set(
+            &mut entry,
+            "device",
+            uuid.as_ref().and_then(|uuid| attached.get(uuid)).cloned(),
+        );
+        entry.insert(
+            "read_only".into(),
+            json!(
+                medium.attribute("type") == Some("Readonly")
+                    || medium.parent().is_some_and(|p| p.has_tag_name("DVDImages"))
+            ),
+        );
+        entry.insert("previous_copy".into(), json!(previous));
+        entries.push(Value::Object(entry));
+    }
+}
+
+/// A machine's settings: itself, its disks, folders, adapters and
+/// snapshots.
+fn virtualbox_machine(
+    source: &SourceFile,
+    text: &str,
+    registered: Option<&BTreeSet<String>>,
+    entries: &mut Vec<Value>,
+) -> Result<(), String> {
+    let document = document(text)?;
+    let root = document.root_element();
+    let Some(machine) = child(root, "Machine") else {
+        return Err("no machine is described".into());
+    };
+    let path = source.original_path.as_str();
+    let previous = path.ends_with("-prev");
+    let folder = parent(path);
+    let name = machine.attribute("name").map(str::to_string);
+    let new = |record: &str| {
+        let mut entry = start(source, "virtualbox", Some(record));
+        set(&mut entry, "machine", name.clone());
+        entry.insert("previous_copy".into(), json!(previous));
+        entry
+    };
+    let hardware = child(machine, "Hardware");
+    let mut entry = new("machine");
+    set(
+        &mut entry,
+        "machine_uuid",
+        machine.attribute("uuid").map(braceless),
+    );
+    set(&mut entry, "os_type", machine.attribute("OSType"));
+    set(
+        &mut entry,
+        "memory_mb",
+        hardware
+            .and_then(|h| child(h, "Memory"))
+            .and_then(|m| m.attribute("RAMSize"))
+            .and_then(|size| size.parse::<u64>().ok()),
+    );
+    set(
+        &mut entry,
+        "cpus",
+        hardware.and_then(|h| child(h, "CPU")).map(|cpu| {
+            cpu.attribute("count")
+                .and_then(|c| c.parse::<u64>().ok())
+                .unwrap_or(1)
+        }),
+    );
+    set(
+        &mut entry,
+        "description",
+        child_text(machine, "Description"),
+    );
+    set(
+        &mut entry,
+        "time",
+        machine
+            .attribute("lastStateChange")
+            .and_then(crate::wer::iso_time),
+    );
+    set(
+        &mut entry,
+        "time_text",
+        machine.attribute("lastStateChange"),
+    );
+    let settings = path.trim_end_matches("-prev");
+    set(
+        &mut entry,
+        "registered",
+        registered.map(|listed| listed.contains(settings)),
+    );
+    entries.push(Value::Object(entry));
+    if let Some(state) = machine.attribute("stateFile") {
+        let mut entry = new("saved_state");
+        set(&mut entry, "disk_path", Some(whole_path(&folder, state)));
+        entries.push(Value::Object(entry));
+    }
+
+    // Where each disk is attached now.
+    let mut attached = BTreeMap::new();
+    for controller in hardware
+        .into_iter()
+        .flat_map(|h| elements(h, "StorageController"))
+    {
+        for device in elements(controller, "AttachedDevice") {
+            if let Some(uuid) = child(device, "Image").and_then(|i| i.attribute("uuid")) {
+                let place = format!(
+                    "{} port {} device {}",
+                    controller.attribute("name").unwrap_or("controller"),
+                    device.attribute("port").unwrap_or("?"),
+                    device.attribute("device").unwrap_or("?"),
+                );
+                attached.insert(braceless(uuid), place);
+            }
+        }
+    }
+    if let Some(registry) = child(machine, "MediaRegistry") {
+        media(
+            source,
+            registry,
+            name.as_deref(),
+            &folder,
+            &attached,
+            previous,
+            entries,
+        );
+    }
+    let Some(hardware) = hardware else {
+        return Ok(());
+    };
+    for shared in hardware
+        .children()
+        .filter(|n| n.has_tag_name("SharedFolders"))
+        .flat_map(|n| elements(n, "SharedFolder"))
+    {
+        let mut entry = new("shared_folder");
+        set(&mut entry, "host_path", shared.attribute("hostPath"));
+        set(&mut entry, "guest_name", shared.attribute("name"));
+        entry.insert(
+            "writable".into(),
+            json!(shared.attribute("writable") != Some("false")),
+        );
+        entries.push(Value::Object(entry));
+    }
+    for adapter in child(hardware, "Network")
+        .into_iter()
+        .flat_map(|n| elements(n, "Adapter"))
+    {
+        if adapter.attribute("enabled") == Some("false") {
+            continue;
+        }
+        let mut entry = new("adapter");
+        let mac = adapter.attribute("MACAddress").map(|mac| {
+            mac.as_bytes()
+                .chunks(2)
+                .map(|pair| String::from_utf8_lossy(pair).to_ascii_lowercase())
+                .collect::<Vec<_>>()
+                .join(":")
+        });
+        set(&mut entry, "mac", mac.clone());
+        let joined = adapter.children().find(|n| n.is_element());
+        set(
+            &mut entry,
+            "network",
+            joined.map(|n| n.tag_name().name().to_ascii_lowercase()),
+        );
+        set(
+            &mut entry,
+            "device",
+            joined.and_then(|n| n.attribute("name")),
+        );
+        entries.push(Value::Object(entry));
+        for forward in elements(adapter, "Forwarding") {
+            let mut entry = new("port_forward");
+            set(&mut entry, "mac", mac.clone());
+            set(&mut entry, "description", forward.attribute("name"));
+            set(
+                &mut entry,
+                "protocol",
+                forward.attribute("proto").map(|p| match p {
+                    "0" => "udp",
+                    "1" => "tcp",
+                    other => other,
+                }),
+            );
+            set(&mut entry, "host_ip", forward.attribute("hostip"));
+            set(&mut entry, "host_port", forward.attribute("hostport"));
+            set(&mut entry, "guest_ip", forward.attribute("guestip"));
+            set(&mut entry, "guest_port", forward.attribute("guestport"));
+            entries.push(Value::Object(entry));
+        }
+    }
+    for filter in elements(hardware, "DeviceFilter") {
+        let mut entry = new("passthrough");
+        let said: Vec<String> = filter
+            .attributes()
+            .map(|a| format!("{}={}", a.name(), a.value()))
+            .collect();
+        set(
+            &mut entry,
+            "device",
+            Some(format!("usb {}", said.join(" "))),
+        );
+        entries.push(Value::Object(entry));
+    }
+    for snapshot in elements(machine, "Snapshot") {
+        let mut entry = new("snapshot");
+        set(&mut entry, "snapshot", snapshot.attribute("name"));
+        set(
+            &mut entry,
+            "description",
+            child_text(snapshot, "Description"),
+        );
+        set(
+            &mut entry,
+            "time",
+            snapshot
+                .attribute("timeStamp")
+                .and_then(crate::wer::iso_time),
+        );
+        set(&mut entry, "time_text", snapshot.attribute("timeStamp"));
+        set(
+            &mut entry,
+            "state",
+            snapshot.attribute("stateFile").map(|_| "saved"),
+        );
+        entries.push(Value::Object(entry));
+    }
+    Ok(())
+}
+
+/// `00:00:25.567931`, how long after the log was opened, in ms.
+fn elapsed(stamp: &str) -> Option<i64> {
+    let mut parts = stamp.split(':');
+    let hours: i64 = parts.next()?.parse().ok()?;
+    let minutes: i64 = parts.next()?.parse().ok()?;
+    let seconds = parts.next()?;
+    let (whole, fraction) = seconds.split_once('.').unwrap_or((seconds, "0"));
+    let whole: i64 = whole.parse().ok()?;
+    let millis: i64 = format!("{fraction:0<3}").get(..3)?.parse().ok()?;
+    Some(((hours * 60 + minutes) * 60 + whole) * 1000 + millis)
+}
+
+/// A VirtualBox log: an entry for each line, its time where the log says
+/// when it was opened.
+fn virtualbox_log(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    let path = source.original_path.as_str();
+    // `<machine>/Logs/VBox.log`; VirtualBox's own service log has none.
+    let machine = path
+        .rsplit('/')
+        .nth(2)
+        .filter(|_| path.contains("/Logs/"))
+        .map(str::to_string);
+    let opened = text.lines().take(5).find_map(|line| {
+        let (_, stamp) = line.split_once("Log opened ")?;
+        crate::wer::iso_time(stamp.trim())
+    });
+    for (at, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let mut entry = start(source, "virtualbox", Some("log"));
+        set(&mut entry, "machine", machine.clone());
+        entry.insert("line".into(), json!(at + 1));
+        let (stamp, said) = line.split_once(' ').unwrap_or((line, ""));
+        let after = elapsed(stamp);
+        set(
+            &mut entry,
+            "time",
+            opened.zip(after).map(|(opened, after)| opened + after),
+        );
+        if after.is_some() {
+            entry.insert("time_text".into(), json!(stamp));
+        }
+        let state = said
+            .strip_prefix("Changing the VM state from '")
+            .and_then(|rest| rest.split("' to '").nth(1))
+            .or_else(|| said.strip_prefix("Console: Machine state changed to '"))
+            .map(|state| state.trim_end_matches('\'').to_string());
+        set(&mut entry, "state", state);
+        entry.insert("text".into(), json!(line));
+        entries.push(Value::Object(entry));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(files: &[(&str, &str)]) -> Vec<Value> {
+        let sources: Vec<SourceFile> = files
+            .iter()
+            .map(|(path, text)| SourceFile::from_bytes(*path, text.as_bytes().to_vec()))
+            .collect();
+        let entries = VirtualMachines.parse(&sources).unwrap();
+        crate::assert_declared_fields("virtual_machines", FIELDS, &entries);
+        entries
+    }
+
+    fn of<'a>(entries: &'a [Value], record: &str) -> Vec<&'a Value> {
+        entries.iter().filter(|e| e["record"] == record).collect()
+    }
+
+    const DOMAIN: &str = r#"<domain type='kvm'>
+  <name>lab</name>
+  <uuid>00000000-0000-4000-8000-000000000001</uuid>
+  <description>made up</description>
+  <memory unit='KiB'>524288</memory>
+  <vcpu placement='static'>2</vcpu>
+  <os><type arch='x86_64' machine='pc-q35-10.0'>hvm</type></os>
+  <devices>
+    <disk type='file' device='disk'>
+      <driver name='qemu' type='qcow2'/>
+      <source file='/var/lib/libvirt/images/lab.qcow2'/>
+      <target dev='vda' bus='virtio'/>
+    </disk>
+    <disk type='file' device='cdrom'>
+      <source file='/srv/iso/example.iso'/>
+      <target dev='sda' bus='sata'/>
+      <readonly/>
+    </disk>
+    <filesystem type='mount' accessmode='mapped'>
+      <source dir='/srv/share'/>
+      <target dir='share'/>
+    </filesystem>
+    <interface type='network'>
+      <mac address='52:54:00:00:00:01'/>
+      <source network='default'/>
+    </interface>
+    <interface type='user'>
+      <mac address='52:54:00:00:00:02'/>
+      <portForward proto='tcp' address='127.0.0.1'><range start='2222' to='22'/></portForward>
+    </interface>
+    <hostdev mode='subsystem' type='usb'>
+      <source><vendor id='0x1234'/><product id='0x5678'/></source>
+    </hostdev>
+  </devices>
+</domain>"#;
+
+    #[test]
+    fn a_libvirt_machine_is_given_with_what_it_could_reach() {
+        let entries = read(&[
+            ("/etc/libvirt/qemu/lab.xml", DOMAIN),
+            (
+                "/run/libvirt/qemu/lab.xml",
+                "<domstatus state='running' reason='booted' pid='4242'><domain><name>lab</name></domain></domstatus>",
+            ),
+            (
+                "/var/lib/libvirt/qemu/snapshot/lab/before.xml",
+                "<domainsnapshot><name>before</name><description>x</description><state>running</state><creationTime>1709285400</creationTime><domain><name>lab</name></domain></domainsnapshot>",
+            ),
+            (
+                "/etc/libvirt/qemu/networks/default.xml",
+                "<network><name>default</name><forward mode='nat'/><bridge name='virbr0'/><ip address='192.0.2.1' netmask='255.255.255.0'><dhcp><range start='192.0.2.2' end='192.0.2.254'/></dhcp></ip></network>",
+            ),
+            (
+                "/var/lib/libvirt/dnsmasq/virbr0.status",
+                r#"[{"ip-address":"192.0.2.61","mac-address":"52:54:00:00:00:01","expiry-time":1709289000}]"#,
+            ),
+            ("/etc/libvirt/qemu/bad.xml", "<domain>"),
+        ]);
+        let machines = of(&entries, "machine");
+        assert_eq!(machines.len(), 2);
+        assert_eq!(machines[0]["machine"], "lab");
+        assert_eq!(machines[0]["memory_mb"], 512);
+        assert_eq!(machines[0]["cpus"], 2);
+        assert_eq!(machines[0]["os_type"], "x86_64 pc-q35-10.0 hvm");
+        assert_eq!(machines[0]["description"], "made up");
+        assert_eq!(machines[1]["state"], "running");
+        assert_eq!(machines[1]["process_id"], 4242);
+        let disks = of(&entries, "disk");
+        assert_eq!(disks[0]["disk_path"], "/var/lib/libvirt/images/lab.qcow2");
+        assert_eq!(disks[0]["disk_format"], "qcow2");
+        assert_eq!(disks[0]["device"], "disk vda");
+        assert_eq!(disks[1]["read_only"], true);
+        let shared = of(&entries, "shared_folder");
+        assert_eq!(
+            (
+                &shared[0]["host_path"],
+                &shared[0]["guest_name"],
+                &shared[0]["writable"]
+            ),
+            (&json!("/srv/share"), &json!("share"), &json!(true))
+        );
+        let adapters = of(&entries, "adapter");
+        assert_eq!(adapters[0]["network"], "default");
+        assert_eq!(adapters[1]["network"], "user");
+        let forwards = of(&entries, "port_forward");
+        assert_eq!(
+            (
+                &forwards[0]["host_port"],
+                &forwards[0]["guest_port"],
+                &forwards[0]["protocol"]
+            ),
+            (&json!("2222"), &json!("22"), &json!("tcp"))
+        );
+        assert!(of(&entries, "passthrough")[0]["device"]
+            .as_str()
+            .unwrap()
+            .contains("vendor id=0x1234"));
+        let snapshot = of(&entries, "snapshot")[0];
+        assert_eq!(snapshot["snapshot"], "before");
+        assert_eq!(snapshot["time"], 1_709_285_400_000_i64);
+        let network = of(&entries, "network")[0];
+        assert_eq!(network["bridge"], "virbr0");
+        assert_eq!(
+            network["address_range"],
+            "192.0.2.1/255.255.255.0, DHCP 192.0.2.2 to 192.0.2.254"
+        );
+        let lease = of(&entries, "lease")[0];
+        assert_eq!(lease["machine"], "lab");
+        assert_eq!(lease["expires"], 1_709_289_000_000_i64);
+        assert!(entries.last().unwrap()["error"]
+            .as_str()
+            .unwrap()
+            .contains("not read"));
+    }
+
+    #[test]
+    fn libvirts_log_gives_each_start_with_its_command_and_each_stop() {
+        let log = "2024-03-01 09:30:00.123+0000: starting up libvirt version: 11.3.0\n\
+LC_ALL=C \\\n\
+/usr/bin/qemu-system-x86_64 \\\n\
+-name guest=lab \\\n\
+-device '{\"driver\":\"virtio-net-pci\",\"mac\":\"52:54:00:00:00:09\"}' \\\n\
+-msg timestamp=on\n\
+char device redirected to /dev/pts/0 (label charserial0)\n\
+2024-03-01T09:31:00.000000Z qemu-system-x86_64: terminating on signal 15\n\
+2024-03-01 10:30:00.000+0100: shutting down, reason=destroyed\n";
+        let mut entries = read(&[
+            ("/var/log/libvirt/qemu/lab.log", log),
+            (
+                "/var/lib/libvirt/dnsmasq/virbr0.status",
+                r#"[{"ip-address":"192.0.2.9","mac-address":"52:54:00:00:00:09","expiry-time":1709289000}]"#,
+            ),
+        ]);
+        assert_eq!(
+            entries.pop().unwrap()["machine"],
+            "lab",
+            "a machine known only by its log"
+        );
+        assert_eq!(entries.len(), 4);
+        assert_eq!(entries[0]["machine"], "lab");
+        assert_eq!(entries[0]["state"], "starting");
+        assert_eq!(entries[0]["time"], 1_709_285_400_123_i64);
+        assert_eq!(
+            entries[0]["command_line"],
+            "LC_ALL=C /usr/bin/qemu-system-x86_64 -name guest=lab -device '{\"driver\":\"virtio-net-pci\",\"mac\":\"52:54:00:00:00:09\"}' -msg timestamp=on"
+        );
+        assert_eq!(entries[1]["line"], 7);
+        assert_eq!(entries[1]["time"], Value::Null);
+        assert_eq!(entries[2]["time"], 1_709_285_460_000_i64);
+        assert_eq!(entries[3]["state"], "shutting down");
+        assert_eq!(entries[3]["reason"], "destroyed");
+        assert_eq!(
+            entries[3]["time"],
+            1_709_285_400_000_i64 + 3_600_000 - 3_600_000
+        );
+    }
+
+    const VBOX: &str = r#"<VirtualBox xmlns="http://www.virtualbox.org/" version="1.19-linux">
+  <Machine uuid="{00000000-0000-4000-8000-000000000002}" name="lab-vbox" OSType="Debian_64" lastStateChange="2024-03-01T09:30:00Z" stateFile="Snapshots/2024.sav">
+    <MediaRegistry>
+      <HardDisks>
+        <HardDisk uuid="{d1}" location="lab-vbox.vdi" format="VDI" type="Normal">
+          <HardDisk uuid="{d2}" location="Snapshots/{d2}.vdi" format="VDI"/>
+        </HardDisk>
+      </HardDisks>
+      <DVDImages><Image uuid="{d3}" location="/srv/iso/example.iso"/></DVDImages>
+    </MediaRegistry>
+    <Snapshot uuid="{s1}" name="before" timeStamp="2024-03-01T09:00:00Z"><Description>made up</Description>
+      <Hardware><SharedFolders><SharedFolder name="old" hostPath="/old"/></SharedFolders></Hardware>
+    </Snapshot>
+    <Hardware>
+      <CPU count="2"/>
+      <Memory RAMSize="512"/>
+      <Network>
+        <Adapter slot="0" enabled="true" MACAddress="080027000001"><NAT><Forwarding name="ssh" proto="1" hostip="127.0.0.1" hostport="2522" guestport="22"/></NAT></Adapter>
+        <Adapter slot="1" enabled="true" MACAddress="080027000002"><BridgedInterface name="eth0"/></Adapter>
+        <Adapter slot="2" enabled="false" MACAddress="080027000003"/>
+      </Network>
+      <SharedFolders>
+        <SharedFolder name="share" hostPath="/srv/share" writable="true"/>
+        <SharedFolder name="docs" hostPath="/home/ada" writable="false"/>
+      </SharedFolders>
+      <USB><DeviceFilters><DeviceFilter name="stick" vendorId="1234" productId="5678"/></DeviceFilters></USB>
+      <StorageControllers><StorageController name="SATA"><AttachedDevice type="HardDisk" port="0" device="0"><Image uuid="{d2}"/></AttachedDevice></StorageController></StorageControllers>
+    </Hardware>
+  </Machine>
+</VirtualBox>"#;
+
+    #[test]
+    fn a_virtualbox_machine_is_given_with_what_it_could_reach() {
+        let home = "/home/ada/VirtualBox VMs";
+        let entries = read(&[
+            (
+                "/home/ada/.config/VirtualBox/VirtualBox.xml",
+                r#"<VirtualBox><Global><MachineRegistry><MachineEntry uuid="{00000000-0000-4000-8000-000000000009}" src="/srv/vms/elsewhere/elsewhere.vbox"/></MachineRegistry><NetserviceRegistry><DHCPServers><DHCPServer networkName="HostInterfaceNetworking-vboxnet0" IPAddress="192.0.2.100" networkMask="255.255.255.0" lowerIP="192.0.2.101" upperIP="192.0.2.254"/></DHCPServers></NetserviceRegistry></Global></VirtualBox>"#,
+            ),
+            (&format!("{home}/lab-vbox/lab-vbox.vbox"), VBOX),
+            (
+                "/home/ada/.config/VirtualBox/VirtualBox.xml-prev",
+                r#"<VirtualBox><Global><MachineRegistry><MachineEntry src="/home/ada/VirtualBox VMs/lab-vbox/lab-vbox.vbox"/></MachineRegistry></Global></VirtualBox>"#,
+            ),
+        ]);
+        let listed = of(&entries, "registration")[0];
+        assert_eq!(of(&entries, "registration")[1]["previous_copy"], true);
+        assert_eq!(listed["machine"], "elsewhere");
+        assert_eq!(listed["settings_file"], "/srv/vms/elsewhere/elsewhere.vbox");
+        assert_eq!(
+            of(&entries, "network")[0]["address_range"],
+            "192.0.2.100/255.255.255.0, DHCP 192.0.2.101 to 192.0.2.254"
+        );
+        let machine = of(&entries, "machine")[0];
+        assert_eq!(
+            machine["machine_uuid"],
+            "00000000-0000-4000-8000-000000000002"
+        );
+        assert_eq!(
+            (&machine["memory_mb"], &machine["cpus"]),
+            (&json!(512), &json!(2))
+        );
+        assert_eq!(machine["time"], 1_709_285_400_000_i64);
+        assert_eq!(machine["registered"], false);
+        assert_eq!(
+            of(&entries, "saved_state")[0]["disk_path"],
+            format!("{home}/lab-vbox/Snapshots/2024.sav")
+        );
+        let disks = of(&entries, "disk");
+        assert_eq!(disks.len(), 3);
+        assert_eq!(
+            disks[0]["disk_path"],
+            format!("{home}/lab-vbox/lab-vbox.vdi")
+        );
+        assert_eq!(disks[0]["device"], Value::Null);
+        assert_eq!(disks[1]["device"], "SATA port 0 device 0");
+        assert_eq!(disks[2]["disk_path"], "/srv/iso/example.iso");
+        assert_eq!(disks[2]["read_only"], true);
+        let shared = of(&entries, "shared_folder");
+        assert_eq!(
+            shared.len(),
+            2,
+            "the snapshot's folders are not the machine's now"
+        );
+        assert_eq!(shared[1]["writable"], false);
+        let adapters = of(&entries, "adapter");
+        assert_eq!(adapters.len(), 2);
+        assert_eq!(
+            (&adapters[0]["mac"], &adapters[0]["network"]),
+            (&json!("08:00:27:00:00:01"), &json!("nat"))
+        );
+        assert_eq!(
+            (&adapters[1]["network"], &adapters[1]["device"]),
+            (&json!("bridgedinterface"), &json!("eth0"))
+        );
+        let forward = of(&entries, "port_forward")[0];
+        assert_eq!(
+            (
+                &forward["protocol"],
+                &forward["host_port"],
+                &forward["guest_port"]
+            ),
+            (&json!("tcp"), &json!("2522"), &json!("22"))
+        );
+        assert!(of(&entries, "passthrough")[0]["device"]
+            .as_str()
+            .unwrap()
+            .contains("vendorId=1234"));
+        let snapshot = of(&entries, "snapshot")[0];
+        assert_eq!(
+            (&snapshot["snapshot"], &snapshot["time"]),
+            (&json!("before"), &json!(1_709_283_600_000_i64))
+        );
+    }
+
+    #[test]
+    fn a_virtualbox_log_gives_each_line_its_time() {
+        let log = "00:00:00.063227 VirtualBox VM 7.2.24 r175303 linux.amd64 release log\n\
+00:00:00.063233 Log opened 2024-03-01T09:30:00.014914000Z\n\
+00:00:00.391621 Changing the VM state from 'POWERING_ON' to 'RUNNING'\n\
+00:00:25.567931 Console: Machine state changed to 'Stopping'\n\
+no time here\n";
+        let entries = read(&[("/home/ada/VirtualBox VMs/lab-vbox/Logs/VBox.log.1", log)]);
+        assert_eq!(entries.len(), 5);
+        assert_eq!(entries[0]["machine"], "lab-vbox");
+        assert_eq!(entries[2]["time"], 1_709_285_400_014_i64 + 391);
+        assert_eq!(entries[2]["state"], "RUNNING");
+        assert_eq!(entries[3]["state"], "Stopping");
+        assert_eq!(entries[3]["time_text"], "00:00:25.567931");
+        assert_eq!(entries[4]["time"], Value::Null);
+        let service = read(&[(
+            "/home/ada/.config/VirtualBox/VBoxSVC.log",
+            "00:00:00.000100 Log opened 2024-03-01T09:30:00Z\n",
+        )]);
+        assert_eq!(service[0]["machine"], Value::Null);
+    }
+}

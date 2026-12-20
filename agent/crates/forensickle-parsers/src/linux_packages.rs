@@ -143,7 +143,7 @@ fn file_name(path: &str) -> &str {
 }
 
 /// A source's text, its gzip compression undone where it has it.
-fn plain_text(source: &SourceFile) -> Result<Result<String, String>, ParseError> {
+pub(crate) fn plain_text(source: &SourceFile) -> Result<Result<String, String>, ParseError> {
     let bytes = source.whole().map_err(|error| ParseError::Io {
         path: source.original_path.clone(),
         source: error,
