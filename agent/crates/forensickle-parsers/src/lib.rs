@@ -79,6 +79,7 @@ mod login_items;
 mod mac_accounts;
 mod mac_app_lists;
 mod mac_apple;
+mod mac_interactions;
 mod mac_apps;
 mod mac_asl;
 mod mac_bluetooth;
@@ -635,6 +636,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_app_lists::LaunchpadItems,
     &mac_app_lists::SpotlightAppList,
     &mac_apple::Notifications,
+    &mac_interactions::ContactInteractions,
     &mac_apple::Notes,
     &mac_apple::NetworkUsage,
     &mac_contacts::MailMessages,

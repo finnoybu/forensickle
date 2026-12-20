@@ -562,6 +562,7 @@ mod tests {
         "browser_sessions",
         "browser_suggestions",
         "call_history",
+        "contact_interactions",
         "core_analytics",
         "device_backups",
         "document_revisions",

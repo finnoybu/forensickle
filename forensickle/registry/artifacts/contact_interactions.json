@@ -1,0 +1,28 @@
+{
+  "artifact_id": "contact_interactions",
+  "display_name": "Contact Interactions",
+  "category": "File and Folder Activity",
+  "description": "The system's record of who was in touch with whom and through which application, kept for the suggestions it makes: each message, call, mail or share with the application it went through, its direction, when it began and ended, who sent it and who received it, the kinds and sizes of what was attached, and the words the system attached to it; and each person once, with how often and when they were first and last written to or heard from. The words of a message are not here. One database for the machine, and on versions that keep one, one for each person.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/private/var/db/CoreDuet/People/interactionC.db",
+        "/private/var/db/CoreDuet/People/interactionC.db-wal",
+        "/private/var/db/CoreDuet/People/interactionC.db-shm",
+        "~/Library/Application Support/Knowledge/interactionC.db",
+        "~/Library/Application Support/Knowledge/interactionC.db-wal",
+        "~/Library/Application Support/Knowledge/interactionC.db-shm"
+      ],
+      "module": "contact_interactions",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "data_exfiltration"
+  ]
+}

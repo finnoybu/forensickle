@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 196 artifacts
-Forensickle has for macOS, 194 of them read by a parser.
+of eight tools and collections, one by one, against the 197 artifacts
+Forensickle has for macOS, 195 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -53,7 +53,7 @@ Each item is one of:
 | osquery tables that a Mac has (158) | 76 | 0 | 3 | 49 | 30 |
 | UAC artifacts for macOS (231) | 87 | 1 | 2 | 119 | 22 |
 | Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
-| APOLLO databases a Mac has (14) | 13 | 0 | 0 | 1 | 0 |
+| APOLLO databases a Mac has (14) | 14 | 0 | 0 | 0 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 88 | 1 | 1 | 97 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
@@ -64,14 +64,15 @@ not read; an item covered in part is counted as covered.
 
 What the counts say:
 
-- **One hundred and ninety-four artifacts are covered,** 53 of them the
-  AI tool artifacts and 141 the rest: `process_list`,
+- **One hundred and ninety-five artifacts are covered,** 53 of them the
+  AI tool artifacts and 142 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `launch_services`,
   `launchpad_items`, `spotlight_app_list`, `code_signatures`,
+  `contact_interactions`,
   `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
   `cron_jobs`, `install_log`, `login_items`, `network_history`,
@@ -726,7 +727,7 @@ database, since a database is what Forensickle would read.
 | `QuarantineEventsV2` | Covered: `quarantine_events` |
 | `CurrentPowerlog.PLSQL` | Covered: `power_log`, for the tables on programs, applications, sleep and wake, the network and devices (33,445 rows on the test Mac 2026-12-14). The tables on the battery and the display's brightness are not read |
 | `ExecPolicy`, `KextPolicy` | Covered: `exec_policy`, `kext_policy` |
-| `interactionC.db` | Not covered: who was contacted, by which application |
+| `interactionC.db` | Covered: `contact_interactions` (2026-12-20). The test Macs had nothing in it; read on made-up data |
 | `netusage.sqlite` | Covered: `network_usage`, where macOS lets the file be read |
 | `RMAdminStore` | Covered: `screen_time`, where macOS lets the store be read; macOS 27 does not |
 | `chat.db` | Covered: `messages` |
