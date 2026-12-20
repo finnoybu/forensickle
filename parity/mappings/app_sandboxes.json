@@ -1,0 +1,35 @@
+{
+  "artifact_id": "app_sandboxes",
+  "references": {
+    "osquery": {
+      "source": "select label, path, bundle_path, user, build_id, enabled from sandboxes",
+      "tool": "osquery sandboxes",
+      "key": [
+        "path"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "path": "container",
+        "label": "identifier",
+        "bundle_path": "bundle_path",
+        "user": "username",
+        "build_id": "sandbox_build_uuid"
+      },
+      "compare": {
+        "path": "exact",
+        "label": "exact",
+        "bundle_path": "exact",
+        "user": "exact",
+        "build_id": "text"
+      },
+      "ignore": [
+        "enabled"
+      ],
+      "notes": [
+        "osquery reads only the older Container.plist, and only where it has the longer key names, so it gives a few containers of the hundreds a Mac has; Forensickle reads the container manager's own record beside every container. Only the containers osquery gives are compared.",
+        "osquery's enabled says whether it found the sandbox's profile; it is not compared."
+      ]
+    }
+  }
+}

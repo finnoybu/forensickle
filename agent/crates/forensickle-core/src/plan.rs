@@ -164,6 +164,7 @@ const MACOS_TRIAGE: &[&str] = &[
     "exec_policy",
     "quarantine_events",
     "xprotect_events",
+    "xprotect_reports",
 ];
 
 /// What takes long on a Mac in use (the unified log, the record of changed
@@ -185,6 +186,7 @@ const MACOS_STANDARD_EXTRA: &[&str] = &[
     "installed_apps",
     "launch_services",
     "code_signatures",
+    "app_sandboxes",
     "launchpad_items",
     "spotlight_app_list",
     "software_packages",

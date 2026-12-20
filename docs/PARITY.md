@@ -1924,6 +1924,20 @@ files with no `state.sqlite`.
   helper applications inside other applications and the system's own
   folders are not compared; Forensickle does not look there yet. osquery
   reads the entitlements as well, which Forensickle does not.
+- **Contact interactions, application sandboxes and XProtect reports**
+  (2026-12-20, the second and third of the first tier). `app_sandboxes`
+  reads the container manager's record beside every container, 677 on
+  this Mac for two users, and the older `Container.plist` where one is
+  left; osquery's `sandboxes` table reads the older file alone and only
+  with its longer key names, so it gave 5: all 5 are among
+  Forensickle's, the identifier, the program's path, the user and the
+  sandbox build equal on each. `contact_interactions` reads the
+  machine's `interactionC.db`, which on this Mac holds no interaction
+  and no person, so the parser has run on made-up data alone until a
+  Mac with some is seen; a person's own database, where a version keeps
+  one, is named too. `xprotect_reports` reads the report files older
+  versions of macOS wrote; this Mac has none, and the parser keeps every
+  key of a report so that a version's differences are not lost.
 - Velociraptor 0.77.4, run beside the agent with `parity/run.py`
   (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
   compared, eleven at parity, and `local_accounts` as there, with the

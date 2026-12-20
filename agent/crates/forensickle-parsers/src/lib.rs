@@ -84,6 +84,7 @@ mod mac_apps;
 mod mac_asl;
 mod mac_bluetooth;
 mod mac_contacts;
+mod mac_containers;
 mod mac_databases;
 mod mac_fsevents;
 mod mac_keychain;
@@ -105,6 +106,7 @@ mod mac_syslog;
 mod mac_usage;
 mod mac_user;
 mod mac_wifi;
+mod mac_xprotect_reports;
 mod machine;
 mod mft;
 mod mru;
@@ -637,6 +639,8 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_app_lists::SpotlightAppList,
     &mac_apple::Notifications,
     &mac_interactions::ContactInteractions,
+    &mac_containers::AppSandboxes,
+    &mac_xprotect_reports::XprotectReports,
     &mac_apple::Notes,
     &mac_apple::NetworkUsage,
     &mac_contacts::MailMessages,

@@ -1,0 +1,26 @@
+{
+  "artifact_id": "app_sandboxes",
+  "display_name": "Application Sandboxes",
+  "category": "System and Software",
+  "description": "What each sandboxed program may do, from the record the system keeps beside each program's container and each group container: the program the container is for, the entitlements its sandbox was built from (the network, the camera, the files the user picks, other programs' preferences), the paths let through to it and sent elsewhere, and which build of the sandbox made the profile. A program with broad entitlements, or a container left by a program no longer installed, is worth a look.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Containers/*/.com.apple.containermanagerd.metadata.plist",
+        "~/Library/Containers/*/Container.plist",
+        "~/Library/Group Containers/*/.com.apple.containermanagerd.metadata.plist",
+        "~/Library/Group Containers/*/Container.plist"
+      ],
+      "module": "app_sandboxes",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "system_state"
+  ]
+}
