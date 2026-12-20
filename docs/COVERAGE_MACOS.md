@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 28 artifact
-definitions Forensickle has for macOS.
+of eight tools and collections, one by one, against the 192 artifacts
+Forensickle has for macOS, 190 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -12,18 +12,16 @@ APOLLO, and the ForensicArtifacts definitions. Only the names of their
 artifacts and what each says it reads were taken. No code of theirs is
 used.
 
-It was written before any macOS parser beyond the first three, so it is
-a list of work to do more than a record of work done. Since 2026-12-12
-the history of Chrome, Edge, Brave, Opera, Firefox and Safari is parsed
-on macOS, and so are launch agents, launch daemons and installed
-applications, which a reader of property lists made possible, and
-quarantine events, the permissions database and `knowledgeC.db`. Biome
-was added as a definition of its own, the 29th for macOS, and is read
-record by record, with each value under its field's number; the values
-of some 30 streams are also named, from what they hold on macOS 27.2. Those rows say so. No macOS artifact has yet been compared
-with a reference as `docs/PARITY.md` asks, so "Covered" here says the
-source is read, not that the reading has been checked against another
-tool's.
+It was first written as a list of work to do, when Forensickle had 28
+definitions for macOS and three parsers. Nearly all of that work is done,
+and the rows below have been kept up as each artifact was added. They
+were last gone through as a whole on 2026-12-20.
+
+"Covered" here says the source is read. Whether the reading agrees with
+another tool's is for `docs/PARITY.md`, which records the comparisons
+made so far on two Macs: with mac_apt, with osquery, with Apple's
+`log show`, and for the browsers' caches with `ccl_chromium_reader`.
+Nothing on macOS has been compared with Velociraptor yet.
 
 Each item is one of:
 
@@ -31,8 +29,9 @@ Each item is one of:
   macOS and reports the same things. The artifact is named.
 - **Defined, not parsed.** Forensickle has a definition that names the
   source on macOS, and a collection can keep the files. No parser reads
-  them yet, so nothing is reported from them. These are the definitions
-  of KI-13 in `docs/KNOWN_ISSUES.md`.
+  them yet, so nothing is reported from them. Two are left:
+  `dropbox_metadata`, and `claude_desktop_session_disk`, a virtual disk
+  that is kept whole by design and only when asked for.
 - **Windows only.** Forensickle reads the same kind of thing on Windows
   and its definition names no source on macOS. Where the file is the
   same on both, as with a browser's cookies, the parser is written and
@@ -48,25 +47,25 @@ Each item is one of:
 
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
-| Velociraptor's own macOS artifacts (28) | 18 | 0 | 0 | 5 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 16 | 1 | 0 | 5 | 5 |
-| mac_apt plugins for macOS (58) | 39 | 1 | 0 | 18 | 0 |
-| osquery tables that a Mac has (158) | 71 | 2 | 4 | 51 | 30 |
-| UAC artifacts for macOS (231) | 72 | 3 | 3 | 129 | 24 |
-| Aftermath modules (33) | 29 | 0 | 0 | 1 | 3 |
-| APOLLO databases a Mac has (14) | 10 | 0 | 0 | 4 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 73 | 2 | 1 | 111 | 14 |
+| Velociraptor's own macOS artifacts (28) | 19 | 0 | 0 | 4 | 5 |
+| Velociraptor's exchange, macOS artifacts (27) | 18 | 0 | 0 | 4 | 5 |
+| mac_apt plugins for macOS (58) | 43 | 0 | 0 | 15 | 0 |
+| osquery tables that a Mac has (158) | 75 | 0 | 3 | 50 | 30 |
+| UAC artifacts for macOS (231) | 87 | 1 | 2 | 119 | 22 |
+| Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
+| APOLLO databases a Mac has (14) | 12 | 0 | 0 | 2 | 0 |
+| ForensicArtifacts definitions for macOS (201) | 88 | 1 | 1 | 97 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
 tool reads more of a source than the definition names, the item is
 counted under the definition's status and the table says what part is
-not read.
+not read; an item covered in part is counted as covered.
 
 What the counts say:
 
-- **One hundred and eighty-nine artifacts are covered,** 53 of them the
-  AI tool artifacts and 136 the rest: `process_list`,
+- **One hundred and ninety artifacts are covered,** 53 of them the
+  AI tool artifacts and 137 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
@@ -116,8 +115,13 @@ What the counts say:
   power log
   (`power_log`), the windows each application had open
   (`saved_application_state`), the remote-control programs (`anydesk`,
-  `teamviewer`), the older system log
-  (`asl_log`) and the sign-ins in it (`login_history`), how the Mac was used and what it stopped
+  `teamviewer`), what each keychain holds and never the secrets
+  (`keychain`), the older system log
+  (`asl_log`) and the sign-ins in it (`login_history`), the system log
+  kept as text (`system_log`), the periodic scripts' settings and output
+  (`periodic`), Time Machine's settings (`time_machine`), the sync
+  clients and Office (`onedrive_files`, `onedrive_logs`,
+  `google_drive_logs`, `office_file_access`, `office_settings`), how the Mac was used and what it stopped
   (`document_revisions`, `screen_time`, `xprotect_events`), and
   what the browsers keep beside their history, read by the parsers
   written for Windows (`browser_cookies`, `browser_logins`,
@@ -136,10 +140,16 @@ What the counts say:
   Grok Build's workspaces and tool outputs, Copilot CLI's task lists, the Claude desktop app's cached
   conversations and scheduled tasks, and Codex's sandbox logs, which
   Codex on a Mac does not seem to write.
-  Everything else Forensickle has for macOS is defined and not parsed.
-- **The 28 definitions name the right sources.** Every tool here reads
-  most of them. What the tools agree on and Forensickle lacks is listed
-  under "The gaps that matter most".
+  The two artifacts left, `dropbox_metadata` and
+  `claude_desktop_session_disk`, are kept and not read.
+- **A full collection reads most of them on one Mac.** On the test Mac
+  (macOS 27.2, 2026-12-20), run as an administrator with Full Disk
+  Access, the full profile ran 191 artifacts: 157 gave entries, 32 had
+  nothing to read there (a program not installed, a thing never used)
+  and 2 were refused by macOS (`network_usage`, `screen_time`).
+- **What is still missing is listed by tool below.** What the tools
+  agree on and Forensickle lacked is under "The gaps that matter most",
+  with what has been done about each.
 - **Much of the Windows work carries over.** A browser's files, an AI
   tool's transcripts and a sync client's logs are the same files on a
   Mac, in another folder.
@@ -267,8 +277,9 @@ In the order they are proposed:
    each count the same as the database's own. Its KextPolicy has
    settings only, so the rows of that database are tested on made-up
    files. Gatekeeper's last rejection is read since 2026-12-14
-   (`gatekeeper_last_rejection`). Still to do: the database of
-   XProtect's behavior service, and the names of the numbers ExecPolicy keeps for what it found, which are
+   (`gatekeeper_last_rejection`), and the database of XProtect's
+   behavior service the same day (`xprotect_events`). Still to do: the
+   names of the numbers ExecPolicy keeps for what it found, which are
    given as they are.
 8. **What the system keeps of what was done.** Biome is read record
    by record since 2026-12-12; the values of some 30
@@ -278,9 +289,11 @@ In the order they are proposed:
    views, Wi-Fi networks and intents. Since macOS 13 it holds much of what
    `knowledgeC.db` held, and the machine's own `knowledgeC.db` is in a
    folder macOS keeps from every program. The network use database
-   is read as `network_usage` where macOS allows it: on macOS 27 the
-   file is kept from every program, an administrator's included, and the
-   collection reports that it could not be read. Elsewhere it is read, Notification Center as `notifications`,
+   is read as `network_usage` where macOS allows it. On both Macs
+   tried, macOS 12 and macOS 27, its folder was refused to an
+   administrator with Full Disk Access, and the collection says so; no
+   real row of it has been read yet, and the same holds for
+   `screen_time`. Notification Center is read as `notifications`,
    and Finder's recent folders and the Dock as `finder_recents` and
    `dock_items` (all 2026-12-14). The power log is `power_log` and the
    windows each application had open are `saved_application_state`
@@ -328,9 +341,12 @@ In the order they are proposed:
 
 ## Definitions to check
 
-Seen on one Mac running macOS 27 on 2026-12-11, without root and without
-Full Disk Access, by asking only whether each named path exists. To be
-confirmed on a collection run with both.
+First seen on one Mac running macOS 27 on 2026-12-11, without root and
+without Full Disk Access, by asking only whether each named path exists.
+Each correction below has since been borne out by full collections run
+as an administrator with Full Disk Access: on the test Mac on 2026-12-20
+every artifact in this table had sources and gave entries. The last
+four rows are folders macOS refused to such a collection.
 
 | Artifact | What was seen |
 |---|---|
@@ -348,6 +364,10 @@ confirmed on a collection run with both.
 | `tcc_database` | Corrected 2026-12-12: macOS 27 moved each user's database to `/private/var/containers/Data/ProtectedSystem/<UUID>/Data/Library/Application Support/com.apple.TCC/`, and the old folder is gone. The definition names both, and `REG.db` beside the machine's database, the list macOS keeps of the permissions databases it has known, read as `database` records. On the machine seen it lists a user's at the older place, last seen the day it was moved, and not the container. The container is refused to a program run as root with Full Disk Access (seen on macOS 27.2), so only the machine's database is read there, and the artifact says so |
 | `shell_history` | Corrected 2026-12-12: it named four history files. It now also names the session files zsh and bash keep under `.zsh_sessions` and `.bash_sessions`, and fish's history |
 | `environment_vars` | Corrected 2026-12-13: it was marked as parsed from files and named none for macOS. It now names the shells' start-up files and the lists of folders for the search path, for the machine and each person |
+| `knowledgec` | The machine's own database, in `/private/var/db/CoreDuet/Knowledge`, is refused on macOS 12 and macOS 27. Each person's is read. The artifact says which was not |
+| `network_usage` | `/var/networkd/db` is refused on macOS 12 and macOS 27, so nothing is read and the artifact ends as an error that says so |
+| `screen_time` | Each person's `com.apple.ScreenTimeAgent/Store` under `/var/folders` is refused on macOS 12 and macOS 27, so nothing is read and the artifact ends as an error that says so |
+| `configuration_profiles` | `/var/db/ConfigurationProfiles/Store` could not be listed on macOS 27. The settings files beside it are read |
 
 ## Velociraptor
 
@@ -359,7 +379,7 @@ evidence on a Mac. The process list it compares with is its own
 |---|---|
 | `Applications.Chrome.History` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history` |
 | `Applications.MRU` | Covered: `finder_recents`, and `recent_items` for the shared file lists |
-| `Detection.Autoruns` | Covered in part: `launch_agents`, `launch_daemons`. Covered: `cron_jobs`, with the periodic scripts, and `login_items`. Also covered since 2026-12-13: scripting additions (`scripting_additions`), emond rules (`emond_rules`) and the list of disabled launchd jobs (`launchd_overrides`). Not read: startup items, `rc.common`, and the login items of older versions |
+| `Detection.Autoruns` | Covered in part: `launch_agents`, `launch_daemons`. Covered: `cron_jobs`, with the periodic scripts, and `login_items`. Also covered since 2026-12-13: scripting additions (`scripting_additions`), emond rules (`emond_rules`), the list of disabled launchd jobs (`launchd_overrides`), startup items (`startup_items`) and the background items file macOS 10.13 to 12 kept for each user (in `login_items`). Not read: `rc.common`, and the login items of versions older than that |
 | `Detection.InstallHistory` | Covered: `installed_apps`, which reads `InstallHistory.plist` with the receipts |
 | `Forensics.AppleDoubleZip` | Not covered |
 | `Forensics.FSEvents` | Covered: `fsevents` |
@@ -405,7 +425,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Sys.BashHistory` | Covered: `shell_history`, with the shells' session files |
 | `UnifiedLogParser`, `UnifiedLogHunter` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `Applications.Cache` | Covered: `app_network_cache` |
-| `Applications.NetworkUsage` | Not covered |
+| `Applications.NetworkUsage` | Covered: `network_usage`, where macOS lets the file be read |
 | `Applications.Notes` | Covered: `notes` |
 | `Applications.Safari.Downloads` | Covered: `safari_history`, as its `download` records |
 | `Applications.SavedState` | Covered: `saved_application_state`, the list of windows. What was in them is not read |
@@ -441,9 +461,11 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `safari` | Covered: `safari_history` for history and downloads, and Safari's part of `browser_bookmarks` (with the reading list), `browser_suggestions` (the sites of its start page), `browser_extensions`, `browser_sessions` (closed tabs and windows, tab groups, tabs on other devices) and `browser_cookies`. The last session is read where Safari still writes it, which the test Mac's does not |
 | `fsevents` | Covered: `fsevents`. Read on the test Mac 2026-12-14: 2,085 files, 5.58 million changes, none that could not be read |
 | `keychains` | Covered: `keychain`, for what each item is and when it was made and changed (337 items on the test Mac 2026-12-15, the older files' counts the same as `security dump-keychain` gives). Secrets are not read |
-| `quarantine` | Covered: `quarantine_events`, and the ExecPolicy database in `exec_policy`. Gatekeeper's last rejection is not read |
-| `recentitems` | Covered: `recent_items`. The shared file lists only, with what each item's bookmark says of the file and its volume. Finder's recent searches and places are not read |
+| `quarantine` | Covered: `quarantine_events`, the ExecPolicy database in `exec_policy`, and Gatekeeper's last rejection in `gatekeeper_last_rejection` |
+| `recentitems` | Covered: `recent_items`. The shared file lists only, with what each item's bookmark says of the file and its volume. What Finder remembers in its preferences (folders lately opened, Go to Folder, where files were moved to) is `finder_recents`; its recent searches are not read |
+| `spotlight` | Covered: `spotlight_store`, the volume's store and each person's |
 | `spotlightshortcuts` | Covered: `spotlight_shortcuts` |
+| `installhistory` | Covered: `installed_apps`, which reads the installer's history |
 | `tcc` | Covered: `tcc_database` |
 | `term_sessions` | Covered: `shell_history`, which reads the session files |
 | `unifiedlogexport` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
@@ -465,8 +487,9 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `savedstate` | Covered: `saved_application_state` |
 | `printjobs` | Covered: `print_jobs`, with the service's own list of jobs, which mac_apt does not read. The printed documents are not taken |
 | `cfurl_cache` | Covered: `app_network_cache`. On the test Mac 2026-12-15: 539 responses in 39 caches, the count `sqlite3` gives |
-| `akd`, `applist`, `ard`, `calculator`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `quicklook`, `safaricookies`, `screensharing`, `siri`, `terminalstate`, `wifi_intelligence` | Not covered |
+| `akd`, `applist`, `ard`, `calculator`, `domains`, `iCloud`, `iDeviceInfo`, `launchpad`, `lesshst`, `msrdc`, `quicklook`, `screensharing`, `siri`, `terminalstate`, `wifi_intelligence` | Not covered |
 | `utmpx` | Covered: `utmpx` |
+| `safaricookies` | Covered: `browser_cookies`, from Safari's own file of cookies. The list of sites Safari will reach only securely, which the plugin reads beside it, is not read |
 
 ## osquery
 
@@ -493,7 +516,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `interface_addresses`, `interface_details`, `interface_ipv6` | Covered: `network_interfaces` |
 | `arp_cache` | Covered: `arp_cache` |
 | `process_open_files` | Covered: `open_files` |
-| `process_memory_map` | Windows only: `process_modules` |
+| `process_memory_map` | Covered: `process_modules`, every file mapped into each process |
 | `usb_devices` | Covered: `usb_devices` |
 | `certificates`, `certificate_trust_settings` | Windows only: `certificate_stores` |
 | `chrome_extensions`, `chrome_extension_content_scripts`, `firefox_addons` | Covered in part: `browser_extensions`. Each extension and add-on, not the scripts it puts in pages |
@@ -517,10 +540,12 @@ only about a file the query names (`file`, `hash` and the like).
 | `kernel_panics` | Not covered: of a panic report more than its first lines |
 | `safari_extensions` | Covered: `browser_extensions`, from Safari's own lists of them: the identifier, the developer's team, whether it is on, since when, and the sites it may read |
 | `homebrew_packages`, `macports_packages`, `npm_packages`, `python_packages` | Covered: `software_packages`. On the test Mac 2026-12-15: 13 formulae and 7 casks, as osquery lists; 64 ports, as the registry holds; 9 Python distributions, as osquery lists. No package was installed by npm |
-| `package_install_history`, `package_bom`, `jetbrains_plugins`, `vscode_extensions`, `ai_agent_skills`, `browser_plugins`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
+| `package_install_history` | Covered: `installed_apps`, which reads the installer's history |
+| `package_bom`, `jetbrains_plugins`, `vscode_extensions`, `ai_agent_skills`, `browser_plugins`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
 | `logged_in_users` | Covered: `utmpx` |
 | `location_services` | Covered: `location_services`, which also gives each program that asked |
-| `last`, `running_apps`, `screenlock` | Not covered: who was signed in before the last start, and what they had open |
+| `last` | Covered: `login_history` |
+| `running_apps`, `screenlock` | Not covered: what a person has open, and whether the screen locks |
 | `process_envs` | Covered: `process_environment`. `environment_vars` reads the files that set them for a shell, which is not the same thing |
 | `dns_resolvers`, `routes` | Covered: `dns_resolvers`, `dns_config`, `routing_table` |
 | `wifi_status`, `wifi_scan`, `nfs_shares`, `sharing_preferences`, `etc_protocols`, `etc_services` | Not covered: network settings |
@@ -560,8 +585,8 @@ a pattern.
 |---|---|
 | `process/ps`, `process/hash_running_processes` | Covered: `process_list` |
 | `network/netstat` | Covered: `network_connections` |
-| `files/browsers/chrome`, `files/browsers/brave`, `files/browsers/edge`, `files/browsers/opera` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History only: UAC takes each browser's whole profile |
-| `files/browsers/firefox` | Covered: `firefox_history`. History only |
+| `files/browsers/chrome`, `files/browsers/brave`, `files/browsers/edge`, `files/browsers/opera` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`, with cookies, sign-ins, extensions, bookmarks, sessions and form entries in the `browser_` artifacts and the cache in `browser_cache`. UAC takes each browser's whole profile; what is not named above is not read |
+| `files/browsers/firefox` | Covered: `firefox_history`, with Firefox's part of the `browser_` artifacts and of `browser_cache` |
 | `files/browsers/safari` | Covered: `safari_history` for history and downloads; cookies, bookmarks, tabs, extensions and site pictures in the `browser_` artifacts the other browsers' are in |
 | `files/system/tcc` | Covered: `tcc_database` |
 | `files/system/quarantine_events` | Covered: `quarantine_events` |
@@ -575,14 +600,15 @@ a pattern.
 | `files/logs/macos_unified_logs`, `logs/log_collect` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `files/logs/var_log` | Covered in part: `install_log`, `system_log`, `asl_log`, `periodic`. Not the rest of what is under `/var/log` |
 | `files/packages/installed_applications`, `packages/macos_applications`, `packages/pkgutil` | Covered: `installed_apps` |
-| `files/shell/bash`, `files/shell/zsh`, `files/shell/common` | Covered in part: `shell_history`, the history and session files. The shells' startup files are not named |
+| `files/shell/bash`, `files/shell/zsh`, `files/shell/common`, `files/shell/fish` | Covered: `shell_history`, the history and session files, and `environment_vars`, the start-up files |
 | `system/env` | Not covered: UAC asks a running shell. `environment_vars` reads the files that set them for a shell |
 | `files/system/system_version`, `system/sw_vers`, `system/uname`, `system/uptime`, `system/date`, `network/hostname`, `hardware/hostinfo` | Covered: `system_info` |
 | `files/system/user_accounts` | Covered: `local_accounts`, `local_groups` |
 | `files/system/bluetooth` | Covered: `bluetooth_devices` |
 | `network/arp` | Covered: `arp_cache` |
 | `network/lsof`, `process/lsof` | Covered: `open_files` |
-| `storage/diskutil`, `storage/pdisk`, `storage/df` | Windows only: `physical_disks`, `partition_table` |
+| `storage/df` | Covered: `mount_info`, each file system with its size and free space |
+| `storage/diskutil`, `storage/pdisk` | Windows only: `physical_disks`, `partition_table`. The APFS volumes are in `apfs_volumes` |
 | `files/applications/anydesk` | Covered: `anydesk`. Read on the test Mac 2026-12-14: 841 entries, 2 of them connections |
 | `files/applications/teamviewer` | Covered: `teamviewer`, by the parser written for Windows; no log of TeamViewer's has been seen on a Mac yet |
 | `files/applications/microsoft_office_mru` | Covered: `office_file_access`, `office_settings` |
@@ -595,7 +621,8 @@ a pattern.
 | `files/system/macos_system_extensions`, `files/system/macos_emond`, `files/system/macos_security_agent_plugins`, `files/system/macos_scripting_additions`, `system/security_authorizationdb` | Covered: `system_extensions`, `emond_rules`, `security_agent_plugins`, `scripting_additions`, `authorization_db`. UAC copies the folders whole; Forensickle reads each bundle's description and hashes its program |
 | `files/system/macos_privilegedhelpertools` | Covered: `privileged_helper_tools` |
 | `files/system/startup_items` | Covered: `startup_items` |
-| `system/systemextensionsctl`, `system/launchctl`, `system/sfltool`, `system/profiles` | Not covered: persistence outside launch agents and cron |
+| `system/systemextensionsctl`, `system/launchctl`, `system/sfltool` | Covered: `system_extensions`, `launchd_services`, `login_items`. UAC asks the commands; Forensickle reads the files they answer from, and asks launchd itself |
+| `system/profiles` | Covered in part: `configuration_profiles`, `managed_preferences`. Whether the Mac is enrolled and the settings in effect are read; the store of the profiles themselves was refused on macOS 27 |
 | `files/system/xprotect` | Covered: `xprotect` |
 | `system/spctl`, `system/csrutil`, `system/kextstat` | Covered: `security_settings`, `drivers` |
 | `files/system/biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
@@ -608,8 +635,9 @@ a pattern.
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
 | `files/logs/macos`, `files/logs/wazuh`, `files/logs/apache`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs |
 | `files/ssh/authorized_keys`, `files/ssh/known_hosts`, `files/ssh/config` | Covered: `authorized_keys`, `known_hosts`, `ssh_config` |
-| `files/ssh/environment`, `files/ssh/rc`, `files/ssh/public_keys`, `files/system/rhosts`, `system/sshd` | Not covered: SSH |
-| `files/shell/ash`, `files/shell/dash`, `files/shell/elvish`, `files/shell/fish`, `files/shell/ion`, `files/shell/ksh`, `files/shell/mksh`, `files/shell/osh`, `files/shell/powershell`, `files/shell/tcsh`, `files/shell/xonsh` | Not covered: other shells |
+| `files/ssh/public_keys` | Covered: `ssh_keys` |
+| `files/ssh/environment`, `files/ssh/rc`, `files/system/rhosts`, `system/sshd` | Not covered: SSH |
+| `files/shell/ash`, `files/shell/dash`, `files/shell/elvish`, `files/shell/ion`, `files/shell/ksh`, `files/shell/mksh`, `files/shell/osh`, `files/shell/powershell`, `files/shell/tcsh`, `files/shell/xonsh` | Not covered: other shells |
 | `files/applications/lesshst`, `files/applications/viminfo`, `files/applications/wget`, `files/applications/git`, `files/applications/nano`, `files/applications/screen`, `files/applications/sqlite`, `files/applications/mysql`, `files/applications/postgresql`, `files/applications/mongodb`, `files/applications/redis`, `files/applications/python`, `files/applications/ruby`, `files/applications/php`, `files/applications/nodejs`, `files/applications/calc`, `files/applications/mail`, `files/applications/atftp` | Not covered: the history files command-line programs keep |
 | `files/applications/messages` | Covered: `messages` |
 | `files/applications/apple_notes` | Covered: `notes` |
@@ -625,15 +653,16 @@ a pattern.
 | `system/last` | Covered: `login_history` |
 | `system/sudo_lectured` | Not covered: who has used `sudo` |
 | `hardware/nvram`, `hardware/ioreg`, `hardware/dmesg`, `hardware/systemstats`, `system/system_profiler`, `system/sysctl`, `system/ulimit`, `system/tmutil`, `storage/zfs`, `storage/zpool` | Not covered: hardware, kernel settings and backups |
-| `packages/lsappinfo`, `packages/softwareupdate`, `packages/brew`, `packages/cargo`, `packages/pip`, `containers/docker`, `vms/virtualbox`, `system/socket_files` | Not covered: what is installed and running besides processes |
+| `packages/brew`, `packages/pip` | Covered: `software_packages`, from each tool's own record. Of Python, the distributions in the folders shared by all projects |
+| `packages/lsappinfo`, `packages/softwareupdate`, `packages/cargo`, `containers/docker`, `vms/virtualbox`, `system/socket_files` | Not covered: what is installed and running besides processes |
+| `system/suid`, `system/sgid` | Covered in part: `setuid_programs`, in the folders programs are kept in and each user's own. UAC looks through the whole disk |
 | `bodyfile/bodyfile`, `hash_executables/hash_executables` | Not covered: a listing of every file with its times, and a hash of every program |
 
 Out of scope:
 
 - **Hunting for a pattern.** `chkrootkit/chkrootkit`,
   `hash_executables/pam_nss_modules`,
-  `ssh/private_keys_with_null_passphrases`, `system/sgid`,
-  `system/suid`, `system/hidden_files`, `system/hidden_directories`,
+  `ssh/private_keys_with_null_passphrases`, `system/hidden_files`, `system/hidden_directories`,
   `system/world_writable_files`, `system/world_writable_directories`,
   `system/group_writable_files`, `system/group_writable_directories`,
   `system/user_name_unknown_files`,
@@ -657,7 +686,7 @@ Out of scope:
 | `Safari` | Covered: `safari_history` |
 | `LSQuarantine` | Covered: `quarantine_events` |
 | `TCC` | Covered: `tcc_database` |
-| `ShellHistoryAndProfiles` | Covered in part: `shell_history`. The shells' startup files are not named |
+| `ShellHistoryAndProfiles` | Covered: `shell_history`, and `environment_vars` for the shells' start-up files |
 | `LogFiles` | Covered in part: `install_log`, `system_log`, `asl_log` |
 | `UnifiedLog` | Covered: `unified_log`. Each record with its message put together; a program's account of its own state is given by its name only |
 | `LaunchItems`, `Cron`, `LoginItems` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items` |
@@ -668,7 +697,7 @@ Out of scope:
 | `ProvenanceTracking` | Covered: `exec_policy` |
 | `ConfigurationProfiles` | Covered: `configuration_profiles`, `managed_preferences` |
 | `XProtectBehavioralService` | Covered: `xprotect_events`. Read on the test Mac 2026-12-14: 355 events under 15 rules |
-| `SystemConfig` | Not covered |
+| `SystemConfig` | Covered in part: `hosts_file`, `ssh_config`, `sudoers`, `dns_config`, `environment_vars`, and of the `.ssh` folder `authorized_keys`, `known_hosts` and `ssh_keys`. Not read: `/etc/kcpassword`, which holds the password of an account that signs in by itself |
 | `Emond`, `LoginHooks`, `Overrides`, `SystemExtensions` | Covered: `emond_rules`, `login_window`, `launchd_overrides`, `system_extensions` |
 | `Periodic` | Covered: `periodic`, the settings and what the scripts printed. The scripts themselves are in `cron_jobs` |
 | `FileWalker` | Not covered: a listing of the files in the folders malware uses, with their times |
@@ -753,14 +782,17 @@ and settings.
 | `MacOSLoadedKexts` | Covered: `drivers` |
 | `MacOSStartupItemsPlistFile` | Covered: `startup_items` |
 | `MacOSPeriodicSystemFunctionConfigurationFile` | Covered: `periodic` |
-| `MacOSUserLoginItemsPlistFile` | Not covered: persistence outside launch agents and cron |
-| `MacOSAppleSetupDoneFile`, `MacOSApplicationBundleCacheSQLiteDatabaseFile`, `MacOSAssetCacheInfoSQLiteDatabaseFile`, `MacOSGatekeeperOpaqueConfigurationSQLiteDatabaseFile`, `MacOSInstallationHistoryPlistFile`, `MacOSSoftwareUpdatePreferencesPlistFile` | Not covered: Gatekeeper's other database and what was installed |
+| `MacOSUserLoginItemsPlistFile` | Covered: `login_items`, for the background items files it names. The login items preference file older versions kept is not read |
+| `MacOSInstallationHistoryPlistFile` | Covered: `installed_apps` |
+| `MacOSAppleSetupDoneFile`, `MacOSApplicationBundleCacheSQLiteDatabaseFile`, `MacOSAssetCacheInfoSQLiteDatabaseFile`, `MacOSGatekeeperOpaqueConfigurationSQLiteDatabaseFile`, `MacOSSoftwareUpdatePreferencesPlistFile` | Not covered: Gatekeeper's other database and what was installed |
 | `MacOSSystemPolicySQLiteDatabaseFile` | Covered: `gatekeeper_rules` |
 | `SafariCookies`, `SafariExtensions`, `SafariFaviconsCacheSQLiteDatabaseFile` | Covered: `browser_cookies`, `browser_extensions`, `browser_favicons` |
 | `SafariAutoFillCorrectionsSQLiteDatabaseFile`, `SafariCacheSQLiteDatabaseFile`, `SafariPerSitePreferencesSQLiteDatabaseFile`, `SafariTabSnapshotsMetadataSQLiteDatabaseFile`, `SafariTouchIconCacheSettingsSQLiteDatabaseFile`, `WebKitPubSubSQLiteDatabaseFile` | Not covered: Safari's other files |
 | `BrowserCache`, `ChromiumBasedBrowsersCache`, `FirefoxCache` | Covered: `browser_cache`, which lists what is in them and does not copy it |
 | `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage`, `ChromeStorage`, `ChromePlatformNotifications`, `ChromePreferences`, `ChromeSessionStorage`, `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile` | Not covered: the browsers' other stores |
-| `BashShellConfigurationFile`, `BashShellSessionFile`, `CShellConfigurationFile`, `FishShellHistoryFile`, `KornShellConfigurationFile`, `RootUserShellConfigs`, `ShellConfigurationFile`, `ShellLogoutFile`, `ShellProfileFile`, `TeeShellConfigurationFile`, `ZShellConfigurationFile` | Not covered: the shells' startup and session files |
+| `BashShellSessionFile`, `FishShellHistoryFile` | Covered: `shell_history` |
+| `BashShellConfigurationFile`, `ShellProfileFile`, `ZShellConfigurationFile`, `ShellConfigurationFile` | Covered in part: `environment_vars`, for the start-up files of zsh, bash and fish and the machine's profile. The files read at sign-out are not named |
+| `CShellConfigurationFile`, `KornShellConfigurationFile`, `RootUserShellConfigs`, `ShellLogoutFile`, `TeeShellConfigurationFile` | Not covered: the start-up files of other shells, and the files read at sign-out |
 | `CupsJobCacheFile` | Covered: `print_jobs` |
 | `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixShadowBackupFile`, `UnixUsersGroups` | Not covered: accounts and groups |
 | `UnixSudoersConfigurationFile` | Covered: `sudoers` |
@@ -768,10 +800,13 @@ and settings.
 | `SshdConfigFile`, `SshUserConfigFile` | Covered: `ssh_config` |
 | `SkypeChatSync`, `SkypeDb`, `SkypeMainDirectory`, `SkypePreferences`, `SkypeUserProfile` | Not covered: Skype |
 | `MacOSDockConfigurationPlistFile` | Covered: `dock_items` |
-| `MacOSMountedDMGs`, `MacOSRecentItemsPlistFile`, `MacOSSidebarListsPlistFile`, `MacOSSpotlightStoreVolumeConfigurationPlistFile`, `MacOSSpotlightVolumeConfigurationPlistFile`, `MacOSUserDockDesktopPictureSQLiteDatabaseFile`, `MacOSUserTrashDirectory`, `MacOSVolumeInformationDatabaseFile` | Not covered: the Dock, the sidebar, recent items of older versions, the Trash, mounted disk images and Time Machine |
+| `MacOSMountedDMGs` | Covered: `disk_images` |
+| `MacOSUserTrashDirectory` | Covered: `trash_items`, which lists what is in each Trash and does not collect it |
+| `MacOSRecentItemsPlistFile`, `MacOSSidebarListsPlistFile`, `MacOSSpotlightStoreVolumeConfigurationPlistFile`, `MacOSSpotlightVolumeConfigurationPlistFile`, `MacOSUserDockDesktopPictureSQLiteDatabaseFile`, `MacOSVolumeInformationDatabaseFile` | Not covered: the Dock's picture, the sidebar, recent items of older versions, and what Spotlight and the volume keep of their own settings |
 | `MacOSNetworkUsageSQLiteDatabaseFile` | Covered: `network_usage` |
 | `MacOSRemoteDesktopAdministratorSystem`, `MacOSRemoteDesktopClientSystem`, `MacOSWirelessDiagnosticDataPersistentSQLiteDatabaseFile` | Not covered: network use, Wi-Fi diagnostics and remote desktop |
-| `MacOSApplicationResourcesStringsPlistFile`, `MacOSCodeSignatureCodeResourcesPlistFile`, `MacOSContentsVersionPlistFile`, `MacOSGlobalPreferencesPlistFile`, `MacOSiTunesInterfaceBuilderDocumentPlistFile`, `MacOSKeyboardLayoutPlistFile`, `MacOSResourcesInfoStringsPlistFile`, `MacOSResourcesLocalizableStringsPlistFile`, `MacOSSystemConfigurationPreferencesPlistFile`, `MacOSSystemPreferencesPlistFile`, `MacOSUserGlobalPreferencesPlistFile` | Not covered: preference files |
+| `MacOSApplicationResourcesStringsPlistFile`, `MacOSCodeSignatureCodeResourcesPlistFile`, `MacOSContentsVersionPlistFile`, `MacOSGlobalPreferencesPlistFile`, `MacOSiTunesInterfaceBuilderDocumentPlistFile`, `MacOSKeyboardLayoutPlistFile`, `MacOSResourcesInfoStringsPlistFile`, `MacOSResourcesLocalizableStringsPlistFile`, `MacOSSystemPreferencesPlistFile`, `MacOSUserGlobalPreferencesPlistFile` | Not covered: preference files |
+| `MacOSSystemConfigurationPreferencesPlistFile` | Covered: `dns_config`, for each network service in it |
 
 Out of scope:
 
