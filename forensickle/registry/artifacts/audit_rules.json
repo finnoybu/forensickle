@@ -1,0 +1,31 @@
+{
+  "artifact_id": "audit_rules",
+  "display_name": "Audit Rules",
+  "category": "System and Software",
+  "description": "What the Linux audit daemon is set to watch and how: each rule it loads as it starts (the file or folder a rule watches, the system calls it records, the key it files them under) and the settings of the daemon and of the programs it hands events to. A rule taken away, or the log sent nowhere, is how watching is stopped.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/audit/audit.rules",
+        "/etc/audit/audit-stop.rules",
+        "/etc/audit/rules.d/*",
+        "/etc/audit/auditd.conf",
+        "/etc/audit/audisp-remote.conf",
+        "/etc/audit/plugins.d/*",
+        "/etc/audisp/audispd.conf",
+        "/etc/audisp/audisp-remote.conf",
+        "/etc/audisp/plugins.d/*"
+      ],
+      "module": "audit_rules",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "anti_forensics",
+    "configuration"
+  ]
+}

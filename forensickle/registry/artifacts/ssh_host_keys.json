@@ -1,0 +1,23 @@
+{
+  "artifact_id": "ssh_host_keys",
+  "display_name": "SSH Host Keys",
+  "category": "Remote Access",
+  "description": "The machine's own SSH public keys, the ones its server shows to whoever connects, each with its fingerprint. A fingerprint found in the known hosts of another machine says that machine reached this one. The private keys beside them are not collected.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/ssh/ssh_host_*.pub"
+      ],
+      "module": "ssh_host_keys",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "lateral_movement",
+    "configuration"
+  ]
+}

@@ -2172,6 +2172,28 @@ holds `=`, one of two lines, an empty one, `LD_PRELOAD` and `PATH`.
 - **Without root** the agent asks for it, as it does for everything, so
   a process the kernel will not give was seen only on made-up data.
 
+### Audit rules and SSH host keys (`audit_rules`, `ssh_host_keys`, 2026-12-20)
+
+On Rocky Linux 10, CentOS 7 and openSUSE Leap 15.6, eight rules were
+added in a file of `/etc/audit/rules.d` and loaded with `augenrules`:
+watches with and without permissions and keys, system calls with
+filters and two keys, and an exclusion. Debian 13, which runs the audit
+daemon with no rules, was read as it was.
+
+- **Every rule the kernel had loaded** (`auditctl -l`: 8, 8, 9 and none)
+  is in `/etc/audit/audit.rules` as read, with what it watches, its
+  permissions, its system calls, filters and keys. The kernel gives two
+  things back in its own words: `auid!=unset` as `auid!=-1`, and
+  `task,never` as `never,task`. Both orders mean the same, and the rule
+  is given as written.
+- **The files `audit.rules` is made from**, the daemon's settings and
+  its plugins' are given too, on all four, with no errors.
+- **The host keys' fingerprints** agree with `ssh-keygen -l` for every
+  key: 3, 3, 4 and 3.
+- **Not checked:** rules loaded by hand with `auditctl` are in no file,
+  and are not read. A host key that `sshd_config` keeps somewhere else
+  is not followed.
+
 ### Linux audit log, mounts, names, trash and more of systemd (2026-12-19)
 
 With these, every artifact defined for Linux has a parser. Each was read

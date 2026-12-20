@@ -63,6 +63,7 @@ mod launchd;
 pub mod leveldb;
 mod linux_accounts;
 mod linux_audit;
+mod linux_audit_rules;
 mod linux_environment;
 mod linux_files;
 mod linux_firewall;
@@ -609,6 +610,8 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_network::SshConfig,
     &mac_network::AuthorizedKeys,
     &mac_network::KnownHosts,
+    &mac_network::SshHostKeys,
+    &linux_audit_rules::AuditRules,
     &mac_network::DnsConfig,
     &mac_network::MacFirewall,
     &mac_management::ManagedPreferences,

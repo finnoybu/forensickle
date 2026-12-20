@@ -75,6 +75,7 @@ const LINUX_TRIAGE: &[&str] = &[
     "shell_history",
     "authorized_keys",
     "known_hosts",
+    "ssh_host_keys",
     "ssh_config",
     "systemd_services",
     "systemd_timers",
@@ -86,6 +87,7 @@ const LINUX_TRIAGE: &[&str] = &[
     "ld_preload",
     "kernel_modules",
     "firewall_rules",
+    "audit_rules",
 ];
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[

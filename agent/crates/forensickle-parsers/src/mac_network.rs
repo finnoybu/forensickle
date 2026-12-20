@@ -37,6 +37,14 @@
 //! `line`, `options`, `key_type`, `key`, `comment`, and
 //! `fingerprint` as `ssh-keygen -l` gives it.
 //!
+//! `ssh_host_keys` (Linux): one entry for each of the machine's own
+//! public keys, the ones its SSH server shows (`/etc/ssh/ssh_host_*.pub`,
+//! certificates included): `line`, `key_type`, `key`, `comment`, and
+//! `fingerprint` as `ssh-keygen -l` gives it. It is how the machine is
+//! known in the `known_hosts` of every machine that reached it. The
+//! private keys beside them are not collected, and a `HostKey` that
+//! `sshd_config` puts elsewhere is not followed.
+//!
 //! `known_hosts`: one entry for each host key kept: `line`, `marker`
 //! (`@revoked`, `@cert-authority`), `hosts`, `hashed` (true where the
 //! names are kept as hashes), `key_type`, `key`, `comment`,
@@ -211,43 +219,79 @@ impl Parser for AuthorizedKeys {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let mut entries = Vec::new();
-        for source in sources {
-            for (number, line) in said(&text_of(source)?) {
-                let words = words(line);
-                let mut entry = begin(source, AUTHORIZED_FIELDS);
-                entry.insert("line".into(), json!(number));
-                match words.iter().position(|word| is_key_type(word)) {
-                    Some(at) => {
-                        let key = words.get(at + 1);
+        keys(sources, AUTHORIZED_FIELDS)
+    }
+}
+
+fields!(HOST_KEY_FIELDS: "line", "key_type", "key", "comment", "fingerprint");
+
+pub struct SshHostKeys;
+
+impl Parser for SshHostKeys {
+    fn artifact_id(&self) -> &'static str {
+        "ssh_host_keys"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Linux]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        HOST_KEY_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        keys(sources, HOST_KEY_FIELDS)
+    }
+}
+
+/// One entry for each line of files of public keys, which say a key's
+/// options (of `authorized_keys` only), kind, key and comment.
+fn keys(sources: &[SourceFile], fields: &[&str]) -> Result<Vec<Value>, ParseError> {
+    let with_options = fields.contains(&"options");
+    let mut entries = Vec::new();
+    for source in sources {
+        for (number, line) in said(&text_of(source)?) {
+            let words = words(line);
+            let mut entry = begin(source, fields);
+            entry.insert("line".into(), json!(number));
+            match words.iter().position(|word| is_key_type(word)) {
+                Some(at) => {
+                    let key = words.get(at + 1);
+                    if with_options {
                         entry.insert(
                             "options".into(),
                             json!((at > 0).then(|| words[..at].join(" "))),
                         );
-                        entry.insert("key_type".into(), json!(words[at]));
-                        entry.insert("key".into(), json!(key));
-                        let comment = words
-                            .get(at + 2..)
-                            .filter(|rest| !rest.is_empty())
-                            .map(|rest| rest.join(" "));
-                        entry.insert("comment".into(), json!(comment));
-                        entry.insert(
-                            "fingerprint".into(),
-                            json!(key.and_then(|key| fingerprint(key))),
-                        );
-                    }
-                    None => {
+                    } else if at > 0 {
                         entry.insert(
                             "error".into(),
-                            json!("no kind of key is named on this line"),
+                            json!("there is more before the kind of key than is looked for"),
                         );
                     }
+                    entry.insert("key_type".into(), json!(words[at]));
+                    entry.insert("key".into(), json!(key));
+                    let comment = words
+                        .get(at + 2..)
+                        .filter(|rest| !rest.is_empty())
+                        .map(|rest| rest.join(" "));
+                    entry.insert("comment".into(), json!(comment));
+                    entry.insert(
+                        "fingerprint".into(),
+                        json!(key.and_then(|key| fingerprint(key))),
+                    );
                 }
-                entries.push(Value::Object(entry));
+                None => {
+                    entry.insert(
+                        "error".into(),
+                        json!("no kind of key is named on this line"),
+                    );
+                }
             }
+            entries.push(Value::Object(entry));
         }
-        Ok(entries)
     }
+    Ok(entries)
 }
 
 fields!(KNOWN_FIELDS: "line", "marker", "hosts", "hashed", "key_type", "key", "comment", "fingerprint");
@@ -712,6 +756,32 @@ mod tests {
         );
         assert_eq!(entries[1]["comment"], "backup key");
         assert!(entries[2]["error"].is_string());
+    }
+
+    #[test]
+    fn the_machines_own_keys_are_entries_with_their_fingerprints() {
+        let entries = SshHostKeys
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/etc/ssh/ssh_host_ed25519_key.pub",
+                    format!("ssh-ed25519 {KEY} root@lab\n").into_bytes(),
+                ),
+                SourceFile::from_bytes(
+                    "/etc/ssh/ssh_host_ed25519_key-cert.pub",
+                    format!("from=\"x\" ssh-ed25519-cert-v01@openssh.com {KEY}\n").into_bytes(),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("ssh_host_keys", SshHostKeys.fields(), &entries);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["key_type"], "ssh-ed25519");
+        assert_eq!(entries[0]["comment"], "root@lab");
+        assert_eq!(entries[0]["fingerprint"], json!(fingerprint(KEY)));
+        assert_eq!(entries[1]["key_type"], "ssh-ed25519-cert-v01@openssh.com");
+        assert!(entries[1]["error"]
+            .as_str()
+            .unwrap()
+            .contains("before the kind"));
     }
 
     #[test]
