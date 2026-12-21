@@ -164,6 +164,60 @@ What the counts say:
   tool's transcripts and a sync client's logs are the same files on a
   Mac, in another folder.
 
+## Where the artifacts are, version by version
+
+Every path a macOS definition names was checked against a listing of
+every file on eighteen systems: macOS 12, 13, 14, 15 and 26 on Intel, and
+13, 14, 15, 26 and 27 on Apple silicon, each of 13 to 26 both freshly
+installed and after each feature had been used once. All were read as
+root with Full Disk Access. The collector was then run whole on 13, 14,
+15, 26 and 27, and came to no error on any. The scripts are in `probe/`
+on the branch `probe/macos-paths`.
+
+Of the 186 artifacts kept in files, 161 were found on at least one of the
+systems. The 25 found on none are programs or features none of them had:
+browsers and cloud storage not installed, a device backup, an exported
+file system, a system extension.
+
+Where a definition did not name the place, it now does:
+
+| Artifact | What was found | Since |
+|---|---|---|
+| `notifications` | The database is in the person's own temporary folder through macOS 14, and in the Group Container from 15. Only the second was named | 2026-12-21 |
+| `xprotect_events` | The database moves into a `db` folder once XProtect has brought itself up to date. Only the first place was named. macOS 14 and 15 keep that folder from every program; 13, 26 and 27 let it be read | 2026-12-21 |
+
+Where a parser did not read what a version keeps, it now does:
+
+| Artifact | What was found | Since |
+|---|---|---|
+| `quicklook_cache` | The cache macOS has now names no file: it keeps the file's number, and in the version the thumbnail was made of its size, when it was changed, its extension and the generator. The parser knew only the older cache and read nothing | 2026-12-22 |
+| `wifi_intelligence` | macOS 14 has the database and not yet the table of Wi-Fi events. That gave an entry with an error where there is nothing to give | 2026-12-22 |
+
+What changes from one version to another, and is as it should be:
+
+| Artifact | What changes |
+|---|---|
+| `saved_application_state`, `terminal_saved_state` | In the person's Library through macOS 14. From 15 in a container of the system's, under a folder named by a number, with a list beside saying which application each is |
+| `cron_jobs`, `periodic` | macOS 15 took away the periodic scripts and their settings. The tables of cron are still read |
+| `spotlight_app_list` | The list is gone from macOS 26 |
+| `launchpad_items` | Refused from macOS 26 |
+| `emond_rules` | Gone from macOS 13 |
+| `network_usage`, `screen_time`, `quicklook_cache` | Kept from every program while System Integrity Protection is on, on every version. With it off they are read |
+
+The structure of 67 databases was set side by side across the systems.
+Wherever a version lacks a table or a column a parser reads, the parser
+already allowed for it: Notes' account column on macOS 12, the tables of
+the Bluetooth and Gatekeeper databases that came later, and the columns
+later versions added to the permissions and FaceTime databases, which
+come out empty on a version without them. The six tables and 24 columns
+read from Messages are on every version from 12 to 27.
+
+What this does not show: the virtual machines had been used very little,
+so Messages, Notes, Call History and Mail held nothing there, and those
+parsers were checked against the structure and not against data on
+macOS 13 to 26. A column Apple renamed would come out empty and not as an
+error, and only data would show it.
+
 ## References for parity
 
 Velociraptor alone is enough for live state and thin for files on disk:
