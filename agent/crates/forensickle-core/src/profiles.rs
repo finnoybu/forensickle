@@ -237,9 +237,18 @@ mod tests {
     #[test]
     fn profiles_outside_the_default_folder_are_told_apart() {
         let p = Profiles::from_pairs([
-            ("C:\\Users\\ada".to_string(), "S-1-5-21-1-2-3-1001".to_string()),
-            ("D:\\Profiles\\Grace\\".to_string(), "S-1-5-21-1-2-3-1002".to_string()),
-            ("C:\\Users\\nested\\deeper".to_string(), "S-1-5-21-1-2-3-1003".to_string()),
+            (
+                "C:\\Users\\ada".to_string(),
+                "S-1-5-21-1-2-3-1001".to_string(),
+            ),
+            (
+                "D:\\Profiles\\Grace\\".to_string(),
+                "S-1-5-21-1-2-3-1002".to_string(),
+            ),
+            (
+                "C:\\Users\\nested\\deeper".to_string(),
+                "S-1-5-21-1-2-3-1003".to_string(),
+            ),
             (
                 "C:\\Windows\\ServiceProfiles\\LocalService".to_string(),
                 "S-1-5-19".to_string(),
@@ -259,7 +268,10 @@ mod tests {
                 "C:\\Windows\\ServiceProfiles\\LocalService"
             ]
         );
-        assert_eq!(p.sid_for("d:/profiles/grace/x.txt"), Some("S-1-5-21-1-2-3-1002"));
+        assert_eq!(
+            p.sid_for("d:/profiles/grace/x.txt"),
+            Some("S-1-5-21-1-2-3-1002")
+        );
     }
 
     fn profiles() -> Profiles {

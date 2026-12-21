@@ -102,7 +102,7 @@ pub struct PlatformConfig {
 /// machine reached and was reached from, what stays on it, and its own
 /// account of itself. AI Tools is what AI assistants keep of their own
 /// use, and is experimental: see `ai_tools` in the parsers.
-pub const GROUPS: [&str; 12] = [
+pub const GROUPS: [&str; 13] = [
     "Program Execution",
     "File and Folder Activity",
     "File System",
@@ -115,6 +115,8 @@ pub const GROUPS: [&str; 12] = [
     "Persistence",
     "System and Software",
     "Logs",
+    // Files a profile asked for by pattern, read with a reader for their kind.
+    "Asked for",
 ];
 
 /// Where a group comes in [`GROUPS`]. One that is not there comes last.
@@ -261,6 +263,22 @@ impl Registry {
         self.artifacts.get(artifact_id)
     }
 
+    /// This registry with `more` added: the definitions a profile makes
+    /// for the files it asks for. One whose identifier is already taken
+    /// is refused.
+    pub fn extended(&self, more: Vec<ArtifactDefinition>) -> Result<Registry> {
+        let mut artifacts = self.artifacts.clone();
+        for def in more {
+            let id = def.artifact_id.clone();
+            if artifacts.insert(id.clone(), def).is_some() {
+                return Err(Error::Invalid(format!(
+                    "'{id}' is already an artifact; a file asked for needs a name of its own"
+                )));
+            }
+        }
+        Ok(Registry { artifacts })
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = &ArtifactDefinition> {
         self.artifacts.values()
     }
@@ -303,8 +321,13 @@ mod tests {
                 def.category
             );
         }
-        // Every group has something in it.
+        // Every group has something in it, but the one for the files a
+        // profile asks for: those definitions are made from the profile.
         for group in GROUPS {
+            if group == "Asked for" {
+                assert!(!reg.iter().any(|def| def.category == group), "{group}");
+                continue;
+            }
             assert!(reg.iter().any(|def| def.category == group), "{group}");
         }
         assert_eq!(group_order("Program Execution"), 0);

@@ -282,6 +282,9 @@ struct App {
     output_dir: String,
     choice: Option<&'static str>,
     profile_name: String,
+    /// The files the loaded profile asked for by pattern, kept as they
+    /// were: the window has no boxes for them.
+    asked: Vec<forensickle_core::plan::AskedFile>,
     categories: Vec<(String, Vec<Row>)>,
     /// Parse and Retain, for every artifact listed.
     boxes: BTreeMap<String, (bool, bool)>,
@@ -580,6 +583,7 @@ impl App {
             output_dir,
             choice: None,
             profile_name: "custom".to_string(),
+            asked: Vec::new(),
             categories,
             boxes,
             machine: None,
@@ -623,6 +627,7 @@ impl App {
         Profile {
             name: self.profile_name.clone(),
             artifacts,
+            files: self.asked.clone(),
         }
     }
 
@@ -636,6 +641,7 @@ impl App {
                 .unwrap_or((false, false));
         }
         self.profile_name = profile.name.clone();
+        self.asked = profile.files.clone();
     }
 
     fn start_collection(&mut self, ctx: &egui::Context) {
@@ -646,6 +652,15 @@ impl App {
         let machine = self.machine.clone();
         let (stop, repaint) = (cancel.clone(), ctx.clone());
         std::thread::spawn(move || {
+            let (registry, profile) =
+                match profile.with_asked(&registry, forensickle_core::Platform::current()) {
+                    Ok(settled) => settled,
+                    Err(why) => {
+                        let _ = send.send(Event::Ended(Err(why.to_string())));
+                        repaint.request_repaint();
+                        return;
+                    }
+                };
             let (identity, history) = machine.unwrap_or_else(|| Identity::detect_with_history(""));
             let mut watch = |progress: Progress| {
                 let event = match progress {
@@ -1453,6 +1468,7 @@ impl App {
                     _ => self.load(&Profile {
                         name: "custom".to_string(),
                         artifacts: BTreeMap::new(),
+                        files: Vec::new(),
                     }),
                 }
             }

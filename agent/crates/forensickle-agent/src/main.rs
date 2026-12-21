@@ -318,6 +318,9 @@ fn run(cli: Cli) -> Result<(), String> {
             let platform = Platform::current();
             let profile =
                 Profile::load(&profile, &registry, platform).map_err(|e| e.to_string())?;
+            let (registry, profile) = profile
+                .with_asked(&registry, platform)
+                .map_err(|e| e.to_string())?;
             let active = profile
                 .artifacts
                 .iter()

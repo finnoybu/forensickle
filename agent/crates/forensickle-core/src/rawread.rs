@@ -847,11 +847,10 @@ mod win {
     };
     use windows_sys::Win32::Storage::FileSystem::{
         CreateFileW, FileStandardInfo, GetFileInformationByHandle, GetFileInformationByHandleEx,
-        GetFinalPathNameByHandleW, GetVolumeNameForVolumeMountPointW, GetVolumePathNameW,
-        ReadFile, SetFilePointerEx,
-        BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_COMPRESSED, FILE_ATTRIBUTE_ENCRYPTED,
-        FILE_BEGIN, FILE_FLAG_BACKUP_SEMANTICS, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE,
-        FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_STANDARD_INFO,
+        GetFinalPathNameByHandleW, GetVolumeNameForVolumeMountPointW, GetVolumePathNameW, ReadFile,
+        SetFilePointerEx, BY_HANDLE_FILE_INFORMATION, FILE_ATTRIBUTE_COMPRESSED,
+        FILE_ATTRIBUTE_ENCRYPTED, FILE_BEGIN, FILE_FLAG_BACKUP_SEMANTICS, FILE_READ_ATTRIBUTES,
+        FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_STANDARD_INFO,
         IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, OPEN_EXISTING,
     };
     use windows_sys::Win32::System::Ioctl::{
@@ -944,12 +943,7 @@ mod win {
         loop {
             // SAFETY: the buffer is live and its length is passed.
             let length = unsafe {
-                GetFinalPathNameByHandleW(
-                    file.0,
-                    buffer.as_mut_ptr(),
-                    buffer.len() as u32,
-                    BY_GUID,
-                )
+                GetFinalPathNameByHandleW(file.0, buffer.as_mut_ptr(), buffer.len() as u32, BY_GUID)
             } as usize;
             if length == 0 {
                 return Err(io::Error::last_os_error());
@@ -1633,7 +1627,11 @@ mod win {
                 .map_or(0, |since| since.as_nanos());
             ('C'..='Z').find_map(|letter| {
                 let root = format!(r"{letter}:\");
-                if super::volume_of(&root).ok().filter(|there| *there != here).is_none() {
+                if super::volume_of(&root)
+                    .ok()
+                    .filter(|there| *there != here)
+                    .is_none()
+                {
                     return None;
                 }
                 let folder = Path::new(&root)
@@ -1659,7 +1657,10 @@ mod win {
                 .arg(&there)
                 .output()
                 .unwrap();
-            assert!(made.status.success(), "the link could not be made: {made:?}");
+            assert!(
+                made.status.success(),
+                "the link could not be made: {made:?}"
+            );
             let contents: Vec<u8> = (0..20_000u32).flat_map(|n| (n * 7).to_le_bytes()).collect();
             written_through(&there.join("made-up.bin"), &contents);
             let through = link.join("made-up.bin");
@@ -1679,7 +1680,10 @@ mod win {
             drop(file);
             if crate::privilege::is_elevated() == Some(true) {
                 let mut raw = Vec::new();
-                super::open(&through).unwrap().read_to_end(&mut raw).unwrap();
+                super::open(&through)
+                    .unwrap()
+                    .read_to_end(&mut raw)
+                    .unwrap();
                 assert!(raw == contents, "the bytes read from the volume differ");
             } else {
                 eprintln!("not elevated: a volume cannot be opened, so the file is not read");

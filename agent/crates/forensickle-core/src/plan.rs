@@ -14,7 +14,7 @@ use crate::registry::{ArtifactDefinition, ParseLocation, Platform, Registry};
 use crate::{Error, Result};
 
 pub const CONFIG_MARKER: &str = "forensickle_config";
-pub const CONFIG_VERSION: &str = "2.0";
+pub const CONFIG_VERSION: &str = "2.1";
 
 /// Fast first look: live state, persistence, and the sources every Windows
 /// investigation needs. Mirrors the list in the Python collector. Linux
@@ -294,6 +294,112 @@ impl From<RawSetting> for ArtifactSetting {
 pub struct Profile {
     pub name: String,
     pub artifacts: BTreeMap<String, ArtifactSetting>,
+    /// Files the profile asks for by pattern, beside the artifacts: each
+    /// is an artifact of its own for the collection, named
+    /// `asked_<name>`, read with a reader for its kind and kept as asked.
+    pub files: Vec<AskedFile>,
+}
+
+/// A file, or a set of files, a profile asks for by pattern.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AskedFile {
+    /// A short name of letters, digits, `_` and `-`: the artifact is
+    /// `asked_<name>`.
+    pub name: String,
+    /// Where to look, as a definition's `source_paths` are written: `~`
+    /// for each person's home, `*` and `**` for anything.
+    pub patterns: Vec<String>,
+    /// How to read what is found.
+    #[serde(default)]
+    pub parse: AskedParse,
+    /// Whether to keep the files in the package.
+    #[serde(default = "default_upload")]
+    pub collect: Collect,
+}
+
+fn default_upload() -> Collect {
+    Collect::Upload
+}
+
+/// The reader for a file asked for: by its kind, or none.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AskedParse {
+    Plist,
+    Sqlite,
+    Text,
+    #[default]
+    None,
+}
+
+impl AskedFile {
+    /// The artifact the collection runs for this file.
+    pub fn artifact_id(&self) -> String {
+        format!("asked_{}", self.name)
+    }
+
+    fn check(&self) -> Result<()> {
+        let fine = !self.name.is_empty()
+            && self
+                .name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+        if !fine {
+            return Err(Error::Invalid(format!(
+                "a file asked for needs a name of letters, digits, '_' and '-'; '{}' is not one",
+                self.name
+            )));
+        }
+        if self.patterns.iter().all(|p| p.trim().is_empty()) {
+            return Err(Error::Invalid(format!(
+                "the file asked for as '{}' names no pattern to look for",
+                self.name
+            )));
+        }
+        Ok(())
+    }
+
+    /// The definition the collection works from: what the profile said,
+    /// in the shape every other artifact has.
+    pub fn definition(&self, platform: Platform) -> ArtifactDefinition {
+        use crate::registry::{PlatformConfig, SourceType};
+        let (module, source_type) = match self.parse {
+            AskedParse::Plist => ("asked_plist", SourceType::File),
+            AskedParse::Sqlite => ("asked_sqlite", SourceType::SqliteDatabase),
+            AskedParse::Text => ("asked_text", SourceType::File),
+            AskedParse::None => ("asked_none", SourceType::File),
+        };
+        let config = PlatformConfig {
+            source_paths: self.patterns.clone(),
+            module: module.to_string(),
+            source_type,
+            keeps_found_files: false,
+            skip_folders: Vec::new(),
+        };
+        ArtifactDefinition {
+            artifact_id: self.artifact_id(),
+            display_name: self.name.clone(),
+            category: "Asked for".to_string(),
+            family: None,
+            description: format!(
+                "Asked for by the profile: {}. Read {}.",
+                self.patterns.join(", "),
+                match self.parse {
+                    AskedParse::Plist => "as a property list, every key given",
+                    AskedParse::Sqlite => "as a database, every row of every table given",
+                    AskedParse::Text => "as text, every line given",
+                    AskedParse::None => "by no parser: the files are kept as they are",
+                }
+            ),
+            can_parse: self.parse != AskedParse::None,
+            can_retain: true,
+            parse_location: ParseLocation::Client,
+            timeout: 300,
+            platforms: [(platform, config)].into_iter().collect(),
+            investigative_tags: Vec::new(),
+            only_when_asked: false,
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -304,6 +410,8 @@ struct RawConfig {
     #[serde(default)]
     profile_name: Option<String>,
     artifacts: BTreeMap<String, RawSetting>,
+    #[serde(default)]
+    files: Vec<AskedFile>,
 }
 
 #[derive(Serialize)]
@@ -312,6 +420,8 @@ struct ConfigOut<'a> {
     version: &'a str,
     profile_name: &'a str,
     artifacts: &'a BTreeMap<String, ArtifactSetting>,
+    #[serde(skip_serializing_if = "<[AskedFile]>::is_empty")]
+    files: &'a [AskedFile],
 }
 
 impl Profile {
@@ -367,6 +477,7 @@ impl Profile {
         Ok(Profile {
             name: name.to_string(),
             artifacts,
+            files: Vec::new(),
         })
     }
 
@@ -388,6 +499,17 @@ impl Profile {
                 "{what} is missing the 'version' field"
             )));
         }
+        let mut names: Vec<&str> = Vec::new();
+        for file in &raw.files {
+            file.check()?;
+            if names.contains(&file.name.as_str()) {
+                return Err(Error::Invalid(format!(
+                    "{what} asks for '{}' twice",
+                    file.name
+                )));
+            }
+            names.push(&file.name);
+        }
         Ok(Profile {
             name: raw.profile_name.unwrap_or_else(|| "custom".to_string()),
             artifacts: raw
@@ -395,7 +517,48 @@ impl Profile {
                 .into_iter()
                 .map(|(k, v)| (k, v.into()))
                 .collect(),
+            files: raw.files,
         })
+    }
+
+    /// The definitions of the files the profile asks for, and the
+    /// settings that select them: the registry is extended with the
+    /// first, and the profile's artifacts with the second, before a
+    /// collection. Nothing changes for a profile that asks for none.
+    pub fn asked(&self, platform: Platform) -> Vec<(ArtifactDefinition, ArtifactSetting)> {
+        self.files
+            .iter()
+            .map(|file| {
+                (
+                    file.definition(platform),
+                    ArtifactSetting {
+                        parse: file.parse != AskedParse::None,
+                        collect: file.collect,
+                        parse_location: None,
+                    },
+                )
+            })
+            .collect()
+    }
+
+    /// This profile with its asked-for files among its artifacts, and the
+    /// registry with their definitions.
+    pub fn with_asked(
+        mut self,
+        registry: &Registry,
+        platform: Platform,
+    ) -> Result<(Registry, Profile)> {
+        let asked = self.asked(platform);
+        if asked.is_empty() {
+            return Ok((registry.clone(), self));
+        }
+        let mut definitions = Vec::new();
+        for (definition, setting) in asked {
+            self.artifacts
+                .insert(definition.artifact_id.clone(), setting);
+            definitions.push(definition);
+        }
+        Ok((registry.extended(definitions)?, self))
     }
 
     pub fn from_file(path: &Path) -> Result<Profile> {
@@ -426,6 +589,7 @@ impl Profile {
             version: CONFIG_VERSION,
             profile_name: &self.name,
             artifacts: &self.artifacts,
+            files: &self.files,
         })
         .expect("profile serialises")
     }
@@ -751,6 +915,49 @@ mod tests {
                 assert_ne!(task.parse_on, ParseOn::Server, "{}", def.artifact_id);
             }
         }
+    }
+
+    #[test]
+    fn files_a_profile_asks_for_become_artifacts_of_their_own() {
+        let text = r#"{"forensickle_config": true, "version": "2.1", "profile_name": "case",
+            "artifacts": {"hosts_file": {"parse": true, "collect": "upload"}},
+            "files": [
+                {"name": "example_prefs", "patterns": ["~/Library/Preferences/org.example.*.plist"], "parse": "plist"},
+                {"name": "notes_db", "patterns": ["~/Library/App/notes.db"], "parse": "sqlite", "collect": "none"},
+                {"name": "raw_logs", "patterns": ["/var/log/example/*.log"]}
+            ]}"#;
+        let profile = Profile::from_json(text, "test").unwrap();
+        assert_eq!(profile.files.len(), 3);
+        assert_eq!(profile.files[2].parse, AskedParse::None);
+        assert_eq!(profile.files[2].collect, Collect::Upload);
+        let (registry, settled) = profile.clone().with_asked(&reg(), Platform::Macos).unwrap();
+        let def = registry.get("asked_example_prefs").unwrap();
+        assert_eq!(
+            (def.category.as_str(), def.can_parse, def.can_retain),
+            ("Asked for", true, true)
+        );
+        assert_eq!(def.platform(Platform::Macos).unwrap().module, "asked_plist");
+        assert!(registry.get("asked_raw_logs").is_some_and(|d| !d.can_parse));
+        assert_eq!(
+            settled.artifacts["asked_notes_db"],
+            ArtifactSetting {
+                parse: true,
+                collect: Collect::None,
+                parse_location: None
+            }
+        );
+        assert!(settled.artifacts.contains_key("hosts_file"));
+        // Round trip: what is written is read back the same.
+        let again = Profile::from_json(&profile.to_json(), "again").unwrap();
+        assert_eq!(again, profile);
+        // A profile that asks for none is as it was.
+        let plain = Profile::builtin("triage", &reg(), Platform::Macos).unwrap();
+        assert!(plain.to_json().contains("\"files\"") == false);
+        // Names are checked.
+        let bad = text.replace("example_prefs", "bad name");
+        assert!(Profile::from_json(&bad, "test").is_err());
+        let twice = text.replace("raw_logs", "notes_db");
+        assert!(Profile::from_json(&twice, "test").is_err());
     }
 
     #[test]

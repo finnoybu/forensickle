@@ -20,6 +20,7 @@ mod ai_tools;
 mod amcache;
 mod antigravity;
 mod app_databases;
+mod asked;
 mod bam;
 mod biome;
 mod bits;
@@ -40,8 +41,8 @@ mod core_analytics;
 mod cron;
 mod cryptnet_cache;
 mod defender;
-mod docker;
 mod device_records;
+mod docker;
 mod ds_store;
 mod environment;
 mod environment_mac;
@@ -60,36 +61,35 @@ mod install_log;
 mod installed_software;
 mod jumplist;
 mod launchd;
+mod less_history;
 pub mod leveldb;
 mod linux_accounts;
 mod linux_audit;
 mod linux_audit_rules;
-mod linux_vms;
-mod linux_histories;
-mod podman;
 mod linux_environment;
 mod linux_files;
 mod linux_firewall;
+mod linux_histories;
 mod linux_network;
 mod linux_package_history;
 mod linux_packages;
 mod linux_rpm;
 mod linux_startup;
+mod linux_vms;
 mod lnk;
 mod login_items;
 mod mac_accounts;
 mod mac_app_lists;
 mod mac_apple;
-mod mac_interactions;
 mod mac_apps;
 mod mac_asl;
 mod mac_bluetooth;
-mod less_history;
 mod mac_contacts;
 mod mac_containers;
 mod mac_databases;
 mod mac_directory_services;
 mod mac_fsevents;
+mod mac_interactions;
 mod mac_keychain;
 mod mac_keychain_access;
 mod mac_location;
@@ -101,8 +101,8 @@ mod mac_packages;
 mod mac_policy;
 mod mac_policy_db;
 mod mac_power;
-mod mac_quicklook;
 mod mac_printing;
+mod mac_quicklook;
 mod mac_saved_state;
 mod mac_spotlight;
 mod mac_startup;
@@ -127,6 +127,7 @@ mod office;
 mod ollama;
 mod onedrive;
 mod plist;
+mod podman;
 mod prefetch;
 mod psreadline;
 mod quarantine;
@@ -521,6 +522,9 @@ pub fn blank_package_install(entry: &mut serde_json::Map<String, Value>) {
 /// Every parser that has been ported. An artifact in the registry with no
 /// entry here is collected but not yet parsed by the Rust agent.
 static PARSERS: &[&dyn Parser] = &[
+    &asked::AskedPlist,
+    &asked::AskedSqlite,
+    &asked::AskedText,
     &amcache::Amcache,
     &amcache::PROGRAMS,
     &amcache::SHORTCUTS,
@@ -917,6 +921,12 @@ mod tests {
     fn every_parser_implements_a_registry_artifact_on_platforms_it_supports() {
         let registry = Registry::embedded().unwrap();
         for parser in all() {
+            // The readers for files a profile asks for have no definition
+            // of their own: the profile makes one for each file.
+            if parser.artifact_id().starts_with("asked_") {
+                assert!(parser.platforms().len() == 3, "{}", parser.artifact_id());
+                continue;
+            }
             let def = registry
                 .get(parser.artifact_id())
                 .unwrap_or_else(|| panic!("{} is not in the registry", parser.artifact_id()));

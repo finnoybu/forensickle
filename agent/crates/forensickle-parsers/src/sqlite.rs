@@ -956,6 +956,11 @@ impl<'a> Database<'a> {
             .find(|table| table.name.eq_ignore_ascii_case(name))
     }
 
+    /// The names of every table, in the order the database lists them.
+    pub(crate) fn table_names(&self) -> Vec<String> {
+        self.tables.iter().map(|table| table.name.clone()).collect()
+    }
+
     /// Gives each row of a table to `each`, as its number and its values by
     /// column name. A column added after a row was written is not in that
     /// row, and has the default it was added with.

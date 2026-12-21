@@ -46,7 +46,7 @@ use crate::sqlite::{Database, Row, Value as Cell};
 use crate::{ParseError, Parser, SourceFile};
 
 /// A cell as it would be written down. Bytes are given in hexadecimal.
-fn plain(cell: &Cell) -> Value {
+pub(crate) fn plain(cell: &Cell) -> Value {
     match cell {
         Cell::Null => Value::Null,
         Cell::Integer(number) => json!(number),

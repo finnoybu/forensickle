@@ -176,16 +176,47 @@ fn catalog(manifest: &Value, registry: &Registry) -> BTreeMap<String, Value> {
     if let Some(artifacts) = manifest.get("artifacts").and_then(Value::as_object) {
         for artifact_id in artifacts.keys() {
             let fields = declared_fields(artifact_id);
-            let entry = match registry.get(artifact_id) {
-                Some(def) => json!({
-                    "display_name": def.display_name,
-                    "category": def.category,
-                    "family": def.family,
-                    "live": def.is_live(platform),
-                    "description": def.description,
-                    "fields": fields,
-                }),
-                None => json!({ "fields": fields }),
+            // A file the profile asked for is defined in the manifest, not
+            // the registry, and its fields are its reader's.
+            let asked = manifest
+                .get("asked")
+                .and_then(Value::as_array)
+                .and_then(|list| list.iter().find(|d| d["artifact_id"] == *artifact_id));
+            let entry = match (registry.get(artifact_id), asked) {
+                (Some(def), _) => {
+                    // In a registry the profile extended, an asked-for
+                    // definition has its reader's fields.
+                    let fields = match def.platform(platform) {
+                        Some(config) if def.category == "Asked for" => {
+                            declared_fields(&config.module)
+                        }
+                        _ => fields,
+                    };
+                    json!({
+                        "display_name": def.display_name,
+                        "category": def.category,
+                        "family": def.family,
+                        "live": def.is_live(platform),
+                        "description": def.description,
+                        "fields": fields,
+                    })
+                }
+                (None, Some(def)) => {
+                    let module = def["platforms"]
+                        .as_object()
+                        .and_then(|p| p.values().next())
+                        .and_then(|c| c["module"].as_str())
+                        .unwrap_or_default();
+                    json!({
+                        "display_name": def["display_name"],
+                        "category": def["category"],
+                        "family": Value::Null,
+                        "live": false,
+                        "description": def["description"],
+                        "fields": declared_fields(module),
+                    })
+                }
+                (None, None) => json!({ "fields": fields }),
             };
             catalog.insert(artifact_id.clone(), entry);
         }

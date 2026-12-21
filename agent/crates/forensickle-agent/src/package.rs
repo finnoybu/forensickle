@@ -91,6 +91,10 @@ pub struct Manifest {
     /// Null where the system has no such setting or it could not be read.
     pub last_access: Option<forensickle_core::last_access::LastAccess>,
     pub profile_name: String,
+    /// The files the profile asked for by pattern, as the definitions the
+    /// collection worked from, so a package says what was asked for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub asked: Vec<forensickle_core::registry::ArtifactDefinition>,
     /// UTC epoch milliseconds.
     pub started: i64,
     pub finished: i64,
@@ -1133,6 +1137,11 @@ fn collect_run(
         full_disk_access: forensickle_core::privilege::full_disk_access(),
         last_access: forensickle_core::last_access::now(),
         profile_name: profile.name.clone(),
+        asked: profile
+            .asked(Platform::current())
+            .into_iter()
+            .map(|(definition, _)| definition)
+            .collect(),
         started,
         finished: time::epoch_ms_now(),
         cancelled,
@@ -1922,8 +1931,7 @@ fn run_sources(
         config.source_type,
         SourceType::File | SourceType::EseDatabase | SourceType::SqliteDatabase
     ) && parse_on == ParseOn::Endpoint
-        && forensickle_parsers::lookup(artifact_id, platform)
-            .is_some_and(|p| p.streamed() && !p.together())
+        && parser_for(config, artifact_id, platform).is_some_and(|p| p.streamed() && !p.together())
     {
         return run_ntfs(
             zip,
@@ -1972,7 +1980,7 @@ fn run_sources(
     // Whether anything here will parse these sources decides how they are
     // read: once into a snapshot if so, straight into the package if not.
     let parser = (parse_on == ParseOn::Endpoint)
-        .then(|| forensickle_parsers::lookup(artifact_id, platform))
+        .then(|| parser_for(config, artifact_id, platform))
         .flatten();
     let mut readable = Vec::new();
     let mut snapshots = Vec::new();
@@ -2630,7 +2638,7 @@ fn ntfs_piece(
         panic!("planted for the test");
     }
     let parser = (parse_on == ParseOn::Endpoint)
-        .then(|| forensickle_parsers::lookup(artifact_id, host.platform))
+        .then(|| parser_for(config, artifact_id, host.platform))
         .flatten();
     if parser.is_none() && parse_on == ParseOn::Endpoint {
         outcome
@@ -3295,6 +3303,18 @@ fn on_every_drive(patterns: &[String]) -> Vec<String> {
         }
     }
     out
+}
+
+/// The parser for an artifact: the one of its name, or, for a file a
+/// profile asked for, the one its definition's module names (a reader
+/// for its kind).
+fn parser_for(
+    config: &PlatformConfig,
+    artifact_id: &str,
+    platform: Platform,
+) -> Option<&'static dyn forensickle_parsers::Parser> {
+    forensickle_parsers::lookup(artifact_id, platform)
+        .or_else(|| forensickle_parsers::lookup(&config.module, platform))
 }
 
 /// How a note ends that says a place was left alone because it could have
@@ -4382,7 +4402,9 @@ mod tests {
         ];
         let said = sealed_folders(refused.clone(), true);
         assert_eq!(said.len(), 6, "{said:?}");
-        assert!(said[5].starts_with("macOS refused /var/folders/ab/made_up/C/com.apple.QuickLook.thumbnailcache although"));
+        assert!(said[5].starts_with(
+            "macOS refused /var/folders/ab/made_up/C/com.apple.QuickLook.thumbnailcache although"
+        ));
         assert!(said[0].starts_with("macOS refused /var/networkd/db although"));
         assert!(said[1].starts_with(&format!("macOS refused {store} although")));
         assert!(said[2].starts_with("macOS refused /var/db/ConfigurationProfiles/Store although"));
@@ -4503,6 +4525,7 @@ mod tests {
             )]
             .into_iter()
             .collect(),
+            files: Vec::new(),
         };
         let lines = "results/hands_over.1.jsonl";
         let result = "results/hands_over.json";
@@ -4585,6 +4608,7 @@ mod tests {
             )]
             .into_iter()
             .collect(),
+            files: Vec::new(),
         };
         let run_with = |parse, collect, out: &str| {
             collect_package(&registry, &profile(parse, collect), &fx, out)
@@ -4791,6 +4815,7 @@ mod tests {
                 .into_iter()
                 .map(|id| (id.to_string(), setting))
                 .collect(),
+            files: Vec::new(),
         }
     }
 
@@ -4981,6 +5006,7 @@ mod tests {
             )]
             .into_iter()
             .collect(),
+            files: Vec::new(),
         };
         let run = collect(
             &registry,
@@ -5068,6 +5094,7 @@ mod tests {
                 .iter()
                 .map(|id| (id.to_string(), setting))
                 .collect(),
+            files: Vec::new(),
         };
         let run = collect(
             &registry,
@@ -5155,6 +5182,7 @@ mod tests {
                 .iter()
                 .map(|id| (id.to_string(), setting))
                 .collect(),
+            files: Vec::new(),
         };
         let run = collect(
             &registry,
@@ -5226,6 +5254,7 @@ mod tests {
             artifacts: [("unported_log".to_string(), setting)]
                 .into_iter()
                 .collect(),
+            files: Vec::new(),
         };
         let run = collect(
             &registry,
@@ -5362,6 +5391,7 @@ mod tests {
                     (id.clone(), setting)
                 })
                 .collect(),
+            files: Vec::new(),
         };
         let out = fx.dir.join("out");
         let never = std::sync::atomic::AtomicBool::new(false);
@@ -5454,6 +5484,7 @@ mod tests {
                     (id.to_string(), setting)
                 })
                 .collect(),
+            files: Vec::new(),
         };
         let out = fx.dir.join("out");
         let never = std::sync::atomic::AtomicBool::new(false);
@@ -5536,6 +5567,7 @@ mod tests {
             )]
             .into_iter()
             .collect(),
+            files: Vec::new(),
         };
         let out = fx.dir.join("out");
         let never = std::sync::atomic::AtomicBool::new(false);
@@ -6287,6 +6319,7 @@ mod tests {
                 )]
                 .into_iter()
                 .collect(),
+                files: Vec::new(),
             };
             let out = fx.dir.join(format!("out-{collect_source}"));
             let run = collect(&registry, &profile, &fx.identity, History::default(), &out).unwrap();
@@ -6431,6 +6464,7 @@ mod tests {
                 .into_iter()
                 .map(|(id, setting)| (id.to_string(), setting))
                 .collect(),
+            files: Vec::new(),
         };
         let out = fx.dir.join("out");
         let mut heard = Vec::new();
@@ -6513,6 +6547,7 @@ mod tests {
             ]
             .into_iter()
             .collect(),
+            files: Vec::new(),
         };
         let run = collect(
             &registry,

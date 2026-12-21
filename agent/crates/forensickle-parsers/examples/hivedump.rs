@@ -66,7 +66,11 @@ fn main() {
         }
         return;
     }
-    println!("{} (last write {})", key.name(), key.last_write().unwrap_or_default());
+    println!(
+        "{} (last write {})",
+        key.name(),
+        key.last_write().unwrap_or_default()
+    );
     for value in key.values().expect("values") {
         println!(
             "  value {:?} type {} = {:?}",

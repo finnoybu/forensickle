@@ -418,14 +418,37 @@ Agent (`forensickle-agent`):
 
 - `list`: every artifact for a platform, where it parses by default, and
   whether it has been ported to Rust.
-  Artifacts are listed in eleven groups, in this order: Program Execution,
-  File and Folder Activity, File System, Web Activity, Cloud Storage,
-  Remote Access, Network, External Devices, Persistence, System and
-  Software, Logs. The order is the registry's (`GROUPS`), and the report
-  and the window follow it. Artifacts read from one source (the Amcache
+  Artifacts are listed in thirteen groups, in this order: Program
+  Execution, File and Folder Activity, File System, Web Activity, AI
+  Tools, Cloud Storage, Remote Access, Network, External Devices,
+  Persistence, System and Software, Logs, and Asked for (the files a
+  config file names by pattern, below). The order is the registry's
+  (`GROUPS`), and the report and the window follow it. Artifacts read from one source (the Amcache
   hive, the SRUM database) are shown together as a family, and one read
   from the running system is marked `live`.
 - `profile <name>`: print a built-in profile as an editable config file.
+  A config file (version 2.1) selects artifacts by name, each with
+  `parse` and `collect`, and may also ask for files of its own under
+  `files`: each with a `name` (letters, digits, `_` and `-`), the
+  `patterns` to look for, written as a definition's source paths are
+  (`~` for each person's home, `*` and `**` for anything), how to `parse`
+  what is found (`plist`, `sqlite`, `text`, or `none` to keep the files
+  unread), and whether to `collect` them (`upload`, the default, or
+  `none`). Each becomes an artifact named `asked_<name>` for that
+  collection: collected like any other, read with a reader for its kind
+  that gives everything the file holds (every key, every row of every
+  table, every line), shown in the report under "Asked for", and written
+  into the manifest with its patterns under `asked`, so a package says
+  what was asked for. Patterns reach the machine's own volumes alone, as
+  every definition's do. Example:
+
+  ```json
+  {"forensickle_config": true, "version": "2.1", "profile_name": "case 12",
+   "artifacts": {"hosts_file": {"parse": true, "collect": "upload"}},
+   "files": [{"name": "example_prefs",
+              "patterns": ["~/Library/Preferences/org.example.*.plist"],
+              "parse": "plist"}]}
+  ```
 - `collect --profile <name|file> --output <dir>`: standalone collection into a
   package. The package carries its report; `view` shows it.
 - `collect` and `identity` only run with administrator or root rights.
@@ -437,7 +460,7 @@ Agent (`forensickle-agent`):
   the values it is calculated from, and its boot history.
 - `view <package>`: write a self-contained HTML report from a package, for
   viewing offline. `--open` opens it in the default browser.
-- All 349 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
+- All 367 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
   on) expand to every user profile on the machine, with `*` and `?` wildcards
   and `**` for any depth of folders. `%ALLDRIVES%` stands for every drive
   (each has a recycle bin of its own), and a last part written

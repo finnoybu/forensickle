@@ -6,7 +6,11 @@ use forensickle_parsers::hive::{Hive, Key};
 
 fn show(key: &Key<'_>, depth: usize, left: usize) {
     let pad = "  ".repeat(depth);
-    println!("{pad}[{}] {}", key.name(), key.last_write().unwrap_or_default());
+    println!(
+        "{pad}[{}] {}",
+        key.name(),
+        key.last_write().unwrap_or_default()
+    );
     for value in key.values_readable() {
         let shown = value
             .string()
