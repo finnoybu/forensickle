@@ -1564,7 +1564,7 @@ terminal that has Full Disk Access. Velociraptor 0.77.5 on the test Mac
 | `tcc_database` | `MacOS.System.TCC` | 17 | 17 | At parity, on all thirteen of its values |
 | `dock_items` | `MacOS.System.Dock` | 27 | 27 | At parity after two fields were added (below) |
 | `chrome_history` | `MacOS.Applications.Chrome.History` | 63 addresses | 63 | At parity |
-| `local_accounts` | `MacOS.System.Users` | 4 | 4 | Every value equal. One of its columns is not reported: the Apple account an account is joined to, which no account of the test Mac has |
+| `local_accounts` | `MacOS.System.Users` | 4 | 4 | Every value equal. One of its columns was not reported then: the Apple account an account is joined to, which no account of the test Mac has. It is reported since 2026-12-22 (`apple_account`) |
 | `fsevents` | `MacOS.Forensics.FSEvents` | 245,700 | 245,700 | At parity: the path, the file's number and the flags equal on every record. Both read the files kept in one package |
 | `browser_cache` (Chrome, Edge, Brave) | `Generic.Applications.Chrome.Cache` | 6,968 | 6,968 | At parity: address, key, site, status, kind, encoding and the four times equal on all; the size of the body on all but 15 fetched in pieces. Velociraptor run without root on the caches as they were two hours after the package |
 
@@ -2021,7 +2021,8 @@ files with no `state.sqlite`.
 - Velociraptor 0.77.4, run beside the agent with `parity/run.py`
   (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
   compared, eleven at parity, and `local_accounts` as there, with the
-  Apple account column not reported. Records matched, of the reference's:
+  Apple account column not reported (it is since 2026-12-22). Records
+  matched, of the reference's:
   hosts file 3 of 3, connections 24 of 25 (one closed between the two
   readings), interfaces 21 of 21, launch agents 359 of 359 after one was
   left out (below), launch daemons 385 of 385, setuid programs 18 of 18,
