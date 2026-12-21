@@ -213,6 +213,7 @@ const MACOS_STANDARD_EXTRA: &[&str] = &[
     "crash_reports",
     "knowledgec",
     "wifi_intelligence",
+    "calculator_history",
     "screen_time",
     "notarization_tickets",
     "xprotect",

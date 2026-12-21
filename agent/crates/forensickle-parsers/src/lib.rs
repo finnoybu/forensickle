@@ -665,6 +665,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_apple_services::AuthKit,
     &mac_apple_services::SiriSessions,
     &mac_apple_services::WifiIntelligence,
+    &mac_apple_services::CalculatorHistory,
     &mac_containers::AppSandboxes,
     &mac_terminal_state::TerminalSavedState,
     &mac_quicklook::QuicklookCache,

@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 213 artifacts
-Forensickle has for macOS, 211 of them read by a parser.
+of eight tools and collections, one by one, against the 214 artifacts
+Forensickle has for macOS, 212 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -49,7 +49,7 @@ Each item is one of:
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 21 | 0 | 0 | 2 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 19 | 0 | 0 | 3 | 5 |
-| mac_apt plugins for macOS (58) | 52 | 0 | 0 | 6 | 0 |
+| mac_apt plugins for macOS (58) | 53 | 0 | 0 | 5 | 0 |
 | osquery tables that a Mac has (158) | 89 | 0 | 3 | 36 | 30 |
 | UAC artifacts for macOS (231) | 89 | 1 | 2 | 117 | 22 |
 | Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
@@ -64,8 +64,8 @@ not read; an item covered in part is counted as covered.
 
 What the counts say:
 
-- **Two hundred and eleven artifacts are covered,** 53 of them the
-  AI tool artifacts and 158 the rest: `process_list`,
+- **Two hundred and twelve artifacts are covered,** 53 of them the
+  AI tool artifacts and 159 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
@@ -73,6 +73,7 @@ What the counts say:
   `launch_daemons`, `installed_apps`, `launch_services`,
   `launchpad_items`, `spotlight_app_list`, `code_signatures`,
   `contact_interactions`, `authkit`, `siri_sessions`,
+  `calculator_history`,
   `wifi_intelligence`, `app_sandboxes`, `xprotect_reports`,
   `terminal_saved_state`, `quicklook_cache`, `directory_services`,
   `less_history`, `file_listing`,
@@ -503,7 +504,8 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `akd` | Covered: `authkit` (2026-12-20). On the test Mac running macOS 27: 76 applications signed in to with the Apple account, each named, 4 devices and 3 private addresses. It also gives what the plugin leaves: the scopes, the identifiers and the devices removed. At parity with the plugin on all three of its tables |
 | `wifi_intelligence` | Covered: `wifi_intelligence` (2026-12-20), an entry for each join and each leave, 3 on the test Mac. The plugin pairs them into stays on a network; the events are the same, and at parity with it |
 | `siri` | Covered: `siri_sessions` (2026-12-20). The store is there on macOS 27 and holds no session on the test Mac, so it is read on made-up data |
-| `ard`, `calculator`, `iCloud`, `iDeviceInfo`, `msrdc`, `screensharing` | Not covered: none of these has a source on either test Mac, looked for with Full Disk Access on macOS 12 and macOS 27 (no calculator history, Remote Desktop caches, iCloud Drive session database, iPod preferences, Screen Sharing client preferences or Microsoft Remote Desktop), so they wait for a Mac that has them |
+| `calculator` | Covered: `calculator_history` (2026-12-20), once sums had been done in Calculator on the test Mac running macOS 27: 4, at parity with the plugin. Numbers the store keeps as digits and a power of ten are written out, with the stored form beside |
+| `ard`, `iCloud`, `iDeviceInfo`, `msrdc`, `screensharing` | Not covered: none of these has a source on either test Mac, looked for with Full Disk Access on macOS 12 and macOS 27 (no Remote Desktop caches, iCloud Drive session database, iPod preferences, Screen Sharing client preferences or Microsoft Remote Desktop), so they wait for a Mac that has them |
 | `utmpx` | Covered: `utmpx` |
 | `safaricookies` | Covered: `browser_cookies`, from Safari's own file of cookies. The list of sites Safari will reach only securely, which the plugin reads beside it, is not read |
 

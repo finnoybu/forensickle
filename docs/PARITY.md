@@ -2105,6 +2105,7 @@ same package:
 | `authkit` (private addresses) | AKD, `AKD_Emails` | 3 | 3 | At parity |
 | `wifi_intelligence` (joins) | WIFI_INTELLIGENCE | 2 | 2 | At parity |
 | `wifi_intelligence` (leaves) | WIFI_INTELLIGENCE | 1 | 1 | At parity |
+| `calculator_history` | CALCULATOR | 4 | 4 | At parity, after numbers were written out (below) |
 
 - mac_apt lists an application where the App Store's name for it is
   kept under its own identifier: 26. Forensickle lists every one signed
@@ -2114,6 +2115,16 @@ same package:
   the addresses in `device.db` and `email.db`, where macOS names the
   files `devicelist.db` and `privateEmails.db`, and so reads neither.
   `run_mac_apt.py` gives it a copy of each under the name it looks for.
+- **Calculator keeps a number as digits and a power of ten** (`42E+0`),
+  and Forensickle gave it so, where mac_apt writes it out. It is
+  written out now, as a person reads it, with the stored form beside
+  where the two differ (`expression_stored`, `result_stored`). mac_apt
+  keeps eight places after the point at most; Forensickle rounds
+  nothing.
+- Siri was asked a question on that Mac and the store still held no
+  session: what is said to Siri in the ordinary way is not kept there.
+  `less` was run and left a history with nothing in it, so there was
+  nothing to compare.
 - mac_apt sets each join of a network beside the leave that follows as
   one stay. Forensickle gives the two events, and each is compared with
   its own kind.

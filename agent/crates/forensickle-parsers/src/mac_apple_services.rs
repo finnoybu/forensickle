@@ -72,6 +72,25 @@
 //!   seconds_since_previous
 //!   error
 //!
+//! `calculator_history`: what Calculator on a current macOS keeps of the
+//! sums done in it, in its container. One entry for each.
+//!   source, username, user_sid
+//!   record_id
+//!   expression, result  what was keyed in and what it came to, with
+//!                       each number written out as Calculator shows it
+//!   expression_stored, result_stored
+//!                       the same as the store holds them, where that
+//!                       differs: it keeps a number as digits and a
+//!                       power of ten (`42E+0`)
+//!   mode                which of Calculator's faces it was done on
+//!   input_unit, result_unit
+//!                       of a conversion, what was turned into what
+//!   currency, reverse_polish, degrees
+//!                       whether it was a conversion of money, done in
+//!                       reverse Polish, and with angles in degrees
+//!   time
+//!   error
+//!
 //! Times are UTC epoch milliseconds.
 
 use std::collections::HashMap;
@@ -575,6 +594,184 @@ impl Parser for WifiIntelligence {
     }
 }
 
+/// A number kept as digits and a power of ten, written out: `42E+0` is
+/// `42`, `15E-1` is `1.5`, `-3E+2` is `-300`. Nothing is rounded.
+fn written_out(digits: &str, fraction: &str, power: i64) -> String {
+    let mut all: Vec<u8> = digits.bytes().chain(fraction.bytes()).collect();
+    // Where the point stands, counted from the left of `all`.
+    let mut point = digits.len() as i64 + power;
+    if point <= 0 {
+        let mut padded = vec![b'0'; (1 - point) as usize];
+        padded.extend(&all);
+        all = padded;
+        point = 1;
+    }
+    while (all.len() as i64) < point {
+        all.push(b'0');
+    }
+    let (whole, part) = all.split_at(point as usize);
+    let whole = String::from_utf8_lossy(whole);
+    let whole = whole.trim_start_matches('0');
+    let part = String::from_utf8_lossy(part);
+    let part = part.trim_end_matches('0');
+    let whole = if whole.is_empty() { "0" } else { whole };
+    if part.is_empty() {
+        whole.to_string()
+    } else {
+        format!("{whole}.{part}")
+    }
+}
+
+/// A sum with every number in it that is kept as digits and a power of
+/// ten written out as a person reads it. Everything else is as it was.
+fn plainly(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut at = 0;
+    while at < bytes.len() {
+        let digits_from = at;
+        let mut end = at;
+        while end < bytes.len() && bytes[end].is_ascii_digit() {
+            end += 1;
+        }
+        let digits_to = end;
+        let mut fraction = (end, end);
+        if end > digits_from && end + 1 < bytes.len() && bytes[end] == b'.' {
+            let from = end + 1;
+            let mut to = from;
+            while to < bytes.len() && bytes[to].is_ascii_digit() {
+                to += 1;
+            }
+            if to > from {
+                fraction = (from, to);
+                end = to;
+            }
+        }
+        let mut power: Option<(i64, usize)> = None;
+        if digits_to > digits_from && end < bytes.len() && matches!(bytes[end], b'E' | b'e') {
+            let mut from = end + 1;
+            let negative = bytes.get(from) == Some(&b'-');
+            if matches!(bytes.get(from), Some(b'+' | b'-')) {
+                from += 1;
+            }
+            let mut to = from;
+            while to < bytes.len() && bytes[to].is_ascii_digit() {
+                to += 1;
+            }
+            // A power too long to be one is left as it is written.
+            if to > from && to - from <= 4 {
+                let size: i64 = text[from..to].parse().unwrap_or(0);
+                power = Some((if negative { -size } else { size }, to));
+            }
+        }
+        match power {
+            Some((power, after)) => {
+                out.push_str(&written_out(
+                    &text[digits_from..digits_to],
+                    &text[fraction.0..fraction.1],
+                    power,
+                ));
+                at = after;
+            }
+            None if end > digits_from => {
+                out.push_str(&text[digits_from..end]);
+                at = end;
+            }
+            None => {
+                // Not a digit: one character, whatever its length.
+                let next = text[at..].chars().next().map_or(1, char::len_utf8);
+                out.push_str(&text[at..at + next]);
+                at += next;
+            }
+        }
+    }
+    out
+}
+
+pub struct CalculatorHistory;
+
+const CALCULATOR_FIELDS: &[&str] = &[
+    "source",
+    "username",
+    "user_sid",
+    "record_id",
+    "expression",
+    "result",
+    "expression_stored",
+    "result_stored",
+    "mode",
+    "input_unit",
+    "result_unit",
+    "currency",
+    "reverse_polish",
+    "degrees",
+    "time",
+    "error",
+];
+
+impl CalculatorHistory {
+    fn read(
+        source: &SourceFile,
+        database: &Database<'_>,
+        entries: &mut Vec<Value>,
+    ) -> Result<(), String> {
+        if !database.has_table("ZHISTORYRECORD") {
+            return Err("no table of Calculator's history is in it".into());
+        }
+        let mut sums: Vec<(i64, i64, Value)> = Vec::new();
+        database.rows("ZHISTORYRECORD", &mut |number, row| {
+            let mut entry = blank(source, CALCULATOR_FIELDS);
+            entry.insert("record_id".into(), json!(row.string("ZID")));
+            for (field, kept, column) in [
+                ("expression", "expression_stored", "ZINPUTVALUE"),
+                ("result", "result_stored", "ZRESULTVALUE"),
+            ] {
+                let stored = row.string(column);
+                let plain = stored.as_deref().map(plainly);
+                if plain != stored {
+                    entry.insert(kept.into(), json!(stored));
+                }
+                entry.insert(field.into(), json!(plain));
+            }
+            entry.insert("mode".into(), json!(row.string("ZMODE")));
+            entry.insert("input_unit".into(), json!(row.string("ZINPUTUNITID")));
+            entry.insert("result_unit".into(), json!(row.string("ZRESULTUNITID")));
+            entry.insert("currency".into(), json!(flag(row, "ZISCURRENCY")));
+            entry.insert("reverse_polish".into(), json!(flag(row, "ZISRPN")));
+            entry.insert("degrees".into(), json!(flag(row, "ZASSUMEDEGREES")));
+            let at = time(row, "ZTIMESTAMP");
+            entry.insert("time".into(), json!(at));
+            sums.push((
+                at.unwrap_or(i64::MAX),
+                row.integer("Z_PK").unwrap_or(number),
+                Value::Object(entry),
+            ));
+            Ok(())
+        })?;
+        sums.sort_by_key(|(at, number, _)| (*at, *number));
+        entries.extend(sums.into_iter().map(|(_, _, entry)| entry));
+        Ok(())
+    }
+}
+
+impl Parser for CalculatorHistory {
+    fn artifact_id(&self) -> &'static str {
+        "calculator_history"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        CALCULATOR_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        each_database(sources, CALCULATOR_FIELDS, Self::read)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -756,5 +953,74 @@ mod tests {
         assert_eq!(entries[2]["event"], "Odd");
         assert_eq!(entries[2]["network"], Value::Null);
         assert_eq!(entries[2]["time"], Value::Null);
+    }
+
+    #[test]
+    fn each_sum_done_in_calculator_is_an_entry() {
+        let store = database(&[(
+            "ZHISTORYRECORD",
+            "CREATE TABLE ZHISTORYRECORD ( Z_PK INTEGER PRIMARY KEY, Z_ENT INTEGER, Z_OPT INTEGER, ZASSUMEDEGREES INTEGER, ZISCURRENCY INTEGER, ZISRPN INTEGER, ZTIMESTAMP TIMESTAMP, ZID VARCHAR, ZINPUTUNITID VARCHAR, ZINPUTVALUE VARCHAR, ZMODE VARCHAR, ZRESULTUNITID VARCHAR, ZRESULTVALUE VARCHAR )",
+            vec![
+                (2, vec![V::Null, V::Integer(1), V::Integer(1), V::Integer(0), V::Integer(1), V::Integer(0), V::Real(700_000_100.0), t("ID-2"), t("USD"), t("10"), t("convert"), t("EUR"), t("9.2")]),
+                (1, vec![V::Null, V::Integer(1), V::Integer(1), V::Integer(1), V::Integer(0), V::Integer(0), V::Real(700_000_000.5), t("ID-1"), V::Null, t("6E+0×7"), t("basic"), V::Null, t("42E+0")]),
+            ],
+        )]);
+        const PLACE: &str = "/Users/ada/Library/Containers/com.apple.calculator/Data/Library/Application Support/default.store";
+        let entries = CalculatorHistory
+            .parse(&[SourceFile::from_bytes(PLACE, store)])
+            .unwrap();
+        crate::assert_declared_fields("calculator_history", CalculatorHistory.fields(), &entries);
+        assert_eq!(entries.len(), 2);
+        // In the order they were done.
+        assert_eq!(
+            (&entries[0]["expression"], &entries[0]["result"]),
+            (&json!("6×7"), &json!("42"))
+        );
+        // The store's own form is kept beside, where it is another.
+        assert_eq!(
+            (
+                &entries[0]["expression_stored"],
+                &entries[0]["result_stored"]
+            ),
+            (&json!("6E+0×7"), &json!("42E+0"))
+        );
+        assert_eq!(entries[1]["result_stored"], Value::Null);
+        assert_eq!(entries[0]["mode"], "basic");
+        assert_eq!(entries[0]["degrees"], true);
+        assert_eq!(entries[0]["time"], mac_time(700_000_000.5).unwrap());
+        assert_eq!(entries[0]["username"], "ada");
+        assert_eq!(entries[1]["currency"], true);
+        assert_eq!(
+            (&entries[1]["input_unit"], &entries[1]["result_unit"]),
+            (&json!("USD"), &json!("EUR"))
+        );
+
+        for (stored, plain) in [
+            ("42E+0", "42"),
+            ("15E-1", "1.5"),
+            ("-3E+2", "-300"),
+            ("1764E+0+12-34", "1764+12-34"),
+            ("12.50E+1÷5", "125÷5"),
+            ("5E-4", "0.0005"),
+            ("1.25E-2", "0.0125"),
+            ("100E-2", "1"),
+            ("0E+0", "0"),
+            // What is no such number is left alone.
+            ("3,456", "3,456"),
+            ("2×E", "2×E"),
+            ("7E+", "7E+"),
+            ("1E+99999", "1E+99999"),
+            ("", ""),
+        ] {
+            assert_eq!(plainly(stored), plain, "{stored}");
+        }
+
+        let none = CalculatorHistory
+            .parse(&[SourceFile::from_bytes(
+                PLACE,
+                database(&[("other", "CREATE TABLE other (x INTEGER)", vec![])]),
+            )])
+            .unwrap();
+        assert!(none[0]["error"].as_str().unwrap().contains("no table"));
     }
 }

@@ -88,6 +88,7 @@ PLUGINS = {
     "QUICKLOOK": ["var/folders/*/*/C/com.apple.QuickLook.thumbnailcache/", "private/var/folders/*/*/C/com.apple.QuickLook.thumbnailcache/",
                   "var/folders/*/*/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/", "private/var/folders/*/*/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/"],
     "AKD": ["~/Library/Application Support/com.apple.akd/"],
+    "CALCULATOR": ["~/Library/Containers/com.apple.calculator/Data/Library/Application Support/default.store"],
     "WIFI_INTELLIGENCE": ["~/Library/IntelligencePlatform/Artifacts/internal/views.db"],
     "SIRI": ["~/Library/Daemon Containers/*/Data/AgentSessionKit/AgentSessionStore.sqlite"],
     "LAUNCHPAD": ["var/folders/*/*/0/com.apple.dock.launchpad/db/db",
@@ -133,6 +134,7 @@ PAIRS = [
     ("wifi_intelligence", "mac_apt_connects", "WIFI_INTELLIGENCE", "Wifi_Intelligence"),
     ("wifi_intelligence", "mac_apt_disconnects", "WIFI_INTELLIGENCE", "Wifi_Intelligence"),
     ("siri_sessions", "mac_apt", "SIRI", "Siri History"),
+    ("calculator_history", "mac_apt", "CALCULATOR", "CalculatorHistory"),
 ]
 
 

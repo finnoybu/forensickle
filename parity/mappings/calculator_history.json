@@ -1,0 +1,43 @@
+{
+  "artifact_id": "calculator_history",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's CALCULATOR plugin, run on the store Forensickle collected",
+      "tool": "mac_apt CALCULATOR",
+      "key": [
+        "Timestamp",
+        "Expression"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "Timestamp": "time",
+        "Expression": "expression",
+        "Result": "result",
+        "Mode": "mode"
+      },
+      "compare": {
+        "Source": "exact",
+        "Timestamp": "time_seconds",
+        "Expression": "exact",
+        "Result": "exact",
+        "Mode": "exact"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": [
+        "mac_apt is given a loose file and names no user; Forensickle takes the user from the path.",
+        "Forensickle also gives the units of a conversion and how the sum was done, which mac_apt does not read.",
+        "Calculator keeps a number as digits and a power of ten. Both tools write it out as a person reads it; mac_apt keeps eight places after the point at most, and Forensickle rounds nothing and gives the stored form beside. mac_apt writes them out for sums done on the plain face alone."
+      ]
+    }
+  }
+}
