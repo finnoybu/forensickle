@@ -12,7 +12,10 @@
       "source_paths": [
         "/var/protected/xprotect/XPdb",
         "/var/protected/xprotect/XPdb-wal",
-        "/var/protected/xprotect/XPdb-shm"
+        "/var/protected/xprotect/XPdb-shm",
+        "/var/protected/xprotect/db/XPdb",
+        "/var/protected/xprotect/db/XPdb-wal",
+        "/var/protected/xprotect/db/XPdb-shm"
       ],
       "module": "xprotect_events",
       "source_type": "sqlite_database"

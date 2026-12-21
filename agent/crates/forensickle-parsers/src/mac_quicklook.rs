@@ -11,6 +11,18 @@
 //! and length each row gives; the file is kept, and the pictures are not
 //! taken out of it here.
 //!
+//! The cache has had two shapes. The older names each file by its folder
+//! and its name (table `files`). The one macOS has now (seen on macOS 13)
+//! keeps no name: a file on this Mac is a number (`basic_files`), and
+//! one kept by a cloud service is that service's name for it
+//! (`provider_files`). The number is given as `inode`: it is of the size
+//! the file system's own numbers are, though on the Mac it was read on
+//! the files had since been replaced, so it was not matched to a file. What it does keep of the file is in
+//! the version it made the thumbnail of: the file's size, when it was
+//! last changed, its extension, and which generator drew it. So with the
+//! file's number it can still be said that a file of that kind and size
+//! was there and was looked at, and when.
+//!
 //! One entry for each thumbnail, with the file it is of; a file with no
 //! thumbnail left has an entry of its own.
 //!   source, username, user_sid
@@ -20,6 +32,12 @@
 //!                        volume and the file's number, as kept
 //!   inode                the file's number, taken from `fs_id`
 //!   version              the file's version the thumbnail is of, as kept
+//!   file_size, file_modified, extension, generator
+//!                        of the file at that version, where the cache
+//!                        keeps them (the later shape)
+//!   file_provider, item_id
+//!                        for a file kept by a cloud service: the service
+//!                        and its name for the file
 //!   thumbnail_id
 //!   size, width, height  the thumbnail's size in pixels
 //!   bitmap_location, bitmap_length
@@ -35,7 +53,8 @@ use serde_json::{json, Value};
 
 use crate::mac_apple::time;
 use crate::mac_databases::{blank, each_database};
-use crate::sqlite::Database;
+use crate::plist::{self, mac_time, Plist};
+use crate::sqlite::{Database, Row, Value as Cell};
 use crate::{ParseError, Parser, SourceFile};
 
 const FIELDS: &[&str] = &[
@@ -48,6 +67,12 @@ const FIELDS: &[&str] = &[
     "fs_id",
     "inode",
     "version",
+    "file_size",
+    "file_modified",
+    "extension",
+    "generator",
+    "file_provider",
+    "item_id",
     "thumbnail_id",
     "size",
     "width",
@@ -64,11 +89,66 @@ fn inode_of(fs_id: &str) -> Option<i64> {
     fs_id.rsplit('.').next()?.parse().ok()
 }
 
+#[derive(Default)]
 struct File {
     folder: Option<String>,
     name: Option<String>,
     fs_id: Option<String>,
+    inode: Option<i64>,
     version: Option<String>,
+    size: Option<i64>,
+    modified: Option<i64>,
+    extension: Option<String>,
+    generator: Option<String>,
+    provider: Option<String>,
+    item: Option<String>,
+}
+
+/// The version is bytes; its hexadecimal stands for it.
+fn version_of(row: &Row<'_>) -> Option<String> {
+    row.blob("version")
+        .map(|bytes| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>())
+        .or_else(|| row.string("version"))
+}
+
+/// What the later shape keeps of a file in its version: a keyed archive
+/// of the file's size (`s`), when it was changed (`m`), its extension
+/// (`e`) and the generator that drew it (`g`).
+fn told_by_version(row: &Row<'_>, file: &mut File) {
+    let Some(Ok(archive)) = row.blob("version").map(plist::read) else {
+        return;
+    };
+    let objects = archive.get("$objects").map(Plist::list).unwrap_or_default();
+    let at = |value: &Plist| match value {
+        Plist::Uid(index) => objects.get(*index as usize).cloned(),
+        other => Some(other.clone()),
+    };
+    let Some(root) = archive
+        .get("$top")
+        .and_then(|top| top.get("root"))
+        .and_then(at)
+    else {
+        return;
+    };
+    let member = |name: &str| root.get(name).and_then(at);
+    file.size = member("s").as_ref().and_then(Plist::integer);
+    file.modified = member("m").and_then(|date| match date.get("NS.time") {
+        Some(Plist::Real(seconds)) => mac_time(*seconds),
+        Some(Plist::Integer(seconds)) => mac_time(*seconds as f64),
+        _ => date.time(),
+    });
+    let text = |name: &str| member(name).and_then(|value| value.text().map(str::to_string));
+    file.extension = text("e");
+    file.generator = text("g");
+}
+
+/// A whole number a column keeps as one or with a fraction.
+fn whole(row: &Row<'_>, column: &str) -> Option<i64> {
+    match row.cell(column)? {
+        Cell::Integer(number) => Some(*number),
+        Cell::Real(number) if number.is_finite() => Some(*number as i64),
+        _ => None,
+    }
 }
 
 pub struct QuicklookCache;
@@ -79,37 +159,77 @@ impl QuicklookCache {
         database: &Database<'_>,
         entries: &mut Vec<Value>,
     ) -> Result<(), String> {
-        if !database.has_table("files") {
+        let later = database.has_table("basic_files") || database.has_table("provider_files");
+        if !database.has_table("files") && !later {
             return Err("the database has no table of files".into());
         }
         let mut files: HashMap<i64, File> = HashMap::new();
-        database.rows("files", &mut |number, row| {
-            files.insert(
-                row.integer("rowid").unwrap_or(number),
-                File {
-                    folder: row.string("folder"),
-                    name: row.string("file_name"),
-                    fs_id: row.string("fs_id"),
-                    // The version is bytes; its hexadecimal stands for it.
-                    version: row
-                        .blob("version")
-                        .map(|bytes| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>())
-                        .or_else(|| row.string("version")),
-                },
-            );
-            Ok(())
-        })?;
+        if database.has_table("files") {
+            database.rows("files", &mut |number, row| {
+                let fs_id = row.string("fs_id");
+                files.insert(
+                    row.integer("rowid").unwrap_or(number),
+                    File {
+                        folder: row.string("folder"),
+                        name: row.string("file_name"),
+                        inode: fs_id.as_deref().and_then(inode_of),
+                        fs_id,
+                        version: version_of(row),
+                        ..File::default()
+                    },
+                );
+                Ok(())
+            })?;
+        }
+        // The later shape. A thumbnail names a file on this Mac by the
+        // file's number with the top bit set, which makes it negative,
+        // and a cloud service's file by its row, which is not.
+        if database.has_table("basic_files") {
+            database.rows("basic_files", &mut |number, row| {
+                let id = row.integer("fileId").unwrap_or(number);
+                let mut file = File {
+                    fs_id: whole(row, "fsid").map(|volume| volume.to_string()),
+                    // What is kept is the file's number itself: a file of
+                    // the system's has one this large.
+                    inode: Some(id),
+                    version: version_of(row),
+                    ..File::default()
+                };
+                told_by_version(row, &mut file);
+                files.insert(id ^ i64::MIN, file);
+                Ok(())
+            })?;
+        }
+        if database.has_table("provider_files") {
+            database.rows("provider_files", &mut |number, row| {
+                let mut file = File {
+                    provider: row.string("fileProviderId"),
+                    item: row.string("itemId"),
+                    version: version_of(row),
+                    ..File::default()
+                };
+                told_by_version(row, &mut file);
+                files.insert(number, file);
+                Ok(())
+            })?;
+        }
         let describe = |entry: &mut serde_json::Map<String, Value>, id: i64| {
-            entry.insert("file_id".into(), json!(id));
+            // A file on this Mac is given by its own number, not by the
+            // negative one a thumbnail of the later shape names it with.
+            let shown = if later && id < 0 { id ^ i64::MIN } else { id };
+            entry.insert("file_id".into(), json!(shown));
             if let Some(file) = files.get(&id) {
                 entry.insert("folder".into(), json!(file.folder));
                 entry.insert("file_name".into(), json!(file.name));
                 entry.insert("fs_id".into(), json!(file.fs_id));
-                entry.insert(
-                    "inode".into(),
-                    json!(file.fs_id.as_deref().and_then(inode_of)),
-                );
+                entry.insert("inode".into(), json!(file.inode));
                 entry.insert("version".into(), json!(file.version));
+                entry.insert("file_size".into(), json!(file.size));
+                entry.insert("file_modified".into(), json!(file.modified));
+                entry.insert("extension".into(), json!(file.extension));
+                entry.insert("generator".into(), json!(file.generator));
+                entry.insert("file_provider".into(), json!(file.provider));
+                entry.insert("item_id".into(), json!(file.item));
             }
         };
         let mut seen: Vec<i64> = Vec::new();
@@ -123,7 +243,7 @@ impl QuicklookCache {
                     "thumbnail_id".into(),
                     json!(row.integer("rowid").unwrap_or(number)),
                 );
-                entry.insert("size".into(), json!(row.integer("size")));
+                entry.insert("size".into(), json!(whole(row, "size")));
                 entry.insert("width".into(), json!(row.integer("width")));
                 entry.insert("height".into(), json!(row.integer("height")));
                 entry.insert(
@@ -183,7 +303,6 @@ impl Parser for QuicklookCache {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::plist::mac_time;
     use crate::sqlite::build::database;
     use crate::sqlite::Value as V;
 
@@ -247,6 +366,124 @@ mod tests {
         assert_eq!(
             (&gone["file_name"], &gone["thumbnail_id"], &gone["inode"]),
             (&json!("gone.jpg"), &Value::Null, &json!(5151))
+        );
+    }
+
+    #[test]
+    fn the_later_cache_gives_each_thumbnail_with_what_it_keeps_of_the_file() {
+        use crate::plist::build::{binary, dict, text};
+        // A file's version, as a keyed archive: its size, when it was
+        // changed, its extension and the generator.
+        let version = binary(&dict(&[
+            ("$archiver", text("NSKeyedArchiver")),
+            (
+                "$objects",
+                Plist::List(vec![
+                    text("$null"),
+                    dict(&[
+                        ("s", Plist::Integer(4096)),
+                        ("m", Plist::Uid(3)),
+                        ("e", Plist::Uid(4)),
+                        ("g", Plist::Uid(2)),
+                    ]),
+                    text("com.example.generator"),
+                    dict(&[("NS.time", Plist::Real(700_000_000.0))]),
+                    text("pdf"),
+                ]),
+            ),
+            ("$top", dict(&[("root", Plist::Uid(1))])),
+        ]));
+        // A file of the system's has a number as large as this.
+        let file = 0x0FFF_FFFF_0000_1092_i64;
+        let raw = database(&[
+            // The real table has the number as its key; the test's builder
+            // writes small keys only, so here it is a column of its own.
+            ("basic_files", "CREATE TABLE basic_files (fileId INTEGER, fsid INTEGER, version BLOB)", vec![
+                (1, vec![V::Integer(file), V::Integer(16_777_234), V::Blob(version.clone())]),
+                (2, vec![V::Integer(file + 1), V::Integer(16_777_234), V::Null]),
+            ]),
+            ("provider_files", "CREATE TABLE provider_files (fileProviderId TEXT, itemId TEXT, version BLOB)", vec![
+                (5, vec![t("com.example.cloud"), t("item-7"), V::Blob(version)]),
+            ]),
+            ("thumbnails", "CREATE TABLE thumbnails (file_id INTEGER, size REAL, icon_mode INTEGER, hit_count INTEGER, last_hit_date REAL, width INTEGER, height INTEGER, bitmapdata_location INTEGER, bitmapdata_length INTEGER)", vec![
+                (1, vec![V::Integer(file ^ i64::MIN), V::Real(72.0), V::Integer(0), V::Integer(2), V::Real(700_000_100.0), V::Integer(48), V::Integer(36), V::Integer(9240), V::Integer(9216)]),
+                (2, vec![V::Integer(5), V::Real(128.0), V::Integer(0), V::Integer(1), V::Real(700_000_200.0), V::Integer(128), V::Integer(128), V::Integer(0), V::Integer(64)]),
+            ]),
+        ]);
+        let entries = QuicklookCache
+            .parse(&[SourceFile::from_bytes(
+                "/private/var/folders/ab/cdef/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/index.sqlite",
+                raw,
+            )])
+            .unwrap();
+        crate::assert_declared_fields("quicklook_cache", QuicklookCache.fields(), &entries);
+        assert_eq!(entries.len(), 3);
+        let here = &entries[0];
+        assert_eq!(here["error"], Value::Null);
+        assert_eq!(
+            (&here["file_id"], &here["inode"], &here["fs_id"]),
+            (&json!(file), &json!(file), &json!("16777234"))
+        );
+        assert_eq!(
+            (
+                &here["file_size"],
+                &here["file_modified"],
+                &here["extension"],
+                &here["generator"]
+            ),
+            (
+                &json!(4096),
+                &json!(mac_time(700_000_000.0)),
+                &json!("pdf"),
+                &json!("com.example.generator")
+            )
+        );
+        assert_eq!(
+            (
+                &here["size"],
+                &here["width"],
+                &here["height"],
+                &here["hit_count"]
+            ),
+            (&json!(72), &json!(48), &json!(36), &json!(2))
+        );
+        assert_eq!(here["last_hit"], json!(mac_time(700_000_100.0)));
+        // A cloud service's file is named as the service names it.
+        let cloud = &entries[1];
+        assert_eq!(
+            (
+                &cloud["file_provider"],
+                &cloud["item_id"],
+                &cloud["file_id"]
+            ),
+            (&json!("com.example.cloud"), &json!("item-7"), &json!(5))
+        );
+        assert_eq!(
+            (&cloud["inode"], &cloud["extension"]),
+            (&Value::Null, &json!("pdf"))
+        );
+        // A file with no thumbnail left, and a version that says nothing.
+        let bare = &entries[2];
+        assert_eq!(
+            (&bare["file_id"], &bare["thumbnail_id"], &bare["file_size"]),
+            (&json!(file + 1), &Value::Null, &Value::Null)
+        );
+
+        // A database that is neither shape still says so.
+        let other = database(&[(
+            "made_up",
+            "CREATE TABLE made_up (a TEXT)",
+            vec![(1, vec![t("x")])],
+        )]);
+        let entries = QuicklookCache
+            .parse(&[SourceFile::from_bytes(
+                "/private/var/folders/ab/cdef/C/com.apple.QuickLook.thumbnailcache/index.sqlite",
+                other,
+            )])
+            .unwrap();
+        assert_eq!(
+            entries[0]["error"],
+            json!("the database has no table of files")
         );
     }
 }

@@ -1,0 +1,64 @@
+{
+  "artifact_id": "siri_sessions",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's SIRI plugin, run on the store Forensickle collected",
+      "tool": "mac_apt SIRI",
+      "key": [
+        "Session ID",
+        "Event Created",
+        "Role Raw Value"
+      ],
+      "include_ours": {
+        "record": "^event$"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "Session": "session",
+        "Session ID": "session_id",
+        "Event Created": "time",
+        "Title": "title",
+        "Role Raw Value": "role",
+        "Text Content": "text",
+        "Agent": "agent",
+        "Is Pinned": "pinned",
+        "Record Created": "session_created",
+        "Record Last Mod": "session_modified",
+        "Summary": "summary",
+        "Selected Agent Provenance Set At": "agent_selected",
+        "Source Bundle ID": "source_bundle_identifier"
+      },
+      "compare": {
+        "Source": "exact",
+        "Session": "number",
+        "Session ID": "exact",
+        "Event Created": "time_seconds",
+        "Title": "exact",
+        "Role Raw Value": "exact",
+        "Text Content": "exact",
+        "Agent": "exact",
+        "Is Pinned": "flag",
+        "Record Created": "time_seconds",
+        "Record Last Mod": "time_seconds",
+        "Summary": "exact",
+        "Selected Agent Provenance Set At": "time_seconds",
+        "Source Bundle ID": "exact"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": [
+        "Written from the columns mac_apt's plugin gives and not yet run: the store held no session on either Mac it was looked for on.",
+        "mac_apt leaves out an assistant's turn that has no words. Forensickle gives it, as an entry of its own."
+      ]
+    }
+  }
+}

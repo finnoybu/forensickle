@@ -1,0 +1,115 @@
+{
+  "artifact_id": "authkit",
+  "references": {
+    "mac_apt_apps": {
+      "source": "mac_apt's AKD plugin, run on the databases Forensickle collected",
+      "tool": "mac_apt AKD",
+      "key": [
+        "App Name",
+        "Creation Date"
+      ],
+      "include_ours": {
+        "record": "^authorized_app$"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "App Name": "app_name",
+        "App Developer Name": "app_developer_name",
+        "Private Email": "private_email",
+        "Creation Date": "created"
+      },
+      "compare": {
+        "Source": "exact",
+        "App Name": "exact",
+        "App Developer Name": "exact",
+        "Private Email": "exact",
+        "Creation Date": "time_seconds"
+      },
+      "ignore": [
+        "User"
+      ],
+      "notes": [
+        "mac_apt lists an application where the App Store's name for it is kept under the application's own identifier. Forensickle lists every application signed in to, and names one kept under another's identifier by that other; those are entries of its own with no row of mac_apt's.",
+        "mac_apt is given loose files and names no user; Forensickle takes the user from the path."
+      ]
+    },
+    "mac_apt_devices": {
+      "source": "mac_apt's AKD plugin, run on the databases Forensickle collected",
+      "tool": "mac_apt AKD",
+      "key": [
+        "Name",
+        "Model"
+      ],
+      "include_ours": {
+        "record": "^device$"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Name": "device_name",
+        "Serial Number": "serial_number",
+        "Model": "model",
+        "OS": "os",
+        "OS Version": "os_version",
+        "Build Number": "build_number",
+        "Trusted": "trusted",
+        "Last Updated Date": "last_updated",
+        "Additional Info": "additional_info",
+        "Services": "services"
+      },
+      "compare": {
+        "Name": "exact",
+        "Serial Number": "exact",
+        "Model": "exact",
+        "OS": "exact",
+        "OS Version": "exact",
+        "Build Number": "exact",
+        "Trusted": "flag",
+        "Last Updated Date": "time_seconds",
+        "Additional Info": "skip",
+        "Services": "exact"
+      },
+      "ignore": [
+        "User",
+        "Source"
+      ],
+      "notes": [
+        "Run on loose files, mac_apt's plugin looks for the devices in a file named device.db, where macOS names it devicelist.db. The comparison gives it a copy under the name it looks for, so the file it names is not compared.",
+        "mac_apt writes what more the account sent of a device as Python writes bytes; Forensickle gives the text. Both are reported and not compared value for value."
+      ]
+    },
+    "mac_apt_emails": {
+      "source": "mac_apt's AKD plugin, run on the databases Forensickle collected",
+      "tool": "mac_apt AKD",
+      "key": [
+        "Email"
+      ],
+      "include_ours": {
+        "record": "^private_email$"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "Email": "private_email"
+      },
+      "compare": {
+        "Email": "exact"
+      },
+      "ignore": [
+        "User",
+        "Source"
+      ],
+      "notes": [
+        "Run on loose files, mac_apt's plugin looks for the addresses in a file named email.db, where macOS names it privateEmails.db. The comparison gives it a copy under the name it looks for, so the file it names is not compared."
+      ]
+    }
+  }
+}

@@ -110,12 +110,15 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "mount_info",
     "docker_containers",
     "podman_containers",
+    "containerd_containers",
     "virtual_machines",
     "pam_config",
     "environment_vars",
     "dns_config",
     "network_history",
     "nfs_exports",
+    "thumbnail_cache",
+    "crash_reports",
 ];
 
 /// The same on a Mac, with what it let programs do and where what was
@@ -212,6 +215,7 @@ const MACOS_STANDARD_EXTRA: &[&str] = &[
     "crash_reports",
     "knowledgec",
     "wifi_intelligence",
+    "calculator_history",
     "screen_time",
     "notarization_tickets",
     "xprotect",
@@ -719,6 +723,7 @@ mod tests {
                 || id.starts_with("ollama_")
                 || id == "ai_tool_credentials"
                 || id == "credential_files"
+                || id == "kubernetes_objects"
                 || id == "file_listing"
                 || id == "browser_session_storage"
         };

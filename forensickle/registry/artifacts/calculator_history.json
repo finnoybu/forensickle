@@ -1,0 +1,24 @@
+{
+  "artifact_id": "calculator_history",
+  "display_name": "Calculator History",
+  "category": "File and Folder Activity",
+  "description": "What Calculator on a current macOS keeps of the sums done in it: each with what was keyed in, what it came to, when, and which of Calculator's faces it was done on; and for a conversion, what was turned into what. It shows figures a person worked out, and a currency or unit they had reason to convert.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Containers/com.apple.calculator/Data/Library/Application Support/default.store",
+        "~/Library/Containers/com.apple.calculator/Data/Library/Application Support/default.store-wal",
+        "~/Library/Containers/com.apple.calculator/Data/Library/Application Support/default.store-shm"
+      ],
+      "module": "calculator_history",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity"
+  ]
+}

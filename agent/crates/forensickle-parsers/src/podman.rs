@@ -660,26 +660,34 @@ fn log(source: &SourceFile, entries: &mut Vec<Value>) {
             continue;
         }
         let text = String::from_utf8_lossy(line);
-        let mut parts = text.splitn(4, ' ');
         let mut entry = begin(source, Some("log"));
         entry.insert("container_id".into(), json!(id));
         entry.insert("line".into(), json!(at + 1));
-        let (stamp, stream, tag, message) =
-            (parts.next(), parts.next(), parts.next(), parts.next());
-        match (stamp, stream, tag) {
-            (Some(stamp), Some(stream @ ("stdout" | "stderr")), Some(tag @ ("P" | "F"))) => {
-                entry.insert("time".into(), json!(time(&json!(stamp))));
-                entry.insert("time_text".into(), json!(stamp));
-                entry.insert("stream".into(), json!(stream));
-                entry.insert("partial".into(), json!(tag == "P"));
-                entry.insert("message".into(), json!(message.unwrap_or_default()));
-            }
-            _ => {
-                entry.insert("message".into(), json!(text));
-                entry.insert("error".into(), json!("not in conmon's form"));
-            }
-        }
+        log_line(&text, &mut entry);
         entries.push(Value::Object(entry));
+    }
+}
+
+/// A line in the form the Kubernetes runtime interface sets, which conmon
+/// and kubelet both write: `<time> <stream> <P|F> <message>`.
+pub(crate) fn log_line(text: &str, entry: &mut Map<String, Value>) {
+    let mut parts = text.splitn(4, ' ');
+    let (stamp, stream, tag, message) = (parts.next(), parts.next(), parts.next(), parts.next());
+    match (stamp, stream, tag) {
+        (Some(stamp), Some(stream @ ("stdout" | "stderr")), Some(tag @ ("P" | "F"))) => {
+            entry.insert("time".into(), json!(time(&json!(stamp))));
+            entry.insert("time_text".into(), json!(stamp));
+            entry.insert("stream".into(), json!(stream));
+            entry.insert("partial".into(), json!(tag == "P"));
+            entry.insert("message".into(), json!(message.unwrap_or_default()));
+        }
+        _ => {
+            entry.insert("message".into(), json!(text));
+            entry.insert(
+                "error".into(),
+                json!("not in the form the container runtime interface sets"),
+            );
+        }
     }
 }
 

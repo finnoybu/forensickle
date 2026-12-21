@@ -2090,8 +2090,44 @@ Not compared there, and why:
   macOS) and `spotlight_app_list`.
 - `quicklook_cache` is refused to root with Full Disk Access on macOS
   27 as on macOS 12.
-- `authkit`, `wifi_intelligence` and `siri_sessions`, added the same
-  day, have no mapping yet. mac_apt reads all three.
+- `siri_sessions`: the store holds no session on that Mac, so mac_apt
+  gave no row and there was nothing to set beside it. Its mapping is
+  written from the columns mac_apt's plugin gives, and has not been
+  run.
+
+Three artifacts added the same day were then set beside mac_apt on the
+same package:
+
+| Artifact | mac_apt plugin and table | mac_apt records | Matched | Status |
+|---|---|---|---|---|
+| `authkit` (applications) | AKD, `AKD_Auths` | 26 | 26 | At parity: name, developer, private address and when |
+| `authkit` (devices) | AKD, `AKD_Devices` | 4 | 4 | At parity: serial number, model, system, build, trust, services and when last updated |
+| `authkit` (private addresses) | AKD, `AKD_Emails` | 3 | 3 | At parity |
+| `wifi_intelligence` (joins) | WIFI_INTELLIGENCE | 2 | 2 | At parity |
+| `wifi_intelligence` (leaves) | WIFI_INTELLIGENCE | 1 | 1 | At parity |
+| `calculator_history` | CALCULATOR | 4 | 4 | At parity, after numbers were written out (below) |
+
+- mac_apt lists an application where the App Store's name for it is
+  kept under its own identifier: 26. Forensickle lists every one signed
+  in to, 76, and names the other 50 by the application each belongs
+  with.
+- Run on loose files, mac_apt's AKD plugin looks for the devices and
+  the addresses in `device.db` and `email.db`, where macOS names the
+  files `devicelist.db` and `privateEmails.db`, and so reads neither.
+  `run_mac_apt.py` gives it a copy of each under the name it looks for.
+- **Calculator keeps a number as digits and a power of ten** (`42E+0`),
+  and Forensickle gave it so, where mac_apt writes it out. It is
+  written out now, as a person reads it, with the stored form beside
+  where the two differ (`expression_stored`, `result_stored`). mac_apt
+  keeps eight places after the point at most; Forensickle rounds
+  nothing.
+- Siri was asked a question on that Mac and the store still held no
+  session: what is said to Siri in the ordinary way is not kept there.
+  `less` was run and left a history with nothing in it, so there was
+  nothing to compare.
+- mac_apt sets each join of a network beside the leave that follows as
+  one stay. Forensickle gives the two events, and each is compared with
+  its own kind.
 
 ### The systemd journal, compared with `journalctl` (2026-12-17)
 
@@ -2500,6 +2536,131 @@ named volume; and two run without root, one keeping its own log.
 - **BoltDB**: an older Podman's database (`bolt_state.db`) is read too;
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
+
+### A Kubernetes cluster's store (`kubernetes_objects`, 2026-12-21)
+
+Checked on Ubuntu 24.04 running k3s 1.37 (its SQLite database, kine),
+and with etcd 3.5 given objects copied from it, after a cluster used on
+purpose: a deployment, a privileged pod with the node's `/` mounted, a
+failed pod, a job, a CronJob fetching and running a script, a
+StatefulSet given a secret in its environment and extra capabilities, a
+debugging container added with `kubectl debug`, a binding of the
+default service account to `cluster-admin`, and a secret and a
+ConfigMap made and deleted.
+
+- **Each revision agrees with the store**: for each of 1,648 rows of
+  k3s's database, the key, revisions, lease, whether it made, changed or
+  deleted the object, and the bytes stored agree with SQLite's own
+  reading of the same file; for each of etcd's 9 revisions, the key,
+  revisions, version, lease, deletes and value agree with `etcdctl
+  watch` from the first revision.
+- **Each object agrees with `kubectl`**: for each of 621 objects whose
+  newest revision `kubectl get --show-managed-fields` also gave (its
+  `resourceVersion`), the name, namespace, uid, creation and deletion
+  times, labels, annotations, owners, finalizers and the programs that
+  set its fields agree; and, by kind, the data of 9 Secrets and 13
+  ConfigMaps, the pod spec of 13 Pods and of every Deployment,
+  ReplicaSet, StatefulSet, DaemonSet, Job and CronJob (containers,
+  ephemeral ones too, images, commands, environment, security context,
+  mounts, volumes, the node's network and processes), each Pod's phase,
+  addresses and start, the rules of 88 roles, the subjects and role of
+  77 bindings, and 236 events.
+- **What was deleted**: the deleted Secret and ConfigMap are given as
+  they were when deleted, data included.
+- **Compaction**: the store drops old revisions and deletes as it
+  compacts (k3s every few minutes, past a window of revisions); a pod
+  deleted a day before was no longer kept.
+- **Not checked here**: 40 objects `kubectl` gives in a newer version
+  than the one stored were not compared field by field. A cluster
+  encrypting secrets at rest is read as in the tests: such a value is
+  given as stored, with how it was encrypted.
+
+### containerd and Kubernetes on Linux (`containerd_containers`, 2026-12-20)
+
+Checked on Ubuntu 24.04 running k3s 1.37 (containerd 2), after pods made
+on purpose: a deployment with a made-up secret in its environment, a
+privileged pod sharing the host's network and processes with the host's
+`/` mounted, a pod that failed with exit code 7, a job, a pod deleted
+soon after it ran, and containers started with `ctr`, in a namespace of
+their own and in Kubernetes' own.
+
+- **Containers, pods and images agree with `crictl` and `ctr`**: for
+  each of the 13 containers `crictl inspect` lists, the name, attempt,
+  pod, state, created, started and finished times, exit code, image,
+  labels, annotations, log path, process, privileged, network and
+  process namespaces, command, environment, user, capabilities, mounts
+  and working folder agree; for each of the 12 pods `crictl inspectp`
+  lists, the name, namespace, uid, created, labels, annotations,
+  privileged and the host's network and processes agree; for each of
+  the 27 `ctr containers info` gives (every namespace), the image, the
+  runtime spec whole, labels, runtime, snapshotter and times agree; the
+  28 image names agree with `ctr images ls`, digests included; and each
+  of the 13 pod logs gives as many lines as the file holds.
+- **What `crictl` and `kubectl` do not show**: a container started with
+  `ctr` in Kubernetes' own namespace is not listed by either; it is
+  given here with the rest.
+- **`created`**: for a Kubernetes container, as the runtime interface
+  has it (what `crictl` shows), a few milliseconds after containerd's
+  own record (`updated` is that record's).
+- **`reason`**: as written. Where none was written, `crictl` shows
+  `Completed` or `Error` by the exit code.
+- **The node's own kubeconfig**: `credential_files` now reads k3s's
+  `/etc/rancher/k3s/k3s.yaml` (and RKE2's, and kubeadm's
+  `/etc/kubernetes/*.conf`), the cluster administrator's sign-in. Its
+  client key, certificate and certificate authority agree with `kubectl
+  config view --raw`.
+- **Not checked here**: a deleted pod's sandbox was gone from the
+  database, and its logs from `/var/log/pods`, by the time it was read.
+  A rotated log's gzip is read as in the tests; none was rotated here.
+
+### Crashes on Linux (`crash_reports`, 2026-12-20)
+
+Checked on Debian 13 (systemd-coredump, cores compressed with zstd) and
+on Ubuntu 24.04 (apport, a new test machine), after crashes made on
+purpose: programs killed with SIGSEGV, SIGABRT and SIGBUS by a person and
+by root, one renamed with a space and a dot in its name, and Python
+reading address 0, a real fault.
+
+- **Cores agree with systemd and gdb**: each core's program, process,
+  user, group, boot, time and executable agree with the extended
+  attributes systemd-coredump sets on the file and with `coredumpctl
+  info`; the signal, its code, the faulting address (`0x0` for the real
+  fault) and, for a signal sent with `kill`, the sending process and
+  user agree with `gdb`'s `$_siginfo` read from the same core.
+- **Who sent a signal**: for a signal another process sent, the kernel
+  keeps the sender where a fault keeps its address; it is given as
+  `sender_pid` and `sender_uid`, not as an address.
+- **apport's reports agree with apport's own reader**: every field of
+  both reports agrees with `problem_report` reading the same file; the
+  core each holds, read the same way as a core file, agrees with `gdb`
+  run on the core `apport-unpack` takes out. apport encodes each line of
+  the core on its own, padding and all.
+- **Not read**: a core compressed with LZ4 is given from its name only.
+  ABRT, which Red Hat's systems no longer ship, is not read. The extended
+  attributes systemd sets are not collected; what they say is in the
+  core's name and notes.
+
+### Thumbnails on Linux (`thumbnail_cache`, 2026-12-20)
+
+Checked on Debian 13, after GNOME's own thumbnail factory (the one the
+file manager uses, through `GnomeDesktop.DesktopThumbnailFactory`) made
+thumbnails of four pictures at two sizes, one with a space and one with
+an accented letter in its name, and failed on a broken one; one picture
+was then deleted.
+
+- **Agrees with the images' own text and with GNOME**: all 9 thumbnails,
+  every `Thumb::` key (file, its modified time, type, the image's size,
+  the software) agrees with Pillow reading the same PNG, and each
+  thumbnail's name with GNOME's own `lookup` from the file's address
+  and time; the failed one is the one `has_valid_failed_thumbnail`
+  finds.
+- **A deleted file is still named**: the deleted picture's two
+  thumbnails name it, and the lookup where the agent ran says it is not
+  there.
+- **No size from GNOME**: GNOME's factory does not write `Thumb::Size`,
+  so `on_disk_unchanged` is empty for its thumbnails; `target_modified`
+  is given beside `on_disk_modified` to compare (the thumbnail keeps
+  whole seconds).
 
 ### Podman's BoltDB database: Rocky Linux 8 (`podman_containers`, 2026-12-20)
 

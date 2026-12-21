@@ -3330,14 +3330,18 @@ const SEALED_FOLDERS: [&str; 2] = [
 ];
 
 /// Folders that have been refused to root with Full Disk Access (the first
-/// two on macOS 12 and 27, the third on 27, the fourth on 12), and are by
+/// two on macOS 12 and 27, the second from last on 27, the last on 12, and
+/// XProtect's on 14 and 15), and are by
 /// that sign kept the same way. It has not been proved, so only what was
 /// seen is said of them, and only where the collection had Full Disk
 /// Access: without it, granting it may be all that is needed. Each is the
 /// end of a folder's path, since some are in a folder of each person's
 /// with a name of its own.
-const REFUSED_FOLDERS: [&str; 4] = [
+const REFUSED_FOLDERS: [&str; 5] = [
     "/var/networkd/db",
+    // Where macOS 14 and 15 keep XProtect's events once XProtect has
+    // brought itself up to date. A later macOS lets it be read.
+    "/var/protected/xprotect/db",
     "/com.apple.ScreenTimeAgent/Store",
     "/var/db/ConfigurationProfiles/Store",
     "/com.apple.QuickLook.thumbnailcache",

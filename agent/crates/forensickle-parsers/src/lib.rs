@@ -44,7 +44,9 @@ mod cron;
 mod cryptnet_cache;
 mod defender;
 mod device_records;
+mod containerd;
 mod docker;
+mod kubernetes;
 mod ds_store;
 mod environment;
 mod environment_mac;
@@ -72,7 +74,9 @@ mod linux_environment;
 mod linux_files;
 mod linux_firewall;
 mod linux_credentials;
+mod linux_crashes;
 mod linux_histories;
+mod linux_thumbnails;
 mod linux_network;
 mod linux_package_history;
 mod linux_packages;
@@ -638,9 +642,13 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_audit_rules::AuditRules,
     &linux_vms::VirtualMachines,
     &linux_credentials::CredentialFiles,
+    &linux_crashes::CrashReports,
     &linux_histories::ProgramHistories,
+    &linux_thumbnails::ThumbnailCache,
     &linux_histories::RecentlyUsed,
     &podman::PodmanContainers,
+    &containerd::ContainerdContainers,
+    &kubernetes::KubernetesObjects,
     &mac_network::DnsConfig,
     &mac_network::MacFirewall,
     &mac_management::ManagedPreferences,
@@ -663,6 +671,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_apple_services::AuthKit,
     &mac_apple_services::SiriSessions,
     &mac_apple_services::WifiIntelligence,
+    &mac_apple_services::CalculatorHistory,
     &mac_containers::AppSandboxes,
     &mac_terminal_state::TerminalSavedState,
     &mac_quicklook::QuicklookCache,

@@ -29,7 +29,10 @@
 //!   `azure`      MSAL's token cache, a token or account each; the
 //!                subscriptions in `azureProfile.json`; the service
 //!                principals' secrets, and the older `accessTokens.json`
-//!   `kubectl`    `~/.kube/config`: each user, cluster and context
+//!   `kubectl`    `~/.kube/config`, and the cluster's own kubeconfigs
+//!                (k3s's and RKE2's, kubeadm's `/etc/kubernetes/*.conf`,
+//!                its administrator's among them): each user, cluster
+//!                and context
 //!                (`settings.current` marks the one in use)
 //!   `docker`, `containers` (Podman, Buildah, Skopeo): each registry
 //!                signed in to, and each credential helper named
@@ -190,7 +193,11 @@ fn tool(path: &str) -> Option<&'static str> {
         "gcloud"
     } else if path.contains("/.azure/") {
         "azure"
-    } else if path.contains("/.kube/") {
+    } else if path.contains("/.kube/")
+        || path.ends_with("/rancher/k3s/k3s.yaml")
+        || path.ends_with("/rancher/rke2/rke2.yaml")
+        || path.starts_with("/etc/kubernetes/") && path.ends_with(".conf")
+    {
         "kubectl"
     } else if path.contains("/.docker/") {
         "docker"
@@ -1378,6 +1385,15 @@ users:
 
     #[test]
     fn kubeconfig_users_clusters_and_contexts() {
+        for path in ["/etc/rancher/k3s/k3s.yaml", "/etc/kubernetes/admin.conf"] {
+            let entries = one(path, KUBECONFIG);
+            assert!(
+                entries
+                    .iter()
+                    .any(|e| e["record"] == "credential" && e["tool"] == "kubectl"),
+                "{path}"
+            );
+        }
         let entries = one("/home/ada/.kube/config", KUBECONFIG);
         assert_eq!(entries[0]["error"], Value::Null);
         let found = creds(&entries);
