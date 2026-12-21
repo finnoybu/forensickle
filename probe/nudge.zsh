@@ -19,7 +19,8 @@ log() { print -r -- "nudge: $*" >&2 }
 # The console session: wait for a person to be logged in (auto-login
 # takes a little while after boot).
 # Before anyone is in, the console belongs to root or to _windowserver.
-for _ in $(seq 1 60); do
+# Auto-login takes two minutes on a slow VM; six are allowed.
+for _ in $(seq 1 120); do
     console_user=$(stat -f '%Su' /dev/console)
     (( $(id -u "$console_user" 2>/dev/null || echo 0) >= 500 )) && break
     sleep 3
@@ -32,8 +33,16 @@ if [[ -n $console_user ]]; then
     uid=$(id -u "$console_user")
     home=$(dscl . -read "/Users/$console_user" NFSHomeDirectory | awk '{print $2}')
     log "console user $console_user ($uid), home $home"
-    # Let the session finish coming up.
-    sleep 20
+    # Let the session finish coming up. Sequoia then walks a new account
+    # through its own Setup Assistant (terms, Apple ID ...), which covers
+    # the screen until answered; ended, the session falls through to the
+    # Finder, which is what the nudges need.
+    sleep 30
+    if pgrep -u "$uid" -x "Setup Assistant" >/dev/null; then
+        log "ending the per-user Setup Assistant"
+        pkill -u "$uid" -x "Setup Assistant"
+        sleep 15
+    fi
 fi
 
 # Runs a command as the console user, inside their login session.
