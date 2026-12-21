@@ -20,16 +20,21 @@ log() { echo "install: $(date +%H:%M:%S) $*" >&2; }
 if [[ $("$V" "$vm" status) == stopped ]]; then
     log "starting $vm"
     "$V" "$vm" start >/dev/null
-    sleep 100
+    sleep 180                              # Tahoe takes nearly three minutes to the language screen
 fi
 
 log "language"
+# The list's rows differ between versions (Tahoe's put another language
+# where English sat on Ventura): typing the name selects the row.
 "$V" "$vm" click 504 327; sleep 1
+"$V" "$vm" type 'English'; sleep 2
+"$V" "$vm" shot "$shots/install-language.png" >/dev/null
 "$V" "$vm" click 878 654; sleep 16
 
 log "recovery Terminal: formatting disk0 as APFS"
-"$V" "$vm" click 242 11; sleep 2          # Utilities menu
-"$V" "$vm" click 245 63; sleep 8          # Terminal
+# Shift-Command-T opens Terminal from the recovery window on every
+# version; the Utilities menu's rows moved on Tahoe.
+"$V" "$vm" key shift-super-t; sleep 10
 "$V" "$vm" type 'diskutil eraseDisk APFS "Macintosh HD" disk0; ls /Volumes'
 "$V" "$vm" key enter; sleep 25
 "$V" "$vm" shot "$shots/install-erase.png" >/dev/null
