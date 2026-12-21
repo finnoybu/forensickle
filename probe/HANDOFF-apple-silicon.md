@@ -25,11 +25,10 @@ from that matrix. `probe/README.md` explains the scripts and the matrix.
 | `13-intel` | Ventura 13.7.8 VM, fresh install | done |
 | `13-intel-used` | the same after `nudge.zsh` | done |
 | `14-intel`, `14-intel-used` | Sonoma 14.8.9 VM | done |
-| `15-intel`, `15-intel-used` | Sequoia 15.8.4 VM | installing on 2026-12-21 (afternoon) |
-| `26-intel`, `26-intel-used` | Tahoe 26.7.4 VM | next, scripted |
+| `15-intel`, `15-intel-used` | Sequoia 15.8.4 VM | done; the used column has the shell nudges only (Sequoia's system Setup Assistant kept the console, see the column's NOTE.md) |
+| `26-intel`, `26-intel-used` | Tahoe 26.7.4 VM | done |
 
-Findings so far are in `var/probe/MATRIX.md` on the MacBook (not in git)
-and are summarised in the memory leaf `project_forensickle_macos_path_probe`.
+All nine Intel columns are in claude-memory under `forensickle-probe/results/`; the matrix built from them is `var/probe/MATRIX.md` on the MacBook (not in git), summarised in the memory leaf `project_forensickle_macos_path_probe`.
 
 ## What the mini should produce
 
