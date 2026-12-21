@@ -41,3 +41,4 @@ forensickle_*.zip.*
 
 # macOS Finder
 .DS_Store
+probe/results/

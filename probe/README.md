@@ -50,7 +50,11 @@ probe/run.sh local 12-intel          # this Mac, with sudo if it is passwordless
 ```
 
 Everything lands under `var/probe/<label>/` (ignored by git): the
-listing, the errors, the schemas and the candidates file. The matrix is
+listing, the errors, the schemas and the candidates file. Results are
+never committed here: a listing is a real machine's file inventory. To
+share them between machines, `probe/share.sh <label>` copies the
+compressed archives into the private claude-memory repository
+(`forensickle-probe/results/`), which `matrix.py` also reads. The matrix is
 rebuilt over every label present, so one run per Mac, then read
 `var/probe/MATRIX.md`.
 
