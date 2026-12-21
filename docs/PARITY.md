@@ -2537,6 +2537,39 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### containerd and Kubernetes on Linux (`containerd_containers`, 2026-12-20)
+
+Checked on Ubuntu 24.04 running k3s 1.37 (containerd 2), after pods made
+on purpose: a deployment with a made-up secret in its environment, a
+privileged pod sharing the host's network and processes with the host's
+`/` mounted, a pod that failed with exit code 7, a job, a pod deleted
+soon after it ran, and containers started with `ctr`, in a namespace of
+their own and in Kubernetes' own.
+
+- **Containers, pods and images agree with `crictl` and `ctr`**: for
+  each of the 13 containers `crictl inspect` lists, the name, attempt,
+  pod, state, created, started and finished times, exit code, image,
+  labels, annotations, log path, process, privileged, network and
+  process namespaces, command, environment, user, capabilities, mounts
+  and working folder agree; for each of the 12 pods `crictl inspectp`
+  lists, the name, namespace, uid, created, labels, annotations,
+  privileged and the host's network and processes agree; for each of
+  the 27 `ctr containers info` gives (every namespace), the image, the
+  runtime spec whole, labels, runtime, snapshotter and times agree; the
+  28 image names agree with `ctr images ls`, digests included; and each
+  of the 13 pod logs gives as many lines as the file holds.
+- **What `crictl` and `kubectl` do not show**: a container started with
+  `ctr` in Kubernetes' own namespace is not listed by either; it is
+  given here with the rest.
+- **`created`**: for a Kubernetes container, as the runtime interface
+  has it (what `crictl` shows), a few milliseconds after containerd's
+  own record (`updated` is that record's).
+- **`reason`**: as written. Where none was written, `crictl` shows
+  `Completed` or `Error` by the exit code.
+- **Not checked here**: a deleted pod's sandbox was gone from the
+  database, and its logs from `/var/log/pods`, by the time it was read.
+  A rotated log's gzip is read as in the tests; none was rotated here.
+
 ### Crashes on Linux (`crash_reports`, 2026-12-20)
 
 Checked on Debian 13 (systemd-coredump, cores compressed with zstd) and

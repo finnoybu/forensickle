@@ -1,0 +1,33 @@
+{
+  "artifact_id": "containerd_containers",
+  "display_name": "containerd Containers and Kubernetes Pods",
+  "category": "System and Software",
+  "description": "containerd's containers, read from the files containerd keeps, so that a stopped container, or one on a machine where containerd is not running, is read all the same. containerd runs the containers of most Kubernetes nodes (k3s and RKE2 included) and Docker's too, and keeps those started with ctr or nerdctl, which kubectl and docker do not show. Each container with what it ran, its environment, user, capabilities, mounts and whether it shares the host's network or processes; for Kubernetes, its pod, whether it was privileged, its state, exit code and times; each pod with its labels, annotations and the configuration kubectl apply was given; each image name; and every line a pod's containers wrote, in the logs the kubelet keeps and rotates.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/lib/containerd/io.containerd.metadata.v1.bolt/meta.db",
+        "/var/lib/containerd/io.containerd.grpc.v1.cri/containers/*/status",
+        "/var/lib/rancher/k3s/agent/containerd/io.containerd.metadata.v1.bolt/meta.db",
+        "/var/lib/rancher/k3s/agent/containerd/io.containerd.grpc.v1.cri/containers/*/status",
+        "/var/lib/rancher/rke2/agent/containerd/io.containerd.metadata.v1.bolt/meta.db",
+        "/var/lib/rancher/rke2/agent/containerd/io.containerd.grpc.v1.cri/containers/*/status",
+        "/var/log/pods/*/*/*.log",
+        "/var/log/pods/*/*/*.log.*"
+      ],
+      "module": "containerd_containers",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "network_activity",
+    "lateral_movement",
+    "privilege_escalation",
+    "anti_forensics"
+  ]
+}

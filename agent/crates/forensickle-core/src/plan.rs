@@ -110,6 +110,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "mount_info",
     "docker_containers",
     "podman_containers",
+    "containerd_containers",
     "virtual_machines",
     "pam_config",
     "environment_vars",

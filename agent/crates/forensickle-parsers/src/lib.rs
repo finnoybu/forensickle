@@ -44,6 +44,7 @@ mod cron;
 mod cryptnet_cache;
 mod defender;
 mod device_records;
+mod containerd;
 mod docker;
 mod ds_store;
 mod environment;
@@ -645,6 +646,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_thumbnails::ThumbnailCache,
     &linux_histories::RecentlyUsed,
     &podman::PodmanContainers,
+    &containerd::ContainerdContainers,
     &mac_network::DnsConfig,
     &mac_network::MacFirewall,
     &mac_management::ManagedPreferences,
