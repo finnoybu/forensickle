@@ -65,7 +65,7 @@ short=${name#Install macOS }
 label="$short-$osversion"
 log "$name.app, macOS $osversion"
 
-# 2. A bootable install image, 16 GB, made the way a USB installer is.
+# 2. A bootable install image, 24 GB (Tahoe needs over 19), made the way a USB installer is.
 iso="$isos/$label.iso"
 if [[ -s $iso ]]; then
     log "$iso exists"
@@ -79,7 +79,7 @@ hdiutil detach "$mount" -force >/dev/null 2>&1 || true
 rm -f "$sparse"
 mkdir -p "$mount"
 log "creating the install media image"
-hdiutil create -quiet -size 16g -fs HFS+J -volname "Install" -type SPARSE -o "$sparse"
+hdiutil create -quiet -size 24g -fs HFS+J -volname "Install" -type SPARSE -o "$sparse"
 hdiutil attach -nobrowse -quiet -noverify -mountpoint "$mount" "$sparse"
 log "writing the installer to it (several minutes)"
 if ! sudo -n "$app/Contents/Resources/createinstallmedia" --volume "$mount" --nointeraction 2>&1 | sed 's/^/  /' >&2; then
