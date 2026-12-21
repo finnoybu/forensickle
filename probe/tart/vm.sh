@@ -80,6 +80,12 @@ full_disk_access() {  # full_disk_access <address>
     # With it on, this fails and says so: add
     # /usr/libexec/sshd-keygen-wrapper by hand in System Settings.
     local ip=$1 now; now=$(date +%s)
+    # The images already grant it to SSH sessions; then there is nothing
+    # to do, whatever the state of System Integrity Protection.
+    if ssh "${opts[@]}" "$user@$ip" "sudo -n head -c 16 '/Library/Application Support/com.apple.TCC/TCC.db'" >/dev/null 2>&1; then
+        log "SSH sessions already have Full Disk Access"
+        return
+    fi
     local db='/Library/Application Support/com.apple.TCC/TCC.db'
     local sql="" client
     row() { sql+="INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, csreq, policy_id, indirect_object_identifier_type, indirect_object_identifier, indirect_object_code_identity, flags, last_modified) VALUES ('kTCCServiceSystemPolicyAllFiles', '$1', $2, 2, 4, 1, NULL, NULL, 0, 'UNUSED', NULL, 0, $now);"; }
