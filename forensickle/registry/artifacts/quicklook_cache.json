@@ -2,7 +2,7 @@
   "artifact_id": "quicklook_cache",
   "display_name": "Quick Look Cache",
   "category": "File and Folder Activity",
-  "description": "The files a person has had Quick Look make a thumbnail of, from the thumbnail cache under each person's temporary folders: each file's folder, name and number on its volume, and for each thumbnail its size, how often it was asked for and when last. A file shown in the Finder, previewed or picked in a dialog is here, and stays after the file is gone. The pictures themselves are kept in the file beside the index and are not taken out of it. macOS 12 and 27 keep the cache's folder from every program, an administrator's with Full Disk Access included; where that holds, the collection says the artifact was kept by macOS.",
+  "description": "The files a person has had Quick Look make a thumbnail of, from the thumbnail cache under each person's temporary folders: each file's folder, name and number on its volume, and for each thumbnail its size, how often it was asked for and when last. A current macOS keeps no name: there the file is given by its number, with its size, when it was last changed, its extension and what drew the thumbnail. A file shown in the Finder, previewed or picked in a dialog is here, and stays after the file is gone. The pictures themselves are kept in the file beside the index and are not taken out of it. macOS keeps the cache's folder from every program, an administrator's with Full Disk Access included, while System Integrity Protection is on; where that holds, the collection says the artifact was kept by macOS.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
