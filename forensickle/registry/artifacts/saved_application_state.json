@@ -11,7 +11,9 @@
     "macos": {
       "source_paths": [
         "~/Library/Saved Application State/*.savedState/windows.plist",
-        "~/Library/Containers/*/Data/Library/Saved Application State/*.savedState/windows.plist"
+        "~/Library/Containers/*/Data/Library/Saved Application State/*.savedState/windows.plist",
+        "~/Library/Daemon Containers/*/Data/Library/Saved Application State/*.savedState/windows.plist",
+        "~/Library/Daemon Containers/*/Data/Library/Saved Application State/ApplicationMapping.plist"
       ],
       "module": "saved_application_state",
       "source_type": "file"

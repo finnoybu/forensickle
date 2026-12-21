@@ -11,7 +11,10 @@
     "macos": {
       "source_paths": [
         "~/Library/Saved Application State/com.apple.Terminal.savedState/windows.plist",
-        "~/Library/Saved Application State/com.apple.Terminal.savedState/data.data"
+        "~/Library/Saved Application State/com.apple.Terminal.savedState/data.data",
+        "~/Library/Daemon Containers/*/Data/Library/Saved Application State/*.savedState/windows.plist",
+        "~/Library/Daemon Containers/*/Data/Library/Saved Application State/*.savedState/data.data",
+        "~/Library/Daemon Containers/*/Data/Library/Saved Application State/ApplicationMapping.plist"
       ],
       "module": "terminal_saved_state",
       "source_type": "file"

@@ -269,6 +269,14 @@ impl Parser for TerminalSavedState {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        // A current macOS keeps every application's state in folders named
+        // by an identifier, with a file beside them that says whose each
+        // is. Only Terminal's is read here.
+        let applications = crate::mac_saved_state::applications(sources);
+        let terminals = |folder: &str| {
+            crate::mac_saved_state::application_of(folder, &applications).0
+                == Some("com.apple.Terminal")
+        };
         // The list of windows and its keys, by the folder each is in.
         let mut keys: HashMap<String, HashMap<u64, Vec<u8>>> = HashMap::new();
         let mut list_errors: Vec<Value> = Vec::new();
@@ -281,6 +289,9 @@ impl Parser for TerminalSavedState {
                 .rsplit_once('/')
                 .map(|(folder, _)| folder.to_string())
                 .unwrap_or_default();
+            if !terminals(&folder) {
+                continue;
+            }
             match plist::read(&bytes_of(source)?) {
                 Ok(list) => {
                     let found = keys.entry(folder).or_default();
@@ -306,6 +317,9 @@ impl Parser for TerminalSavedState {
                 .rsplit_once('/')
                 .map(|(folder, _)| folder)
                 .unwrap_or_default();
+            if !terminals(folder) {
+                continue;
+            }
             match keys.get(folder) {
                 Some(keys) => Self::read(source, &bytes_of(source)?, keys, &mut entries),
                 None => entries.push(failed(
