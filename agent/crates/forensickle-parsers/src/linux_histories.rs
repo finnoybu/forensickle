@@ -33,8 +33,6 @@
 //!                psql's marks a newline in a statement with a byte 1,
 //!                given as a newline. Node's is newest first; the others
 //!                are oldest first
-//!   `less`       `~/.lesshst`: the `search`es and `shell` commands typed,
-//!                and `file_mark`s where less was told to keep them
 //!   `wget`       `~/.wget-hsts`: a `site` that told wget to use only
 //!                HTTPS: `host`, `port` (0 is the usual one),
 //!                `include_subdomains`, `time` (when it was first seen)
@@ -231,7 +229,6 @@ impl Parser for ProgramHistories {
             };
             match program {
                 "vim" => vim(&text, home(&source.original_path), &new, &mut entries),
-                "less" => less(&text, &new, &mut entries),
                 "wget" => wget(&text, &new, &mut entries),
                 _ => commands(program, &text, &new, &mut entries),
             }
@@ -252,7 +249,6 @@ fn program(path: &str) -> &'static str {
         ".node_repl_history" => "node",
         ".rediscli_history" => "redis-cli",
         ".valkeycli_history" => "valkey-cli",
-        ".lesshst" => "less",
         ".wget-hsts" => "wget",
         name if name.ends_with(".shada") => "neovim",
         _ => "other",
@@ -311,42 +307,6 @@ fn commands(
         };
         let mut entry = new("command", at + 1);
         entry.insert("text".into(), json!(said));
-        entries.push(Value::Object(entry));
-    }
-}
-
-/// less's history: sections `.search`, `.shell` and `.mark`.
-fn less(text: &str, new: &dyn Fn(&str, usize) -> Map<String, Value>, entries: &mut Vec<Value>) {
-    let mut section = "";
-    for (at, line) in text.lines().enumerate() {
-        if line == ".less-history-file:" || line.is_empty() {
-            continue;
-        }
-        if let Some(name) = line.strip_prefix('.') {
-            section = match name {
-                "search" => "search",
-                "shell" => "shell",
-                "mark" => "file_mark",
-                _ => "other",
-            };
-            continue;
-        }
-        let mut entry = new(if section.is_empty() { "other" } else { section }, at + 1);
-        if section == "file_mark" {
-            // `m <letter> <screen line> <byte position> <file>`
-            let mut parts = line.splitn(5, ' ');
-            let _ = parts.next();
-            entry.insert("mark".into(), json!(parts.next()));
-            let _ = parts.next();
-            entry.insert(
-                "column".into(),
-                json!(parts.next().and_then(|p| p.parse::<u64>().ok())),
-            );
-            entry.insert("target_path".into(), json!(parts.next()));
-            entry.insert("text".into(), json!(line));
-        } else {
-            entry.insert("text".into(), json!(line.strip_prefix('"').unwrap_or(line)));
-        }
         entries.push(Value::Object(entry));
     }
 }
@@ -1207,18 +1167,7 @@ $2nd\n\
     }
 
     #[test]
-    fn less_and_wget_give_their_own() {
-        let entries = read(
-            &ProgramHistories,
-            "/home/ada/.lesshst",
-            ".less-history-file:\n.search\n\"ssh\n.shell\n\"ls -l\n.mark\nm a 1 1234 /etc/services\n",
-        );
-        let seen: Vec<(&Value, &Value)> =
-            entries.iter().map(|e| (&e["record"], &e["text"])).collect();
-        assert_eq!(seen[0], (&json!("search"), &json!("ssh")));
-        assert_eq!(seen[1], (&json!("shell"), &json!("ls -l")));
-        assert_eq!(entries[2]["target_path"], "/etc/services");
-        assert_eq!(entries[2]["mark"], "a");
+    fn wget_gives_its_own() {
         let entries = read(
             &ProgramHistories,
             "/home/ada/.wget-hsts",

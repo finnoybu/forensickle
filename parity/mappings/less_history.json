@@ -15,7 +15,7 @@
         "Value": "value",
         "Mark": "mark",
         "Line": "line",
-        "File_Position": "file"
+        "File_Position": "file_position"
       },
       "compare": {
         "Source": "exact",
@@ -24,7 +24,7 @@
         "Value": "exact",
         "Mark": "exact",
         "Line": "number",
-        "File_Position": "exact"
+        "File_Position": "number"
       },
       "ignore": [
         "User"

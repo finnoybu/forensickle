@@ -2,7 +2,7 @@
   "artifact_id": "program_histories",
   "display_name": "Program Histories",
   "category": "Program Execution",
-  "description": "What other programs than the shell remember of what was typed into them: vim's and Neovim's commands, searches, registers and the files they opened with where they left them, each with its time; the statements sent from the clients of PostgreSQL, MySQL, MariaDB, SQLite and Redis or Valkey; the lines typed into Python and Node; less's searches; and the sites wget reached that asked for HTTPS only, with when. Where a shell's history was cleared or never kept, these often still show what was done.",
+  "description": "What other programs than the shell remember of what was typed into them: vim's and Neovim's commands, searches, registers and the files they opened with where they left them, each with its time; the statements sent from the clients of PostgreSQL, MySQL, MariaDB, SQLite and Redis or Valkey; the lines typed into Python and Node; and the sites wget reached that asked for HTTPS only, with when. Where a shell's history was cleared or never kept, these often still show what was done.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -21,7 +21,6 @@
         "~/.node_repl_history",
         "~/.rediscli_history",
         "~/.valkeycli_history",
-        "~/.lesshst",
         "~/.wget-hsts"
       ],
       "module": "program_histories",

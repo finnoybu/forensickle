@@ -74,6 +74,7 @@ const LINUX_TRIAGE: &[&str] = &[
     "sudo_timestamps",
     "shell_history",
     "program_histories",
+    "less_history",
     "authorized_keys",
     "known_hosts",
     "ssh_host_keys",
@@ -114,7 +115,6 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "environment_vars",
     "dns_config",
     "network_history",
-    "less_history",
     "nfs_exports",
 ];
 

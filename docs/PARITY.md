@@ -2562,6 +2562,13 @@ files to GTK's list of recent files, one of them then deleted.
   count and time, and whether the file is still there. The command a
   program is run with is given as stored (`'gedit %u'`), where GTK puts
   the file in.
+- **less**: its history is read by `less_history` (macOS and Linux), no
+  longer by `program_histories`. A real file of less 668, with marks
+  kept (`--save-marks`), writes each mark `m <letter> <screen line>
+  <byte position> <file>`, which `less_history` now reads as mac_apt
+  does (the byte position in `file_position`, the file in `value` too);
+  it had read the letter from just after the `m`. `less_history` is in
+  Linux triage, where the less history was before.
 
 ### Virtual machines on Linux (`virtual_machines`, 2026-12-20)
 

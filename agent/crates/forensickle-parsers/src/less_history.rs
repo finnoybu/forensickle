@@ -5,7 +5,8 @@
 //! under `.local/state`, on macOS and Linux. The file begins
 //! `.less-history-file:` and has sections: `.search` with each pattern
 //! searched for, `.shell` with each command run from the pager with `!`,
-//! and `.mark` with each mark set, as a letter, a position and a file.
+//! and `.mark` with each mark set (`--save-marks`), written
+//! `m <letter> <screen line> <byte position> <file>`.
 //! Each is on a line beginning with a double quote, newest last; `less`
 //! keeps the most recent hundred of each.
 //!
@@ -16,9 +17,12 @@
 //!   section              `search`, `shell` or `mark`
 //!   position             the line's place in its section, from 0;
 //!                        the last is the newest
-//!   value                the pattern or the command
-//!   mark, line, file     of a mark: its letter, where it is and in
-//!                        which file
+//!   value                the pattern or the command; for a mark, the
+//!                        file, as mac_apt gives it
+//!   mark, line, file_position, file
+//!                        of a mark: its letter, the line of the screen
+//!                        it was on, where it is in the file (bytes from
+//!                        its start) and which file
 //!   error
 
 use forensickle_core::Platform;
@@ -42,6 +46,7 @@ const FIELDS: &[&str] = &[
     "value",
     "mark",
     "line",
+    "file_position",
     "file",
     "error",
 ];
@@ -76,18 +81,24 @@ impl LessHistory {
             entry.insert("position".into(), json!(position));
             match section {
                 "mark" => {
-                    // `m<letter> <line> <position> <file>`
+                    // `m <letter> <screen line> <byte position> <file>`, as
+                    // less writes it; read without the first space too.
                     let Some(rest) = line.strip_prefix('m') else {
                         continue;
                     };
-                    let mut parts = rest.splitn(4, ' ');
+                    let mut parts = rest.trim_start().splitn(4, ' ');
                     entry.insert("mark".into(), json!(parts.next()));
                     entry.insert(
                         "line".into(),
                         json!(parts.next().and_then(|n| n.parse::<i64>().ok())),
                     );
-                    parts.next();
-                    entry.insert("file".into(), json!(parts.next()));
+                    entry.insert(
+                        "file_position".into(),
+                        json!(parts.next().and_then(|n| n.parse::<i64>().ok())),
+                    );
+                    let file = parts.next();
+                    entry.insert("value".into(), json!(file));
+                    entry.insert("file".into(), json!(file));
                 }
                 _ => {
                     let Some(value) = line.strip_prefix('"') else {
@@ -134,7 +145,7 @@ mod tests {
 
     #[test]
     fn each_search_command_and_mark_is_an_entry() {
-        let text = ".less-history-file:\n.search\n\"password\n\"BEGIN RSA\n.shell\n\"cat /etc/shadow\n.mark\nma 12 0 /var/log/auth.log\n";
+        let text = ".less-history-file:\n.search\n\"password\n\"BEGIN RSA\n.shell\n\"cat /etc/shadow\n.mark\nma 12 0 /var/log/auth.log\nm b 1 694 /etc/services\n";
         let entries = LessHistory
             .parse(&[
                 SourceFile::from_bytes("/Users/ada/.lesshst", text.as_bytes().to_vec()),
@@ -142,7 +153,7 @@ mod tests {
             ])
             .unwrap();
         crate::assert_declared_fields("less_history", LessHistory.fields(), &entries);
-        assert_eq!(entries.len(), 5);
+        assert_eq!(entries.len(), 6);
         assert_eq!(
             (
                 &entries[0]["section"],
@@ -180,6 +191,16 @@ mod tests {
                 &json!("/var/log/auth.log")
             )
         );
-        assert!(entries[4]["error"].is_string());
+        // As less 668 writes it, with a space after the `m`.
+        let mark = &entries[4];
+        assert_eq!(
+            (&mark["mark"], &mark["line"], &mark["file_position"]),
+            (&json!("b"), &json!(1), &json!(694))
+        );
+        assert_eq!(
+            (&mark["file"], &mark["value"]),
+            (&json!("/etc/services"), &json!("/etc/services"))
+        );
+        assert!(entries[5]["error"].is_string());
     }
 }
