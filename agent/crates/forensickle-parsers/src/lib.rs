@@ -73,6 +73,7 @@ mod linux_files;
 mod linux_firewall;
 mod linux_credentials;
 mod linux_histories;
+mod linux_thumbnails;
 mod linux_network;
 mod linux_package_history;
 mod linux_packages;
@@ -639,6 +640,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_vms::VirtualMachines,
     &linux_credentials::CredentialFiles,
     &linux_histories::ProgramHistories,
+    &linux_thumbnails::ThumbnailCache,
     &linux_histories::RecentlyUsed,
     &podman::PodmanContainers,
     &mac_network::DnsConfig,

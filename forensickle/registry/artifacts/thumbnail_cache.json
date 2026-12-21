@@ -2,7 +2,7 @@
   "artifact_id": "thumbnail_cache",
   "display_name": "Thumbnail Cache",
   "category": "File and Folder Activity",
-  "description": "The small pictures Explorer drew of files' contents, kept after the files are deleted, moved or on a drive since unplugged. Each picture is listed with its identifier, size, kind and hash; the identifier is the one the Windows Search index keeps against a file's path. The pictures are described, not extracted.",
+  "description": "The small pictures drawn of files' contents, kept after the files are deleted, moved or on a drive since unplugged. On Windows, Explorer's: each picture is listed with its identifier, size, kind and hash; the identifier is the one the Windows Search index keeps against a file's path. The pictures are described, not extracted. On Linux, each person's thumbnail cache, which the file manager, image viewers and other programs write to: each thumbnail names the file it was made of, with that file's modified time and size when it was shown, its type and dimensions, and when the thumbnail was made; thumbnails that could not be made are given too, with the program that tried. Each file named is looked up where the agent runs.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -14,11 +14,22 @@
       ],
       "module": "thumbnail_cache",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.cache/thumbnails/*/*.png",
+        "~/.cache/thumbnails/fail/*/*.png",
+        "~/.thumbnails/*/*.png",
+        "~/.thumbnails/fail/*/*.png"
+      ],
+      "module": "thumbnail_cache",
+      "source_type": "file"
     }
   },
   "investigative_tags": [
     "file_knowledge",
     "deleted_items",
-    "user_activity"
+    "user_activity",
+    "file_access"
   ]
 }

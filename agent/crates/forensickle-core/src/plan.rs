@@ -116,6 +116,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "dns_config",
     "network_history",
     "nfs_exports",
+    "thumbnail_cache",
 ];
 
 /// The same on a Mac, with what it let programs do and where what was

@@ -2501,6 +2501,28 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Thumbnails on Linux (`thumbnail_cache`, 2026-12-20)
+
+Checked on Debian 13, after GNOME's own thumbnail factory (the one the
+file manager uses, through `GnomeDesktop.DesktopThumbnailFactory`) made
+thumbnails of four pictures at two sizes, one with a space and one with
+an accented letter in its name, and failed on a broken one; one picture
+was then deleted.
+
+- **Agrees with the images' own text and with GNOME**: all 9 thumbnails,
+  every `Thumb::` key (file, its modified time, type, the image's size,
+  the software) agrees with Pillow reading the same PNG, and each
+  thumbnail's name with GNOME's own `lookup` from the file's address
+  and time; the failed one is the one `has_valid_failed_thumbnail`
+  finds.
+- **A deleted file is still named**: the deleted picture's two
+  thumbnails name it, and the lookup where the agent ran says it is not
+  there.
+- **No size from GNOME**: GNOME's factory does not write `Thumb::Size`,
+  so `on_disk_unchanged` is empty for its thumbnails; `target_modified`
+  is given beside `on_disk_modified` to compare (the thumbnail keeps
+  whole seconds).
+
 ### Podman's BoltDB database: Rocky Linux 8 (`podman_containers`, 2026-12-20)
 
 Podman before 4.8 kept its state in BoltDB (`libpod/bolt_state.db`), and
