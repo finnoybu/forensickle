@@ -1,7 +1,7 @@
 #!/bin/bash
 # Makes a macOS virtual machine for VMware Fusion without Fusion's window:
-# a folder under ~/VMs/<name>/ with an empty growable disk, the install
-# image attached as a CD, and a configuration that boots EFI, reaches the
+# a folder under ~/VMs/<name>/ with an empty flat sparse disk, the install
+# image attached as a second disk, and a configuration that boots EFI, reaches the
 # network through NAT, and serves its console over VNC on 127.0.0.1 so
 # probe/vm/vm.sh can see and drive it.
 #
@@ -17,8 +17,8 @@ name=${1:?name}
 guest=${2:?guest identifier, e.g. darwin22-64}
 iso=${3:?install image}
 disk=${4:-80}
-memory=${5:-8192}
-vcpus=${6:-4}
+memory=${5:-4096}
+vcpus=${6:-2}
 fusion="/Applications/VMware Fusion.app/Contents/Library"
 dir=~/VMs/$name
 [[ -e $dir ]] && { echo "new-vm: $dir exists" >&2; exit 1; }

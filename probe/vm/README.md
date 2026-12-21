@@ -26,7 +26,20 @@ and off, takes snapshots, and the engine runs unlicensed under `vmrun`.
 | `new-vm.sh <name> <guest> <iso>` | makes `~/VMs/<name>/` with a flat sparse disk, the install image as a second disk, EFI, NAT networking, VNC on 127.0.0.1 |
 | `vm.sh <name> <action>` | start, stop, status, console screenshot, keys, clicks, the guest's address, SSH into it, snapshots |
 | `provision.sh <name> account` | with the VM off: a `probe` administrator with the host's key, SSH on, sudo without a password, Setup Assistant marked done, written straight onto the VM's data volume |
+| `provision.sh <name> daemon` | with the VM off: a launch daemon that, at every boot, turns Remote Login on the way System Settings does, keeps the VM awake, sets the clock, and logs the network from inside to `/private/var/log/probe-boot.log` |
+| `provision.sh <name> bootlog` | with the VM off: prints that log |
 | `provision.sh <name> fda` | with the VM off, after its first boot: Full Disk Access for SSH sessions, as a row in the system's privacy database |
+
+## Probing through the disk, not the network
+
+On this host, Fusion's NAT and bridged networking both lose most packets
+between host and guest (the guest itself is fine; the host side of
+Apple's vmnet path is not), so the probe does not use SSH here. Instead
+`probe/run.sh vm:<name> <label>` queues each script for the VM's boot
+daemon: the VM boots, the daemon runs the script as root with Full Disk
+Access, writes the result under `/private/var/db/probe/`, and powers the
+VM off; the host then mounts the disk and takes the result. Two boots per
+probe, about five minutes each, no console or network involved.
 
 ## Building one
 
@@ -54,12 +67,17 @@ probe/vm/vm.sh macos13 start
 probe/vm/vm.sh macos13 snapshot baseline
 ```
 
-Then the probe runs against it like any other Mac, with an SSH alias for
-`probe@<address>` and the key `~/.ssh/probe_ed25519`:
+Then the probe runs against it through its disk:
 
 ```
-probe/run.sh macos13 13-intel
+probe/vm/provision.sh macos13 fda      # once, after the first boot made the privacy database
+probe/vm/provision.sh macos13 daemon   # once
+probe/run.sh vm:macos13 13-intel
 ```
+
+On a host whose Fusion networking works, SSH is the alternative:
+`probe/run.sh probe@<address> 13-intel` with `SSH_OPTS` naming the key
+`~/.ssh/probe_ed25519`.
 
 ## Things learned the hard way
 
@@ -91,5 +109,18 @@ probe/run.sh macos13 13-intel
 - Guest identifiers: `darwin22-64` for 13, `darwin23-64` for 14,
   `darwin24-64` for 15. Later versions run under the newest one Fusion
   13.6 knows.
+- The VM writes its raw disk past the host's page cache. Attaching the
+  image again without flushing (`purge`) shows stale pages: files missing,
+  folders empty, and worse, writes that never reach the file. `provision.sh`
+  flushes before every attach and syncs before every detach, and waits for
+  the VM's process and lock files to go before touching the disk.
+- A 16 GB host cannot give a macOS guest 8 GB: the host swaps, the guest
+  takes minutes to boot and sshd cannot answer in time. 4 GB and two vCPUs
+  are enough for probing.
+- Editing the `.plist` sshd override offline is not enough on its own; the
+  daemon's `systemsetup -setremotelogin on` is what reliably brings sshd up.
+- A macOS guest that reflects a laptop host model inherits laptop sleep
+  policy and goes to sleep at the login window; the daemon's `pmset -a
+  sleep 0` stops that.
 - VMs have no Secure Enclave, and iCloud sign-in in a VM needs macOS 15 or
   later on both host and guest, so neither is available on this host.

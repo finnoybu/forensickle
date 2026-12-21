@@ -3,6 +3,7 @@
 # its console, keys and clicks over VNC, its address, and a shell in it.
 #
 #   probe/vm/vm.sh <name> start | stop | kill | reset | status
+#   probe/vm/vm.sh <name> wait-off [seconds]   until the VM powers itself off
 #   probe/vm/vm.sh <name> shot [file]          console to ~/VMs/<name>/shots/<time>.png
 #   probe/vm/vm.sh <name> key <keys...>        vncdotool keys: enter, tab, space, a, shift-a, cmd-q ...
 #   probe/vm/vm.sh <name> type <text>          typed as keystrokes
@@ -41,6 +42,14 @@ case $action in
     kill)     "${vmrun[@]}" stop "$vmx" hard ;;
     reset)    "${vmrun[@]}" reset "$vmx" hard ;;
     status)   "${vmrun[@]}" list | grep -q "$vmx" && echo running || echo stopped ;;
+    wait-off)
+        # Until the VM powers itself off (a queued job ends in a shutdown).
+        limit=${1:-1800}
+        for (( waited = 0; waited < limit; waited += 15 )); do
+            "${vmrun[@]}" list | grep -q "$vmx" || { echo "off after ${waited}s"; exit 0; }
+            sleep 15
+        done
+        echo "still running after ${limit}s" >&2; exit 1 ;;
     shot)
         mkdir -p "$dir/shots"
         file=${1:-$dir/shots/$(date +%H%M%S).png}
