@@ -26,8 +26,25 @@ for _ in $(seq 1 120); do
     sleep 3
 done
 if (( $(id -u "${console_user:-root}" 2>/dev/null || echo 0) < 500 )); then
-    log "no one is logged in at the console; only the shell nudges can run"
-    console_user=""
+    # On Sequoia the console stays root's until the per-user Setup
+    # Assistant of a new account is finished. Ending it completes the
+    # login; failing that, the account with user ID 501 is taken if it has
+    # a window session.
+    if pgrep -x "Setup Assistant" >/dev/null; then
+        log "ending the Setup Assistant that holds the console"
+        pkill -x "Setup Assistant"; sleep 25
+        console_user=$(stat -f '%Su' /dev/console)
+    fi
+    if (( $(id -u "${console_user:-root}" 2>/dev/null || echo 0) < 500 )); then
+        first=$(dscl . -search /Users UniqueID 501 2>/dev/null | awk 'NR==1{print $1}')
+        if [[ -n $first ]] && launchctl print "gui/501" >/dev/null 2>&1; then
+            log "console owned by $console_user; using $first's window session"
+            console_user=$first
+        else
+            log "no one is logged in at the console; only the shell nudges can run"
+            console_user=""
+        fi
+    fi
 fi
 if [[ -n $console_user ]]; then
     uid=$(id -u "$console_user")
