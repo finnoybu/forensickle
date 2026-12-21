@@ -51,10 +51,24 @@ log() { print -r -- "probe: $*" >&2 }
 # enter that volume's own top-level folders (.fseventsd and the rest come
 # back "No such file or directory") and, under its System folder, prints
 # the system volume's files at names that do not exist; stat drops those,
-# and its complaints are kept apart from find's.
+# and its complaints are kept apart from find's. A walk that a signal
+# interrupts ("fts_read: Interrupted system call", seen on macOS 26) is
+# run again, up to three times, and only a complete walk is kept.
 list_tree() {
-    find "$@" -print0 2>>"$out/errors.txt" \
-        | xargs -0 stat -f '%HT%t%z%t%N' >>"$out/listing.tsv" 2>>"$out/stat-errors.txt"
+    local try tmp="$out/tree.tmp" err="$out/tree.err"
+    for try in 1 2 3; do
+        : > "$tmp"; : > "$err"
+        find "$@" -print0 2>>"$err" \
+            | xargs -0 stat -f '%HT%t%z%t%N' >>"$tmp" 2>>"$out/stat-errors.txt"
+        if grep -q 'Interrupted system call' "$err"; then
+            log "  interrupted, listing $1 again ($try)"
+            continue
+        fi
+        break
+    done
+    cat "$tmp" >>"$out/listing.tsv"
+    cat "$err" >>"$out/errors.txt"
+    rm -f "$tmp" "$err"
 }
 
 if [[ -n ${PROBE_ROOTS:-} ]]; then
@@ -66,9 +80,17 @@ if [[ -n ${PROBE_ROOTS:-} ]]; then
 else
     # The system volume, which reaches the data volume through firmlinks
     # (/Users, /Library, /private, /Applications ...), without descending
-    # into the data volume's mount point as well.
+    # into the data volume's mount point as well. One walk per top-level
+    # folder, so that an interrupted walk costs one folder, not the rest
+    # of the disk.
     log "listing /"
-    list_tree / -xdev -path /System/Volumes -prune -o
+    list_tree / -maxdepth 0
+    for entry in /*(DN) /.*(DN); do
+        [[ $entry == /. || $entry == /.. ]] && continue
+        [[ -d $entry && ! -L $entry ]] || { list_tree "$entry" -maxdepth 0; continue; }
+        log "listing $entry"
+        list_tree "$entry" -xdev -path /System/Volumes -prune -o
+    done
     # The data volume's top-level folders that no firmlink reaches
     # (.fseventsd, .Spotlight-V100, .DocumentRevisions-V100, .Trashes ...),
     # each given to find by name, which it can enter.
