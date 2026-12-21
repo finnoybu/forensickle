@@ -110,10 +110,61 @@ if [[ -n $console_user ]]; then
     sleep 12
     as_user pkill -x Safari 2>/dev/null
 
-    # Shell histories.
-    as_user zsh -ic 'ls >/dev/null; echo probe' 2>/dev/null
-    as_user bash -ic 'ls >/dev/null' 2>/dev/null
-    as_user sh -c 'echo probe | less >/dev/null 2>&1' 2>/dev/null
+    # Shell histories. A shell saves history only for lines it read
+    # interactively, so the commands go in through its input, not -c.
+    # Terminal's per-window histories (~/.zsh_sessions) come from
+    # /etc/zshrc_Apple_Terminal, which runs when TERM_PROGRAM says so.
+    print 'ls >/dev/null\necho probe\nexit' | as_user zsh -i 2>/dev/null
+    print 'ls >/dev/null\nexit' | as_user bash -i 2>/dev/null
+    print 'ls >/dev/null\nexit' | as_user env TERM_PROGRAM=Apple_Terminal TERM_SESSION_ID=PROBE0000-0000-0000-0000-000000000001 zsh -i 2>/dev/null
+    print 'ls >/dev/null\nexit' | as_user env TERM_PROGRAM=Apple_Terminal TERM_SESSION_ID=PROBE0000-0000-0000-0000-000000000002 bash -i 2>/dev/null
+    # less writes ~/.lesshst on leaving, when it had a terminal: script
+    # lends it one and passes the keystrokes through.
+    print '/probe\nq' | as_user script -q /dev/null less /etc/hosts >/dev/null 2>&1
+
+    # An SSH key pair, and a connection to this Mac (Remote Login is on)
+    # that records its host key.
+    as_user mkdir -p "$home/.ssh"
+    [[ -f $home/.ssh/id_ed25519 ]] || as_user ssh-keygen -q -t ed25519 -N '' -f "$home/.ssh/id_ed25519" </dev/null 2>/dev/null
+    as_user ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=10 127.0.0.1 true 2>/dev/null
+
+    # A crontab of the user's own.
+    print '0 3 * * * /usr/bin/true' | as_user crontab - 2>/dev/null
+
+    # sudo with a password, which is what writes sudo's timestamp: for
+    # the length of this command, true needs one (the rule after the
+    # probe's NOPASSWD rule wins for that command alone).
+    print "$console_user ALL=(ALL) PASSWD: /usr/bin/true" > /etc/sudoers.d/zz-probe-ts
+    chmod 440 /etc/sudoers.d/zz-probe-ts
+    as_user sudo -k 2>/dev/null
+    print probe | as_user sudo -S -p '' /usr/bin/true 2>/dev/null
+    rm -f /etc/sudoers.d/zz-probe-ts
+
+    # Finder shown a folder and quit, so it writes the folder's .DS_Store.
+    as_user open "$home/Documents"
+    sleep 6
+    as_user pkill -x Finder 2>/dev/null
+    sleep 4
+
+    # An unsigned program, marked as downloaded, opened: Gatekeeper
+    # refuses it and notes the refusal (.LastGKReject). The refusal's
+    # dialog stays on the screen; nothing waits on it.
+    app="$home/Downloads/Probe.app"
+    as_user mkdir -p "$app/Contents/MacOS"
+    as_user sh -c "printf '#!/bin/sh\nexit 0\n' > '$app/Contents/MacOS/Probe'; chmod +x '$app/Contents/MacOS/Probe'"
+    as_user sh -c "cat > '$app/Contents/Info.plist'" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleExecutable</key><string>Probe</string>
+  <key>CFBundleIdentifier</key><string>com.probe.unsigned</string>
+  <key>CFBundleName</key><string>Probe</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+</dict></plist>
+EOF
+    as_user xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;" "$app" 2>/dev/null
+    as_user open "$app" 2>/dev/null
+    sleep 8
 
     # A launch agent of the user's own.
     as_user mkdir -p "$home/Library/LaunchAgents"
@@ -133,8 +184,20 @@ EOF
     dscacheutil -q host -a name example.com >/dev/null 2>&1
 fi
 
-# Things root can do without a window: a package receipt, sudo's
-# timestamp, an at job, a system launch daemon of the probe's own.
-sudo -n -u "${console_user:-root}" sudo -n true 2>/dev/null
+# Things root can do without a window: a package receipt, an at job, a
+# printer, an NFS export, Remote Management's settings, a DHCP lease.
 echo "echo probe" | at now + 1 day 2>/dev/null
+# A print queue (nothing is printed; lpd to this Mac is never contacted).
+lpadmin -p probe -E -v lpd://127.0.0.1/probe -m raw 2>/dev/null || log "lpadmin: no queue made"
+# /etc/exports is written by whoever sets up NFS; nfsd is left off.
+[[ -f /etc/exports ]] || print '/Users/Shared -ro -network 127.0.0.0 -mask 255.0.0.0' > /etc/exports
+nfsd checkexports >/dev/null 2>&1
+# Remote Management's settings; since 10.14 kickstart may refuse to turn
+# it on, but writes its preferences either way.
+/System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
+    -configure -allowAccessFor -specifiedUsers -access -on -users "${console_user:-root}" -privs -all >/dev/null 2>&1 || true
+# A DHCP lease (the VM's network has a DHCP server even when packets
+# between host and guest are lost).
+for ifc in $(ipconfig getiflist 2>/dev/null); do ipconfig set "$ifc" DHCP 2>/dev/null; done
+sleep 10
 log "done"
