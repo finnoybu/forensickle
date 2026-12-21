@@ -349,7 +349,36 @@ def load_schemas(listing: Listing):
 
 # ---------------------------------------------------------------- commands
 
+RESULTS = ROOT / "probe" / "results"
+
+
+def unpack_shared():
+    """Results another machine committed under probe/results/<label>/:
+    extracted into var/probe/<label>/ when newer than what is there."""
+    import tarfile
+    if not RESULTS.is_dir():
+        return
+    for folder in sorted(RESULTS.iterdir()):
+        listing = folder / "listing.tgz"
+        if not listing.is_file():
+            continue
+        target = VAR / folder.name
+        stamp = target / ".shared-mtime"
+        if stamp.exists() and float(stamp.read_text() or 0) >= listing.stat().st_mtime:
+            continue
+        target.mkdir(parents=True, exist_ok=True)
+        with tarfile.open(listing) as t:
+            t.extractall(target)
+        schemas = folder / "schemas.tgz"
+        if schemas.is_file():
+            with tarfile.open(schemas) as t:
+                t.extractall(target)
+        stamp.write_text(str(listing.stat().st_mtime))
+        print(f"unpacked shared results for {folder.name}", file=sys.stderr)
+
+
 def listings():
+    unpack_shared()
     if not VAR.is_dir():
         return []
     found = [Listing(f) for f in sorted(VAR.iterdir()) if (f / "listing.tsv").exists()]
