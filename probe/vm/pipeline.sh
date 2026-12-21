@@ -8,6 +8,7 @@
 #   probe:<vm>:<label>         probe/run.sh vm:<vm> <label>  (fresh system)
 #   used:<vm>:<label>          NUDGE=1 probe/run.sh vm:<vm> <label>
 #   install:<vm>               install.sh then finish-install.sh
+#   finish:<vm>                finish-install.sh only (the installer is already running)
 #   snapshot:<vm>:<name>       vm.sh snapshot
 #
 #   probe/vm/pipeline.sh probe:macos14:14-intel used:macos14:14-intel-used snapshot:macos14:baseline \
@@ -28,6 +29,7 @@ for step in "$@"; do
         probe)    (cd "$root" && probe/run.sh "vm:$vm" "$label") >>"$log" 2>&1 ;;
         used)     (cd "$root" && NUDGE=1 probe/run.sh "vm:$vm" "$label") >>"$log" 2>&1 ;;
         install)  "$here/install.sh" "$vm" >>"$log" 2>&1 && "$here/finish-install.sh" "$vm" >>"$log" 2>&1 ;;
+        finish)   "$here/finish-install.sh" "$vm" >>"$log" 2>&1 ;;
         snapshot) "$here/vm.sh" "$vm" snapshot "$label" >>"$log" 2>&1 ;;
         *) say "unknown step $step"; exit 2 ;;
     esac

@@ -21,8 +21,8 @@ log() { echo "finish-install: $(date +%H:%M:%S) $*" >&2; }
 
 mac=$(awk -F'"' '/ethernet0.generatedAddress =/{print tolower($2)}' "$vmx")
 [[ -n $mac ]] || { log "no MAC in $vmx yet"; exit 1; }
-lease_count() { sudo -n grep -c "hardware ethernet $mac" "$leases" 2>/dev/null | tail -1; }
-before=$(lease_count); before=${before:-0}
+lease_count() { { sudo -n grep -c "hardware ethernet $mac" "$leases" 2>/dev/null || true; } | tail -1; }
+before=$(lease_count || true); before=${before:-0}
 log "waiting for $vm ($mac) to finish installing; leases so far: $before"
 
 # The installer runs for 30 to 50 minutes with two restarts; the system's
@@ -30,7 +30,7 @@ log "waiting for $vm ($mac) to finish installing; leases so far: $before"
 waited=0
 while (( waited < 5400 )); do
     sleep 60; waited=$(( waited + 60 ))
-    now=$(lease_count); now=${now:-0}
+    now=$(lease_count || true); now=${now:-0}
     if (( now > before )); then
         log "the installed system is up (new lease) after ${waited}s"
         break
