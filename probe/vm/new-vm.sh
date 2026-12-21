@@ -18,7 +18,7 @@ guest=${2:?guest identifier, e.g. darwin22-64}
 iso=${3:?install image}
 disk=${4:-80}
 memory=${5:-4096}
-vcpus=${6:-2}
+vcpus=${6:-1}
 fusion="/Applications/VMware Fusion.app/Contents/Library"
 dir=~/VMs/$name
 [[ -e $dir ]] && { echo "new-vm: $dir exists" >&2; exit 1; }
@@ -107,6 +107,7 @@ mainMem.useNamedFile = "FALSE"
 MemTrimRate = "0"
 sched.mem.pshare.enable = "FALSE"
 prefvmx.minVmMemPct = "100"
+sched.mem.pin = "TRUE"
 pciBridge0.present = "TRUE"
 pciBridge4.present = "TRUE"
 pciBridge4.virtualDev = "pcieRootPort"
