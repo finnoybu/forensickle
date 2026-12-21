@@ -39,6 +39,12 @@ clone="$dir/$name-flat.clone.vmdk"
 log() { echo "provision: $*" >&2; }
 
 [[ -f $flat ]] || { log "no flat disk at $flat"; exit 1; }
+# A Fusion snapshot sends the guest's writes to a delta disk, and the flat
+# image stops being the truth: nothing here would be seen by the guest,
+# and nothing the guest writes would be seen here.
+if compgen -G "$dir/$name-0*.vmdk" >/dev/null; then
+    log "$name has a Fusion snapshot (delta disks under $dir); delete it with vmrun deleteSnapshot first"; exit 1
+fi
 if [[ $stage != peek ]] && "$fusion/vmrun" -T fusion list | grep -q "$dir/$name.vmx"; then
     log "$name is running; stop it first"; exit 1
 fi

@@ -11,7 +11,7 @@
 #   probe/vm/vm.sh <name> move <x> <y>
 #   probe/vm/vm.sh <name> ip                   the guest's address on the NAT network
 #   probe/vm/vm.sh <name> ssh [command]        as the probe account, by key
-#   probe/vm/vm.sh <name> snapshot <label> | revert <label> | snapshots
+#   probe/vm/vm.sh <name> snapshot <label> | revert <label> | snapshots   (clones of the flat disk, not Fusion snapshots)
 #
 # VNC is vncdotool, installed for the user with pip (~/Library/Python/3.9/bin/vncdo).
 set -euo pipefail
@@ -93,8 +93,23 @@ case $action in
         ip=$(guest_ip) || { echo "vm.sh: no address yet" >&2; exit 1; }
         ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
             -o LogLevel=ERROR -o ConnectTimeout=10 "$user@$ip" "$@" ;;
-    snapshot)  "${vmrun[@]}" snapshot "$vmx" "${1:?label}" ;;
-    revert)    "${vmrun[@]}" revertToSnapshot "$vmx" "${1:?label}" ;;
-    snapshots) "${vmrun[@]}" listSnapshots "$vmx" ;;
+    # Not Fusion's snapshots: after one, the guest writes to a delta disk
+    # and the flat image the host reads and edits offline stops being the
+    # truth. A baseline is a clone of the flat file (cp -c: instant, and
+    # sharing blocks until they diverge), kept beside it.
+    snapshot)
+        [[ $("${vmrun[@]}" list) == *"$vmx"* ]] && { echo "vm.sh: stop $name first" >&2; exit 1; }
+        mkdir -p "$dir/baselines"
+        cp -c "$dir/$name-flat.vmdk" "$dir/baselines/${1:?label}-flat.vmdk"
+        cp "$dir/$name.nvram" "$dir/baselines/${1}.nvram" 2>/dev/null || true
+        echo "baseline $1 kept" ;;
+    revert)
+        [[ $("${vmrun[@]}" list) == *"$vmx"* ]] && { echo "vm.sh: stop $name first" >&2; exit 1; }
+        [[ -f $dir/baselines/${1:?label}-flat.vmdk ]] || { echo "vm.sh: no baseline $1" >&2; exit 1; }
+        rm -f "$dir/$name-flat.vmdk"
+        cp -c "$dir/baselines/$1-flat.vmdk" "$dir/$name-flat.vmdk"
+        cp "$dir/baselines/$1.nvram" "$dir/$name.nvram" 2>/dev/null || true
+        echo "reverted to $1" ;;
+    snapshots) ls "$dir/baselines" 2>/dev/null | sed 's/-flat.vmdk$//' | grep -v nvram ;;
     *) echo "vm.sh: unknown action $action" >&2; exit 2 ;;
 esac
