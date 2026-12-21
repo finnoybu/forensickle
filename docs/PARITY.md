@@ -2090,8 +2090,33 @@ Not compared there, and why:
   macOS) and `spotlight_app_list`.
 - `quicklook_cache` is refused to root with Full Disk Access on macOS
   27 as on macOS 12.
-- `authkit`, `wifi_intelligence` and `siri_sessions`, added the same
-  day, have no mapping yet. mac_apt reads all three.
+- `siri_sessions`: the store holds no session on that Mac, so mac_apt
+  gave no row and there was nothing to set beside it. Its mapping is
+  written from the columns mac_apt's plugin gives, and has not been
+  run.
+
+Three artifacts added the same day were then set beside mac_apt on the
+same package:
+
+| Artifact | mac_apt plugin and table | mac_apt records | Matched | Status |
+|---|---|---|---|---|
+| `authkit` (applications) | AKD, `AKD_Auths` | 26 | 26 | At parity: name, developer, private address and when |
+| `authkit` (devices) | AKD, `AKD_Devices` | 4 | 4 | At parity: serial number, model, system, build, trust, services and when last updated |
+| `authkit` (private addresses) | AKD, `AKD_Emails` | 3 | 3 | At parity |
+| `wifi_intelligence` (joins) | WIFI_INTELLIGENCE | 2 | 2 | At parity |
+| `wifi_intelligence` (leaves) | WIFI_INTELLIGENCE | 1 | 1 | At parity |
+
+- mac_apt lists an application where the App Store's name for it is
+  kept under its own identifier: 26. Forensickle lists every one signed
+  in to, 76, and names the other 50 by the application each belongs
+  with.
+- Run on loose files, mac_apt's AKD plugin looks for the devices and
+  the addresses in `device.db` and `email.db`, where macOS names the
+  files `devicelist.db` and `privateEmails.db`, and so reads neither.
+  `run_mac_apt.py` gives it a copy of each under the name it looks for.
+- mac_apt sets each join of a network beside the leave that follows as
+  one stay. Forensickle gives the two events, and each is compared with
+  its own kind.
 
 ### The systemd journal, compared with `journalctl` (2026-12-17)
 

@@ -1,0 +1,85 @@
+{
+  "artifact_id": "wifi_intelligence",
+  "references": {
+    "mac_apt_connects": {
+      "source": "mac_apt's WIFI_INTELLIGENCE plugin, run on the database Forensickle collected",
+      "tool": "mac_apt WIFI_INTELLIGENCE",
+      "key": [
+        "Site",
+        "Connect"
+      ],
+      "include_ours": {
+        "event": "^Connect$"
+      },
+      "include_theirs": {
+        "Connect": "\\d"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "Site": "network",
+        "Connect": "time"
+      },
+      "compare": {
+        "Source": "exact",
+        "Site": "exact",
+        "Connect": "time_seconds"
+      },
+      "ignore": [
+        "User",
+        "Disconnect",
+        "Duration"
+      ],
+      "notes": [
+        "mac_apt sets a join beside the leave that follows it, as a stay on a network with how long it lasted. Forensickle gives the join and the leave as two events. Each is compared with its own kind: here the joins, and under mac_apt_disconnects the leaves."
+      ]
+    },
+    "mac_apt_disconnects": {
+      "source": "mac_apt's WIFI_INTELLIGENCE plugin, run on the database Forensickle collected",
+      "tool": "mac_apt WIFI_INTELLIGENCE",
+      "key": [
+        "Site",
+        "Disconnect"
+      ],
+      "include_ours": {
+        "event": "^Disconnect$"
+      },
+      "include_theirs": {
+        "Disconnect": "\\d"
+      },
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "Site": "network",
+        "Disconnect": "time"
+      },
+      "compare": {
+        "Source": "exact",
+        "Site": "exact",
+        "Disconnect": "time_seconds"
+      },
+      "ignore": [
+        "User",
+        "Connect",
+        "Duration"
+      ],
+      "notes": [
+        "The leaves, as the joins are compared under mac_apt_connects."
+      ]
+    }
+  }
+}

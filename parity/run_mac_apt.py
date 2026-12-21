@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -86,6 +87,9 @@ PLUGINS = {
     "DOMAINS": ["Library/Preferences/OpenDirectory/Configurations/Active Directory/"],
     "QUICKLOOK": ["var/folders/*/*/C/com.apple.QuickLook.thumbnailcache/", "private/var/folders/*/*/C/com.apple.QuickLook.thumbnailcache/",
                   "var/folders/*/*/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/", "private/var/folders/*/*/C/com.apple.quicklook.ThumbnailsAgent/com.apple.QuickLook.thumbnailcache/"],
+    "AKD": ["~/Library/Application Support/com.apple.akd/"],
+    "WIFI_INTELLIGENCE": ["~/Library/IntelligencePlatform/Artifacts/internal/views.db"],
+    "SIRI": ["~/Library/Daemon Containers/*/Data/AgentSessionKit/AgentSessionStore.sqlite"],
     "LAUNCHPAD": ["var/folders/*/*/0/com.apple.dock.launchpad/db/db",
                   "private/var/folders/*/*/0/com.apple.dock.launchpad/db/db"],
 }
@@ -123,6 +127,12 @@ PAIRS = [
     ("less_history", "mac_apt", "LESSHST", "LessHistory"),
     ("directory_services", "mac_apt", "DOMAINS", "Domain_ActiveDirectory"),
     ("quicklook_cache", "mac_apt", "QUICKLOOK", "QuickLook"),
+    ("authkit", "mac_apt_apps", "AKD", "AKD_Auths"),
+    ("authkit", "mac_apt_devices", "AKD", "AKD_Devices"),
+    ("authkit", "mac_apt_emails", "AKD", "AKD_Emails"),
+    ("wifi_intelligence", "mac_apt_connects", "WIFI_INTELLIGENCE", "Wifi_Intelligence"),
+    ("wifi_intelligence", "mac_apt_disconnects", "WIFI_INTELLIGENCE", "Wifi_Intelligence"),
+    ("siri_sessions", "mac_apt", "SIRI", "Siri History"),
 ]
 
 
@@ -156,6 +166,15 @@ def prepare(plugin: str, given: list[Path]) -> None:
             for stream in streams.glob("*/*"):
                 if stream.is_dir():
                     (stream / "local").mkdir(exist_ok=True)
+    # Run on loose files, mac_apt's AKD plugin looks for two of the three
+    # databases under names macOS does not give them. Each is given a
+    # copy under the name looked for, with the files that go with it.
+    if plugin == "AKD":
+        for folder in given:
+            for real, looked_for in (("devicelist.db", "device.db"), ("privateEmails.db", "email.db")):
+                for ending in ("", "-wal", "-shm"):
+                    if (folder / (real + ending)).is_file():
+                        shutil.copyfile(folder / (real + ending), folder / (looked_for + ending))
 
 
 def run_plugin(plugin: str, given: list[Path], mac_apt: Path, python: str, out: Path) -> str | None:
