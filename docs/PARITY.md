@@ -2042,6 +2042,57 @@ files with no `state.sqlite`.
   lists that macOS 12 keeps beside Biome's records were said not to be
   readable, and are now passed over.
 
+### The first Mac again, with what the second built (2026-12-20)
+
+The artifacts built on the Intel Mac were run on the first (Apple
+silicon, macOS 27.2), and the reference tools were run there beside
+them: mac_apt 1.39.0 on a full package's kept sources, and osquery
+5.24.1 and Velociraptor 0.77.5 as root just after the agent.
+
+- **mac_apt: 22 comparisons at parity**, every one that has a mapping
+  and a source on that Mac: quarantine events, the permissions
+  database, Spotlight shortcuts, recent items, login items, the history
+  of Chrome (visits and downloads), Edge, Brave, Firefox and Safari,
+  extensions, Firefox's form entries, Safari's bookmarks and cookies,
+  the installer's history, Biome, known Wi-Fi networks, the older
+  system log, the Dock, notifications and internet accounts.
+- **osquery: six at parity.** `password_policy` (1 of 1),
+  `process_list` (825 of 846, the rest started or ended between the
+  readings), `running_applications` (85 of 85), `sharing_settings`
+  (10 of 10, with screen sharing and remote login on, which the Intel
+  Mac could not show), `code_signatures` (85 of 85) and
+  `network_connections` (63 of 67).
+- **Velociraptor: 14 of 15 at parity**, the fifteenth being
+  `local_accounts` and its one column that is not reported.
+
+What the comparison found, and what was changed for it:
+
+- **Safari was not among the signatures.** On macOS 27 `Safari.app` in
+  `/Applications` is a link to where the system keeps it, and a link
+  was not taken for an application. One that leads to an application
+  is now; any other link is still not followed.
+- **Saved application state was not found at all.** macOS 27 keeps it
+  in a container of the system's own, in folders named by an
+  identifier, with a file beside them that says whose each is.
+  `saved_application_state` and `terminal_saved_state` read it there
+  now (29 windows of 16 applications, and 13 Terminal tabs). mac_apt's
+  plugin for Terminal looks where an older macOS kept it, so there is
+  nothing of mac_apt's to set beside it on this system.
+- A connection's state may move between two readings: one in ten is
+  let differ beside osquery, as beside Velociraptor.
+
+Not compared there, and why:
+
+- osquery's `sandboxes` gave no row on macOS 27: it reads the file an
+  older macOS wrote. `app_sandboxes` gave 1,042 from the newer one.
+- Nothing of it on that Mac: `nfs_exports`, `less_history`,
+  `xprotect_reports`, `launchpad_items` (Launchpad is gone from this
+  macOS) and `spotlight_app_list`.
+- `quicklook_cache` is refused to root with Full Disk Access on macOS
+  27 as on macOS 12.
+- `authkit`, `wifi_intelligence` and `siri_sessions`, added the same
+  day, have no mapping yet. mac_apt reads all three.
+
 ### The systemd journal, compared with `journalctl` (2026-12-17)
 
 The first Linux artifact compared. One collection on a Debian 13 machine

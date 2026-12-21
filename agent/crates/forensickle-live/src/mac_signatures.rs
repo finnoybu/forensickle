@@ -237,10 +237,18 @@ fn applications_in(folder: &Path) -> Vec<PathBuf> {
         let Ok(about) = item.metadata() else {
             continue;
         };
-        if !about.is_dir() {
+        let application = path.extension().is_some_and(|e| e == "app");
+        // An application may be a link to where the system keeps it, as
+        // Safari is on a current macOS; any other link is not followed.
+        let folder = if application {
+            path.is_dir()
+        } else {
+            about.is_dir()
+        };
+        if !folder {
             continue;
         }
-        if path.extension().is_some_and(|e| e == "app") {
+        if application {
             found.push(path);
         } else if let Ok(inner) = std::fs::read_dir(&path) {
             for sub in inner.flatten() {
@@ -437,6 +445,26 @@ mod tests {
     use super::*;
 
     const DETAILS: &str = "Executable=/Applications/Helper.app/Contents/MacOS/Helper\nIdentifier=org.example.helper\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=104200 flags=0x10000(runtime) hashes=3245+7 location=embedded\nHash type=sha256 size=32\nCandidateCDHash sha256=5813437dea22b0ad1e7d63c73027f0ecd16d1c1a\nHash choices=sha256\nCDHash=5813437dea22b0ad1e7d63c73027f0ecd16d1c1a\nSignature size=9000\nAuthority=Developer ID Application: Example Ltd (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nTimestamp=Nov 6, 2026 at 12:00:15 PM\nInfo.plist entries=30\nTeamIdentifier=ABCDE12345\nRuntime Version=27.0.0\nSealed Resources version=2 rules=13 files=167\nInternal requirements count=1 size=180\n";
+
+    #[test]
+    fn an_application_that_is_a_link_is_found_and_another_link_is_not_followed() {
+        let base = std::env::temp_dir().join(format!("forensickle-apps-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let apps = base.join("Applications");
+        let kept = base.join("Elsewhere/Linked.app");
+        std::fs::create_dir_all(apps.join("Plain.app")).unwrap();
+        std::fs::create_dir_all(apps.join("Utilities/Inner.app")).unwrap();
+        std::fs::create_dir_all(&kept).unwrap();
+        std::os::unix::fs::symlink(&kept, apps.join("Linked.app")).unwrap();
+        // A link to a folder of applications is not gone into.
+        std::os::unix::fs::symlink(base.join("Elsewhere"), apps.join("Shortcut")).unwrap();
+        let found: Vec<String> = applications_in(&apps)
+            .iter()
+            .map(|path| path.strip_prefix(&apps).unwrap().display().to_string())
+            .collect();
+        std::fs::remove_dir_all(&base).unwrap();
+        assert_eq!(found, ["Linked.app", "Plain.app", "Utilities/Inner.app"]);
+    }
 
     #[test]
     fn a_signature_is_described_and_judged() {
