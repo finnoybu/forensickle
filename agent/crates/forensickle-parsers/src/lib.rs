@@ -25,6 +25,7 @@ mod bam;
 mod biome;
 mod bits;
 mod bookmarks;
+mod boltdb;
 mod browser;
 pub mod browser_cache;
 mod browser_data;

@@ -2446,11 +2446,43 @@ named volume; and two run without root, one keeping its own log.
   is given with `removed` true.
 - **The state is the one in each container's record**: the number in the
   column beside it was 1 for every container, whatever its state.
-- **Not read**: an older Podman's BoltDB database (`bolt_state.db`, the
-  default before Podman 5 on some systems); the storage library's list
-  of containers, which is read, then names them without their settings.
-  Logs kept in the systemd journal, Podman's default, are in the journal
-  artifact, not here.
+- **BoltDB**: an older Podman's database (`bolt_state.db`) is read too;
+  see the Rocky Linux 8 section below. Logs kept in the systemd journal,
+  Podman's default, are in the journal artifact, not here.
+
+### Podman's BoltDB database: Rocky Linux 8 (`podman_containers`, 2026-12-20)
+
+Podman before 4.8 kept its state in BoltDB (`libpod/bolt_state.db`), and
+a machine upgraded since keeps it: Podman moves to SQLite only on a new
+install. Rocky Linux 8.10's Podman 4.9 was set to BoltDB
+(`database_backend = "boltdb"`) and the same containers run as on Rocky
+Linux 9 and 10, by root and by a person. BoltDB is read by a reader of
+its own (pages, meta pages by checksum and transaction, branch and leaf
+pages, buckets inline and on pages, values running over pages), with no
+new dependency.
+
+- **Agrees with `podman inspect`, for root and the person**: every
+  container's name, identifier, image, state, process, exit code, the
+  times it was made, started and finished, the command it was made
+  with, whether it was privileged or shared the host's processes, its
+  network mode and networks, ports, the host's folders and its pod.
+  Pods and volumes agree with `podman pod ps` and `volume ls`. Rocky
+  Linux 10's SQLite database was compared again in the same way, with
+  no difference.
+- **Where Podman 4 leaves things out**: an exit code of 0 is not in the
+  container's record (Go leaves a zero out); it is taken from the exits
+  Podman recorded, or 0 where the record says it exited. The network
+  mode is not kept for a container on the host's network or another's;
+  it is told as `inspect` tells it (`host`, `container:<id>`). The
+  networks are kept in a bucket of their own and given in the same form
+  as from SQLite.
+- **The environment**: Podman 4 keeps `HOSTNAME` in the environment it
+  stored; `inspect` leaves it out. It is given as stored.
+- **The state names are Podman's**: a container set up and not yet
+  created (state 1) is `created`, as Podman shows it; the number is in
+  `container_state`.
+- **Exits are pruned**: the exit of a removed container was in the first
+  collection and gone a few minutes later, as Podman 4 prunes them.
 
 ### Other programs' histories and GTK's recent files (`program_histories`, `recently_used`, 2026-12-20)
 
