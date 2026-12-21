@@ -620,6 +620,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_accounts::MacAccounts,
     &mac_accounts::MacGroups,
     &mac_accounts::MacShares,
+    &mac_accounts::PasswordPolicy,
     &mac_bluetooth::MacBluetooth,
     &mac_network::SshConfig,
     &mac_network::AuthorizedKeys,

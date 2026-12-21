@@ -129,6 +129,7 @@ const MACOS_TRIAGE: &[&str] = &[
     "dns_resolvers",
     "local_accounts",
     "local_groups",
+    "password_policy",
     "login_window",
     "login_history",
     "utmpx",

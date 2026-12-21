@@ -1956,6 +1956,18 @@ files with no `state.sqlite`.
   on made-up data from mac_apt's reading of the schema. `less_history`
   has no file on this Mac; the format is plain and tested on made-up
   data.
+- **The password policy** (`password_policy`, 2026-12-21, in triage):
+  the rules the directory node holds for every account and any an
+  account holds of its own, from the policy data each keeps, with each
+  rule as the system evaluates it and in English, how many old
+  passwords may not be reused and whether the node records sign-in
+  times. Compared with osquery's `password_policy` table through the
+  harness (`parity/mappings/password_policy.json`): 1 of 1 on this Mac,
+  the identifier, the category, the rule and its description equal.
+  osquery gives the node's rules alone, with no account's own and no
+  table for the node's settings, so Forensickle's settings entry is left
+  out of the comparison. The two accounts of this Mac hold no rules of
+  their own, so that side is on made-up data.
 - Velociraptor 0.77.4, run beside the agent with `parity/run.py`
   (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
   compared, eleven at parity, and `local_accounts` as there, with the

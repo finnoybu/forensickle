@@ -580,7 +580,21 @@ def guid_or_bytes(value):
     return None if set(text) <= set("0-") else text
 
 
+def policy_category(value) -> str:
+    """A password policy's category, as the system names it
+    (policyCategoryPasswordContent) or as a word (password_content)."""
+    text = str(value).strip()
+    text = text[len("policyCategory"):] if text.startswith("policyCategory") else text
+    out = []
+    for i, ch in enumerate(text):
+        if ch.isupper() and i and text[i - 1] != "_":
+            out.append("_")
+        out.append(ch.lower())
+    return "".join(out)
+
+
 COMPARATORS = {
+    "policy_category": policy_category,
     "text": lambda v: str(v).strip().casefold(),
     "exact": lambda v: v,
     # A GUID, written as one or as its bytes: see guid_or_bytes.

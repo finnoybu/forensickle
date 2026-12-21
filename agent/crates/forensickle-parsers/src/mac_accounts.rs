@@ -28,6 +28,31 @@
 //! `member_uids` (the identifiers of members), `nested_groups` (the
 //! identifiers of groups within it), `comment`, `system_group`.
 //!
+//! `password_policy`: the rules an account's password and sign-in must
+//! meet, from the policy data kept for the directory node (the rules
+//! for every account) and for each account (its own, where it has
+//! any). One entry for each rule, and one with `record` `settings` for
+//! each place that holds the node's own settings.
+//!   scope                     `machine` or `user`
+//!   account_name, uid         whose, where `scope` is `user`
+//!   record                    `policy` or `settings`
+//!   category                  `authentication` (whether a sign-in is
+//!                             allowed), `password_content` (what a
+//!                             password must contain) or
+//!                             `password_change` (when it must change)
+//!   policy_identifier         the rule's name, such as
+//!                             `com.apple.defaultpasswordpolicy`
+//!   policy_content            the rule itself, as the predicate the
+//!                             system evaluates
+//!   description               the rule in English, where the system
+//!                             keeps one
+//!   parameters                the values the rule refers to
+//!   password_history_depth    of a `settings` entry: how many old
+//!                             passwords may not be used again
+//!   store_last_login_time     of a `settings` entry: whether the node
+//!                             records when each account signed in
+//!   other_keys                the names of what else the policy data holds
+//!
 //! `shares`: one entry for each folder shared from this Mac: `name`,
 //! `path`, and for each way of sharing (`smb`, `afp`) whether it is on,
 //! under what name, and whether guests are let in; `other_keys` as
@@ -331,6 +356,152 @@ with_file!(SHARE_FIELDS:
     "afp_shared", "afp_name", "afp_guest_access", "comment", "other_keys",
 );
 
+with_file!(POLICY_FIELDS:
+    "scope", "account_name", "uid", "record", "category", "policy_identifier",
+    "policy_content", "description", "parameters", "password_history_depth",
+    "store_last_login_time", "other_keys",
+);
+
+/// The policy categories as the system names them, and as they are given.
+const CATEGORIES: [(&str, &str); 3] = [
+    ("policyCategoryAuthentication", "authentication"),
+    ("policyCategoryPasswordContent", "password_content"),
+    ("policyCategoryPasswordChange", "password_change"),
+];
+
+pub struct PasswordPolicy;
+
+impl PasswordPolicy {
+    /// The entries of one record's policy data: nothing for an account
+    /// with no rules of its own; the node's settings and each rule for
+    /// the node.
+    fn read(source: &SourceFile, record: &Plist, entries: &mut Vec<Value>) {
+        let of_node = source
+            .original_path
+            .replace('\\', "/")
+            .ends_with("/config/shadowhash.plist");
+        let (scope, name, uid) = if of_node {
+            ("machine", None, None)
+        } else {
+            ("user", first(record, "name"), number(record, "uid"))
+        };
+        let Some(data) = within(record, "accountPolicyData") else {
+            if of_node {
+                let mut entry = begin(source, POLICY_FIELDS);
+                entry.insert("scope".into(), json!(scope));
+                entry.insert("record".into(), json!("settings"));
+                entries.push(Value::Object(entry));
+            }
+            return;
+        };
+        let start = |entries: &mut Vec<Value>, record: &str| -> usize {
+            let mut entry = begin(source, POLICY_FIELDS);
+            entry.insert("scope".into(), json!(scope));
+            entry.insert("account_name".into(), json!(name));
+            entry.insert("uid".into(), json!(uid));
+            entry.insert("record".into(), json!(record));
+            entries.push(Value::Object(entry));
+            entries.len() - 1
+        };
+        let policies = data.get("policies");
+        if of_node {
+            let at = start(entries, "settings");
+            let entry = entries[at].as_object_mut().unwrap();
+            entry.insert(
+                "password_history_depth".into(),
+                json!(data.get("passwordHistoryDepth").and_then(Plist::integer)),
+            );
+            entry.insert(
+                "store_last_login_time".into(),
+                json!(data.get("storeLastLoginTime").and_then(Plist::boolean)),
+            );
+            entry.insert(
+                "other_keys".into(),
+                others(
+                    &data,
+                    &["passwordHistoryDepth", "storeLastLoginTime", "policies"],
+                ),
+            );
+        }
+        for (key, rules) in policies.map(Plist::pairs).unwrap_or_default() {
+            let category = CATEGORIES
+                .iter()
+                .find(|(name, _)| name == key)
+                .map(|(_, given)| (*given).to_string())
+                .unwrap_or_else(|| {
+                    key.strip_prefix("policyCategory")
+                        .unwrap_or(key)
+                        .to_string()
+                });
+            for rule in rules.list() {
+                let at = start(entries, "policy");
+                let entry = entries[at].as_object_mut().unwrap();
+                entry.insert("category".into(), json!(category));
+                entry.insert(
+                    "policy_identifier".into(),
+                    json!(rule.get("policyIdentifier").and_then(Plist::text)),
+                );
+                entry.insert(
+                    "policy_content".into(),
+                    json!(rule.get("policyContent").and_then(Plist::text)),
+                );
+                let description = rule
+                    .get("policyContentDescription")
+                    .and_then(|texts| {
+                        texts
+                            .get("en")
+                            .or_else(|| texts.pairs().first().map(|(_, v)| v))
+                    })
+                    .and_then(Plist::text);
+                entry.insert("description".into(), json!(description));
+                entry.insert(
+                    "parameters".into(),
+                    rule.get("policyParameters")
+                        .map(Plist::to_json)
+                        .unwrap_or(Value::Null),
+                );
+                entry.insert(
+                    "other_keys".into(),
+                    others(
+                        rule,
+                        &[
+                            "policyIdentifier",
+                            "policyContent",
+                            "policyContentDescription",
+                            "policyParameters",
+                        ],
+                    ),
+                );
+            }
+        }
+    }
+}
+
+impl Parser for PasswordPolicy {
+    fn artifact_id(&self) -> &'static str {
+        "password_policy"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Macos]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        POLICY_FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut entries = Vec::new();
+        for source in sources {
+            match plist::read(&bytes_of(source)?) {
+                Ok(record) => Self::read(source, &record, &mut entries),
+                Err(why) => entries.push(failed(source, POLICY_FIELDS, why.to_string())),
+            }
+        }
+        Ok(entries)
+    }
+}
+
 pub struct MacShares;
 
 impl Parser for MacShares {
@@ -552,6 +723,140 @@ mod tests {
             (&json!(false), &json!("made by hand"))
         );
         assert_eq!(entries[1]["members"], json!([]));
+    }
+
+    #[test]
+    fn the_rules_of_the_node_and_of_an_account_are_each_an_entry() {
+        use crate::plist::build::{binary, dict, text, texts};
+        let rule = |id: &str, content: &str| {
+            dict(&[
+                ("policyIdentifier", text(id)),
+                ("policyContent", text(content)),
+                (
+                    "policyContentDescription",
+                    dict(&[
+                        ("en", text("Four characters or more")),
+                        ("de", text("Vier")),
+                    ]),
+                ),
+                (
+                    "policyParameters",
+                    dict(&[("minimumLength", Plist::Integer(4))]),
+                ),
+            ])
+        };
+        let node_data = binary(&dict(&[
+            ("passwordHistoryDepth", Plist::Integer(3)),
+            ("storeLastLoginTime", Plist::Bool(false)),
+            (
+                "policies",
+                dict(&[
+                    (
+                        "policyCategoryPasswordContent",
+                        Plist::List(vec![rule(
+                            "com.apple.defaultpasswordpolicy",
+                            "policyAttributePassword matches '^$|.{4,}+'",
+                        )]),
+                    ),
+                    (
+                        "policyCategoryAuthentication",
+                        Plist::List(vec![rule(
+                            "lockout",
+                            "policyAttributeFailedAuthentications < 10",
+                        )]),
+                    ),
+                ]),
+            ),
+        ]));
+        let node = binary(&dict(&[
+            ("name", texts(&["shadowhash"])),
+            (
+                "accountPolicyData",
+                Plist::List(vec![Plist::Data(node_data)]),
+            ),
+        ]));
+        let own = binary(&dict(&[("creationTime", Plist::Real(1.7e9))]));
+        let quiet = binary(&dict(&[
+            ("name", texts(&["ada"])),
+            ("uid", texts(&["501"])),
+            ("accountPolicyData", Plist::List(vec![Plist::Data(own)])),
+        ]));
+        let strict_data = binary(&dict(&[(
+            "policies",
+            dict(&[(
+                "policyCategoryPasswordChange",
+                Plist::List(vec![rule(
+                    "expiry",
+                    "policyAttributeCurrentTime > policyAttributeLastPasswordChangeTime + 7776000",
+                )]),
+            )]),
+        )]));
+        let strict = binary(&dict(&[
+            ("name", texts(&["grace"])),
+            ("uid", texts(&["502"])),
+            (
+                "accountPolicyData",
+                Plist::List(vec![Plist::Data(strict_data)]),
+            ),
+        ]));
+        let entries = PasswordPolicy
+            .parse(&[
+                SourceFile::from_bytes(
+                    "/var/db/dslocal/nodes/Default/config/shadowhash.plist",
+                    node,
+                ),
+                SourceFile::from_bytes("/var/db/dslocal/nodes/Default/users/ada.plist", quiet),
+                SourceFile::from_bytes("/var/db/dslocal/nodes/Default/users/grace.plist", strict),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("password_policy", PasswordPolicy.fields(), &entries);
+        assert_eq!(entries.len(), 4);
+        let settings = &entries[0];
+        assert_eq!(
+            (
+                &settings["scope"],
+                &settings["record"],
+                &settings["password_history_depth"],
+                &settings["store_last_login_time"]
+            ),
+            (
+                &json!("machine"),
+                &json!("settings"),
+                &json!(3),
+                &json!(false)
+            )
+        );
+        let content = &entries[1];
+        assert_eq!(
+            (
+                &content["category"],
+                &content["policy_identifier"],
+                &content["description"],
+                &content["parameters"]["minimumLength"]
+            ),
+            (
+                &json!("password_content"),
+                &json!("com.apple.defaultpasswordpolicy"),
+                &json!("Four characters or more"),
+                &json!(4)
+            )
+        );
+        assert_eq!(entries[2]["category"], "authentication");
+        let own = &entries[3];
+        assert_eq!(
+            (
+                &own["scope"],
+                &own["account_name"],
+                &own["uid"],
+                &own["category"]
+            ),
+            (
+                &json!("user"),
+                &json!("grace"),
+                &json!(502),
+                &json!("password_change")
+            )
+        );
     }
 
     #[test]

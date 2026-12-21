@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 204 artifacts
-Forensickle has for macOS, 202 of them read by a parser.
+of eight tools and collections, one by one, against the 205 artifacts
+Forensickle has for macOS, 203 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -47,10 +47,10 @@ Each item is one of:
 
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
-| Velociraptor's own macOS artifacts (28) | 19 | 0 | 0 | 4 | 5 |
+| Velociraptor's own macOS artifacts (28) | 20 | 0 | 0 | 3 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 18 | 0 | 0 | 4 | 5 |
 | mac_apt plugins for macOS (58) | 49 | 0 | 0 | 9 | 0 |
-| osquery tables that a Mac has (158) | 78 | 0 | 3 | 47 | 30 |
+| osquery tables that a Mac has (158) | 84 | 0 | 3 | 41 | 30 |
 | UAC artifacts for macOS (231) | 89 | 1 | 2 | 117 | 22 |
 | Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
 | APOLLO databases a Mac has (14) | 14 | 0 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ not read; an item covered in part is counted as covered.
 What the counts say:
 
 - **Two hundred and two artifacts are covered,** 53 of them the
-  AI tool artifacts and 149 the rest: `process_list`,
+  AI tool artifacts and 150 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
@@ -81,7 +81,7 @@ What the counts say:
   `recent_items`, `spotlight_shortcuts`, `ds_store`,
   `environment_vars`, `core_analytics`, `unified_log`, what the Mac
   says of itself and its state as it runs (`system_info`,
-  `mount_info`, `open_files`, `local_accounts`, `local_groups`,
+  `mount_info`, `open_files`, `local_accounts`, `local_groups`, `password_policy`,
   `shares`, `bluetooth_devices`, `usb_devices`, `drivers`,
   `security_settings`), how it is joined to its networks
   (`network_interfaces`, `arp_cache`, `routing_table`, `dns_config`,
@@ -393,7 +393,7 @@ evidence on a Mac. The process list it compares with is its own
 | `Network.Netstat` | Covered: `network_connections` |
 | `System.Dock` | Covered: `dock_items` |
 | `System.Packages` | Covered: `installed_apps`. Velociraptor asks `system_profiler`; the definition reads each application's `Info.plist` and the receipts |
-| `System.Plist` | Not covered: Any preference file, given a pattern. Nothing in Forensickle reads every preference file as `registry_system` reads every key |
+| `System.Plist` | Covered: a profile's `files` (2026-12-21) asks for any file by pattern, read as a property list, a database or text; every key of a list is given |
 | `System.QuarantineEvents` | Covered: `quarantine_events` |
 | `System.TCC` | Covered: `tcc_database` |
 | `System.TimeMachine` | Covered: `time_machine` |
@@ -532,7 +532,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `shared_folders` | Covered: `shares` |
 | `block_devices` | Windows only: `physical_disks` |
 | `managed_policies` | Covered: `managed_preferences` |
-| `account_policy_data`, `password_policy`, `ad_config` | Not covered: accounts' policies and the directory a Mac is joined to |
+| `account_policy_data`, `password_policy`, `ad_config` | Covered: `local_accounts` (each account's creation, password set and failed sign-in times and count), `password_policy` (2026-12-21; the node's rules and an account's own, agreeing with osquery on the one rule of the test Mac) and `directory_services` (the directory a Mac is joined to) |
 | `alf`, `alf_exceptions`, `alf_explicit_auths` | Covered: `firewall_rules` |
 | `authorization_mechanisms`, `authorizations`, `sudoers` | Covered: `authorization_db`, `sudoers` |
 | `suid_bin` | Covered: `setuid_programs`. On the test Mac 2026-12-15: 26, the 18 osquery lists among them |
@@ -563,9 +563,11 @@ only about a file the query names (`file`, `hash` and the like).
 | `disk_encryption` | Covered: `apfs_volumes`, and FileVault in `security_settings` |
 | `time_machine_destinations` | Covered: `time_machine` |
 | `extended_attributes` | Covered: `file_origins`, for the two attributes that say where a file came from, with the names of the rest |
-| `time_machine_backups`, `quicklook_cache` | Not covered: backups and what files carry |
+| `quicklook_cache` | Covered: `quicklook_cache` (2026-12-20) |
+| `time_machine_backups` | Not covered: the backups made |
 | `cups_destinations`, `cups_jobs` | Covered: `printers`, `print_jobs` |
-| `plist`, `preferences`, `nvram`, `system_controls`, `ulimit_info`, `augeas`, `magic` | Not covered: settings, read by name |
+| `plist`, `preferences` | Covered: a profile's `files` (2026-12-21) reads any property list by pattern, every key given |
+| `nvram`, `system_controls`, `ulimit_info`, `augeas`, `magic` | Not covered: settings, read by name |
 | `system_profiler`, `device_firmware`, `ibridge_info`, `iokit_devicetree`, `iokit_registry`, `connected_displays`, `pci_devices`, `smbios_tables`, `acpi_tables`, `oem_strings`, `memory_devices`, `memory_arrays`, `memory_array_mapped_addresses`, `memory_device_mapped_addresses`, `memory_error_info`, `cpu_info`, `cpuid`, `gpu_info`, `secureboot` | Not covered: what the hardware is |
 
 Out of scope:
