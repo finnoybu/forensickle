@@ -86,6 +86,20 @@ for c in d.get("Containers",[]):
             if "Data" in v.get("Roles",[]): print(v["DeviceIdentifier"]); break
 ' "${disk#/dev/}")
     [[ -n $container ]] || { log "no APFS data volume on $disk"; detach discard; exit 1; }
+    # The sealed system volume too, read-only, for SystemVersion.plist.
+    local sysvol
+    sysvol=$(diskutil apfs list -plist 2>/dev/null | plutil -convert json -o - - | python3 -c '
+import json,sys
+d=json.load(sys.stdin); disk=sys.argv[1]
+for c in d.get("Containers",[]):
+    if any(p.get("DeviceIdentifier","").startswith(disk) for p in c.get("PhysicalStores",[])):
+        for v in c.get("Volumes",[]):
+            if "System" in v.get("Roles",[]): print(v["DeviceIdentifier"]); break
+' "${disk#/dev/}")
+    sysroot=""
+    if [[ -n $sysvol ]] && diskutil mount readOnly "$sysvol" >/dev/null 2>&1; then
+        sysroot=$(diskutil info -plist "$sysvol" | plutil -extract MountPoint raw -o - - 2>/dev/null || true)
+    fi
     diskutil mount "$container" >/dev/null
     data=$(diskutil info -plist "$container" | plutil -extract MountPoint raw -o - -)
     [[ -d $data ]] || { log "data volume did not mount"; detach discard; exit 1; }
@@ -168,9 +182,14 @@ account() {
     # a new account is walked through at first login: marked as seen, with
     # the version of the system it was seen on, which is how macOS decides.
     local sysver build prefs="$home/Library/Preferences/com.apple.SetupAssistant.plist"
-    sysver=$(sudo -n plutil -extract ProductVersion raw -o - "$data/../Macintosh HD/System/Library/CoreServices/SystemVersion.plist" 2>/dev/null \
-        || sudo -n plutil -extract ProductVersion raw -o - /System/Volumes/Preboot/*/System/Library/CoreServices/SystemVersion.plist 2>/dev/null | head -1 || echo 99.0)
-    build=$(sudo -n plutil -extract ProductBuildVersion raw -o - "$data/../Macintosh HD/System/Library/CoreServices/SystemVersion.plist" 2>/dev/null || echo 99A1)
+    local sv="$sysroot/System/Library/CoreServices/SystemVersion.plist"
+    sysver=99.0; build=99A1
+    if [[ -n $sysroot && -f $sv ]]; then
+        sysver=$(plutil -extract ProductVersion raw -o - "$sv" 2>/dev/null || echo 99.0)
+        build=$(plutil -extract ProductBuildVersion raw -o - "$sv" 2>/dev/null || echo 99A1)
+    else
+        log "no system volume mounted; the Setup Assistant preferences get a placeholder version"
+    fi
     sudo -n mkdir -p "$home/Library/Preferences"
     sudo -n python3 - "$prefs" "$sysver" "$build" <<'PY3'
 import plistlib, sys
