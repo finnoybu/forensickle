@@ -29,6 +29,7 @@ mod browser;
 pub mod browser_cache;
 mod browser_data;
 mod browser_saved;
+mod browser_session_storage;
 mod browser_traces;
 mod cabinet;
 mod certificates;
@@ -84,6 +85,7 @@ mod mac_app_lists;
 mod mac_apple;
 mod mac_apps;
 mod mac_asl;
+mod mac_automator;
 mod mac_bluetooth;
 mod mac_contacts;
 mod mac_containers;
@@ -624,6 +626,8 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_accounts::MacShares,
     &mac_accounts::PasswordPolicy,
     &nfs_exports::NfsExports,
+    &mac_automator::AutomatorWorkflows,
+    &browser_session_storage::BrowserSessionStorage,
     &mac_bluetooth::MacBluetooth,
     &mac_network::SshConfig,
     &mac_network::AuthorizedKeys,

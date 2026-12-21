@@ -1,0 +1,56 @@
+{
+  "artifact_id": "browser_session_storage",
+  "display_name": "Browser Session Storage",
+  "category": "Web Activity",
+  "description": "What pages kept in a Chromium browser's session storage: the values a page's scripts set for the life of a tab, which the browser writes to disk so that a tab can be restored. For each value, the site, the browsing session and the tab's map it belongs to, as the store last had it. What is there is what pages were open lately and what they were doing: a basket, a form half filled, a token, the step of a sign-in. Chrome, Edge, Brave, Opera, Arc and Vivaldi.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Session Storage\\*",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Session Storage\\*",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Session Storage\\*",
+        "%APPDATA%\\Opera Software\\Opera*\\Session Storage\\*"
+      ],
+      "module": "browser_session_storage",
+      "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/Arc/User Data/*/Session Storage/*",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser-Beta/*/Session Storage/*",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/*/Session Storage/*",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Session Storage/*",
+        "~/Library/Application Support/Google/Chrome Beta/*/Session Storage/*",
+        "~/Library/Application Support/Google/Chrome Canary/*/Session Storage/*",
+        "~/Library/Application Support/Google/Chrome Dev/*/Session Storage/*",
+        "~/Library/Application Support/Google/Chrome/*/Session Storage/*",
+        "~/Library/Application Support/Microsoft Edge Beta/*/Session Storage/*",
+        "~/Library/Application Support/Microsoft Edge Canary/*/Session Storage/*",
+        "~/Library/Application Support/Microsoft Edge Dev/*/Session Storage/*",
+        "~/Library/Application Support/Microsoft Edge/*/Session Storage/*",
+        "~/Library/Application Support/Vivaldi/*/Session Storage/*",
+        "~/Library/Application Support/com.operasoftware.Opera*/Session Storage/*"
+      ],
+      "module": "browser_session_storage",
+      "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.config/google-chrome/*/Session Storage/*",
+        "~/.config/BraveSoftware/Brave-Browser/*/Session Storage/*",
+        "~/.config/microsoft-edge/*/Session Storage/*",
+        "~/.config/vivaldi/*/Session Storage/*",
+        "~/.config/opera*/Session Storage/*"
+      ],
+      "module": "browser_session_storage",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "web_activity"
+  ]
+}

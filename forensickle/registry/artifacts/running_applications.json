@@ -1,0 +1,21 @@
+{
+  "artifact_id": "running_applications",
+  "display_name": "Running Applications",
+  "category": "Program Execution",
+  "description": "The applications each signed-in person has running at the moment of collection, asked of Launch Services, which keeps the list the Dock and the application switcher show: each application's name, bundle, program and process, whether it is a full application, a menu bar item or background-only, whether it is sandboxed, when it checked in and which one is in front. A process the process list has that is not here is a daemon, a helper or a command, not something a person opened.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "running_applications",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "system_state"
+  ]
+}

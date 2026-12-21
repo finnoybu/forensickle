@@ -122,6 +122,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
 /// downloaded came from.
 const MACOS_TRIAGE: &[&str] = &[
     "process_list",
+    "running_applications",
     "network_connections",
     "hosts_file",
     "arp_cache",
@@ -148,6 +149,7 @@ const MACOS_TRIAGE: &[&str] = &[
     "launchd_overrides",
     "launchd_services",
     "login_items",
+    "automator_workflows",
     "cron_jobs",
     "at_jobs",
     "periodic",
@@ -717,6 +719,7 @@ mod tests {
                 || id == "ai_tool_credentials"
                 || id == "credential_files"
                 || id == "file_listing"
+                || id == "browser_session_storage"
         };
         for def in reg.for_platform(Platform::Linux) {
             let id = def.artifact_id.as_str();
@@ -738,6 +741,7 @@ mod tests {
         "browser_media_history",
         "browser_payment_cards",
         "browser_sessions",
+        "browser_session_storage",
         "browser_suggestions",
         "call_history",
         "contact_interactions",

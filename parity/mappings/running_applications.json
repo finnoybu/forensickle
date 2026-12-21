@@ -1,0 +1,28 @@
+{
+  "artifact_id": "running_applications",
+  "references": {
+    "osquery": {
+      "source": "select pid, bundle_identifier, is_active from running_apps",
+      "tool": "osquery running_apps",
+      "key": [
+        "pid"
+      ],
+      "record_tolerance": 0.02,
+      "value_tolerance": 0.0,
+      "fields": {
+        "pid": "pid",
+        "bundle_identifier": "bundle_id",
+        "is_active": "frontmost"
+      },
+      "compare": {
+        "pid": "number",
+        "bundle_identifier": "exact",
+        "is_active": "flag"
+      },
+      "notes": [
+        "osquery asks the workspace of the session it runs in; Forensickle asks Launch Services in each signed-in person's session. Applications start and end between the two, so a share of records may differ.",
+        "osquery's is_active is the application in front; Forensickle's frontmost the same, from lsappinfo front."
+      ]
+    }
+  }
+}

@@ -28,6 +28,8 @@
 //!                       `last_snapshot`, UTC epoch ms), `last_result`
 //!                       (0 for a backup that ended well), and the rest
 //!                       in `details`
+//!   record `backup`       each backup a destination holds:
+//!                       `destination_id` and `backup_date`
 //!
 //! `periodic`: what the daily, weekly and monthly scripts are set to do
 //! and what they last printed.
@@ -93,6 +95,7 @@ const TIME_MACHINE_FIELDS: &[&str] = &[
     "first_snapshot",
     "last_snapshot",
     "last_result",
+    "backup_date",
     "details",
     "error",
 ];
@@ -519,6 +522,16 @@ impl Parser for TimeMachine {
                     entry.insert("details".into(), Value::Object(rest));
                 }
                 entries.push(Value::Object(entry));
+                for when in place
+                    .get("SnapshotDates")
+                    .map(Plist::list)
+                    .unwrap_or_default()
+                {
+                    let mut entry = record("backup");
+                    entry.insert("destination_id".into(), json!(text("DestinationID")));
+                    entry.insert("backup_date".into(), json!(when.time()));
+                    entries.push(Value::Object(entry));
+                }
             }
         }
         Ok(entries)
@@ -780,7 +793,7 @@ mod tests {
             ])
             .unwrap();
         crate::assert_declared_fields("time_machine", TimeMachine.fields(), &entries);
-        assert_eq!(entries.len(), 4);
+        assert_eq!(entries.len(), 6);
         assert_eq!(
             (
                 &entries[0]["record"],
@@ -827,7 +840,21 @@ mod tests {
             place["details"]["ConsistencyScanDate"].is_number()
                 || place["details"]["ConsistencyScanDate"].is_string()
         );
-        assert!(entries[3]["error"].is_string());
+        assert_eq!(
+            (
+                &entries[3]["record"],
+                &entries[3]["destination_id"],
+                &entries[3]["backup_date"],
+                &entries[4]["backup_date"]
+            ),
+            (
+                &json!("backup"),
+                &json!("11111111-2222-3333-4444-555555555555"),
+                &json!(1_700_000_000_000_i64),
+                &json!(1_700_086_400_000_i64)
+            )
+        );
+        assert!(entries[5]["error"].is_string());
     }
 
     #[test]

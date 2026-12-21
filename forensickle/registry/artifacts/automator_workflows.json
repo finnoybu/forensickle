@@ -1,0 +1,35 @@
+{
+  "artifact_id": "automator_workflows",
+  "display_name": "Automator Workflows",
+  "category": "Persistence",
+  "description": "The workflows people made with Automator and the actions installed for it to use: the quick actions in the Services menu, folder actions that run when something lands in a folder, applications and print plug-ins saved from Automator, each with every action it holds in order, and the command a Run Shell Script, Run AppleScript or Run JavaScript action runs. A workflow runs with the rights of whoever chooses it, or of the folder's owner, so a command hidden in one is a way to run code; an action installed beside Apple's own is a program every workflow may call.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/Users/*/Library/Services/*.workflow/Contents/document.wflow",
+        "/Library/Services/*.workflow/Contents/document.wflow",
+        "/Users/*/Library/Workflows/Applications/*/*.workflow/Contents/document.wflow",
+        "/Library/Application Support/Apple/Automator/Workflows/*.workflow/Contents/document.wflow",
+        "/Users/*/Applications/*.app/Contents/document.wflow",
+        "/Users/*/Desktop/*.workflow/Contents/document.wflow",
+        "/Users/*/Desktop/*.app/Contents/document.wflow",
+        "/Users/*/Documents/*.workflow/Contents/document.wflow",
+        "/Users/*/Documents/*.app/Contents/document.wflow",
+        "/Users/*/Downloads/*.workflow/Contents/document.wflow",
+        "/Users/*/Downloads/*.app/Contents/document.wflow",
+        "/Users/*/Library/Automator/*.action/Contents/Info.plist",
+        "/Library/Automator/*.action/Contents/Info.plist"
+      ],
+      "module": "automator_workflows",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution"
+  ]
+}

@@ -1989,6 +1989,35 @@ files with no `state.sqlite`.
   its Linux form (each client with its options in parentheses); this
   Mac has no exports file, so it is on made-up data, and osquery's
   `nfs_shares` mapping is written and unrun.
+- **Running applications** (`running_applications`, 2026-12-21, in
+  triage): the applications each signed-in person has running, asked of
+  Launch Services with `lsappinfo` in that person's session, with the
+  kind of each (a full application, a menu bar item, background only)
+  and which is in front. Compared with osquery's `running_apps` through
+  the harness: 64 of 64 on this Mac, the bundle identifier equal on
+  every one that has one and the front application equal on all. Known
+  limit: asked by root in another person's session, `lsappinfo front`
+  gave no answer on this Mac, so `frontmost` was false throughout; osquery
+  run from a shell gave `is_active` 0 throughout the same way. In a
+  collection started from the window, the person's own session answers.
+- **Automator workflows and the browsers' session storage**
+  (`automator_workflows`, `browser_session_storage`, 2026-12-21, the
+  last two of the first tier). `automator_workflows` reads each
+  workflow document and the actions installed beside Apple's own: on
+  this Mac 22 entries from 6 documents, three quick actions of one
+  person, each a Run Shell Script with its command given, and Apple's
+  three example workflows with their 13 actions in order; the
+  installed-action form is on made-up data, as none is installed here.
+  Velociraptor's `MacOS.Sys.Automator` reads the same files through its
+  plist reader and is not run. `browser_session_storage` reads the
+  `Session Storage` store of each Chromium profile with the LevelDB
+  reader the Claude desktop artifacts use. Compared by hand with
+  Velociraptor's `Generic.Applications.Chrome.SessionStorage`, run on
+  the same two profiles (Chrome and Brave): it gives a row for each
+  session and site, 16, of which 7 hold values; Forensickle's 17 values
+  make the same 7 mappings, each equal, and no pair of session and site
+  that Velociraptor lacks. Velociraptor writes a session's id with
+  underscores where the store has them; so does Forensickle.
 - Velociraptor 0.77.4, run beside the agent with `parity/run.py`
   (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
   compared, eleven at parity, and `local_accounts` as there, with the

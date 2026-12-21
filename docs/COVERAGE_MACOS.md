@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 207 artifacts
-Forensickle has for macOS, 205 of them read by a parser.
+of eight tools and collections, one by one, against the 210 artifacts
+Forensickle has for macOS, 208 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -47,14 +47,14 @@ Each item is one of:
 
 | | Covered | Defined, not parsed | Windows only | Not covered | Out of scope |
 |---|---|---|---|---|---|
-| Velociraptor's own macOS artifacts (28) | 20 | 0 | 0 | 3 | 5 |
-| Velociraptor's exchange, macOS artifacts (27) | 18 | 0 | 0 | 4 | 5 |
+| Velociraptor's own macOS artifacts (28) | 21 | 0 | 0 | 2 | 5 |
+| Velociraptor's exchange, macOS artifacts (27) | 19 | 0 | 0 | 3 | 5 |
 | mac_apt plugins for macOS (58) | 49 | 0 | 0 | 9 | 0 |
-| osquery tables that a Mac has (158) | 87 | 0 | 3 | 38 | 30 |
+| osquery tables that a Mac has (158) | 89 | 0 | 3 | 36 | 30 |
 | UAC artifacts for macOS (231) | 89 | 1 | 2 | 117 | 22 |
 | Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
 | APOLLO databases a Mac has (14) | 14 | 0 | 0 | 0 | 0 |
-| ForensicArtifacts definitions for macOS (201) | 88 | 1 | 1 | 97 | 14 |
+| ForensicArtifacts definitions for macOS (201) | 89 | 1 | 1 | 96 | 14 |
 
 One item is one artifact, plugin, table or definition of the tool named.
 A row of a table below that names several counts as several. Where a
@@ -65,7 +65,7 @@ not read; an item covered in part is counted as covered.
 What the counts say:
 
 - **Two hundred and two artifacts are covered,** 53 of them the
-  AI tool artifacts and 152 the rest: `process_list`,
+  AI tool artifacts and 155 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
@@ -82,7 +82,8 @@ What the counts say:
   `environment_vars`, `core_analytics`, `unified_log`, what the Mac
   says of itself and its state as it runs (`system_info`,
   `mount_info`, `open_files`, `local_accounts`, `local_groups`, `password_policy`,
-  `sharing_settings`, `nfs_exports`,
+  `sharing_settings`, `nfs_exports`, `running_applications`, `automator_workflows`,
+  `browser_session_storage`,
   `shares`, `bluetooth_devices`, `usb_devices`, `drivers`,
   `security_settings`), how it is joined to its networks
   (`network_interfaces`, `arp_cache`, `routing_table`, `dns_config`,
@@ -405,7 +406,7 @@ evidence on a Mac. The process list it compares with is its own
 | `Generic.Network.InterfaceAddresses` | Covered: `network_interfaces` |
 | `Generic.Client.Info` | Covered: `system_info` |
 | `Generic.Applications.Chrome.Cache` | Covered: `browser_cache` |
-| `Generic.Applications.Chrome.SessionStorage` | Not covered |
+| `Generic.Applications.Chrome.SessionStorage` | Covered: `browser_session_storage` (2026-12-21), each value of each tab's map with its session and site, for Chrome, Edge, Brave, Opera, Arc and Vivaldi |
 | `Generic.System.EfiSignatures` | Not covered |
 
 Out of scope:
@@ -443,7 +444,7 @@ Artifacts others have written for Velociraptor, kept apart from it. All
 | `Network.DHCP` | Covered: `dhcp_leases` |
 | `Network.LittleSnitch` | Not covered |
 | `ParallelsVM.SuspendedMemory` | Not covered |
-| `Sys.Automator` | Not covered |
+| `Sys.Automator` | Covered: `automator_workflows` (2026-12-21), each workflow and each action in it, with the command a script action runs, and the actions installed beside Apple's own |
 | `System.LocationServices` | Covered: `location_services` |
 | `System.Man` | Not covered |
 | `System.MountedDiskImages` | Covered: `disk_images` |
@@ -557,7 +558,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `location_services` | Covered: `location_services`, which also gives each program that asked |
 | `last` | Covered: `login_history` |
 | `screenlock` | Covered: `sharing_settings` (2026-12-21), its `screen_lock` entry, asked of the keybag as osquery asks it |
-| `running_apps` | Not covered: what a person has open |
+| `running_apps` | Covered: `running_applications` (2026-12-21), each signed-in person's applications from Launch Services, with the kind of each and the one in front |
 | `process_envs` | Covered: `process_environment`. `environment_vars` reads the files that set them for a shell, which is not the same thing |
 | `dns_resolvers`, `routes` | Covered: `dns_resolvers`, `dns_config`, `routing_table` |
 | `nfs_shares`, `sharing_preferences` | Covered: `nfs_exports` and `sharing_settings` (2026-12-21), the ten sharing services as a row each |
@@ -567,7 +568,7 @@ only about a file the query names (`file`, `hash` and the like).
 | `time_machine_destinations` | Covered: `time_machine` |
 | `extended_attributes` | Covered: `file_origins`, for the two attributes that say where a file came from, with the names of the rest |
 | `quicklook_cache` | Covered: `quicklook_cache` (2026-12-20) |
-| `time_machine_backups` | Not covered: the backups made |
+| `time_machine_backups` | Covered: `time_machine` (2026-12-21), a `backup` record for each backup a destination holds |
 | `cups_destinations`, `cups_jobs` | Covered: `printers`, `print_jobs` |
 | `plist`, `preferences` | Covered: a profile's `files` (2026-12-21) reads any property list by pattern, every key given |
 | `nvram`, `system_controls`, `ulimit_info`, `augeas`, `magic` | Not covered: settings, read by name |
@@ -804,7 +805,8 @@ and settings.
 | `SafariCookies`, `SafariExtensions`, `SafariFaviconsCacheSQLiteDatabaseFile` | Covered: `browser_cookies`, `browser_extensions`, `browser_favicons` |
 | `SafariAutoFillCorrectionsSQLiteDatabaseFile`, `SafariCacheSQLiteDatabaseFile`, `SafariPerSitePreferencesSQLiteDatabaseFile`, `SafariTabSnapshotsMetadataSQLiteDatabaseFile`, `SafariTouchIconCacheSettingsSQLiteDatabaseFile`, `WebKitPubSubSQLiteDatabaseFile` | Not covered: Safari's other files |
 | `BrowserCache`, `ChromiumBasedBrowsersCache`, `FirefoxCache` | Covered: `browser_cache`, which lists what is in them and does not copy it |
-| `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage`, `ChromeStorage`, `ChromePlatformNotifications`, `ChromePreferences`, `ChromeSessionStorage`, `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile` | Not covered: the browsers' other stores |
+| `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage`, `ChromeStorage`, `ChromePlatformNotifications`, `ChromePreferences`, `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile` | Not covered: the browsers' other stores |
+| `ChromeSessionStorage` | Covered: `browser_session_storage` (2026-12-21) |
 | `BashShellSessionFile`, `FishShellHistoryFile` | Covered: `shell_history` |
 | `BashShellConfigurationFile`, `ShellProfileFile`, `ZShellConfigurationFile`, `ShellConfigurationFile` | Covered in part: `environment_vars`, for the start-up files of zsh, bash and fish and the machine's profile. The files read at sign-out are not named |
 | `CShellConfigurationFile`, `KornShellConfigurationFile`, `RootUserShellConfigs`, `ShellLogoutFile`, `TeeShellConfigurationFile` | Not covered: the start-up files of other shells, and the files read at sign-out |
