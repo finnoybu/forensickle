@@ -56,18 +56,20 @@ log() { print -r -- "probe: $*" >&2 }
 # run again, up to three times, and only a complete walk is kept.
 list_tree() {
     local try tmp="$out/tree.tmp" err="$out/tree.err"
-    for try in 1 2 3; do
+    for try in 1 2 3 4 5; do
         : > "$tmp"; : > "$err"
         find "$@" -print0 2>>"$err" \
             | xargs -0 stat -f '%HT%t%z%t%N' >>"$tmp" 2>>"$out/stat-errors.txt"
         if grep -q 'Interrupted system call' "$err"; then
             log "  interrupted, listing $1 again ($try)"
+            sleep 2
             continue
         fi
         break
     done
+    grep -q 'Interrupted system call' "$err" && print -r -- "probe: walk of $1 incomplete after $try tries" >>"$err"
     cat "$tmp" >>"$out/listing.tsv"
-    cat "$err" >>"$out/errors.txt"
+    sed "s|^|[$1] |" "$err" >>"$out/errors.txt"
     rm -f "$tmp" "$err"
 }
 

@@ -63,4 +63,6 @@ for tries in $(seq 1 6); do
 done
 [[ -s $out/job.done ]] || { echo "job: the VM never ran the job" >&2; exit 1; }
 [[ -s $out/$result ]] || echo "job: $result is empty; job.log has what the script said" >&2
+# Each job's log kept under the result's name, since job.log is replaced by the next job.
+cp "$out/job.log" "$out/${result%.*}.log" 2>/dev/null || true
 echo "$out/$result"

@@ -117,7 +117,7 @@ class Listing:
         errors = folder / "errors.txt"
         if errors.exists():
             for line in errors.read_text(errors="replace").splitlines():
-                m = re.match(r"^(?:find|stat): (.+?): (Operation not permitted|Permission denied)", line)
+                m = re.match(r"^(?:\[[^\]]*\] )?(?:find|stat): (.+?): (Operation not permitted|Permission denied)", line)
                 if m:
                     self.refused.append(normalize(m.group(1)))
         self.refused = sorted(set(self.refused))
