@@ -2,7 +2,8 @@
 # From a macOS installer running in a VM to a VM ready for the probe,
 # without a hand on it:
 #
-#   probe/vm/finish-install.sh <vm>
+#   probe/vm/finish-install.sh <vm>          wait for the installed system's first boot
+#   probe/vm/finish-install.sh <vm> now      the system is already at Setup Assistant
 #
 # Waits for the installed system's first boot (it takes a DHCP lease from
 # Fusion's NAT at Setup Assistant, which is the one network event the host
@@ -13,6 +14,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 vm=${1:?vm name}
+mode=${2:-wait}
 vm_sh="$here/vm.sh"
 provision="$here/provision.sh"
 vmx=~/VMs/$vm/$vm.vmx
@@ -27,8 +29,11 @@ log "waiting for $vm ($mac) to finish installing; leases so far: $before"
 
 # The installer runs for 30 to 50 minutes with two restarts; the system's
 # first boot asks for an address.
+# Not every version asks for an address at Setup Assistant (Sequoia did
+# not), so the wait is capped at 65 minutes and then taken as done.
 waited=0
-while (( waited < 5400 )); do
+[[ $mode == now ]] && waited=99999
+while (( waited < 3900 )); do
     sleep 60; waited=$(( waited + 60 ))
     now=$(lease_count || true); now=${now:-0}
     if (( now > before )); then
