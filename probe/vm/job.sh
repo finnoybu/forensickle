@@ -53,12 +53,14 @@ if [[ $("$vm_sh" "$vm" status) == running ]]; then
     sleep 5
 fi
 
+# job.done is the proof the job ran; the result may be empty by nature
+# (nudge.zsh says everything on its standard error, which is job.log).
 for tries in $(seq 1 6); do
     "$provision" "$vm" fetch "$out" job.done job.log "$result" 2>/dev/null
-    [[ -s $out/job.done && -s $out/$result ]] && break
+    [[ -s $out/job.done ]] && break
     echo "job: the results are not visible yet, waiting" >&2
     sleep 15
 done
 [[ -s $out/job.done ]] || { echo "job: the VM never ran the job" >&2; exit 1; }
-[[ -s $out/$result ]] || { echo "job: the VM produced no $result; its job.log:" >&2; cat "$out/job.log" >&2; exit 1; }
+[[ -s $out/$result ]] || echo "job: $result is empty; job.log has what the script said" >&2
 echo "$out/$result"
