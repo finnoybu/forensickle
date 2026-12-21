@@ -202,6 +202,7 @@ What changes from one version to another, and is as it should be:
 | `spotlight_app_list` | The list is gone from macOS 26 |
 | `launchpad_items` | Refused from macOS 26 |
 | `emond_rules` | Gone from macOS 13 |
+| `startup_items` | None of the eighteen systems, 12 to 27, has one. The two folders are there and empty on every version; nothing is read from them |
 | `network_usage`, `screen_time`, `quicklook_cache` | Kept from every program while System Integrity Protection is on, on every version. With it off they are read |
 
 The structure of 67 databases was set side by side across the systems.
