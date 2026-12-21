@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compare as harness  # noqa: E402
+from remote import Machine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -55,8 +56,16 @@ def main() -> int:
                         help="folder to write under (default: var/parity)")
     parser.add_argument("--values", action="store_true",
                         help="show the values that differ, which are the machine's own")
+    parser.add_argument("--ssh", metavar="OPTIONS AND MACHINE",
+                        help="run both tools on another machine over SSH, as root, and compare here: what "
+                             "would follow `ssh` on a command line. --agent and --osquery are then paths "
+                             "on that machine")
     args = parser.parse_args()
     sys.stdout.reconfigure(errors="replace")
+    machine = Machine(args.ssh)
+    if not machine.here and args.agent is None:
+        print("error: with --ssh, give --agent as a path on the other machine", file=sys.stderr)
+        return 2
 
     agent = args.agent or ROOT / "agent" / "target" / "release" / "forensickle-agent"
     given = dict(item.split("=", 1) for item in args.entries)
@@ -65,7 +74,7 @@ def main() -> int:
         print("error: no artifacts to compare", file=sys.stderr)
         return 2
     for tool in [args.osquery] + ([agent] if set(artifacts) - set(given) else []):
-        if not tool.is_file():
+        if not machine.has(tool):
             print(f"error: {tool} not found", file=sys.stderr)
             return 2
 
@@ -80,10 +89,7 @@ def main() -> int:
             "artifacts": {a: {"parse": True, "collect": "none"} for a in to_collect},
         }), encoding="utf-8")
         print(f"Collecting {', '.join(to_collect)} with Forensickle...")
-        collected = subprocess.run(
-            [str(agent), "collect", "--profile", str(profile), "--output", str(out / "ours")],
-            capture_output=True, encoding="utf-8", errors="replace",
-        )
+        collected = machine.collect(agent, profile, out / "ours")
         if collected.returncode != 0:
             print(f"error: the agent failed: {collected.stderr.strip() or collected.stdout.strip()}", file=sys.stderr)
             return 2
@@ -94,7 +100,7 @@ def main() -> int:
         print(f"Asking osquery for {artifact}...")
         theirs_path = out / f"{artifact}.osquery.json"
         with theirs_path.open("wb") as sink:
-            ran = subprocess.run([str(args.osquery), "-S", "--json", query], stdout=sink, stderr=subprocess.PIPE)
+            ran = machine.run([str(args.osquery), "-S", "--json", query], stdout=sink, stderr=subprocess.PIPE)
         if ran.returncode != 0:
             verdicts[artifact] = f"NOT COMPARED: osquery failed ({ran.stderr.decode(errors='replace').strip()[:200]})"
             continue

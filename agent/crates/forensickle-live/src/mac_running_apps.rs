@@ -234,25 +234,48 @@ mod native {
     }
 
     /// `lsappinfo` asked in one person's session: Launch Services keeps
-    /// a list for each session, so it is asked as that person.
+    /// a list for each session, so it is asked from inside that person's.
+    ///
+    /// Root asks as root. `launchctl asuser` has to move into the
+    /// person's session, which only root may do: run as the person from
+    /// outside their session (a service, a remote login) it is refused,
+    /// "Could not switch to audit session". Run as the person it works
+    /// only where the caller is already in that session, as a terminal
+    /// the person opened is; that is tried second, for a system on
+    /// which root's question should come to nothing.
     fn ask(uid: u32, own: u32, args: &[&str]) -> Result<String, LiveError> {
         if uid == own {
             return run(LSAPPINFO, args);
         }
-        use std::os::unix::process::CommandExt;
+        let as_root = asked(uid, None, args);
+        if matches!(&as_root, Ok(printed) if !printed.trim().is_empty()) {
+            return as_root;
+        }
         let gid: u32 = id("-g", uid).and_then(|g| g.parse().ok()).unwrap_or(20);
-        let answer = std::process::Command::new("/bin/launchctl")
+        match asked(uid, Some(gid), args) {
+            Ok(printed) => Ok(printed),
+            // What root was told says more than the second refusal.
+            Err(second) => as_root.and(Err(second)),
+        }
+    }
+
+    /// `launchctl asuser <uid> lsappinfo ...`, run as the caller, or as
+    /// the person where their group is given.
+    fn asked(uid: u32, drop_to: Option<u32>, args: &[&str]) -> Result<String, LiveError> {
+        use std::os::unix::process::CommandExt;
+        let mut command = std::process::Command::new("/bin/launchctl");
+        command
             .arg("asuser")
             .arg(uid.to_string())
             .arg(LSAPPINFO)
-            .args(args)
-            .uid(uid)
-            .gid(gid)
-            .output()
-            .map_err(|source| LiveError::Command {
-                command: format!("launchctl asuser {uid} lsappinfo {}", args.join(" ")),
-                source,
-            })?;
+            .args(args);
+        if let Some(gid) = drop_to {
+            command.uid(uid).gid(gid);
+        }
+        let answer = command.output().map_err(|source| LiveError::Command {
+            command: format!("launchctl asuser {uid} lsappinfo {}", args.join(" ")),
+            source,
+        })?;
         if !answer.status.success() {
             return Err(LiveError::Failed(format!(
                 "lsappinfo {} as user {uid} ended with {}: {}",

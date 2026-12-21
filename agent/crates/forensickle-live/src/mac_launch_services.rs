@@ -526,21 +526,52 @@ mod native {
     /// The dump of one person's store. The store is found by the user
     /// the program runs as, so the program is run as that user, in that
     /// user's session; run as root it would give root's store again.
+    ///
+    /// Only root may move into another person's session. So root does
+    /// that as root, and gives up its rights for the person's inside it.
+    /// Giving them up first, as was done, works only from a terminal the
+    /// person opened, which is in their session already: from a service
+    /// or a remote login the move is refused, "Could not switch to audit
+    /// session", and the person's store was not read at all.
     fn dump(uid: u32, own: u32) -> Result<String, LiveError> {
         if uid == own {
             return run(LSREGISTER, &["-dump"]);
         }
+        if own == 0 {
+            let person = format!("#{uid}");
+            let inside = dumped(
+                uid,
+                std::process::Command::new("/bin/launchctl").args([
+                    "asuser",
+                    &uid.to_string(),
+                    "/usr/bin/sudo",
+                    "-n",
+                    "-u",
+                    &person,
+                    LSREGISTER,
+                    "-dump",
+                ]),
+            );
+            if inside.is_ok() {
+                return inside;
+            }
+        }
         use std::os::unix::process::CommandExt;
         let gid: u32 = id("-g", uid).and_then(|g| g.parse().ok()).unwrap_or(20);
-        let answer = std::process::Command::new("/bin/launchctl")
-            .args(["asuser", &uid.to_string(), LSREGISTER, "-dump"])
-            .uid(uid)
-            .gid(gid)
-            .output()
-            .map_err(|source| LiveError::Command {
-                command: format!("launchctl asuser {uid} lsregister -dump"),
-                source,
-            })?;
+        dumped(
+            uid,
+            std::process::Command::new("/bin/launchctl")
+                .args(["asuser", &uid.to_string(), LSREGISTER, "-dump"])
+                .uid(uid)
+                .gid(gid),
+        )
+    }
+
+    fn dumped(uid: u32, command: &mut std::process::Command) -> Result<String, LiveError> {
+        let answer = command.output().map_err(|source| LiveError::Command {
+            command: format!("launchctl asuser {uid} lsregister -dump"),
+            source,
+        })?;
         if !answer.status.success() {
             return Err(LiveError::Failed(format!(
                 "lsregister -dump as user {uid} ended with {}: {}",
