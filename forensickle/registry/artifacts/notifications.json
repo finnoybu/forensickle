@@ -12,7 +12,10 @@
       "source_paths": [
         "~/Library/Group Containers/group.com.apple.usernoted/db2/db",
         "~/Library/Group Containers/group.com.apple.usernoted/db2/db-wal",
-        "~/Library/Group Containers/group.com.apple.usernoted/db2/db-shm"
+        "~/Library/Group Containers/group.com.apple.usernoted/db2/db-shm",
+        "/var/folders/*/*/0/com.apple.notificationcenter/db2/db",
+        "/var/folders/*/*/0/com.apple.notificationcenter/db2/db-wal",
+        "/var/folders/*/*/0/com.apple.notificationcenter/db2/db-shm"
       ],
       "module": "notifications",
       "source_type": "sqlite_database"
