@@ -2537,6 +2537,44 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### A Kubernetes cluster's store (`kubernetes_objects`, 2026-12-21)
+
+Checked on Ubuntu 24.04 running k3s 1.37 (its SQLite database, kine),
+and with etcd 3.5 given objects copied from it, after a cluster used on
+purpose: a deployment, a privileged pod with the node's `/` mounted, a
+failed pod, a job, a CronJob fetching and running a script, a
+StatefulSet given a secret in its environment and extra capabilities, a
+debugging container added with `kubectl debug`, a binding of the
+default service account to `cluster-admin`, and a secret and a
+ConfigMap made and deleted.
+
+- **Each revision agrees with the store**: for each of 1,648 rows of
+  k3s's database, the key, revisions, lease, whether it made, changed or
+  deleted the object, and the bytes stored agree with SQLite's own
+  reading of the same file; for each of etcd's 9 revisions, the key,
+  revisions, version, lease, deletes and value agree with `etcdctl
+  watch` from the first revision.
+- **Each object agrees with `kubectl`**: for each of 621 objects whose
+  newest revision `kubectl get --show-managed-fields` also gave (its
+  `resourceVersion`), the name, namespace, uid, creation and deletion
+  times, labels, annotations, owners, finalizers and the programs that
+  set its fields agree; and, by kind, the data of 9 Secrets and 13
+  ConfigMaps, the pod spec of 13 Pods and of every Deployment,
+  ReplicaSet, StatefulSet, DaemonSet, Job and CronJob (containers,
+  ephemeral ones too, images, commands, environment, security context,
+  mounts, volumes, the node's network and processes), each Pod's phase,
+  addresses and start, the rules of 88 roles, the subjects and role of
+  77 bindings, and 236 events.
+- **What was deleted**: the deleted Secret and ConfigMap are given as
+  they were when deleted, data included.
+- **Compaction**: the store drops old revisions and deletes as it
+  compacts (k3s every few minutes, past a window of revisions); a pod
+  deleted a day before was no longer kept.
+- **Not checked here**: 40 objects `kubectl` gives in a newer version
+  than the one stored were not compared field by field. A cluster
+  encrypting secrets at rest is read as in the tests: such a value is
+  given as stored, with how it was encrypted.
+
 ### containerd and Kubernetes on Linux (`containerd_containers`, 2026-12-20)
 
 Checked on Ubuntu 24.04 running k3s 1.37 (containerd 2), after pods made

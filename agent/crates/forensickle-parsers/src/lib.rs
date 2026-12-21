@@ -46,6 +46,7 @@ mod defender;
 mod device_records;
 mod containerd;
 mod docker;
+mod kubernetes;
 mod ds_store;
 mod environment;
 mod environment_mac;
@@ -647,6 +648,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_histories::RecentlyUsed,
     &podman::PodmanContainers,
     &containerd::ContainerdContainers,
+    &kubernetes::KubernetesObjects,
     &mac_network::DnsConfig,
     &mac_network::MacFirewall,
     &mac_management::ManagedPreferences,

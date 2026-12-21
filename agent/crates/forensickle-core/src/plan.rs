@@ -723,6 +723,7 @@ mod tests {
                 || id.starts_with("ollama_")
                 || id == "ai_tool_credentials"
                 || id == "credential_files"
+                || id == "kubernetes_objects"
                 || id == "file_listing"
                 || id == "browser_session_storage"
         };

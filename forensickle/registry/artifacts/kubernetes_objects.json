@@ -1,0 +1,33 @@
+{
+  "artifact_id": "kubernetes_objects",
+  "display_name": "Kubernetes Cluster Objects",
+  "category": "System and Software",
+  "description": "Every object a Kubernetes cluster's API server has stored, read from its store on a control plane node (k3s's SQLite database, or etcd's database for kubeadm, RKE2 and k3s with etcd), so that it is read with the cluster stopped. The store keeps a revision for each change and the last state of what was deleted, until it is compacted, so pods, secrets and bindings since changed or removed are read too. Each revision gives the object's name, namespace, uid, labels, annotations, owners, and the programs that set its fields and when; for Secrets and ConfigMaps, their data as stored; for Pods and what makes them, the containers (ephemeral ones from kubectl debug too), images, commands, environment, privileges, the node's paths mounted, and whether they share the node's network or processes; roles' rules and who is bound to them; and events. These results hold every secret the cluster keeps: guard them as you would the cluster itself.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/lib/rancher/k3s/server/db/state.db",
+        "/var/lib/rancher/k3s/server/db/state.db-wal",
+        "/var/lib/rancher/k3s/server/db/state.db-journal",
+        "/var/lib/etcd/member/snap/db",
+        "/var/lib/rancher/rke2/server/db/etcd/member/snap/db",
+        "/var/lib/rancher/k3s/server/db/etcd/member/snap/db"
+      ],
+      "module": "kubernetes_objects",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "persistence",
+    "privilege_escalation",
+    "credential_access",
+    "lateral_movement",
+    "anti_forensics",
+    "configuration"
+  ]
+}
