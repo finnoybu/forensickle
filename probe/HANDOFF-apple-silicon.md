@@ -120,8 +120,10 @@ ssh admin@<ip> 'sudo -n zsh -s' < probe/nudge.zsh
 SSH_OPTS=... probe/run.sh admin@<ip> 13-arm-used
 ```
 
-Take a Tart snapshot or keep the clean clone before the nudges, so a VM
-can be reset. iCloud: on the 15, 26 and 27 guests, signing in with a test
+Keep a `tart clone` of the clean VM before the nudges, so a VM can be
+reset. If you ever edit a VM's disk offline (the TCC rows), do it on a VM
+without snapshots: a snapshot sends the guest's writes to a delta and the
+base disk stops being the truth, which cost the Intel side an hour. iCloud: on the 15, 26 and 27 guests, signing in with a test
 Apple account before the `-used` probe is what makes the iCloud-backed
 stores appear (Notes, Passwords, iCloud Drive); note in the label's
 `system.tsv` whether an account was signed in. Do not use a personal

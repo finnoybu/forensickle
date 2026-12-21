@@ -67,7 +67,7 @@ probe/vm/vm.sh macos13 start && sleep 90 && probe/vm/vm.sh macos13 ssh sw_vers
 probe/vm/vm.sh macos13 stop
 probe/vm/provision.sh macos13 fda
 probe/vm/vm.sh macos13 start
-probe/vm/vm.sh macos13 snapshot baseline
+probe/vm/vm.sh macos13 snapshot baseline     # a clone of the flat disk, not a Fusion snapshot
 ```
 
 Then the probe runs against it through its disk:
@@ -119,6 +119,10 @@ On a host whose Fusion networking works, SSH is the alternative:
   folders empty, and worse, writes that never reach the file. `provision.sh`
   flushes before every attach and syncs before every detach, and waits for
   the VM's process and lock files to go before touching the disk.
+- Never take a Fusion snapshot of a VM probed through its disk: from then
+  on the guest writes to a delta disk and the flat image the host reads and
+  edits is frozen, so jobs look queued but results never come back.
+  `vm.sh snapshot` keeps a clone of the flat file instead.
 - A 16 GB host cannot give a macOS guest 8 GB: the host swaps, the guest
   takes minutes to boot and sshd cannot answer in time. 4 GB and two vCPUs
   are enough for probing.
