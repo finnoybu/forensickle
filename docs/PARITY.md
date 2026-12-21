@@ -2566,6 +2566,11 @@ their own and in Kubernetes' own.
   own record (`updated` is that record's).
 - **`reason`**: as written. Where none was written, `crictl` shows
   `Completed` or `Error` by the exit code.
+- **The node's own kubeconfig**: `credential_files` now reads k3s's
+  `/etc/rancher/k3s/k3s.yaml` (and RKE2's, and kubeadm's
+  `/etc/kubernetes/*.conf`), the cluster administrator's sign-in. Its
+  client key, certificate and certificate authority agree with `kubectl
+  config view --raw`.
 - **Not checked here**: a deleted pod's sandbox was gone from the
   database, and its logs from `/var/log/pods`, by the time it was read.
   A rotated log's gzip is read as in the tests; none was rotated here.
