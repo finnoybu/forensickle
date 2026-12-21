@@ -21,6 +21,7 @@ data volume's paths as the paths they are reached by.
 """
 from __future__ import annotations
 
+import os
 import bisect
 import collections
 import json
@@ -349,14 +350,19 @@ def load_schemas(listing: Listing):
 
 # ---------------------------------------------------------------- commands
 
-RESULTS = ROOT / "probe" / "results"
+# Where results are shared between machines: a private folder both sync,
+# never this repository, which is public and whose history is kept. A
+# listing names every file of a Mac.
+RESULTS = Path(os.environ["PROBE_RESULTS"]).expanduser() if os.environ.get("PROBE_RESULTS") else None
 
 
 def unpack_shared():
-    """Results another machine committed under probe/results/<label>/:
-    extracted into var/probe/<label>/ when newer than what is there."""
+    """Results another machine put under $PROBE_RESULTS/<label>/:
+    extracted into var/probe/<label>/ when newer than what is there. A
+    Mac probed from this machine is left as it is: what is here is the
+    original."""
     import tarfile
-    if not RESULTS.is_dir():
+    if RESULTS is None or not RESULTS.is_dir():
         return
     for folder in sorted(RESULTS.iterdir()):
         listing = folder / "listing.tgz"
@@ -364,6 +370,8 @@ def unpack_shared():
             continue
         target = VAR / folder.name
         stamp = target / ".shared-mtime"
+        if (target / "listing.tgz").exists() and not stamp.exists():
+            continue
         if stamp.exists() and float(stamp.read_text() or 0) >= listing.stat().st_mtime:
             continue
         target.mkdir(parents=True, exist_ok=True)

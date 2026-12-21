@@ -65,7 +65,10 @@ Do not use the Intel scripts under `probe/vm/` for this: they are VMware
 Fusion plus Apple's InstallAssistant packages, an Intel path. On Apple
 silicon, macOS VMs come from IPSW restore images through Apple's
 Virtualization framework, and the simplest tool for that from the
-command line is Tart (`brew install cirruslabs/cli/tart`). Two routes:
+command line is Tart (`brew trust openai/tools`, then
+`brew install openai/tools/tart`: it left the Cirrus Labs tap in 2026).
+`probe/tart/pipeline.sh <name> <major>` does everything below for one
+VM, and `probe/tart/vm.sh` each step of it. Two routes:
 
 **Fast route, prebuilt images.** Cirrus Labs publish "vanilla" images
 with Setup Assistant done, an `admin` user (password `admin`) and SSH on:
@@ -98,12 +101,17 @@ Apple silicon where it did not on the Intel host):
    over SSH is refused Safari, Mail, Messages and the rest, and the probe
    reads them as refused. `system.tsv` in the result says whether the run
    had it (`full_disk_access yes`).
-   Offline alternative, VM stopped: the row `probe/vm/provision.sh`'s
+   From the command line: the vanilla images have System Integrity
+   Protection off, so root in the guest can write the row itself, which
+   is what `probe/tart/vm.sh <name> prepare` does. The offline route of
+   the Intel side does not work here: an Apple silicon guest's data
+   volume is encrypted with a key the host does not have.
+   (The Intel route, for reference: the row `probe/vm/provision.sh`'s
    `fda` stage inserts into `/Library/Application Support/com.apple.TCC/TCC.db`
    on the guest's data volume; Tart's disk is `~/.tart/vms/<name>/disk.img`,
    attachable with `hdiutil attach -imagekey diskimage-class=CRawDiskImage -nomount`.
    Attach a `cp -c` clone of it, never the file itself, and swap the clone
-   in afterwards: the host's page cache lies about a file a VM has written.
+   in afterwards: the host's page cache lies about a file a VM has written.)
 3. the host's key in `~admin/.ssh/authorized_keys` (or use `sshpass`).
 
 Then, per VM, with the VM running:
@@ -134,19 +142,21 @@ Apple account for this.
 
 ## Step 3: sharing results
 
-`var/` is ignored by git. To merge columns across machines, commit the
-compressed results:
+`var/` is ignored by git, and results are **not** committed to this
+repository: it is public, its history is kept, and a listing names every
+file of a Mac, with its accounts and its host. Results go through a
+private folder that both machines sync, named by `PROBE_RESULTS`:
 
 ```
-probe/share.sh 27-arm-host 13-arm 13-arm-used ...   # copies the tgz files into probe/results/<label>/
-git add probe/results && git commit -m "Probe results: <labels>" && git push
+export PROBE_RESULTS=<the private shared folder>
+probe/share.sh 27-arm-host 13-arm 13-arm-used ...   # copies the tgz files to $PROBE_RESULTS/<label>/
 ```
 
-`probe/matrix.py matrix` reads `var/probe/*` and `probe/results/*`
-(extracting the latter into `var/probe/` when newer), so after a pull
-either machine builds the full matrix. Keep results under about 10 MB per
-label (the listing and schemas archives are 3 to 5 MB; the extracted
-listing is not committed).
+then commit and push that folder where it lives. `probe/matrix.py matrix`
+with the same `PROBE_RESULTS` reads `var/probe/*` and extracts what the
+other machine shared into `var/probe/` when it is newer; a Mac probed
+from this machine is left as it is. Where the folder is on each machine
+is in the memory leaf `project_forensickle_macos_path_probe`.
 
 ## What to look at when reading the matrix
 
