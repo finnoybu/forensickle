@@ -2330,6 +2330,50 @@ daemon with no rules, was read as it was.
   and are not read. A host key that `sshd_config` keeps somewhere else
   is not followed.
 
+### Credential files (`credential_files`, 2026-12-20)
+
+Checked on Debian 13, after making the files with the tools themselves
+and made-up values: AWS CLI 2.44 (`aws configure set`: two profiles with
+keys, one with a session token, one for single sign-on, and root's own);
+kubectl 1.38 (`kubectl config`: a cluster, a user with a token, one with
+an embedded certificate and key, one signed in through a command, two
+contexts); the Google Cloud CLI 596 (a configuration, and a service
+account and a person's account stored by gcloud's own credential store,
+which writes `credentials.db`, `access_tokens.db` and the per-account
+folder; `gcloud auth activate-service-account` itself asks Google before
+it stores anything, so it could not be used with a made-up account);
+Podman 5 signing in to a local registry that asks for a password, into
+`/run/user`, `~/.config/containers` and `~/.docker/config.json`; Git's
+store helper (`git credential approve`, for the person and root, one with
+its path kept); npm (`npm config set`); Cargo (`cargo login`); GnuPG
+(`gpg --quick-gen-key`); and `.netrc` and `.pypirc` written by hand, as
+people write them.
+
+- **Agrees with the tools' own readers**: every profile, key ID and
+  secret with `aws configure list-profiles` and `aws configure get`
+  (root's too); every user's token, key and command, and the context in
+  use, with `kubectl config view --raw`; the accounts with `gcloud auth
+  list`, and the access tokens' expiry with what was stored; the
+  passwords with `git credential fill`, a password with `@`, `:` and `/`
+  in it included; the registry logins with `podman login --get-login`;
+  the private keys' file names with the keygrips `gpg --list-secret-keys
+  --with-keygrip` gives. npm will not give a token back (`npm config
+  get` says it is protected), so the `.npmrc` entry was compared with the
+  file's own line, as were Cargo's, `.netrc`'s and `.pypirc`'s.
+- **Gone at sign-out**: rootless Podman keeps its sign-ins in
+  `/run/user/<uid>/containers/auth.json`, which is removed when the
+  person's last session ends. It was collected while the person was
+  signed in and was gone from the next collection, after they had signed
+  out: it is there to be found only on a machine collected live.
+- **Made-up only**: Azure's files (MSAL's token cache, `azureProfile.json`,
+  the service principals' secrets), the GitHub CLI's `hosts.yml`,
+  Terraform's `credentials.tfrc.json` and AWS's single sign-on and role
+  caches are read from made-up files in the form the tools document;
+  each needs a sign-in to a real service to be written by the tool.
+- **YAML**: `~/.kube/config` and `hosts.yml` are read as kubectl and gh
+  write them; a file in another form of YAML keeps its `file` entry,
+  whole, with the error.
+
 ### Podman (`podman_containers`, 2026-12-20)
 
 Checked on Rocky Linux 10 (Podman 6.1) and Rocky Linux 9 (Podman 5.8),

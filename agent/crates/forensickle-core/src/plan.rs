@@ -709,11 +709,13 @@ mod tests {
             standard.artifacts.len(),
             LINUX_TRIAGE.len() + LINUX_STANDARD_EXTRA.len()
         );
-        // The AI tools' files are large and personal: full has them.
+        // The AI tools' files are large and personal, and the credential
+        // files hold live sign-ins: full has them.
         let left = |id: &str| {
             id.starts_with("claude_code_")
                 || id.starts_with("ollama_")
                 || id == "ai_tool_credentials"
+                || id == "credential_files"
                 || id == "file_listing"
         };
         for def in reg.for_platform(Platform::Linux) {

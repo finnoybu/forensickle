@@ -69,6 +69,7 @@ mod linux_audit_rules;
 mod linux_environment;
 mod linux_files;
 mod linux_firewall;
+mod linux_credentials;
 mod linux_histories;
 mod linux_network;
 mod linux_package_history;
@@ -630,6 +631,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_network::SshHostKeys,
     &linux_audit_rules::AuditRules,
     &linux_vms::VirtualMachines,
+    &linux_credentials::CredentialFiles,
     &linux_histories::ProgramHistories,
     &linux_histories::RecentlyUsed,
     &podman::PodmanContainers,
