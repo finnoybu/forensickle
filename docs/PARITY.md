@@ -3962,3 +3962,59 @@ something, entry by entry.
 - **No reference tool was run.** Zimmerman's tools do not read these
   caches. Velociraptor has a contributed artifact for them, which was
   not run.
+
+### macOS 14, 15 and 26, beside three tools at once
+
+2026-12-22, agent built from this repository that day. Three virtual
+machines on Apple silicon, macOS 14.8.7, 15.7.7 and 26.6.2, each
+installed fresh and with each feature used once. Velociraptor 0.77.5,
+osquery 5.24.1 and the agent were run inside each as root with Full Disk
+Access, over SSH, and compared on another Mac (`--ssh`, since the
+machines have no Python); mac_apt v.1.39.0 was run on the package each
+collection made. Until then the three had been compared on macOS 12 and
+27 alone.
+
+| Tool | macOS 14 | macOS 15 | macOS 26 |
+|---|---|---|---|
+| Velociraptor (15 comparisons) | 10 at parity | 10 at parity | 10 at parity |
+| osquery (8) | 5 at parity | 5 at parity | 5 at parity |
+| mac_apt | 10 at parity | 11 at parity | 9 at parity |
+
+What is not at parity is the same on all three, and none of it is
+something the agent reads wrongly:
+
+- **Nothing to compare.** No Chrome and no downloaded file on these
+  machines, so the browser's history and cache and the quarantine events
+  are empty for both tools. No known network and no Wi-Fi events either,
+  so mac_apt gives nothing to set beside `network_history` and
+  `wifi_intelligence`. osquery's `sandboxes` table gives nothing, as on
+  macOS 27, and there is no `/etc/exports`.
+- **`local_accounts`:** Velociraptor's column for the Apple account, as
+  before.
+- **`network_connections`:** each tool was started over a connection of
+  its own, and the connections that differ are those: the remote login's
+  own, to port 22, under a different process each time.
+- **`process_list` on 14 and 15** was below par on the first run and at
+  parity on a second (428 of 432 on macOS 15). The first was made within
+  a minute of the machine starting, while the system's own helpers were
+  still coming and going between one tool's run and the other's. On
+  macOS 14 it was not run a second time.
+- **`recent_items`:** five favourites of the Finder's own (AirDrop, the
+  computer, a saved search) have no name of their own. mac_apt puts what
+  kind each is where the name goes; Forensickle gives that in its own
+  field. On a machine with few favourites those five are more than the
+  mapping allows to differ.
+- **`launchpad_items`:** one path of 59 differs, Safari's, where mac_apt
+  writes the start of the path twice.
+
+**What it found in the agent.** Both tools were run from outside the
+signed-in person's session, which is how a service runs and not how the
+earlier comparisons were made. There `running_applications` gave one
+entry holding an error where osquery gave 30 applications, and
+`launch_services` gave none of the person's registrations: both gave up
+root's rights before moving into the person's session, which only root
+may do. Fixed the same day; `running_applications` is 32 of 32 beside
+osquery on macOS 26, and the person's 1,874 registrations are read.
+Looking for entries that hold an error, and not only for artifacts that
+failed, is what would have shown it sooner: the two were counted as
+parsed.
