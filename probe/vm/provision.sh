@@ -164,7 +164,36 @@ account() {
     sudo -n cp "$key.pub" "$home/.ssh/authorized_keys"
     sudo -n chmod 700 "$home/.ssh"
     sudo -n chmod 600 "$home/.ssh/authorized_keys"
+    # The per-user Setup Assistant (terms, Apple ID, Siri, the rest) that
+    # a new account is walked through at first login: marked as seen, with
+    # the version of the system it was seen on, which is how macOS decides.
+    local sysver build prefs="$home/Library/Preferences/com.apple.SetupAssistant.plist"
+    sysver=$(sudo -n plutil -extract ProductVersion raw -o - "$data/../Macintosh HD/System/Library/CoreServices/SystemVersion.plist" 2>/dev/null \
+        || sudo -n plutil -extract ProductVersion raw -o - /System/Volumes/Preboot/*/System/Library/CoreServices/SystemVersion.plist 2>/dev/null | head -1 || echo 99.0)
+    build=$(sudo -n plutil -extract ProductBuildVersion raw -o - "$data/../Macintosh HD/System/Library/CoreServices/SystemVersion.plist" 2>/dev/null || echo 99A1)
+    sudo -n mkdir -p "$home/Library/Preferences"
+    sudo -n python3 - "$prefs" "$sysver" "$build" <<'PY3'
+import plistlib, sys
+path, ver, build = sys.argv[1:4]
+seen = ["DidSeeAccessibility", "DidSeeActivationLock", "DidSeeAppearanceSetup", "DidSeeApplePaySetup",
+        "DidSeeAppStore", "DidSeeAvatarSetup", "DidSeeCloudSetup", "DidSeeiCloudLoginForStorageServices",
+        "DidSeeiCloudSecuritySetup", "DidSeePrivacy", "DidSeeScreenTime", "DidSeeSiriSetup", "DidSeeSyncSetup",
+        "DidSeeSyncSetup2", "DidSeeTouchIDSetup", "DidSeeTrueTonePrivacy", "DidSeeUpdateSetup", "DidSeeWallpaperSetup",
+        "DidSeeLockdownMode", "DidSeeIntelligenceSetup", "DidSeeTermsOfAddress", "DidSeeAppearanceSetupV2",
+        "DidSeeEnableSafariAutoFill", "DidSeeExtensionOnboarding"]
+d = {k: True for k in seen}
+d["LastSeenCloudProductVersion"] = ver
+d["LastSeenBuddyBuildVersion"] = build
+d["LastSeenDiagnosticsProductVersion"] = ver
+d["LastSeenSiriProductVersion"] = ver
+d["LastPreLoginTasksPerformedBuild"] = build
+d["LastPreLoginTasksPerformedVersion"] = ver
+d["GestureMovieSeen"] = "none"
+with open(path, "wb") as f:
+    plistlib.dump(d, f)
+PY3
     sudo -n chown -R 501:20 "$home"
+    log "per-user Setup Assistant marked seen for macOS $sysver ($build)"
     # Setup Assistant done, SSH on at boot, sudo without a password.
     sudo -n touch "$data/private/var/db/.AppleSetupDone"
     local disabled="$data/private/var/db/com.apple.xpc.launchd/disabled.plist"
