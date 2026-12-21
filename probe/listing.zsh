@@ -8,8 +8,10 @@
 #                 whether it had Full Disk Access, its users
 #   listing.tsv   type, size and path of every entry of the system volume
 #                 and the data volume (one line each)
-#   errors.txt    what find and stat could not look at: a folder refused
+#   errors.txt    what find could not look at: a folder refused
 #                 here must never be read as "not there"
+#   stat-errors.txt  entries find named that stat could not find: the phantoms
+#                 of the data volume's System folder, dropped
 #
 # Run it over SSH from the host:   ssh mac 'sudo -n zsh -s' < listing.zsh > out.tgz
 # or on the Mac itself:            sudo zsh listing.zsh > out.tgz
@@ -41,17 +43,51 @@ log() { print -r -- "probe: $*" >&2 }
     print "roots\t${PROBE_ROOTS:-/ /System/Volumes/Data}"
 } > "$out/system.tsv"
 
-roots=(${=PROBE_ROOTS:-/ /System/Volumes/Data})
 : > "$out/listing.tsv"
 : > "$out/errors.txt"
-for root in $roots; do
-    [[ -d $root ]] || continue
-    log "listing $root"
-    # -xdev keeps each volume to itself: the system volume reaches the data
-    # volume only through firmlinks, which is why both are listed.
-    find "$root" -xdev -print0 2>>"$out/errors.txt" \
-        | xargs -0 stat -f '%HT%t%z%t%N' >>"$out/listing.tsv" 2>>"$out/errors.txt"
-done
-log "$(wc -l <"$out/listing.tsv" | tr -d ' ') entries, $(wc -l <"$out/errors.txt" | tr -d ' ') errors"
+: > "$out/stat-errors.txt"
+
+# Lists one tree. find's walker, given the data volume's root, cannot
+# enter that volume's own top-level folders (.fseventsd and the rest come
+# back "No such file or directory") and, under its System folder, prints
+# the system volume's files at names that do not exist; stat drops those,
+# and its complaints are kept apart from find's.
+list_tree() {
+    find "$@" -print0 2>>"$out/errors.txt" \
+        | xargs -0 stat -f '%HT%t%z%t%N' >>"$out/listing.tsv" 2>>"$out/stat-errors.txt"
+}
+
+if [[ -n ${PROBE_ROOTS:-} ]]; then
+    for root in ${=PROBE_ROOTS}; do
+        [[ -e $root ]] || continue
+        log "listing $root"
+        list_tree "$root" -xdev
+    done
+else
+    # The system volume, which reaches the data volume through firmlinks
+    # (/Users, /Library, /private, /Applications ...), without descending
+    # into the data volume's mount point as well.
+    log "listing /"
+    list_tree / -xdev -path /System/Volumes -prune -o
+    # The data volume's top-level folders that no firmlink reaches
+    # (.fseventsd, .Spotlight-V100, .DocumentRevisions-V100, .Trashes ...),
+    # each given to find by name, which it can enter.
+    data=/System/Volumes/Data
+    if [[ -d $data ]]; then
+        typeset -A linked
+        if [[ -r /usr/share/firmlinks ]]; then
+            while IFS=$'\t' read -r _system target; do
+                linked[${target%%/*}]=1
+            done </usr/share/firmlinks
+        fi
+        for entry in "$data"/*(DN); do
+            name=${entry:t}
+            [[ -n ${linked[$name]:-} ]] && continue
+            log "listing $entry"
+            list_tree "$entry" -xdev
+        done
+    fi
+fi
+log "$(wc -l <"$out/listing.tsv" | tr -d ' ') entries, $(wc -l <"$out/errors.txt" | tr -d ' ') errors, $(wc -l <"$out/stat-errors.txt" | tr -d ' ') dropped by stat"
 
 tar -czf - -C "$out" .

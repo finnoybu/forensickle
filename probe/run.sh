@@ -6,6 +6,8 @@
 #
 # The host must allow `sudo -n` (passwordless) for the account SSH signs
 # in as, and that account's SSH service should have Full Disk Access.
+# SSH_OPTS adds options to every ssh and scp (a key, no host checking):
+#   SSH_OPTS="-i ~/.ssh/probe_ed25519 -o StrictHostKeyChecking=no" probe/run.sh probe@172.16.1.5 13-intel
 # Everything is written under var/probe/<label>/, which git ignores.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -21,7 +23,8 @@ run_remote() {  # run_remote <script> [args] < nothing; the script goes over std
         if sudo -n true 2>/dev/null; then sudo -n zsh -s "$@" <"$script"
         else echo "probe: no passwordless sudo here; listing as $(id -un) only" >&2; zsh -s "$@" <"$script"; fi
     else
-        ssh -o BatchMode=yes -o ConnectTimeout=15 "$host" "sudo -n zsh -s $*" <"$script"
+        # shellcheck disable=SC2086
+        ssh -o BatchMode=yes -o ConnectTimeout=15 ${SSH_OPTS:-} "$host" "sudo -n zsh -s $*" <"$script"
     fi
 }
 
@@ -36,7 +39,8 @@ echo "[3/4] capturing schemas" >&2
 if [[ $host == local ]]; then
     cp "$out/candidates.txt" /tmp/probe-candidates.txt
 else
-    scp -q -o BatchMode=yes "$out/candidates.txt" "$host:/tmp/probe-candidates.txt"
+    # shellcheck disable=SC2086
+    scp -q -o BatchMode=yes ${SSH_OPTS:-} "$out/candidates.txt" "$host:/tmp/probe-candidates.txt"
 fi
 run_remote "$here/schemas.zsh" /tmp/probe-candidates.txt >"$out/schemas.tgz"
 tar -xzf "$out/schemas.tgz" -C "$out"
