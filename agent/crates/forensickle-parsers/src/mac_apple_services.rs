@@ -544,8 +544,10 @@ impl WifiIntelligence {
         database: &Database<'_>,
         entries: &mut Vec<Value>,
     ) -> Result<(), String> {
+        // macOS 14 has the database and not yet this table: it has
+        // nothing to give, which is not something that went wrong.
         if !database.has_table("wifiContextEvents") {
-            return Err("no table of Wi-Fi events is in it".into());
+            return Ok(());
         }
         let mut events: Vec<(i64, Value)> = Vec::new();
         database.rows("wifiContextEvents", &mut |_, row| {
@@ -921,6 +923,22 @@ mod tests {
             .as_str()
             .unwrap()
             .contains("no table of sessions"));
+    }
+
+    #[test]
+    fn a_database_from_before_wifi_events_were_kept_gives_nothing_and_no_error() {
+        let views = database(&[(
+            "entityAliases",
+            "CREATE TABLE entityAliases (alias TEXT)",
+            vec![(1, vec![t("made up")])],
+        )]);
+        let entries = WifiIntelligence
+            .parse(&[SourceFile::from_bytes(
+                "/Users/ada/Library/IntelligencePlatform/Artifacts/internal/views.db",
+                views,
+            )])
+            .unwrap();
+        assert!(entries.is_empty());
     }
 
     #[test]
