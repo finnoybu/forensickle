@@ -23,9 +23,10 @@ from that matrix. `probe/README.md` explains the scripts and the matrix.
 |---|---|---|
 | `12-intel` | the MacBook itself, macOS 12.7.6 | done |
 | `13-intel` | Ventura 13.7.8 VM, fresh install | done |
-| `13-intel-used` | the same after `nudge.zsh` | done once, nudge to be rerun |
-| `14-intel` | Sonoma 14.8.9 VM | installing on 2026-12-21 |
-| `15-intel`, `26-intel` | Sequoia 15.8.4, Tahoe 26.7.4 VMs | media built, next |
+| `13-intel-used` | the same after `nudge.zsh` | done |
+| `14-intel`, `14-intel-used` | Sonoma 14.8.9 VM | done |
+| `15-intel`, `15-intel-used` | Sequoia 15.8.4 VM | installing on 2026-12-21 (afternoon) |
+| `26-intel`, `26-intel-used` | Tahoe 26.7.4 VM | next, scripted |
 
 Findings so far are in `var/probe/MATRIX.md` on the MacBook (not in git)
 and are summarised in the memory leaf `project_forensickle_macos_path_probe`.
@@ -123,7 +124,9 @@ SSH_OPTS=... probe/run.sh admin@<ip> 13-arm-used
 Keep a `tart clone` of the clean VM before the nudges, so a VM can be
 reset. If you ever edit a VM's disk offline (the TCC rows), do it on a VM
 without snapshots: a snapshot sends the guest's writes to a delta and the
-base disk stops being the truth, which cost the Intel side an hour. iCloud: on the 15, 26 and 27 guests, signing in with a test
+base disk stops being the truth, which cost the Intel side an hour.
+
+iCloud: on the 15, 26 and 27 guests, signing in with a test
 Apple account before the `-used` probe is what makes the iCloud-backed
 stores appear (Notes, Passwords, iCloud Drive); note in the label's
 `system.tsv` whether an account was signed in. Do not use a personal
