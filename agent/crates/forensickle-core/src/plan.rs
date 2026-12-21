@@ -546,6 +546,7 @@ mod tests {
             id.starts_with("claude_code_")
                 || id.starts_with("ollama_")
                 || id == "ai_tool_credentials"
+                || id == "file_listing"
         };
         for def in reg.for_platform(Platform::Linux) {
             let id = def.artifact_id.as_str();
@@ -571,6 +572,7 @@ mod tests {
         "call_history",
         "contact_interactions",
         "terminal_saved_state",
+        "file_listing",
         "core_analytics",
         "device_backups",
         "document_revisions",

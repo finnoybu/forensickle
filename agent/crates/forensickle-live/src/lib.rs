@@ -16,16 +16,17 @@ mod dns_cache;
 mod drivers;
 pub mod event_messages;
 mod exe;
+mod file_listing;
 mod handles;
+mod linux_state;
 mod mac_checks;
 mod mac_files;
 mod mac_kernel;
 mod mac_launch_services;
 mod mac_launchd;
-mod mac_signatures;
 mod mac_modules;
 mod mac_network;
-mod linux_state;
+mod mac_signatures;
 mod mac_state;
 mod mac_trash;
 mod net_sessions;
@@ -266,6 +267,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &mac_launchd::LaunchdServices,
     &mac_launch_services::LaunchServices,
     &mac_signatures::CodeSignatures,
+    &file_listing::FileListing,
     &mac_checks::ProcessEnvironment,
     &mac_checks::SetuidPrograms,
     &mac_checks::DiskImages,

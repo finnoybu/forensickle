@@ -1,0 +1,25 @@
+{
+  "artifact_id": "file_listing",
+  "display_name": "File Listing",
+  "category": "File System",
+  "description": "Every file, folder and link on the machine's own volumes, as the file system has them now: where each is, what it is, how big, its four times, who owns it, its permissions and flags, and what a link leads to. A file that is a program by its first bytes is hashed, so any program on the machine can be looked up by its hash whether or not it has run. Other volumes and the system's pseudo file systems are left alone, and a folder a firmlink reaches is listed once. Millions of entries, written as they are made, stopping at a ceiling with a note; for the full profile.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 3600,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "file_listing",
+      "source_type": "live_data"
+    },
+    "linux": {
+      "source_paths": [],
+      "module": "file_listing",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "system_state"
+  ]
+}

@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 203 artifacts
-Forensickle has for macOS, 201 of them read by a parser.
+of eight tools and collections, one by one, against the 204 artifacts
+Forensickle has for macOS, 202 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -51,7 +51,7 @@ Each item is one of:
 | Velociraptor's exchange, macOS artifacts (27) | 18 | 0 | 0 | 4 | 5 |
 | mac_apt plugins for macOS (58) | 49 | 0 | 0 | 9 | 0 |
 | osquery tables that a Mac has (158) | 78 | 0 | 3 | 47 | 30 |
-| UAC artifacts for macOS (231) | 87 | 1 | 2 | 119 | 22 |
+| UAC artifacts for macOS (231) | 89 | 1 | 2 | 117 | 22 |
 | Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
 | APOLLO databases a Mac has (14) | 14 | 0 | 0 | 0 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 88 | 1 | 1 | 97 | 14 |
@@ -64,8 +64,8 @@ not read; an item covered in part is counted as covered.
 
 What the counts say:
 
-- **Two hundred and one artifacts are covered,** 53 of them the
-  AI tool artifacts and 148 the rest: `process_list`,
+- **Two hundred and two artifacts are covered,** 53 of them the
+  AI tool artifacts and 149 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
@@ -74,7 +74,7 @@ What the counts say:
   `launchpad_items`, `spotlight_app_list`, `code_signatures`,
   `contact_interactions`, `app_sandboxes`, `xprotect_reports`,
   `terminal_saved_state`, `quicklook_cache`, `directory_services`,
-  `less_history`,
+  `less_history`, `file_listing`,
   `quarantine_events`,
   `tcc_database`, `knowledgec`, `biome`, `shell_history`,
   `cron_jobs`, `install_log`, `login_items`, `network_history`,
@@ -666,7 +666,7 @@ a pattern.
 | `packages/brew`, `packages/pip` | Covered: `software_packages`, from each tool's own record. Of Python, the distributions in the folders shared by all projects |
 | `packages/lsappinfo`, `packages/softwareupdate`, `packages/cargo`, `containers/docker`, `vms/virtualbox`, `system/socket_files` | Not covered: what is installed and running besides processes |
 | `system/suid`, `system/sgid` | Covered in part: `setuid_programs`, in the folders programs are kept in and each user's own. UAC looks through the whole disk |
-| `bodyfile/bodyfile`, `hash_executables/hash_executables` | Not covered: a listing of every file with its times, and a hash of every program |
+| `bodyfile/bodyfile`, `hash_executables/hash_executables` | Covered: `file_listing` (2026-12-20), every file and folder of the machine's own volumes with its times, owner, mode and flags, and the hashes of every program by its first bytes, in the full profile. UAC's bodyfile form is not written yet |
 
 Out of scope:
 
