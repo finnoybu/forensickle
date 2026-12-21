@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compare as harness  # noqa: E402
+from remote import Machine  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 WINDOWS = os.name == "nt"
@@ -152,8 +153,16 @@ def main() -> int:
     parser.add_argument("--allow-empty", nargs="*", default=[], metavar="ARTIFACT",
                         help="artifacts known to have no records on this machine: for these, and only these, "
                              "'nothing to compare' does not fail the run")
+    parser.add_argument("--ssh", metavar="OPTIONS AND MACHINE",
+                        help="run both tools on another machine over SSH, as root, and compare here: what "
+                             "would follow `ssh` on a command line. --agent and --velociraptor are then "
+                             "paths on that machine")
     args = parser.parse_args()
     sys.stdout.reconfigure(errors="replace")
+    machine = Machine(args.ssh)
+    if not machine.here and args.agent is None:
+        print("error: with --ssh, give --agent as a path on the other machine", file=sys.stderr)
+        return 2
 
     agent = args.agent
     if agent is None:
@@ -164,7 +173,7 @@ def main() -> int:
             return 2
         agent = ROOT / "agent" / "target" / "release" / ("forensickle-agent.exe" if WINDOWS else "forensickle-agent")
     for tool in (agent, args.velociraptor):
-        if not tool.is_file():
+        if not machine.has(tool):
             print(f"error: {tool} not found", file=sys.stderr)
             return 2
 
@@ -184,10 +193,7 @@ def main() -> int:
     }), encoding="utf-8")
 
     print(f"Collecting {', '.join(artifacts)} with Forensickle...")
-    collected = subprocess.run(
-        [str(agent), "collect", "--profile", str(profile), "--output", str(out / "ours")],
-        capture_output=True, encoding="utf-8", errors="replace",
-    )
+    collected = machine.collect(agent, profile, out / "ours")
     if collected.returncode != 0:
         print(f"error: the agent failed: {collected.stderr.strip() or collected.stdout.strip()}", file=sys.stderr)
         return 2
@@ -216,7 +222,7 @@ def main() -> int:
                 extra = ["--definitions", str(folder)]
             # Captured as bytes: a shell redirect would re-encode the output.
             with theirs.open("wb") as sink:
-                ran = subprocess.run(
+                ran = machine.run(
                     # A mapping may give the artifact parameters ("args").
                     [str(args.velociraptor), *extra, "artifacts", "collect", source, "--format=json",
                      *mapping.get("args", [])],
