@@ -40,9 +40,9 @@ log "the installer"
 "$V" "$vm" click 693 512; sleep 16        # Continue (recovery window)
 "$V" "$vm" click 512 634; sleep 12        # Continue (installer, first try)
 "$V" "$vm" click 512 634; sleep 10        # Continue (it is busy the first time)
-"$V" "$vm" click 557 634; sleep 3         # Agree
-"$V" "$vm" click 570 444; sleep 8         # Agree (the sheet)
-"$V" "$vm" click 416 483; sleep 1         # Macintosh HD
+"$V" "$vm" click 557 634; sleep 8         # Agree (the sheet takes a moment on Sequoia)
+"$V" "$vm" click 570 444; sleep 10        # Agree (the sheet)
+"$V" "$vm" click 416 483; sleep 2         # Macintosh HD
 "$V" "$vm" click 557 634; sleep 30        # Continue
 "$V" "$vm" shot "$shots/install-started.png" >/dev/null
 log "look at $shots/install-started.png: it should say the install is running"
