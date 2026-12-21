@@ -18,6 +18,14 @@
 //!                edited, from its `*` line); the last `search_pattern`,
 //!                `substitute_pattern` and `replacement`; the `buffer`
 //!                list where kept. Anything else is `other`
+//!   `neovim`     `main.shada` (under `~/.local/state/nvim/shada`, or
+//!                `~/.local/share` before Neovim 0.8), read item by item:
+//!                the same records as vim's, each with the `time` it was
+//!                written, and besides them the `change` list, the
+//!                `variable`s kept (`text` is `NAME = value`) and the
+//!                `header` (which Neovim wrote it). `line` is the item's
+//!                number in the file. A file cut short gives what came
+//!                before, and an entry with the `error`
 //!   `python`, `sqlite3`, `psql`, `mysql`, `mariadb`, `node`, `redis-cli`,
 //!   `valkey-cli`: a `command` for each entry. None of these keep times.
 //!                MySQL's and MariaDB's files, written by libedit, escape
@@ -202,6 +210,14 @@ impl Parser for ProgramHistories {
                 entry.insert("line".into(), json!(line));
                 entry
             };
+            if program == "neovim" {
+                let bytes = source.whole().map_err(|error| ParseError::Io {
+                    path: source.original_path.clone(),
+                    source: error,
+                })?;
+                shada(&bytes, nvim_home(&source.original_path), &new, &mut entries);
+                continue;
+            }
             let text = match text_of(source)? {
                 Ok(text) => text,
                 Err(why) => {
@@ -238,6 +254,7 @@ fn program(path: &str) -> &'static str {
         ".valkeycli_history" => "valkey-cli",
         ".lesshst" => "less",
         ".wget-hsts" => "wget",
+        name if name.ends_with(".shada") => "neovim",
         _ => "other",
     }
 }
@@ -781,6 +798,270 @@ fn bookmarks(source: &SourceFile, document: &roxmltree::Document<'_>, entries: &
     }
 }
 
+// ---------------------------------------------------------------- Neovim
+
+/// A MessagePack value: the bytes it is written in, read from `at`.
+/// Binary strings are given as text; an extension as its type and bytes'
+/// count.
+fn msgpack(bytes: &[u8], at: &mut usize, depth: usize) -> Option<Value> {
+    if depth > 64 {
+        return None;
+    }
+    fn take<'b>(bytes: &'b [u8], at: &mut usize, count: usize) -> Option<&'b [u8]> {
+        let slice = bytes.get(*at..at.checked_add(count)?)?;
+        *at += count;
+        Some(slice)
+    }
+    fn number(bytes: &[u8], at: &mut usize, count: usize) -> Option<u64> {
+        Some(
+            take(bytes, at, count)?
+                .iter()
+                .fold(0u64, |sum, byte| (sum << 8) | u64::from(*byte)),
+        )
+    }
+    let text = |at: &mut usize, count: usize| -> Option<Value> {
+        Some(json!(String::from_utf8_lossy(take(bytes, at, count)?)))
+    };
+    let first = *bytes.get(*at)?;
+    *at += 1;
+    let list = |at: &mut usize, count: usize| -> Option<Value> {
+        let mut items = Vec::new();
+        for _ in 0..count {
+            items.push(msgpack(bytes, at, depth + 1)?);
+        }
+        Some(Value::Array(items))
+    };
+    let map = |at: &mut usize, count: usize| -> Option<Value> {
+        let mut out = Map::new();
+        for _ in 0..count {
+            let key = match msgpack(bytes, at, depth + 1)? {
+                Value::String(key) => key,
+                other => other.to_string(),
+            };
+            out.insert(key, msgpack(bytes, at, depth + 1)?);
+        }
+        Some(Value::Object(out))
+    };
+    let ext = |at: &mut usize, count: usize| -> Option<Value> {
+        let kind = take(bytes, at, 1)?[0] as i8;
+        take(bytes, at, count)?;
+        Some(json!({ "ext": kind, "size": count }))
+    };
+    Some(match first {
+        0x00..=0x7f => json!(first),
+        0x80..=0x8f => map(at, usize::from(first & 0x0f))?,
+        0x90..=0x9f => list(at, usize::from(first & 0x0f))?,
+        0xa0..=0xbf => text(at, usize::from(first & 0x1f))?,
+        0xc0 => Value::Null,
+        0xc2 => json!(false),
+        0xc3 => json!(true),
+        0xc4 | 0xd9 => {
+            let count = number(bytes, at, 1)? as usize;
+            text(at, count)?
+        }
+        0xc5 | 0xda => {
+            let count = number(bytes, at, 2)? as usize;
+            text(at, count)?
+        }
+        0xc6 | 0xdb => {
+            let count = number(bytes, at, 4)? as usize;
+            text(at, count)?
+        }
+        0xc7 => {
+            let count = number(bytes, at, 1)? as usize;
+            ext(at, count)?
+        }
+        0xc8 => {
+            let count = number(bytes, at, 2)? as usize;
+            ext(at, count)?
+        }
+        0xc9 => {
+            let count = number(bytes, at, 4)? as usize;
+            ext(at, count)?
+        }
+        0xca => json!(f32::from_bits(number(bytes, at, 4)? as u32)),
+        0xcb => json!(f64::from_bits(number(bytes, at, 8)?)),
+        0xcc => json!(number(bytes, at, 1)?),
+        0xcd => json!(number(bytes, at, 2)?),
+        0xce => json!(number(bytes, at, 4)?),
+        0xcf => json!(number(bytes, at, 8)?),
+        0xd0 => json!(number(bytes, at, 1)? as u8 as i8),
+        0xd1 => json!(number(bytes, at, 2)? as u16 as i16),
+        0xd2 => json!(number(bytes, at, 4)? as u32 as i32),
+        0xd3 => json!(number(bytes, at, 8)? as i64),
+        0xd4 => ext(at, 1)?,
+        0xd5 => ext(at, 2)?,
+        0xd6 => ext(at, 4)?,
+        0xd7 => ext(at, 8)?,
+        0xd8 => ext(at, 16)?,
+        0xdc => {
+            let count = number(bytes, at, 2)? as usize;
+            list(at, count)?
+        }
+        0xdd => {
+            let count = number(bytes, at, 4)? as usize;
+            list(at, count)?
+        }
+        0xde => {
+            let count = number(bytes, at, 2)? as usize;
+            map(at, count)?
+        }
+        0xdf => {
+            let count = number(bytes, at, 4)? as usize;
+            map(at, count)?
+        }
+        0xe0..=0xff => json!(first as i8),
+        0xc1 => return None,
+    })
+}
+
+/// The person's home, for a ShaDa file under `~/.local`.
+fn nvim_home(path: &str) -> &str {
+    path.split_once("/.local/").map_or("", |(home, _)| home)
+}
+
+/// Neovim's ShaDa file: a run of items, each its kind, the time it was
+/// written (seconds), its length, and a MessagePack value. What each holds
+/// is as `:h shada-format` gives it, with its defaults where a key is left
+/// out.
+fn shada(
+    bytes: &[u8],
+    home: &str,
+    new: &dyn Fn(&str, usize) -> Map<String, Value>,
+    entries: &mut Vec<Value>,
+) {
+    let mut at = 0;
+    let mut number = 0;
+    while at < bytes.len() {
+        number += 1;
+        let head = (|| {
+            let kind = msgpack(bytes, &mut at, 0)?.as_u64()?;
+            let time = msgpack(bytes, &mut at, 0)?.as_u64()?;
+            let length = usize::try_from(msgpack(bytes, &mut at, 0)?.as_u64()?).ok()?;
+            let end = at.checked_add(length).filter(|end| *end <= bytes.len())?;
+            Some((kind, time, end))
+        })();
+        let Some((kind, time, end)) = head else {
+            let mut entry = new("other", number);
+            entry.insert(
+                "error".into(),
+                json!(format!(
+                    "the item at byte {at} could not be read; the rest is left"
+                )),
+            );
+            entries.push(Value::Object(entry));
+            return;
+        };
+        let data = msgpack(&bytes[..end], &mut at, 0).unwrap_or(Value::Null);
+        at = end;
+        let time = (time > 0).then(|| time as i64 * 1000);
+        let text_of = |value: &Value| value.as_str().map(str::to_string);
+        let place = |entry: &mut Map<String, Value>, item: &Value| {
+            let target = item.get("f").and_then(Value::as_str).unwrap_or_default();
+            entry.insert("target_path".into(), json!(vim_path(home, target)));
+            entry.insert(
+                "line_number".into(),
+                json!(item.get("l").and_then(Value::as_i64).unwrap_or(1)),
+            );
+            entry.insert(
+                "column".into(),
+                json!(item.get("c").and_then(Value::as_i64).unwrap_or(0)),
+            );
+        };
+        let mark_name = |item: &Value| {
+            let code = item
+                .get("n")
+                .and_then(Value::as_u64)
+                .unwrap_or(u64::from(b'"'));
+            u32::try_from(code)
+                .ok()
+                .and_then(char::from_u32)
+                .map(|c| c.to_string())
+        };
+        let mut push = |record: &str, fill: &dyn Fn(&mut Map<String, Value>)| {
+            let mut entry = new(record, number);
+            entry.insert("time".into(), json!(time));
+            fill(&mut entry);
+            entries.push(Value::Object(entry));
+        };
+        match kind {
+            1 => push("header", &|entry| {
+                entry.insert("text".into(), json!(data.to_string()));
+            }),
+            2 => {
+                let substitute = data.get("ss").and_then(Value::as_bool).unwrap_or(false);
+                let record = if substitute {
+                    "substitute_pattern"
+                } else {
+                    "search_pattern"
+                };
+                push(record, &|entry| {
+                    entry.insert("text".into(), json!(data.get("sp").and_then(text_of)));
+                });
+            }
+            3 => push("replacement", &|entry| {
+                entry.insert("text".into(), json!(data.get(0).and_then(text_of)));
+            }),
+            4 => {
+                let record = match data.get(0).and_then(Value::as_u64) {
+                    Some(0) => "command",
+                    Some(1) => "search",
+                    Some(2) => "expression",
+                    Some(3) => "input",
+                    Some(4) => "debug",
+                    _ => "other",
+                };
+                push(record, &|entry| {
+                    entry.insert("text".into(), json!(data.get(1).and_then(text_of)));
+                });
+            }
+            5 => push("register", &|entry| {
+                let lines: Vec<String> = data
+                    .get("rc")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(text_of)
+                    .collect();
+                let kind = match data.get("rt").and_then(Value::as_u64).unwrap_or(0) {
+                    0 => "CHAR",
+                    1 => "LINE",
+                    2 => "BLOCK",
+                    _ => "other",
+                };
+                let name = data
+                    .get("n")
+                    .and_then(Value::as_u64)
+                    .and_then(|code| u32::try_from(code).ok())
+                    .and_then(char::from_u32)
+                    .map(|c| c.to_string());
+                entry.insert("mark".into(), json!(name));
+                entry.insert("register_type".into(), json!(kind));
+                entry.insert("text".into(), json!(lines.join("\n")));
+            }),
+            6 => push("variable", &|entry| {
+                let name = data.get(0).and_then(text_of).unwrap_or_default();
+                let value = data.get(1).cloned().unwrap_or(Value::Null);
+                entry.insert("text".into(), json!(format!("{name} = {value}")));
+            }),
+            7 | 10 => push("file_mark", &|entry| {
+                entry.insert("mark".into(), json!(mark_name(&data)));
+                place(entry, &data);
+            }),
+            8 => push("jump", &|entry| place(entry, &data)),
+            11 => push("change", &|entry| place(entry, &data)),
+            9 => {
+                for item in data.as_array().into_iter().flatten() {
+                    push("buffer", &|entry| place(entry, item));
+                }
+            }
+            _ => push("other", &|entry| {
+                entry.insert("text".into(), json!(data.to_string()));
+            }),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -995,5 +1276,196 @@ $2nd\n\
             "<xbel>",
         );
         assert!(broken[0]["error"].as_str().unwrap().contains("not read"));
+    }
+    /// MessagePack, as Neovim writes it, for the made-up ShaDa below.
+    enum Mp<'a> {
+        U(u64),
+        S(&'a str),
+        B(bool),
+        A(Vec<Mp<'a>>),
+        M(Vec<(&'a str, Mp<'a>)>),
+    }
+
+    fn pack(value: &Mp, out: &mut Vec<u8>) {
+        match value {
+            Mp::U(n) if *n < 128 => out.push(*n as u8),
+            Mp::U(n) => {
+                out.push(0xcf);
+                out.extend_from_slice(&n.to_be_bytes());
+            }
+            Mp::S(text) => {
+                out.push(0xd9);
+                out.push(text.len() as u8);
+                out.extend_from_slice(text.as_bytes());
+            }
+            Mp::B(flag) => out.push(if *flag { 0xc3 } else { 0xc2 }),
+            Mp::A(items) => {
+                out.push(0x90 | items.len() as u8);
+                for item in items {
+                    pack(item, out);
+                }
+            }
+            Mp::M(pairs) => {
+                out.push(0x80 | pairs.len() as u8);
+                for (key, item) in pairs {
+                    // Neovim 0.10 writes keys as binary strings.
+                    out.push(0xc4);
+                    out.push(key.len() as u8);
+                    out.extend_from_slice(key.as_bytes());
+                    pack(item, out);
+                }
+            }
+        }
+    }
+
+    fn item(kind: u64, time: u64, data: Mp, out: &mut Vec<u8>) {
+        let mut body = Vec::new();
+        pack(&data, &mut body);
+        pack(&Mp::U(kind), out);
+        pack(&Mp::U(time), out);
+        pack(&Mp::U(body.len() as u64), out);
+        out.extend_from_slice(&body);
+    }
+
+    #[test]
+    fn neovim_shada_is_read_item_by_item() {
+        use Mp::*;
+        let mut bytes = Vec::new();
+        item(
+            1,
+            1_709_285_000,
+            M(vec![
+                ("generator", S("nvim")),
+                ("version", S("NVIM v0.10.4")),
+            ]),
+            &mut bytes,
+        );
+        item(
+            2,
+            1_709_285_100,
+            M(vec![("sp", S("needle")), ("sb", B(true))]),
+            &mut bytes,
+        );
+        item(
+            2,
+            1_709_285_110,
+            M(vec![("sp", S("old")), ("ss", B(true))]),
+            &mut bytes,
+        );
+        item(3, 1_709_285_120, A(vec![S("new")]), &mut bytes);
+        item(
+            4,
+            1_709_285_200,
+            A(vec![U(0), S("w /tmp/out.txt")]),
+            &mut bytes,
+        );
+        item(
+            4,
+            1_709_285_210,
+            A(vec![U(1), S("needle"), U(47)]),
+            &mut bytes,
+        );
+        item(
+            5,
+            1_709_285_300,
+            M(vec![
+                ("n", U(u64::from(b'a'))),
+                ("rc", A(vec![S("one"), S("two")])),
+                ("rt", U(1)),
+            ]),
+            &mut bytes,
+        );
+        item(
+            7,
+            1_709_285_400,
+            M(vec![
+                ("n", U(u64::from(b'0'))),
+                ("f", S("/home/ada/notes.txt")),
+                ("l", U(3)),
+            ]),
+            &mut bytes,
+        );
+        item(
+            8,
+            1_709_285_500,
+            M(vec![("f", S("~/notes.txt")), ("l", U(7)), ("c", U(2))]),
+            &mut bytes,
+        );
+        item(
+            9,
+            1_709_285_600,
+            A(vec![
+                M(vec![("f", S("/home/ada/a.txt"))]),
+                M(vec![("f", S("/home/ada/b.txt")), ("l", U(4))]),
+            ]),
+            &mut bytes,
+        );
+        item(
+            10,
+            1_709_285_700,
+            M(vec![
+                ("f", S("/home/ada/notes.txt")),
+                ("n", U(u64::from(b'x'))),
+            ]),
+            &mut bytes,
+        );
+        item(
+            11,
+            1_709_285_800,
+            M(vec![("f", S("/home/ada/notes.txt")), ("l", U(9))]),
+            &mut bytes,
+        );
+        item(6, 1_709_285_900, A(vec![S("LAB"), U(42)]), &mut bytes);
+        let source = SourceFile::from_bytes("/home/ada/.local/state/nvim/shada/main.shada", bytes);
+        let entries = ProgramHistories.parse(&[source]).unwrap();
+        crate::assert_declared_fields("program_histories", HISTORY_FIELDS, &entries);
+        let got: Vec<(&str, Value)> = entries
+            .iter()
+            .map(|e| (e["record"].as_str().unwrap(), e["text"].clone()))
+            .collect();
+        assert_eq!(entries[0]["program"], "neovim");
+        assert_eq!(got[1], ("search_pattern", json!("needle")));
+        assert_eq!(got[2], ("substitute_pattern", json!("old")));
+        assert_eq!(got[3], ("replacement", json!("new")));
+        assert_eq!(got[4], ("command", json!("w /tmp/out.txt")));
+        assert_eq!(got[5], ("search", json!("needle")));
+        assert_eq!(entries[4]["time"], 1_709_285_200_000i64);
+        assert_eq!(entries[4]["line"], 5);
+        let register = &entries[6];
+        assert_eq!(register["mark"], "a");
+        assert_eq!(register["register_type"], "LINE");
+        assert_eq!(register["text"], "one\ntwo");
+        let mark = &entries[7];
+        assert_eq!(
+            (mark["record"].as_str(), mark["mark"].as_str()),
+            (Some("file_mark"), Some("0"))
+        );
+        assert_eq!(
+            (mark["line_number"].as_i64(), mark["column"].as_i64()),
+            (Some(3), Some(0))
+        );
+        assert_eq!(entries[8]["target_path"], "/home/ada/notes.txt");
+        assert_eq!(entries[8]["column"], 2);
+        assert_eq!(entries[9]["record"], "buffer");
+        assert_eq!(entries[10]["record"], "buffer");
+        assert_eq!(entries[10]["line_number"], 4);
+        assert_eq!(entries[10]["line"], 10);
+        assert_eq!(entries[11]["mark"], "x");
+        assert_eq!(entries[12]["record"], "change");
+        assert_eq!(entries[12]["line_number"], 9);
+        assert_eq!(got[13], ("variable", json!("LAB = 42")));
+
+        // A file cut short keeps what came before, and says where it stopped.
+        let mut cut = Vec::new();
+        item(4, 1_709_285_200, A(vec![U(0), S("q")]), &mut cut);
+        cut.extend_from_slice(&[4, 0xce, 0, 0]);
+        let source = SourceFile::from_bytes("/home/ada/.local/state/nvim/shada/main.shada", cut);
+        let entries = ProgramHistories.parse(&[source]).unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["text"], "q");
+        assert!(entries[1]["error"]
+            .as_str()
+            .unwrap()
+            .contains("could not be read"));
     }
 }

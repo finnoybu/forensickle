@@ -2359,6 +2359,25 @@ daemon with no rules, was read as it was.
   and are not read. A host key that `sshd_config` keeps somewhere else
   is not followed.
 
+### Neovim's ShaDa file (`program_histories`, 2026-12-20)
+
+Checked on Debian 13 (Neovim 0.10.4) and Rocky Linux 10 (Neovim 0.10.1
+from EPEL), after a person and root edited files through a terminal:
+searches, a substitution, yanks into named registers, marks set by hand,
+an `input()` answered, a global variable set, a file written elsewhere.
+
+- **Item by item**: every item in `main.shada` (40 on each machine) agrees
+  with Python's `msgpack` reading the same file: its kind, the time it
+  was written, and what it holds (the text, the register's name, type and
+  lines, the mark's name, file, line and column).
+- **Agrees with Neovim's own**: the command, search and input history
+  with `:history`, the registers with `:registers`, the file marks with
+  `:marks`.
+- **Kept as stored**: Neovim folds repeated jumps as it reads the file
+  (5 shown by `:jumps` of the 7 stored); all 7 are given, as for vim.
+- **Times**: each item has the time Neovim wrote it, where vim's file
+  gives times only to some lines.
+
 ### Credential files (`credential_files`, 2026-12-20)
 
 Checked on Debian 13, after making the files with the tools themselves
