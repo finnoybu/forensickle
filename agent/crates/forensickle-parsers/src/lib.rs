@@ -93,6 +93,7 @@ mod mac_containers;
 mod mac_databases;
 mod mac_directory_services;
 mod mac_fsevents;
+mod mac_apple_services;
 mod mac_interactions;
 mod mac_keychain;
 mod mac_keychain_access;
@@ -659,6 +660,9 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_app_lists::SpotlightAppList,
     &mac_apple::Notifications,
     &mac_interactions::ContactInteractions,
+    &mac_apple_services::AuthKit,
+    &mac_apple_services::SiriSessions,
+    &mac_apple_services::WifiIntelligence,
     &mac_containers::AppSandboxes,
     &mac_terminal_state::TerminalSavedState,
     &mac_quicklook::QuicklookCache,

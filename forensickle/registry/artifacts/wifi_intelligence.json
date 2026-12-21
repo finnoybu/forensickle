@@ -1,0 +1,25 @@
+{
+  "artifact_id": "wifi_intelligence",
+  "display_name": "Wi-Fi Joins and Leaves",
+  "category": "Network",
+  "description": "Each time the Mac joined or left a Wi-Fi network, as the system's own intelligence noted it for its suggestions: the network's name and when. It reaches further back than the list of known networks, which keeps only the last time each was joined.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/IntelligencePlatform/Artifacts/internal/views.db",
+        "~/Library/IntelligencePlatform/Artifacts/internal/views.db-wal",
+        "~/Library/IntelligencePlatform/Artifacts/internal/views.db-shm"
+      ],
+      "module": "wifi_intelligence",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "device_usage"
+  ]
+}

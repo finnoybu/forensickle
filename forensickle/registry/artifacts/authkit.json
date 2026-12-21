@@ -1,0 +1,31 @@
+{
+  "artifact_id": "authkit",
+  "display_name": "Apple Account Sign-ins and Devices",
+  "category": "System and Software",
+  "description": "What the Apple account on a Mac has been used for, from the databases of the daemon that signs in with it: each application or site signed in to with the Apple account, with its developer, what it was given, when, and the address made for that developer in place of the person's own; every device signed in to the same account, with its name, model, serial number, system and whether it is trusted; the devices removed from it; and the private addresses made. It names the person's other devices and the services they use the account for.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/com.apple.akd/authorization.db",
+        "~/Library/Application Support/com.apple.akd/authorization.db-wal",
+        "~/Library/Application Support/com.apple.akd/authorization.db-shm",
+        "~/Library/Application Support/com.apple.akd/devicelist.db",
+        "~/Library/Application Support/com.apple.akd/devicelist.db-wal",
+        "~/Library/Application Support/com.apple.akd/devicelist.db-shm",
+        "~/Library/Application Support/com.apple.akd/privateEmails.db",
+        "~/Library/Application Support/com.apple.akd/privateEmails.db-wal",
+        "~/Library/Application Support/com.apple.akd/privateEmails.db-shm"
+      ],
+      "module": "authkit",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "account_activity",
+    "device_usage"
+  ]
+}

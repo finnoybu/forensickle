@@ -1,0 +1,25 @@
+{
+  "artifact_id": "siri_sessions",
+  "display_name": "Siri Sessions",
+  "category": "File and Folder Activity",
+  "description": "The sessions held with Siri on a current macOS, from the store it keeps them in: each thing said, by the person and by the assistant, with the words, when, which assistant answered and the outside service a question was passed to; each session's title and summary; and the files and pictures a session made or took. These are a person's own words.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/Library/Daemon Containers/*/Data/AgentSessionKit/AgentSessionStore.sqlite",
+        "~/Library/Daemon Containers/*/Data/AgentSessionKit/AgentSessionStore.sqlite-wal",
+        "~/Library/Daemon Containers/*/Data/AgentSessionKit/AgentSessionStore.sqlite-shm"
+      ],
+      "module": "siri_sessions",
+      "source_type": "sqlite_database"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "communication"
+  ]
+}

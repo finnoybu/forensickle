@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 210 artifacts
-Forensickle has for macOS, 208 of them read by a parser.
+of eight tools and collections, one by one, against the 213 artifacts
+Forensickle has for macOS, 211 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -49,7 +49,7 @@ Each item is one of:
 |---|---|---|---|---|---|
 | Velociraptor's own macOS artifacts (28) | 21 | 0 | 0 | 2 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 19 | 0 | 0 | 3 | 5 |
-| mac_apt plugins for macOS (58) | 49 | 0 | 0 | 9 | 0 |
+| mac_apt plugins for macOS (58) | 52 | 0 | 0 | 6 | 0 |
 | osquery tables that a Mac has (158) | 89 | 0 | 3 | 36 | 30 |
 | UAC artifacts for macOS (231) | 89 | 1 | 2 | 117 | 22 |
 | Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
@@ -64,15 +64,16 @@ not read; an item covered in part is counted as covered.
 
 What the counts say:
 
-- **Two hundred and two artifacts are covered,** 53 of them the
-  AI tool artifacts and 155 the rest: `process_list`,
+- **Two hundred and eleven artifacts are covered,** 53 of them the
+  AI tool artifacts and 158 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `launch_services`,
   `launchpad_items`, `spotlight_app_list`, `code_signatures`,
-  `contact_interactions`, `app_sandboxes`, `xprotect_reports`,
+  `contact_interactions`, `authkit`, `siri_sessions`,
+  `wifi_intelligence`, `app_sandboxes`, `xprotect_reports`,
   `terminal_saved_state`, `quicklook_cache`, `directory_services`,
   `less_history`, `file_listing`,
   `quarantine_events`,
@@ -499,7 +500,10 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `cfurl_cache` | Covered: `app_network_cache`. On the test Mac 2026-12-15: 539 responses in 39 caches, the count `sqlite3` gives |
 | `applist`, `launchpad` | Covered: `spotlight_app_list`, `launchpad_items` (2026-12-20). Beside them `launch_services` reads what Launch Services itself has registered, which no tool here reads |
 | `quicklook`, `terminalstate`, `domains`, `lesshst` | Covered: `quicklook_cache`, `terminal_saved_state`, `directory_services`, `less_history` (2026-12-20). The thumbnail cache's folder is kept from every program on macOS 12 and 27, so the cache is read where a version lets it be, or from an image |
-| `akd`, `ard`, `calculator`, `iCloud`, `iDeviceInfo`, `msrdc`, `screensharing`, `siri`, `wifi_intelligence` | Not covered: none of these has a source on the test Macs (Siri's sessions, the Wi-Fi intelligence database and the calculator's history are kept by newer versions; the AuthKit, Remote Desktop, iCloud Drive session, iPod and Screen Sharing files were not there), so they wait for a Mac that has them |
+| `akd` | Covered: `authkit` (2026-12-20). On the test Mac running macOS 27: 76 applications signed in to with the Apple account, each named, 4 devices and 3 private addresses. It also gives what the plugin leaves: the scopes, the identifiers and the devices removed |
+| `wifi_intelligence` | Covered: `wifi_intelligence` (2026-12-20), an entry for each join and each leave, 3 on the test Mac. The plugin pairs them into stays on a network; the events are the same |
+| `siri` | Covered: `siri_sessions` (2026-12-20). The store is there on macOS 27 and holds no session on the test Mac, so it is read on made-up data |
+| `ard`, `calculator`, `iCloud`, `iDeviceInfo`, `msrdc`, `screensharing` | Not covered: none of these has a source on either test Mac, looked for with Full Disk Access on macOS 12 and macOS 27 (no calculator history, Remote Desktop caches, iCloud Drive session database, iPod preferences, Screen Sharing client preferences or Microsoft Remote Desktop), so they wait for a Mac that has them |
 | `utmpx` | Covered: `utmpx` |
 | `safaricookies` | Covered: `browser_cookies`, from Safari's own file of cookies. The list of sites Safari will reach only securely, which the plugin reads beside it, is not read |
 
