@@ -26,6 +26,7 @@ and off, takes snapshots, and the engine runs unlicensed under `vmrun`.
 | `new-vm.sh <name> <guest> <iso>` | makes `~/VMs/<name>/` with a flat sparse disk, the install image as a second disk, EFI, NAT networking, VNC on 127.0.0.1 |
 | `vm.sh <name> <action>` | start, stop, status, console screenshot, keys, clicks, the guest's address, SSH into it, snapshots |
 | `provision.sh <name> account` | with the VM off: a `probe` administrator with the host's key, SSH on, sudo without a password, Setup Assistant marked done, written straight onto the VM's data volume |
+| `provision.sh <name> autologin` | with the VM off: the probe user logged in at the console at every boot (`/etc/kcpassword` and the loginwindow preference), so the nudges have a window session to run in |
 | `provision.sh <name> daemon` | with the VM off: a launch daemon that, at every boot, turns Remote Login on the way System Settings does, keeps the VM awake, sets the clock, and logs the network from inside to `/private/var/log/probe-boot.log` |
 | `provision.sh <name> bootlog` | with the VM off: prints that log |
 | `provision.sh <name> fda` | with the VM off, after its first boot: Full Disk Access for SSH sessions, as a row in the system's privacy database |
@@ -70,9 +71,11 @@ probe/vm/vm.sh macos13 snapshot baseline
 Then the probe runs against it through its disk:
 
 ```
-probe/vm/provision.sh macos13 fda      # once, after the first boot made the privacy database
-probe/vm/provision.sh macos13 daemon   # once
-probe/run.sh vm:macos13 13-intel
+probe/vm/provision.sh macos13 fda        # once, after the first boot made the privacy database
+probe/vm/provision.sh macos13 daemon     # once
+probe/vm/provision.sh macos13 autologin  # once, for the nudges
+probe/run.sh vm:macos13 13-intel                 # the fresh system
+NUDGE=1 probe/run.sh vm:macos13 13-intel-used    # after using each feature once
 ```
 
 On a host whose Fusion networking works, SSH is the alternative:

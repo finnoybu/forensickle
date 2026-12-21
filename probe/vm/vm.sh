@@ -37,7 +37,9 @@ guest_ip() {
 }
 
 case $action in
-    start)    "${vmrun[@]}" start "$vmx" nogui ;;
+    start)
+        [[ -e $dir/.attached ]] && { echo "vm.sh: $name's disk is mounted on the host; unmount it first" >&2; exit 1; }
+        "${vmrun[@]}" start "$vmx" nogui ;;
     stop)     "${vmrun[@]}" stop "$vmx" soft ;;
     kill)     "${vmrun[@]}" stop "$vmx" hard ;;
     reset)    "${vmrun[@]}" reset "$vmx" hard ;;

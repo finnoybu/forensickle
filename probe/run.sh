@@ -3,6 +3,7 @@
 #
 #   probe/run.sh <ssh host> <label>        e.g. probe/run.sh ventura-vm 13-intel
 #   probe/run.sh local <label>             this Mac itself (uses sudo when it is passwordless)
+#   NUDGE=1 probe/run.sh vm:<name> <label> the same, after running nudge.zsh in the VM
 #   probe/run.sh vm:<name> <label>         a Fusion VM made by probe/vm/, through its
 #                                          disk: each script is queued for the VM's
 #                                          boot daemon, the VM runs it as root and
@@ -23,31 +24,10 @@ out="$root/var/probe/$label"
 mkdir -p "$out"
 
 vm=${host#vm:}
-[[ $host == vm:* ]] && vm_sh="$here/vm/vm.sh" && provision="$here/vm/provision.sh"
 
 run_in_vm() {  # run_in_vm <output file name> <script> [files...]: one boot of the VM
     local result=$1 script=$2; shift 2
-    local job; job=$(mktemp /tmp/probe-job.XXXXXX)
-    # The files go beside the script in the VM; the job names them there.
-    local files=("$script") args=()
-    local f; for f in "$@"; do files+=("$f"); args+=("/private/var/db/probe/$(basename "$f")"); done
-    printf '/bin/zsh /private/var/db/probe/%s %s > /private/var/db/probe/%s\n' \
-        "$(basename "$script")" "${args[*]:-}" "$result" >"$job"
-    "$provision" "$vm" job "$job" "${files[@]}"
-    rm -f "$job" "$out/$result" "$out/job.log" "$out/job.done"
-    "$vm_sh" "$vm" start >/dev/null
-    "$vm_sh" "$vm" wait-off 2400 >&2
-    # The daemon renames the job to job.done when it has run: until that
-    # shows, the disk is being read before the VM's last writes landed.
-    local tries
-    for tries in $(seq 1 10); do
-        "$provision" "$vm" fetch "$out" job.done job.log "$result" 2>/dev/null
-        [[ -s $out/job.done && -s $out/$result ]] && break
-        echo "probe: the VM's results are not visible yet, waiting" >&2
-        sleep 15
-    done
-    [[ -s $out/job.done ]] || { echo "probe: the VM never ran the job" >&2; exit 1; }
-    [[ -s $out/$result ]] || { echo "probe: the VM produced no $result; its job.log:" >&2; cat "$out/job.log" >&2; exit 1; }
+    "$here/vm/job.sh" "$vm" "$out" "$result" "$script" "$@" >/dev/null
 }
 
 run_remote() {  # run_remote <script> [args] < nothing; the script goes over stdin
@@ -60,6 +40,12 @@ run_remote() {  # run_remote <script> [args] < nothing; the script goes over std
         ssh -o BatchMode=yes -o ConnectTimeout=15 ${SSH_OPTS:-} "$host" "sudo -n zsh -s $*" <"$script"
     fi
 }
+
+if [[ ${NUDGE:-} == 1 && $host == vm:* ]]; then
+    echo "[0/4] nudging the VM's features into use" >&2
+    run_in_vm nudge.out "$here/nudge.zsh"
+    cat "$out/job.log" >&2
+fi
 
 echo "[1/4] listing $host into $out" >&2
 if [[ $host == vm:* ]]; then

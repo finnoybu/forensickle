@@ -76,6 +76,9 @@ def normalize(path: str) -> str:
 
 
 def alias_pattern(pattern: str) -> str:
+    # The data volume's paths are listed as the paths they are reached by.
+    if pattern.startswith(DATA_VOLUME + "/"):
+        pattern = pattern[len(DATA_VOLUME):]
     for alias, real in ALIASES:
         if pattern == alias or pattern.startswith(alias + "/"):
             return real + pattern[len(alias):]
@@ -226,6 +229,7 @@ GENERIC = {
     "Caches", "Logs", "logs", "log", "Containers", "Group Containers", "MacOS", "Resources",
     "private", "var", "db", "etc", "Users", "System", "Volumes", "config", ".config", "state",
     "streams", "Store", "Archives", "Documents", "Local", "Current", "tmp", "Shared", "Saved Application State",
+    "Profiles", "Profile", "Sessions", "Session", "Extensions", "Support", "Frameworks", "Settings",
 }
 
 
@@ -384,10 +388,10 @@ def status_of(results):
         return "live"
     if any(r["hits"] for r in results):
         return "found"
-    if any(r["elsewhere"] and r["precise"] for r in results):
-        return "elsewhere"
     if any(r["refused"] for r in results):
         return "refused"
+    if any(r["elsewhere"] and r["precise"] for r in results):
+        return "elsewhere"
     return "absent"
 
 

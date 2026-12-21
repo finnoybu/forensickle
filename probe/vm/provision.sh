@@ -10,6 +10,8 @@
 #                                           a row in the system's privacy
 #                                           database, which exists after the
 #                                           VM's first boot
+#   probe/vm/provision.sh <name> autologin  the probe user logged in at the console
+#                                           at every boot, for the nudges
 #   probe/vm/provision.sh <name> daemon     a launch daemon that, at every boot,
 #                                           sets the VM up and runs a queued job
 #   probe/vm/provision.sh <name> job <script> [files...]
@@ -33,31 +35,38 @@ flat="$dir/$name-flat.vmdk"
 user=${PROBE_USER:-probe}
 key=~/.ssh/probe_ed25519
 fusion="/Applications/VMware Fusion.app/Contents/Library"
+clone="$dir/$name-flat.clone.vmdk"
 log() { echo "provision: $*" >&2; }
 
 [[ -f $flat ]] || { log "no flat disk at $flat"; exit 1; }
-if "$fusion/vmrun" -T fusion list | grep -q "$dir/$name.vmx"; then
+if [[ $stage != peek ]] && "$fusion/vmrun" -T fusion list | grep -q "$dir/$name.vmx"; then
     log "$name is running; stop it first"; exit 1
 fi
 # After a power-off the VM's process and lock files linger for a moment;
 # attaching the disk before they are gone gives a stale, partial view.
-for _ in $(seq 1 30); do
-    pgrep -f "vmware-vmx.*$dir/$name.vmx" >/dev/null || { compgen -G "$dir/*.lck" >/dev/null || break; }
-    sleep 1
-done
-if pgrep -f "vmware-vmx.*$dir/$name.vmx" >/dev/null; then
-    log "$name's process is still running; stop it first"; exit 1
+if [[ $stage != peek ]]; then
+    for _ in $(seq 1 30); do
+        pgrep -f "vmware-vmx.*$dir/$name.vmx" >/dev/null || { compgen -G "$dir/*.lck" >/dev/null || break; }
+        sleep 1
+    done
+    if pgrep -f "vmware-vmx.*$dir/$name.vmx" >/dev/null; then
+        log "$name's process is still running; stop it first"; exit 1
+    fi
 fi
 
 attach() {
     # The container's data volume, mounted, and its path.
+    #
+    # Never the image file itself: the VM writes it past the host's page
+    # cache, and attaching it again shows stale pages (files missing,
+    # offline writes lost). A clone (cp -c, instant and sharing blocks on
+    # APFS) is a fresh file and reads what is really on disk. Writes go
+    # to the clone, which detach() then puts in the image's place.
     local disk
-    # The VM writes the raw image past the host's page cache, so without
-    # a flush the next attach sees stale pages: files missing, and writes
-    # that never reach the file.
-    sudo -n purge
-    disk=$(hdiutil attach -imagekey diskimage-class=CRawDiskImage -nomount "$flat" | awk 'NR==1{print $1}')
-    [[ -n $disk ]] || { log "could not attach $flat"; exit 1; }
+    rm -f "$clone"
+    cp -c "$flat" "$clone"
+    disk=$(hdiutil attach -imagekey diskimage-class=CRawDiskImage -nomount "$clone" | awk 'NR==1{print $1}')
+    [[ -n $disk ]] || { log "could not attach $clone"; rm -f "$clone"; exit 1; }
     echo "$disk" >"$dir/.attached"
     sleep 2
     # The APFS container on the disk and the volume with the Data role.
@@ -70,17 +79,15 @@ for c in d.get("Containers",[]):
         for v in c.get("Volumes",[]):
             if "Data" in v.get("Roles",[]): print(v["DeviceIdentifier"]); break
 ' "${disk#/dev/}")
-    [[ -n $container ]] || { log "no APFS data volume on $disk"; detach; exit 1; }
+    [[ -n $container ]] || { log "no APFS data volume on $disk"; detach discard; exit 1; }
     diskutil mount "$container" >/dev/null
     data=$(diskutil info -plist "$container" | plutil -extract MountPoint raw -o - -)
-    [[ -d $data ]] || { log "data volume did not mount"; detach; exit 1; }
-    # The mount point is there before the volume's contents are: wait for
-    # a folder every data volume has.
+    [[ -d $data ]] || { log "data volume did not mount"; detach discard; exit 1; }
     for _ in $(seq 1 20); do
         [[ -d "$data/private/var/db" ]] && break
         sleep 1
     done
-    [[ -d "$data/private/var/db" ]] || { log "data volume mounted but empty at $data"; detach; exit 1; }
+    [[ -d "$data/private/var/db" ]] || { log "data volume mounted but empty at $data"; detach discard; exit 1; }
     # The host ignores ownership on a volume it did not make, and would
     # write every file as "unknown": sshd then refuses the key file and
     # sudo the sudoers file. Owners must be real.
@@ -89,11 +96,18 @@ for c in d.get("Containers",[]):
 }
 
 detach() {
+    # detach          keep the clone's contents: it becomes the VM's disk
+    # detach discard  the clone was only read
     local disk
     sync
     disk=$(cat "$dir/.attached" 2>/dev/null || true)
     [[ -n $disk ]] && hdiutil detach "$disk" -force >/dev/null 2>&1 || true
     rm -f "$dir/.attached"
+    if [[ ${1:-keep} == keep && -f $clone ]]; then
+        mv -f "$clone" "$flat"
+    else
+        rm -f "$clone"
+    fi
 }
 
 node_cmd() {  # dscl against the VM's local directory node
@@ -269,23 +283,65 @@ fetch() {
             log "no $f in the VM"
         fi
     done
+    detach discard
+}
+
+autologin() {
+    # The probe user logged in at the console at every boot, so that the
+    # nudges (which need a window session) can run. The password goes in
+    # /etc/kcpassword the way loginwindow stores it: XOR with a fixed key,
+    # padded to a multiple of 12 bytes.
+    attach
+    local pw; pw=$(cat ~/.ssh/probe_password 2>/dev/null || echo probe)
+    python3 - "$pw" >/tmp/kcpassword <<'PY2'
+import sys
+key = [0x7D, 0x89, 0x52, 0x23, 0xD2, 0xBC, 0xDD, 0xEA, 0xA3, 0xB9, 0x1F]
+pw = sys.argv[1].encode()
+pw += b"\x00" * (12 - len(pw) % 12)
+sys.stdout.buffer.write(bytes(b ^ key[i % len(key)] for i, b in enumerate(pw)))
+PY2
+    sudo -n cp /tmp/kcpassword "$data/private/etc/kcpassword"
+    sudo -n chown 0:0 "$data/private/etc/kcpassword"
+    sudo -n chmod 600 "$data/private/etc/kcpassword"
+    rm -f /tmp/kcpassword
+    local plist="$data/Library/Preferences/com.apple.loginwindow.plist"
+    if [[ -f $plist ]]; then
+        sudo -n /usr/libexec/PlistBuddy -c "Set :autoLoginUser $user" "$plist" 2>/dev/null \
+            || sudo -n /usr/libexec/PlistBuddy -c "Add :autoLoginUser string $user" "$plist"
+    else
+        sudo -n /usr/libexec/PlistBuddy -c "Add :autoLoginUser string $user" "$plist"
+    fi
+    sudo -n chown 0:0 "$plist"; sudo -n chmod 644 "$plist"
+    log "auto-login set for $user"
     detach
+}
+
+peek() {
+    # Whether a file is in the probe folder, read through a clone, which is
+    # safe while the VM runs (a crash-consistent snapshot of the disk).
+    local f=${1:?file}
+    attach >/dev/null 2>&1 || { echo unknown; return; }
+    if sudo -n test -e "$data/private/var/db/probe/$f"; then echo yes; else echo no; fi
+    detach discard
 }
 
 bootlog() {
     attach
     sudo -n cat "$data/private/var/log/probe-boot.log" 2>&1 | tail -60
-    detach
+    detach discard
 }
 
 case $stage in
     account) account ;;
     fda) fda ;;
     daemon) daemon ;;
+    autologin) autologin ;;
     job) shift 2; job "$@" ;;
+    peek) peek "${3:?file}" ;;
     fetch) shift 2; fetch "$@" ;;
     bootlog) bootlog ;;
     mount) attach; echo "$data" ;;
     unmount) detach ;;
+    unmount-discard) detach discard ;;
     *) log "unknown stage $stage"; exit 2 ;;
 esac
