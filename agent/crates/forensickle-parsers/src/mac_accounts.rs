@@ -21,6 +21,11 @@
 //!   created, password_last_set, last_failed_login, failed_login_count
 //!                             from the account's policy data
 //!   has_linked_identity       true if it is tied to an online account
+//!   apple_id                  the Apple account it is tied to, by the
+//!                             name that account is signed in to with
+//!   apple_account             what the record keeps of that tie, as kept:
+//!                             each linked identity with its name, full
+//!                             name, principal and when it was made
 //!   other_keys                the names of what else the file holds
 //!
 //! `local_groups`: one entry for each group: `name`, `gid`,
@@ -180,7 +185,7 @@ with_file!(ACCOUNT_FIELDS:
     "generated_uid", "hidden", "system_account", "has_password", "has_password_hash",
     "hash_types", "password_hint", "authentication_authority", "created",
     "password_last_set", "last_failed_login", "failed_login_count", "has_linked_identity",
-    "other_keys",
+    "apple_id", "apple_account", "other_keys",
 );
 
 pub struct MacAccounts;
@@ -266,6 +271,23 @@ impl Parser for MacAccounts {
             entry.insert(
                 "has_linked_identity".into(),
                 json!(record.get("LinkedIdentity").is_some()),
+            );
+            // The tie is a property list kept as bytes, with what is tied
+            // under the name of who vouches for it: Apple's is
+            // `appleid.apple.com`, holding a list of identities.
+            let linked = within(record, "LinkedIdentity");
+            let apple = linked.as_ref().and_then(|tie| tie.get("appleid.apple.com"));
+            entry.insert(
+                "apple_id".into(),
+                json!(apple
+                    .and_then(|kept| kept.get("linked identities"))
+                    .and_then(|identities| identities.list().first())
+                    .and_then(|identity| identity.get("name"))
+                    .and_then(Plist::text)),
+            );
+            entry.insert(
+                "apple_account".into(),
+                apple.map(Plist::to_json).unwrap_or(Value::Null),
             );
             entry.insert(
                 "other_keys".into(),
@@ -614,6 +636,20 @@ mod tests {
             ),
             ("ShadowHashData", Plist::List(vec![Plist::Data(hashes)])),
             ("accountPolicyData", Plist::List(vec![Plist::Data(policy)])),
+            (
+                "LinkedIdentity",
+                Plist::List(vec![Plist::Data(binary(&dict(&[(
+                    "appleid.apple.com",
+                    dict(&[(
+                        "linked identities",
+                        Plist::List(vec![dict(&[
+                            ("name", text("ada@example.com")),
+                            ("full name", text("Ada Example")),
+                            ("principal", text("12345")),
+                        ])]),
+                    )]),
+                )])))]),
+            ),
             ("_writers_hint", texts(&["ada"])),
             ("record_daemon_version", texts(&["8780000"])),
         ]));
@@ -657,6 +693,14 @@ mod tests {
         assert_eq!(one["authentication_authority"].as_array().unwrap().len(), 2);
         assert_eq!(one["created"], MARCH_MS);
         assert_eq!(one["password_last_set"], MARCH_MS + 60_500);
+        assert_eq!(
+            (&one["has_linked_identity"], &one["apple_id"]),
+            (&json!(true), &json!("ada@example.com"))
+        );
+        assert_eq!(
+            one["apple_account"]["linked identities"][0]["full name"],
+            "Ada Example"
+        );
         assert_eq!(
             (&one["failed_login_count"], &one["last_failed_login"]),
             (&json!(3), &json!(MARCH_MS + 120_000))

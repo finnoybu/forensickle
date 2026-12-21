@@ -3989,16 +3989,19 @@ something the agent reads wrongly:
   so mac_apt gives nothing to set beside `network_history` and
   `wifi_intelligence`. osquery's `sandboxes` table gives nothing, as on
   macOS 27, and there is no `/etc/exports`.
-- **`local_accounts`:** Velociraptor's column for the Apple account, as
-  before.
+- **`local_accounts`:** Velociraptor's column for the Apple account,
+  which Forensickle did not have. It has it since (`apple_account`, and
+  `apple_id` for the name signed in with), and the artifact is at parity
+  on macOS 14 and 27. No account on any Mac tried has such a tie, one
+  signed in to iCloud included, so no value of it has been compared.
 - **`network_connections`:** each tool was started over a connection of
   its own, and the connections that differ are those: the remote login's
   own, to port 22, under a different process each time.
 - **`process_list` on 14 and 15** was below par on the first run and at
-  parity on a second (428 of 432 on macOS 15). The first was made within
-  a minute of the machine starting, while the system's own helpers were
-  still coming and going between one tool's run and the other's. On
-  macOS 14 it was not run a second time.
+  parity on a second (428 of 432 on macOS 15, 374 of 378 on 14). The
+  first was made within a minute of the machine starting, while the
+  system's own helpers were still coming and going between one tool's
+  run and the other's.
 - **`recent_items`:** five favourites of the Finder's own (AirDrop, the
   computer, a saved search) have no name of their own. mac_apt puts what
   kind each is where the name goes; Forensickle gives that in its own

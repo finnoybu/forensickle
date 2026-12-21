@@ -89,7 +89,7 @@
         "UUid": "generated_uid",
         "UserShell": "shell",
         "HomeDir": "home_directory",
-        "AppleId": null,
+        "AppleId": "apple_account",
         "CreationTime": "created",
         "FailedLoginCount": "failed_login_count",
         "FailedLoginTimestamp": "last_failed_login",
@@ -113,7 +113,7 @@
       ],
       "notes": [
         "Velociraptor lists the accounts a person may sign in to and a few of the system's; Forensickle lists every account the directory holds.",
-        "Velociraptor has a column for the Apple account an account is joined to. No account of the Mac it was run on has one, and Forensickle does not report it: a gap, and not one that could be checked there."
+        "Velociraptor has a column for the Apple account an account is joined to, taken from the record's LinkedIdentity. Forensickle gives the same as `apple_account`, and the name the account signs in with as `apple_id`. No account on any Mac the two were run on has one, macOS 12 to 27, an account signed in to iCloud included, so the two fields are tested on made-up data and no value has been compared."
       ]
     }
   }
