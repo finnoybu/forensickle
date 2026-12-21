@@ -2,11 +2,11 @@
   "artifact_id": "crash_reports",
   "display_name": "Crash and Diagnostic Reports",
   "category": "Program Execution",
-  "description": "The reports macOS writes when a program crashes, hangs, is stopped for want of memory or uses too much of something: which program, from where, started by whom, when and why it ended. A report outlasts the program it is about.",
+  "description": "The reports macOS writes when a program crashes, hangs, is stopped for want of memory or uses too much of something: which program, from where, started by whom, when and why it ended. A report outlasts the program it is about. On Linux, the core files systemd-coredump keeps and the reports Ubuntu's apport writes: the program, its process and user, when it crashed and with which signal, the address it faulted at or the process that sent the signal, its command line and every file it had mapped (libraries and anything injected included). The core files are read where they lie and are not copied into the results; the program named is looked up where the agent runs.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
-  "timeout": 300,
+  "timeout": 600,
   "platforms": {
     "macos": {
       "source_paths": [
@@ -37,10 +37,19 @@
       ],
       "module": "crash_reports",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "/var/lib/systemd/coredump/core.*",
+        "/var/crash/*.crash"
+      ],
+      "module": "crash_reports",
+      "source_type": "file"
     }
   },
   "investigative_tags": [
     "execution",
-    "system_state"
+    "system_state",
+    "anti_forensics"
   ]
 }

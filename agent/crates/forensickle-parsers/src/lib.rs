@@ -72,6 +72,7 @@ mod linux_environment;
 mod linux_files;
 mod linux_firewall;
 mod linux_credentials;
+mod linux_crashes;
 mod linux_histories;
 mod linux_thumbnails;
 mod linux_network;
@@ -639,6 +640,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_audit_rules::AuditRules,
     &linux_vms::VirtualMachines,
     &linux_credentials::CredentialFiles,
+    &linux_crashes::CrashReports,
     &linux_histories::ProgramHistories,
     &linux_thumbnails::ThumbnailCache,
     &linux_histories::RecentlyUsed,

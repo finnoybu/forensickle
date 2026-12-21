@@ -2537,6 +2537,33 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Crashes on Linux (`crash_reports`, 2026-12-20)
+
+Checked on Debian 13 (systemd-coredump, cores compressed with zstd) and
+on Ubuntu 24.04 (apport, a new test machine), after crashes made on
+purpose: programs killed with SIGSEGV, SIGABRT and SIGBUS by a person and
+by root, one renamed with a space and a dot in its name, and Python
+reading address 0, a real fault.
+
+- **Cores agree with systemd and gdb**: each core's program, process,
+  user, group, boot, time and executable agree with the extended
+  attributes systemd-coredump sets on the file and with `coredumpctl
+  info`; the signal, its code, the faulting address (`0x0` for the real
+  fault) and, for a signal sent with `kill`, the sending process and
+  user agree with `gdb`'s `$_siginfo` read from the same core.
+- **Who sent a signal**: for a signal another process sent, the kernel
+  keeps the sender where a fault keeps its address; it is given as
+  `sender_pid` and `sender_uid`, not as an address.
+- **apport's reports agree with apport's own reader**: every field of
+  both reports agrees with `problem_report` reading the same file; the
+  core each holds, read the same way as a core file, agrees with `gdb`
+  run on the core `apport-unpack` takes out. apport encodes each line of
+  the core on its own, padding and all.
+- **Not read**: a core compressed with LZ4 is given from its name only.
+  ABRT, which Red Hat's systems no longer ship, is not read. The extended
+  attributes systemd sets are not collected; what they say is in the
+  core's name and notes.
+
 ### Thumbnails on Linux (`thumbnail_cache`, 2026-12-20)
 
 Checked on Debian 13, after GNOME's own thumbnail factory (the one the
