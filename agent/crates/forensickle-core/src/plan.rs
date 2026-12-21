@@ -115,6 +115,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "dns_config",
     "network_history",
     "less_history",
+    "nfs_exports",
 ];
 
 /// The same on a Mac, with what it let programs do and where what was
@@ -140,6 +141,8 @@ const MACOS_TRIAGE: &[&str] = &[
     "known_hosts",
     "ssh_config",
     "remote_management",
+    "sharing_settings",
+    "nfs_exports",
     "launch_agents",
     "launch_daemons",
     "launchd_overrides",

@@ -1,0 +1,27 @@
+{
+  "artifact_id": "nfs_exports",
+  "references": {
+    "osquery": {
+      "source": "select share, readonly, options from nfs_shares",
+      "tool": "osquery nfs_shares",
+      "key": [
+        "share"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "share": "share",
+        "readonly": "read_only",
+        "options": "options"
+      },
+      "compare": {
+        "share": "exact",
+        "readonly": "flag",
+        "options": "text_no_space"
+      },
+      "notes": [
+        "osquery reads the macOS form of the file alone (options beginning with a dash) and writes the options with a trailing space; Forensickle reads the Linux form too, with each client and its options. The test Mac exports nothing, so the mapping is unrun."
+      ]
+    }
+  }
+}

@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 205 artifacts
-Forensickle has for macOS, 203 of them read by a parser.
+of eight tools and collections, one by one, against the 207 artifacts
+Forensickle has for macOS, 205 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -50,7 +50,7 @@ Each item is one of:
 | Velociraptor's own macOS artifacts (28) | 20 | 0 | 0 | 3 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 18 | 0 | 0 | 4 | 5 |
 | mac_apt plugins for macOS (58) | 49 | 0 | 0 | 9 | 0 |
-| osquery tables that a Mac has (158) | 84 | 0 | 3 | 41 | 30 |
+| osquery tables that a Mac has (158) | 87 | 0 | 3 | 38 | 30 |
 | UAC artifacts for macOS (231) | 89 | 1 | 2 | 117 | 22 |
 | Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
 | APOLLO databases a Mac has (14) | 14 | 0 | 0 | 0 | 0 |
@@ -65,7 +65,7 @@ not read; an item covered in part is counted as covered.
 What the counts say:
 
 - **Two hundred and two artifacts are covered,** 53 of them the
-  AI tool artifacts and 150 the rest: `process_list`,
+  AI tool artifacts and 152 the rest: `process_list`,
   `network_connections`, `hosts_file`, the history of eight browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
   `arc_history`, `vivaldi_history`,
@@ -82,6 +82,7 @@ What the counts say:
   `environment_vars`, `core_analytics`, `unified_log`, what the Mac
   says of itself and its state as it runs (`system_info`,
   `mount_info`, `open_files`, `local_accounts`, `local_groups`, `password_policy`,
+  `sharing_settings`, `nfs_exports`,
   `shares`, `bluetooth_devices`, `usb_devices`, `drivers`,
   `security_settings`), how it is joined to its networks
   (`network_interfaces`, `arp_cache`, `routing_table`, `dns_config`,
@@ -555,10 +556,12 @@ only about a file the query names (`file`, `hash` and the like).
 | `logged_in_users` | Covered: `utmpx` |
 | `location_services` | Covered: `location_services`, which also gives each program that asked |
 | `last` | Covered: `login_history` |
-| `running_apps`, `screenlock` | Not covered: what a person has open, and whether the screen locks |
+| `screenlock` | Covered: `sharing_settings` (2026-12-21), its `screen_lock` entry, asked of the keybag as osquery asks it |
+| `running_apps` | Not covered: what a person has open |
 | `process_envs` | Covered: `process_environment`. `environment_vars` reads the files that set them for a shell, which is not the same thing |
 | `dns_resolvers`, `routes` | Covered: `dns_resolvers`, `dns_config`, `routing_table` |
-| `wifi_status`, `wifi_scan`, `nfs_shares`, `sharing_preferences`, `etc_protocols`, `etc_services` | Not covered: network settings |
+| `nfs_shares`, `sharing_preferences` | Covered: `nfs_exports` and `sharing_settings` (2026-12-21), the ten sharing services as a row each |
+| `wifi_status`, `wifi_scan`, `etc_protocols`, `etc_services` | Not covered: network settings |
 | `mounts` | Covered: `mount_info` |
 | `disk_encryption` | Covered: `apfs_volumes`, and FileVault in `security_settings` |
 | `time_machine_destinations` | Covered: `time_machine` |

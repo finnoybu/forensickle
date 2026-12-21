@@ -117,6 +117,7 @@ mod mft;
 mod mru;
 mod network_config;
 mod network_history;
+mod nfs_exports;
 mod notepad_state;
 pub mod notes;
 mod ntfs_boot;
@@ -621,6 +622,7 @@ static PARSERS: &[&dyn Parser] = &[
     &mac_accounts::MacGroups,
     &mac_accounts::MacShares,
     &mac_accounts::PasswordPolicy,
+    &nfs_exports::NfsExports,
     &mac_bluetooth::MacBluetooth,
     &mac_network::SshConfig,
     &mac_network::AuthorizedKeys,

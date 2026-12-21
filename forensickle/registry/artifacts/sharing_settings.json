@@ -1,0 +1,22 @@
+{
+  "artifact_id": "sharing_settings",
+  "display_name": "Sharing Settings",
+  "category": "Remote Access",
+  "description": "The ways a Mac lets other machines in, as the system has them set: screen sharing, remote management, file sharing, remote login over SSH, remote Apple events, DVD sharing, printer sharing, internet sharing, Bluetooth sharing and content caching, whether each is on and where the answer was read, and whether the screen locks and how soon a password is asked for. A service launchd starts is on when launchd has not been told to keep it from loading; remote management when the file Remote Desktop writes when switched on is there; the rest from the print server and the preference files.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "macos": {
+      "source_paths": [],
+      "module": "sharing_settings",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "remote_access",
+    "system_state"
+  ]
+}

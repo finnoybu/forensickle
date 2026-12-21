@@ -1968,6 +1968,27 @@ files with no `state.sqlite`.
   table for the node's settings, so Forensickle's settings entry is left
   out of the comparison. The two accounts of this Mac hold no rules of
   their own, so that side is on made-up data.
+- **The sharing settings and the NFS exports** (`sharing_settings`,
+  `nfs_exports`, 2026-12-21, both in triage). `sharing_settings` gives
+  the ten sharing services as osquery's `sharing_preferences` has them
+  (screen sharing, remote management, file sharing, remote login,
+  remote Apple events, DVD sharing, printer sharing, internet sharing,
+  Bluetooth sharing and content caching), each as an entry that says
+  where the answer was read, and the screen lock as osquery's
+  `screenlock` has it. Compared through the harness
+  (`parity/mappings/sharing_settings.json`, which turns osquery's one
+  row into a row for each service): 10 of 10 equal on this Mac, every
+  service off; the screen lock, compared by hand, on with a grace period
+  of 300 seconds on both. The ways differ where they can: osquery asks
+  the private ServiceManagement call whether a launchd service is
+  enabled, where Forensickle reads launchd's own list of disabled
+  services and, for one not on it, the service's file; osquery asks the
+  print server through its library, Forensickle through `cupsctl`. A
+  Mac with a service switched on is still to be seen. `nfs_exports`
+  reads the exports file in its macOS form (options after a dash) and
+  its Linux form (each client with its options in parentheses); this
+  Mac has no exports file, so it is on made-up data, and osquery's
+  `nfs_shares` mapping is written and unrun.
 - Velociraptor 0.77.4, run beside the agent with `parity/run.py`
   (2026-12-20): twelve of the thirteen artifacts of the macOS 27 run were
   compared, eleven at parity, and `local_accounts` as there, with the

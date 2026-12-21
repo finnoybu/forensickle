@@ -1,0 +1,31 @@
+{
+  "artifact_id": "nfs_exports",
+  "display_name": "NFS Exports",
+  "category": "Network",
+  "description": "The folders the machine serves to other machines over NFS, from its exports file: each folder, the options it is served with, on Linux the clients it is let out to, and whether it is read-only. A folder served to everyone, or writable, is one anything on the network could reach.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 60,
+  "platforms": {
+    "macos": {
+      "source_paths": [
+        "/etc/exports"
+      ],
+      "module": "nfs_exports",
+      "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "/etc/exports",
+        "/etc/exports.d/*.exports"
+      ],
+      "module": "nfs_exports",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "network"
+  ]
+}

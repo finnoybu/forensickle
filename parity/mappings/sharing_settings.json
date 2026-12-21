@@ -1,0 +1,32 @@
+{
+  "artifact_id": "sharing_settings",
+  "references": {
+    "osquery": {
+      "source": "select 'screen_sharing' as service, screen_sharing as enabled from sharing_preferences union all select 'remote_management' as service, remote_management as enabled from sharing_preferences union all select 'file_sharing' as service, file_sharing as enabled from sharing_preferences union all select 'remote_login' as service, remote_login as enabled from sharing_preferences union all select 'remote_apple_events' as service, remote_apple_events as enabled from sharing_preferences union all select 'disc_sharing' as service, disc_sharing as enabled from sharing_preferences union all select 'printer_sharing' as service, printer_sharing as enabled from sharing_preferences union all select 'internet_sharing' as service, internet_sharing as enabled from sharing_preferences union all select 'bluetooth_sharing' as service, bluetooth_sharing as enabled from sharing_preferences union all select 'content_caching' as service, content_caching as enabled from sharing_preferences",
+      "tool": "osquery sharing_preferences",
+      "key": [
+        "service"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "service": "service",
+        "enabled": "enabled"
+      },
+      "compare": {
+        "service": "exact",
+        "enabled": "flag"
+      },
+      "exclude_ours": {
+        "service": [
+          "screen_lock"
+        ]
+      },
+      "notes": [
+        "osquery gives the ten services as the columns of one row; the query turns them into a row each, as Forensickle gives them.",
+        "Forensickle's screen_lock entry answers osquery's screenlock table, compared by hand: enabled and the grace period in seconds.",
+        "osquery reads a launchd service's state through the private ServiceManagement call; Forensickle reads launchd's own list of disabled services and, for a service not on it, the service's file. The two agree on a stock Mac; a Mac on which a service was switched on and off again has it on the list."
+      ]
+    }
+  }
+}
