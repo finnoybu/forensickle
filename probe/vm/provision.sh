@@ -98,10 +98,23 @@ for c in d.get("Containers",[]):
 detach() {
     # detach          keep the clone's contents: it becomes the VM's disk
     # detach discard  the clone was only read
-    local disk
+    local disk tries
     sync
     disk=$(cat "$dir/.attached" 2>/dev/null || true)
-    [[ -n $disk ]] && hdiutil detach "$disk" -force >/dev/null 2>&1 || true
+    if [[ -n $disk ]]; then
+        # Unmount, then detach, and make sure it is really gone before the
+        # clone is moved into place: an image still attached under its old
+        # name would be written to behind the VM's back.
+        for tries in $(seq 1 10); do
+            sudo -n diskutil unmountDisk force "$disk" >/dev/null 2>&1 || true
+            hdiutil detach "$disk" -force >/dev/null 2>&1 || true
+            hdiutil info | grep -q "^$disk\b" || break
+            sleep 2
+        done
+        if hdiutil info | grep -q "^$disk\b"; then
+            log "$disk would not detach; the clone is left as $clone"; exit 1
+        fi
+    fi
     rm -f "$dir/.attached"
     if [[ ${1:-keep} == keep && -f $clone ]]; then
         mv -f "$clone" "$flat"
@@ -194,9 +207,9 @@ daemon() {
     # /private/var/log/probe-boot.log, which `log` reads back offline. It
     # is the channel into a VM whose console and network are both silent.
     attach
-    local dir="$data/private/var/db/probe"
-    sudo -n mkdir -p "$dir"
-    sudo -n tee "$dir/boot.sh" >/dev/null <<'SCRIPT'
+    local pdir="$data/private/var/db/probe"
+    sudo -n mkdir -p "$pdir"
+    sudo -n tee "$pdir/boot.sh" >/dev/null <<'SCRIPT'
 #!/bin/bash
 # Traces that need nothing else to work: a marker, and lines in syslog.
 touch /Users/Shared/probe-boot-ran
@@ -225,8 +238,8 @@ if [[ -s $job ]]; then
 fi
 echo "=== done $(date) ==="
 SCRIPT
-    sudo -n chmod 755 "$dir/boot.sh"
-    sudo -n chown 0:0 "$dir" "$dir/boot.sh"
+    sudo -n chmod 755 "$pdir/boot.sh"
+    sudo -n chown 0:0 "$pdir" "$pdir/boot.sh"
     local plist="$data/Library/LaunchDaemons/com.forensickle.probe-boot.plist"
     sudo -n tee "$plist" >/dev/null <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -250,16 +263,16 @@ job() {
     # any files it needs beside it, in /private/var/db/probe/.
     local script=${1:?script}; shift
     attach
-    local dir="$data/private/var/db/probe"
-    sudo -n mkdir -p "$dir"
-    sudo -n rm -f "$dir/job.done" "$dir/job.log"
+    local pdir="$data/private/var/db/probe"
+    sudo -n mkdir -p "$pdir"
+    sudo -n rm -f "$pdir/job.done" "$pdir/job.log"
     local f
     for f in "$@"; do
-        sudo -n cp "$f" "$dir/"
-        sudo -n chown 0:0 "$dir/$(basename "$f")"
+        sudo -n cp "$f" "$pdir/"
+        sudo -n chown 0:0 "$pdir/$(basename "$f")"
     done
-    sudo -n cp "$script" "$dir/job.zsh"
-    sudo -n chown 0:0 "$dir/job.zsh"
+    sudo -n cp "$script" "$pdir/job.zsh"
+    sudo -n chown 0:0 "$pdir/job.zsh"
     log "job queued: $(basename "$script")"
     detach
 }

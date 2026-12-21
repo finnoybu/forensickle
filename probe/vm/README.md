@@ -9,14 +9,16 @@ window will not, and the VM's console is reached over VNC.
 
 | Thing | Where | From |
 |---|---|---|
-| VMware Fusion 13.6.4 | `/Applications/VMware Fusion.app` | Broadcom's support portal (an account is needed; no public mirror) |
+| VMware Fusion 13.5.2 | `/Applications/VMware Fusion.app` | Broadcom's support portal (an account is needed; no public mirror). 13.5.2 is the last release made for a macOS 12 host |
 | Apple's full installers | `~/VMs/installers/InstallAssistant-<version>.pkg` | Apple's software update catalog, direct links, no account |
 | `vncdotool` | `~/Library/Python/3.9/bin/vncdo` | `pip install --user vncdotool` (with `cryptography<42` on Python 3.9) |
 
-Fusion 13.6.4 and 26H2 both declare macOS 13 as their minimum. The window
-of either refuses to open on 12, but 13.6.4's engine runs; 26H2's was not
-tried further. The Fusion window is never needed: `vmrun` powers VMs on
-and off, takes snapshots, and the engine runs unlicensed under `vmrun`.
+Fusion 13.6.4 and 26H2 declare macOS 13 as their minimum; 13.6.4's engine
+ran on 12 but the guest panicked often (memory corruption in several
+drivers and in launchd) and the host could barely reach it over the
+network. 13.5.2 declares macOS 11 and is the one to use here. The Fusion
+window is never needed: `vmrun` powers VMs on and off, takes snapshots,
+and the engine runs unlicensed under `vmrun`.
 
 ## The scripts
 
