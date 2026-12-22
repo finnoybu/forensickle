@@ -45,6 +45,7 @@ const experimental = artifact.category === 'AI Tools';
 <h2>At a glance</h2>
 <dl>
 <dt>Found on</dt><dd>{list(systems.map((s) => s.name))}</dd>
+{artifact.systems.macos?.versions && <><dt>Seen on macOS</dt><dd>{artifact.systems.macos.versions}</dd></>}
 <dt>Kind of evidence</dt><dd><a href={`/categories/${category.slug}/`}>{category.name}</a></dd>
 <dt>Comes from</dt><dd>{list(kinds)}</dd>
 <dt>Collected in</dt><dd>{profiles.length ? list(profiles.map((p) => PROFILE[p])) : 'Only when asked for by name'}</dd>

@@ -1,0 +1,986 @@
+{
+ "looked_at": [
+  12,
+  13,
+  14,
+  15,
+  26,
+  27
+ ],
+ "found_on": {
+  "ai_tool_credentials": [
+   12,
+   27
+  ],
+  "antigravity_conversations": [
+   12,
+   27
+  ],
+  "antigravity_history": [
+   12,
+   27
+  ],
+  "antigravity_logs": [
+   12,
+   27
+  ],
+  "antigravity_settings": [
+   12,
+   27
+  ],
+  "antigravity_step_outputs": [
+   12,
+   27
+  ],
+  "antigravity_steps": [
+   12,
+   27
+  ],
+  "anydesk": [
+   27
+  ],
+  "app_network_cache": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "app_sandboxes": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "asl_log": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "at_jobs": [
+   12,
+   13,
+   14,
+   15,
+   26
+  ],
+  "authkit": [
+   12,
+   27
+  ],
+  "authorization_db": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "authorized_keys": [
+   13,
+   14,
+   15,
+   26
+  ],
+  "automator_workflows": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "biome": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "bluetooth_devices": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "brave_history": [
+   12,
+   27
+  ],
+  "browser_addresses": [
+   12,
+   27
+  ],
+  "browser_autofill": [
+   12,
+   27
+  ],
+  "browser_bookmarks": [
+   12,
+   27
+  ],
+  "browser_cookies": [
+   12,
+   27
+  ],
+  "browser_extensions": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "browser_favicons": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "browser_logins": [
+   12,
+   27
+  ],
+  "browser_payment_cards": [
+   12,
+   27
+  ],
+  "browser_session_storage": [
+   12,
+   27
+  ],
+  "browser_sessions": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "browser_suggestions": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "calculator_history": [
+   27
+  ],
+  "call_history": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "chrome_history": [
+   12,
+   27
+  ],
+  "claude_code_connector_logs": [
+   12,
+   27
+  ],
+  "claude_code_file_history": [
+   12,
+   27
+  ],
+  "claude_code_helpers": [
+   27
+  ],
+  "claude_code_history": [
+   12
+  ],
+  "claude_code_memory": [
+   12
+  ],
+  "claude_code_messages": [
+   12,
+   27
+  ],
+  "claude_code_running_sessions": [
+   12,
+   27
+  ],
+  "claude_code_sessions": [
+   12,
+   27
+  ],
+  "claude_code_settings_files": [
+   12,
+   27
+  ],
+  "claude_code_tool_results": [
+   12,
+   27
+  ],
+  "claude_desktop_cached_conversations": [
+   12,
+   27
+  ],
+  "claude_desktop_logs": [
+   12,
+   27
+  ],
+  "claude_desktop_scheduled_tasks": [
+   12,
+   27
+  ],
+  "claude_desktop_sessions": [
+   12,
+   27
+  ],
+  "claude_desktop_state_files": [
+   12,
+   27
+  ],
+  "codex_events": [
+   12,
+   27
+  ],
+  "codex_history": [
+   12,
+   27
+  ],
+  "codex_logs": [
+   12,
+   27
+  ],
+  "codex_session_names": [
+   12,
+   27
+  ],
+  "codex_sessions": [
+   12,
+   27
+  ],
+  "codex_threads": [
+   12,
+   27
+  ],
+  "codex_turn_items": [
+   12,
+   27
+  ],
+  "codex_turns": [
+   12,
+   27
+  ],
+  "configuration_profiles": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "contact_interactions": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "copilot_cli_checkpoints": [
+   27
+  ],
+  "copilot_cli_events": [
+   27
+  ],
+  "copilot_cli_logs": [
+   27
+  ],
+  "copilot_cli_sessions": [
+   27
+  ],
+  "copilot_cli_store": [
+   27
+  ],
+  "core_analytics": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "crash_reports": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "cron_jobs": [
+   12,
+   13,
+   14,
+   15,
+   26
+  ],
+  "dhcp_leases": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "directory_services": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "dns_config": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "dock_items": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "document_revisions": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "ds_store": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "edge_history": [
+   27
+  ],
+  "edge_history_screenshots": [
+   27
+  ],
+  "emond_rules": [
+   12
+  ],
+  "environment_vars": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "exec_policy": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "facetime_links": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "finder_recents": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "firefox_history": [
+   12,
+   27
+  ],
+  "firewall_rules": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "fsevents": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "gatekeeper_last_rejection": [
+   27
+  ],
+  "gatekeeper_rules": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "grok_build_ai_code": [
+   12,
+   27
+  ],
+  "grok_build_conversations": [
+   12,
+   27
+  ],
+  "grok_build_messages": [
+   12,
+   27
+  ],
+  "grok_build_state": [
+   12,
+   27
+  ],
+  "grok_build_transcripts": [
+   12,
+   27
+  ],
+  "grok_build_workspaces": [
+   12
+  ],
+  "hosts_file": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "install_log": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "installed_apps": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "internet_accounts": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "kernel_extensions": [
+   12,
+   13,
+   14,
+   15,
+   26
+  ],
+  "kext_policy": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "keychain": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "keychain_access": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "knowledgec": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "known_hosts": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "launch_agents": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "launch_daemons": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "launchd_overrides": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "launchpad_items": [
+   12,
+   13,
+   14,
+   15
+  ],
+  "less_history": [
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "local_accounts": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "local_groups": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "location_services": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "login_history": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "login_items": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "login_window": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "mail_messages": [
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "managed_preferences": [
+   12,
+   27
+  ],
+  "messages": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "network_history": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "network_usage": [
+   13
+  ],
+  "nfs_exports": [
+   13,
+   14,
+   15,
+   26
+  ],
+  "notarization_tickets": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "notes": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "notifications": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "ollama_history": [
+   12,
+   27
+  ],
+  "ollama_logs": [
+   12,
+   27
+  ],
+  "ollama_messages": [
+   12,
+   27
+  ],
+  "ollama_models": [
+   12,
+   27
+  ],
+  "ollama_settings": [
+   12,
+   27
+  ],
+  "opera_history": [
+   12,
+   27
+  ],
+  "pam_config": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "password_policy": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "periodic": [
+   12,
+   13,
+   14
+  ],
+  "power_log": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "print_jobs": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "printers": [
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "privileged_helper_tools": [
+   12,
+   27
+  ],
+  "quarantine_events": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "quicklook_cache": [
+   13
+  ],
+  "recent_items": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "remote_management": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "safari_history": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "saved_application_state": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "screen_time": [
+   13
+  ],
+  "scripting_additions": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "security_agent_plugins": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "shares": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "shell_history": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "siri_sessions": [
+   27
+  ],
+  "software_packages": [
+   12,
+   13,
+   14,
+   15,
+   27
+  ],
+  "spotlight_app_list": [
+   12,
+   13,
+   14,
+   15
+  ],
+  "spotlight_shortcuts": [
+   12,
+   13,
+   14,
+   15,
+   27
+  ],
+  "spotlight_store": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "ssh_config": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "ssh_keys": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "sudo_timestamps": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "sudoers": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "system_log": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "tcc_database": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "terminal_saved_state": [
+   12,
+   15,
+   26,
+   27
+  ],
+  "time_machine": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "unified_log": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "utmpx": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "wifi_intelligence": [
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "xprotect": [
+   12,
+   13,
+   14,
+   15,
+   26,
+   27
+  ],
+  "xprotect_events": [
+   13,
+   14,
+   15,
+   26,
+   27
+  ]
+ }
+}

@@ -36,3 +36,20 @@ export function rich(text) {
 }
 // How many of a table's columns are explained.
 export const explained = (columns) => columns.filter((c) => c.description).length;
+
+// The questions an investigation asks, each answered by the artifacts
+// whose definitions carry one of its tags.
+export const QUESTIONS = [
+  { slug: 'what-ran', ask: 'What ran on this machine?', tags: ['execution'] },
+  { slug: 'who-used-it', ask: 'Who used the machine, and when?', tags: ['account_activity', 'accounts'] },
+  { slug: 'what-was-opened', ask: 'Which files were opened or known about?', tags: ['file_access', 'file_knowledge'] },
+  { slug: 'what-came-in', ask: 'What was downloaded or brought in?', tags: ['file_download'] },
+  { slug: 'what-was-removed', ask: 'What was deleted or hidden?', tags: ['deleted_items', 'anti_forensics'] },
+  { slug: 'what-starts-itself', ask: 'What is set to start by itself?', tags: ['persistence'] },
+  { slug: 'where-it-connected', ask: 'Where did the machine connect?', tags: ['network_activity', 'network', 'lateral_movement', 'remote_access'] },
+  { slug: 'what-was-plugged-in', ask: 'What was plugged in?', tags: ['device_usage', 'external_devices'] },
+  { slug: 'what-happened-in-a-browser', ask: 'What was done in a browser?', tags: ['browser_activity', 'web_activity'] },
+  { slug: 'what-may-have-left', ask: 'What may have left the machine?', tags: ['data_exfiltration', 'exfiltration'] },
+  { slug: 'who-could-do-what', ask: 'Who could do what, and with which keys?', tags: ['privilege_escalation', 'credential_access'] },
+  { slug: 'how-it-is-set-up', ask: 'How is the machine set up?', tags: ['configuration', 'system_state'] },
+].map((q) => ({ ...q, list: data.artifacts.filter((a) => a.tags.some((t) => q.tags.includes(t))) }));

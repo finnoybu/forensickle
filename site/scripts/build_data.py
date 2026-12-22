@@ -28,6 +28,7 @@ REGISTRY = ROOT / "forensickle" / "registry" / "artifacts"
 MAPPINGS = ROOT / "parity" / "mappings"
 FIELDS = ROOT / "forensickle" / "registry" / "fields"
 ARTICLES = ROOT / "forensickle" / "registry" / "articles"
+VERSIONS = ROOT / "forensickle" / "registry" / "versions"
 PLATFORMS = ("windows", "macos", "linux")
 PROFILES = ("triage", "standard", "full")
 
@@ -125,6 +126,30 @@ def fitted(name: str, told: dict, from_shared: bool, platform: str, where: dict)
     return column
 
 
+def versions_seen() -> dict:
+    """For each system that was looked at version by version, the
+    versions each artifact's files were found on, in words. Found on the
+    oldest and the newest looked at is said as the span between them."""
+    said = {}
+    for path in sorted(VERSIONS.glob("*.json")):
+        told = json.loads(path.read_text(encoding="utf-8"))
+        said[path.stem] = {}
+        for name, seen in told["found_on"].items():
+            runs = []
+            for version in told["looked_at"]:
+                if version in seen:
+                    if runs and runs[-1][2]:
+                        runs[-1][1] = version
+                    else:
+                        runs.append([version, version, True])
+                elif runs:
+                    runs[-1][2] = False
+            if seen[0] == told["looked_at"][0] and seen[-1] == told["looked_at"][-1]:
+                runs = [[seen[0], seen[-1], False]]
+            said[path.stem][name] = ", ".join(str(a) if a == b else f"{a} to {b}" for a, b, _ in runs)
+    return said
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--agent", type=Path, default=ROOT / "agent" / "target" / "release" / "forensickle-agent")
@@ -150,6 +175,7 @@ def main() -> int:
     artifacts = []
     problems = []
     defined = set()
+    seen_on = versions_seen()
     for path in sorted(REGISTRY.glob("*.json")):
         d = json.loads(path.read_text(encoding="utf-8"))
         name = d["artifact_id"]
@@ -176,6 +202,7 @@ def main() -> int:
                             for c in (columns or [])],
                 "profile": profiles[platform].get(name),
                 "compared_with": tools.get(platform, []),
+                "versions": seen_on.get(platform, {}).get(name),
             }
             reported.update(columns or [])
             if columns is not None and not columns:
