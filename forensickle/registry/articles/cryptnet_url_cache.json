@@ -1,0 +1,18 @@
+{
+  "artifact_id": "cryptnet_url_cache",
+  "summary": "A record of files Windows downloaded while checking security certificates, which also catches every file fetched with the built-in certutil tool.",
+  "what": [
+    "When Windows checks a security certificate, for example to make sure a website or a signed program can be trusted, it often has to download small files from the organisation that issued the certificate. It keeps those files in a cache in each account's profile, with a record of each download beside it: the address, the time and the size.",
+    "A command line tool that comes with Windows, `certutil`, uses the same cache when it is told to fetch a file from the internet. Forensickle gives you one row for each download record, and says whether the downloaded file is still in the cache, how big it is, and whether it looks like a program."
+  ],
+  "why": [
+    "Because `certutil` is already on every Windows machine, it is a common way of bringing a tool onto a machine without using a browser. The download leaves a record here, and the record stays even after the downloaded file is deleted from where it was saved.",
+    "Most rows are Windows going about its ordinary certificate checks, from a small set of well known servers. What stands out is an address that does not belong to a certificate authority, or cached content that is a program."
+  ],
+  "notes": [
+    "Nearly everything in this table is routine. A long list of rows is normal and is no cause for concern on its own.",
+    "A row shows that something was fetched from an address. It does not show who ran the command or what was done with the file afterwards.",
+    "The cache belongs to an account. Rows under the system's own profile come from Windows services, not from a person signed in.",
+    "The record can outlast the content. Where `content_collected` is false, the record of the download is there but the file itself is no longer in the cache."
+  ]
+}

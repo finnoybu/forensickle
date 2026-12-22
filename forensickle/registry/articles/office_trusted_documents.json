@@ -1,0 +1,18 @@
+{
+  "artifact_id": "office_trusted_documents",
+  "summary": "The Office documents each Windows user pressed Enable Editing or Enable Content for, with when, and the folders Office trusts without asking.",
+  "what": [
+    "When you open an Office document that came from somewhere else, or one that contains macros (small programs stored inside a document), Office shows a warning bar and holds the document back until you press Enable Editing or Enable Content. It remembers your choice in your part of the Windows registry, so the same document opens without the warning from then on. Office also keeps a list of trusted locations, folders whose documents it never warns about.",
+    "Forensickle gives you one row for each document a user chose to trust and one for each trusted folder. For a document, the `action` column says whether editing was enabled or macros were allowed to run."
+  ],
+  "why": [
+    "A document carrying harmful macros does nothing until someone presses Enable Content. This table can show that a particular user did so for a particular document, and when. That makes it one of the clearer records of the moment a risky document was let run.",
+    "The trusted folders deserve a look too. Office sets up a few of its own, but a folder added later means documents in it can run macros without any warning."
+  ],
+  "notes": [
+    "An entry shows the user accepted the warning for that document. It does not show what the document then did, or that it was harmful.",
+    "Documents opened without a warning, or ones the user never clicked through, are not listed.",
+    "`trusted_at` is empty where Office kept no time for the choice.",
+    "The path is written as Office names it, sometimes with `%USERPROFILE%` standing for the user's own folder."
+  ]
+}

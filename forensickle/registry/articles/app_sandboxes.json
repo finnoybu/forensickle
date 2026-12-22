@@ -1,0 +1,18 @@
+{
+  "artifact_id": "app_sandboxes",
+  "summary": "What each sandboxed app on the Mac is allowed to do, such as use the network or the camera, from the record macOS keeps beside the app's own storage area.",
+  "what": [
+    "Many Mac apps run in a sandbox: a set of limits that keeps an app to its own files unless it has been given permission for more. Each such app gets a folder of its own, called a container, and the system writes a record beside it. The record names the app the container is for and lists its entitlements, the permissions the sandbox was built from, such as reaching the network, using the camera, or opening files the user picks. Apps from the same developer can also share a group container.",
+    "Forensickle gives you one row for each of those records, with the app, whether it may make or accept network connections, the full list of entitlements, and the paths outside its container that it is let through to."
+  ],
+  "why": [
+    "This shows what an app could reach. An app with broad entitlements had more room to read or send data than one tightly confined.",
+    "Containers are also left behind. A container for an app that is no longer installed shows the app was once there, and when the container was made. Either is worth a closer look."
+  ],
+  "notes": [
+    "Entitlements say what an app was allowed to do, not what it did.",
+    "Apps that do not use the sandbox have no container and do not appear here.",
+    "A container can have two records, a current one and an older `Container.plist`. Such a container appears twice, once from each.",
+    "Many containers belong to parts of macOS itself, so expect a long list of Apple entries."
+  ]
+}

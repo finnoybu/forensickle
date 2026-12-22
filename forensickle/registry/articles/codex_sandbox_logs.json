@@ -1,0 +1,18 @@
+{
+  "artifact_id": "codex_sandbox_logs",
+  "summary": "The logs of the sandbox Codex runs commands in, one line per row.",
+  "what": [
+    "Codex can run the commands it wants inside a sandbox, a fenced-off area that limits what a command can reach on the machine. The sandbox keeps log files of its own in a `.sandbox` folder in the user's profile.",
+    "Forensickle gives you one row for each line of those logs that is not blank, with the line as written, the time it begins with, and the day a dated log file covers, taken from the file's name."
+  ],
+  "why": [
+    "These logs are a separate trace of the sandbox at work, kept apart from the session files. They can help confirm when Codex was running commands.",
+    "They are written for troubleshooting, so expect them to be terse."
+  ],
+  "notes": [
+    "There are two time columns. `timestamp` is filled when the line gives a time with its time zone. `time_written` is filled when the line gives a date and time without one, and is shown as written.",
+    "A line with no time at all is the continuation of the line before it, as with a command that runs over several lines.",
+    "For what was asked and what each command returned, see Codex Session Events.",
+    "This table is experimental. Codex changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

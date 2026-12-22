@@ -1,0 +1,18 @@
+{
+  "artifact_id": "office_mru",
+  "summary": "The documents and folders each user opened lately in Microsoft Office on Windows, with when each was last opened, and where in each Word document the user left off.",
+  "what": [
+    "Every Office program has a Recent page that offers the documents you opened last and the folders you opened them from. Office keeps the lists behind that page in each user's part of the Windows registry, the store where Windows and its programs keep settings. Word also remembers where in a document you were when you closed it, so it can offer to take you back there.",
+    "Forensickle reads those lists and gives you one row for each entry: a document, a folder documents were opened from or saved to, a template a new document was made from, or a Word reading location. Someone signed in to Office has a second set of lists kept for that account, and both sets are read."
+  ],
+  "why": [
+    "This is a direct record of which Office documents a person opened, where they were, and when each was last opened. The paths can point to places that are no longer attached, such as a removable drive or a network share, or to documents that have since been deleted.",
+    "For Word documents, the reading location adds when the document was last closed, which with the last opened time gives a rough idea of a working session."
+  ],
+  "notes": [
+    "Each document appears once, with the last time it was opened. Earlier openings are not recorded.",
+    "The lists have limited room, so old entries drop off as new ones arrive. A document missing from the list was not necessarily never opened.",
+    "`closed_local` is the machine's own time of day as Word wrote it, with no time zone. `closed` is the same moment in UTC.",
+    "`pinned` means the user chose to keep the entry on the list, which suggests the document mattered to them."
+  ]
+}

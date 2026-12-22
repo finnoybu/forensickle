@@ -1,0 +1,18 @@
+{
+  "artifact_id": "launch_services",
+  "summary": "The Mac's own register of the applications it knows about and what each one opens. It shows which program handles which kind of file or link.",
+  "what": [
+    "Launch Services is the part of macOS that decides which program opens a file or a link. To do that it keeps a register of every application it has come across, the kinds of document and link each says it can open, and any choice a person or a program has made about which one to use.",
+    "Forensickle asks the system for that register, once for each person signed in at the time. The `record` column says what a row is: an application, a claim by an application to open something, a chosen handler, a volume that applications were registered from, or a plugin."
+  ],
+  "why": [
+    "This is the record that decides what runs when something is opened. A program that has made itself the handler for a kind of link or document shows here and nowhere else, and that is one way for unwanted software to get itself started.",
+    "The register also remembers. It keeps an application after the application has gone, and one that was on a disk image or external drive that is no longer attached, with the image it came from. That can show software that was run from somewhere temporary."
+  ],
+  "notes": [
+    "Being registered means the system came across the application. It does not mean anyone ran it.",
+    "A row does not mean the application is still there. The register keeps old entries until it is rebuilt, and a rebuild clears them.",
+    "Only people signed in at the moment of collection are covered. Someone who was signed out has no rows.",
+    "Some parts of the register are left out on purpose, such as the full list of document kinds and the Services menu entries. The register's own file is not kept."
+  ]
+}

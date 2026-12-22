@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_code_memory",
+  "summary": "The notes Claude Code keeps about a project so it can remember things from one session to the next.",
+  "what": [
+    "Each Claude Code session starts fresh, with no recollection of the last one. To get round that, the assistant can keep notes for a project in a `memory` folder: facts about the work, preferences it has been told, things to remember next time. They are ordinary text files that it reads back in later sessions.",
+    "Forensickle gives you one row for each note. You get the project, the note's name, the heading block where the note describes itself, the full text, and the file's size, dates and SHA-256, which is a fingerprint of its contents."
+  ],
+  "why": [
+    "Notes are a summary, in the assistant's own words, of what it thought worth carrying forward. They can tell you what a project was about and how the user liked to work, long after the sessions themselves.",
+    "The dates on each note show when it was first written and last updated."
+  ],
+  "notes": [
+    "A note is something the assistant wrote down. It can be out of date or simply wrong, and it is not a record of what was said.",
+    "Notes are plain files that a person can also edit or delete. Nothing in this table says who wrote a given line.",
+    "A project with no notes simply has no rows here.",
+    "This table is experimental. Claude Code changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

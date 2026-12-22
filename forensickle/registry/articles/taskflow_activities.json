@@ -1,0 +1,18 @@
+{
+  "artifact_id": "taskflow_activities",
+  "summary": "Windows each user worked in, as Windows 10 recorded them for its timeline feature: the file or folder, the program and the window's title.",
+  "what": [
+    "Windows 10 had a timeline that let you go back to things you were working on. To support it, Windows kept a list in each user's part of the registry of windows the user had worked in, each with the program, the window's title, and the file or folder it was showing.",
+    "Forensickle reads that list and gives you one row for each window, plus a first row for the list itself that carries when the list was written. Microsoft has not published how this data is laid out, so it is read the way other forensic tools have worked it out. Where something does not fit, the remainder is reported as an error and not guessed at."
+  ],
+  "why": [
+    "This can show which programs and documents a person had open, by window title and path. Window titles often name the document or page being worked on.",
+    "It is a small list and best used to back up what other tables show, such as Windows Timeline or Jump Lists."
+  ],
+  "notes": [
+    "There is one time for the whole list, in the first row's `written` column. The individual windows carry no times of their own.",
+    "Because the layout is not published, treat a row with an `error` as partly read.",
+    "Many machines have little or nothing here, depending on the version of Windows and how it was set up.",
+    "`position` is the window's place in the list as stored."
+  ]
+}

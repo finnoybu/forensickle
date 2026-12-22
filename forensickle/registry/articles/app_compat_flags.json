@@ -1,0 +1,17 @@
+{
+  "artifact_id": "app_compat_flags",
+  "summary": "Notes Windows keeps while making older programs work: special settings given to a program, and programs its compatibility helper watched. It can show that a program was run, and by whom.",
+  "what": [
+    "Windows goes to some trouble to keep older programs working. It lets you give a program special treatment, such as always running it as administrator or pretending to be an earlier version of Windows. It also has a helper, the Program Compatibility Assistant, that watches programs as they run and offers to fix ones that seem to struggle. Both leave notes in the registry, the database where Windows keeps its settings.",
+    "Forensickle reads those notes for the machine and for each user and gives you one row for each. The `list` column tells the three kinds apart: `layer` rows are compatibility settings given to a program, `compatibility_assistant` rows are programs the assistant watched for a user, and `cit` rows are programs named in a compressed list Windows keeps for its own use."
+  ],
+  "why": [
+    "The assistant only watches programs that run, so a row of that kind is a sign that the named program was started under that user's account. The path often survives after the program has been deleted, and it can name a program run from a USB stick or a downloads folder.",
+    "The settings rows matter for a different reason. A program set to always run as administrator was set that way by someone, and that is worth knowing if the program is not one you expected."
+  ],
+  "notes": [
+    "Most rows carry no time of their own. The `key_last_write` time belongs to the whole registry key, so it tells you when the list was last changed, not when each program ran.",
+    "The assistant does not watch every program. A program missing from this table may still have been run.",
+    "The `cit` rows name programs by device path, such as `\\Device\\HarddiskVolume3\\...`, not by drive letter. What Windows uses that list for is not documented."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "word_wheel_query",
+  "summary": "The words each Windows user searched for in the search box of Explorer.",
+  "what": [
+    "Windows Explorer has a search box in the top corner of every folder window. Explorer remembers what each user typed there, so it can suggest earlier searches, and keeps the terms in that user's part of the registry along with the order they were last used in. The registry key they sit in is named WordWheelQuery, which is where this table gets its odd name.",
+    "Forensickle gives you one row for each search term."
+  ],
+  "why": [
+    "A search term is a person's own words for what they were looking for. A file name, a project name, or a word such as password or confidential tells you what someone hoped to find on the machine.",
+    "Like typed paths, nothing puts an entry here except a person typing it."
+  ],
+  "notes": [
+    "The table shows what was searched for, not where the search was run or what it found.",
+    "Only the most recent term has a time, in `last_used`. The others have an order, in `mru_position` where 0 is the most recent, but no times.",
+    "This covers Explorer's search box. Searches made from the Start menu or in a web browser are not here.",
+    "For locations typed into Explorer's address bar, see Typed Paths."
+  ]
+}

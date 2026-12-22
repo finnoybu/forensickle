@@ -1,0 +1,18 @@
+{
+  "artifact_id": "usn_journal_system",
+  "summary": "A running record of what was done to files on the drive Windows is installed on: each create, write, rename and delete, with when it happened, including for files that are now gone.",
+  "what": [
+    "Windows drives keep a running journal of what is done to their files. Each time a file is created, written to, renamed, deleted, or has its attributes or permissions changed, the drive adds a short record saying which file, when, and what kind of change. Windows keeps it so that programs such as backup and search tools can find out what has changed without checking every file. Windows trims the oldest part as it goes, so the journal reaches back a limited way.",
+    "Forensickle reads the journal of the drive Windows is on and gives you one row for each record: the time, the file's name, and what was done to it."
+  ],
+  "why": [
+    "A list of files tells you what is on a drive now. The journal tells you what happened: that a file was created at this time, renamed at that time and deleted a minute later. It keeps naming files after they are gone, which makes it one of the better places to learn about something that was deleted.",
+    "It is useful for building a sequence of events around a moment you care about, such as which files appeared just after a download, or what was removed before a machine was handed over. For what is on the drive now, see MFT (System Drive)."
+  ],
+  "notes": [
+    "The journal says what kind of change was made, not what the change was. It does not hold the contents of a file or say who made the change.",
+    "A record gives the file's name and the number of its folder, not a full path. To find the folder, match `parent_entry` against the `entry` column of the MFT table for the same drive.",
+    "Changes are gathered up while a file is open, so one row often lists several. A row that includes `close` is the last one for that use of the file.",
+    "How far back it goes depends on how busy the drive is. See USN Journal Settings for where the journal now begins and whether it was ever deleted and started again."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "artifact_id": "spotlight_app_list",
+  "summary": "The applications Spotlight, the Mac's search feature, will offer each person: each one's name, identifier and where it is.",
+  "what": [
+    "Spotlight is the search box on a Mac, and one of the things it does is find and open applications. To do that quickly it keeps a list of applications for each person, in a file in that person's Library, and rewrites the list as applications come and go.",
+    "Forensickle reads that file and gives you one row for each application in it, with its name, its identifier and where on the Mac it is."
+  ],
+  "why": [
+    "This is a third list of the applications on a Mac, beside Launch Services Registration and Launchpad Items, and it is kept by a different part of the system. Lists kept separately do not always agree.",
+    "An application that is in one list and not another is worth asking about. So is an application listed here from an unusual place, such as a downloads folder or an external drive."
+  ],
+  "notes": [
+    "A row means Spotlight would offer the application. It does not mean the person searched for it or opened it.",
+    "The list is rewritten as applications come and go, so it shows how things stood when it was last written, not a history.",
+    "Each person has their own list. The `username` column says whose a row is."
+  ]
+}

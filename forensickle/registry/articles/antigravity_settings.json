@@ -1,0 +1,18 @@
+{
+  "artifact_id": "antigravity_settings",
+  "summary": "The small settings files that say which Google account Antigravity CLI and Gemini CLI use, which folders were trusted, and how each tool is set up.",
+  "what": [
+    "Antigravity CLI took the place of Google's earlier Gemini CLI and keeps its files under the same `.gemini` folder in the user's profile. A handful of small files there record the basics: the Google accounts in use, the projects and folders the tools know, the folders the user has said the assistant may be trusted to work in, and each tool's settings.",
+    "Forensickle gives you one row for each of these files, with the file's name, when it was made and last changed, and its contents exactly as stored."
+  ],
+  "why": [
+    "These files answer two plain questions: whose account was the assistant running under, and where was it allowed to work. A trusted folder is one the user approved, so the list shows which parts of the machine were opened up to the assistant.",
+    "The settings files show how the tool was set up, which can explain behaviour you see in the conversations."
+  ],
+  "notes": [
+    "A settings file may hold a key. Treat these rows with the same care as the files themselves.",
+    "A trusted folder is one the assistant was allowed to work in. This table does not say what, if anything, it did there.",
+    "The contents are shown as stored and are not broken out into columns, so you will be reading the file's own layout.",
+    "This table is experimental. Antigravity CLI changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

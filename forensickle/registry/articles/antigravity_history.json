@@ -1,0 +1,17 @@
+{
+  "artifact_id": "antigravity_history",
+  "summary": "Every line someone typed at Antigravity CLI's prompt, with the time, the folder and the conversation it belonged to.",
+  "what": [
+    "Like a command shell, Antigravity CLI remembers what you typed so you can bring an earlier request back with the arrow keys. It keeps that list in a file called `history.jsonl` in the user's profile, adding a line each time something is entered.",
+    "Forensickle gives you one row for each line of that file: the words as typed, when they were typed, the folder the assistant was working in, and the conversation they were part of."
+  ],
+  "why": [
+    "This is the shortest route to what a person actually asked the assistant to do, in their own words and in order. Reading down the table gives you a timeline of requests without the bulk of the full transcripts.",
+    "The folder and conversation on each row let you follow a request into Antigravity Conversation Steps to see what the assistant did about it."
+  ],
+  "notes": [
+    "This table holds only what was typed. The assistant's answers and actions are in Antigravity Conversation Steps.",
+    "A line Forensickle cannot make sense of is still shown, exactly as it is written in the file.",
+    "This table is experimental. Antigravity CLI changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

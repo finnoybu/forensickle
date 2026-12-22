@@ -1,0 +1,17 @@
+{
+  "artifact_id": "freedesktop_trash",
+  "summary": "What is in the trash on a Linux desktop: each item, where it was before it was thrown away, and when. It covers each person's trash and the trash on other drives.",
+  "what": [
+    "On most Linux desktops, deleting a file in the file manager moves it to a trash folder. The desktop follows a shared convention, known as the FreeDesktop standard, for how this works. The file itself goes into one folder, and a small note goes into another saying where the file came from and when it was put in the trash. Each person has a trash in their home folder, and removable drives get one of their own.",
+    "Forensickle reads those notes and gives you one row for each item put in the trash. It also gives a row for any file found in the trash with no note about it, and a row for each folder size the desktop wrote down. The `record` column says which kind a row is."
+  ],
+  "why": [
+    "The trash shows what a person chose to get rid of and has not yet removed for good, with the original location and the time. That can be telling for things thrown away around a moment you care about.",
+    "Forensickle also checks whether the trashed file is still there. A note whose file is missing means the item was later restored or deleted for good, and the note was left behind."
+  ],
+  "notes": [
+    "The time something was trashed is written in the machine's local time with no time zone, so you need to know how the machine's clock was set to compare it with other tables.",
+    "Only things deleted through the desktop go to the trash. A file removed with a command in the terminal skips it and leaves nothing here.",
+    "Once the trash is emptied the items and their notes are gone. A folder size the desktop wrote down can stay behind after the folder itself has left the trash."
+  ]
+}

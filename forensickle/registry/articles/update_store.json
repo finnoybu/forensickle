@@ -1,0 +1,17 @@
+{
+  "artifact_id": "update_store",
+  "summary": "The updates Windows Update has finished with on this machine, from its own database: what each was called, when it was dealt with, and what kind of update it was.",
+  "what": [
+    "Windows Update keeps a small database, `store.db`, of the updates it has finished with. Each record has the update's title, a short description, the category it is listed under, a web address to read more, and whether a restart was needed.",
+    "Forensickle gives you one row for each update in that database."
+  ],
+  "why": [
+    "The table shows how well the machine was kept up to date and when each update arrived. If you are asking whether a known weakness had been fixed on a certain date, the titles and times here are a good place to look.",
+    "It also gives you fixed points in the machine's history. A restart or a change in behaviour that lines up with an update is often explained by it."
+  ],
+  "notes": [
+    "This is Windows Update's own list. Software updated some other way, such as by its own updater, does not appear.",
+    "The `uninstall` column is shown exactly as the database stores it. Forensickle does not interpret it.",
+    "The table is empty if the database is missing or could not be read. Other records of updates may still exist in Windows Event Logs and Servicing Log (CBS)."
+  ]
+}

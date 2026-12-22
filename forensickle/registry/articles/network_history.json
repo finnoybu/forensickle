@@ -1,0 +1,18 @@
+{
+  "artifact_id": "network_history",
+  "summary": "The networks this machine has joined and remembers, Wi-Fi above all. It helps show where the machine has been connected, and when.",
+  "what": [
+    "A machine remembers the networks it has joined so that it can join them again without asking. On Windows there is a profile for every network the machine has been on, with when it was first and last connected, and a saved profile for each Wi-Fi network. A Mac keeps a list of known Wi-Fi networks with when each was added, joined and left, and each access point of that network the Mac has been on. On Linux the networking services keep a file for each connection, with when it was last used, and the addresses that networks handed out.",
+    "Forensickle gives you one row for each network, saved Wi-Fi profile, access point or address lease it finds. The `record` column says which kind a row is."
+  ],
+  "why": [
+    "A Wi-Fi network belongs to a place: a home, an office, a cafe, a hotel. So a list of networks joined, with dates, can say a good deal about where a laptop has been. The hardware address of a network's router or access point is the same wherever that equipment is met, which makes it possible to tie a row to one particular piece of equipment.",
+    "It can also show a network the machine should not have been on, or a phone's hotspot used to get around an office network. A network joined close to the time of something you are looking into is worth a closer look."
+  ],
+  "notes": [
+    "Network names are chosen by whoever set the network up, and many networks share a name. Use the router or access point's hardware address, not the name, to tell them apart.",
+    "On Windows the first and last connected times are in the machine's own time zone at the time, not UTC.",
+    "Mostly you get the first and the latest time for each network, not every visit. On a Mac, see Wi-Fi Joins and Leaves for more of the history.",
+    "On Windows the saved Wi-Fi password is never included. On Linux the password is shown as it is stored in the connection's file, so treat the table with care."
+  ]
+}

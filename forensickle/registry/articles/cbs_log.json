@@ -1,0 +1,18 @@
+{
+  "artifact_id": "cbs_log",
+  "summary": "A record of Windows features being turned on or off and system packages being added, removed or updated, with when and what asked for it.",
+  "what": [
+    "Windows is built from parts called packages, and it has optional features that can be switched on and off. The piece of Windows that makes these changes keeps a log of its work, known as the CBS log. As the log fills, Windows moves older parts into separate files and later compresses them.",
+    "Forensickle reads the current log and the older ones, unpacking the compressed files as it goes. It picks out two things and gives you a row for each: a feature whose state was changed, and a change to a package, such as an update or a language pack. Each row says when, what asked for the change, and how it ended."
+  ],
+  "why": [
+    "Most of this is routine updating. But turning on a Windows feature is also a way to gain a capability that comes from Microsoft and attracts little attention, such as the OpenSSH server, the Subsystem for Linux, Hyper-V, or the Telnet and TFTP clients. The removal of Defender or another security feature is recorded here as well.",
+    "So this table can show when a machine gained or lost a capability, and which program asked for it."
+  ],
+  "notes": [
+    "Times are as the machine's clock showed them, with no time zone. They are not UTC.",
+    "This is a selection, not the whole log. The CBS log has a great many other lines that are not turned into rows.",
+    "The great majority of rows are ordinary Windows updates.",
+    "Commands that asked for such changes are in Servicing Log (DISM)."
+  ]
+}

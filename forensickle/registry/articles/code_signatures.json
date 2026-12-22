@@ -1,0 +1,18 @@
+{
+  "artifact_id": "code_signatures",
+  "summary": "Who signed each app on the Mac, and whether the app still matches its signature or has been changed since.",
+  "what": [
+    "Mac apps are signed by their makers. The signature says who made the app and seals its contents, so that any later change can be detected. Forensickle asks the Mac's own signing tool, `codesign`, to check every app in the Applications folders, including each person's own, and every privileged helper tool, a small program installed to run with full rights on behalf of an app.",
+    "You get one row for each, saying whether it is signed, by whom, when, and whether the signature is still valid for the app as it sits on the disk now."
+  ],
+  "why": [
+    "An app signed by its maker and still valid is what it claims to be. An app with no signature, or one whose signature no longer holds, either never came from an identified developer or was altered after it was made.",
+    "Either is worth a closer look, and more so for a helper tool, since those run with full rights. The `signer` and `team_id` columns also let you spot an app that carries a familiar name but was signed by someone else."
+  ],
+  "notes": [
+    "A valid signature says who signed the app and that it has not changed since. It does not say the app is safe.",
+    "The check is made at the moment of collection, against the app as it is then.",
+    "Where `validity` says `unchecked`, the check did not finish in time. That is not a finding about the app.",
+    "Only apps in the Applications folders and privileged helper tools are checked. Programs kept elsewhere are not."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "local_groups",
+  "summary": "The groups that exist on the machine itself and who belongs to each. It shows which accounts have administrator rights or other special access.",
+  "what": [
+    "A group is a named set of accounts. Systems use groups to hand the same rights to several accounts at once: membership of the administrators group, for example, is what makes an account an administrator. Each system comes with groups of its own, and more can be made on the machine.",
+    "Forensickle reads the machine's own list of groups and gives you one row for each, with its members. On Windows this comes from the SAM part of the registry, on a Mac from the files of its own directory, and on Linux from `/etc/group` and `/etc/gshadow`."
+  ],
+  "why": [
+    "What an account can do depends mostly on the groups it is in. This table answers who is an administrator, who can sign in remotely, and who has other rights that a plain list of accounts does not show.",
+    "An account added to the administrators group, or another group with wide rights, that it has no clear reason to be in is worth a closer look. On Windows each group's row carries the time it was last written, which can help say when membership changed."
+  ],
+  "notes": [
+    "Most groups are the system's own and are on every machine of that kind.",
+    "Only the machine's own groups are here. Groups held in an organisation's directory or domain are not.",
+    "On Windows, members are stored as identifiers called SIDs. Names are given where the member is one of the machine's own accounts or one every Windows machine has.",
+    "On Linux and on a Mac, an account also belongs to its main group, which is set on the account and not listed as a membership here. See Local Accounts."
+  ]
+}

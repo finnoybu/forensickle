@@ -1,0 +1,17 @@
+{
+  "artifact_id": "launchd_overrides",
+  "summary": "The lists in which a Mac keeps its later decisions about background jobs: which ones are switched off, or switched on, regardless of what their own files say.",
+  "what": [
+    "Each launch agent and launch daemon has a settings file that can say whether the job is disabled. When someone later turns a job on or off, macOS does not rewrite that file. It notes the change in a separate list kept by launchd, the service that starts background programs. There is one list for the machine and one for each user, and what a list says wins over the job's own file.",
+    "Forensickle reads those lists and gives you one row for each job named in them. A row shows the job's label, whether the list belongs to the machine or to a user and which user, and whether the job is being kept from loading or was turned on although its file says disabled."
+  ],
+  "why": [
+    "Without this table the launch agent and daemon tables can mislead you. A job that looks disabled in its file may in fact be on, and one that looks ready to run may have been switched off.",
+    "It can also show that someone made a choice. A security or backup service that appears here as disabled is worth asking about, since it does not get switched off by accident."
+  ],
+  "notes": [
+    "A job only appears here if someone or something changed its state. Most jobs are never listed.",
+    "The list names a job by its label. It can keep naming a job whose file has since been removed.",
+    "A user's list is identified by a number, the user's id, taken from the file's name, not by the account's name."
+  ]
+}

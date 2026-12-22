@@ -1,0 +1,18 @@
+{
+  "artifact_id": "network_adapters",
+  "summary": "Every network adapter Windows has installed, real or virtual, with its driver, its name and its hardware addresses.",
+  "what": [
+    "A network adapter is the part of a computer that connects it to a network: a Wi-Fi card, an Ethernet port, or a virtual adapter made by software such as a VPN or a virtual machine program. Windows keeps a record of every adapter it has installed in the registry, the database where it stores settings. The record includes the driver, the device, the name the adapter is shown with, and its hardware address, often called a MAC address.",
+    "Forensickle gives you one row for each adapter. It shows the hardware address the adapter was made with, and the address it used, which are different where the address was changed or set to be random."
+  ],
+  "why": [
+    "The hardware address is how other equipment knows this machine. Router logs, Wi-Fi access points and DHCP servers all record it, so this table lets you match the machine to records kept elsewhere.",
+    "The list of adapters also shows what has been installed. A VPN, a virtual machine program or a tunnelling tool each adds an adapter, and the adapter can remain after the software is gone. A hardware address that was changed from the one the adapter was made with is worth a closer look."
+  ],
+  "notes": [
+    "An adapter in this list was installed at some point. It may not be connected, or even still be plugged in.",
+    "Many Wi-Fi adapters use random addresses on purpose, as a privacy feature. A changed address is not by itself a sign of anyone hiding.",
+    "Adapters appear once for each control set, which is a saved copy of the system's settings. The `current` column says which copy Windows was using.",
+    "This table is about the adapters themselves. For the addresses they had at collection, see Network Interfaces."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "crash_reports",
+  "summary": "The reports the machine writes when a program crashes, freezes or is stopped. Each one names the program, where it ran from, who started it and why it ended.",
+  "what": [
+    "When a program fails, the system writes down what it can so that the fault can be found later. On a Mac these are the crash and diagnostic reports: one for a crash, a hang, a program stopped because memory ran out, a program that used far too much of something, or a failure of the whole system. On Linux there are two kinds. One is the core file, a copy of the program's memory at the moment it died, kept by a service called systemd-coredump. The other is the report written by apport, the crash reporter on Ubuntu.",
+    "Forensickle gives you one row for each report or core file. You get the program and its path, the user it ran as, when it ended and why. On a Mac you also get which program started it. On Linux you get its command line and every file it had loaded, and whether another process ended it on purpose."
+  ],
+  "why": [
+    "A report outlasts the program it describes. It can show that a program was on the machine and running at a certain time even if the program has since been deleted, and it records where it ran from and what started it.",
+    "Crashes are also interesting in themselves. An attack that went wrong, a tool that misbehaved or a process someone deliberately killed can all leave a report. A program crashing from an unusual folder, or a Linux program with an unexpected library among its loaded files, is worth a closer look."
+  ],
+  "notes": [
+    "Programs crash for ordinary reasons all the time. A crash on its own is not a sign of anything wrong.",
+    "Only failures are recorded. A program that ran and closed normally leaves nothing here.",
+    "The system clears old reports away, and a user can delete them, so the list is not a full history.",
+    "On Linux a core file can be very large and holds the program's memory. Forensickle reads it where it is and does not copy it into the results."
+  ]
+}

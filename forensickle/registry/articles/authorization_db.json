@@ -1,0 +1,18 @@
+{
+  "artifact_id": "authorization_db",
+  "summary": "The Mac's rulebook for who may do privileged things, such as changing system settings or installing software, and what they must prove first.",
+  "what": [
+    "When a program on a Mac wants to do something that needs special permission, it asks macOS for a named right. macOS looks that right up in a database of rules. A rule might say that any administrator may have the right after typing a password, that everyone is allowed, that nobody is, or that a series of small plug-ins called mechanisms must be asked first. The rule for signing in to the Mac is one of these, and it lists the mechanisms that take part in every sign-in.",
+    "Forensickle reads the database and gives you one row for each rule: its name, how it decides, which group it favours, and the mechanisms it calls on, with when the rule was made and last changed."
+  ],
+  "why": [
+    "These rules are part of what stands between an ordinary program and control of the Mac. If a rule has been changed to allow everyone, something that should need an administrator's password no longer does. If a mechanism has been added to the sign-in rule, some extra piece of code takes part every time anyone signs in.",
+    "Both kinds of change stay in place after a restart, which is why they are of interest. A rule changed long after the system was installed, or a mechanism that does not come from Apple, is worth a closer look."
+  ],
+  "notes": [
+    "There are many rules, and almost all are just as Apple shipped them. A long table is normal.",
+    "Some software, such as security or device management tools, adds rules or mechanisms of its own for honest reasons.",
+    "System updates can rewrite rules, so a recent change date is not by itself a sign that a person changed anything.",
+    "For the plug-ins that mechanisms come from, see Authorization Plugins."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "artifact_id": "bam",
+  "summary": "A short, recent record of which programs each user account ran on Windows, and when each one last ran.",
+  "what": [
+    "Windows 10 and 11 have a service called the Background Activity Moderator, which decides how much programs are allowed to do in the background. To do its job it keeps, for each user account, the full path of every program that account ran and the time it last ran. A related service, the Desktop Activity Moderator, keeps the same on machines that have it. The record is a by-product, kept in the registry, the database where Windows stores its settings.",
+    "Forensickle gives you one row for each program under each account. On the machine itself it also looks up the file at that path and tells you whether it is still there, with its size, dates and hashes, which are fingerprints of the file's contents."
+  ],
+  "why": [
+    "Few places on Windows tie a program to both an account and a time. This one does, so it helps answer who ran something and when they last did. It also keeps the path after the program is deleted, which can show that something was run from a folder or drive that is now empty."
+  ],
+  "notes": [
+    "This is a recent record. Windows drops entries older than about a week when the machine starts, so an older run will not be here.",
+    "You get only the last time each program ran, not every time, and not how long it ran.",
+    "Windows keeps more than one copy of this part of the registry, called control sets, so the same program can appear more than once. The `current_control_set` column marks the copy Windows was using.",
+    "Apps from the Microsoft Store are named by their package, not by a file path, so there is no file for Forensickle to look up."
+  ]
+}

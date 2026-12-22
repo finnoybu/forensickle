@@ -1,0 +1,18 @@
+{
+  "artifact_id": "office_settings",
+  "summary": "All the settings Microsoft Office keeps on this Mac, laid out the way the Windows registry is. Among them are recently opened documents and the accounts signed in to Office.",
+  "what": [
+    "On Windows, Office keeps its settings in the registry, a tree of named keys with values under them. On a Mac there is no registry, so Office keeps the same tree in a database of its own that all the Office programs share.",
+    "Forensickle reads that database and gives you one row for each value, with the key it sits under and when that key was last written. A key with no values gets a row of its own. Nothing is filtered out, so you can find a setting without knowing beforehand where it lives."
+  ],
+  "why": [
+    "Mixed in with ordinary preferences are settings that describe what a person did: the documents each program opened lately, the places it opened and saved them, the accounts signed in, and the add-ins loaded.",
+    "This is a raw table for searching rather than reading from top to bottom. Filtering the `key` column for a word such as a program name or a file name is the usual way in."
+  ],
+  "notes": [
+    "Most rows are routine settings of no interest. Expect to search.",
+    "`key_modified` is when the key was last written, not when a single value under it changed. Several values under one key share the same time.",
+    "Values that are raw bytes are shown as hex, and only the first 256 bytes are given, with the full count noted where there are more.",
+    "For the files and folders Office programs were allowed to open on a Mac, see Office File Access."
+  ]
+}

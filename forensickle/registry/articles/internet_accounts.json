@@ -1,0 +1,18 @@
+{
+  "artifact_id": "internet_accounts",
+  "summary": "The online accounts set up on this Mac for mail, calendars, contacts and Apple's own services: what kind each is, the name signed in with, and when it was added.",
+  "what": [
+    "When someone adds a mail, calendar or contacts account to a Mac, or signs in to one of Apple's services, macOS records the account in a small database in that person's Library. The Mac's own apps then share it, so the account only has to be set up once.",
+    "Forensickle reads that database and gives you one row for each account: what kind it is, the name it is shown under, the name signed in with, when it was added, and the program that set it up."
+  ],
+  "why": [
+    "This tells you which online identities a person used on the Mac. That matters when you need to know which mailboxes or services could have been reached from this machine, or whether an account you did not know about was in use.",
+    "The date an account was added can be useful too. A personal mail account added to a work Mac shortly before a period you are looking into is worth a closer look."
+  ],
+  "notes": [
+    "No password or sign-in token is read.",
+    "One sign-in can produce several rows. Some accounts are parts of another, and `parent_id` says which account a row belongs to.",
+    "A row says the account was set up. It does not say what was done with it.",
+    "Accounts used only inside a web browser are not recorded here."
+  ]
+}

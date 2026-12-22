@@ -1,0 +1,17 @@
+{
+  "artifact_id": "amcache_driver_packages",
+  "summary": "The driver packages Windows has in its driver store, as its own software inventory lists them. It shows which hardware drivers have been added to the machine and who supplied them.",
+  "what": [
+    "Windows keeps an inventory of the software on a machine so that it can tell whether programs and drivers will keep working after an update. It stores that inventory in a small registry file of its own called the Amcache hive, and refreshes it from time to time in the background. A driver is the software that lets Windows talk to a piece of hardware, and it arrives as a package: a setup file ending in `.inf` together with the driver files it installs. Windows keeps the packages it has accepted in a place called the driver store.",
+    "Forensickle reads the driver package part of the inventory and gives you one row for each package: its setup file, the kind of device it is for, who provided it, its version and date, and whether it came with Windows."
+  ],
+  "why": [
+    "Most driver packages are ordinary: a graphics card, a printer, a webcam. The list is useful because a driver runs with a great deal of control over the machine, so one that did not come with Windows and is not from a hardware maker you recognise is worth a closer look.",
+    "It also adds to the picture of what hardware the machine has been prepared to use. For the driver files themselves, see Amcache Driver Binaries."
+  ],
+  "notes": [
+    "A package in the driver store has been added to the machine. That does not mean its hardware was ever plugged in or that the driver is in use now.",
+    "The inventory is a snapshot Windows takes now and then, so a package added very recently may not be listed yet.",
+    "The date and version are the ones the package states about itself. They are not when it was installed. The `key_last_write` column is closer to when Windows last recorded it."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "phone_link_messages",
+  "summary": "Text messages from a phone linked to this computer with Phone Link: who each was from, when, and what it said.",
+  "what": [
+    "Phone Link is the Windows app that connects a phone to a computer, so that the phone's messages, calls, notifications and photos can be handled from the computer's screen. To show text messages on the computer, it copies them from the phone into a database in the user's profile.",
+    "Forensickle gives you one row for each message. You get the conversation it belongs to, the number or address it came from, the time, whether it was received or sent, and the words."
+  ],
+  "why": [
+    "This is the content of someone's text messages, readable from the computer without the phone. It can show who they were in touch with and what was said around the time of an event.",
+    "The messages stay in the database after they have scrolled out of view in the app, so the table may hold more than the person would expect to find on their computer."
+  ],
+  "notes": [
+    "These are the phone's ordinary text messages. Messages sent in other apps on the phone are not here, though a notice of one may be in Phone Link Notifications.",
+    "A message being here does not show it was read on the computer, only that Phone Link copied it.",
+    "This is a copy held on the computer, limited to what Phone Link synced. It may be far from everything on the phone.",
+    "The `device` column is the name of the folder Phone Link keeps for a phone. It is how you tell phones apart, but it is not the phone's name."
+  ]
+}

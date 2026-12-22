@@ -1,0 +1,18 @@
+{
+  "artifact_id": "office_file_access",
+  "summary": "The files and folders each Microsoft Office program on this Mac was allowed to open, with when the program last used each one and which volume it was on.",
+  "what": [
+    "On a Mac, each Office program runs walled off from the user's files. It can reach a file or folder only when the user picks it: by opening it, saving to it, or saying yes when the program asks. So that it need not ask again, the program keeps a record of each permission in a settings file of its own. These records are called secure bookmarks.",
+    "Forensickle reads those files and gives you one row for each file or folder a program was let open, with the program's name, the path, when the permission was last used, and what the record says about the volume the item was on."
+  ],
+  "why": [
+    "Because a program only gets one of these records when the user picks a file or folder, the list works as an account of the documents and folders someone worked with in Word, Excel, PowerPoint or Outlook. It is kept long after the program's menu of recent files has moved on.",
+    "The volume details are useful as well. They let you tell a document on the Mac's own disk from one that was on a removable drive or a network volume."
+  ],
+  "notes": [
+    "An entry means the program was given leave to open that file or folder. For a folder, it does not say which files inside were opened.",
+    "`last_used` is when the program last used the permission, which is usually the last time it opened or saved the item, not the first.",
+    "The file or folder may since have been moved, renamed or deleted. The entry stays.",
+    "For the registry-style settings Office also keeps on a Mac, including its recent documents, see Office Settings Database."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "login_history",
+  "summary": "A record of sign-ins, sign-outs and system starts on this Mac going back about a year: who, from where, and when.",
+  "what": [
+    "A Mac keeps a small file of who is signed in right now, and that file begins again each time the Mac starts. What was written to it before is not lost: the same records are sent to an older system log, the Apple System Log, where they are kept for about a year. This is what the `last` command shows.",
+    "Forensickle reads those log files and gives you one row for each sign-in, sign-out and start: the user, the terminal, the program that recorded it, the machine it came from if it came from another, and the time."
+  ],
+  "why": [
+    "This is how you tell when the Mac was in use and by whom. It can show a sign-in at an hour when nobody should have been there, or a pattern of starts and shutdowns around the time you are interested in.",
+    "Because the recording program is named, you can tell a sign-in at the Mac itself from a connection made from another machine over SSH, a common way of signing in remotely."
+  ],
+  "notes": [
+    "Not every row is a person sitting down at the Mac. The `sender` column says which program wrote it, such as `login`, `sshd` for a connection from another machine, or `sudo`.",
+    "Sign-ins are usually logged under `lastlog`, and sign-outs and starts under `utmpx`. The `log` column says which.",
+    "Records older than about a year are gone.",
+    "For who was signed in at the moment of collection, see Sign-in Sessions (utmpx)."
+  ]
+}

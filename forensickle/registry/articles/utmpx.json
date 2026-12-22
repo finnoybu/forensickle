@@ -1,0 +1,18 @@
+{
+  "artifact_id": "utmpx",
+  "summary": "The Mac's running list of who is signed in: each session at the screen or in a terminal, whether it is still open, and when the Mac started.",
+  "what": [
+    "A Mac keeps a small file, `/var/run/utmpx`, that tracks who is signed in at the moment. Each time someone signs in at the screen, opens a terminal window or connects from another machine, a record is added. When that session ends, its record is marked as ended. The file also notes when the Mac started.",
+    "Forensickle gives you one row for each record: what kind it is, the account, where the session was (`console` for the Mac's own screen, or a terminal name), when it began or ended, and the machine it came from if it came from elsewhere."
+  ],
+  "why": [
+    "This shows who was signed in when the collection was made, and since when. A session from another machine, shown in the `host` column, tells you someone was connected remotely.",
+    "The start record gives you the time the Mac was last started, which helps put everything else from that session in order."
+  ],
+  "notes": [
+    "The file begins again each time the Mac starts, so it only covers the time since the last start. For earlier sign-ins, see Login History.",
+    "`user_process` is a session that is open. `dead_process` is one that has ended.",
+    "Each terminal window counts as a session of its own, so one person can account for many rows.",
+    "The `name` column is the name of the file the row was read from. The account is in the `user` column."
+  ]
+}

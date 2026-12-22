@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_desktop_scheduled_tasks",
+  "summary": "What the Claude desktop app has been set to do on a schedule: the written instructions for each task, and the tasks the app lists.",
+  "what": [
+    "The Claude desktop app can be set to run a task by itself at set times. Each task has written instructions, kept as a file called `SKILL.md` in a folder named after the task. The app also keeps lists of its scheduled tasks inside the files it keeps for sessions.",
+    "Forensickle gives you two kinds of row. A `skill` row is one task's instructions, given whole, with the file's size, dates and SHA-256, a fingerprint of its contents. A `schedule` row is one task from one of the app's lists, as the app stored it."
+  ],
+  "why": [
+    "A scheduled task is the assistant acting when nobody is at the keyboard. This table shows what it was told to do, in words, and what the app holds about when to do it.",
+    "It is worth knowing about when you see activity at a time the user was away."
+  ],
+  "notes": [
+    "A task being listed means it was set up. This table does not record whether or when it ran.",
+    "The same task can appear more than once, as its instructions and in one or more of the app's lists.",
+    "To find the lists, Forensickle reads every file the app keeps for a session, so the `source` of a `schedule` row is a session file.",
+    "This table is experimental. The app changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

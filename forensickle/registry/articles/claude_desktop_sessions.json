@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_desktop_sessions",
+  "summary": "One entry for each agent session in the Claude desktop app: its title and first request, the account, the folders it was given, the sites it could reach and the tools it had.",
+  "what": [
+    "For each agent session, and for each session of its Code tab, the Claude desktop app keeps a small file describing how the session was set up. It holds the session's title and first request, the account it ran under, the folders the user handed to it, the websites it was allowed to reach, the connectors and tools switched on for it, and the standing instructions it ran under.",
+    "Forensickle gives you one row for each of these files, with those details in columns and anything else the file holds shown as stored."
+  ],
+  "why": [
+    "This table shows what each session was permitted to do, which is a different question from what it did. You can see which folders on the machine a session was given access to, which it was allowed to delete from, and which sites it could contact.",
+    "It also lists files the app saw the session make, and gives the account name and email address the session ran under."
+  ],
+  "notes": [
+    "Access granted is not access used. A folder or site listed here was open to the session, which may or may not have touched it. See Claude Desktop Session Messages for what happened.",
+    "For a Code tab session, `cli_session_id` points to the matching Claude Code transcript. See Claude Code Transcripts.",
+    "In `tool_switches`, a tool marked false was recorded as switched off. A tool the file never lists does not appear at all.",
+    "This table is experimental. The app changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

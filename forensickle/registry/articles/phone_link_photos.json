@@ -1,0 +1,18 @@
+{
+  "artifact_id": "phone_link_photos",
+  "summary": "A list of recent pictures on a phone linked to this computer with Phone Link: each one's name, when it was taken, its size and where it sits on the phone.",
+  "what": [
+    "Phone Link is the Windows app that connects a phone to a computer, so that the phone's messages, calls, notifications and photos can be handled from the computer's screen. To show the phone's recent pictures on the computer, it keeps a list of them in a database.",
+    "Forensickle gives you one row for each picture listed: its file name, its type, its dimensions and size, when it was taken, when Phone Link last updated and last saw it, and its location in the phone's storage."
+  ],
+  "why": [
+    "The list shows what was recently photographed or saved on the phone, by name and time. A screenshot or a photo of a document taken at a telling moment can show up here even though the picture was never copied to the computer.",
+    "The file names and folders also hint at which apps the pictures came from."
+  ],
+  "notes": [
+    "This table is a list of pictures, not the pictures themselves.",
+    "Phone Link shows recent pictures only, so older ones on the phone will not be listed.",
+    "This is a copy held on the computer, limited to what Phone Link synced. It may be far from everything on the phone.",
+    "The `device` column is the name of the folder Phone Link keeps for a phone. It is how you tell phones apart, but it is not the phone's name."
+  ]
+}

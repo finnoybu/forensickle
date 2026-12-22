@@ -1,0 +1,17 @@
+{
+  "artifact_id": "kext_policy",
+  "summary": "The Mac's own record of kernel extensions: which ones were loaded, which developers someone was asked to allow, and what the answer was.",
+  "what": [
+    "A kernel extension is add-on code that runs inside the core of macOS. Before macOS will load one from an outside developer, somebody has to approve that developer, either a person clicking Allow in the settings or an organisation's management profile doing it for them. macOS keeps a small database of these decisions and of the extensions it has loaded.",
+    "Forensickle reads that database and gives you one row for each row of each of its tables. The `record` column says what kind of row you are looking at: `load` for an extension that was loaded, with its path and when it was first and last seen, `policy` or `managed_policy` for a developer and extension that a person or a management profile allowed or refused, `alert` for a developer the person was warned about, and `setting` for the database's own settings."
+  ],
+  "why": [
+    "This table helps answer two questions the files on disk cannot: was an extension loaded, and did someone agree to it? An approval is a decision somebody made, so it can also point to when a product was first installed.",
+    "A developer that was allowed and that nobody recalls approving, or an extension loaded from an unusual path, is worth following up."
+  ],
+  "notes": [
+    "The rows are of different kinds, and most columns are filled for only some of them. Read `record` first.",
+    "A `policy` row with `allowed` false means the request was made and not granted. It still shows that something asked.",
+    "This table does not hold the extension's files. For the bundles on disk and their hashes, see Kernel Extensions."
+  ]
+}

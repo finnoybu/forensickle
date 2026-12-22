@@ -1,0 +1,18 @@
+{
+  "artifact_id": "services",
+  "summary": "Every background service and device driver registered with Windows: what each one runs, how it starts, and which account it runs as.",
+  "what": [
+    "A service is a program Windows runs in the background, usually from startup and without anyone signed in. A driver is code Windows loads so it can work with hardware or with the system's own inner parts. Both are registered in the same place in the registry, the database where Windows keeps its settings, with one entry each saying what file to run, when to start it and under which account.",
+    "Forensickle reads that part of the registry directly and gives you one row for each service or driver. Windows keeps more than one copy of this configuration, called control sets, and every copy is reported, with a column saying which one the system was using. A row shows the service's name and description, how it starts, the file that is its code, and when its entry was last written. Forensickle also looks up that file on disk now and records its times and hashes, and notes whether the service was running at collection."
+  ],
+  "why": [
+    "A service that starts by itself is one of the most common ways for a program to survive a restart, and it can run with the highest rights on the machine. A driver goes further and runs inside Windows itself. So this is among the first places to look for something that should not be there.",
+    "Most rows are Windows' own, a few hundred of them. Things worth a closer look include a service whose file lives in a temporary or user folder, a name or description that imitates a Windows one, a file that is no longer on disk, and an entry written around the time of an incident."
+  ],
+  "notes": [
+    "The same service appears once for each control set. Use `current_control_set` to see the configuration in use. An older set can still hold a service since removed from the current one.",
+    "A row marked `deleted` was recovered from leftover space after Windows removed the entry. Its details may be incomplete or wrong, so treat it as a lead to confirm elsewhere.",
+    "Many Windows services are libraries that run inside a shared host program. For those, `binary` is the library and `host_program` is the program it runs in.",
+    "The `binary` path is worked out from what is stored, using the usual locations of Windows folders. `image_path` always shows the original text."
+  ]
+}

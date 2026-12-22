@@ -1,0 +1,18 @@
+{
+  "artifact_id": "defender_quarantine",
+  "summary": "What Microsoft Defender removed from this Windows machine and still holds: each file, the threat it was taken for, where it had been and when it was removed.",
+  "what": [
+    "When Defender acts on something it has detected, it does not simply delete it. It moves the file into a quarantine folder, scrambled so it cannot run, and writes a record saying what it found, where and when.",
+    "Forensickle reads those records and gives you one row for each thing removed, which is usually a file. A detection that removed several things has a row for each. Where the removed file's contents are still in quarantine, the row also gives the file's size, hash and owner, and the note of where the file came from if it had one. The contents themselves are described, not copied into the results."
+  ],
+  "why": [
+    "This tells you what harmful or suspect files reached the machine, where they landed and when Defender caught them. The hash lets you look the file up elsewhere, and the owner and original path help show how it arrived.",
+    "A user can clear Defender's protection history, but the quarantine keeps its records and files until Defender itself purges them. So this can show detections that are no longer visible in the Defender window."
+  ],
+  "notes": [
+    "An entry means Defender judged the file a threat and removed it. Defender is sometimes wrong, and a file caught on arrival may never have run.",
+    "Defender purges its quarantine in time, so older detections may be gone.",
+    "A row with no detection details is a set of kept contents whose record has gone.",
+    "Files Defender detected but did not remove are not here. See Windows Defender Logs."
+  ]
+}

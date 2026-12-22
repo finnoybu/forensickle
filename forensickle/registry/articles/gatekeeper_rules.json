@@ -1,0 +1,18 @@
+{
+  "artifact_id": "gatekeeper_rules",
+  "summary": "The rules Gatekeeper on this Mac follows when deciding what may run, be installed or be opened, including any rule someone added to let a particular program through.",
+  "what": [
+    "Gatekeeper is the part of macOS that checks a program before letting it run, mostly by looking at who signed it. It works from a small database of rules. Apple supplies most of them, and a rule can be added when a person or an administrator chooses to allow something Gatekeeper would otherwise stop.",
+    "Forensickle reads that database and gives you three kinds of row, told apart by the `record` column. A `rule` row says what may be done (run, install or open), to what code, whether it allows or refuses, and when it was made. An `object` row is a file a rule was applied to, with its path. A `feature` row is a setting of the database itself."
+  ],
+  "why": [
+    "Most software that reaches a Mac from the internet has to get past Gatekeeper. If a program that should have been stopped ran anyway, one explanation is a rule that let it through. This table is where such a rule shows, with the date it was made and, for some, the file it was made for.",
+    "A rule that allows something outside Apple's own set, especially one made close to the time you are interested in, is worth a closer look."
+  ],
+  "notes": [
+    "Most rows are Apple's own rules and are on every Mac. They do not mean anyone did anything.",
+    "A rule says what is allowed. It does not show that the program was ever run.",
+    "The `requirement` column is written in macOS's own language for describing signed code, and can be hard to read. The `label` and `remarks` columns are often the quickest way to see what a rule is for.",
+    "For the last program Gatekeeper refused, see Gatekeeper Last Rejection. For what macOS checked before letting programs run, see Execution Policy."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "audit_policy",
+  "summary": "Which kinds of event Windows was set to record in its Security log at the moment of collection. It tells you what the log can and cannot be expected to contain.",
+  "what": [
+    "The Windows Security log does not record everything. It records only what the audit policy asks for. The policy is a set of switches, one for each of about sixty kinds of event, such as sign-ins, programs starting or changes to accounts. Each can be set to record successes, failures, both or neither.",
+    "Forensickle asks Windows for the policy as it actually applies, which is the outcome of the machine's own settings and any settings pushed to it by an organisation. You get one row for each kind of event, with whether successes and failures are recorded."
+  ],
+  "why": [
+    "Before you read anything into a gap in the Security log, you need to know whether the event would have been recorded at all. If recording of program starts is off, the absence of such events means nothing.",
+    "The settings themselves can matter. A kind of event that is normally recorded but has been switched off is one way activity goes unrecorded, and that is worth a closer look."
+  ],
+  "notes": [
+    "This is the policy at the moment of collection. It does not say what the policy was last week, or when it was changed.",
+    "Category and subcategory names appear in the machine's own language. The `category_guid` and `subcategory_guid` columns are the same on every machine.",
+    "Many kinds of event are off by default on an ordinary Windows machine, so No Auditing is not suspicious in itself.",
+    "The events themselves are in Windows Event Logs."
+  ]
+}

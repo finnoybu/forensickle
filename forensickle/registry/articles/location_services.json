@@ -1,0 +1,18 @@
+{
+  "artifact_id": "location_services",
+  "summary": "Which programs on this Mac asked to know where it is, whether each was allowed, and when each was last being told.",
+  "what": [
+    "A Mac can work out roughly where it is, and programs must ask before they are told. The location service, the part of macOS that handles this, keeps a list of every program that has asked, whether it was allowed, and when it was last being given the Mac's position. Only the system can read this list.",
+    "Forensickle gives you one row for each program in the list. It also gives one row for each of the service's own settings, including whether Location Services is switched on at all. The `record_type` column says which kind a row is."
+  ],
+  "why": [
+    "This shows which programs could know where the Mac was, and roughly when each last used that. A program with permission that has no obvious need for it is worth a closer look.",
+    "It can also help with timing. The last time a maps or weather program was being told the Mac's position is a moment the Mac was in use."
+  ],
+  "notes": [
+    "This table never says where the Mac was. It records who asked and when, not the answers.",
+    "These permissions are kept apart from the other privacy permissions, which are in TCC Database.",
+    "A program in the list asked at some point. Whether it was allowed is in `authorized`, which is empty where the list does not say.",
+    "The times are the last ones only. There is no history of earlier use."
+  ]
+}

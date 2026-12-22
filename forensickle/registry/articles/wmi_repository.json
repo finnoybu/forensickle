@@ -1,0 +1,17 @@
+{
+  "artifact_id": "wmi_repository",
+  "summary": "The raw files in which Windows' management system stores everything it knows. Forensickle keeps them whole so they can be examined later with specialist tools.",
+  "what": [
+    "WMI, short for Windows Management Instrumentation, is the part of Windows that lets administrators ask questions about a machine and set it up to react to events. Everything WMI is told to remember, including standing instructions to run a command when something happens, is stored in a small set of files known as the repository.",
+    "Forensickle collects these files as they are. It does not turn them into a table, so there is nothing to browse in the report. The files are there for someone with tools made for reading the repository's format."
+  ],
+  "why": [
+    "The live view of WMI shows only what is there now. When a standing instruction is deleted, traces of it can stay behind in the repository files, in space that has not yet been reused. Tools made for the purpose can sometimes find them.",
+    "So these files are a second chance. If you have reason to think something was set up in WMI and then cleaned away, they are the place a specialist would look."
+  ],
+  "notes": [
+    "There is no table for this artifact. For what WMI held at the time of collection, see WMI Persistence.",
+    "Reading the repository needs specialist tools and some experience. It is not a file you can open and read.",
+    "Finding traces of something deleted is possible, not certain. Windows may already have reused the space."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "software_packages",
+  "summary": "Software installed on this Mac with command-line tools such as Homebrew, MacPorts, npm and Python's installer, which the Mac's ordinary lists of installed software leave out.",
+  "what": [
+    "Besides applications and the macOS installer, there are tools for installing software by typing a command. Homebrew and MacPorts install general software. npm installs JavaScript packages, and Python has its own installer for Python packages. Each tool keeps its own record of what it put on the Mac.",
+    "Forensickle reads each tool's record and gives you one row for each package: which tool installed it, its name and version, when it was installed where the record says, and whether someone asked for it or it came along because another package needed it."
+  ],
+  "why": [
+    "None of these go through the installer that macOS keeps a history of, so they appear in no other list of installed software. This is where you see the command-line tools a person added, which can include networking, scanning and file transfer tools.",
+    "The `requested` column helps you read a long list. A package somebody asked for by name tells you more about what they meant to do than one that was pulled in automatically."
+  ],
+  "notes": [
+    "For npm and Python, only packages installed for general use on the Mac are listed. Packages inside an individual project's own folder are not.",
+    "The install time is filled only where the tool's record has one.",
+    "A row says the package was installed. It does not say it was used.",
+    "For applications and the macOS installer's history, see Installed Applications."
+  ]
+}

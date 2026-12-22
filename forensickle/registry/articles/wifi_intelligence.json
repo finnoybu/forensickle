@@ -1,0 +1,18 @@
+{
+  "artifact_id": "wifi_intelligence",
+  "summary": "A running record of each time this Mac joined or left a Wi-Fi network, with the network's name and the time.",
+  "what": [
+    "macOS has a part that watches how the Mac is used so that it can make suggestions. One of the things it notes, for each user, is every time the Mac connects to a Wi-Fi network and every time it disconnects. It keeps these events in a database in the user's Library folder.",
+    "Forensickle reads that database and gives you one row for each event: whether it was a connect or a disconnect, the name of the network and when it happened."
+  ],
+  "why": [
+    "The Mac's list of known networks keeps only the last time each network was joined. This record reaches further back and keeps each join and each leave, so you can see repeated visits to the same network and roughly how long each one lasted.",
+    "Since a Wi-Fi network belongs to a place, this can help build a picture of where a laptop was over time. A network joined at an hour or on a day that does not fit the usual pattern is worth a closer look."
+  ],
+  "notes": [
+    "Only the network's name is recorded. Different networks can share a name, so a name alone does not pin down a place. See Network History for the access points behind a name.",
+    "This is a record macOS keeps for its own purposes, and Apple does not document it. How far back it goes, and whether every event is caught, is not certain.",
+    "The database is kept for each user, so a row comes from that user's account on the Mac.",
+    "It is empty on a Mac whose version of macOS does not keep this database."
+  ]
+}

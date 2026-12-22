@@ -1,0 +1,17 @@
+{
+  "artifact_id": "ntfs_boot",
+  "summary": "The first part of each Windows drive, which describes how the drive is laid out and holds the code that starts Windows. It gives each drive's serial number and a check on its start-up code.",
+  "what": [
+    "The very beginning of a drive that uses NTFS, the usual Windows file system, is a small block of information about the drive itself: how big it is, how its space is divided up, where its master list of files begins, and the drive's serial number. Straight after that comes the small piece of code that starts Windows from the drive. NTFS presents this stretch of the drive as a file called `$Boot`.",
+    "Forensickle reads it and gives you one row for each drive, with the layout figures, the serial number, and a hash of the start-up code. A hash is a short fingerprint of some data, so two drives with the same code have the same hash."
+  ],
+  "why": [
+    "The serial number is the most useful part for most readers. Shortcuts and other records on a machine note the serial number of the drive a file was on, so this lets you say which drive they meant. See LNK Files and Jump Lists.",
+    "The hash of the start-up code is a simple check. It is the same on drives that Windows set up in the same way, so one that differs from the others is worth a closer look, since changing that code is one way of tampering with how a machine starts."
+  ],
+  "notes": [
+    "Most of the columns are technical figures about how the drive is laid out. They are there for completeness and rarely matter to a general reader.",
+    "A different hash does not by itself mean tampering. Drives set up by different versions of Windows or by other tools can differ too.",
+    "This describes the drive, not anything stored on it."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "network_connections",
+  "summary": "The network connections that were open at the moment of collection, each with the program that owned it.",
+  "what": [
+    "At any moment a running machine has a number of network connections open. Some are conversations in progress with other machines. Others are programs waiting for someone to connect to them, which is called listening. The operating system keeps track of every one and of which program owns it.",
+    "Forensickle asks the running system for that list and gives you one row for each open connection and each program that owns it: the addresses and ports at both ends, the state of the connection, and the program's name, path, command line and user."
+  ],
+  "why": [
+    "This is the most direct view of what the machine was talking to when it was collected, and which program was doing the talking. It can show a program connected to a server nobody expected, or a program listening for incoming connections that should not be.",
+    "Because each connection is tied to a program, you can go from an address you are curious about straight to the thing responsible. See Process List for more about that program."
+  ],
+  "notes": [
+    "This is a picture of one moment. A connection that opened and closed before collection is not here.",
+    "A connection shared by several programs appears once for each of them.",
+    "Most rows are ordinary: browsers, update services and system components. A long list is normal.",
+    "On Windows the table also gives when the connection was opened and details of the program's signature. On the Mac and Linux those columns are empty."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "artifact_id": "antigravity_logs",
+  "summary": "Antigravity CLI's own log files, one line per row. They record what the program was doing behind the scenes, including warnings and errors.",
+  "what": [
+    "Most programs keep a running diary of what they are doing so that their makers can work out what went wrong when something breaks. Antigravity CLI writes its diary to `cli.log` and to further files in a `log` folder, all in the user's profile.",
+    "Forensickle gives you one row for each line of those logs that is not blank. Each row has the line as written, split into its parts: a one-letter level, the time, the place in the program that wrote it, and the message."
+  ],
+  "why": [
+    "Logs show that the program was running at a given time, even when no conversation survives from that time. They can also explain odd gaps or failures you see elsewhere, such as a conversation that stops halfway.",
+    "They are written for the program's developers and not for you, so expect a lot of routine noise. They are most useful for checking a time or an error you have already found in another table."
+  ],
+  "notes": [
+    "Each line gives the month, day and time, but not the year or the time zone. Forensickle shows the time as written and does not guess the rest.",
+    "The log is about the program's workings. It is not a record of what was asked or answered. For that, see Antigravity Conversation Steps.",
+    "This table is experimental. Antigravity CLI changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

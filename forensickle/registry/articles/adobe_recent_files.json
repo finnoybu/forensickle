@@ -1,0 +1,18 @@
+{
+  "artifact_id": "adobe_recent_files",
+  "summary": "The files Adobe Acrobat and Adobe Reader remember each person opening recently, with when each was last opened, its size and how many pages it has.",
+  "what": [
+    "Adobe Acrobat and Reader, the common programs for opening PDF files, keep a list of recently opened files so they can offer them again on the start screen and in the File menu. On Windows each person's list is stored in their part of the registry, the database where Windows and its programs keep settings.",
+    "Forensickle reads those lists and gives you one row for each file, with its path, its place in the list, when it was last opened, its size and its page count."
+  ],
+  "why": [
+    "This shows which PDF files a person opened in Acrobat or Reader, and when. Because the list records the path, it can also name files that were on a USB stick or a network share, or files that have since been deleted.",
+    "The size and page count are small details that can help confirm that a file found elsewhere is the same one that was opened."
+  ],
+  "notes": [
+    "A file in this list was opened in Acrobat or Reader. PDFs opened in a web browser or another program are not here.",
+    "The list is short and old entries drop off as new files are opened. A person can also clear it.",
+    "Older versions of Acrobat do not record the time a file was opened, so that column can be empty.",
+    "Paths are shown the way Acrobat writes them, such as `/C/Users/...`, which looks a little different from an ordinary Windows path."
+  ]
+}

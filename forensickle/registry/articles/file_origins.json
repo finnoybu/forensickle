@@ -1,0 +1,18 @@
+{
+  "artifact_id": "file_origins",
+  "summary": "Files on the Mac that carry a note saying where they came from: the program that downloaded them, when, and the web addresses involved.",
+  "what": [
+    "When a browser, mail program or chat app downloads a file on a Mac, it marks the file as quarantined. That mark is what makes macOS ask whether you are sure the first time you open it. The mark records which program did the download and when, and most programs also attach the addresses the file came from. Both notes are stored with the file and travel with it wherever it is moved on the Mac.",
+    "Forensickle looks through each person's Downloads, Desktop and Documents folders, a few levels deep, and through the installed applications, and gives you one row for each file or folder that carries one of these notes."
+  ],
+  "why": [
+    "This answers a simple question about a file: where did it come from? You can see that a document or an app was downloaded, by which program, at what time and from which address, commonly both the file's own address and the page that linked to it.",
+    "That is useful for tracing how something unwanted arrived, or for showing that a file was brought in from outside and not made on the Mac. For the Mac's central log of downloads, see Quarantine Events."
+  ],
+  "notes": [
+    "Only the notes are read, never the contents of the files.",
+    "Only those folders are searched, and only four levels deep. A downloaded file kept somewhere else will not be listed.",
+    "Not every program sets these notes, and they can be removed. A file without one was not necessarily made on this Mac.",
+    "The notes are usually lost when a file is copied to a disk that cannot store them, so a file brought in on a USB stick often has none."
+  ]
+}

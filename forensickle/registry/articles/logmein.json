@@ -1,0 +1,17 @@
+{
+  "artifact_id": "logmein",
+  "summary": "Log files left by LogMeIn, a remote access program. They record connections and session activity.",
+  "what": [
+    "LogMeIn is a program that lets a person reach and control a computer from elsewhere over the internet. Like most such programs, it writes log files as it runs, noting connections and what happened during sessions.",
+    "Forensickle collects these log files as they are. It does not turn them into a table, so there are no rows or columns for this artifact. To use them, open the collected files in a text viewer."
+  ],
+  "why": [
+    "Remote access programs are a common way for an outsider to get into a machine, either installed quietly or run by a user who was talked into it. If LogMeIn is on a machine, its logs are where to look for when it was used and from where.",
+    "Finding these logs at all on a machine where nobody expected LogMeIn is itself worth a closer look."
+  ],
+  "notes": [
+    "These files are kept in their original form and are not parsed. Nothing in the report is drawn from their contents.",
+    "If LogMeIn was never installed, nothing is collected.",
+    "Log files can be deleted or can roll over, so a quiet log does not prove there were no connections."
+  ]
+}

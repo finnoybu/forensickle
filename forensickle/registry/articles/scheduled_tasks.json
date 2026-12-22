@@ -1,0 +1,18 @@
+{
+  "artifact_id": "scheduled_tasks",
+  "summary": "The jobs Windows Task Scheduler is set to run, read from its task files: what each one runs, as which account, and what sets it off.",
+  "what": [
+    "Task Scheduler is the part of Windows that runs programs later or repeatedly without anyone asking: at startup, at sign-in, on a timer, or when a particular event is logged. Windows itself uses it heavily for maintenance, and so do updaters for ordinary software. Each task is stored as a small file in a folder tree that mirrors what the Task Scheduler window shows.",
+    "Forensickle reads those files. A task can do several things in a row, so you get one row for each action of each task, or a single row for a task with none. A row shows the task's name, who it says created it, whether it is enabled or hidden, the account it runs as, what triggers it, and for an action that runs a program, the command and its arguments. It also looks up that program on disk now and records its times and hashes."
+  ],
+  "why": [
+    "A scheduled task can run with high rights when no one is signed in, and it survives restarts. That makes it one of the most common ways for unwanted software to stay on a machine, and this table one of the first to read.",
+    "Most rows belong to Windows. Tasks outside the `Microsoft` folders, a task that runs a script interpreter with a long command, a hidden task, or a task file modified around the time of an incident are the ones worth a closer look."
+  ],
+  "notes": [
+    "A task with two actions appears as two rows that differ only in the action columns.",
+    "This table does not say when a task last ran. That is kept in the registry, along with tasks whose file has been deleted. See Scheduled Tasks (Registry).",
+    "The `author` and `registered` columns are what the task says about itself, and whoever made the task can write anything there. A registration date with no time zone is in the machine's local time.",
+    "Some tasks do not run a program directly but call a registered Windows component by its identifier. For those rows the command columns are empty."
+  ]
+}

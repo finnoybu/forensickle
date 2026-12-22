@@ -1,0 +1,18 @@
+{
+  "artifact_id": "defender_logs",
+  "summary": "Microsoft Defender's own working log and detection records on Windows: what it scanned, what it detected and what it blocked.",
+  "what": [
+    "Microsoft Defender is the antivirus built into Windows. Apart from the alerts you see on screen, it keeps two records of its own. One is a running log written for Microsoft's support staff, which notes what the engine looked at as it worked. The other is a folder with one small file for each thing Defender detected.",
+    "Forensickle gives you one row for each line of the running log and one row for each detection file. The `record` column says which is which. Log lines of a known kind have their parts set out in columns, and the rest are kept as text."
+  ],
+  "why": [
+    "The running log is useful whether or not Defender raised an alert, because it records what the engine examined: which programs caused it to scan, the detections with the threat's name and the file or command line involved, files it blocked, and the exclusions in force. A program appearing here is a sign that it ran.",
+    "The detection files outlast the alert being cleared from Defender's visible history, so they can show a detection the user no longer sees."
+  ],
+  "notes": [
+    "The layout of the detection files is not published. Forensickle's reading of them was worked out from examples, so every value is also given in its original order in the `values` column for checking.",
+    "A detection has several times in its file, listed in `times`. Which is which is not established, except `detected`.",
+    "The log is written for support staff, not for readers. Many lines are terse or technical.",
+    "For what Defender actually removed, see Defender Quarantine. Other Defender logs are collected as files under Defender Support Logs."
+  ]
+}

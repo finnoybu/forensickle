@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ollama_messages",
+  "summary": "Each message of each conversation held in the Ollama app's window: who said it, the words, the model, and when. Ollama runs AI models on the machine itself.",
+  "what": [
+    "Ollama is a program for running AI models on your own machine. Its app has a chat window, and so that you can come back to earlier conversations the app keeps them in a small database on the machine.",
+    "Forensickle gives you one row for each message. A row carries the conversation it belongs to and that conversation's title, who was speaking, the words, the model that answered, and the times. Where the model called a tool, the call and its result are given, and where files were sent with a message, each is listed by name and size with a SHA-256 fingerprint of what was sent."
+  ],
+  "why": [
+    "When a model runs on the machine itself, this database may be the only record of the conversation. It lets you read what was asked and answered, in order and with times.",
+    "The list of files sent with a message can matter. The fingerprint lets you match what was handed to the model against a file found elsewhere, even if it was renamed."
+  ],
+  "notes": [
+    "This is the app's window only. What is typed at Ollama's prompt in a terminal is in Ollama Prompt History.",
+    "A conversation that was opened but has no messages yet still gets one row, with the message columns empty.",
+    "The `thinking` column is the model's working notes before it answered, where the app kept them. It is not something the person wrote.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

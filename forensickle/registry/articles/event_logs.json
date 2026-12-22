@@ -1,0 +1,18 @@
+{
+  "artifact_id": "event_logs",
+  "summary": "The Windows event logs: the running record Windows and its programs keep of sign-ins, services, errors, remote sessions and much else.",
+  "what": [
+    "Windows and the programs on it write down what they do in event logs. There are several hundred of them, each a file of its own, covering security (sign-ins and failed sign-ins), the system (services and drivers starting and stopping), applications, remote desktop sessions, PowerShell and more. This is what you see in the Event Viewer.",
+    "Forensickle reads every log file and gives you one row for each event: when it happened, which log and program it came from, its event number, and all the values recorded with it. It also recovers older events that are no longer part of a log but have not yet been overwritten, and marks them `recovered`."
+  ],
+  "why": [
+    "For most questions about a Windows machine, this is the main timeline. It can show who signed in and when, from where, what was installed as a service, when the machine started and shut down, and, where auditing is on, which programs were run.",
+    "Gaps matter as well. Record numbers in a log run in order, so missing numbers mean events are missing, and there are events that record a log being cleared."
+  ],
+  "notes": [
+    "This is usually the largest table in a collection, and most of it is routine. Filter by `channel` and `event_id` to find what you need.",
+    "The Security log records only what the machine was set to record. Check Audit Policy before reading anything into an absence.",
+    "Logs have a fixed size and overwrite their oldest events, so busy logs may reach back only days.",
+    "The readable sentence for an event is not stored in the log. It is put together from the machine's own wording, which is collected as Event Message Templates."
+  ]
+}

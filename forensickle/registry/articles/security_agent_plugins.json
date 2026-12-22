@@ -1,0 +1,17 @@
+{
+  "artifact_id": "security_agent_plugins",
+  "summary": "Add-ons that a Mac loads into the window that asks for a password. Anything here can take part in every sign-in.",
+  "what": [
+    "When a Mac asks for a password, at the login screen or when a change needs approval, the window is drawn by a system component that can be extended with plugins. macOS ships a few of its own. Organisations add others, for example to sign in with a smart card or a company account.",
+    "Forensickle looks in the folder where added plugins are installed and the one holding those macOS ships. It gives you one row for each bundle, read from the bundle's own description file: its identifier, name, version and the program inside it. It also looks up that program on disk now and records its size, times and hashes."
+  ],
+  "why": [
+    "A plugin loaded into the password window runs at every sign-in and can see what is typed there. That makes this short list one to know completely: every entry should be either Apple's or a product the organisation chose to install.",
+    "A plugin in the machine's folder that nobody can account for, or one whose program changed around the time of an incident, is worth a closer look. The hashes let you check the file against the maker's copy."
+  ],
+  "notes": [
+    "A bundle being installed does not by itself mean it is used. The system consults a plugin only if its sign-in rules name it. See Authorization Database.",
+    "The `scope` column tells Apple's plugins (`system`) from those added to the machine (`all_users`).",
+    "This table describes the plugin's files. It holds no passwords and no record of sign-ins."
+  ]
+}

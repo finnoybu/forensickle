@@ -1,0 +1,18 @@
+{
+  "artifact_id": "device_backups",
+  "summary": "The backups of phones and tablets kept on this Mac: which device each is from, when it was made, and what apps the device had.",
+  "what": [
+    "A phone or tablet can be backed up to a Mac over a cable or the local network. The Mac keeps each backup in a folder of its own, and in that folder are three small files that describe it: which device it came from, when the backup was made, and whether it finished.",
+    "Forensickle reads those three files and gives you one row for each backup. You get the device's name, model, system version, serial number and phone number, when it was last backed up, whether the backup is encrypted, and the list of apps the device had."
+  ],
+  "why": [
+    "This tells you which phones and tablets have been connected to this Mac and trusted with it, and whose they probably were, since a device's name and phone number usually point to a person.",
+    "It also tells you a backup exists. A phone backup can hold messages, photos and app data, so knowing there is one on the Mac, and whether it is encrypted, matters to anyone deciding where to look next."
+  ],
+  "notes": [
+    "Forensickle does not collect the backup itself, only the three small files describing it. Nothing from inside the phone is in this table.",
+    "The row describes the device as it was at the last backup. The phone may have changed a great deal since.",
+    "The list of apps is what was installed on the device, not what was used.",
+    "A device that was only ever backed up to an online account and never to this Mac has no row."
+  ]
+}

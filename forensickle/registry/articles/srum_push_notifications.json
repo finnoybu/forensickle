@@ -1,0 +1,18 @@
+{
+  "artifact_id": "srum_push_notifications",
+  "summary": "A record Windows keeps of push notifications delivered to each app. It shows which apps were receiving notifications, under which account, and over what kind of network.",
+  "what": [
+    "Windows has a built-in monitor called SRUM, the System Resource Usage Monitor. About once an hour, and at shutdown, it writes down what each program has used since it last looked. It was made to draw the usage charts in Task Manager and Settings, and it keeps about a month of history in one database file, `SRUDB.dat`.",
+    "One of the things it counts is push notifications: the small messages a service sends to an app, such as a new mail alert. Forensickle gives you one row for each notification SRUM recorded, with the app it was for, the account it was delivered under, the size of the notification and the kind of network it arrived over."
+  ],
+  "why": [
+    "A notification arriving for an app shows that the app was installed and signed up to receive them under that account at that time. That can help place an app, such as a messaging or mail app, on the machine during a period you care about, even if the app has since been removed.",
+    "The times also show the machine was on and connected, which can help when you are piecing together when it was in use."
+  ],
+  "notes": [
+    "A row says a notification was delivered to an app. It does not say what the notification said, or that anyone read it.",
+    "The time on a row is when SRUM wrote the record, which is the end of the period it covers, not the exact moment the notification arrived.",
+    "SRUM keeps roughly the last month. Older activity is not here.",
+    "Windows holds its newest records in memory before writing them to the database. If the `database_state` column says `dirty`, the last hour or so may be missing."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "swd_devices",
+  "summary": "Devices Windows set up through software instead of a physical connector, which includes the volumes of phones and removable drives, with when each was first and last connected.",
+  "what": [
+    "Some of what Windows treats as a device is not found on a physical connector. It is created by a piece of Windows itself, called a software enumerator, on top of something already plugged in. The storage a phone or a USB drive offers is one example, created by the enumerator named `WPDBUSENUM`. Audio inputs and outputs are another. Windows records each of these as a software device.",
+    "Forensickle gives you one row for each, with the enumerator that created it, its name, and when it was first installed, last connected and last removed. Deleted records are recovered where they can be."
+  ],
+  "why": [
+    "For removable storage this is one more independent trace. A phone or drive that was connected leaves a record here as well as in USB Devices or USB Storage Devices, and these records often carry the name the device was shown under.",
+    "Having several records of the same event is useful when one of them has been cleared, because it is rare for all of them to be cleaned up together."
+  ],
+  "notes": [
+    "Many rows are nothing to do with storage: audio devices, printers and other things Windows creates for itself. The `enumerator` column tells you which kind a row is.",
+    "The same device can appear more than once, because Windows keeps more than one copy of its hardware settings, called control sets, and each is read.",
+    "A row marked deleted was recovered from space Windows had freed. Some of its values may be missing, or may be something else written there since.",
+    "The four dates come from a part of the record that Windows 8 and later keep. On an older system only the last-write time is available."
+  ]
+}

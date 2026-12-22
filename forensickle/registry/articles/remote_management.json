@@ -1,0 +1,17 @@
+{
+  "artifact_id": "remote_management",
+  "summary": "The Mac's settings for being watched or controlled from another machine, through screen sharing and Apple's remote management.",
+  "what": [
+    "A Mac has two built-in ways to be controlled from another computer. Screen sharing lets someone see and use the screen. Remote management, used with Apple Remote Desktop, lets an administrator do more, such as running commands and installing software. Each keeps its settings in files, and for some the mere presence of a file is what switches the service on.",
+    "Forensickle gives you one row for each setting in those files, as a name and a value, and a row for each file whose presence is itself the finding."
+  ],
+  "why": [
+    "These settings answer whether someone could have been watching or driving this Mac from elsewhere, and what they were allowed to do. The dates on the files show when the settings were last changed.",
+    "Remote control switched on for a Mac that has no reason to have it, or switched on shortly before something unexplained, is worth a closer look."
+  ],
+  "notes": [
+    "This shows how the Mac was set up, not that anyone connected.",
+    "The file holding the screen sharing password is reported as present, marked `withheld`, and its contents are not given.",
+    "For a plain on or off answer for every sharing service, taken from the running system, see Sharing Settings."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "bluetooth_devices",
+  "summary": "The Bluetooth devices this machine knows: headphones, phones, keyboards and the like, each with its address and the name it gave.",
+  "what": [
+    "Bluetooth is the short-range radio that connects headphones, keyboards, phones and similar things without a cable. So that a device can reconnect without being set up again, the machine remembers it: its address, which is a number built into the device, and the name it announced.",
+    "Forensickle gives you one row for each device. On Windows these are the devices the machine has been paired with, read from the registry (Windows' store of settings), with the kind of device and when it was last seen and last connected. On a Mac they come from the two databases its Bluetooth service keeps: one of devices paired with the Mac, and one of other devices it has seen or connected to."
+  ],
+  "why": [
+    "A phone or a storage-capable device that has been paired with the machine is a possible route for files to move without any cable or network. The list also says something about who used the machine, since people's phones and headphones tend to carry their names.",
+    "On Windows the last seen and last connected times can place a device, and so perhaps its owner, near the machine at a particular time."
+  ],
+  "notes": [
+    "A device in this list was paired or noticed at some point. It does not mean anything was transferred over it.",
+    "The name is whatever the device announced. Anyone can rename a phone or headset, so treat the name as a hint and the address as the firmer identifier.",
+    "On a Mac, `last_seen` and `last_connection` are small numbers and not dates. They appear to count seconds from a start of the machine, so Forensickle shows them as stored and does not turn them into times.",
+    "On Windows you may see the same device more than once, because Windows keeps more than one copy of its hardware settings, called control sets, and each is read."
+  ]
+}

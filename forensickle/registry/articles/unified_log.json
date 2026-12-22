@@ -1,0 +1,18 @@
+{
+  "artifact_id": "unified_log",
+  "summary": "The Mac's main log, where the system and every program write their messages. It is the most detailed record a Mac keeps of what it was doing.",
+  "what": [
+    "Every program on a Mac logs through one system, called the unified log. To save space it is not kept as text. Each record holds a reference to the wording of the message, which stays with the program that logged it, and the values to put into that wording. The records live in trace files, and reading them means bringing several kinds of file together.",
+    "Forensickle does that work and gives you one row for each record, with the time, the program, the subsystem and category the program filed it under, and the finished message. It gives every record in the files, including ones the Mac's own `log` command no longer shows."
+  ],
+  "why": [
+    "Almost anything that happens on a Mac leaves some trace here: programs starting, devices being connected, networks being joined, the screen being locked and unlocked, security decisions being made. If you know roughly when something happened, this log can often tell you what else the Mac was doing at that moment.",
+    "It is very large and very noisy. It works best when you come to it with a time or a program in mind and narrow down from there."
+  ],
+  "notes": [
+    "Many values read `<private>`. macOS did not keep them, so they cannot be recovered from the log.",
+    "The log keeps different kinds of record for different lengths of time, and some are dropped much sooner than others. Do not expect every kind of record to reach back equally far.",
+    "A row with something in `error` is one where a file, or the wording of a message, could not be read. The rest of the row is still given.",
+    "Not every row is a message. Some mark the start of an activity, a timing point called a signpost, or a place where the system lost records. The `event_type` column says which."
+  ]
+}

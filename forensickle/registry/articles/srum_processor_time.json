@@ -1,0 +1,17 @@
+{
+  "artifact_id": "srum_processor_time",
+  "summary": "On Windows 11, how much processor time each program used, under which account.",
+  "what": [
+    "Windows keeps its own account of what programs use, so that it can draw the usage charts in Task Manager and Settings. The feature is called SRUM, the System Resource Usage Monitor. About once an hour and at shutdown it writes down what was used since the last time, and it keeps roughly a month in one database.",
+    "Windows 11 added a part that records processor time by program. Forensickle gives you one row for each program under each user account for each period, with the processor time it used."
+  ],
+  "why": [
+    "Like the other SRUM tables, this shows that a program was running under an account in a given period, and keeps showing it after the program is deleted. The amount tells you how hard it was working, so a program that used a great deal of processor time when nobody was at the machine is worth a closer look."
+  ],
+  "notes": [
+    "Only Windows 11 records this. On Windows 10 the table is empty. See SRUM Application Resource Usage for similar figures there.",
+    "The figure in `processor_time` is shown as Windows stores it. Microsoft has not documented this section.",
+    "The `timestamp` is the end of the period a row covers.",
+    "Windows holds its newest figures in memory before writing them to the database. When the data is collected from a running machine, up to the last hour or so can be missing, and `database_state` says `dirty`."
+  ]
+}

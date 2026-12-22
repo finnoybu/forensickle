@@ -1,0 +1,17 @@
+{
+  "artifact_id": "dns_resolvers",
+  "summary": "The name servers the Mac was really using at the moment of collection, including ones handed out by the network it was on.",
+  "what": [
+    "To turn a name like `www.example.com` into an address, a Mac asks a name server. Some name servers are set by hand in System Settings, but most are handed to the Mac by whatever network it joins. macOS keeps a live record of its current network state, and that record holds the name servers in use right now, wherever they came from.",
+    "Forensickle reads that record from the running Mac and gives you one row for each set of name servers in effect: the main set, and one for each network service that has its own, with their search domains."
+  ],
+  "why": [
+    "This is the direct answer to the question of where the Mac was sending its name lookups when it was collected. The settings files cannot fully answer that, because a name server handed out by a network is not written to any of them.",
+    "Whoever runs the name server can see every name the machine asks for and can steer it elsewhere. A name server that does not belong to the network the Mac was on, or to anyone the owner chose, is worth a closer look."
+  ],
+  "notes": [
+    "This is a picture of one moment. It changes whenever the Mac joins a different network, and nothing here says what was in use earlier.",
+    "It is read from the running system, so it is empty when Forensickle is working from files taken from a disk.",
+    "For the name servers set by hand, and the settings files, see DNS Configuration."
+  ]
+}

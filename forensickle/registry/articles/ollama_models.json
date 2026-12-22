@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ollama_models",
+  "summary": "The AI models that have been downloaded to this machine with Ollama: where each came from, its name, its size and when it was fetched.",
+  "what": [
+    "Ollama is a program for running AI models on your own machine. Before a model can be run it has to be downloaded, and a model is large, so Ollama stores it in parts. For each model it keeps a small file, called a manifest, that lists the parts with the size and SHA-256 fingerprint of each. Where the manifest sits in Ollama's folders says which site the model came from and what it is called.",
+    "Forensickle gives you one row for each manifest, which is one model. You get the site, the name and its tag (the label for a particular version or size), the list of parts, the total size, and the dates of the manifest file."
+  ],
+  "why": [
+    "This tells you which models were available to run on the machine, and roughly when each arrived. A model fetched from somewhere other than Ollama's own site, or one built for an unusual purpose, is worth a closer look.",
+    "The fingerprints identify a model exactly, so you can tell whether two machines hold the same one, whatever it has been named."
+  ],
+  "notes": [
+    "A model listed here was downloaded. The table does not say whether it was ever run. For that, see Ollama Logs and Ollama Conversations.",
+    "The dates are those of the manifest file. Created is when the model was fetched, and modified is when it was last fetched again, for example to update it.",
+    "A model that was removed has no manifest and so no row.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

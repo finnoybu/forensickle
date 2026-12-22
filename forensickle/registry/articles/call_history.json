@@ -1,0 +1,18 @@
+{
+  "artifact_id": "call_history",
+  "summary": "The phone and FaceTime calls the Mac knows about: when each one was, how long it lasted, whether it was incoming or outgoing, whether it was answered, and who it was with.",
+  "what": [
+    "A Mac can make and receive FaceTime calls, and ordinary phone calls too when it is linked to an iPhone. It keeps a log of those calls so it can show them in the FaceTime app's list of recent calls. The log is a small database kept for each person who uses the Mac.",
+    "Forensickle reads it and gives you one row for each call: the time, the length in seconds, the direction, whether it was answered, the other party's number or address, the name the Mac had for them, and whether it was a phone call, FaceTime audio or FaceTime video."
+  ],
+  "why": [
+    "This shows who a person was in contact with by voice or video, and when. It can help establish that two people spoke, how often, and for how long.",
+    "An unanswered call matters too: it shows someone tried to reach someone else at that time. For other kinds of contact, see Messages and Contact Interactions."
+  ],
+  "notes": [
+    "The log records that a call took place. Nothing of what was said is kept.",
+    "The contact name is how the Mac knew the other party at the time, and can be empty if they were not in the person's contacts.",
+    "Calls a person removed from their recents list are not here, and the log does not reach back forever.",
+    "Calls made through other apps are not in this log."
+  ]
+}

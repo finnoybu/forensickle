@@ -1,0 +1,18 @@
+{
+  "artifact_id": "amcache_driver_binaries",
+  "summary": "Windows' inventory of driver files on the machine, with each one's version, fingerprint, and whether it is signed and came with Windows.",
+  "what": [
+    "A driver is software that Windows loads so it can work with a piece of hardware or with the system's own inner parts. Many drivers run inside the core of Windows, with no limits on what they can do. Windows keeps an inventory of driver files in the Amcache file, the same one it uses to track programs for compatibility.",
+    "Forensickle reads that part of the inventory and gives you one row for each driver file. The record's name is the file's path. A row shows the driver's name, company and version, the service it is registered under, a SHA-1 hash that works as a fingerprint of the file, and whether Windows recorded it as signed, as running in the kernel, and as one that came with Windows."
+  ],
+  "why": [
+    "Because a driver can run at the deepest level of the system, a rogue or vulnerable one is a serious matter. This table gives you a list of driver files with fingerprints you can check against known good and known bad files.",
+    "Start with the drivers that did not come with Windows. One that is not signed, or whose company and product details are blank, is worth a closer look."
+  ],
+  "notes": [
+    "A row shows that Windows inventoried the file. It does not show that the driver was loaded. For drivers registered to start, see Services and Drivers. For those in memory at collection, see Loaded Drivers.",
+    "The signed and in-box columns are what Windows recorded when it took the inventory. They are not a fresh check of the file.",
+    "The inventory can still list a driver file that has since been removed from disk.",
+    "The time on a row is when Windows last wrote that record, not when the driver was installed or used."
+  ]
+}

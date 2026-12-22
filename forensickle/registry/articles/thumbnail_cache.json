@@ -1,0 +1,18 @@
+{
+  "artifact_id": "thumbnail_cache",
+  "summary": "The small preview pictures the machine drew for files it showed, kept after the files themselves are deleted, moved or on a drive since unplugged.",
+  "what": [
+    "When a file manager shows a folder of pictures, videos or documents, it draws a small preview of each one and saves it so it need not draw it again. On Windows, Explorer keeps these in cache files in each user's profile, with each picture stored under an identifier and not a file name. On Linux, each person has a folder of thumbnail images that the file manager, image viewers and other programs write to, and each thumbnail names the file it was made from.",
+    "Forensickle gives you one row for each thumbnail. On Windows the row describes the picture: its identifier, dimensions, kind and hash. On Linux the row names the original file, with that file's size and modified time when the thumbnail was made, and Forensickle checks whether the file is still there. The pictures are described, not extracted."
+  ],
+  "why": [
+    "A thumbnail exists because a file was shown on screen, and it outlasts the file. So this table can show that a picture or document was once in a folder a person looked at, even after it was deleted or the drive holding it was taken away.",
+    "On Linux you get the file's name and location directly. On Windows you get an identifier, which the Windows Search Index also keeps against a file's path, and matching the two is how a thumbnail is tied back to a name."
+  ],
+  "notes": [
+    "A thumbnail means the file appeared in a folder view or viewer. It does not mean the person opened the file or paid it any attention.",
+    "On Windows the table has no file names. Without a match in the Windows Search Index, a row shows only that a picture of some file was cached.",
+    "On Linux, a row with `size_class` of `fail` is a thumbnail that could not be made. It still shows the file was there and a program tried to show it.",
+    "The table does not contain the images. They are in the cache files, which are kept only if the collection was set to keep source files."
+  ]
+}

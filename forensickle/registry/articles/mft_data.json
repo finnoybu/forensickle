@@ -1,0 +1,18 @@
+{
+  "artifact_id": "mft_data",
+  "summary": "Every file and folder on each drive other than the one Windows is installed on, including deleted ones that are still listed, with names, locations, sizes and dates.",
+  "what": [
+    "Windows drives normally use a file system called NTFS, and NTFS keeps a master list of everything on the drive called the Master File Table, or MFT. There is one record for each file and folder, holding its name, its size, where its contents are, and two separate sets of dates. When a file is deleted its record is marked as free but left as it was until another file needs the space, so the table also describes files that are gone.",
+    "Forensickle reads the table from each drive other than the one Windows is on, such as a second disk or a separate data partition, and gives you one row for each name a file or folder has. It is the same kind of table as MFT (System Drive), for the other drives."
+  ],
+  "why": [
+    "Data drives are where people often keep documents, archives and backups, so this is where to look for what was stored there and what has been deleted from there. You can search by name, look inside a folder, or find everything created around a certain time.",
+    "As with the system drive, each file has two sets of dates. One is what Windows shows and any program can change it. The other is set by Windows itself. Where they disagree it can be a sign that dates were altered, though there are many innocent reasons too. To see what happened to a file over time, see USN Journal (Data Drives)."
+  ],
+  "notes": [
+    "A record shows how a file is now, or how it was when it was deleted. It is not a history of what happened to the file.",
+    "A row marked as not in use is a deleted file whose record has not been reused yet. Once the record is reused, the old file is no longer listed.",
+    "A file with more than one name gets a row for each name, and each extra stream of data attached to a file gets a row of its own, so there are more rows than files.",
+    "Only drives that use NTFS have this table. If the machine has no other such drive, the table is empty."
+  ]
+}

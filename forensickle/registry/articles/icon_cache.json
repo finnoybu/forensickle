@@ -1,0 +1,18 @@
+{
+  "artifact_id": "icon_cache",
+  "summary": "The icons Windows has drawn for each person, and the paths of the programs and shortcuts they were drawn for. It can show that a program was on the machine, or on a drive attached to it.",
+  "what": [
+    "When File Explorer shows a folder, it has to draw an icon for every program, shortcut and file in it. To avoid doing that work again, Windows saves the icons it has drawn in cache files in each person's profile. An older file of the same kind, still written today, keeps a list of the programs, libraries and shortcuts whose icons were shown, by their full path.",
+    "Forensickle reads both and gives you one row for each icon stored, one for each icon the index knows of but no longer holds, and one for each path in the older list. The `record` column says which kind a row is. The icons are described by size and fingerprint, not pulled out as pictures."
+  ],
+  "why": [
+    "The rows with paths are the useful ones for most readers. A program named there was on this machine, or on a drive plugged into it, at a time when the person was looking at the folder it sat in. That holds even if the program has since been deleted or the drive taken away.",
+    "So this can help show that a particular tool was present, or that a person browsed a folder on a removable drive."
+  ],
+  "notes": [
+    "An icon being drawn means the item was displayed in a folder. It does not mean the program was run.",
+    "Most rows are icons with no path attached, identified only by a number. Those say little by themselves.",
+    "Entries have no times of their own. The only dates are those of the cache file as a whole.",
+    "For the small pictures Windows draws of the contents of files, see Thumbnail Cache."
+  ]
+}

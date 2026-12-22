@@ -1,0 +1,17 @@
+{
+  "artifact_id": "desktop_icons",
+  "summary": "The names of the icons on each person's Windows desktop and where each one sat. It shows what a person kept on their desktop.",
+  "what": [
+    "Windows remembers how the icons on your desktop are arranged so they are in the same place next time you sign in. It keeps the list of icon names, in order, in each person's part of the registry, the database where Windows stores settings.",
+    "Forensickle reads that list and gives you one row for each icon, with its name and the column and row it occupied on the desktop's grid."
+  ],
+  "why": [
+    "The desktop is where people put the things they want close at hand, so this is a snapshot of the files, folders and shortcuts a person kept there. A name can stand out on its own account.",
+    "It can also name things that are no longer on the desktop, if they were removed after the layout was last saved."
+  ],
+  "notes": [
+    "Only names and positions are recorded. The table does not say what an icon opened or what a file contained.",
+    "The list is how the desktop stood when Windows last saved its layout, which may not be how it looks now.",
+    "There is one time for the whole list, when the layout was last saved. Individual icons have no dates."
+  ]
+}

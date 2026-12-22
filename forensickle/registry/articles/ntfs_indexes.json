@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ntfs_indexes",
+  "summary": "The list of names each folder keeps of what is inside it, including names left behind by files that were deleted or moved. It can name a file long after the file is gone.",
+  "what": [
+    "On a Windows drive every folder keeps its own index, a sorted list of the names of the things in it. Beside each name it keeps a copy of that file's size and dates as they were when the name was last written. When a file is removed from a folder the remaining names shuffle up, and the old entry can be left sitting in the unused space at the end of the index until something writes over it.",
+    "Forensickle reads the index of every folder and gives you one row for each name it finds. That includes the names a folder has now, and the leftover names found in unused space or in parts of an index that are no longer in use. Columns in each row tell you which kind it is."
+  ],
+  "why": [
+    "The leftover names are the reason to look here. A file deleted from a folder can still be named in that folder's index, with its size and dates, well after its entry in the drive's master list has been reused for something else.",
+    "So if you want to know whether a file with a certain name was ever in a certain folder, this can sometimes answer when nothing else can. See MFT (System Drive) for the master list itself."
+  ],
+  "notes": [
+    "A leftover name shows that a file was in the folder at some point. It does not say when it was removed, or whether it was deleted or just moved or renamed.",
+    "Leftover entries survive by chance. Many deleted files leave nothing here, so not finding a name does not mean it was never there.",
+    "A leftover entry may be only partly readable, so some of its columns can be empty.",
+    "The dates are copies made when the name was last written, and may be older than the file's dates elsewhere."
+  ]
+}

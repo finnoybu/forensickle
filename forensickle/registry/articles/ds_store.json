@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ds_store",
+  "summary": "The small hidden files Finder leaves in folders to remember how they looked. They list names of things that were in a folder, including some since deleted, and where items in the Trash came from.",
+  "what": [
+    "When you open a folder in Finder, the Mac's file browser, and arrange it in some way, Finder saves what it needs to remember in a hidden file inside that folder called `.DS_Store`: where an icon was placed, how the window was set, a comment. Each thing it remembers is filed under the name of a file or folder, so the hidden file is also a list of names that were in that folder.",
+    "Forensickle reads these files across each person's home folder, iCloud Drive, the Trash and the top of each attached drive, and gives you one row for each name. It also checks whether something with that name is still there now."
+  ],
+  "why": [
+    "Finder does not remove a name from its notes when the file is deleted. So a name listed here with nothing found on disk is a file that was once in that folder. That can show a file existed in a place after every other trace is gone.",
+    "The Trash has a `.DS_Store` of its own, and it records where each thing in the Trash was put there from and what it was called. That is how you find out where a deleted item used to live. See Trash Items for the items themselves."
+  ],
+  "notes": [
+    "A name only appears if Finder had something to remember about it. Most files in most folders are not listed, so a missing name means nothing.",
+    "A name with nothing on disk was there once. The table does not say when it was removed.",
+    "Folders inside each person's Library are skipped, apart from a couple at the top.",
+    "A row also shows a person opened that folder in Finder at some point, since Finder only writes the file for folders it has shown."
+  ]
+}

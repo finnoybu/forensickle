@@ -1,0 +1,18 @@
+{
+  "artifact_id": "firefox_history",
+  "summary": "The web history kept by the Mozilla Firefox browser: the pages visited and when, how each was reached, and the files downloaded.",
+  "what": [
+    "Firefox keeps a history so that it can show the pages you have been to and finish addresses as you type. It stores the history in a database named `places.sqlite`, one for each Firefox profile. A profile is a separate set of bookmarks, history and settings inside the browser.",
+    "Forensickle gives you one row for each visit to a page and one for each download, and the `record` column says which. A visit shows the page, the time and how the person got there. A download shows where the file was saved and when it finished."
+  ],
+  "why": [
+    "Browsing history is the most direct record of what someone did on the web: the pages opened, in order, with times. The `visit_type` column helps you read it. An address that was typed means something different from a link that was followed or a redirect the person never chose.",
+    "Downloads join the web to the files on the machine. Forensickle checks whether a file is still at the place a download was saved, in the columns beginning `on_disk_`."
+  ],
+  "notes": [
+    "Private windows are not written to the history, so they leave nothing here.",
+    "A person can clear the history, all of it or part. An empty stretch does not show Firefox was not used. Browser Cookies, Browser Favicons and Browser Sessions often outlast a clearing.",
+    "Unlike the Chrome family of browsers, Firefox does not keep address bar searches as separate records, so this table has no search rows.",
+    "The `on_disk_` columns describe whatever file is at the saved location now. It may have been changed or replaced since the download."
+  ]
+}

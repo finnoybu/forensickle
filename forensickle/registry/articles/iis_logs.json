@@ -1,0 +1,18 @@
+{
+  "artifact_id": "iis_logs",
+  "summary": "The logs of the Windows web server, IIS: every request a web site on this machine received, where it came from and how it was answered.",
+  "what": [
+    "IIS is the web server built into Windows. If the machine hosts a web site, IIS writes a line to a log for every request the site receives: the time, the address it came from, the page or file asked for, and the result. A lower layer of Windows that handles web traffic keeps its own log of requests that failed before they reached any site.",
+    "Forensickle reads both kinds of log and gives you one row for each request. The `log` column says which kind a row came from."
+  ],
+  "why": [
+    "If a web site on this machine was attacked or misused, the requests are how it happened, and they are recorded here. You can see which addresses were asking for what, and when. A burst of odd requests, or repeated requests to a file that should not be on the site, is worth a closer look.",
+    "The logs also show ordinary use, which helps establish what normal looks like for the site."
+  ],
+  "notes": [
+    "Times in these logs are UTC.",
+    "This table is empty on a machine that is not running a web server, which is most desktops and laptops.",
+    "The client address is the last hop the server saw. If the site sits behind a proxy or load balancer, that is the proxy's address, and the real one may be in `forwarded_for` if the site logs it.",
+    "Which details are recorded is a setting on each site, so some columns may be empty. The content sent in a request is not logged, only its address line and size."
+  ]
+}

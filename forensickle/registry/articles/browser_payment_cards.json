@@ -1,0 +1,18 @@
+{
+  "artifact_id": "browser_payment_cards",
+  "summary": "The payment cards a browser knows about: the name on each card, its expiry date and, where the browser has them, its last four digits. Full card numbers are never read.",
+  "what": [
+    "Browsers offer to remember payment cards so they can fill in checkout forms. Chrome, Edge, Brave and Opera keep these in the `Web Data` database in each browser profile. A card can be saved in the browser itself, or it can come from the account the person holds with the browser's maker.",
+    "Forensickle gives you one row for each card. It shows the name on the card, the expiry month and year, any nickname, and for a card saved in the browser how often and how recently it was used to fill a form. For a card that came from the account, it also shows the card network, the bank's name and the last four digits."
+  ],
+  "why": [
+    "A saved card ties a browser profile to a named cardholder, and the last four digits are enough to match it against a statement or a receipt.",
+    "The use count and last use show whether the card was actually used to fill in forms from this browser, and when."
+  ],
+  "notes": [
+    "The full card number is never read. A card saved in the browser has its number stored encrypted, and Forensickle only notes that it is there, in `number_encrypted`.",
+    "Last four digits, network and bank are shown only for cards that came from the person's account. Use counts and dates are shown only for cards saved in the browser.",
+    "A card being here shows it was saved or synced. It does not show a purchase was made.",
+    "The name on a card need not be the name of the person who uses the machine."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "xprotect_events",
+  "summary": "What the Mac's built-in malware protection noted a program doing: the rule it matched, the program involved, and whether Apple was told.",
+  "what": [
+    "macOS has malware protection built in, called XProtect. Besides checking files against known malware, current versions watch for programs behaving in ways Apple has written rules about, and note each time one does. The notes are kept in a small database the system protects.",
+    "Forensickle gives you one row for each note. It shows the time, the rule, and the program, with its path, who signed it and a hash that identifies its contents. It shows the same details for the program that answers for it, meaning the app that started it or that it belongs to. A column says whether the event was reported to Apple."
+  ],
+  "why": [
+    "This is the system's own record that a program did something it was watching for. It can point you at a program you would not otherwise have noticed, and the hashes let you look it up or match it against a file found elsewhere.",
+    "The responsible program matters as much as the program itself. A helper started by an unfamiliar app tells a different story from one started by a well-known one."
+  ],
+  "notes": [
+    "An entry says a rule was matched. It does not by itself say the program is malicious or that it was stopped.",
+    "An empty table means nothing was noted. It does not mean the Mac is clean.",
+    "Older versions of macOS do not have this database. For those, see XProtect Reports.",
+    "The meaning of each rule is Apple's own and is not published in full."
+  ]
+}

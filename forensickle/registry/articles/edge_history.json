@@ -1,0 +1,18 @@
+{
+  "artifact_id": "edge_history",
+  "summary": "The web history kept by the Microsoft Edge browser: the pages visited and when, the searches typed into the address bar, and the files downloaded.",
+  "what": [
+    "Microsoft Edge keeps a history so that it can show the pages you have been to, finish addresses as you type, and list your downloads. Edge is built on Chromium, the same foundation as Chrome, and keeps its history the same way. It stores the history in a database file named `History`, one for each browser profile. A profile is a separate set of bookmarks, history and settings inside the browser, often one per person or per purpose.",
+    "Forensickle gives you one row for each visit to a page, one for each download and one for each search typed into the address bar, in every Edge profile. The `record` column says which kind a row is. A visit shows the page, the time and how the person got there. A download shows where the file came from and where it was saved."
+  ],
+  "why": [
+    "Browsing history is the most direct record of what someone did on the web: the pages opened, in order, with times. The way each page was reached helps you read it. An address that was typed means something different from a link that was followed or a redirect the person never chose.",
+    "Downloads join the web to the files on the machine. A download row names the address the file came from and the place it was saved, and Forensickle checks whether a file is still there, in the columns beginning `on_disk_`."
+  ],
+  "notes": [
+    "Private or incognito windows are not written to the history, so they leave nothing here.",
+    "A person can clear the history, all of it or part. An empty stretch does not show the browser was not used. Browser Cookies, Browser Favicons and Browser Sessions often outlast a clearing.",
+    "Many visits were never chosen by the person. Redirects and pages loaded inside other pages are recorded too, and the `transition_type` column tells them apart.",
+    "Edge keeps a few records of its own beside the history. See Edge Navigation History (WebAssist), Edge History Screenshots and Edge Collections."
+  ]
+}

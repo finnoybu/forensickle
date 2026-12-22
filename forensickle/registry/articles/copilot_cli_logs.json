@@ -1,0 +1,18 @@
+{
+  "artifact_id": "copilot_cli_logs",
+  "summary": "The log GitHub Copilot's coding agent writes each time it runs in a terminal. It shows when the program was started and what it reported while it worked.",
+  "what": [
+    "GitHub Copilot has a coding agent that runs in a terminal: you type a request and it reads files, runs commands and writes code for you. Each time the program starts, it opens a new log file in a `.copilot` folder in the user's profile and writes down what it is doing, mostly for the benefit of whoever has to fix it when something goes wrong.",
+    "Forensickle gives you one row for each line of each log that is not empty. The start time and the process id, which is the number the system gave that run of the program, come from the log file's name. Where a line carries its own time, level, component and message, those are picked out into their own columns."
+  ],
+  "why": [
+    "The logs show when the agent was running on this machine, run by run, even where the sessions themselves say little. That helps you place the agent's activity in time beside whatever else was happening.",
+    "They also record the program's own troubles: errors, failed connections and the like. If a session ended oddly, the log for that run is where to look for the reason."
+  ],
+  "notes": [
+    "These are the program's working notes, not the conversation. What was asked and answered is in GitHub Copilot CLI Events and GitHub Copilot CLI Sessions.",
+    "This is the coding agent for the terminal only. Microsoft's Copilot app is a different program and is not read here.",
+    "A line that does not follow the usual layout still gets a row, with its text whole and the other columns empty.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

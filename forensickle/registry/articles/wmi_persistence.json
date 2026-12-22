@@ -1,0 +1,18 @@
+{
+  "artifact_id": "wmi_persistence",
+  "summary": "Standing instructions inside Windows' management system that make it run a command or script by itself whenever a chosen event happens.",
+  "what": [
+    "WMI, short for Windows Management Instrumentation, is a part of Windows that lets administrators ask questions about a machine and react to what happens on it. One of its features is the permanent event subscription, which is made of three pieces. A filter is a question asked over and over, such as whether a certain program has started or whether the machine has been up for five minutes. A consumer is what to do when the answer is yes: run a command, run a script, write to a log. A binding joins one filter to one consumer.",
+    "Forensickle asks WMI for every filter, consumer, binding and timer, in every part of WMI and not only the usual one, and gives you one row for each. The `record` column says which kind a row is. A binding's row also carries its filter's question and its consumer's action, so that a single row tells you what runs and when."
+  ],
+  "why": [
+    "Once bound, a subscription survives restarts, runs with the system's own rights, and appears in none of the places people usually check for programs that start by themselves. That is why it has been used to stay on a machine unnoticed.",
+    "On most computers there are only a few subscriptions, belonging to Windows or to management software. A consumer that runs a command line or a script nobody can account for is worth reading in full. The `creator_sid` column names the account that created it."
+  ],
+  "notes": [
+    "A filter or a consumer with no binding does nothing by itself, but it is still listed. Half a subscription can be what is left of one that was partly removed.",
+    "Start with the rows whose `record` is `binding`. They show the complete pairs.",
+    "This is read from the live system. A subscription that was deleted is not here, though traces can remain in WMI's own files. See WMI Repository.",
+    "This table has no record of when a subscription fired or how often."
+  ]
+}

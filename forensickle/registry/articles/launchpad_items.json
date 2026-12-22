@@ -1,0 +1,18 @@
+{
+  "artifact_id": "launchpad_items",
+  "summary": "What Launchpad, the Mac's grid of application icons, shows each person: every application, on which page and in which folder, in the order they left it.",
+  "what": [
+    "Launchpad is the full-screen grid of application icons on a Mac. It keeps a small database for each person, recording every application it shows, the pages and folders they are arranged in, and each one's position.",
+    "Forensickle reads that database and gives you one row for each item: an application, an application still being downloaded, or a folder. A row has the application's name and identifier, its App Store number if it came from there, when it was last changed, and where on the Mac it was."
+  ],
+  "why": [
+    "It is another list of the applications a person had, kept by a different part of the system from the others, and it reflects the person's own arrangement. An application here that is missing from the disk, or one on the disk that is missing here, is worth asking about.",
+    "The App Store number, where there is one, tells you the application came from the App Store and not from somewhere else."
+  ],
+  "notes": [
+    "The database does not name its owner. It sits in a temporary folder, given in `temporary_folder`. To match that folder to a person, look for it as `TMPDIR` in Process Environment.",
+    "An application removed from the disk stays listed until Launchpad notices, and one being downloaded from the App Store is listed before it arrives.",
+    "A row means the application was there for the person to see. It does not mean they opened it.",
+    "Page 0 is where Launchpad holds items before placing them. The first page a person sees is page 1."
+  ]
+}

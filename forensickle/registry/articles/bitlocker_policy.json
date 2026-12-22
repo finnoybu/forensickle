@@ -1,0 +1,18 @@
+{
+  "artifact_id": "bitlocker_policy",
+  "summary": "The rules set for BitLocker disk encryption on this machine, such as which cipher to use and where recovery keys are saved.",
+  "what": [
+    "BitLocker is the disk encryption built in to Windows. An organisation can set rules for how it behaves, through Group Policy or management tools: which cipher to use, whether the machine's security chip (the TPM) is needed, whether recovery keys are saved to the organisation's directory, and whether encryption is prevented. These rules are written into the registry, the settings store Windows keeps.",
+    "Forensickle gives you one row for each BitLocker value it finds there. For the settings it knows, a `meaning` column says in words what the value does."
+  ],
+  "why": [
+    "This shows what was meant to be in force. It tells you whether the machine was supposed to be encrypted, how strongly, and whether a recovery key is likely to exist somewhere the organisation can find it.",
+    "A setting that prevents encryption, or one that differs from the organisation's other machines, is worth a closer look."
+  ],
+  "notes": [
+    "This is the policy, not the result. For whether each drive was actually encrypted, see BitLocker Volumes.",
+    "An empty table means no policy was set. BitLocker may still be on, using its default settings.",
+    "No keys or passwords are in this table.",
+    "Windows keeps more than one set of system settings. The `control_set` columns say which set a row came from and which one was current."
+  ]
+}

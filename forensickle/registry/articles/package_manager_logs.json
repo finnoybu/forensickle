@@ -1,0 +1,18 @@
+{
+  "artifact_id": "package_manager_logs",
+  "summary": "The record Linux keeps of software being installed, upgraded and removed through its package managers. It tells you what changed, when, and often the command that asked for it.",
+  "what": [
+    "Most software on a Linux machine is installed through a package manager, a program that fetches software, installs it and keeps track of versions. Which one a machine uses depends on the kind of Linux: apt and dpkg, dnf or the older yum, or zypper. Each keeps its own log or history so that changes can be reviewed or undone.",
+    "Forensickle reads whichever of these it finds, including older parts that have been compressed, and gives you one row for each thing recorded. In the histories that is one row for each package changed in a run, with the command line of the run and who asked for it. In the plain logs it is one row for each line. The `log` column says which source a row came from."
+  ],
+  "why": [
+    "If you want to know when a particular program arrived on a Linux machine, or when it was removed, this is where to look. Where the history keeps the command line and the user, you can also see how the change was asked for and by whom.",
+    "It gives you a timeline of the machine's software as well. A tool installed shortly before something went wrong, or removed shortly after, is worth a closer look."
+  ],
+  "notes": [
+    "Only software handled by a package manager appears here. A program that was downloaded, copied or built by hand leaves nothing in these logs.",
+    "Some of these logs write the machine's own clock time with no time zone. For those rows `time` is empty and `time_local` or `time_text` shows the time as written.",
+    "Each package manager records different things, so many columns are empty on any given row. A machine normally has rows from only one or two of them.",
+    "Many packages are installed because another package needs them, not because someone asked for them by name."
+  ]
+}

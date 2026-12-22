@@ -1,0 +1,18 @@
+{
+  "artifact_id": "codex_threads",
+  "summary": "Codex's own list of its sessions, from its database: each one's name, folder, repository and model, how commands were approved and what the sandbox allowed.",
+  "what": [
+    "Alongside the file it writes for each session, Codex keeps a database that lists every session it knows of, which it calls threads. The database gathers in one place details that are scattered or absent in the session files: the name and title, the code repository, the model, the rule for approving commands, and the limits the sandbox put on what commands could reach.",
+    "Forensickle gives you one row for each session in that database. Where a session was started by another as a helper, the row names the session that started it."
+  ],
+  "why": [
+    "This table tells you how much freedom Codex had in each session. The approval setting shows whether a person had to agree to each command or the assistant could go ahead by itself, and the sandbox setting shows what its commands were allowed to touch.",
+    "It also holds the first request of each session and the address of the repository it was working in, which together say a good deal about what the session was for."
+  ],
+  "notes": [
+    "This is the database's view of each session. The `rollout_path` column says where Codex put the session's own file, and this table does not check that the file is still there.",
+    "The approval and sandbox columns show how a session was set. They do not show what any one command did. See Codex Session Events.",
+    "The database does not have the same columns in every version of Codex. A column it lacks is left empty.",
+    "This table is experimental. Codex changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "grok_build_conversations",
+  "summary": "One line for each AI conversation held in Grok Build, the code editor formerly named Cursor: its name, its dates, the model, and how much code it changed.",
+  "what": [
+    "Grok Build is a code editor with an AI assistant built in. It was called Cursor until it was renamed, and its folders still carry the old name. The editor keeps its conversations in its own database, a file named `state.vscdb`. There is one for the whole program and one for each folder that has been opened in it.",
+    "Forensickle gives you one row for each conversation in those databases. You get its name, when it began and last changed, the model, how many lines it added and removed, the files it created, the folder it was working in, any text typed but not yet sent, and a count of its messages. Whatever else the editor stored with the conversation is given as it is in the `other` column."
+  ],
+  "why": [
+    "This is the overview of how the assistant was used: which projects, which days, and how much each conversation changed. A conversation that added thousands of lines or created many files stands out from one that answered a question.",
+    "From a row here you can follow the conversation's id to Grok Build Messages to read it, and to Grok Build AI-Written Code to see which files it touched."
+  ],
+  "notes": [
+    "The lines added and removed are the editor's own running totals. They say what the conversation proposed or applied at the time, not what the files look like now.",
+    "The `other` column holds everything else as stored, and that includes keys the editor keeps with a conversation to encrypt what it sends. Treat this table with the same care as the database file itself.",
+    "A draft that was typed and never sent is still text someone typed. It was not seen by the model.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

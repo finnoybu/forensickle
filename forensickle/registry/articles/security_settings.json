@@ -1,0 +1,18 @@
+{
+  "artifact_id": "security_settings",
+  "summary": "The settings that decide how well the machine protects itself and its passwords, each with what it means and whether it is set in the weaker way.",
+  "what": [
+    "Both Windows and macOS have built-in protections that can be turned down or off. On Windows they are values in the registry, Windows' central store of settings. They decide things like whether sign-in passwords are kept in memory as plain text, how well the process that holds secrets is protected, and whether old, weak ways of signing in are still accepted. On a Mac they are protections such as System Integrity Protection, Gatekeeper and FileVault disk encryption.",
+    "Forensickle gives you one row for each setting it finds, with a plain description of what the setting is. On Windows the values are read from the registry, for the machine and for each user. On a Mac the running system is asked how each protection is set."
+  ],
+  "why": [
+    "Someone who has got into a machine often weakens it so they can take more, for example by making Windows keep passwords where they can be read. This table puts those settings in one place and flags the ones set the weaker way, in the `notable` column on Windows and the `weakened` column on a Mac.",
+    "It also tells you how exposed the machine was to begin with, which helps in judging what could have been taken from it."
+  ],
+  "notes": [
+    "A weakened setting is not proof of an attack. Administrators and ordinary software change these too. It is a reason to ask who changed it and when.",
+    "On Windows a setting has a row only if its value is there. No row means Windows is using its built-in behaviour for that setting.",
+    "Windows keeps more than one saved copy of its system settings, called control sets, and a setting has a row for each. The `current` column marks the copy the machine uses.",
+    "On a Mac this is how things stood at the moment of collection. It does not say when a protection was changed."
+  ]
+}

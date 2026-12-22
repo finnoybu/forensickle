@@ -1,0 +1,18 @@
+{
+  "artifact_id": "auditd",
+  "summary": "The Linux audit log: detailed records of security-related events such as sign-ins, commands run and files touched, for the things the machine was set to watch.",
+  "what": [
+    "Linux has a built-in audit system that can record, in fine detail, what programs ask the system to do. A background service called auditd writes these records to a log file. What gets recorded depends on rules an administrator sets, plus a standard set of events such as sign-ins and changes to accounts.",
+    "Forensickle reads the log and its older, rotated parts, and gives you one row for each record. A single event is often written as several records, for example one for the request, one for the command that was run and one for each file involved. Those rows share the same number in the `serial` column."
+  ],
+  "why": [
+    "Where it is turned on and well configured, this is the most detailed account a Linux machine keeps of who did what: which account ran which command, from which folder, and whether it worked.",
+    "The `audit_uid` column is especially useful. It holds the account that originally signed in, and it does not change when that person switches to another account with `sudo` or `su`."
+  ],
+  "notes": [
+    "The log holds only what the rules asked for. A machine with no rules records little beyond sign-ins and similar events. See Audit Rules for what was being watched.",
+    "Read rows with the same `serial` together. One row alone is usually only part of the story.",
+    "Many systems do not run auditd at all, in which case this table is empty.",
+    "Older log files are rotated away, so the log covers a limited period."
+  ]
+}

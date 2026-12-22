@@ -1,0 +1,17 @@
+{
+  "artifact_id": "screen_time",
+  "summary": "How long was spent in each app and on each website, as the Mac's Screen Time feature counts it. While System Integrity Protection is on, macOS keeps this store from every program, so the table is usually empty.",
+  "what": [
+    "Screen Time is the macOS feature that reports how much time you spend in each app and on each website, and lets a parent set limits. When it is switched on, the Mac keeps a store of that time, counted in stretches, along with the notifications each app sent and the number of pickups counted, and which device and person the time belongs to.",
+    "Where the store can be read, Forensickle gives you one row for each app or site in each stretch of time. On the Macs it has been tried on, macOS keeps this store in a folder that no program may open, even one run by an administrator with Full Disk Access. In that case Forensickle reports the artifact as kept back by macOS and reads nothing."
+  ],
+  "why": [
+    "Where it can be read, this is a direct measure of how long someone spent in a program or on a site in a given stretch, which few other records give so plainly. It may also cover the person's other devices, since the store keeps a device name with each count."
+  ],
+  "notes": [
+    "Expect this table to be empty on most Macs. With System Integrity Protection on, which is the normal setting, macOS keeps the store from every program. That reflects macOS protecting it, not an absence of activity.",
+    "Nothing is kept at all unless Screen Time is switched on.",
+    "Forensickle's reader has been checked against the layout of a real store, but not yet against a store with usage in it. If you do get rows, check them against other tables.",
+    "For app use on a current Mac, Biome is the better place to look. On an older Mac, see KnowledgeC."
+  ]
+}

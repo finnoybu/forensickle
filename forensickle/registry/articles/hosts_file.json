@@ -1,0 +1,18 @@
+{
+  "artifact_id": "hosts_file",
+  "summary": "A small file that pins particular names to particular addresses, taking the place of the normal name lookup for those names.",
+  "what": [
+    "Every machine has a plain text file called `hosts`. Each line pairs an address with one or more names. When a program asks for one of those names, the machine uses the address from this file and does not ask a name server at all. It is a very old feature, still used for testing and for a few built in names such as `localhost`.",
+    "Forensickle reads the file and gives you one row for each line that maps an address to names, with any comment that was written at the end of the line."
+  ],
+  "why": [
+    "Because this file wins over the normal lookup, a line in it can quietly send a familiar name somewhere else, or nowhere. Pointing a bank's name at another server, or pointing a security product's update server at an address that goes nowhere, are both well known tricks.",
+    "It is also used for harmless reasons, such as blocking advertising or reaching a test server. A line that redirects a well known name is worth a closer look."
+  ],
+  "notes": [
+    "On most machines the file holds only one or two standard lines for `localhost`, so a short table is normal.",
+    "Lines that are only comments, or blank, are left out.",
+    "The file does not say when a line was added. Only the file as a whole has a date.",
+    "Some ad blocking and security tools add many lines on purpose. Many rows are not by themselves a sign of trouble."
+  ]
+}

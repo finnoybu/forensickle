@@ -1,0 +1,18 @@
+{
+  "artifact_id": "shellbags",
+  "summary": "Every folder each Windows user has opened in Explorer, including folders on drives and network shares that are long gone.",
+  "what": [
+    "Windows Explorer remembers how you like each folder to look: the window's size, the view, the sort order. To do that it keeps a tree of every folder a user has opened, stored in that user's part of the registry. These records are known as shellbags, and they are never tidied up when a folder disappears.",
+    "Forensickle walks that tree and gives you one row for each folder in it, with its full path, a few dates, and whether Explorer saved view settings for it."
+  ],
+  "why": [
+    "This shows which folders a person browsed to by hand, and it goes on showing them after the folders are gone. A folder on a USB stick unplugged years ago, a network share since taken down, a folder since deleted: if the user opened it in Explorer, it is still in the tree.",
+    "That makes it useful for showing that someone knew a folder existed and looked inside it, and for finding out about drives and shares that no longer leave any other mark."
+  ],
+  "notes": [
+    "It records folders, not files. Opening a folder does not show which files in it were opened.",
+    "The dates need care. The registry keeps one time for each key, so `first_opened` is filled in only where it can be relied on, and `last_used` only for the most recently opened folder in each parent.",
+    "`has_view_settings` true means the folder was shown in a window, not just passed through on the way to another.",
+    "Only Explorer writes these. Folders reached from a command prompt or from inside another program are generally not recorded."
+  ]
+}

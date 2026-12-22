@@ -1,0 +1,18 @@
+{
+  "artifact_id": "xprotect_reports",
+  "summary": "On older Macs, the report written when the built-in malware protection found something and warned the person: what was found and what they chose to do.",
+  "what": [
+    "macOS has malware protection built in, called XProtect. On versions up to macOS 10.15, when it found something and showed the person a warning, it also wrote a small report file into the folder where the system keeps diagnostic reports. The report says what was found and what the person chose to do about it.",
+    "Forensickle gives you one row for each of those report files, from each person's folder and the machine's. The name of the malware, the person's choice and the time are given in their own columns where the report has them, and everything else the report holds is kept in `details`."
+  ],
+  "why": [
+    "A report shows that this Mac met something Apple had identified as malware, when, and how the person responded to the warning.",
+    "That can mark the start of a problem, or show that a warning was seen and passed over."
+  ],
+  "notes": [
+    "Later versions of macOS do not write these files. They keep the same kind of information in a database. See XProtect Events.",
+    "A newer Mac can still hold old reports from before it was upgraded.",
+    "The layout of these reports changed between versions, so some columns may be empty. Look in `details` for the rest.",
+    "Where the report gives no time, the time shown is the file's own."
+  ]
+}

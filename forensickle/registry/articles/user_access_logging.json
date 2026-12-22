@@ -1,0 +1,18 @@
+{
+  "artifact_id": "user_access_logging",
+  "summary": "On Windows Server, a count of which accounts used which of the server's services, from which network address, on which days.",
+  "what": [
+    "Windows Server, from the 2012 version on, counts every use of the roles it runs, such as file server or domain controller. For each pairing of an account and the network address it came from, it notes when the pair was first and last seen, how many times in all, and how many times on each day. It was built to help count licences. It keeps the current year and the two years before it in database files.",
+    "Forensickle gives you one row for each row of each table in those databases. The `record` column says what a row is. The ones most often wanted are `client` rows, an account at an address using a role, and `dns` rows, which give the name an address had."
+  ],
+  "why": [
+    "This can place an account at a network address on a particular day, going back as far as three years. That is much longer than a busy server's event logs usually reach.",
+    "It can show the first day an account ever touched a server, or an account reaching a server from an address it had never used before."
+  ],
+  "notes": [
+    "Only Windows Server keeps this. On an ordinary Windows machine the table is empty.",
+    "The counts are by day. They say an account used a role that day and how many times, not at what hour or what it did.",
+    "Windows writes its newest counts to the database about once a day. If `database_state` says `dirty`, the last day may be missing.",
+    "The database stores the day of the year without the year. Forensickle takes the year from when the row was last updated."
+  ]
+}

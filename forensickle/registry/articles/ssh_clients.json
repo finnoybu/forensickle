@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ssh_clients",
+  "summary": "Connections saved in PuTTY and WinSCP, two common Windows programs for reaching other machines: the hosts, ports and user names each user set up.",
+  "what": [
+    "PuTTY is a program for signing in to another machine and running commands on it over SSH. WinSCP is a program for copying files to and from another machine the same way. Both let a user save a connection under a name so it can be opened again, and PuTTY also remembers the key of every machine the user has accepted. All of this is kept in the user's own part of the registry, the settings store Windows keeps for each account.",
+    "Forensickle gives you one row for each saved session and each machine key PuTTY has accepted, for each user. A row shows the program, the session's name, the machine, the port and the user name."
+  ],
+  "why": [
+    "These rows show where an account connected to from this machine, or was set up to. The machine keys PuTTY keeps are the stronger sign, because a key is only saved after a connection was actually made and accepted.",
+    "WinSCP is a file transfer program, so a saved session to an unfamiliar machine may mark where files were sent."
+  ],
+  "notes": [
+    "A saved session is a bookmark. It shows the connection was set up, not that it was used.",
+    "Saved passwords are not read. For WinSCP, the `has_saved_password` column says only whether one is kept.",
+    "The registry keeps one time for each entry, when it was last written. That is not necessarily when the connection was last made.",
+    "A connection made without saving a session leaves no session row, though PuTTY may still keep the machine's key."
+  ]
+}

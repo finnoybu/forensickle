@@ -1,0 +1,17 @@
+{
+  "artifact_id": "claude_code_running_sessions",
+  "summary": "The marker file Claude Code keeps for each session it has running. One still there afterwards suggests a session was open at collection time or did not end cleanly.",
+  "what": [
+    "While a Claude Code session is running, the program keeps a small file for it in a `sessions` folder, named after the session's process id, the number the system gives every running program. The file says which session it is, which folder it is working in, when it began and what state it is in.",
+    "Forensickle gives you one row for each of these files, with the process id, the session, its name, the folder, the program's version, how it was started, its status and the times the file records."
+  ],
+  "why": [
+    "The table shows what Claude Code had open at the moment the machine was collected, or what it believed it had open. That tells you whether the assistant was in the middle of something.",
+    "A file left behind by a session that is no longer running says the session did not shut down in the ordinary way, for example because the program was killed or the machine went off."
+  ],
+  "notes": [
+    "A row here does not prove the session was still running. Compare the process id and start time with Process List where you have it.",
+    "A session that ended cleanly leaves no file, so most past sessions do not appear here at all. See Claude Code Sessions for those.",
+    "This table is experimental. Claude Code changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

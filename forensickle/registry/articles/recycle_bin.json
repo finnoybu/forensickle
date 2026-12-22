@@ -1,0 +1,18 @@
+{
+  "artifact_id": "recycle_bin",
+  "summary": "What is, or was, in the Windows Recycle Bin on every drive: the file deleted, where it had been, how big it was, when it was deleted and by which account.",
+  "what": [
+    "When someone deletes a file in Windows Explorer, the file is not destroyed. Windows moves it into a hidden folder on the same drive, inside a subfolder that belongs to that user's account, and gives it a new name beginning `$R`. Beside it Windows writes a small companion file beginning `$I` that records what the file was: its original path, its size and when it was deleted.",
+    "Forensickle reads those `$I` files and gives you one row for each, so each row is one deletion. It also looks for the matching `$R` file and tells you whether the deleted content is still in the bin."
+  ],
+  "why": [
+    "This answers a common question directly: what was deleted, from where, when and by which account. If the content is still in the bin, the file itself can be recovered and examined.",
+    "Deletions that cluster around a particular time, or come from a folder that matters to you, are worth a closer look."
+  ],
+  "notes": [
+    "Only files sent to the Recycle Bin are recorded. Files deleted with Shift and Delete, from the command line, or by most programs skip the bin and leave nothing here.",
+    "When the bin is emptied, both files are normally removed. A row with `content_found` false means the record was left behind while the content was restored or cleared.",
+    "The account is given as a SID, the identifier Windows uses for an account, taken from the folder the record sits in.",
+    "For a deleted folder, the size is the total of everything that was in it."
+  ]
+}

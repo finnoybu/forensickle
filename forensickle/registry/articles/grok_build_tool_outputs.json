@@ -1,0 +1,18 @@
+{
+  "artifact_id": "grok_build_tool_outputs",
+  "summary": "The full results of tools the AI assistant in Grok Build ran, saved by the editor as separate files: a command's output, a file it read, and so on.",
+  "what": [
+    "Grok Build is a code editor with an AI assistant built in. It was called Cursor until it was renamed, and its folders still carry the old name. When its assistant runs a tool, for example a command in the terminal, the result can be long. The editor saves such results whole as files of their own, in an `agent-tools` folder beside the transcripts for that project.",
+    "Forensickle gives you one row for each of those files: the project it belongs to, the file's name, its size, its dates, a SHA-256 fingerprint of its contents, and the text itself where the file is text."
+  ],
+  "why": [
+    "A conversation may only show the start of what a tool returned. This is the whole of it, so you can see exactly what the assistant was shown: the full listing of a folder, the complete output of a command, the contents of a file it read.",
+    "The dates on each file tell you when the result was saved, which gives you a time for work that Grok Build Agent Transcripts records without one."
+  ],
+  "notes": [
+    "Only results the editor chose to save as files are here. Short results stay inside the conversation, in Grok Build Messages.",
+    "The table does not say which message a result belongs to. You match them by project, by time and by what the text says.",
+    "These are copies of what a tool returned at that moment. A file shown here may since have changed or been deleted.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

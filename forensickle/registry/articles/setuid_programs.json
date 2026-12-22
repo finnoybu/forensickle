@@ -1,0 +1,17 @@
+{
+  "artifact_id": "setuid_programs",
+  "summary": "Programs on the Mac that run with their owner's rights no matter who starts them, with each one's owner, permissions, dates and file fingerprints.",
+  "what": [
+    "Normally a program runs with the rights of the person who started it. A file can carry a special mark, called setuid or setgid, that makes it run as the file's owner or group instead. This is how a few system tools let an ordinary user do one specific privileged thing, such as changing their own password. macOS has a small number of these of its own.",
+    "Forensickle searches the folders where programs are kept, and every user's own folder, for files carrying either mark. It gives you one row for each, with its path, which of the two marks it has, its owner and group, its permissions, its times and its hashes."
+  ],
+  "why": [
+    "A setuid program owned by root, the all-powerful account, hands root's rights to whoever runs it. The ones macOS ships are written carefully to do a single job. One that is not part of macOS or of any installed product is a way for an ordinary account to become root again whenever it likes, which is why someone who once had control of a machine might leave one behind.",
+    "The question this table helps answer is whether there is a file like that on this Mac. Compare the list with what a clean Mac of the same version has, and look hard at anything inside a user's folder."
+  ],
+  "notes": [
+    "Most rows are normal. Every Mac has setuid programs that belong to the system.",
+    "The search covers the program folders and users' folders, on the volume each is on. A file kept somewhere else, or on another disk, is not found.",
+    "The table is the result of a search made at collection. It shows the files that were there then, not ones since removed."
+  ]
+}

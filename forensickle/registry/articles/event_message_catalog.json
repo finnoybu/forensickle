@@ -1,0 +1,18 @@
+{
+  "artifact_id": "event_message_catalog",
+  "summary": "The wording this Windows machine uses for each kind of event, collected so the event logs can be shown with their full messages. A reference table, not a record of activity.",
+  "what": [
+    "A Windows event log stores an event's values, such as an account name and an address, but not the sentence around them. The sentence, for example a line saying an account was successfully logged on, lives in the program that logged the event, and only a machine with that program installed can supply it.",
+    "So while collecting, Forensickle asks Windows for the message template of each kind of event and keeps them. You get one row for each kind of event, with the program (called a provider), the event number and the template. The report uses these to fill in each event's message in Windows Event Logs."
+  ],
+  "why": [
+    "On its own this table tells you nothing about what happened on the machine. It is here so that event logs taken from this machine can be read properly anywhere, with messages in the machine's own wording.",
+    "It is also handy as a lookup: if you see an unfamiliar event number, this is where to find what it means."
+  ],
+  "notes": [
+    "Nothing here is an event that occurred. These are templates only.",
+    "The wording is in the machine's own language and comes from the program files installed at the time of collection. A program updated since an event was logged may word it differently.",
+    "On a machine whose files have been tampered with, the templates say whatever the tampering made them say. The `from` column shows where each template came from.",
+    "A row with an `error` is a provider that could not be opened."
+  ]
+}

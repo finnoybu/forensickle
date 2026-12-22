@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_desktop_state_files",
+  "summary": "The Claude desktop app's own settings and state files: how the app was set up, the account and device it knew, and what it was last doing.",
+  "what": [
+    "The Claude desktop app keeps a number of small files in its data folder to remember things between runs: its settings, the account and device it is tied to, folders given to sessions that run elsewhere, tasks it was in the middle of, and markers of what it last did.",
+    "Forensickle gives you one row for each of these files, with its name, the folder it is in, its size, its dates and the SHA-256, which is a fingerprint of its contents. Where the file is plain text, the row holds the whole of it."
+  ],
+  "why": [
+    "These files show how the app was configured and which account it was signed in to, and their dates show when each was last written.",
+    "Some record work that was under way when the app last stopped, which can help you understand what it was doing at the time."
+  ],
+  "notes": [
+    "Some of these files hold a token. Treat these rows with the same care as the files themselves.",
+    "The contents are shown as stored and are not broken out into columns, so you will be reading each file's own layout.",
+    "A file that is not plain text is listed with its size, dates and fingerprint, but its contents are left empty.",
+    "This table is experimental. The app changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

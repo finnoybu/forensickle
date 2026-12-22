@@ -1,0 +1,18 @@
+{
+  "artifact_id": "codex_sessions",
+  "summary": "One line for each Codex session: where it ran, when it began and ended, and how many requests, commands and file changes were involved.",
+  "what": [
+    "Codex writes a file for every session. Forensickle reads each file and sums it up, so you do not have to read thousands of lines to learn the basics.",
+    "You get one row for each session file. It has the folder and code repository the session ran in, the first and last times, the versions and models used, and counts of the requests and replies, the tools called, the commands asked for, the commands that ran, the commands that failed, and the patches applied. A patch is a set of edits to files. A helper started by another session has a file of its own, and so a row of its own."
+  ],
+  "why": [
+    "This is the overview. It answers when Codex was used on this machine, in which folders and repositories, and how heavily. From here you can pick out the sessions worth reading in Codex Session Events.",
+    "The gap between commands asked for and commands run is informative: it shows requests that were refused or never answered."
+  ],
+  "notes": [
+    "A command asked for is not a command run. `commands_requested` counts what the assistant asked to run, and `commands_run` counts those the file records as having finished.",
+    "A failed command is one that ended with an exit code other than 0. That is the command's own report of an error, and plenty of harmless commands end that way.",
+    "A helper's row shows no user messages, because its task came from the session that started it and not from a person.",
+    "This table is experimental. Its numbers are worked out from the session files and have not been checked against another tool."
+  ]
+}

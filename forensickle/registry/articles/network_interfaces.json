@@ -1,0 +1,18 @@
+{
+  "artifact_id": "network_interfaces",
+  "summary": "Each network connection the machine had at the moment of collection, with the addresses it was using right then.",
+  "what": [
+    "A network interface is one of the machine's connections to a network: Wi-Fi, a cable, a VPN tunnel, or a virtual one made by software. The running system knows, for each, the addresses it currently has and whether it is connected. On Windows it also knows the gateway, the name servers, and the DHCP server that handed out the address along with when that loan began and ends.",
+    "Forensickle asks the running system and gives you one row for each interface. This is what was in effect at that moment, including addresses a network or a VPN handed out, not just what was saved in settings."
+  ],
+  "why": [
+    "This tells you how the machine was connected when it was collected, and what address it was known by. That address is what other machines' logs will have recorded, so it is the link between this machine and records kept elsewhere.",
+    "It also shows connections you might not expect, such as an active VPN, a tunnel, or adapters belonging to virtual machines, including ones Windows normally hides from view."
+  ],
+  "notes": [
+    "This is a picture of one moment. Addresses change when the machine moves between networks, and earlier ones are not here.",
+    "Windows gives more detail than the Mac, so several columns are empty on a Mac.",
+    "On a Mac the traffic counters start again each time the machine starts, and they wrap round to zero after a few gigabytes, so do not read them as totals.",
+    "It is read from the running system, so it is empty when Forensickle is working from files taken from a disk."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "environment_vars",
+  "summary": "The named settings every program is handed when it starts, such as where to look for other programs. It shows what is set for the whole machine and for each user, and where.",
+  "what": [
+    "Environment variables are small named settings that a program receives as it starts. The best known is the search path, the list of folders looked through when a program is asked for by name. Windows keeps them in the registry, one set for the machine and one for each user. A Mac or Linux machine keeps no single list: they are set by the start-up files of the shell, the program behind a terminal window, and by a few other settings files.",
+    "On Windows, Forensickle gives you one row for each variable in each place it is set. On a Mac or Linux it gives one row for each line of a start-up file that sets, exports or removes a variable, reads in another file, or runs a command and uses its output. On Linux the files that PAM and systemd hand to a session are read as well."
+  ],
+  "why": [
+    "These settings decide where programs are looked for, and a few of them can make a program load code it was not written to load. A folder put at the front of the search path can make a look-alike program run in place of the real one. Variables such as `LD_PRELOAD`, `DYLD_INSERT_LIBRARIES` and `COR_PROFILER` exist to push extra code into programs.",
+    "So this table is both a description of how the machine is set up and a place where a way of staying on a machine can show. An unfamiliar folder early in the path, or one of those variables being set at all, is worth a closer look."
+  ],
+  "notes": [
+    "This is what a newly started program would be given. A program already running may have changed its own copy. For that, see Process Environment.",
+    "On a Mac or Linux the start-up files are read, not run. A line inside an `if` is listed whether or not it would ever be reached, and a row that reads another file or runs a command means more may be set than the table shows.",
+    "Values are given as written. A reference to another variable, such as `%SystemRoot%` or `$PATH`, is not filled in.",
+    "On Windows a variable that was removed can still appear, marked `deleted`. Its value is read from space the registry no longer keeps and may be wrong."
+  ]
+}

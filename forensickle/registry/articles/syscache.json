@@ -1,0 +1,18 @@
+{
+  "artifact_id": "syscache",
+  "summary": "On Windows 7 and Server 2008 R2, a list of program files that Windows itself fingerprinted. It can show that a particular file existed on the machine, even after it was deleted.",
+  "what": [
+    "Windows 7 and Server 2008 R2 have a service that checks whether programs are compatible with the system. As part of that work it took a SHA-1 hash of program files, a fingerprint worked out from the file's contents, and kept the results in a small file named `Syscache.hve`.",
+    "Forensickle gives you one row for each file recorded there. The file is not listed by name. It is listed by its record number in the drive's file table, together with its hash and the position in the drive's change journal at which the hash was taken."
+  ],
+  "why": [
+    "A hash identifies a file's contents exactly. If you have the hash of a known program, such as a piece of malware, finding it here shows that a file with those contents was on this machine, whatever it was called and whether or not it is still there.",
+    "To put a name to a row, match its `mft_entry` and `mft_sequence` against MFT (System Drive), and its `usn` against USN Journal (System Drive)."
+  ],
+  "notes": [
+    "This file exists only on Windows 7 and Server 2008 R2. On other versions the result is empty.",
+    "A row shows that Windows hashed the file. It does not by itself show that the program was run.",
+    "File record numbers are reused after a file is deleted. Check the sequence number as well as the entry number before naming a file.",
+    "Not every program file on the machine is recorded."
+  ]
+}

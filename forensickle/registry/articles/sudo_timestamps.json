@@ -1,0 +1,18 @@
+{
+  "artifact_id": "sudo_timestamps",
+  "summary": "The small records the `sudo` command keeps after someone gives their password, showing who has used administrator powers from the command line and when they last did.",
+  "what": [
+    "`sudo` is the command that lets a permitted user run something with administrator powers after typing their password. So that it does not ask again a moment later, it keeps a small file for each user, noting that the password was given, in which terminal session and by whom.",
+    "Forensickle reads those files and gives you one row for each record in each file. The file is named for the user, and the time it was last written is when that user last used `sudo`."
+  ],
+  "why": [
+    "Running a command with administrator powers is how most system-wide changes are made from a terminal. This table shows which users have done that and when they last did, which you can set beside other changes on the machine made around the same time.",
+    "A user who has a file here but was not expected to have administrator powers is worth a closer look."
+  ],
+  "notes": [
+    "This records the last use only. It is not a history, and it does not say what command was run.",
+    "On Linux the files are in a folder that is emptied every time the machine starts, so they cover only the time since the last start.",
+    "On Linux, `sudo` counts its times from when the machine started and not as a date. They are in the columns ending `since_boot`, and the date columns are empty there.",
+    "On Linux a file may be named with the user's number in place of their name. For who is allowed to use `sudo` at all, see Sudoers."
+  ]
+}

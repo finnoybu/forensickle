@@ -1,0 +1,18 @@
+{
+  "artifact_id": "installed_apps",
+  "summary": "The applications on this Mac, together with the installer's records of what it put there and when.",
+  "what": [
+    "A Mac application is a folder, called a bundle, that carries a small file describing it: its name, its identifier, its version and the program it runs. Separately, the macOS installer leaves a receipt for every package it installs, and keeps a running history of everything it and the App Store installed, with the time of each.",
+    "Forensickle reads all three and tells them apart in the `record` column. You get one row for each application found, one for each receipt, and one for each line of the installer's history. For an application, the program file it runs is also fingerprinted as it is on disk now."
+  ],
+  "why": [
+    "This is the starting point for the question of what software is on the Mac. The application rows say what is there now. The receipt and history rows say when something arrived and what brought it: the installer, the App Store, a system update or an application's own updater.",
+    "The history keeps an entry after the software is removed, so it can show something that was once installed and is no longer there."
+  ],
+  "notes": [
+    "An application that was simply dragged or copied into place has an application row but no receipt and no history line. That is common and not suspicious in itself.",
+    "A receipt does not always mean an application. A package can install only files somewhere, and the receipt is then the only record of it.",
+    "Applications are found by looking in the Applications folders. One kept and run from somewhere else, such as a downloads folder, may not be listed.",
+    "Software installed with command-line tools is not here. For that, see Software Packages."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "usb_device_history",
+  "summary": "Every USB storage device that has been plugged into this Windows machine: what it was, its serial number, when it was first and last connected, and who had it mounted.",
+  "what": [
+    "Windows keeps a record of every device that has been plugged in, long after it is gone. For USB storage, meaning memory sticks, portable drives and card readers, it files each device under its vendor, product and serial number in the registry, which is Windows' store of settings.",
+    "Forensickle gives you one row for each such device, with when it was first set up, last plugged in and last unplugged. It then joins in what other parts of the registry say about the same device: the volumes and drive letters it was given, the name Windows showed for it, and which users had it mounted. Devices whose records were deleted but not yet written over are included and marked."
+  ],
+  "why": [
+    "A USB drive is one of the simplest ways to carry files off a machine or bring software onto it. This table tells you which drives have been attached, when, and often by whom. A drive first connected shortly before files went missing is worth a closer look.",
+    "The serial number lets you match a row to a physical drive in someone's hand. And because clearing this record is a common way to hide that a drive was attached, the deleted rows can matter as much as the live ones."
+  ],
+  "notes": [
+    "This shows a drive was connected, not what was copied to or from it.",
+    "If `serial_is_unique` is false, the drive reported no serial number and Windows made one up from the port it was in. The same drive in a different port then looks like a different device.",
+    "A drive letter is reused, so it is only shown against the last device to have had it. An empty `mounted_by` means no collected user record mentions the drive, not that nobody used it.",
+    "A row marked deleted was recovered from space Windows had freed, so some of its values may be missing or wrong. The four dates need Windows 8 or later, and an older system has only the last-write time."
+  ]
+}

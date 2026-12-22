@@ -1,0 +1,18 @@
+{
+  "artifact_id": "copilot_cli_todos",
+  "summary": "The to-do list GitHub Copilot's coding agent kept for itself during a session, with the state each task was left in.",
+  "what": [
+    "When GitHub Copilot's coding agent is given a larger job, it breaks the job into tasks and keeps a list of them, marking each as it goes. The list for a session lives in a small database, `session.db`, in that session's folder.",
+    "Forensickle gives you one row for each task: its title, its description, its state, the tasks it was waiting on, and when it was made and last updated."
+  ],
+  "why": [
+    "The list shows how the agent understood the job it was given and how far it got. Tasks left unfinished tell you where a piece of work stopped.",
+    "Because the tasks are written in plain words, they can be a faster way to see what a session was about than reading the whole conversation."
+  ],
+  "notes": [
+    "These are the agent's own plans, not things that were done. A task marked finished means the agent marked it so. To see what actually ran, look at GitHub Copilot CLI Events.",
+    "The two times are shown as the database stores them. It does not say what time zone they are in, so do not assume they line up exactly with times in other tables.",
+    "Many sessions have no list at all, because the agent only keeps one when it decides the job needs it.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

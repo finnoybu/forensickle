@@ -1,0 +1,18 @@
+{
+  "artifact_id": "process_list",
+  "summary": "Every program that was running on the machine at the moment Forensickle collected, with who was running it, what started it and where it ran from.",
+  "what": [
+    "At any moment a computer is running many programs at once, most of them in the background. Each running program is called a process, and the system keeps track of each one: its number, its name, the file it was started from, the full command that started it, which process started it, which user it runs as, and how much memory and processor time it has used.",
+    "Forensickle asks the system for that list and gives you one row for each process. It also adds fingerprints of the program's file, called hashes, where it can read the file, and on Windows whether the file carries a trusted signature and who signed it."
+  ],
+  "why": [
+    "This is the picture of what the machine was doing right then. It is where you would look for a program that should not be running, a familiar name running from an unfamiliar folder, or a program started by something unexpected, such as a document viewer that started a command prompt.",
+    "The command line often says more than the name. It shows the exact instruction a program was started with, including any files or addresses it was pointed at."
+  ],
+  "notes": [
+    "This is a snapshot. A program that ran and finished before the collection is not here. For past runs, see tables such as Prefetch on Windows or Shell History on a Mac or Linux.",
+    "Not every column applies to every system, so expect blanks. The signature columns, for example, are filled on Windows only.",
+    "A process name is whatever the program chose to call itself. The path, the hashes and the signature are better guides to what it really is.",
+    "Some details of protected system processes cannot be read, and without administrator rights fewer can."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "run_keys",
+  "summary": "The programs Windows is told to start by itself at startup or sign-in through its registry, for the whole machine and for each user, with whether each is switched on.",
+  "what": [
+    "Windows keeps its settings in a database called the registry. A handful of places in it, the best known being the Run keys, hold lists of programs to start when the machine starts or when a user signs in. Some apply to everyone and some belong to a single user. Installers use them for updaters and tray icons, and they are the most common way after services for a program to come back after a restart.",
+    "Forensickle reads every one of these places, from the machine's settings and from each user's and each built-in account's, and gives you one row for each entry. A row shows where the entry is, the command as written, the program that command runs, and whether the entry is enabled, since Task Manager lets a user switch one off without deleting it. It also looks up the program on disk now and records its times and hashes."
+  ],
+  "why": [
+    "This is one of the first tables to read when asking what starts by itself on a Windows machine. Most of it will be familiar software.",
+    "An entry that runs something from a temporary folder or a user's private data folder, a long command that calls a script interpreter, or a program that is no longer on disk is worth a closer look. The key's last-write time can help place when a list was last changed."
+  ],
+  "notes": [
+    "The key's last-write time covers the whole key. It is the last time any entry in it was added, changed or removed, not when this one was.",
+    "A blank `enabled` column means nothing records the entry being switched on or off, which is the usual case. Windows will act on it.",
+    "Rows from the `StartupApproved` keys are not programs. They are the on and off switches themselves.",
+    "An empty key still gets a row, with no value. Its last-write time then shows when the last entry was added or taken out."
+  ]
+}

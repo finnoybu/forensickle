@@ -1,0 +1,18 @@
+{
+  "artifact_id": "packaged_apps",
+  "summary": "The packaged apps, the kind the Microsoft Store installs, registered for each Windows user, with when each was installed for that user and where it lives.",
+  "what": [
+    "Windows has two sorts of program. Besides ordinary installed programs there are packaged apps, the kind delivered through the Microsoft Store and the kind many of Windows' own apps are. Windows registers these for each user separately, in that user's own part of the registry.",
+    "Forensickle reads that register and gives you one row for each app registered for each user: the package's full name with its version, the family it belongs to, when it was installed for that user, and the folder it is in."
+  ],
+  "why": [
+    "Packaged apps do not appear in the ordinary list of installed programs, so without this table they are easy to miss. They include messaging, remote access and cloud storage apps that matter in many inquiries.",
+    "The install time is for that user. An app that appeared for one person close to the time you are interested in is worth a closer look."
+  ],
+  "notes": [
+    "Many rows are apps that come with Windows. Their presence says nothing about what the person did.",
+    "A row means the app was registered for the user. It does not mean they opened it.",
+    "The display name is often a reference to a name stored elsewhere and not readable text. The package name is the more reliable guide.",
+    "Ordinary programs are in Installed Software. What packaged apps saved as settings is in Packaged App Settings."
+  ]
+}

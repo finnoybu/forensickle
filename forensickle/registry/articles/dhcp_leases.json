@@ -1,0 +1,17 @@
+{
+  "artifact_id": "dhcp_leases",
+  "summary": "The addresses this Mac was handed on the networks it joined, with the router on each. It helps show which networks the Mac has been on and when.",
+  "what": [
+    "When a Mac joins a network, it usually asks that network for an address to use. The service that hands addresses out is called DHCP, and the loan of an address is called a lease. The Mac keeps a small file for each lease it was given, noting the address, when the lease began, how long it runs, and the address and hardware address of the network's router.",
+    "Forensickle reads those files and gives you one row for each lease, with the interface it was on and, for a wireless network, the network's name."
+  ],
+  "why": [
+    "A lease places the Mac on a particular network at a particular time. The router's hardware address is the useful part, because it stays the same wherever that router is met. It lets you tell one network from another even when two networks hand out the same kind of address, as home networks often do.",
+    "Together with Network History, this can help answer where the Mac has been connected. A lease from a network nobody expected the Mac to be on is worth a closer look."
+  ],
+  "notes": [
+    "A lease shows the Mac was given an address on a network. It does not show what the Mac did while it was there.",
+    "This is not a history of every visit to a network. Each lease file holds one lease, with the time that lease began.",
+    "A network where the address was set by hand, with no DHCP, leaves no lease."
+  ]
+}

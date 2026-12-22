@@ -1,0 +1,17 @@
+{
+  "artifact_id": "calculator_history",
+  "summary": "The sums and conversions the Mac's Calculator app has kept: what was typed in, what it came to, and when.",
+  "what": [
+    "On current versions of macOS the Calculator app keeps a history of what was worked out in it, so you can scroll back through earlier sums. It stores that history in a small database in the app's own private folder, one for each person who uses the Mac.",
+    "Forensickle reads the database and gives you one row for each sum or conversion: what was keyed in, the result, the time, and which of Calculator's modes it was done in. For a conversion it also shows what was converted into what, such as one currency or unit into another."
+  ],
+  "why": [
+    "It is a small thing, but it shows figures a person had reason to work out at a particular time. An amount, a currency conversion or a unit conversion can sometimes be tied to something else going on.",
+    "It also shows the Mac was being used by someone at those moments."
+  ],
+  "notes": [
+    "A sum shows numbers were typed in. It does not say what the numbers were about.",
+    "Only current versions of macOS keep this history. On an older Mac the table is empty.",
+    "Entries the person cleared from Calculator's history are not here."
+  ]
+}

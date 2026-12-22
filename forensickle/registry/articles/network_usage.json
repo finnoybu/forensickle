@@ -1,0 +1,18 @@
+{
+  "artifact_id": "network_usage",
+  "summary": "How much data each program on the Mac has sent and received, by kind of network. While System Integrity Protection is on, macOS keeps this record from every program.",
+  "what": [
+    "macOS keeps a small database counting how much each program has sent and received over Wi-Fi, a wired network and a cellular connection, with when the program was first and last noted. The system uses it for its own bookkeeping.",
+    "Where the database can be read, Forensickle gives you one row for each count the system keeps of a program's traffic, and one for each program noted with no count. On the versions of macOS it has been tried on, the database sits in a folder that macOS keeps closed to every program, even one run by an administrator with Full Disk Access. In that case the collection reports that macOS kept the artifact back, and the table is empty."
+  ],
+  "why": [
+    "Where it can be read, this table can show a program that sent an unusually large amount of data, which is one of the signs to look for when asking whether files left the machine. It can also show a program that ran and used the network but is no longer installed.",
+    "The counts say how much, not where to. They are a reason to look further, not an answer in themselves."
+  ],
+  "notes": [
+    "Expect this table to be empty on most Macs. With System Integrity Protection on, which is the normal setting, macOS keeps the file from every program, an administrator's included. That says nothing about network use.",
+    "When that happens the collection says the artifact was kept by macOS. It is not an error.",
+    "With that protection off, or on files taken from an image of a disk, the table is read. It was checked on a real macOS 13 system set up that way.",
+    "The counts are running totals for each program, not a record of individual connections."
+  ]
+}

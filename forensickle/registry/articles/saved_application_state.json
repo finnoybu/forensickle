@@ -1,0 +1,18 @@
+{
+  "artifact_id": "saved_application_state",
+  "summary": "The windows each application on this Mac had open when it was last left, by title. A title is often the name of the document, folder, page or conversation that was showing.",
+  "what": [
+    "macOS can bring an application back just as you left it, with the same windows in the same places. To do that it keeps a folder of saved state for each application, with a list of the windows that were open and separate files holding what was in them.",
+    "Forensickle reads the list and gives you one row for each window: which application it belonged to, its title, where it was on the screen and whether it was minimized. The files holding the windows' contents are encrypted and are not read."
+  ],
+  "why": [
+    "A window title usually names what was open: a document, a folder, a web page, a chat. So this table can show what someone had in front of them the last time each application was used, and the list stays on disk after the application is quit.",
+    "It is a snapshot, not a history, but it can pick up things other records miss, such as a document that was open but never saved."
+  ],
+  "notes": [
+    "You get one moment for each application, the state when it was last saved. Earlier windows are not kept.",
+    "The table has titles, not contents. What was written or shown inside a window is not here.",
+    "Some applications give their windows titles that say nothing useful, and some keep no saved state at all.",
+    "The times in the table are those of the saved list itself, which gives a rough idea of when the application last recorded its windows."
+  ]
+}

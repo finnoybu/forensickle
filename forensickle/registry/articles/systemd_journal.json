@@ -1,0 +1,18 @@
+{
+  "artifact_id": "systemd_journal",
+  "summary": "The main log on most current Linux machines, kept by systemd. It holds messages from the system and every service, each with details about the program that wrote it.",
+  "what": [
+    "On most current kinds of Linux a service called journald collects the messages of the kernel and of every service and program that logs, and stores them in its own binary files, known as the journal. Alongside each message it records details that a plain text log does not have, such as the process number, the user it ran as, the program's path and command line, and which service it belonged to.",
+    "Forensickle reads the journal files directly, the current ones and the older archived ones, and gives you one row for each entry. It reads every entry in the order it was written, so a journal file that was not closed cleanly still gives up what it holds."
+  ],
+  "why": [
+    "This is the broadest record a Linux machine keeps of itself. You can follow one service through the `unit` column, see what a particular program logged, or read everything that happened in a stretch of time. Sign-ins, service starts and failures, commands run with raised rights and kernel messages can all appear here.",
+    "The extra details help you check who wrote a message. The journal itself records the process, user and program behind each entry, so you do not have to rely only on the name the message gives."
+  ],
+  "notes": [
+    "The journal is kept to a size limit, and older entries are dropped to make room. How far back it goes varies a great deal from machine to machine.",
+    "Some machines keep the journal only under `/run`, where it does not survive a restart. On those, everything before the last start of the machine is gone.",
+    "The common details have columns of their own. Everything else an entry holds is in the `fields` column.",
+    "A row with something in `error` is an entry where part of the data was damaged. What could be read is still shown."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "grok_build_messages",
+  "summary": "Every message of every AI conversation in Grok Build, the code editor formerly named Cursor, with its times, and every tool the assistant used with what came back.",
+  "what": [
+    "Grok Build is a code editor with an AI assistant built in. It was called Cursor until it was renamed, and its folders still carry the old name. In its own database, `state.vscdb`, the editor stores each message of each conversation separately, along with the steps the assistant took inside a reply.",
+    "Forensickle gives you one row for each message and for each part of a message. A row says who was speaking, the words, when the message was made and when the reply started and finished, the model, and the size of the exchange in tokens, which are the units models count text in. Where the assistant used a tool, such as reading a file or running a command, the row gives the tool's name, what it was given, what it gave back and whether it failed."
+  ],
+  "why": [
+    "This is where you read what actually happened: what the person asked, what the assistant said, and what it did on the machine as a result. Because every row has a time, you can line a conversation up against other activity.",
+    "The tool calls matter most. They show the commands and file changes the assistant carried out, which is the difference between an assistant that suggested something and one that did it."
+  ],
+  "notes": [
+    "There is a second record of the same conversations, in Grok Build Agent Transcripts. That one has no times. This one does.",
+    "The `thinking` column is the model's working notes before it answered, where the editor kept them. The person may never have read them.",
+    "In the `other` column, anything empty is left out to keep the table readable. A field missing there was missing or empty in the database. A false or a zero is a real value and is shown.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

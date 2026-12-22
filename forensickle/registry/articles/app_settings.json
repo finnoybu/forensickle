@@ -1,0 +1,18 @@
+{
+  "artifact_id": "app_settings",
+  "summary": "The settings each Microsoft Store app keeps for each user, value by value, with when each value was written.",
+  "what": [
+    "Apps installed from the Microsoft Store, called packaged apps, each keep their settings in a file of their own named `settings.dat`, inside the user's profile. Unlike most Windows settings, each value in this file carries its own time, showing when it was written.",
+    "Forensickle gives you one row for each value, with the app's package, the name of the setting, its value and that time. It also reports values that were deleted but are still present in the file, and marks them in the `deleted` column."
+  ],
+  "why": [
+    "What an app remembers depends on the app, but it often includes things a person did: an account signed in to, the last file or folder opened, a choice made in the app. The time on each value says when.",
+    "Because every value has its own time, this can date activity inside an app more finely than most settings can."
+  ],
+  "notes": [
+    "The meaning of a setting is up to the app that wrote it. Names are often cryptic and Forensickle does not interpret them.",
+    "A row marked `deleted` was recovered from space the file had freed. Its value may be partly overwritten, so treat it as a lead to confirm elsewhere.",
+    "Dates stored inside a value are given as the raw number, because apps do not all count them from the same starting point.",
+    "For the list of packaged apps themselves, see Packaged Apps."
+  ]
+}

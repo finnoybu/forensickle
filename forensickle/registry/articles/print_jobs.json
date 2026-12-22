@@ -1,0 +1,18 @@
+{
+  "artifact_id": "print_jobs",
+  "summary": "What was printed from this Mac: for each job its name, who printed it, from which program, on which printer, when, and how it ended.",
+  "what": [
+    "macOS prints through a service called CUPS. For every print job, CUPS writes a small file describing it, and it keeps those files for a good number of past jobs after printing is done. It also keeps its own running list of jobs.",
+    "Forensickle reads both and gives you one row for each job in each place: the job's name, which is usually the document's name, who printed it and from which machine and program, the printer, the number of copies and sheets, when it was created, started and completed, and its final state."
+  ],
+  "why": [
+    "Printing is one of the ordinary ways a document leaves a computer. This table can show that a document with a certain name was printed, by which user, on which printer and at what time.",
+    "Job names often carry the document's title, so even without the document you may be able to tell what it was. A burst of printing shortly before someone left, or of documents they had no reason to print, is worth a closer look."
+  ],
+  "notes": [
+    "The printed documents themselves are not collected. macOS may keep them for a day, but they are people's documents and are left alone.",
+    "A job can appear twice, once from its own file and once from the service's list. The `record_type` column says which, and either may have a job the other has lost.",
+    "Only a limited number of past jobs are kept, so older printing drops off.",
+    "A job marked `completed` was handed to the printer. It does not prove paper came out or who collected it. For the printers themselves, see Printers."
+  ]
+}

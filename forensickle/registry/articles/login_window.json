@@ -1,0 +1,18 @@
+{
+  "artifact_id": "login_window",
+  "summary": "The settings of the Mac's sign-in screen: who signed in last, whether anyone is signed in automatically, guest access, hidden accounts and anything set to run at sign-in.",
+  "what": [
+    "The login window is the screen where people sign in to a Mac. It has its own settings, kept in one file for the Mac and one for each user. They cover what the screen shows, who it lets in without asking, and what happens as a person signs in or out.",
+    "Forensickle gives you one row for each of those files. The row has the name of the last person to sign in, the account signed in automatically if there is one, whether the guest account is on, which accounts are kept off the list, the applications set to reopen at the next sign-in, and any login or logout hook."
+  ],
+  "why": [
+    "Several of these settings bear on who could get into the Mac. With automatic sign-in on, anyone who can switch the Mac on is in as that user. An account hidden from the sign-in screen may be one somebody did not want noticed.",
+    "Login and logout hooks are programs that run as root, the account that can do anything on the system, each time someone signs in or out. They are an old way of staying on a Mac and are rarely used for anything else now, so a hook that is set is worth a closer look."
+  ],
+  "notes": [
+    "On most Macs the hook columns are empty. That is the normal state.",
+    "The last user named is the last one recorded by the login window. It is one name, not a history. For that, see Login History.",
+    "The applications to reopen are given as the file has them and can take some reading.",
+    "Settings that Forensickle does not pick out are named in `other_keys`, so you can see they exist. Their values are in the original file."
+  ]
+}

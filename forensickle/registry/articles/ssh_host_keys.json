@@ -1,0 +1,17 @@
+{
+  "artifact_id": "ssh_host_keys",
+  "summary": "The keys this Linux machine's SSH server shows to anyone who connects, each with its fingerprint. They are how other machines recognise this one.",
+  "what": [
+    "SSH is the usual way to sign in to a Linux machine from another computer. So that people connecting can be sure they have reached the right machine, the machine's SSH server has keys of its own and shows the public half to everyone who connects. The connecting computer remembers that key.",
+    "Forensickle gives you one row for each of the machine's public keys, with its type and a short fingerprint that identifies it."
+  ],
+  "why": [
+    "The fingerprint is this machine's identity as other machines know it. If the same fingerprint turns up in the Known Hosts table of another machine, an account on that machine connected to this one at some point.",
+    "That lets you trace connections between machines even where names and addresses have changed."
+  ],
+  "notes": [
+    "Only the public keys are collected. The private keys that sit beside them are left alone.",
+    "The keys are read from the usual place, `/etc/ssh`. If the server's settings point to keys kept somewhere else, those are not followed.",
+    "The keys are normally made once, when the server is first set up. Keys that are newer than the machine suggest they were made again."
+  ]
+}

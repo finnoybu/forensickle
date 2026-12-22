@@ -1,0 +1,18 @@
+{
+  "artifact_id": "dism_log",
+  "summary": "Each time the Windows servicing tool `dism.exe` was run, with its full command line, and each request other programs made to the same servicing machinery.",
+  "what": [
+    "DISM is the Windows tool for adding and removing features and packages. It can be run as a command, `dism.exe`, and other programs can ask for the same work through a programming interface. Either way, a line goes into the DISM log.",
+    "Forensickle picks out two things from that log and gives you a row for each: every command line `dism.exe` was run with, including the program that started it, and every call a program made to the servicing interface. The `reads_only` column marks calls that change nothing, such as asking what is installed."
+  ],
+  "why": [
+    "This shows who asked for a change to Windows' features, and in what words. A command that turns on the OpenSSH server or removes a security feature appears here as it was typed.",
+    "Read it beside Servicing Log (CBS), which shows the change taking effect."
+  ],
+  "notes": [
+    "Times are as the machine's clock showed them, with no time zone. They are not UTC.",
+    "Much of what is here is Windows maintaining itself. Filtering out rows where `reads_only` is true removes a good deal of noise.",
+    "This is a selection from the log, not every line of it.",
+    "For calls through the interface, the calling program is taken from the nearest earlier line that names it, so treat `parent_process` as a strong hint."
+  ]
+}

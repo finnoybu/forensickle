@@ -1,0 +1,17 @@
+{
+  "artifact_id": "srum_vfu",
+  "summary": "A little-understood part of the Windows usage monitor that records a start time and an end time for a program under an account.",
+  "what": [
+    "Windows has a built-in monitor called SRUM, the System Resource Usage Monitor, which writes down what each program used about once an hour in a database file, `SRUDB.dat`. The database is divided into tables, each filled by a different part of Windows, called a provider.",
+    "This table belongs to a provider that Microsoft has not documented. What it holds is a program, an account, a start time, an end time and a set of flags. Forensickle gives you one row for each record, exactly as stored."
+  ],
+  "why": [
+    "Because each row ties a program to an account and a span of time, it can support other evidence that the program was in use then. SRUM keeps records after the program itself has been removed, so a row can outlast the file.",
+    "Treat it as a supporting record. For better understood figures on what each program did, see SRUM Application Resource Usage and SRUM Application Timeline."
+  ],
+  "notes": [
+    "Nobody outside Microsoft knows for certain what the start and end times measure, or what the flags mean. Do not rest a conclusion on this table alone.",
+    "Not every program that ran appears here.",
+    "Windows holds its newest records in memory before writing them to the database. If the `database_state` column says `dirty`, the last hour or so may be missing."
+  ]
+}

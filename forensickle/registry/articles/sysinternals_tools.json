@@ -1,0 +1,18 @@
+{
+  "artifact_id": "sysinternals_tools",
+  "summary": "Shows which of Microsoft's Sysinternals tools each user has run, and when each was first run.",
+  "what": [
+    "Sysinternals is a set of free tools from Microsoft for looking closely at a Windows machine: listing processes, watching file activity, running commands on other computers and so on. The first time a user runs one, it asks them to accept a licence, and it remembers the answer in that user's part of the registry, the settings store Windows keeps for each account.",
+    "Forensickle reads that memory and gives you one row for each tool, for each user. The registry notes when each tool's entry was last written, which is when the licence was accepted, and so when that user first ran the tool."
+  ],
+  "why": [
+    "These tools are used every day by administrators. They are also used by intruders, because they are capable, signed by Microsoft and easy to carry. Seeing which ones an account has run, and when it first ran them, tells you something about what that account was used for.",
+    "A tool first run by an ordinary user's account, around the time of other unexplained activity, is worth a closer look."
+  ],
+  "notes": [
+    "The date is the first run only. The table does not say how often a tool was used or when it was last used.",
+    "The entry stays after the tool itself is deleted.",
+    "A row is tied to the account whose settings hold it. It does not say who was at the keyboard.",
+    "Most use of these tools is ordinary administration."
+  ]
+}

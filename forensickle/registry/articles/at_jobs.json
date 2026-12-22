@@ -1,0 +1,18 @@
+{
+  "artifact_id": "at_jobs",
+  "summary": "Commands that someone set to run once at a later time, using the `at` command on a Mac or Linux machine.",
+  "what": [
+    "Unix style systems have a command called `at` that lets you say \"run this once, at such and such a time\". The system writes each request to a small file in a queue and runs it when the time comes. The file holds the command, along with the settings in place when the request was made.",
+    "Forensickle reads the queue and gives you one row for each job waiting there: what it will run, when, as which user, and the folder it was scheduled from."
+  ],
+  "why": [
+    "Scheduling a command for later is a way to have something happen when nobody is at the keyboard, or after the person who set it up has gone. A job waiting in the queue shows exactly what was arranged and for when.",
+    "The `at` command is seldom used on most machines, so a job found here is unusual enough to be worth a closer look, especially one that runs a script from a temporary folder or fetches something from the network."
+  ],
+  "notes": [
+    "Only jobs still in the queue appear. Once a job has run, its file is removed, so this table does not show what ran in the past.",
+    "An empty table is normal. On a Mac the service that runs these jobs is switched off unless someone turns it on.",
+    "The table gives the user's number, not the name.",
+    "For commands that run again and again on a schedule, see Cron Jobs."
+  ]
+}

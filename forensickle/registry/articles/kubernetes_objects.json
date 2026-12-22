@@ -1,0 +1,18 @@
+{
+  "artifact_id": "kubernetes_objects",
+  "summary": "Everything a Kubernetes cluster has stored about itself, read from a control node: what it runs, who may do what, its secrets, and earlier versions of things since changed or deleted.",
+  "what": [
+    "Kubernetes is a system that runs containers, programs packaged to run in their own walled-off space, across a group of machines called a cluster. Everything the cluster knows is kept as objects in one store on its control machines: the workloads it runs, its settings, its secrets, and the rules about who may do what. The store keeps a new revision each time an object changes, and the last state of one that was deleted, until it is tidied up.",
+    "Forensickle reads that store directly from the machine, so the cluster does not need to be running. You get one row for each revision of each object: its kind, name and namespace, whether the revision was a create, an update or a delete, and the details that matter for its kind, such as a workload's containers and privileges or the people a role is given to."
+  ],
+  "why": [
+    "This lets you see what the cluster was running and how it was changed. For a workload you can see its images, commands and environment, whether it ran with full privileges, whether it mounted the node's own folders, and whether it shared the node's network or processes. For access you can see each role's rules and who was bound to it.",
+    "Because revisions are kept, something that was created, used and deleted can still be here. Each object also names the programs that set its fields and when, which helps tell an automatic change from one somebody made by hand."
+  ],
+  "notes": [
+    "This table holds every secret the cluster keeps, as stored. Guard it as you would the cluster itself.",
+    "It is only found on a control machine of the cluster, and only for the kinds of store Forensickle reads. On other machines it is empty.",
+    "History lasts only until the store is tidied up, so the absence of an old revision does not mean nothing happened.",
+    "The store keeps no time of its own for a revision. The times shown are the ones written in the object. An object the cluster encrypted is given as stored, with a note saying how it was encrypted."
+  ]
+}

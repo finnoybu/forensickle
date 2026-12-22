@@ -1,0 +1,18 @@
+{
+  "artifact_id": "systemd_services",
+  "summary": "The files that tell a Linux machine which background services to run and when, broken down setting by setting.",
+  "what": [
+    "On most Linux systems a program called systemd starts and supervises everything that runs in the background. It takes its instructions from small text files called units. A service unit says which program to run, as which account and under what conditions. Socket and path units start a service when something connects to it or when a file appears. A unit is often made of more than one file. A small file in a folder named after the unit with `.d` on the end, called a drop-in, changes the unit without touching its main file. A link in a folder named after another unit, ending `.wants` or `.requires`, is how a unit is switched on: it is started along with that other unit.",
+    "Forensickle reads all of these, from the folders used by the administrator, by installed packages, by the running system and by individual users. It gives you one row for each setting in each file. The `unit` column says which unit a row belongs to, `role` says whether the file is the unit itself, a drop-in or an enabling link, and `location` says which kind of folder it came from."
+  ],
+  "why": [
+    "A service that systemd starts at boot runs with whatever rights its file asks for, with nobody signed in. Creating one is the standard way to keep a program running on Linux, for good purposes and bad. This table lets you read what every service runs.",
+    "The lines that name the command, such as `ExecStart`, are the ones to read first. A unit in the administrator's or a user's folder that no installed package accounts for is worth a closer look. So is a drop-in that replaces the command of a well-known service, since that changes what the service runs while its main file looks untouched."
+  ],
+  "notes": [
+    "One service is spread over many rows, one for each setting. Filter on `unit` to see a whole service together.",
+    "A unit file being present does not mean the service is switched on. Look for an enabling link, a row whose `role` is `wants`, `requires` or `upholds`.",
+    "This table shows what is configured, not what was running at the time.",
+    "A file with no settings, such as a unit that has been blocked by linking it to `/dev/null`, still gets one row so that it is not missed."
+  ]
+}

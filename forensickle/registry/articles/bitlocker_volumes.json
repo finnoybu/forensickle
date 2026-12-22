@@ -1,0 +1,18 @@
+{
+  "artifact_id": "bitlocker_volumes",
+  "summary": "Whether each drive was encrypted with BitLocker, and whether its protection was switched on, at the moment of collection.",
+  "what": [
+    "BitLocker is the disk encryption built in to Windows. Forensickle asks the running system how BitLocker stands on each volume (each drive) it could protect.",
+    "You get one row for each volume, saying whether it is encrypted, part way through being encrypted or decrypted, or not encrypted at all. It also says whether protection is on, and which cipher is used."
+  ],
+  "why": [
+    "Encryption decides whether the data on a lost or stolen machine could be read. This shows how things stood when the collection ran.",
+    "Two states deserve attention. An encrypted volume with protection off has its key stored on the disk unprotected. It has been suspended, either by a Windows update or by a person. A volume part way through decryption shows someone turning BitLocker off, which is sometimes done before copying data away."
+  ],
+  "notes": [
+    "This is a snapshot of the moment of collection. It does not say when anything changed. Windows Event Logs record each time protection was turned on or off.",
+    "Suspended protection is often innocent. Windows suspends it during some updates.",
+    "Reading this needs administrator rights. Without them the table is empty.",
+    "For the rules set for BitLocker on the machine, see BitLocker Policy."
+  ]
+}

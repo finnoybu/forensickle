@@ -1,0 +1,18 @@
+{
+  "artifact_id": "volume_info_cache",
+  "summary": "A short list of the drive letters Windows Search has seen, with the name and kind of drive each one last had. It can show that a named drive was once attached.",
+  "what": [
+    "Windows Search is the part of Windows that keeps an index of your files so that searching is quick. To do that it has to know which drives exist, so for each drive letter it comes across it notes the drive's label (the name you see in File Explorer) and what kind of drive it was. It keeps these notes in the registry, the database where Windows stores its settings.",
+    "Forensickle reads that list and gives you one row for each drive letter, with the label, the kind of drive and when the note was written."
+  ],
+  "why": [
+    "Drive letters come and go as drives are plugged in and removed. This list can tell you that a drive with a particular name sat at a particular letter, which helps when another table mentions a path such as `E:` and you want to know what `E:` was.",
+    "A label is often chosen by the owner or the maker of the drive, so it can help tie a letter to a particular USB stick or external disk. See USB Storage Devices and Mounted Devices for more about the drives themselves."
+  ],
+  "notes": [
+    "Each letter keeps only the last drive Windows Search saw there. An earlier drive that used the same letter is not remembered here.",
+    "The time is when the note was written, which is not necessarily when the drive was plugged in or removed.",
+    "This says nothing about what was on a drive or what was copied to it.",
+    "A drive Windows Search never looked at will not appear."
+  ]
+}

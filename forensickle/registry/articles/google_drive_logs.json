@@ -1,0 +1,18 @@
+{
+  "artifact_id": "google_drive_logs",
+  "summary": "What Google Drive for desktop knows about each account's drive: every file and folder, what was deleted or downloaded on this machine, and the program's own log.",
+  "what": [
+    "Google Drive for desktop makes the files held in a Google Drive account appear on the machine. To do that it keeps a database for each account that lists every file and folder in the drive, whether or not a copy has ever been brought down to this machine. It also writes a log of its own work.",
+    "Forensickle gives you one row for each file or folder and one for each entry of the log. The `record` column says which a row is. An item's row has its name, its place in the drive, its size and type, when it was last changed, whether it is in the bin, whether it is shared with the account, and when this machine first learnt of it. A log row has its time, level and message."
+  ],
+  "why": [
+    "This shows what a person had within reach in their Drive, including files that were never on the machine's own disk and so appear in no ordinary file listing. It also ties the machine to particular Drive accounts.",
+    "Some columns speak to what happened here. An item deleted on this machine is marked as such, with the name it was given in the bin, and a file Drive downloaded can carry a mark of where it came from."
+  ],
+  "notes": [
+    "An item in this table is known to the drive. It does not mean a copy was on this machine or that anyone opened it here.",
+    "The `account` column is a number, which is how Drive names the account's folder. It is not an email address.",
+    "The path is the item's place within the drive, from the top down, not a path on the machine's disk.",
+    "Log lines that have no time of their own are joined to the line before them, so one row can hold several lines of text."
+  ]
+}

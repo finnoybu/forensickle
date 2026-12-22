@@ -1,0 +1,18 @@
+{
+  "artifact_id": "pam_config",
+  "summary": "The chain of checks the machine runs whenever someone signs in or asks for higher rights, listed service by service.",
+  "what": [
+    "On a Mac or a Linux machine, the question of whether to let someone in is not answered by each program separately. Programs hand it to a shared system called PAM, short for Pluggable Authentication Modules. For each service, such as signing in at the screen, connecting over SSH or using `sudo`, a settings file lists the modules to consult and in what order. One module checks the password, another checks whether the account is allowed, another sets up the session.",
+    "Forensickle reads those files and gives you one row for each line that names a module or pulls in another file. A row shows the service, the stage it applies to, how much weight the module's answer carries, the module itself and any options given to it."
+  ],
+  "why": [
+    "Whatever sits in this chain takes part in every sign-in, and a module in the password stage is handed the password as it is typed. A module added here could record passwords or let someone in without one, so this table is where you check that the chain is the one the system shipped with.",
+    "Look for a module with an unfamiliar name or a path outside the system's usual module folder, and for a line that marks a check as `sufficient` where you would expect it to be `required`. The file times show when a service's settings were last changed."
+  ],
+  "notes": [
+    "This table shows how the checks are arranged. It holds no passwords and no record of who signed in.",
+    "A row names a module but does not include the module's file. An ordinary-looking name does not rule out a file that has been replaced.",
+    "On Linux a line can pull in another file. It appears as a row with type `include` and the file's name in the `module` column.",
+    "Organisations add modules for legitimate reasons, such as smart cards or a company directory. An unfamiliar module is a question to ask, not an answer."
+  ]
+}

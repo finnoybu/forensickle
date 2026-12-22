@@ -1,0 +1,18 @@
+{
+  "artifact_id": "partition_table",
+  "summary": "How each physical disk in the Windows machine is divided up, read from the disk itself, including sections that Windows does not show as a drive.",
+  "what": [
+    "A disk is divided into partitions, and a table at the start of the disk says where each one begins and ends. A drive letter is only a partition that Windows has chosen to mount. The disk can hold more: recovery and system partitions, one used by another operating system, one that was hidden, or space that no partition covers.",
+    "Forensickle reads the table straight from each disk and gives you one row for each partition, with its type, where it starts and how big it is. It also reads the first sector of each partition, which says what the partition really holds. Both the newer kind of table (GPT) and the older kind (MBR) are read."
+  ],
+  "why": [
+    "This tells you whether there is storage on the machine beyond the drives you can see. A partition with no drive letter, or one belonging to another operating system, is a place data could be that an ordinary look at the machine would miss.",
+    "It also shows encryption as it lies on the disk. A partition encrypted with BitLocker reads as an ordinary Windows volume through its drive letter, and as `-FVE-FS-` here."
+  ],
+  "notes": [
+    "Several partitions with no drive letter are normal. Windows makes its own small system and recovery partitions.",
+    "Only the table and the first sector of each partition are read. The contents of partitions are not examined here.",
+    "A table is reported as it is written, even if it is inconsistent, for example with partitions that overlap. A disk with no readable table still gets one row saying so.",
+    "The disks are opened for reading only. For the disks themselves, see Physical Disks, and for encryption, see BitLocker Volumes."
+  ]
+}

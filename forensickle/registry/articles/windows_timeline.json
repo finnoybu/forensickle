@@ -1,0 +1,18 @@
+{
+  "artifact_id": "windows_timeline",
+  "summary": "The activity history Windows keeps for each account: programs used and for how long, files and pages opened, and text copied to the clipboard.",
+  "what": [
+    "Windows notes what a user does so that it can offer to pick it up again later. Each account has a small database, `ActivitiesCache.db`, where Windows records activities as they happen: a program brought to the front and for how long, a file or web page opened in a program that reports it, text copied to the clipboard. Windows 10 showed these as the Timeline. Windows 11 no longer shows it, but still keeps the database for some activities.",
+    "Forensickle gives you one row for each activity, with its start and end time, the program, and what the program said it was, usually a document's name and where it is. It also gives a row for each change to an activity that Windows had not yet applied. The `table` column tells the two apart."
+  ],
+  "why": [
+    "This is a plain account of how a person spent time on the machine: which program had their attention and when, and which documents they opened. Where clipboard history is kept, it can show the text that was copied.",
+    "It can name files on drives that are no longer connected, since the description is kept in the database, not read from the file."
+  ],
+  "notes": [
+    "Only programs that report what they open leave file and page entries. Many programs do not.",
+    "A program being in front does not mean someone was actively using it for all of that time.",
+    "The `account` column is the folder the database sits in. It can be a number for a Microsoft account and not a name.",
+    "Activities expire and are removed, so this is recent history, not a complete one."
+  ]
+}

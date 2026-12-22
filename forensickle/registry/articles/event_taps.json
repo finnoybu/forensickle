@@ -1,0 +1,17 @@
+{
+  "artifact_id": "event_taps",
+  "summary": "The programs that were listening to the keyboard and mouse at the moment of collection, and whether each could only watch or could also change what was typed and clicked.",
+  "what": [
+    "macOS lets a program ask to be shown keyboard and mouse activity before it reaches the program it was meant for. This is called an event tap. Tools that help people with disabilities use them, and so do window managers, shortcut utilities and remote control software. A program that secretly records what is typed, a keylogger, uses the same mechanism.",
+    "Forensickle asks the running system for its list of event taps and gives you one row for each. A row names the program that holds the tap, the kinds of event it asked for, whether keystrokes are among them, whether the tap is switched on, and whether it only watches or is allowed to alter events."
+  ],
+  "why": [
+    "This table answers a narrow question: what could see the keyboard on this Mac when it was collected? Most rows will be software the owner knows and installed on purpose.",
+    "A tap that includes keystrokes and belongs to a program nobody recognises, or one running from an unusual folder, is worth a closer look."
+  ],
+  "notes": [
+    "This is a snapshot of the moment of collection. A program that listened earlier and has since quit is not here.",
+    "Holding a tap is not wrongdoing. Many well-behaved tools have one, and the table cannot tell you what a program did with what it saw.",
+    "A `tapped_pid` of 0 means the tap listens to every program, not to one in particular."
+  ]
+}

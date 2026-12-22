@@ -1,0 +1,18 @@
+{
+  "artifact_id": "userassist",
+  "summary": "Programs each user started from the Windows desktop, with how many times and when last.",
+  "what": [
+    "Windows Explorer is the part of Windows that draws the desktop, the Start menu and the taskbar. It keeps a count of what each user starts through it: a program double-clicked, a shortcut chosen from the Start menu, an app opened from the taskbar. The counts are kept in the user's own part of the registry, under a key named UserAssist.",
+    "Forensickle gives you one row for each program or shortcut counted, with how many times it was started, when it was last started, and how long its window was in front. Windows stores the names lightly scrambled, and Forensickle unscrambles them. It also checks whether the file named is still on the disk, and fills in the `on_disk` columns if it is."
+  ],
+  "why": [
+    "This is one of the clearer records of what a person chose to run, because it is kept per user and counts things started by hand. It can show that an account opened a particular program, how often, and when it last did.",
+    "Entries stay after the program is deleted, so it can also show that something was once run that is no longer there."
+  ],
+  "notes": [
+    "It counts only what was started through Explorer. A program started from a command prompt, by a service or by another program does not appear.",
+    "There is one time for each program, the last time it was started. Earlier runs are counted but not dated.",
+    "The `on_disk` columns describe the file found at that path now. It may not be the same file that was run.",
+    "Each key also has a row named `UEME_CTLSESSION`. That is Explorer's own bookkeeping for the whole key, not a program."
+  ]
+}

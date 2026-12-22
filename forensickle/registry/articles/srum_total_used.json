@@ -1,0 +1,18 @@
+{
+  "artifact_id": "srum_total_used",
+  "summary": "A record Windows 11 keeps of how much of each volume was in use, noted about once an hour. It lets you see a drive filling up or emptying over time.",
+  "what": [
+    "Windows has a built-in monitor called SRUM, the System Resource Usage Monitor, which writes down resource use about once an hour in a database file, `SRUDB.dat`. It was made to draw the usage charts in Task Manager and Settings.",
+    "On Windows 11, one of its tables records the total size of each volume (a drive) and how much of it was used. Forensickle gives you one row for each reading, with the volume in the `app` column, the `total` and `used` figures, and when the reading was written."
+  ],
+  "why": [
+    "Looking at the readings in order shows how the space used on a drive changed. A sharp rise can line up with a large amount of data arriving, and a sharp fall with a large amount being deleted.",
+    "It will not tell you what the data was. It gives you a time window in which to look at other records for the cause."
+  ],
+  "notes": [
+    "A change in space used has many ordinary causes, such as Windows updates, temporary files and backups.",
+    "The `app` column names the volume here, not a program.",
+    "This table exists on Windows 11. On older versions of Windows the result is empty.",
+    "Windows holds its newest records in memory before writing them to the database. If the `database_state` column says `dirty`, the last hour or so may be missing."
+  ]
+}

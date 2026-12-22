@@ -1,0 +1,18 @@
+{
+  "artifact_id": "tcc_database",
+  "summary": "The Mac's record of privacy permissions: which programs asked to use things like the camera, the microphone or your Documents folder, and whether the answer was yes or no.",
+  "what": [
+    "When a program on a Mac first tries to use something private, such as the camera, the microphone, the screen, or the files in Documents, macOS asks whether to allow it. The answer is remembered so the question is not asked every time. The part of macOS that does this is called TCC, short for Transparency, Consent, and Control, and it keeps the answers in a database for the whole Mac and another for each user.",
+    "Forensickle gives you one row for each answer: the program, what it asked for, whether it was allowed or denied, how the answer came about, and when it was last set. On newer versions of macOS, which keep a list of the permissions databases themselves, each line of that list is a row too."
+  ],
+  "why": [
+    "This table shows what each program was permitted to reach. If you are wondering whether some program could have recorded the screen, listened through the microphone, read a person's files or controlled another program, the answer it was given is here.",
+    "How the answer came about is recorded as well. A permission the person clicked to allow reads differently from one set by the system or by an organization's management software. A program you do not recognize holding a broad permission such as Full Disk Access or Accessibility is worth a closer look."
+  ],
+  "notes": [
+    "`allowed` means the program was permitted to use the thing. It does not show that the program ever did.",
+    "The time on a row is when the answer was last set, not when the program last used the permission.",
+    "On macOS 27 a user's database is kept in a system folder whose path does not name the user, so the `username` column is empty for those rows.",
+    "Where a program is named by its path, Forensickle also checks whether a file is still at that path and describes it in the columns beginning `on_disk_`. Those describe the file as it is now."
+  ]
+}

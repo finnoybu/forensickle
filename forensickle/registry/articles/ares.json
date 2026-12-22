@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ares",
+  "summary": "What the Ares file sharing program kept for each user: its settings, when it last connected, and the words that were searched for.",
+  "what": [
+    "Ares is a peer-to-peer file sharing program, the kind used to search for and download files directly from other people's computers. It keeps its settings in each user's part of the Windows registry, the database where Windows and its programs store settings. Among them are the folder downloads are saved to, the nickname the user chose, the port it uses and when it last connected. It also keeps the search terms typed into it.",
+    "Forensickle gives you one row for each setting it finds, and one row for each kind of search with the terms searched for."
+  ],
+  "why": [
+    "If file sharing is part of what you are looking into, this table shows that Ares was set up for a particular user, where it saved what it downloaded, and what that user searched for. The download folder tells you where to look next for the files themselves.",
+    "The search terms are the words that were typed into the program, which makes them one of the more direct signs of what someone was looking for."
+  ],
+  "notes": [
+    "This table is empty unless Ares was installed and used. On most machines it will be.",
+    "Search terms show what was looked for, not what was downloaded or shared.",
+    "Only the last connection time is kept, not a history of every time the program was used.",
+    "The settings belong to a Windows account. They do not say who was sitting at the keyboard."
+  ]
+}

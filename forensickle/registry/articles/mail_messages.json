@@ -1,0 +1,17 @@
+{
+  "artifact_id": "mail_messages",
+  "summary": "A list of the emails in the Mac's Mail app: subject, sender, recipients, dates, mailbox, and whether each was read, flagged or deleted. The body of the email is not included.",
+  "what": [
+    "The Mail app on a Mac keeps an index of every message it holds so it can sort and search them quickly. The index records the facts about each message that you would see in the message list: the subject, who sent it and to whom, when it was sent and received, which mailbox it is filed in, and whether it has been read, flagged or deleted.",
+    "Forensickle reads that index and gives you one row for each message. It reads the index and not the messages themselves, so the text of an email is not in the table. This table is only made in the fullest profile."
+  ],
+  "why": [
+    "This shows who a person was corresponding with by email, about what, and when. Subjects, senders and dates are often enough to tell whether a particular exchange took place, or to find the period when contact with someone began or stopped.",
+    "The read and deleted marks add a little more. They can show whether a message was opened, and whether the person chose to remove it."
+  ],
+  "notes": [
+    "The body of a message and its attachments are not here. Where Mail stored the opening words, those appear in the `summary` column.",
+    "Only mail handled by Apple's Mail app is covered. Email read in a web browser or another mail program is not.",
+    "A message marked deleted is one Mail still has a record of. Messages that have been fully erased are no longer in the index."
+  ]
+}

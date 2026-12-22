@@ -102,6 +102,29 @@ def described(artifact: str, shared: dict) -> tuple[dict, dict]:
     return columns, about
 
 
+def fitted(name: str, told: dict, from_shared: bool, platform: str, where: dict) -> dict:
+    """A column as one table shows it. What is said of a column for every
+    table has an example from one system; in a table of another system
+    that example would mislead, so it is fitted to the table or left out."""
+    column = {"name": name, **told}
+    if not from_shared:
+        return column
+    if name == "user_sid" and platform != "windows":
+        column.pop("example", None)
+    if name == "source":
+        column.pop("example", None)
+        paths = [p for p in where.get("source_paths", []) if "*" not in p and "?" not in p]
+        if paths:
+            home = "C:\\Users\\ada" if platform == "windows" else "/Users/ada" if platform == "macos" else "/home/ada"
+            example = paths[0].replace("~", home)
+            for variable, value in (("%SYSTEMROOT%", "C:\\Windows"), ("%SYSTEMDRIVE%", "C:"),
+                                    ("%USERPROFILE%", "C:\\Users\\ada"), ("%PROGRAMDATA%", "C:\\ProgramData")):
+                example = example.replace(variable, value)
+            if "%" not in example:
+                column["example"] = example
+    return column
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--agent", type=Path, default=ROOT / "agent" / "target" / "release" / "forensickle-agent")
@@ -133,6 +156,8 @@ def main() -> int:
         defined.add(name)
         tools = compared(name)
         meanings, about = described(name, shared)
+        own_file = FIELDS / f"{name}.json"
+        own_columns = set(json.loads(own_file.read_text(encoding="utf-8")).get("columns", {})) if own_file.is_file() else set()
         reported = set()
         systems = {}
         for platform in PLATFORMS:
@@ -147,7 +172,8 @@ def main() -> int:
                 "paths": where.get("source_paths", []),
                 "source_type": where.get("source_type"),
                 "parsed": columns is not None,
-                "columns": [{"name": c, **meanings.get(c, {})} for c in (columns or [])],
+                "columns": [fitted(c, meanings.get(c, {}), c in shared and c not in own_columns, platform, where)
+                            for c in (columns or [])],
                 "profile": profiles[platform].get(name),
                 "compared_with": tools.get(platform, []),
             }

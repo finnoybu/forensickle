@@ -1,0 +1,17 @@
+{
+  "artifact_id": "scripting_additions",
+  "summary": "Add-on bundles that a Mac loads into applications when they are sent a script, an old way of extending them that can also be used to put code inside another program.",
+  "what": [
+    "macOS has long let one program control another by sending it scripts, most often written in AppleScript. A scripting addition is a bundle that adds extra commands to that system. When an application receives a script, the additions installed on the Mac are loaded into it so the new commands are available.",
+    "Forensickle looks in the folders where scripting additions are kept, the ones macOS ships, the machine's and each user's. It gives you one row for each bundle, read from the bundle's own description file: its identifier, name, version and the program inside it. It also looks up that program on disk now and records its size, times and hashes."
+  ],
+  "why": [
+    "Because an addition is loaded into other applications, it runs with whatever those applications are allowed to do. That has made it a way, now an old one, to get code running inside a program that did not ask for it.",
+    "Few current products install scripting additions, so the list is normally very short. An addition in the machine's folder or a user's that nobody can account for is worth a closer look, and the hashes let you check its program against known files."
+  ],
+  "notes": [
+    "A bundle on disk is not proof that it was ever loaded into anything.",
+    "The `scope` column says where a bundle came from: `system` for those macOS ships, `all_users` for the machine's, `user` for a person's own.",
+    "An empty table is common on a current Mac and is not a sign that something was missed."
+  ]
+}

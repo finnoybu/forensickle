@@ -1,0 +1,17 @@
+{
+  "artifact_id": "jumplist_data",
+  "summary": "For each Windows user, a list of programs with the time each one was last started.",
+  "what": [
+    "Windows keeps notes about the programs each person uses in that user's part of the registry, the database where it stores settings. One of them, kept with the settings for search, is a simple list: each program, named by its application identifier or its path, with the time it was last started.",
+    "Forensickle gives you one row for each program in each user's list."
+  ],
+  "why": [
+    "This is a direct answer to a common question: when did this user last start this program? Because the list belongs to one user, it ties the start to an account, which many other records of program use on Windows do not."
+  ],
+  "notes": [
+    "You get one time per program, the most recent. Earlier starts are not kept.",
+    "Many programs are named by an application identifier, which can be a code and not a readable name or path.",
+    "Despite the name, this is not the list of files a program recently opened. For that, see Jump Lists.",
+    "Not every program appears in this list, and on some machines it is missing altogether, so a program absent here may still have been run."
+  ]
+}

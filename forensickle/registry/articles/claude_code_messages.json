@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_code_messages",
+  "summary": "The full record of every Claude Code session still on the machine, line by line: what was asked, what was answered, each command run and each file changed.",
+  "what": [
+    "Claude Code is Anthropic's coding assistant. It runs in a terminal or inside a code editor, takes a request in words, and acts on it by reading files, changing them and running commands. It writes a transcript of every session to a file in the user's profile, one line for each thing that happened, grouped in folders named after the folder it was run in.",
+    "Forensickle gives you one row for each line of each transcript. A row has the time, the session, the folder and the program's version, who the line is from, the words, the model's reasoning where it is kept, the tools the assistant called and what they gave back, the commands and file paths among them, and who approved or refused an action."
+  ],
+  "why": [
+    "This is as close as you can get to replaying what happened. You can see what a person asked for, what the assistant decided to do, which commands it wanted to run on the machine, which files it read or changed, and whether each action was allowed by the user or by a standing rule.",
+    "The commands and file paths are pulled into their own columns, so you can look for one file or one command across every session without reading the conversations."
+  ],
+  "notes": [
+    "Claude Code writes many lines as if they came from the user that nobody typed, such as tool results and its own notices. Use the `speaker` column to tell them apart. Only `human`, `slash_command`, `human_attachment` and `queued_human` are things a person entered.",
+    "One reply from the assistant is spread over several lines, and each line repeats the token count for the whole reply. Adding up the token columns counts a reply several times. Claude Code Sessions has totals counted once.",
+    "A command in `commands` is one the assistant asked to run. Check the permission columns and the tool result to see whether it ran.",
+    "This table is experimental. Claude Code changes what it writes from one version to the next. A kind of line Forensickle does not know is still shown, as stored, in `raw`."
+  ]
+}

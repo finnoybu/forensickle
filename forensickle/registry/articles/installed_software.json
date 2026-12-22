@@ -1,0 +1,18 @@
+{
+  "artifact_id": "installed_software",
+  "summary": "The programs registered with Windows as installed, for the whole machine and for each user. This is the list behind the Windows screen for removing programs.",
+  "what": [
+    "A program that can be removed through Windows registers itself in the registry, Windows' central store of settings. Each program gets one entry, written by its installer, with its name, version, publisher, where it was installed and the command that removes it. Programs for everyone are recorded with the machine, and a program installed for one user is recorded with that user.",
+    "Forensickle reads those entries and gives you one row for each. It also looks for entries that Windows has removed but whose remains are still in the registry file, and marks those rows `deleted`. Where it can, it finds the uninstaller and icon files the entry names and fingerprints them."
+  ],
+  "why": [
+    "It is the plainest answer to what is installed, and each entry carries a time. For a program that was never updated, the time its entry was last written is when it was installed.",
+    "The deleted rows can show a program that was uninstalled, or the earlier version of one that has since been updated. Software for remote access, file transfer or wiping that appears close to the time you are interested in is worth a closer look."
+  ],
+  "notes": [
+    "This is what installers chose to register, not everything on the disk. A program that was just copied into place registers nothing.",
+    "An entry can outlive the files it describes, so a row does not prove the program is still there.",
+    "Everything in a row was written by the program's own installer. Windows does not vouch for the name, publisher or dates.",
+    "A deleted row is read from space that may have been written over, so parts of it can be missing or wrong. Treat it as a lead to confirm elsewhere. Store apps are listed separately: see Packaged Apps."
+  ]
+}

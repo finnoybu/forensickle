@@ -1,0 +1,18 @@
+{
+  "artifact_id": "antigravity_steps",
+  "summary": "The full record of each conversation held with Antigravity CLI, step by step: what was asked, what the assistant answered, the commands it ran and the files it touched.",
+  "what": [
+    "Antigravity CLI is Google's coding assistant for the terminal. A conversation with it is a series of steps: you type something, the model thinks and replies, it calls a tool to run a command or open a file, and so on. The program writes each step to a transcript file as it goes, so the conversation can be shown again and continued later.",
+    "Forensickle gives you one row for each step. You get the kind of step, where it came from (the user, the model or the program itself), the time, the words, the model's reasoning where it is kept, the tools it called, and the commands and file paths picked out from those calls."
+  ],
+  "why": [
+    "This is the closest thing to watching over someone's shoulder while they used the assistant. It shows what was requested and what was done about it, in order and with times, including commands run on the machine and files named.",
+    "Because the commands and file paths are pulled into their own columns, you can scan for a particular file or command without reading every message."
+  ],
+  "notes": [
+    "The program keeps each transcript in two forms, one in full and one with long fields cut short. Forensickle reads the full one, and falls back to the shortened one only when the full one is not there. A column says which you are looking at.",
+    "A command or file listed on a row is one the assistant asked a tool to act on. See Antigravity Step Outputs for what came back.",
+    "The program also keeps each conversation in a database, in a packed form that Forensickle does not decode.",
+    "This table is experimental. Antigravity CLI changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

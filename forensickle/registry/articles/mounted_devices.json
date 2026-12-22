@@ -1,0 +1,18 @@
+{
+  "artifact_id": "mounted_devices",
+  "summary": "Windows' record of which storage volume was given which drive letter, such as `E:`.",
+  "what": [
+    "Every time Windows meets a storage volume, whether a partition on the internal disk or a USB stick, it gives the volume an identifier and usually a drive letter. So that the same volume gets the same letter next time, it writes the pairing down in a list named MountedDevices, in the registry, which is Windows' store of settings.",
+    "Forensickle gives you one row for each entry in that list. An entry is either a drive letter or a volume identifier, together with a description of the volume it stands for. For removable media the description is the device's own name. For other disks it is a disk signature and where the partition starts, or the partition's own identifier."
+  ],
+  "why": [
+    "This is the link between a physical device and the letter people saw on screen. If a document was opened from `E:`, this table helps say which device `E:` was.",
+    "It also keeps entries for volumes long gone. One column says whether a USB storage device named here still has its own record in Windows. A volume with no matching device record is a device whose history was removed or has aged out, and that is worth noting."
+  ],
+  "notes": [
+    "Letters are reused. A drive letter's entry describes only the last volume to have it, so earlier devices that used the same letter are not shown against it.",
+    "The list has one last-write time for the whole of it, not one for each entry, so it cannot tell you when a particular volume was attached.",
+    "This table does not say who was using a volume. For that, see Mount Points.",
+    "Many entries are the machine's own internal partitions."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "grok_build_transcripts",
+  "summary": "The running record of each agent conversation in Grok Build, the code editor formerly named Cursor: what was asked, what the model said, and the tools, commands and files involved.",
+  "what": [
+    "Grok Build is a code editor with an AI assistant built in. It was called Cursor until it was renamed, and its folders still carry the old name. When the assistant works as an agent, meaning it carries out steps on its own, the editor writes a transcript of the conversation to a file, one line for each message, under `.cursor` in the user's profile. The transcripts are sorted into folders named for the project the editor had open.",
+    "Forensickle gives you one row for each line of each transcript. A row says who was speaking and what was said, and lists the tools the model called with what each was given. The command lines and file paths among those are picked out into their own columns so they are easy to search."
+  ],
+  "why": [
+    "This is the simplest way to read an agent conversation from start to finish and to see what it did to the machine. Searching the commands column for a program's name, or the file paths column for a document, quickly shows whether the assistant touched it.",
+    "It is also a second copy of the conversation, kept apart from the editor's database. If one has been cleared, the other may remain."
+  ],
+  "notes": [
+    "The transcripts keep no times. For when something was said, find the same conversation in Grok Build Messages.",
+    "A tool call listed here shows what the model asked to run. What came back is in Grok Build Messages and Grok Build Tool Outputs.",
+    "A line that cannot be read as a message is shown as written in the `raw` column, so nothing in the file is dropped.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

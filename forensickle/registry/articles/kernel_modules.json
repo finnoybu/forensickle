@@ -1,0 +1,18 @@
+{
+  "artifact_id": "kernel_modules",
+  "summary": "The modules loaded into this Linux machine's kernel, the ones set to load when it starts, and the settings that govern how modules are loaded.",
+  "what": [
+    "The kernel is the core of the operating system. On Linux it can be extended while it runs by loading modules, most of which work a piece of hardware or add a feature. The kernel keeps a list of what it has loaded, and a handful of settings files say which modules to load at start-up and how.",
+    "Forensickle reads both and marks each row in the `record` column: `loaded` for a module the kernel has now, `load_at_boot` for one it is told to load as the machine starts, and `setting` for a line of the module settings."
+  ],
+  "why": [
+    "A module runs inside the kernel, where it can see and change anything, so a malicious one can hide files, programs and itself. The loaded rows carry the kernel's own marks for each module, including whether it was built outside the kernel's own source and whether it is unsigned.",
+    "The settings matter as well. One kind of line makes the system run a command in place of loading a module, which is a way to get something run. A module set to load at every start that you cannot account for is worth a closer look."
+  ],
+  "notes": [
+    "The loaded rows are a snapshot of the moment of collection.",
+    "A module built to hide itself can keep out of the kernel's own list, so a clean-looking list does not settle the matter.",
+    "The kernel's marks are common on ordinary machines. Many hardware drivers from outside the kernel's own source carry them, so a mark alone is not a finding.",
+    "A module's address shows as zeros unless the collection ran as root."
+  ]
+}

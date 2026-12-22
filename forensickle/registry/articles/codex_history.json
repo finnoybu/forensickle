@@ -1,0 +1,17 @@
+{
+  "artifact_id": "codex_history",
+  "summary": "Every request a user typed into Codex, with the time and the session it belonged to.",
+  "what": [
+    "Codex remembers what you typed so that you can bring an earlier request back. It keeps the list in one file per user, `history.jsonl`, and adds a line each time a request is entered.",
+    "Forensickle gives you one row for each line: the text of the request, when it was typed, and the session it was typed in."
+  ],
+  "why": [
+    "This is the plainest record of what a person asked Codex to do, in their own words and in time order. It is far shorter than the session files and a good place to start.",
+    "The session on each row lets you follow a request into Codex Session Events to see what the assistant did about it."
+  ],
+  "notes": [
+    "This table holds only what the user typed. Codex's replies and actions are in Codex Session Events.",
+    "The history does not record which folder a request was typed in. Codex Sessions has that for each session.",
+    "This table is experimental. Codex changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

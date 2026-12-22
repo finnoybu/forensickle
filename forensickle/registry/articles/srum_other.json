@@ -1,0 +1,16 @@
+{
+  "artifact_id": "srum_other",
+  "summary": "Everything in Windows' usage database that Forensickle has no dedicated table for, shown as it is stored.",
+  "what": [
+    "Windows keeps its own account of what programs use, so that it can draw the usage charts in Task Manager and Settings. The feature is called SRUM, the System Resource Usage Monitor. About once an hour and at shutdown it writes down what was used since the last time, and it keeps roughly a month in one database. The database is divided into sections, one for each kind of thing recorded, and different versions of Windows add sections of their own.",
+    "Forensickle has a table for each section it understands. Any other section it finds is not thrown away: every row goes here, with the program and account it refers to where there is one, and its own columns written out in the `values` column under the names Windows gives them. The `table` column says which section a row came from."
+  ],
+  "why": [
+    "This table exists so that nothing in the database is lost. If a newer version of Windows records something Forensickle does not yet know about, it will still be here for someone to read."
+  ],
+  "notes": [
+    "Forensickle does not interpret these rows. What a column means is for you to work out, and Microsoft may not have documented it.",
+    "On many machines the table is empty, because every section found had a table of its own.",
+    "Windows holds its newest figures in memory before writing them to the database. When the data is collected from a running machine, up to the last hour or so can be missing, and `database_state` says `dirty`."
+  ]
+}

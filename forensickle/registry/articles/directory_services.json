@@ -1,0 +1,17 @@
+{
+  "artifact_id": "directory_services",
+  "summary": "How this Mac looks accounts up, and whether it has been joined to an organisation's directory. It tells you where the Mac's accounts and rules can come from besides the Mac itself.",
+  "what": [
+    "A Mac can keep its own accounts, or it can take them from a directory: a central list of people and computers that an organisation runs, such as Active Directory or an LDAP server. Open Directory, the part of macOS that looks accounts up, keeps a small settings file for each place it can look, and for the order to look in.",
+    "Forensickle reads those files and gives you one row for each. A row is either a search policy, which lists the places accounts or contacts are looked for and in what order, or a directory the Mac is joined to, with its domain, its forest (the larger group of domains it belongs to) and the account the Mac itself uses to talk to it."
+  ],
+  "why": [
+    "A Mac joined to a domain takes accounts and policies from there. People who never had an account made on this Mac may still be able to sign in to it, and some of its settings may be decided somewhere else. Knowing that changes how you read almost everything else about accounts on the machine.",
+    "It also works the other way. A Mac joined to a domain that nobody expected it to be joined to is worth a closer look."
+  ],
+  "notes": [
+    "Rows here do not mean the Mac is joined to anything. The search policies are ordinary settings, and a Mac that only uses its own accounts usually still has them.",
+    "This shows how the Mac is set up to find accounts, not who signed in. The accounts held in the directory are not listed. For the accounts made on the Mac itself, see Local Accounts.",
+    "The trust account is the Mac's own account in the directory. It is not a person's account."
+  ]
+}

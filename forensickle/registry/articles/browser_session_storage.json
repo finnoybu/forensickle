@@ -1,0 +1,18 @@
+{
+  "artifact_id": "browser_session_storage",
+  "summary": "The short-lived values web pages stored while a tab was open, which the browser writes to disk so it can restore the tab. They hint at what recently open pages were doing.",
+  "what": [
+    "Web pages can ask the browser to hold small named values for as long as a tab stays open. This is called session storage. A page might keep the contents of a shopping basket there, a form that is half filled in, or which step of a sign-in you have reached. The browser writes these values to disk so that it can bring a tab back after a restart.",
+    "Chrome, Edge, Brave, Opera, Arc and Vivaldi all keep session storage the same way. Forensickle gives you one row for each value, with the site it belongs to, the browsing session it was part of, its name and what it holds."
+  ],
+  "why": [
+    "Session storage only exists for tabs that were open lately, so it shows which sites were recently in use and something of what was going on in them. That can be more specific than a line of history: not just that a shop's site was open, but what was in the basket.",
+    "It is also kept apart from the history, so it can still show recent activity when the history has been cleared."
+  ],
+  "notes": [
+    "The names and values are whatever each page's own code chose to store. Many are technical and mean little outside that site.",
+    "This is the store as it last stood. Values that pages or the browser removed are not shown, and tabs closed for good take theirs with them.",
+    "The values have no times of their own. The `sequence` column only tells you which of two values was written later.",
+    "A value can hold sign-in tokens or personal details. Handle this table with the same care as the machine itself."
+  ]
+}

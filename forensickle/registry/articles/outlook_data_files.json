@@ -1,0 +1,18 @@
+{
+  "artifact_id": "outlook_data_files",
+  "summary": "Every Outlook mail file found in each Windows user's profile: where it is, how big it is and when it was last changed. The mail inside is not read.",
+  "what": [
+    "Outlook keeps mail in large files of its own. A `.pst` file holds an archive or an account kept on the machine, and an `.ost` file holds a local copy of a mailbox that lives on a server. Forensickle searches every user's profile folder, however deep, for these files.",
+    "You get one row for each file, with its path, size and times, and what the first few bytes of the file say about its layout and how its contents are encoded. Forensickle does not open the mail. If the collection was set to keep source files, the mail files themselves are kept in the package, and they can be many gigabytes."
+  ],
+  "why": [
+    "This table tells you where mail is stored on the machine and how much of it there is. An archive in an unexpected folder, or a large `.pst` created or changed around the time you are looking at, can point to mail that was exported, copied or set aside.",
+    "It is also a to-do list: these are the files to hand to a mail tool if the messages themselves need reading."
+  ],
+  "notes": [
+    "A file kept outside every user's profile, on another drive for instance, is not found here. The file tables, such as MFT (System Drive), list every file by name.",
+    "The `encoding` column is not encryption with a password. Both kinds of encoding are fixed scrambles that any mail reader undoes.",
+    "Outlook holds its files open while it runs, so a row may carry an `error` saying the header could not be read.",
+    "The table describes the files only. It says nothing about who sent or received what."
+  ]
+}

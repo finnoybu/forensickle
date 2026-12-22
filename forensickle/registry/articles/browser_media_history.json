@@ -1,0 +1,18 @@
+{
+  "artifact_id": "browser_media_history",
+  "summary": "What was played in the browser: the pages that played sound or video, how long each played, and the title where the page supplied one.",
+  "what": [
+    "Chrome, Edge, Brave and Opera keep a record of sound and video played on web pages, in a database named `Media History` in each browser profile. The browser keeps it for its own purposes and it is stored apart from the browsing history.",
+    "Forensickle gives you one row for each record. A `playback` row is a page that played something, with how long it played and whether it had sound and video. A `session` row is something played that described itself, with the title, artist or album the page gave, its length, and how far into it playing had got."
+  ],
+  "why": [
+    "The browsing history tells you a page was opened. This tells you something on it actually played, and for how long. A video page left open for a moment looks different from one watched to the end.",
+    "Where the page gave a title, you learn what was played and not just the address it was at."
+  ],
+  "notes": [
+    "Play time is the time the page spent playing. It does not show a person was watching or listening.",
+    "Titles, artists and albums are whatever the page supplied. Many pages give none, and those columns are then empty.",
+    "Firefox and Safari are not covered. This record is kept by Chrome, Edge, Brave and Opera only.",
+    "A browser profile with no such database gives no rows."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "user_profiles",
+  "summary": "Every account that has a profile on this Windows machine, with its profile folder and when the profile was last loaded and unloaded, which is roughly a sign-in and a sign-out.",
+  "what": [
+    "The first time an account signs in to a Windows machine, Windows makes a profile for it: a folder, usually under `C:\\Users`, holding that account's desktop, documents and settings. Windows keeps a list of these profiles in the registry, its central store of settings, with one entry for each account.",
+    "Forensickle gives you one row for each entry. It shows the account's SID, which is the long identifier Windows uses for an account, the profile folder, and the times the profile was last loaded and last let go. The list covers accounts made on the machine itself, domain and Microsoft accounts, and the built-in service accounts."
+  ],
+  "why": [
+    "This is the plainest answer to who has used this machine. An account appears here only once it has a profile, which normally means someone signed in with it at least once.",
+    "The load and unload times are close to the last sign-in and sign-out for each account. An account you did not expect, or one last used at an odd hour, is worth following into the other tables."
+  ],
+  "notes": [
+    "Only the last load and unload are kept, not a history. For a fuller record of sign-ins see Windows Event Logs.",
+    "The `user` column is taken from the name of the profile folder, which is the account's name when the profile was made. An account renamed since keeps its old folder.",
+    "A row with `set_aside` true is a profile Windows put to one side, usually because it could not be loaded.",
+    "The service accounts every Windows machine has appear here too. They are named in the `account` column and are not people."
+  ]
+}

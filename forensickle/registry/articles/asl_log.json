@@ -1,0 +1,18 @@
+{
+  "artifact_id": "asl_log",
+  "summary": "Messages that programs sent to this Mac's older system log: when, from which program and account, how serious, and what was said.",
+  "what": [
+    "For many years, programs on a Mac reported what they were doing to a shared log called the Apple System Log. Newer versions of macOS moved almost everything to a replacement, the Unified Log, but a Mac still writes a little to the old one each day, including sign-ins and start-ups.",
+    "Forensickle reads those log files and gives you one row for each message. It reads two neighbours stored in the same format as well: the power management log, which records each sleep and wake, and the diagnostic messages."
+  ],
+  "why": [
+    "On an older Mac this is a main record of what programs were doing and when. On a current one it is thinner, but still a simple way to see when the Mac was started, when it slept and woke, and when accounts signed in.",
+    "Those times help you say when the machine was in use and when it was idle."
+  ],
+  "notes": [
+    "On a current Mac most activity goes to the Unified Log, so do not expect this table to be complete.",
+    "The log files are kept for a limited time and then removed, so the table reaches back only so far.",
+    "The `level` column says how serious the sender thought the message was. Many alarming-looking errors are routine.",
+    "Sign-ins, sign-outs and starts from the same files are set out more readably in Login History."
+  ]
+}

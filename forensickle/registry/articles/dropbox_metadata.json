@@ -1,0 +1,18 @@
+{
+  "artifact_id": "dropbox_metadata",
+  "summary": "The files Dropbox's desktop program keeps for its own use: its databases of what it syncs, and its logs. Forensickle collects them as files and does not turn them into a table.",
+  "what": [
+    "Dropbox is a service that keeps a folder on the machine in step with a copy held online. To do that, the Dropbox program on the machine keeps its own records: databases describing the files it syncs and how the account is set up, and logs of its work. They live in Dropbox's own folders in the user's profile.",
+    "Forensickle collects these files as they are and keeps them with your results. It does not read them into a table, so there are no rows or columns for this artifact. The files are there for a specialist, or a tool made for the purpose, to open."
+  ],
+  "why": [
+    "A syncing folder is one of the ordinary ways files move on and off a machine. These records are where Dropbox itself notes which account the machine is linked to and what it has been syncing, and that can include files that are no longer in the folder.",
+    "Having the files preserved means the question can still be answered later, even if the Dropbox program is removed or the account is unlinked."
+  ],
+  "notes": [
+    "There is no table for this artifact. Only the collected files are available.",
+    "Dropbox stores its databases in a format of its own, so they will not open in an ordinary database viewer.",
+    "If Dropbox was never installed for a user, nothing is collected for them.",
+    "For the files in the Dropbox folder themselves, as opposed to Dropbox's records about them, see File Listing."
+  ]
+}

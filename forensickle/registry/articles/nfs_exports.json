@@ -1,0 +1,18 @@
+{
+  "artifact_id": "nfs_exports",
+  "summary": "The folders this machine offers to other computers over NFS, a file sharing method common on Unix systems, and who is allowed to reach them.",
+  "what": [
+    "NFS is a long standing way for Unix style machines, including Linux and the Mac, to share folders over a network. A machine that shares folders this way lists them in a settings file called `exports`. Each line names a folder and the options it is shared with, such as whether it is read only. On Linux the line also names the clients, meaning the other machines that are allowed to connect.",
+    "Forensickle reads the file and gives you one row for each shared folder on each line, with its options, the clients on Linux, and whether it is read only."
+  ],
+  "why": [
+    "A shared folder is a way for data to leave a machine and a way for others to reach in. This table shows whether the machine was offering any folders this way and how carefully. A folder shared with everyone, or one that others can write to, is one that anything on the network could reach.",
+    "A shared folder that the machine's owner does not know about, or one that exposes far more than it needs to, is worth a closer look."
+  ],
+  "notes": [
+    "On most machines this table is empty, because most machines do not share anything over NFS.",
+    "A line in the file is a setting. It does not show that the sharing service was running, or that anyone ever connected.",
+    "On Linux a line that names no client lets everyone in.",
+    "This covers NFS only. For folders shared in other ways, see Shares."
+  ]
+}

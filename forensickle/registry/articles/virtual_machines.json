@@ -1,0 +1,18 @@
+{
+  "artifact_id": "virtual_machines",
+  "summary": "The virtual machines kept on this Linux machine by libvirt and VirtualBox: what each was given, what it could reach on the real machine, and when it ran.",
+  "what": [
+    "A virtual machine is a whole computer run as a program inside another one. On Linux, two common tools for this are libvirt, which usually runs machines through a program called QEMU, and VirtualBox. Both keep settings files for each virtual machine and logs of each time one ran.",
+    "Forensickle reads those files and gives you one row for each thing they describe. The `record` column says which: the machine itself, one of its disks, a folder of the real machine it could reach, a network adapter, a forwarded port, a device handed to it, a snapshot, a network, an address it was given, or a line of a log. Nothing is started or run to get this."
+  ],
+  "why": [
+    "What happens inside a virtual machine is mostly invisible to the machine it runs on. Programs run there do not show up in the usual records. These settings and logs are often all that is left to say a virtual machine existed, what it was given and when it ran.",
+    "The details show what crossed between the two. A shared folder says which of the real machine's files the virtual one could read or change. A forwarded port says what it offered to the network. The logs give the times each machine started and stopped."
+  ],
+  "notes": [
+    "The disk images and saved memory of a virtual machine are not collected. Forensickle looks each one up where it is and describes it in the columns beginning `on_disk_`.",
+    "For VirtualBox, only machines in the usual folder, `~/VirtualBox VMs`, have their own files read. One kept elsewhere is still named, as a `registration` row.",
+    "A VirtualBox machine with `registered` false was taken off its owner's list and left on disk.",
+    "A `lease` or `log` row can belong to a machine libvirt no longer has. Its log outlives it."
+  ]
+}

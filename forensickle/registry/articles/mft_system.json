@@ -1,0 +1,18 @@
+{
+  "artifact_id": "mft_system",
+  "summary": "Every file and folder on the drive Windows is installed on, including deleted ones that are still listed. It gives names, locations, sizes and dates, and where downloads came from.",
+  "what": [
+    "Windows drives normally use a file system called NTFS, and NTFS keeps a master list of everything on the drive called the Master File Table, or MFT. There is one record for each file and folder, holding its name, its size, where its contents are, and two separate sets of dates. When a file is deleted its record is marked as free but left as it was until another file needs the space, so the table also describes files that are gone.",
+    "Forensickle reads the table from the drive Windows is on and gives you one row for each name a file or folder has. Along with names, paths, sizes and dates, it shows whether the file is still in use or deleted, and for a downloaded file the note Windows attached saying where it came from."
+  ],
+  "why": [
+    "This is the fullest picture there is of what is, and recently was, on the drive. You can look for a file by name, see what was in a folder, or find everything created around a certain time, including files someone has since deleted.",
+    "The two sets of dates are useful together. One set is what Windows shows you and can be changed by any program. The other is set by Windows itself when a file is created, moved or renamed. Where they disagree it can be a sign that a file's dates were altered, though there are many innocent reasons too. To see what happened to a file over time, see USN Journal (System Drive)."
+  ],
+  "notes": [
+    "A record shows how a file is now, or how it was when it was deleted. It is not a history of what happened to the file.",
+    "A row marked as not in use is a deleted file whose record has not been reused yet. Once the record is reused, the old file is no longer listed.",
+    "A file with more than one name gets a row for each name, and each extra stream of data attached to a file gets a row of its own, so there are more rows than files.",
+    "The flags that compare the two sets of dates are a way to narrow down what to look at. Installers and unzip tools set dates backwards all the time, so a flagged file is common and proves nothing by itself."
+  ]
+}

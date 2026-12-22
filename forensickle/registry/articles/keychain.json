@@ -1,0 +1,18 @@
+{
+  "artifact_id": "keychain",
+  "summary": "What this Mac's keychains hold, without the secrets: which passwords, keys and certificates were saved, for which services, and when.",
+  "what": [
+    "A Mac keeps passwords, keys and certificates in keychains, so that people and programs do not have to supply them every time. There are two kinds. The older kind is a file, one for each person and one for the Mac, in which each item's name, account and server are readable and only the secret is encrypted. The newer kind is a database in which nearly everything about an item is encrypted.",
+    "Forensickle gives you one row for each item. From the older files you get the item's name, account, service or server and dates. From the newer database you get which group of programs the item belongs to, when it was made and changed, how it is protected and whether it is synchronised between devices. The secret is never read: a row says only how many bytes it comes to."
+  ],
+  "why": [
+    "Even without the secrets, this shows which services and servers a person kept credentials for, and when each was saved or changed. It can reveal a server, an account or a Wi-Fi network that appears nowhere else on the machine.",
+    "A credential saved close to the time you are interested in, or one for a service nobody mentioned, is worth a closer look."
+  ],
+  "notes": [
+    "No password, key or other secret is in this table.",
+    "Rows from the newer database have little that reads plainly, because macOS encrypts the names. The `keychain` column says which kind a row is from.",
+    "A row shows that a credential was saved. It does not show that it was used.",
+    "A row marked `removed` is the mark left behind by an item that was removed. For which programs may use an item, see Keychain Access Rules."
+  ]
+}

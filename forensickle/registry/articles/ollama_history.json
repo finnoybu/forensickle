@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ollama_history",
+  "summary": "Everything typed at Ollama's prompt in a terminal, line by line. Ollama runs AI models on the machine itself.",
+  "what": [
+    "Ollama is a program for running AI models on your own machine instead of on a service over the internet. One way to use it is from a terminal, where you type a message at its prompt and the model answers. So that you can press the up arrow and get an earlier line back, Ollama saves what you type to a file named `history` in a `.ollama` folder in the user's profile.",
+    "Forensickle gives you one row for each line in that file, in the order it was typed."
+  ],
+  "why": [
+    "A model run on the machine itself sends nothing to an outside service, so there may be no record of the conversation anywhere else. This file is the surviving record of what was asked.",
+    "It shows the person's side only, but questions are often revealing on their own, and they tell you what the tool was being used for."
+  ],
+  "notes": [
+    "The file keeps no times. You can see the order lines were typed in, not when.",
+    "Only what was typed is kept. The model's answers are not saved here, and the file does not say which model each line was sent to.",
+    "This covers the terminal only. Conversations held in the Ollama app's own window are in Ollama Conversations.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

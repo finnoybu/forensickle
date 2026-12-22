@@ -1,0 +1,18 @@
+{
+  "artifact_id": "audit_rules",
+  "summary": "What the Linux audit system is set to watch and record on this machine, and where it sends what it records.",
+  "what": [
+    "Linux has an audit system that can record security events in detail: who opened a certain file, who ran a certain kind of operation. What it records is decided by rules, which a background program called the audit daemon loads when it starts. A rule may watch a file or folder, or record particular system calls, the requests programs make of the system. Other files hold the daemon's own settings and those of the programs it passes events on to.",
+    "Forensickle gives you one row for each rule and each setting in those files. A rule row shows what is watched, which kinds of access are recorded, and the label the events are filed under."
+  ],
+  "why": [
+    "The rules tell you what the audit log can and cannot show. If nothing was watching a file, the log's silence about it means nothing.",
+    "They also show tampering. Someone who wants to go unrecorded can remove a rule or point the log somewhere it is not kept. A rules file changed around the time of other unexplained activity is worth a closer look."
+  ],
+  "notes": [
+    "These are the rules in the files, loaded when the daemon starts. The rules in force at any moment can be changed without touching a file, so they may have differed.",
+    "This table is the setup only. The events recorded are in Audit Daemon Logs.",
+    "If the audit system is not installed, this table is empty.",
+    "Where part of a rule could not be read, the row gives what was read and the `error` column names the rest."
+  ]
+}

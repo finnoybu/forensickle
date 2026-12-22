@@ -1,0 +1,18 @@
+{
+  "artifact_id": "srum_energy_usage",
+  "summary": "Battery readings Windows took over time. They show when a laptop or tablet was on and whether it was plugged in.",
+  "what": [
+    "Windows keeps its own account of what programs use, so that it can draw the usage charts in Task Manager and Settings. The feature is called SRUM, the System Resource Usage Monitor. About once an hour and at shutdown it writes down what was used since the last time, and it keeps roughly a month in one database.",
+    "This table is the part about the battery. Forensickle gives you one row for each reading Windows took: when it was taken, how full the battery was, what the battery could hold when new and what it can hold now, and how many times it has been charged and drained."
+  ],
+  "why": [
+    "A battery reading can only be taken while the machine is on, so each row is a moment when the machine was running. A charge level that climbs from one reading to the next shows it was plugged in, and one that falls shows it was running on battery, which usually means it was away from a desk.",
+    "That can help place a portable machine in time, for instance by showing that it was switched on during a night when it was supposed to be off."
+  ],
+  "notes": [
+    "A desktop computer with no battery has nothing here.",
+    "The readings are occasional, not continuous. A gap between rows does not show the machine was off.",
+    "This table is about the battery as a whole. The program and account columns that other SRUM tables rely on carry little meaning here.",
+    "Windows holds its newest figures in memory before writing them to the database. When the data is collected from a running machine, up to the last hour or so can be missing, and `database_state` says `dirty`."
+  ]
+}

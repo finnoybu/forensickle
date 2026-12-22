@@ -1,0 +1,18 @@
+{
+  "artifact_id": "notarization_tickets",
+  "summary": "The Mac's stored proof that particular programs were checked by Apple. It can show that a program was once on this Mac.",
+  "what": [
+    "Apple offers developers a service called notarization: they send in a program, Apple scans it for malware, and if it passes Apple issues a ticket for it. A ticket is tied to a fingerprint of the program's code, called a hash, so it only ever vouches for that exact program. When a Mac meets a notarized program it keeps the ticket in a database, so that it can check the program again without asking Apple.",
+    "Forensickle gives you one row for each stored ticket: its hash, when it was stored, when it was last looked up, and the hashes of the code it covers. A few rows are settings of the database itself, marked in the `record` column."
+  ],
+  "why": [
+    "A stored ticket suggests that the program it covers was present on this Mac at some point, and the stored time says roughly when the Mac first dealt with it. That can outlast the program itself.",
+    "The hashes are the link to other tables. You can match a ticket against a program in Execution Policy or Code Signatures to learn which program it belongs to."
+  ],
+  "notes": [
+    "A ticket does not carry the program's name or path. It identifies the program only by hash.",
+    "Notarized means Apple's automated scan found nothing at the time. It is not a promise that the program is harmless.",
+    "A program with no ticket here is not necessarily unchecked. Software from the App Store and Apple's own software are handled differently.",
+    "A ticket being stored does not show that the program was run."
+  ]
+}

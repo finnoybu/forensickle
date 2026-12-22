@@ -1,0 +1,18 @@
+{
+  "artifact_id": "systemd_timers",
+  "summary": "The files that tell a Linux machine to run something on a schedule, such as every hour or at a set time of day, broken down setting by setting.",
+  "what": [
+    "On most Linux systems a program called systemd starts and supervises background work. A timer is one kind of its instruction files, called units. It says when to start another unit, normally a service with the same name: so many minutes after startup, at regular intervals, or at calendar times. Timers do the job that cron jobs have traditionally done. A unit is often made of more than one file. A small file in a folder named after the unit with `.d` on the end, called a drop-in, changes the unit without touching its main file. A link in a folder named after another unit, ending `.wants` or `.requires`, is how a unit is switched on: it is started along with that other unit.",
+    "Forensickle reads the timer files, their drop-ins and their enabling links, from the folders used by the administrator, by installed packages, by the running system and by individual users. It gives you one row for each setting in each file, with the unit it belongs to, the role of the file and the kind of folder it came from."
+  ],
+  "why": [
+    "A timer is a way to have a program run again and again without anyone asking, which is useful for housekeeping and equally useful to someone who wants their program to keep coming back. This table shows every schedule that systemd has been given.",
+    "Most timers belong to the system: rotating logs, refreshing package lists. A timer in the administrator's or a user's folder that no installed package accounts for, or one that fires unusually often, is worth a closer look. Then find out what it starts."
+  ],
+  "notes": [
+    "A timer says when, not what. The command is in the service it starts. See Systemd Services.",
+    "One timer is spread over several rows, one for each setting. Filter on `unit` to see it whole.",
+    "A timer file being present does not mean it is switched on. Look for an enabling link, a row whose `role` is `wants`, `requires` or `upholds`.",
+    "This table does not record when a timer last fired. Scheduled jobs set up the older way are in Cron Jobs."
+  ]
+}

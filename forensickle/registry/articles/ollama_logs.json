@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ollama_logs",
+  "summary": "The logs kept by the Ollama app and its server, including a line for each request made of the server. Ollama runs AI models on the machine itself.",
+  "what": [
+    "Ollama is a program for running AI models on your own machine. Behind the scenes it runs a small server, a program that waits for requests and answers them. The app's window, the terminal command and any other program that wants to use a model all talk to that server. Both the app and the server write logs of what they do.",
+    "Forensickle gives you one row for each line of those logs that is not empty. Where a line follows the usual layout, its time, level and message are picked out. For the lines the server writes about each request, you also get the address the request came from, the kind of request, what was asked for, how long it took and how it turned out."
+  ],
+  "why": [
+    "The request lines show when models were actually being used, minute by minute, and by whom in the network sense: a request from the machine's own address is ordinary, and one from another machine means the server was being used from elsewhere.",
+    "The rest of the log shows when the server started and stopped, which models it loaded, and what went wrong when something did."
+  ],
+  "notes": [
+    "The logs record that a request was made, not what was said. The words of a conversation are not in them.",
+    "Some lines give their time with a time zone and some without. The second kind is shown as written in `time_written`, and you should not assume it is in the same zone as the others.",
+    "These logs are read on Windows and on a Mac. On Linux, Ollama is commonly run as a system service that reports through the system's own logging, so Systemd Journal is the place to look there.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

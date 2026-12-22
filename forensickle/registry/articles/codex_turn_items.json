@@ -1,0 +1,18 @@
+{
+  "artifact_id": "codex_turn_items",
+  "summary": "Each piece of each turn in a Codex session, from the history database newer versions of Codex keep: messages, replies and commands run, with times.",
+  "what": [
+    "A Codex session is made of turns. A turn is one request and everything the assistant did in answer to it, and each separate piece of a turn, such as a message, a reply or a command that was run, is an item. Newer versions of Codex keep these items in a history database in the user's profile.",
+    "Forensickle gives you one row for each item: what kind it is, when it was made, started and finished, its words, and for a command, the command itself, the folder it ran in, how it ended and what it printed. The whole item as Codex wrote it is there too."
+  ],
+  "why": [
+    "This is another route to what happened inside a session, organised by turn. It is handy when you want everything that followed from one particular request.",
+    "It can also serve as a cross-check on Codex Session Events, since the two are kept separately."
+  ],
+  "notes": [
+    "Only newer versions of Codex keep this database. On a machine with an older version the table is empty, and that says nothing about whether Codex was used.",
+    "Much of what is here is also in Codex Session Events, so expect to see the same commands in both.",
+    "Use `turn_id` to gather the items of one turn, and see Codex Turns for how that turn ended.",
+    "This table is experimental. Codex changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "phone_link_contacts",
+  "summary": "The address book of a phone linked to this computer with Phone Link: each contact with their numbers, email addresses and other details.",
+  "what": [
+    "Phone Link is the Windows app that connects a phone to a computer, so that the phone's messages, calls, notifications and photos can be handled from the computer's screen. To show who a message or call is from, it copies the phone's contacts into a database on the computer.",
+    "Forensickle gives you one row for each contact. You get the name in its parts, the company and job title, any notes, and when the contact was last updated. Phone numbers, email addresses, postal addresses, web addresses and dates such as birthdays are lists, and each item in a list keeps its type and label, such as mobile or work."
+  ],
+  "why": [
+    "The contact list tells you who the phone's owner knows, and it lets you put names to the bare numbers in Phone Link Text Messages.",
+    "It is also personal information about people who have nothing to do with the machine, so it is as much a reason for care as a source of answers."
+  ],
+  "notes": [
+    "Being in someone's contacts shows the entry was saved, not that the two were ever in touch.",
+    "These are other people's personal details. Handle the table accordingly.",
+    "This is a copy held on the computer, limited to what Phone Link synced. It may be far from everything on the phone.",
+    "The `device` column is the name of the folder Phone Link keeps for a phone. It is how you tell phones apart, but it is not the phone's name."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "trash_items",
+  "summary": "What is sitting in the Trash on the Mac: each person's own Trash, their iCloud Drive Trash, and the Trash on any attached drive. It shows what was thrown away and roughly when.",
+  "what": [
+    "When you delete something on a Mac it is not removed straight away. It is moved to a Trash folder and stays there until the Trash is emptied. Each person has their own Trash, iCloud Drive keeps one for them too, and each external drive has its own.",
+    "Forensickle looks in each of those and gives you one row for each thing at the top of a Trash: its name, whether it is a file or a folder, its size and its dates. For a folder it counts the files inside and adds up their size, but it does not list them one by one."
+  ],
+  "why": [
+    "The Trash shows what someone chose to get rid of and has not yet removed for good. That can be telling, especially for things thrown away shortly before or after something else you are looking into.",
+    "Moving a file to the Trash updates one of its dates, shown here as `changed`. That is the nearest thing there is to the time it was thrown away. To see where an item was before it was thrown away, see .DS_Store Files."
+  ],
+  "notes": [
+    "Once the Trash is emptied, the items are gone from this table.",
+    "The `changed` time is the closest guide to when something was thrown away, but other things can update it too, so treat it as approximate.",
+    "Only names, sizes and dates are recorded. Forensickle does not open or keep anything that is in the Trash.",
+    "For a very large folder the counting stops at a limit, and a column says when the totals are partial."
+  ]
+}

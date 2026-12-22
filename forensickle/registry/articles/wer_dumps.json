@@ -1,0 +1,18 @@
+{
+  "artifact_id": "wer_dumps",
+  "summary": "The reports Windows writes when a program crashes or stops responding. Each names the program, where it failed and what it had loaded.",
+  "what": [
+    "When a program crashes or hangs, a part of Windows called Windows Error Reporting writes a short report about it, so the problem can be sent to Microsoft and diagnosed. The report names the program and the file it ran from, the component it failed in, and every library it had loaded at the time. Sometimes a memory dump, a copy of what the program held in memory, is kept beside it.",
+    "Forensickle gives you one row for each file kept: the report itself, the file describing the process and the programs that started it, a memory dump, or anything else stored with a report. The `record` column says which."
+  ],
+  "why": [
+    "A crash report shows that a program ran, and it is kept apart from the usual places such records live. On current versions of Windows the report can include a SHA-1 hash of the program, a fingerprint of its contents, which remains after the program is deleted.",
+    "Badly written malicious software crashes, and ordinary programs can crash when something interferes with them. The list of loaded libraries can show an unexpected one."
+  ],
+  "notes": [
+    "Most crash reports are ordinary. Programs crash for many dull reasons.",
+    "A program that ran without crashing leaves nothing here.",
+    "Memory dumps are described in the table, with their kind and time, but Forensickle does not look inside them.",
+    "Windows clears old reports, so the absence of a report does not mean there was no crash."
+  ]
+}

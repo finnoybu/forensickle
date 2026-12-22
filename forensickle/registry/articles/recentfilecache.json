@@ -1,0 +1,17 @@
+{
+  "artifact_id": "recentfilecache",
+  "summary": "On Windows 7 and other older versions, a short list of programs that ran in roughly the last day.",
+  "what": [
+    "On Windows 7, Server 2008 R2 and Windows 8.0, a background service notes each program that starts, so that a daily housekeeping task can take stock of it. Until that task next runs, the list waits in a small file. It holds the full paths of programs started since the task last ran, including ones that have since been deleted.",
+    "Forensickle gives you one row for each path in the file, in the order they appear."
+  ],
+  "why": [
+    "On an older machine this shows what was run very recently, in the last day or so before the data was collected. It keeps the path even if the program is gone, which can point to something that was run and then removed."
+  ],
+  "notes": [
+    "Later versions of Windows do not have this file. They keep the same kind of record in the Amcache hive. See Amcache Files.",
+    "The paths carry no times. The only dates are the file's own, and its modified time is when the most recent of the programs ran.",
+    "The list is emptied each time the daily task runs, so it covers a short window only.",
+    "It does not say which user ran a program."
+  ]
+}

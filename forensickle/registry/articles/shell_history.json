@@ -1,0 +1,17 @@
+{
+  "artifact_id": "shell_history",
+  "summary": "The commands each person typed at the command prompt on a Mac or Linux machine, with the time of each where the prompt recorded it.",
+  "what": [
+    "A shell is the program behind the command prompt in a terminal window. It takes what you type and runs it. So that you can call a command back with the up arrow, each shell saves what was typed to a file in the person's own home folder. The common shells are bash, zsh and fish, and each has its own file and its own way of writing it. On a Mac, the Terminal app also keeps a separate history for each window it can restore.",
+    "Forensickle reads these files and gives you one row for each command: what was typed, which shell and which person, and the time where the shell kept one. For Terminal's per-window histories on a Mac it also gives the session's name and when that session was saved."
+  ],
+  "why": [
+    "This is the most direct record there is of what someone did at a command prompt: files copied or deleted, programs downloaded and run, connections made to other machines, settings changed. Read in order, it often tells the story of a piece of work step by step."
+  ],
+  "notes": [
+    "Many rows have no time. Whether a shell records times depends on how it was set up. Without them you have the order of commands in a file but not when they were run.",
+    "The history is the person's own file. They can edit it, empty it or tell the shell to keep none, so a command missing here may still have been run.",
+    "Most shells write the file only as they close. Commands from a terminal window that was still open may not be in it yet.",
+    "Only what was typed into the shell is here. Text typed into a program started from the shell, such as an editor or a database tool, is not. On Linux, see Program Histories, and for the file viewer see Less History."
+  ]
+}

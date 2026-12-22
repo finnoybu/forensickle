@@ -1,0 +1,18 @@
+{
+  "artifact_id": "shim_databases",
+  "summary": "Custom compatibility databases installed on Windows, which change how chosen programs behave when they start, with the programs each one targets and the changes it makes.",
+  "what": [
+    "Windows can change how a program behaves without changing the program itself. It can tell the program it is running on an older Windows, redirect the files it opens, load an extra library into it, or run another program in its place. These adjustments are called shims, and the lists of which programs get which shims are kept in shim databases. Windows ships a large one of its own. Any other is a custom database, made with a Microsoft tool and installed on purpose, which copies it into a Windows folder and records it in the registry.",
+    "Forensickle reads the custom databases and what the registry says about them. The `record` column tells the rows apart: one for each database, one for each program a database targets with the fixes it gets, and one for each layer, shim and patch the database defines. A `registered` row is a database the registry records whose file was not found."
+  ],
+  "why": [
+    "A custom shim database is rare on an ordinary machine. Organisations sometimes install one to keep an old business program working. The same feature has been used to make a program load someone else's library every time it runs, in a place few people check.",
+    "So every custom database is worth reading. The table shows which program is targeted, what is done to it, and when the database was made and installed. A database that targets a common Windows program and adds a library to it deserves an explanation."
+  ],
+  "notes": [
+    "Windows' own built-in database is not read. This table covers only databases that were added.",
+    "An empty table is the usual result.",
+    "A `registered` row with no file means the database was removed or is kept somewhere else. The registry still shows that it was installed, and when.",
+    "The rows are of different kinds, and many columns apply to only one kind. Read `record` first."
+  ]
+}

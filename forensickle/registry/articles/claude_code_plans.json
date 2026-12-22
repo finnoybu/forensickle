@@ -1,0 +1,17 @@
+{
+  "artifact_id": "claude_code_plans",
+  "summary": "The plans Claude Code wrote out before starting a piece of work, each kept as a text file.",
+  "what": [
+    "Claude Code can be asked to think a job through first and write a plan before it touches anything. It saves each plan as a file in a `plans` folder in the user's profile.",
+    "Forensickle gives you one row for each plan file, with its name, its full text, its size, its dates and the SHA-256, which is a fingerprint of its contents."
+  ],
+  "why": [
+    "A plan sets out, in ordinary language, what the assistant intended to do and in what order. That is often quicker to read than a transcript when you want to know what a session was for.",
+    "The file's dates show when the plan was written and last changed, which helps you match it to a session in Claude Code Sessions."
+  ],
+  "notes": [
+    "A plan is a statement of intent. It does not show that the work was approved or carried out. The transcript of the session shows what was done.",
+    "The plan file does not name the session it came from. You have to match them by time and subject.",
+    "This table is experimental. Claude Code changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

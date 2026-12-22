@@ -1,0 +1,17 @@
+{
+  "artifact_id": "claude_code_settings_files",
+  "summary": "Two kinds of file Claude Code saves on the side: a snapshot of the user's shell environment, and dated backup copies of its own settings.",
+  "what": [
+    "So that the commands it runs behave as they would for you, Claude Code saves a snapshot of your shell's environment, the settings and shortcuts your terminal starts with. It also keeps dated backup copies of its own settings file, so an earlier version can be recovered.",
+    "Forensickle gives you one row for each of these files. The row says which kind it is, its name, the date in a backup's name, its size, its dates and the SHA-256, which is a fingerprint of its contents. Where the file is plain text, the row holds the whole of it."
+  ],
+  "why": [
+    "The backups let you see how Claude Code was set up at earlier dates, and so whether its settings were changed. Comparing one dated copy with the next shows what was altered between them.",
+    "A shell snapshot shows the environment the assistant's commands ran in, which can explain why a command behaved as it did."
+  ],
+  "notes": [
+    "Either kind of file can hold a key or a token. Treat these rows with the same care as the files themselves.",
+    "A snapshot or backup shows how things stood when it was taken. It may not match the settings in force now.",
+    "A file that is not plain text is listed with its size, dates and fingerprint, but its contents are left empty."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "artifact_id": "claude_desktop_session_disk",
+  "summary": "The virtual disk that holds the files the Claude desktop app's agent sessions worked on. It is kept as a file and not turned into a table.",
+  "what": [
+    "The Claude desktop app runs its agent sessions inside a virtual machine, a sealed-off computer within the computer, so that the assistant's work stays apart from the rest of your files. That virtual machine has a disk of its own for what the sessions worked on: the files they made, fetched and changed. On the real machine the disk is a single large file, `sessiondata.vhdx` on Windows and `sessiondata.img` on a Mac.",
+    "Forensickle does not read inside this disk. When you ask for it, it keeps a whole copy of the file, and an examiner can open that copy with other tools."
+  ],
+  "why": [
+    "The other Claude desktop tables tell you what a session was asked and which files it named. The files themselves, as the session left them, are on this disk. If you need to see what was actually produced or downloaded, this is where it is.",
+    "Because nothing is parsed, there is nothing to look at in the report for this artifact beyond the kept file."
+  ],
+  "notes": [
+    "The disk runs to gigabytes, so it is in none of the built-in collection profiles. It is collected only when a config file names it or you tick it in the window.",
+    "The virtual machine has other disks that hold its own system. Those are not collected.",
+    "This artifact is experimental, and where the file sits depends on how the app was installed."
+  ]
+}

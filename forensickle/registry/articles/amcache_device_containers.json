@@ -1,0 +1,18 @@
+{
+  "artifact_id": "amcache_device_containers",
+  "summary": "Windows' inventory of the physical devices it has seen, such as a printer, a phone or a headset, with one entry for each device.",
+  "what": [
+    "Windows keeps an inventory of hardware as well as software, in the same Amcache file it uses to track programs for compatibility. A single physical device often appears to Windows as several separate functions: a multifunction printer is a printer, a scanner and perhaps a fax. Windows groups those functions into one device container so that it can treat the thing as the single object a person would recognise.",
+    "Forensickle reads that part of the inventory and gives you one row for each device. A row shows the device's name, manufacturer and model, the categories Windows put it in, how it was discovered, and whether Windows recorded it as connected, paired or reached over the network."
+  ],
+  "why": [
+    "This is a readable list of what has been attached to or paired with the computer, in the names a person would use. It helps with questions such as whether a phone, an external drive or a particular headset was ever used with this machine.",
+    "It works best as a starting point. Once a device of interest shows up here, other tables can add detail about it."
+  ],
+  "notes": [
+    "The connected and paired columns are as Windows last recorded them in its inventory. They are not a live reading.",
+    "The time on a row is when Windows last wrote that record. It is not necessarily when the device was plugged in or last used.",
+    "The computer itself appears as a device, marked by the `is_machine_container` column.",
+    "For the separate functions of each device and the drivers they use, see Amcache Plug and Play Devices. For connection history of USB hardware, see USB Devices."
+  ]
+}

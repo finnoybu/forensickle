@@ -1,0 +1,18 @@
+{
+  "artifact_id": "windows_search_index",
+  "summary": "The catalogue Windows keeps so that searching is fast: every file, message, web page and activity it has indexed, with dates, sizes and often the opening lines of the text.",
+  "what": [
+    "To make searching quick, Windows keeps a database describing the files in each account's folders, mail, pages visited in its own browsers, and things done in programs that report them. For each item it stores the path, the dates, the size, the owner, and often the first part of the text. Through Windows 10 this database is a single file called `Windows.edb`. Windows 11 keeps it in a different kind of database called `Windows.db`. Forensickle reads both and gives the same table either way.",
+    "You get one row for each item in the index. The `record` column says whether the row is a web page, something done in a program, or an ordinary item such as a file, folder or message."
+  ],
+  "why": [
+    "The index is a second description of what is on the machine, kept apart from the files themselves. An item stays in it until Windows next goes back over the place it was, so the index can describe files that have since been deleted, and the `summary` column can hold the opening text of a document that is no longer anywhere else on the disk in readable form.",
+    "It is also large and wide. One table covers files, mail, browsing and activity, which makes it a good place to search for a name or a phrase."
+  ],
+  "notes": [
+    "Windows indexes only certain places, mainly users' folders, and people can change which. A file missing from the index may simply have been somewhere Windows does not index.",
+    "The `summary` is only the start of the text, not the whole document.",
+    "Being in the index means Windows catalogued the item. It does not mean anyone opened it.",
+    "This table can be very big, with a row for every indexed file. Expect to filter it."
+  ]
+}

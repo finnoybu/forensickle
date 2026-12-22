@@ -1,0 +1,18 @@
+{
+  "artifact_id": "notes",
+  "summary": "Every note in the Notes app on this Mac: its title, its folder, when it was written and changed, and what it says.",
+  "what": [
+    "The Notes app keeps everything a person writes in it in one database inside their home folder. Each note is stored with its title, the folder and account it is filed under, the dates it was created and last changed, and its text. Notes that have been deleted stay in the database for a while, in the Recently Deleted folder.",
+    "Forensickle reads that database and gives you one row for each note, with the text shown plain, without its formatting. Because these are a person's own words, this artifact is only collected in the fullest profile."
+  ],
+  "why": [
+    "People use Notes for all sorts of things: lists, drafts, reminders, account details, things copied from elsewhere. If you want to know what someone wrote down, and when, this is where it is.",
+    "The dates and the `deleted` mark help too. A note changed or deleted around the time you are interested in is worth reading closely."
+  ],
+  "notes": [
+    "A note kept under a password is listed, with `locked` set to true, but its text is encrypted and is not given.",
+    "`deleted` means the note is in Recently Deleted. A note that has been cleared out of Recently Deleted is not in this table at all.",
+    "The text comes without formatting, and pictures or attachments in a note are not included.",
+    "The `account` column says where the note is filed, such as a cloud account or the Mac itself. A note here may have been written on another device and synced to this one."
+  ]
+}

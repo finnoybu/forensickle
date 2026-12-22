@@ -1,0 +1,18 @@
+{
+  "artifact_id": "diagnostic_data_events",
+  "summary": "The diagnostic events Windows recorded for the Diagnostic Data Viewer, such as programs run, pages visited in Edge, devices connected and software installed. Present only where the viewer was turned on.",
+  "what": [
+    "Windows sends diagnostic information to Microsoft about how the machine is used. There is a setting, the Diagnostic Data Viewer, that lets a person see what is being sent. When it is turned on, Windows keeps a local copy of each event in a database.",
+    "Forensickle reads that database and gives you one row for each event, with when it happened, the account it was raised under, the event's name, the program that produced it and the event itself as Windows stored it, in the `payload` column."
+  ],
+  "why": [
+    "Where it exists, this is an unusually rich record. The events can cover programs run, pages visited in Edge, devices connected and software installed, each with a time.",
+    "The `tags` column gives Windows' own description of what kind of data an event holds, such as Browsing History or Product and Service Usage, which is a practical way to narrow down a large table."
+  ],
+  "notes": [
+    "Most machines have nothing here. The database exists only where the viewer was turned on, and it holds only events from that time on.",
+    "The detail is inside `payload`, which is structured text as Windows wrote it. Forensickle does not split it into columns.",
+    "How much is recorded depends on the machine's diagnostic data setting.",
+    "The database has limited room, so older events are dropped as new ones arrive."
+  ]
+}

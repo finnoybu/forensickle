@@ -1,0 +1,18 @@
+{
+  "artifact_id": "windows_firewall_log",
+  "summary": "The Windows firewall's own log of connections it blocked or let through. It exists only where someone has turned that logging on.",
+  "what": [
+    "The firewall built into Windows can keep a plain text log with a line for each connection it dropped or allowed. Each line has the time, the action taken, the protocol, and the addresses and ports at both ends. This logging is off unless someone turns it on.",
+    "Forensickle reads the log and its older copy and gives you one row for each line. Most rows are connections. A few are notes from the firewall itself, such as a warning that it lost some events."
+  ],
+  "why": [
+    "Where it exists, this log is a direct record of network traffic reaching and leaving the machine. It can show which other machines tried to connect and on which ports, and what this machine connected out to, with a time for each.",
+    "Dropped connections can show something probing the machine. Allowed ones can show a connection that did go through. Either can be matched against other records by time and address."
+  ],
+  "notes": [
+    "On most machines this table is empty, because the logging was never turned on. An empty table says nothing about what traffic there was.",
+    "The times are the machine's local time, and the log does not say which time zone. They are shown as written and are not UTC.",
+    "The firewall can be set to log only dropped connections, only allowed ones, or both. A log with no allowed connections may simply not have been set to record them.",
+    "The log has a size limit and keeps one older copy, so on a busy machine it may cover only a short time."
+  ]
+}

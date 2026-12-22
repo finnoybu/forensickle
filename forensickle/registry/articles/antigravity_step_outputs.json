@@ -1,0 +1,18 @@
+{
+  "artifact_id": "antigravity_step_outputs",
+  "summary": "The saved results of the tools Antigravity CLI used during a conversation, such as the output of a command it ran, each kept in full.",
+  "what": [
+    "When Antigravity CLI carries out a step, such as running a command or reading a file, the tool it used hands something back. The program saves that result in a file called `output.txt`, in a folder for that step of that conversation.",
+    "Forensickle gives you one row for each of these files. The row says which conversation and step it belongs to, its size, its dates and the SHA-256, which is a fingerprint of its contents. Where the file is plain text, the row holds the output whole."
+  ],
+  "why": [
+    "A transcript tells you the assistant ran a command. This table can show you what came back: the listing, the file contents, the error message. That is often what you need to know what the assistant actually saw or retrieved.",
+    "The conversation and step number on each row let you match an output to the step that produced it in Antigravity Conversation Steps."
+  ],
+  "notes": [
+    "This table has the results only. The request and the command that led to each one are in Antigravity Conversation Steps.",
+    "Not every step has a saved output file. A step with no row here may still have happened.",
+    "A file that is not plain text is listed with its size, dates and fingerprint, but its contents are left empty.",
+    "This table is experimental. Antigravity CLI changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "arp_cache",
+  "summary": "The nearby devices this machine was recently in touch with on its local network, each with its network address and hardware address.",
+  "what": [
+    "Before a machine can send anything to another device on its own network, it has to learn that device's hardware address, the fixed address of its network card, often called a MAC address. It keeps what it learns for a short while so it does not have to ask again. This short memory is called the ARP cache for the older style of address, IPv4, and the neighbour cache for the newer one, IPv6.",
+    "Forensickle reads it from the running system at the moment of collection and gives you one row for each neighbour: its address, its hardware address where one was learned, the network connection it was seen on and how fresh the entry is."
+  ],
+  "why": [
+    "This table shows which devices on the same network this machine had just been talking to, whatever the conversation was. It is also one of the few places where the machine's own records tie a network address to a particular piece of hardware.",
+    "That can help you identify the router the machine was using, or notice a local device it was in contact with that you did not expect."
+  ],
+  "notes": [
+    "It is a memory of minutes, not days. Entries that are not used again are dropped, so it shows only the time just before collection.",
+    "Only devices on the same local network appear. A server out on the internet is reached through the router and never shows here.",
+    "Some rows are not real devices. Broadcast and multicast addresses appear as permanent entries that the system worked out for itself.",
+    "Windows and the Mac describe an entry differently, so some columns are filled on one system and empty on the other."
+  ]
+}

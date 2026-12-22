@@ -1,0 +1,18 @@
+{
+  "artifact_id": "install_log",
+  "summary": "The Mac's own running account of software being installed and updated. It tells you what was installed, when, and whether the install finished.",
+  "what": [
+    "Whenever software is installed on a Mac from an installer package, or the system updates itself, the installer and the software update service write what they are doing into a plain text file, `/var/log/install.log`. They note which package was opened and from where, the scripts it ran, what it put in place and whether it ended well. When the file is turned over, the older parts are kept beside it in compressed form.",
+    "Forensickle reads the current file and the older parts and gives you one row for each message. Where a message marks a step of an install, such as a package being opened, a script running, or an install succeeding or failing, the row says which step it is and what it was about."
+  ],
+  "why": [
+    "If you want to know when a piece of software arrived on a Mac, this is one of the first places to look. It can show the name and version of a package, the file the person opened to start it, and the time, which helps you line an install up with other things that happened that day.",
+    "It also shows system updates, so you can see roughly how current the Mac was at a given time. An install nobody remembers asking for, or one that ran scripts, is worth a closer look."
+  ],
+  "notes": [
+    "Only software installed through the installer or software update appears here. An app dragged into the Applications folder leaves no line in this log.",
+    "Most rows are routine chatter from the installer. The `event` column picks out the messages that mark a real step of an install.",
+    "Lines written while the Mac was first being set up use an older form with no year and no time zone. For those rows `time` is empty and `time_text` shows the time as it was written.",
+    "The log can go back to the day the Mac was set up, but not if it has been turned over and the older parts are gone."
+  ]
+}

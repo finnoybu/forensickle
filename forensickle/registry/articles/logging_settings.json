@@ -1,0 +1,18 @@
+{
+  "artifact_id": "logging_settings",
+  "summary": "Which of Windows' event logs are switched on and which are switched off. It tells you whether the machine was set up to keep the records you would expect to find.",
+  "what": [
+    "Windows keeps many separate event logs, called channels, and each can be switched on or off. Behind them are logging sessions that start with Windows, each fed by providers, which are the parts of Windows and of other software that report events. All of these switches are kept in the registry, the database where Windows stores its settings.",
+    "Forensickle reads those settings and gives you one row for each channel, each logging session that starts with Windows, each provider of a session, and each filter set below a provider. Each row says whether the thing is switched on, and the `notable` column marks a channel or provider that is switched off, or an event log session set not to start."
+  ],
+  "why": [
+    "When an event log turns out to be empty or thin, the first question is whether anything was ever being written to it. This table answers that. A log that was switched off explains a gap, and it stops you reading an empty log as proof that nothing happened.",
+    "Switching off logging is also something a person might do to avoid leaving a record. A log that is normally on and is found off, with a key that was changed recently, is worth a closer look."
+  ],
+  "notes": [
+    "Many channels are switched off on an ordinary Windows machine, because Windows ships them that way. Off does not by itself mean someone turned it off.",
+    "This table shows settings, not events. For the events themselves, see Windows Event Logs.",
+    "A filter row works the other way round from the rest. A filter that is enabled keeps the events it names out of the log.",
+    "Sessions, providers and filters appear once for each control set, which is a saved copy of the system's settings. The `current` column says which copy Windows was using."
+  ]
+}

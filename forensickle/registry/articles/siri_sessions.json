@@ -1,0 +1,18 @@
+{
+  "artifact_id": "siri_sessions",
+  "summary": "The conversations held with Siri on a current macOS: what the person said, what the assistant answered, and when.",
+  "what": [
+    "On a current macOS, Siri keeps the sessions held with it in a database on the Mac. For each session it stores a title and a summary, and for each turn in the conversation it stores who spoke, the words, the time, which assistant answered, and the outside service a question was passed to, if any. It also notes any files or pictures a session made or took in.",
+    "Forensickle reads that database and gives you one row for each thing said, one for each session in which nothing was said, and one for each file or picture attached to a session. The `record` column tells you which kind of row you are looking at."
+  ],
+  "why": [
+    "These are a person's own words, typed or spoken to the assistant, with the answers they got back. They can show what someone was asking about, looking for or trying to do at a particular time.",
+    "The `external_provider` column also shows when a question left Apple's assistant and was handed to another service."
+  ],
+  "notes": [
+    "This store exists only on current versions of macOS. An older Mac, or one where Siri has not been used this way, will have nothing here.",
+    "The `role` column says who is speaking in each row: `user` for the person, `assistant` for the reply. Read it before quoting a line as something the person said.",
+    "Rows for files and pictures describe them by name, type and size. The files themselves are not included in the table.",
+    "This is personal content. Treat it with the same care you would give someone's messages."
+  ]
+}

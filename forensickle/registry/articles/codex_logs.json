@@ -1,0 +1,17 @@
+{
+  "artifact_id": "codex_logs",
+  "summary": "Codex's own program log, one entry per row. It records what the program was doing behind the scenes, with the time, the level and the session concerned.",
+  "what": [
+    "Like most programs, Codex keeps a running diary of what it is doing, so that its makers can work out what went wrong when something breaks. Codex keeps this diary in a small database in the user's profile and not in a plain text file.",
+    "Forensickle gives you one row for each entry in that database: the time, the level (how serious the entry is), the part of the program that wrote it, the message, and the session it concerns where there is one."
+  ],
+  "why": [
+    "The log shows that Codex was running at a given time, and can explain a failure or a gap you have noticed in a session.",
+    "It is written for the program's developers, so expect a lot of routine noise. It is most useful for checking a time or an error you have already found in another table."
+  ],
+  "notes": [
+    "A log is about the program's workings. It is not a record of what was asked or answered. For that, see Codex Session Events.",
+    "The `thread_id` column is the session an entry concerns. Not every entry has one.",
+    "This table is experimental. Codex changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

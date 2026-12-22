@@ -1,0 +1,18 @@
+{
+  "artifact_id": "device_interfaces",
+  "summary": "A list Windows keeps of disks, volumes, portable devices, USB devices and storage ports it has set up. It is another place a storage device leaves a trace.",
+  "what": [
+    "When Windows sets up a piece of hardware, it also registers what the device can do, such as act as a disk or offer a volume (a formatted storage area that can get a drive letter). Each of these registrations is called a device interface, and Windows files them by kind in the registry, its store of settings.",
+    "Forensickle reads five of those kinds: disks, volumes, portable devices, USB devices and storage ports. It gives you one row for each device registered under each, with the device it refers to and, where the entry's name contains them, the device's type, name and serial number. It also recovers entries Windows has removed, where the space they occupied has not yet been written over, and marks them as deleted."
+  ],
+  "why": [
+    "This is a second witness for external storage. If a USB drive appears here but is missing from USB Storage Devices, or the two disagree, that is worth a closer look, because the main record is sometimes cleared on purpose.",
+    "Each entry has a last-write time, and for these entries that is often when the device was last connected."
+  ],
+  "notes": [
+    "The last-write time is often the last connection, not always. Windows can rewrite an entry for its own reasons, so check it against USB Storage Devices.",
+    "A deleted row was recovered from freed space. Parts of it may be missing, and what it pointed to may have been reused, so its details deserve less trust than a live row's.",
+    "The same device can appear several times: once for each kind of interface it has, and once for each control set, which is one of the copies Windows keeps of its hardware settings.",
+    "Internal disks and their volumes are listed here too. Most rows are the machine's own parts."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "artifact_id": "typed_paths",
+  "summary": "The paths each Windows user typed or pasted into the address bar of Explorer and went to.",
+  "what": [
+    "The address bar at the top of a Windows Explorer window lets you type a location and press Enter to go straight there. Explorer remembers the last 25 of these for each user, so it can offer them in the drop-down list, and keeps them in that user's part of the registry.",
+    "Forensickle gives you one row for each remembered path, numbered from the most recent."
+  ],
+  "why": [
+    "Nothing lands here except by typing or pasting. A folder reached by clicking is not recorded, so each entry shows the user already knew the location, or copied it from somewhere, and went there on purpose.",
+    "The entries can name network shares, hidden folders, removable drives and other places a person would not normally stumble into."
+  ],
+  "notes": [
+    "Only the last 25 are kept, and older ones drop off.",
+    "Only the most recent entry has a time, in `last_used`. The registry keeps one time for the whole list, so nothing can be said about when the others were typed.",
+    "This is Explorer's address bar only. Addresses typed into a web browser are elsewhere, and searches typed into Explorer's search box are in WordWheelQuery."
+  ]
+}

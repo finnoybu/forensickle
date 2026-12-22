@@ -1,0 +1,18 @@
+{
+  "artifact_id": "applet_history",
+  "summary": "What each person recently opened in four small programs that come with Windows: the Management Console, Paint, WordPad and the Registry Editor.",
+  "what": [
+    "Several of the programs that come with Windows keep a short list of what was opened in them last, for the person's convenience. Paint and WordPad remember recent files. The Management Console, which is the frame Windows uses for many of its administration tools, remembers the consoles opened in it. The Registry Editor, the tool for viewing and changing Windows settings directly, remembers the place it was showing when it was last closed and any places the person saved as favorites.",
+    "These lists live in each person's part of the registry. Forensickle reads them and gives you one row for each entry, saying which program and which list it came from."
+  ],
+  "why": [
+    "These are records of things done by hand. A picture opened in Paint or a document opened in WordPad shows that a person looked at that file, and the path can name files on drives that are no longer attached.",
+    "The administration tools say something different. Most people never open the Registry Editor or the Management Console, so entries there show someone was looking at or changing how the machine is set up, and the last place the Registry Editor was left shows what they were looking at."
+  ],
+  "notes": [
+    "Each list is short and only holds the most recent entries.",
+    "Only the most recent entry in a list can be given a time. The other entries have a position in the list but no date.",
+    "The Registry Editor's last place shows where the tool was pointed when it was closed. It does not show whether anything there was changed.",
+    "A program that a person never used leaves no rows."
+  ]
+}

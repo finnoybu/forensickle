@@ -1,0 +1,17 @@
+{
+  "artifact_id": "dock_items",
+  "summary": "What each person keeps in the Dock on their Mac: the apps, the folders and files next to the Trash, and the recently used apps, each with what it opens.",
+  "what": [
+    "The Dock is the row of icons along the edge of the Mac's screen. A person can pin apps to it, and put folders and files in the section beside the Trash. The Dock can also show a few apps that were used recently. macOS saves all of this in a settings file for each person.",
+    "Forensickle reads that file and gives you one row for each item, with the section it is in, its position, its label, and the app, folder or file it opens."
+  ],
+  "why": [
+    "The Dock shows what a person uses enough to keep one click away, and the recent apps section shows what they ran lately. An unfamiliar app pinned there, or a folder on an external drive, tells you something about how the Mac was used.",
+    "Because each item records what it points to, it can name an app or folder that has since been moved or removed."
+  ],
+  "notes": [
+    "Being in the Dock means an item was put there, or was recently used. It does not say how often it was opened.",
+    "A new Mac comes with a standard set of apps in the Dock, so many rows are simply the defaults.",
+    "The dates on an item are those the Dock noted for the target when it stored the item. They are not times the item was clicked."
+  ]
+}

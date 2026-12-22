@@ -1,0 +1,17 @@
+{
+  "artifact_id": "ld_preload",
+  "summary": "The Linux settings that decide which shared libraries are loaded into programs, including the file that can force a library into every program that starts.",
+  "what": [
+    "Most Linux programs rely on shared libraries, pieces of code kept in separate files and joined to the program each time it starts. The part of the system that does the joining is the dynamic linker. It reads a short list of folders to search, in `ld.so.conf` and the folder of files beside it, and one special file, `/etc/ld.so.preload`. Every library named in that special file is loaded into every program started on the machine, ahead of the program's own.",
+    "Forensickle reads these files and gives you one row for each thing a line names: a library, a folder to search, or another file to include. The `file_kind` column says whether the row comes from the preload file or from the search path settings."
+  ],
+  "why": [
+    "A library that is loaded into every program can change what those programs do and see. That is a known way for malicious software to hide its own files and processes from the tools an administrator would use to find them. An ordinary machine usually has no preload file at all, so any row of that kind deserves an explanation.",
+    "The search path rows matter in a quieter way. A folder added near the front of the list, especially one that ordinary users can write to, lets a library placed there be picked up in preference to the real one."
+  ],
+  "notes": [
+    "An empty table for the preload file is the normal state, not a sign that something was missed.",
+    "This table reads the settings files only. A library forced into a single program through the `LD_PRELOAD` environment variable leaves nothing in them.",
+    "Search path rows are common and usually harmless. They are added by ordinary software packages."
+  ]
+}

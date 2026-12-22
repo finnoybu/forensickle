@@ -1,0 +1,18 @@
+{
+  "artifact_id": "shimcache",
+  "summary": "A list Windows keeps of program files it has looked at. It shows that a file was on the machine, and sometimes whether Windows marked it as run.",
+  "what": [
+    "Windows checks program files to decide whether they need a compatibility fix, a small adjustment that helps an older program work. So that it does not check the same file twice, it keeps a list of the files it has already looked at. The list is known as ShimCache or the Application Compatibility Cache, and it is stored in the registry, the database where Windows keeps settings.",
+    "Forensickle gives you one row for each file in the list: its path, the file's last modified time as Windows saw it, its place in the list, and whether Windows marked it as run. On the machine itself Forensickle also looks up each path and tells you whether a file is there now and whether it is unchanged since Windows recorded it."
+  ],
+  "why": [
+    "The list keeps the path of a program after the program is deleted. That makes it one of the places that can show a file was once on the machine, including files run from USB sticks, network shares or temporary folders.",
+    "The most recently seen file is first, so the order gives a rough sequence even without a time on each entry. Where `executed` is true, Windows marked the file as run. That is a strong lead, and it is best confirmed with another table such as Prefetch."
+  ],
+  "notes": [
+    "An entry shows that a file was present and seen by Windows. It does not by itself show that the file was run.",
+    "The time on a row is the file's own last modified time. It is not when the file was seen or run.",
+    "Windows holds the list in memory and writes it to disk at shutdown. What you see is the list as of the last shutdown or restart, and `cache_last_write` says when that was. Anything seen since is missing.",
+    "Rows marked `from_slack` are older entries recovered from leftover space after the current list. They are real, but their place in the order is less certain. Only the Windows 10 and 11 format is read."
+  ]
+}

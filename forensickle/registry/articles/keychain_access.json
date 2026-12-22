@@ -1,0 +1,18 @@
+{
+  "artifact_id": "keychain_access",
+  "summary": "For each saved password or key in the older keychain files, which programs may use it, and whether they must ask the person first. No secret is read.",
+  "what": [
+    "In the older kind of keychain file, every password and private key comes with a list of rules beside it. The rules say what may be done with the item and by whom. They are what decides whether a program is handed a password straight away or the person sees a prompt asking to allow it.",
+    "Forensickle reads those lists and gives you one row for each rule of each item: what the rule allows, whether any program may do it, only the programs listed, or none without asking, and for listed programs the path each had when it was added and what its signature must show."
+  ],
+  "why": [
+    "This shows who can get at a saved secret without the person knowing. A rule that lets any program read a password, or one that lists a program with no obvious reason to be there, is worth a closer look.",
+    "It can also show which programs a person approved over time, since choosing to always allow a program adds it to an item's list."
+  ],
+  "notes": [
+    "No password or key is read. The encrypted part of the file is stepped over.",
+    "Only the older keychain files have these lists. In the newer keychain database a program's group decides, which macOS Keychain gives as `access_group`.",
+    "A program's path is the path it had when it was added to the list. The program may have moved or gone since.",
+    "Rule 0 of an item says who may change its other rules."
+  ]
+}

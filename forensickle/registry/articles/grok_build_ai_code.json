@@ -1,0 +1,18 @@
+{
+  "artifact_id": "grok_build_ai_code",
+  "summary": "Grok Build's own notes of which code its AI wrote and which files it deleted, with the conversation, the model and the time.",
+  "what": [
+    "Grok Build is a code editor with an AI assistant built in. It was called Cursor until it was renamed, and its folders still carry the old name. The editor keeps track of code its AI produced, in small databases in an `ai-tracking` folder under `.cursor` in the user's profile.",
+    "Forensickle gives you one row for each piece of AI-written code the editor noted and one for each file it noted the AI deleted. The `record` column says which. A row names the file, the conversation the work belonged to, the model used and when. The code itself is not stored here, only a hash of it, which is a short fingerprint worked out from the text."
+  ],
+  "why": [
+    "This helps answer a narrow but common question: was this file written or changed by the AI, and in which conversation? You can take the conversation id to Grok Build Conversations and Grok Build Messages to see what was asked for.",
+    "The rows for deleted files are useful in the same way. They show that a file was removed by the assistant and not by hand, and when."
+  ],
+  "notes": [
+    "A row says the editor noted a piece of AI-written code for that file. It does not show the code, and it does not say the code is still in the file today.",
+    "Code the person typed themselves is not listed. Nothing here means the editor noted no AI-written code, not that the AI was never used.",
+    "The folder and file names still say Cursor. That is the same program under its earlier name.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

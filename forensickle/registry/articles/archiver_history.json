@@ -1,0 +1,18 @@
+{
+  "artifact_id": "archiver_history",
+  "summary": "The archives and folders each person worked with in 7-Zip, WinRAR or WinZip: archives opened or made, and the folders things were unpacked to.",
+  "what": [
+    "An archiver is a program that packs many files into one compressed file, such as a `.zip` or `.rar`, and unpacks them again. 7-Zip, WinRAR and WinZip each remember what they were last used on so they can offer it again: archives that were opened or made, names typed for new archives, folders archives were unpacked into, and folders visited in the program's own file browser.",
+    "On Windows these lists are kept in each person's part of the registry. Forensickle reads them and gives you one row for each entry, saying which program and which list it came from."
+  ],
+  "why": [
+    "Packing files into an archive is a common step before sending or copying a lot of material somewhere, and unpacking one is a common step after receiving it. These lists show which archives a person handled and where the contents went.",
+    "The names can be informative on their own. An archive made on a removable drive, or a name typed for a new archive, can still be listed here after the archive itself is gone."
+  ],
+  "notes": [
+    "An entry names an archive or a folder. It does not say which files were put in or taken out.",
+    "Only these three programs are covered. Archives made with the zip feature built into Windows, or with another tool, are not here.",
+    "Only the most recent entry in some lists can be given a time. The others have a position in the list but no date.",
+    "The lists are short, and a person can clear them from within the program."
+  ]
+}

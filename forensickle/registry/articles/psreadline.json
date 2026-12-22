@@ -1,0 +1,17 @@
+{
+  "artifact_id": "psreadline",
+  "summary": "The commands each Windows user typed at the PowerShell prompt, in the order they typed them.",
+  "what": [
+    "PowerShell is the command prompt built into Windows for managing the system by typed commands. A part of it called PSReadLine remembers what you type so that you can press the up arrow and get a line back. It saves those lines to a plain text file in each user's profile, and the file carries on from one session to the next.",
+    "Forensickle reads each user's file and gives you one row for each line, with its line number and the user it belongs to."
+  ],
+  "why": [
+    "This is the closest thing Windows has to a record of what someone did at the keyboard in PowerShell. It can show files being downloaded, settings being changed, accounts being created or data being copied, in the person's own words. Because there is one file for each user, it also says whose commands they were."
+  ],
+  "notes": [
+    "There are no times on the commands. The only dates are those of the file, and its modified time is close to when the last command was typed.",
+    "Only commands typed at an interactive prompt are saved. Scripts that were run, and commands another program passed to PowerShell, are not here.",
+    "A command that spans several lines is stored as several lines, each but the last ending in a backtick, and appears here the same way.",
+    "The file belongs to the user. It can be edited, deleted or switched off, so a missing command may still have been run."
+  ]
+}

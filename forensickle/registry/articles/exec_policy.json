@@ -1,0 +1,18 @@
+{
+  "artifact_id": "exec_policy",
+  "summary": "The Mac's record of the checks it made before letting a program run, and what it decided. It can show that a program was assessed, when, and whether it was blocked or allowed past a warning.",
+  "what": [
+    "Before a Mac lets a newly arrived program run, a part of the system called Gatekeeper examines it: who signed it, whether Apple has checked it, and whether it matches known malware. macOS keeps the outcome in a database so that it does not have to repeat the work each time.",
+    "Forensickle gives you one row for each row of that database's tables, and the `record` column says which kind it is. The main kind is `scan`, a program that was assessed, with its identifier, its developer's team, a fingerprint of its code and the result. Other kinds record a program whose origin was noted, a program whose signature was measured, a time something was refused as malware, and a time a person chose to open something despite Gatekeeper's warning."
+  ],
+  "why": [
+    "This table can show that a program reached the point of being run on the Mac, and when the system looked at it. It is most telling in two cases: a row that records something refused as malware, and a row that records a person overriding the warning to run a program anyway.",
+    "The identifiers and code fingerprints let you match a program here against what you find in Gatekeeper Rules, Notarization Tickets and Quarantine Events."
+  ],
+  "notes": [
+    "Many `scan` rows do not hold the program's path. They identify the file by a volume and a file number, so you may need another table to learn its name.",
+    "The results are stored as macOS's own numbers. Forensickle shows them as they are, because Apple does not publish what each one means.",
+    "A row shows that macOS assessed a program. That usually goes with an attempt to run it, but it does not show how often it ran or what it did.",
+    "On a Mac in everyday use this table is large and almost entirely ordinary software."
+  ]
+}

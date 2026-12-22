@@ -1,0 +1,18 @@
+{
+  "artifact_id": "podman_containers",
+  "summary": "The containers, pods, volumes and images Podman has on this Linux machine: what each container ran, when, how much of the machine it could reach, and how it ended.",
+  "what": [
+    "A container is a program packaged together with everything it needs and run in its own walled-off space on the machine. Podman is a tool for running them, used on many Linux systems in place of Docker. It keeps a database of its containers, of its pods (groups of containers run together) and of its volumes (storage set aside for them), along with lists of its images, the packages containers are started from.",
+    "Forensickle reads those files directly and marks each row in the `record` column: a container, a recorded exit, a pod, a volume, a container that storage is kept for, an image name, or a line a container wrote to its log. Containers that a person ran without root are read too."
+  ],
+  "why": [
+    "Containers can hold activity that shows nowhere else on a machine. A container's row gives the command it was made with exactly as it was typed, what it ran, when it was created, started and finished, and how the host let it run: with full privileges, sharing the host's processes, with host folders mounted, or with ports open.",
+    "Podman also keeps a record of each exit for a while after a container is removed. That means a container which has been removed can still be seen to have run, and when it ended."
+  ],
+  "notes": [
+    "A container's environment is given as it was set, and that often includes passwords and access keys. Treat this table as you would the secrets themselves.",
+    "The files are read whether or not Podman is running, so stopped containers are here.",
+    "Log rows exist only where a container was told to keep its own log file. By default Podman sends container output to the system journal: see Systemd Journal.",
+    "An exit row marked `removed` is for a container that is no longer in Podman's database. For other container tools, see Docker Containers."
+  ]
+}

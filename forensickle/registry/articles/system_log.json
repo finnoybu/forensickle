@@ -1,0 +1,18 @@
+{
+  "artifact_id": "system_log",
+  "summary": "The plain text system log a Mac still keeps. It holds short messages from the system and the programs that write to it.",
+  "what": [
+    "A Mac keeps a text log at `/var/log/system.log`, a holdover from the way Unix systems have always logged. Programs and system services write a line there with the time, the machine's name, their own name and a message. The older parts are kept beside the current file in compressed form.",
+    "Forensickle reads the current file and the older parts and gives you one row for each message. Most logging on a current Mac goes to a different place, so this log is much quieter than it once was."
+  ],
+  "why": [
+    "It can still show what was happening on the Mac at a particular time: a service starting, an error being reported, a program complaining about something. That helps you fill in the picture around an event you already know about.",
+    "Because it is plain text and small, it is also easy to read from start to end, which is not true of the Mac's main log."
+  ],
+  "notes": [
+    "This is not the Mac's main log. For the much fuller record, see Unified Log.",
+    "A line gives no year and no time zone. Forensickle works the year out from when the file was last written and gives the result in `time_local`, which is the Mac's own clock time, not UTC.",
+    "The `time` column is filled only where a line gives a full time with its distance from UTC, which the usual form does not.",
+    "The log is turned over regularly and only a few older parts are kept, so it does not reach far back."
+  ]
+}

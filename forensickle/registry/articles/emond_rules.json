@@ -1,0 +1,17 @@
+{
+  "artifact_id": "emond_rules",
+  "summary": "Rules for the event monitor, an old part of macOS that could run a command as the most powerful account when the Mac started or someone signed in.",
+  "what": [
+    "Until version 12, macOS had a small background service called the event monitor, or emond. It watched for a few kinds of event, such as the Mac starting up or a user signing in, and carried out whatever its rule files told it to do when one happened. A rule could write to a log, send an email, or run a command as root, the account that can do anything on the machine.",
+    "Forensickle reads each rule file and gives you one row for each action of each rule, or a single row for a rule that has no actions. Each row shows the rule's name, whether it is switched on, which events set it off, and for an action that runs a command, the command and the account it runs as."
+  ],
+  "why": [
+    "Very little ordinary software ever used the event monitor, which is what made it attractive as a hiding place. A rule that runs a command at startup is a way for a program to come back every time the Mac is restarted, in a spot few people think to check.",
+    "If this table has a row whose action runs a command, it is worth finding out what that command is and when the rule file was written."
+  ],
+  "notes": [
+    "A rule being here means the file exists. It does not show that the command was ever run.",
+    "macOS dropped the event monitor after version 12. On a later Mac a rule file may still be found, but the service that acted on it is gone.",
+    "On most Macs this table is empty or holds only what macOS itself shipped."
+  ]
+}

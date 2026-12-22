@@ -1,0 +1,17 @@
+{
+  "artifact_id": "av_logs",
+  "summary": "Log files written by antivirus products from several makers, recording scans, detections and files quarantined. Collected as files, not turned into a table.",
+  "what": [
+    "Antivirus programs keep their own logs of what they scanned, what they found and what they did about it. Forensickle looks in the usual log folders of several well-known products under `ProgramData` on Windows and collects whatever log files are there.",
+    "Each product writes its logs in its own format, so Forensickle keeps these as files and does not turn them into a table. To read them, open the collected files directly, or use the maker's own tools."
+  ],
+  "why": [
+    "If an antivirus product caught something, its log can say what the threat was called, which file it was in and when. That can date the arrival of harmful software or show that something was blocked before it ran.",
+    "The logs can also show what was not looked at, such as scans that were skipped or protection that was turned off."
+  ],
+  "notes": [
+    "There is no table for this artifact. You get the original files only.",
+    "Nothing is collected if none of these products is installed, or if a product keeps its logs somewhere other than the usual folder.",
+    "Microsoft Defender is covered separately. See Windows Defender Logs and Defender Quarantine."
+  ]
+}

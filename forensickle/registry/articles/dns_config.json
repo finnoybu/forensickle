@@ -1,0 +1,17 @@
+{
+  "artifact_id": "dns_config",
+  "summary": "The settings that say where the machine goes to look up names: which name servers it asks, and on a Mac the network settings entered by hand.",
+  "what": [
+    "To turn a name like `www.example.com` into an address, a machine asks a name server, also called a DNS server. Which server it asks is set in a handful of settings files. On a Mac, Forensickle also reads the list of network services you see in System Settings, such as Wi-Fi and Ethernet, with the name servers, search domains, addresses and proxies entered by hand for each. On Linux it also reads the file that sets the order in which names are looked for, and the settings of the systemd-resolved and dnsmasq services where they are present.",
+    "You get one row for each line of a settings file, one for each network service on a Mac, and one for each of a Mac's own names. The `record` column says which kind a row is."
+  ],
+  "why": [
+    "Whoever controls the name server controls where names lead. If a machine has been pointed at an unexpected name server, the sites it visits can be quietly swapped for others. This table lets you see which servers were configured and compare them with what the network's owner expects.",
+    "On a Mac, the proxy settings matter in the same way. A proxy is a machine that traffic is sent through, and one that nobody set on purpose is worth a closer look."
+  ],
+  "notes": [
+    "These are the settings saved on disk. A name server handed out by a network when the machine joins it is often not written to any of these files. On a Mac, see DNS Resolvers for what was in effect at collection.",
+    "On many Linux machines the main resolver file points only at a local service on the machine itself. The real name servers are then in that service's own settings or are handed out by the network.",
+    "Many rows are ordinary lines of settings. Rows that name servers, search domains or proxies are the ones to read first."
+  ]
+}

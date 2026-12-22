@@ -1,0 +1,18 @@
+{
+  "artifact_id": "net_sessions",
+  "summary": "Who was connected to this machine's shared folders at the moment of collection, and which files they had open.",
+  "what": [
+    "When another computer reaches into this machine's shared folders, Windows holds a session for it. The session records the machine it came from, the account it used, how long it has been connected and how many files it has open. Windows also knows each file that is open over the network. It keeps all of this only for as long as the connection lasts.",
+    "Forensickle asks the running system for both lists and gives you one row for each session and one for each open file. The `record` column tells them apart."
+  ],
+  "why": [
+    "This shows who was reaching into the machine from elsewhere on the network at the moment it was collected, and what they were touching. If the collection happened while something was still going on, that can be very direct: the source machine, the account, and the files.",
+    "A session from a machine or an account that has no reason to be connecting is worth a closer look."
+  ],
+  "notes": [
+    "This is only ever a picture of one moment. A connection that closed before collection leaves nothing here.",
+    "On most desktop machines the table is empty, because nobody is connected to them. That is normal.",
+    "It shows connections coming in to this machine. For folders this machine connects out to, see Mapped Drives.",
+    "The times are worked back from the moment of collection, using how long Windows says the session has been connected or idle."
+  ]
+}

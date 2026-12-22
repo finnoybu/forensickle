@@ -1,0 +1,18 @@
+{
+  "artifact_id": "jumplist",
+  "summary": "The lists of recent and pinned files that Windows keeps for each program on the taskbar. They show which files a person opened with which program, how often and when.",
+  "what": [
+    "If you right-click a program on the Windows taskbar, you get a jump list: the files that program opened lately and any you pinned there. Windows keeps one of these for each program and each person, and goes on keeping it whether or not anyone ever looks at it. Some programs also write lists of their own, such as a browser's most visited sites.",
+    "Forensickle reads those files and gives you one row for each file in a list. For the lists Windows keeps, that includes when the file was last opened with the program, how many times, whether it is pinned, and the name of the machine it was on. Each entry also carries a full shortcut to the file, with the details described under LNK Files."
+  ],
+  "why": [
+    "This is one of the clearer records of what a person actually opened. It ties a file to the program used, gives a last opened time and a count, and survives after the file itself is deleted.",
+    "Because each entry holds a shortcut, it also notes which drive the file was on, by label and serial number, and whether it was reached over the network. That can show a document was opened from a USB stick or a shared folder that is no longer connected."
+  ],
+  "notes": [
+    "The program is shown as an identifier that Windows makes up, not by name. The same program can have more than one identifier depending on where it was run from.",
+    "Lists written by a program itself carry no last opened time or count. Those columns are filled only for the lists Windows keeps.",
+    "Each list holds a limited number of entries, so older files drop off as new ones are opened.",
+    "The `target` columns describe the file as it was when the entry was last written. The `on_disk` columns describe what is at that path now, which may be a different file or nothing."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "mount_points",
+  "summary": "The drives, volumes and network shares each Windows user has had connected. It is what links a USB drive or a shared folder to a particular account.",
+  "what": [
+    "Windows keeps a general record of storage devices for the whole machine, but that record does not say who was using them. Separately, in each user's own part of the registry (Windows' store of settings), it keeps a list named MountPoints2. An entry is added when a volume, a drive letter or a network share is made available in that user's session.",
+    "Forensickle reads the list for every user and gives you one row for each entry: whose it is, what kind of thing it is, the volume's identifier or the drive letter or the share's address, and when the entry was last written."
+  ],
+  "why": [
+    "This is the table that puts a name to a device. Other tables can tell you a certain USB drive was plugged in. This one can tell you which account was signed in and had it mounted, by matching the volume identifier with Mounted Devices and USB Storage Devices.",
+    "The network share entries are useful too. They show which servers and shared folders a user connected to, written as `\\\\server\\share`."
+  ],
+  "notes": [
+    "The last-write time is the last time that user had the item mounted. There is one time for each entry, not a history of every occasion.",
+    "An entry shows the volume was available in the user's session. It does not show that they opened it or copied anything.",
+    "Volumes are named by a long identifier in curly brackets. It means little alone and is there to be matched against other tables.",
+    "Only users whose registry files were collected are covered."
+  ]
+}

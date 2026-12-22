@@ -1,0 +1,17 @@
+{
+  "artifact_id": "adobe_trusted_sites",
+  "summary": "The websites each user told Adobe Acrobat or Reader to always allow or always block when a PDF tries to open them.",
+  "what": [
+    "A PDF can contain links, and it can try to open a website. When that happens, Adobe Acrobat or Reader asks whether to allow it, and offers to remember the answer for that site. The remembered answers are kept in the user's part of the Windows registry, the database where Windows and its programs store settings.",
+    "Forensickle reads that list and gives you one row for each site, with the user it belongs to, the Adobe product and version, and whether the choice was to allow or to block."
+  ],
+  "why": [
+    "Each row is a trace of a moment when a PDF tried to reach a website and the person answered the prompt. That can point to a document that was opened and where it tried to lead, even if the document is no longer on the machine.",
+    "A site on the allow list that nobody recognises is worth a closer look, since a PDF that sends its reader to a website is a common way of leading someone to a harmful page."
+  ],
+  "notes": [
+    "A row means the person chose to have the answer remembered. A site allowed once, without remembering, leaves nothing here.",
+    "The table does not say which PDF asked, or when. The time the registry key was last written covers the whole list, not one site.",
+    "It is empty if Acrobat or Reader was never installed, or if nobody ever saved an answer."
+  ]
+}

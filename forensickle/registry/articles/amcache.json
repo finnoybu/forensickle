@@ -1,0 +1,18 @@
+{
+  "artifact_id": "amcache",
+  "summary": "Windows' own inventory of program files it has come across, with each file's path, size, version details and a fingerprint, even if the file has since been deleted.",
+  "what": [
+    "Windows keeps an inventory of the programs on a machine so that it can spot software with known compatibility problems. As part of that, it records executable files it sees run or installed, with each file's path, size, the publisher and version written inside it, and a SHA-1 hash, which is a fingerprint of the file's contents. The inventory is kept in a file called Amcache.",
+    "Forensickle reads it and gives you one row for each file recorded. A row also names the installed program the file belongs to, where Windows worked that out. Forensickle then looks up the same path on disk now, records what is there, and says whether the file still matches the fingerprint Windows took."
+  ],
+  "why": [
+    "This table can show that a program was present on the machine even after it has been deleted, and the fingerprint lets you identify exactly which program it was by checking the hash against known files. That is hard to get anywhere else once the file is gone.",
+    "It helps with questions such as whether a particular tool was ever on this computer, and from which folder. A program recorded in a downloads or temporary folder, or one with no publisher, is worth a closer look."
+  ],
+  "notes": [
+    "A row shows that Windows saw the file. It is not proof by itself that the program was run. For signs of a program being started, see Prefetch and UserAssist.",
+    "The time on a row is when Windows last wrote that record. It is not reliably the time the program ran.",
+    "For a large file Windows fingerprints only the first part of it, about 31 megabytes, so the hash will not match one taken of the whole file.",
+    "Versions of Windows before Windows 10 version 1709 kept this inventory in a different layout, which is not read yet."
+  ]
+}

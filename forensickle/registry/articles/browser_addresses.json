@@ -1,0 +1,18 @@
+{
+  "artifact_id": "browser_addresses",
+  "summary": "The names, postal addresses, email addresses and phone numbers a browser saved so it could fill in forms for you, with how often and how recently each was used.",
+  "what": [
+    "When you fill in a delivery or contact form on a website, the browser may offer to remember the details so it can fill them in next time. Chrome, Edge, Brave and Opera keep these saved addresses in a database called `Web Data`, in each browser profile.",
+    "Forensickle gives you one row for each saved address. It shows the name, company, street, city, postcode, country, email and phone number, along with how many times the address was used to fill a form and when it was last used or changed."
+  ],
+  "why": [
+    "A saved address ties a browser profile to a person and to places: where they live, where they work, where they have things sent. It can also show names and contact details the person used that you did not know about.",
+    "The use count and last use tell you which details are current and which are old."
+  ],
+  "notes": [
+    "An address is here because it was typed into a form and saved, or added in the browser's settings. It says nothing about which site it was used on.",
+    "A profile can hold addresses for several people, such as family members someone ordered for.",
+    "The browsers have stored addresses in different ways over the years. Forensickle reads each of them and the `table` column says where a row came from. Every part of the address, as the browser stores it, is in `values`.",
+    "Single values typed into other kinds of form field are kept separately. See Browser Autofill."
+  ]
+}

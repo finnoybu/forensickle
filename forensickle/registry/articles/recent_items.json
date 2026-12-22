@@ -1,0 +1,18 @@
+{
+  "artifact_id": "recent_items",
+  "summary": "The lists this Mac keeps of documents, applications and servers opened lately, plus what is pinned in the Finder sidebar. Files since deleted are still named.",
+  "what": [
+    "macOS keeps short lists of what a person opened lately, which is what you see under Recent Items in the Apple menu and in each application's Open Recent menu. There is a list of recent documents, one of recent applications, one of recent servers, one for each application's own recent documents, and the Finder's lists of favourites, volumes and tags.",
+    "Each item in a list is stored as a bookmark, a small record that lets the Mac find the file again even if it moves. Forensickle reads the bookmarks and gives you one row for each item, with its path, the volume it was on and when the file was created. It also checks whether the file is still at that path."
+  ],
+  "why": [
+    "These lists show what someone was working with most recently, application by application. Because a bookmark carries the volume's name and identifier, you can see when a document was on an external drive or a network server, even if that volume is no longer attached.",
+    "A file that is named here but no longer on the disk is worth noting, since it shows the file existed and was opened."
+  ],
+  "notes": [
+    "The lists keep an order and no times. `position` 0 is the newest, but there is no record of when each item was opened.",
+    "Each list holds only a set number of items, shown in `list_limit`, so older entries drop off.",
+    "The Finder favourites and tags are things a person pinned or that macOS set up, not things opened lately. The `list` column tells you which kind of list a row is from.",
+    "The `on_disk_` columns describe what is at the path now, at the time of collection. That may not be the same file that was opened."
+  ]
+}

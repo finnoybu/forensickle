@@ -1,0 +1,18 @@
+{
+  "artifact_id": "installer_products",
+  "summary": "Windows Installer's own record of each package it installed: name, version, publisher, where it was installed from and the copy of the package Windows kept.",
+  "what": [
+    "Windows Installer is the part of Windows that installs `.msi` packages. It keeps its own record of every package it has installed, for the machine and for each user. This record is separate from the ordinary list of installed programs and can outlast it.",
+    "Forensickle gives you one row for each product in each of the three places the record is kept. The `place` column says which: what was installed and for which account, what is offered to every user, or what one user installed for themselves."
+  ],
+  "why": [
+    "Because it is kept apart, this record can still name a program after the program has gone from the ordinary list. It also holds details the ordinary list often lacks: the folder or address the package was installed from, the name of the package file, and where Windows kept its own copy.",
+    "Where something was installed from can be telling. A package run from a downloads folder, a removable drive or a network share says something about how it reached the machine."
+  ],
+  "notes": [
+    "Only software installed by Windows Installer is here. Programs with other kinds of installer are not. For the wider list, see Installed Software.",
+    "One product can appear more than once, because it is recorded in more than one of the three places.",
+    "Which columns are filled depends on the place. An empty column is usually just a detail that place does not hold.",
+    "In `installed_for_sid`, the value `S-1-5-18` means the product was installed for the machine as a whole."
+  ]
+}

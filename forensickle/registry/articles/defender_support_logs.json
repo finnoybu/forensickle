@@ -1,0 +1,17 @@
+{
+  "artifact_id": "defender_support_logs",
+  "summary": "Three further logs Microsoft Defender keeps beside its main one, covering detections, device control and what scans skipped. Collected as files, not turned into a table.",
+  "what": [
+    "Beside its main running log, Defender on Windows writes a few smaller logs into the same support folder: one about detections, one about device control (its rules for removable devices), and one about items its scans skipped.",
+    "Forensickle collects these files as they are and does not turn them into a table. They are plain text and can be opened in any text editor."
+  ],
+  "why": [
+    "These can fill in around the main Defender records. The skipped-scan log in particular can show what Defender did not look at, which matters when you are asking why something was not caught.",
+    "They are supporting material. Start with Windows Defender Logs and Defender Quarantine, and come here if you need more."
+  ],
+  "notes": [
+    "There is no table for this artifact. You get the original files only.",
+    "A given log exists only if Defender had something to write to it, so some or all may be absent.",
+    "The logs are written for Microsoft's support staff and are terse."
+  ]
+}

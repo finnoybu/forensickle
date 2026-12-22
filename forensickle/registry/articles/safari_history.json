@@ -1,0 +1,18 @@
+{
+  "artifact_id": "safari_history",
+  "summary": "The web history kept by Apple's Safari browser: the pages visited and when, visits synced from other devices, the downloads Safari still lists, and the stretches of history that were cleared.",
+  "what": [
+    "Safari keeps a history so that it can show the pages you have been to and finish addresses as you type. It stores the history in a database named `History.db`, one for each Safari profile, and keeps its list of downloads in a separate file beside it.",
+    "Forensickle gives you three kinds of row, told apart by the `record` column. A `visit` is one opening of a page, with its title, the time, whether it loaded and what it redirected to. A `download` is a file Safari still has on its downloads list, with where it came from and where it was saved. A `cleared` row is a note Safari made that a stretch of history was removed."
+  ],
+  "why": [
+    "Browsing history is the most direct record of what someone did on the web: the pages opened, in order, with times.",
+    "Safari is unusual in noting what was cleared. It does this so the removal reaches the person's other devices. The result is that you can see not only that history is missing but which span of time was removed."
+  ],
+  "notes": [
+    "Some visits were not made on this Mac. If the person uses iCloud, visits from their other devices are brought in. The `origin` column is 0 for a visit made in this Safari and another number for one that came from elsewhere.",
+    "Safari keeps its downloads list only for a while. Depending on its settings, items are dropped after a day, when Safari quits, or when the person clears the list. A download that is not listed may still have happened.",
+    "Private windows are not written to the history.",
+    "A `cleared` row tells you a span of history was removed. It does not tell you what pages were in it, except where Safari kept the address of a single page that was removed."
+  ]
+}

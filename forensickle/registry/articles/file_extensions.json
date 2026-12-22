@@ -1,0 +1,17 @@
+{
+  "artifact_id": "file_extensions",
+  "summary": "For each kind of file, the programs each person chose to open it with on Windows, and which one they made the default.",
+  "what": [
+    "A file's extension is the ending of its name, such as `.pdf` or `.docx`, and Windows uses it to decide which program should open the file. When a person picks a program from the Open with menu, Windows remembers the choice. It keeps, for each extension, the programs that person has opened it with, the programs it offers for it, and the one the person set as the default.",
+    "These records are in each person's part of the registry. Forensickle reads them and gives you one row for each extension."
+  ],
+  "why": [
+    "An extension only gets a record once a person has dealt with a file of that kind, so the list hints at the kinds of files they handled, including unusual ones. It also shows which programs they used to open them, which can reveal a program that has since been removed.",
+    "The time a default was set can be worth noting too. Changing what opens a kind of file is usually harmless, but it is also one way to make an unexpected program run when a file is opened."
+  ],
+  "notes": [
+    "A row is about a kind of file, not a particular file. It does not name any file that was opened.",
+    "The only date tied to a choice is when the default was set. The list of programs has an order, most recent first, but no times.",
+    "Windows and installers also write some of these entries, so not every row reflects something the person did by hand."
+  ]
+}

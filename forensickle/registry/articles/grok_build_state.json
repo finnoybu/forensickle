@@ -1,0 +1,18 @@
+{
+  "artifact_id": "grok_build_state",
+  "summary": "Everything else Grok Build, the code editor formerly named Cursor, keeps in its databases: its settings and what it remembers between runs. Sign-ins and keys are among them.",
+  "what": [
+    "Grok Build is a code editor with an AI assistant built in. It was called Cursor until it was renamed, and its folders still carry the old name. Like many editors, it remembers things from one run to the next: what was open, what was last used, how it is set up, and whatever each add-on chose to store. It keeps all of that as named entries, called keys, in a database for the whole program and one for each folder opened in it.",
+    "Forensickle gives you one row for each key that is not a conversation or a message. A row has the key's name, which database and table it came from, the size of its value and a fingerprint of it, and the value itself where it is text."
+  ],
+  "why": [
+    "This is the catch-all. It can show which folders and files the editor had open recently, which account it is signed in to, and how the editor and its assistant were set up.",
+    "It is also where to look when the other Grok Build tables raise a question they cannot answer, because nothing the databases hold is left out between them."
+  ],
+  "notes": [
+    "Keys and sign-in details are among these values, shown as stored. Guard this table as carefully as you would the database files.",
+    "Most rows are dull housekeeping. Search by key name for what you need and expect to ignore the rest.",
+    "A value that is not text is not shown, only its size and fingerprint. It is still in the database, which is kept as a source file.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

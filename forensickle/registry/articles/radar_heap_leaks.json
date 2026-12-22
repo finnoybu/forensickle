@@ -1,0 +1,17 @@
+{
+  "artifact_id": "radar_heap_leaks",
+  "summary": "Programs Windows noticed wasting memory, with when it last noticed. A program listed here was run.",
+  "what": [
+    "Windows has a diagnostic feature called RADAR that watches for programs that keep taking memory and never give it back, a fault known as a memory leak. When it finds one, it notes the program in the registry, the database where Windows keeps settings, with the time it last detected the problem. It keeps a second list of programs it has been told to watch.",
+    "Forensickle gives you one row for each program in either list. The `list` column says which list it came from."
+  ],
+  "why": [
+    "Windows can only find a leak in a program that is running, so a row here is a sign that the program was run on this machine. For a diagnosed program you also get the time of the last detection, when it was certainly running. The entry stays even if the program is later removed."
+  ],
+  "notes": [
+    "This is a short and patchy list. Most programs never trip the detector, so a program missing here says nothing.",
+    "A memory leak is a common programming fault. Being listed does not make a program suspicious.",
+    "It does not say which user ran the program.",
+    "Only the diagnosed list has a detection time. Programs on the watch list have none."
+  ]
+}

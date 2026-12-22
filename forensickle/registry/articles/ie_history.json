@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ie_history",
+  "summary": "The web database Windows keeps for Internet Explorer and for other programs that use the same built-in web component: addresses visited, cached files, cookies and downloads.",
+  "what": [
+    "Windows has a built-in component that programs can use to reach the web. Internet Explorer used it, and so did the first version of Edge. It keeps one database for each account, `WebCacheV01.dat`, recording what was visited, downloaded and kept. Both have been retired, but the database is still written to by Edge's Internet Explorer mode, by programs that show web pages with the old engine, and by parts of Windows itself.",
+    "The database is divided into containers, such as `History`, `Content` for cached files, `Cookies` and `iedownload` for downloads. Forensickle gives you one row for every entry in every container, with the container's name, the address, how many times the entry was used, and its times."
+  ],
+  "why": [
+    "Even on a machine where nobody ever opened Internet Explorer, this database can show web addresses that other programs reached.",
+    "On Windows 10 and earlier it also notes files opened through File Explorer. These appear in the history as addresses beginning `file:///`, which makes the table a record of documents opened as well as pages visited."
+  ],
+  "notes": [
+    "An entry is not always a person browsing. Programs and Windows itself use the same component, so look at the `container` column and the address before deciding what an entry is.",
+    "History entries are stored with `Visited: ` and the account's name in front of the address. The `location` column gives the address alone.",
+    "What the `modified` time means depends on the container. For cached files it is the server's date for the page, not a time on this machine.",
+    "A `database_state` of `dirty` means the database was copied while Windows still had changes waiting to be written. The newest entries may be missing."
+  ]
+}

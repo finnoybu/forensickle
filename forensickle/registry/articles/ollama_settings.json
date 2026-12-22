@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ollama_settings",
+  "summary": "How the Ollama app is set up and which account it is signed in to. Ollama runs AI models on the machine itself.",
+  "what": [
+    "Ollama is a program for running AI models on your own machine. Its app keeps its settings in the same small database as its conversations: which model is selected, which folder it works in, and a set of switches for what the app and its models may do. If the person has signed in to an Ollama account, the account's name, email address and plan are kept there too.",
+    "Forensickle gives you one row for each row of the settings, which is normally just one, with the signed-in account added to it."
+  ],
+  "why": [
+    "A few of these settings change what the program could have done. `expose` says whether the server is set to answer other machines on the network and not only this one. Others say whether models may search the web, use tools or act as an agent.",
+    "The account details tie the app to a named person or email address, which the conversations on their own do not."
+  ],
+  "notes": [
+    "These are the settings as they stood at collection. The table does not say what they were earlier or when one was changed.",
+    "A switch being on means the feature was allowed, not that it was used.",
+    "The account columns are empty if nobody signed in. Ollama can be used without an account.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "launchd_services",
+  "summary": "What the Mac's background service manager was actually holding and running when the collection was made, including where each service was loaded from.",
+  "what": [
+    "launchd is the part of macOS that starts and looks after background programs. The launch agent and launch daemon files on disk are its instructions. This table is the other side of that: the answer launchd itself gives when asked what it has loaded right now.",
+    "Forensickle asks the running system, for the machine as a whole and for each user who is signed in, and gives you one row for each service. A row says whether the service is loaded and whether it is running, its process number, how it last ended, how many times it has been started and why, whether someone has it set to enabled or disabled, and the file it was loaded from."
+  ],
+  "why": [
+    "The files on disk say what is meant to be started. This says what was. The difference matters most for a service loaded from a file that is in none of the usual folders, or from a file that is no longer on disk at all. Such a service would not show up in Launch Agents or Launch Daemons, but it shows up here.",
+    "It also lets you check a suspicion quickly. If a launch file looks odd, this table tells you whether the thing it describes was running at the time."
+  ],
+  "notes": [
+    "This is a snapshot of the moment of collection. It says nothing about what was running an hour or a week earlier.",
+    "Only users who were signed in at the time have their services listed.",
+    "A row with `loaded` false is a service launchd only has an enabled or disabled setting for. It was not holding the service itself.",
+    "Expect several hundred rows on an ordinary Mac. Nearly all of them belong to macOS."
+  ]
+}

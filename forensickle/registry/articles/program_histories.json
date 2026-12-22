@@ -1,0 +1,18 @@
+{
+  "artifact_id": "program_histories",
+  "summary": "What people typed into programs other than the command prompt on Linux: text editors, database tools, Python and others. These often remain when the main command history has been cleared.",
+  "what": [
+    "Many programs you type into keep their own memory of what was typed, so that you can call a line back later. The text editors vim and Neovim remember commands, searches, copied text and the files they opened, with where the cursor was left. The command line tools for databases such as PostgreSQL, MySQL, MariaDB, SQLite and Redis remember each statement sent. Python and Node remember each line typed at their prompts. The download tool wget keeps a list of sites that told it to use secure connections only. Each keeps this in a file in the person's home folder.",
+    "Forensickle reads these files and gives you one row for each remembered thing. The `program` column says which program it came from, and `record` says what kind of thing it is."
+  ],
+  "why": [
+    "People who clear their command history often forget these. A database statement, a line of Python or a file opened in an editor can show what someone was working on, which data they looked at or changed, and which files they edited.",
+    "The editor histories name files with the time each was last edited, which can show that a particular file was opened and when. Forensickle looks up each of those files and tells you whether it is still there."
+  ],
+  "notes": [
+    "Only vim, Neovim and wget keep times. The database tools, Python and Node keep the lines in order with no times at all.",
+    "Node lists the newest line first. The others list the oldest first.",
+    "A site in wget's list is one wget reached. The list does not say what was downloaded.",
+    "These files belong to the person and can be edited or deleted, and each program keeps only so many lines. An empty table does not mean nothing was typed."
+  ]
+}

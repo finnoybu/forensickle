@@ -1,0 +1,18 @@
+{
+  "artifact_id": "registry_user",
+  "summary": "Everything in each Windows account's own registry files, listed key by key and value by value, with when each key was last written.",
+  "what": [
+    "The registry is Windows' central store of settings, arranged like a tree of folders, called keys, that hold named values. Besides the machine's own registry files, every account has two of its own: `NTUSER.DAT` and `UsrClass.dat`. They hold that person's settings and, along the way, many traces of what they did, because programs write there as they are used.",
+    "Forensickle sets out the whole of those files for every account. You get one row for each value, with whose file it is from, the key it is in, its name, type and contents, and when that key was last written. A key with no values gets a row of its own."
+  ],
+  "why": [
+    "Much of what Windows remembers about a person's activity lives in these files, and other tables in the report read the well-known parts. This one is for everything else. Any key can be looked up, so a trace left by a program that no table covers can still be found.",
+    "Every key carries the time it was last written, which can show when a person's setting changed or when a program was last used in a way that touched it."
+  ],
+  "notes": [
+    "This is a very large table and is meant to be searched, not read through.",
+    "The time is for the key as a whole. It says when something in the key last changed, not which value or what it was before.",
+    "A value larger than 4 KiB is cut to its first 4 KiB, with its full size and fingerprint. All of it is in the original file if you kept source files.",
+    "Rows marked `deleted` were recovered from space the file no longer uses and may be wrong. Treat them as leads to confirm elsewhere."
+  ]
+}

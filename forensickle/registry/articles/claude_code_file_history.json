@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_code_file_history",
+  "summary": "The safety copies Claude Code takes of a file before it changes it. They show which files the assistant edited, when, and what they looked like beforehand.",
+  "what": [
+    "Before Claude Code changes a file, it puts a copy of the file as it stood in a `file-history` folder, one folder for each session. That is what lets you undo the assistant's edits. The copy's own name does not say which file it came from. The session's transcript does, so Forensickle reads the two together.",
+    "You get one row for each copy, with the file it is a copy of, the session, the version, when the copy was taken, and the copy's size, dates and SHA-256, which is a fingerprint of its contents. There are also rows for copies a transcript mentions that are no longer on disk, and for files the transcript recorded without any copy being taken."
+  ],
+  "why": [
+    "This table is a list of files the assistant was about to change, with times. If you need to know whether a file was altered by Claude Code, and when, this is a good place to look.",
+    "Where the copy is still there, it is the file's earlier contents. Comparing it with the file as it is now shows what changed."
+  ],
+  "notes": [
+    "The `state` column says what you are looking at. `kept` means the copy is there and a transcript names it. `kept_unnamed` means the copy is there but no transcript that was read names it, so the original file is unknown. `missing` means a transcript names a copy that is gone. `none_taken` means versions were recorded with no copy, as happens for a file that did not yet exist.",
+    "Claude Code clears older copies away over time, so `missing` is ordinary and is not a sign that anyone removed something by hand.",
+    "`times_named` counts how often the program listed the copy in its records. It is not the number of times the file was changed.",
+    "This table is experimental. Claude Code changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

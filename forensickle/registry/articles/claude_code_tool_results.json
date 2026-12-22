@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_code_tool_results",
+  "summary": "Tool outputs that were too long to fit in a Claude Code transcript and were saved whole in a file beside it.",
+  "what": [
+    "When Claude Code runs a command or uses another tool, what comes back is normally written into the session's transcript. When the output is very long, the program saves it in a file of its own, in a `tool-results` folder for that session, and the transcript just points to the file.",
+    "Forensickle gives you one row for each of these files. The row has the session, the transcript line that points to it, its size, its dates, the SHA-256, which is a fingerprint of its contents, and the output itself where it is plain text. Outputs that a transcript points to but that are no longer on disk get a row too."
+  ],
+  "why": [
+    "Long outputs are often the interesting ones: a full directory listing, the contents of a large file, the result of a search. Without this table you would see only that the assistant received something long, and not what it was.",
+    "Each row ties back to the call that produced it, so you can find the command in Claude Code Transcripts."
+  ],
+  "notes": [
+    "The `state` column says what you are looking at. `kept` means the file is there and a transcript points to it. `kept_unnamed` means it is there but no transcript that was read points to it. `missing` means a transcript points to a file that is gone.",
+    "Only outputs too long for the transcript are here. Ordinary tool results are in Claude Code Transcripts.",
+    "A file that is not plain text is listed with its size, dates and fingerprint, but its contents are left empty.",
+    "This table is experimental. Claude Code changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

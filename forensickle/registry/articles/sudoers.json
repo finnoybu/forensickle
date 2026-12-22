@@ -1,0 +1,18 @@
+{
+  "artifact_id": "sudoers",
+  "summary": "The rules that say which accounts may run commands as another user, usually as the administrator, and whether they must give a password first.",
+  "what": [
+    "On a Mac or a Linux machine, `sudo` is the command that lets a permitted user run something with another account's rights, most often those of root, the account that can do anything. Who is permitted, and for which commands, is written in a settings file called `sudoers` and in any extra files placed in the folder beside it.",
+    "Forensickle reads those files and gives you one row for each line that says something. The `kind` column says whether the line is a rule granting rights, a default that changes how `sudo` behaves, an alias that gives a name to a group of users or commands, or an instruction to include another file. For a rule you also see who it applies to and whether it lets them skip the password."
+  ],
+  "why": [
+    "This table answers a simple and important question: who on this machine can become the administrator, and how easily? A rule that lets an account run anything without a password means that whoever controls that account controls the machine.",
+    "Such rules are sometimes added for convenience and forgotten. They are also added on purpose by someone who wants to keep administrator access. A rule for an unexpected account, a file in the extra folder that no installed product explains, or a recent modified time on these files is worth a closer look."
+  ],
+  "notes": [
+    "A rule shows what an account is allowed to do. It does not show that the account ever used `sudo`.",
+    "Many rules name a group, written with a leading `%`. To know which people that covers you need the group's membership, which is not in this table.",
+    "Comments and blank lines are left out. A long rule written across several lines is joined into one row.",
+    "Rights can also come from a directory service run by an organisation. Only the local files are read here."
+  ]
+}

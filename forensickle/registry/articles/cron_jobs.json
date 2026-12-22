@@ -1,0 +1,18 @@
+{
+  "artifact_id": "cron_jobs",
+  "summary": "Commands a Mac or Linux machine is set to run on a schedule, such as every hour or every night, and who each one runs as.",
+  "what": [
+    "Cron is the long standing scheduler on Unix style systems. It reads tables in which each line gives a schedule and a command, and it runs the command whenever the schedule comes round. Each user can have a table of their own, and the machine has shared ones in which each line also says which user to run as. Beside the tables are folders of scripts that are run once a day, a week or a month.",
+    "Forensickle reads all of these and gives you one row for each job, one for each setting line in a table, and one for each script in those folders. For each job it shows the schedule, the command, and the user it runs as. Where the command names a program by its full path, it also reports details of that file as it is on disk now."
+  ],
+  "why": [
+    "A line in a cron table is one of the oldest ways to make a program come back. It will run again on schedule, after every restart, without anyone signing in, and a user needs no special rights to add a line to their own table. So this is one of the first places to look when asking how something keeps running on a machine.",
+    "The table shows exactly what is scheduled and for whom. A job that runs a script from a temporary or hidden folder, or one that fetches something from the network, is worth a closer look."
+  ],
+  "notes": [
+    "Many machines have ordinary cron jobs for housekeeping, such as tidying logs. Rows are normal.",
+    "This shows what is scheduled, not what has run. Whether a job ran is a question for the logs.",
+    "A line that begins with `#` is a comment and is left out. That includes a job someone switched off by commenting it out.",
+    "On many current systems scheduled work is set up in other ways too. See Launch Agents and Launch Daemons on a Mac, and Systemd Timers on Linux."
+  ]
+}

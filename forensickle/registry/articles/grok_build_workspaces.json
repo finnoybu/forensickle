@@ -1,0 +1,18 @@
+{
+  "artifact_id": "grok_build_workspaces",
+  "summary": "Which folders have been opened in Grok Build, the code editor formerly named Cursor, and when each was first and last used.",
+  "what": [
+    "Grok Build is a code editor with an AI assistant built in. It was called Cursor until it was renamed, and its folders still carry the old name. Each time a new folder is opened in the editor, it makes a store for that folder, called a workspace, to remember things about it. The store has a random-looking name, and inside it a small file, `workspace.json`, says which folder it belongs to.",
+    "Forensickle gives you one row for each workspace: its id, the folder it is for, and when that small file was created and last changed."
+  ],
+  "why": [
+    "On its own this is a list of the projects the editor has been used on, with a rough first and last date for each. That can include folders on drives or network locations that are no longer attached.",
+    "Its other job is as a lookup. The other Grok Build tables refer to workspaces by id, and this table turns an id back into a folder you recognise."
+  ],
+  "notes": [
+    "The dates are those of the small file, not a log of use. Created is about when the folder was first opened. Modified is the last time the editor rewrote the file, which may be earlier than the last time the folder was used.",
+    "A folder listed here was opened in the editor. That does not mean the AI assistant was used on it.",
+    "The folder is shown as the editor writes it, which may not look like an ordinary path.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

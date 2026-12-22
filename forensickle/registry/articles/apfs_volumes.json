@@ -1,0 +1,17 @@
+{
+  "artifact_id": "apfs_volumes",
+  "summary": "Each APFS volume on the Mac, with what it is for, whether it is encrypted, whether it is locked, and whether Apple's seal on it is intact.",
+  "what": [
+    "APFS is the file system Macs use. A Mac's disk is divided into several volumes, each with a job: one holds macOS itself, one holds people's data, and others are for starting up and recovery. Forensickle asks the running system for the list at the moment of collection.",
+    "You get one row for each volume, with its name, its role, its size, whether FileVault has encrypted it, whether it is currently locked, and whether it is sealed. The seal is Apple's check that the system volume has not been altered."
+  ],
+  "why": [
+    "This tells you the state of the storage you are looking at. An encrypted data volume means the data was protected when the Mac was off. A system volume whose seal does not hold means the operating system's own files were changed, which should not happen in ordinary use.",
+    "It also shows any extra volumes someone has added, which can be easy to miss."
+  ],
+  "notes": [
+    "This is the present only: the volumes the system had when the collection ran. A volume removed earlier, or on a disk not connected, is not here.",
+    "A locked volume is encrypted and has not been unlocked, so its contents could not be read during collection.",
+    "Only the system volume is meant to be sealed. A data volume that is not sealed is normal."
+  ]
+}

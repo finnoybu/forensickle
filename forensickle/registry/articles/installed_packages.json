@@ -1,0 +1,18 @@
+{
+  "artifact_id": "installed_packages",
+  "summary": "The software packages installed on this Linux machine, as its package manager recorded them, including some that have since been removed.",
+  "what": [
+    "Most software on a Linux machine arrives as packages, installed and tracked by a package manager. Forensickle reads the two main kinds of database: dpkg's, used by Debian and its relatives, and RPM's, used by Fedora and its relatives. Each records every package with its version, who maintains it and what it depends on.",
+    "You get one row for each package in each copy of the database. For dpkg that means the current file, the copy from before its last change, and the daily backup copies the system keeps. For RPM you also get when each package was installed, who built it, whether it carries a signature, and the scripts it runs as it is installed or removed."
+  ],
+  "why": [
+    "This answers what software the machine has and, for some of it, when it arrived. Because the older copies of dpkg's database are read too, a package that was installed and then removed can still appear in an earlier copy.",
+    "Both databases record the settings files each package put in place, with a fingerprint of each as it came. A settings file that no longer matches was changed afterwards, which is often ordinary and sometimes exactly what you are looking for."
+  ],
+  "notes": [
+    "The same package usually appears several times, once for each copy of the database. The `database` column says which copy a row is from.",
+    "dpkg does not record when a package was installed, so only RPM rows have an install time. For a history of installs and removals, see Package Manager Logs.",
+    "A package's signature is not checked. Whether it is signed, by which key and when are what the package says of itself.",
+    "Only packaged software is here. A program copied onto the machine or built by hand does not appear."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "configuration_profiles",
+  "summary": "The configuration profiles installed on the Mac, and whether the Mac is enrolled in an organisation's device management.",
+  "what": [
+    "A configuration profile is a bundle of settings installed on a Mac, usually by an employer or school, to set things like Wi-Fi, mail accounts, security rules and restrictions. Macs that an organisation manages are enrolled in device management, which lets the organisation install profiles from afar. macOS keeps installed profiles, and a few files marking whether the Mac is enrolled, in a store of its own.",
+    "Forensickle gives you one row for each file in that store. Where a file's presence means something, such as that the Mac is enrolled, a `meaning` column says so. Where a file is a list of settings, its contents are in `details`."
+  ],
+  "why": [
+    "This tells you whether someone else has a hand on the Mac. A managed Mac can have settings changed, software installed and restrictions applied from outside, and the profiles show what was set.",
+    "On a personal Mac that should not be managed, a profile is worth a closer look. Profiles can add trusted certificates or route network traffic, and people are sometimes tricked into installing one."
+  ],
+  "notes": [
+    "Being managed is normal for a work or school Mac.",
+    "This table lists the store's files. The individual settings the profiles put in force are in Managed Preferences.",
+    "A profile that was removed leaves nothing here.",
+    "A Mac with no profiles may have an empty store, or none at all."
+  ]
+}

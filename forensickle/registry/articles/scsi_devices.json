@@ -1,0 +1,18 @@
+{
+  "artifact_id": "scsi_devices",
+  "summary": "Every disk Windows has seen on what it calls a SCSI bus, which covers most internal drives and many external enclosures, with when each was first and last connected.",
+  "what": [
+    "Windows records every piece of hardware it sets up, and keeps the record long after the device is gone. It sorts the records by how the device is connected. One group is named SCSI, after an older way of attaching disks, but today it takes in the common kinds of internal drive, NVMe and SATA, and also many external drive enclosures that present themselves this way instead of as plain USB storage.",
+    "Forensickle gives you one row for each device in that group: its make, model and serial number, the identifier Windows gave the disk, and when it was first installed, last connected and last removed. Devices whose records were deleted are recovered where the registry, Windows' store of settings, still holds them."
+  ],
+  "why": [
+    "Not every external drive shows up as a USB storage device. Many portable drives and docks appear here instead, so a search for attached storage that stops at USB Storage Devices can miss them.",
+    "It also records the machine's own internal drives. A drive that was swapped, or a second drive fitted for a while and removed, leaves its dates here."
+  ],
+  "notes": [
+    "Most rows are the machine's own built-in drives. They are expected.",
+    "The same device can appear more than once, because Windows keeps more than one copy of its hardware settings, called control sets, and each is read.",
+    "A row marked deleted was recovered from space Windows had freed. Some of its values may be missing, or may be something else written there since.",
+    "The four dates come from a part of the record that Windows 8 and later keep. On an older system only the last-write time is available."
+  ]
+}

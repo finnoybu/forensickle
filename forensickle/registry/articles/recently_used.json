@@ -1,0 +1,18 @@
+{
+  "artifact_id": "recently_used",
+  "summary": "The list Linux desktop programs keep of files a person opened or saved, with which programs used each one, how often, and when.",
+  "what": [
+    "Many Linux desktop programs are built with a toolkit called GTK, and they share one list of recently used files. It is what fills the Recent section of a file manager or an Open dialog. The list is a single file in each person's home folder, `~/.local/share/recently-used.xbel`, and a program adds to it whenever a file is opened or saved.",
+    "Forensickle gives you a row for each file and each program that used it, with when the file was added to the list, changed and last visited, its type, and how many times and when each program used it. It also checks whether the file is still where the list says it is."
+  ],
+  "why": [
+    "This is one of the plainer records on a Linux desktop of which documents, pictures and downloads a person actually opened, and with what. The times give a first and a latest use, and the counts give a sense of how often.",
+    "A file still on the list but no longer on the disk is a lead in itself: it was there, it was opened, and it has since gone."
+  ],
+  "notes": [
+    "Only programs that use this shared list write to it. Files opened from the command line or in programs that keep their own history will not appear.",
+    "A file used by several programs has several rows, one for each program.",
+    "The list is easy to clear from the desktop's privacy settings, so an empty or short list does not mean nothing was opened.",
+    "The `on_disk_` columns describe what is at the path at the time of collection, which may differ from the file that was opened."
+  ]
+}

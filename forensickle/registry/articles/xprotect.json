@@ -1,0 +1,17 @@
+{
+  "artifact_id": "xprotect",
+  "summary": "What the Mac's built-in malware protection knows about: the version of its definitions, the malware families and rules it can recognize, and the browser add-ons it refuses.",
+  "what": [
+    "Every Mac comes with a quiet malware checker called XProtect. It works from a set of definitions that Apple updates in the background: descriptions of known malware, plus lists of browser extensions and old plug-in versions that are not allowed to run. These live in a bundle of files on the Mac.",
+    "Forensickle reads those files and gives you one row for each thing they name. The `kind` column says what a row is: the version of the bundle or of the definitions, a malware family, a detection rule, a refused Safari extension, or the oldest version of a plug-in or of Java that is still let run."
+  ],
+  "why": [
+    "The version rows tell you how current the Mac's protection was. Definitions that are well out of date mean the Mac could not recognize malware that appeared after them.",
+    "If you are asking whether this Mac should have caught a particular piece of malware, you can look for its family or rule name in the list."
+  ],
+  "notes": [
+    "This is the list of what XProtect can recognize. It is not a list of anything found on this Mac. For that, see XProtect Events and XProtect Reports.",
+    "The malware names are Apple's own and are often code names, so they may not match the names other security companies use.",
+    "A name missing from the list does not mean the Mac was unprotected against it in every way. macOS has other checks, such as those in Gatekeeper Rules."
+  ]
+}

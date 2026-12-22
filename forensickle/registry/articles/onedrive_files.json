@@ -1,0 +1,18 @@
+{
+  "artifact_id": "onedrive_files",
+  "summary": "OneDrive's own list of every file and folder it syncs for each account, including files deleted and files that exist only in the cloud.",
+  "what": [
+    "Microsoft OneDrive keeps a folder on the machine in step with storage held online. To do that it keeps a database for each account, listing every file and folder it looks after, the libraries it syncs and the local folder each is tied to, and the requests it has made of the service.",
+    "Forensickle gives you one row for each of those things, and the `record` column says which a row is: a file, a folder, a synced library (called a scope), or a request to the service (called an operation). For a file you get its name, where it is on this machine, its size, when it last changed, who created and last changed it, and whether it was deleted here or in the cloud."
+  ],
+  "why": [
+    "Many OneDrive files are cloud-only: you see them in the folder, but the contents are not on the disk until you open them. This database describes those files too, and it records when a cloud-only file's contents were first and last brought down to this machine and how many times. That is a sign the file was opened or copied here.",
+    "It also ties a local folder to an account and to a named library, which tells you whose storage, personal or an organisation's, a folder was syncing with."
+  ],
+  "notes": [
+    "A file listed here is one OneDrive knows about. Unless the columns about bringing its contents down are filled, its contents may never have been on this machine.",
+    "The path is worked out from the item's folders and the folder its library is synced to. Where that local folder is not known, the path starts at the library instead of at a drive.",
+    "The `account` column is the name of OneDrive's settings folder, such as `Personal` or `Business1`, not an email address.",
+    "Rows of different kinds share one table, so each row leaves the other kinds' columns empty."
+  ]
+}

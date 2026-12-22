@@ -1,0 +1,17 @@
+{
+  "artifact_id": "usn_journal_settings",
+  "summary": "The settings of each Windows drive's change journal: how big it may grow, where its surviving records begin, and when the journal was made. It tells you how far the journal can be trusted to reach back.",
+  "what": [
+    "Each Windows drive keeps a change journal, a running record of what is done to its files. Alongside the journal the drive stores a few settings for it: the largest size it may grow to before the oldest part is given up, the number of the first record still kept, and an identifier that Windows makes from the time the journal was created.",
+    "Forensickle reads those settings and gives you one row for each drive."
+  ],
+  "why": [
+    "This table is mostly a guide to reading USN Journal (System Drive) and USN Journal (Data Drives). It tells you where the surviving records begin, so you know what period the journal can and cannot speak for.",
+    "The creation time is the part to notice. A journal normally dates from when the drive was set up. One made long after that was deleted and made again at some point, and everything it held before then is gone. That can happen for ordinary reasons, but it is also a way of removing a record of file activity, so it is worth a closer look."
+  ],
+  "notes": [
+    "A recently made journal does not by itself show that anyone was hiding something. Some maintenance and repair tools reset the journal too.",
+    "This table holds settings only. The changes themselves are in the two USN Journal tables.",
+    "The table does not say when the drive itself was set up. You need to compare the journal's creation time with what you know from elsewhere, such as when Windows was installed."
+  ]
+}

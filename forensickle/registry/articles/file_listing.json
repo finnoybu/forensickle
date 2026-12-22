@@ -1,0 +1,18 @@
+{
+  "artifact_id": "file_listing",
+  "summary": "A list of every file and folder on the machine's own disks as they stood when Forensickle ran, with sizes, dates, owners and permissions. Programs are also given a fingerprint so they can be looked up.",
+  "what": [
+    "Every disk keeps a catalogue of what is on it: the name of each file and folder, how big it is, who owns it, who may open it, and when it was created, changed and last opened. Forensickle walks through that catalogue and gives you one row for each file, folder, link and other item it finds.",
+    "For any file that turns out to be a program, judged by how the file begins and not by its name, Forensickle also works out its hashes. A hash is a short fingerprint of a file's contents, and two files with the same hash are the same file. This is a very large table, often millions of rows, and it is only made when you choose the full profile."
+  ],
+  "why": [
+    "This is the plain answer to the question of what is on the machine. You can look for a file by name, see what sits in a folder, or find everything that was created or changed around a time you care about.",
+    "The hashes let you check a program against lists of known software, good or bad, whether or not that program was ever run. Ownership and permissions can also stand out: a program in an unusual place, or a hidden file where you would not expect one, is worth a closer look."
+  ],
+  "notes": [
+    "It shows the machine as it was at the moment of collection. Files that were deleted before then are not here.",
+    "Only the machine's own disks are listed. External drives, network shares and the special folders the system makes up on the fly are left alone.",
+    "Only programs are hashed. Documents, pictures and other files have no hash, and neither does a program that is larger than the size limit.",
+    "The listing stops at a ceiling and leaves a note when it does, so on a very full machine it may not be complete."
+  ]
+}

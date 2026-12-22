@@ -1,0 +1,18 @@
+{
+  "artifact_id": "codex_session_names",
+  "summary": "The name Codex gave each session, and when that name last changed.",
+  "what": [
+    "Codex gives each session a short name so that you can recognise it in a list. It keeps these names in an index file, `session_index.jsonl`, in the user's profile.",
+    "Forensickle gives you one row for each line of that file: the session's id, its name, and when the entry was last updated."
+  ],
+  "why": [
+    "A name is a one-line hint at what a session was about. This table is a quick way to put a label on the session ids you meet in the other Codex tables.",
+    "The session id on each row is the same one used in Codex Threads and Codex Sessions."
+  ],
+  "notes": [
+    "A name is a short label. It is not a summary of everything that happened in the session.",
+    "This table names sessions and nothing more. For what a session contained, see Codex Session Events.",
+    "A line Forensickle cannot make sense of is still shown, exactly as written.",
+    "This table is experimental. Codex changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_desktop_messages",
+  "summary": "The full record of each agent session run in the Claude desktop app, line by line: who said what, the tools used, commands run, files named and permissions given.",
+  "what": [
+    "Besides ordinary chat, the Claude desktop app can run agent sessions, in which the assistant works on a task by using tools, running commands and handling files. The app keeps a record of each of these sessions on the machine, in the same form Claude Code uses for its transcripts.",
+    "Forensickle reads those records the same way and gives you one row for each line. A row has the time, the session, who the line is from, the words, the tools the assistant called and what they gave back, the commands and file paths among them, and each permission that was asked for and given or refused."
+  ],
+  "why": [
+    "This shows what the assistant was asked to do in an agent session and what it then did, step by step. You can see which commands it wanted to run, which files it worked with, and what the user approved.",
+    "The commands and file paths have columns of their own, so you can search for one across every session."
+  ],
+  "notes": [
+    "The app's ordinary conversations are not in this table. Copies of those are in Claude Desktop Cached Conversations.",
+    "Many lines are written as if from the user that nobody typed, such as tool results. Use the `speaker` column to tell what a person actually entered.",
+    "One reply is spread over several lines, each repeating the token count for the whole reply. Adding up the token columns counts a reply several times. Claude Desktop Session Summaries has totals counted once.",
+    "This table is experimental. A kind of line Forensickle does not know is still shown, as stored, in `raw`."
+  ]
+}

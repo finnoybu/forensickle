@@ -1,0 +1,18 @@
+{
+  "artifact_id": "app_network_cache",
+  "summary": "What each application on the Mac fetched over the network and kept a copy of. It names the web addresses an application talked to, and when.",
+  "what": [
+    "When a Mac application fetches something from the internet using the system's standard networking, macOS can keep a copy of the answer so that it need not be fetched again. Each application gets its own cache for this, a small database named `Cache.db` in that application's cache folder.",
+    "Forensickle reads those databases for every user and gives you one row for each answer kept: the address, when it was kept, how it was asked for, how the server answered and what kind of thing came back. It does not read the content that was fetched, only the record of it."
+  ],
+  "why": [
+    "This table can tell you which servers an application was talking to, long after the connection itself is gone. That includes small tools that were run only once, which often leave little else behind.",
+    "It helps with questions such as whether a program contacted a particular site, or what a program nobody recognises was reaching out to. An address that does not fit what the application is supposed to do is worth a closer look."
+  ],
+  "notes": [
+    "Only answers the system chose to keep appear here. Much of what an application fetches is never cached, so a missing address does not mean it was never contacted.",
+    "Browsers keep their own history and caches elsewhere. See Browser Cache and the history tables for those.",
+    "The `application` column is the name of the cache folder, which is normally the application's identifier and not its everyday name.",
+    "Caches are trimmed and cleared over time, so older entries may be gone."
+  ]
+}

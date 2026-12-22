@@ -1,0 +1,18 @@
+{
+  "artifact_id": "prefetch",
+  "summary": "A record of programs that ran on Windows: when each last ran, how many times, and which files it loaded. It stays after the program is deleted.",
+  "what": [
+    "To make programs start faster, Windows watches what each one loads in its first few seconds and writes that down in a small file. The next time the program starts, Windows can fetch those things ahead of time. There is one such prefetch file for each program run from each place, named for the program followed by a short code, and each later run updates it.",
+    "Forensickle gives you one row for each prefetch file. You get the program's name, when it last ran and up to seven runs before that, how many times it has run, and the files and folders it loaded. On the machine itself Forensickle also looks up the program's own file and tells you whether it is still there, with its hashes, which are fingerprints of its contents."
+  ],
+  "why": [
+    "This is one of the clearest signs on Windows that a program actually ran, as opposed to merely being present. It gives you times and a count, and it survives the program being deleted, so it can show that a tool was used and then removed.",
+    "The list of loaded files adds context. It can show which drive a program ran from, including a USB stick that is no longer attached, and sometimes which documents or other files it opened as it started."
+  ],
+  "notes": [
+    "It is not a complete list. Windows keeps a limited number of prefetch files and drops the oldest, and prefetching is usually switched off on servers.",
+    "It does not say which user ran the program.",
+    "The file Forensickle finds on disk is the one at that path now. A later version of the program may have replaced the one that ran.",
+    "`path_validated` being false is not a sign of anything wrong. It is normal for Store apps and for programs that host other programs."
+  ]
+}

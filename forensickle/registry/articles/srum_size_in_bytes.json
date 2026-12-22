@@ -1,0 +1,18 @@
+{
+  "artifact_id": "srum_size_in_bytes",
+  "summary": "A record Windows 11 keeps of the size of certain things it measures over time, such as a volume. Each row is one size noted at one moment.",
+  "what": [
+    "Windows has a built-in monitor called SRUM, the System Resource Usage Monitor, which writes down resource use about once an hour in a database file, `SRUDB.dat`. It was made to draw the usage charts in Task Manager and Settings.",
+    "On Windows 11, SRUM gained a table that records the size, in bytes, of things it measures, a volume (a drive) being one of them. Forensickle gives you one row for each size recorded, with the thing measured in the `app` column, the size, and when the record was written."
+  ],
+  "why": [
+    "This is one of the less studied parts of SRUM, and its use is modest. Read over time, the sizes can show something growing or shrinking, which may line up with data being added or removed.",
+    "It is most useful beside the other SRUM tables. For how full each volume was, see SRUM Volume Usage."
+  ],
+  "notes": [
+    "Microsoft has not published what this table is for. Forensickle reports what the table holds and does not guess beyond that.",
+    "The `app` column here often names a volume or another object and not a program, because SRUM uses the same numbering for everything it tracks.",
+    "This table exists on Windows 11. On older versions of Windows the result is empty.",
+    "Windows holds its newest records in memory before writing them to the database. If the `database_state` column says `dirty`, the last hour or so may be missing."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "teamviewer",
+  "summary": "Records left by TeamViewer, a remote control program: connections made to this machine, connections each user made from it, and TeamViewer's own log.",
+  "what": [
+    "TeamViewer is a program that lets one person see and control another computer over the internet. It is sold for remote support. It keeps a list of connections made to the machine, a list for each user of connections they made from it, and a long running log of its own activity.",
+    "Forensickle reads all three and gives you one row for each line. A connection row shows the other side's TeamViewer ID, the start and end time, the local account involved and the kind of connection, such as remote control or file transfer. For incoming connections it also shows the name the other side gave."
+  ],
+  "why": [
+    "Remote control programs are a common way for an outsider to get into a machine, either installed quietly so they can return, or run by a user who was talked into it. These records show when someone was connected, for how long, and from which TeamViewer ID.",
+    "A connection at a time when nobody should have been using the machine, or from an ID nobody recognises, is worth a closer look."
+  ],
+  "notes": [
+    "A TeamViewer ID identifies an installation of TeamViewer, not a person. The name shown for an incoming connection is whatever the other side had set.",
+    "The log writes its times in local time. Forensickle works out the standard time from the offset the log itself states, and leaves `timestamp` empty where the log never states one.",
+    "These are plain text files that can be deleted or edited, so a missing record does not prove there was no connection.",
+    "If TeamViewer was never installed, this table is empty."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "lnk_files",
+  "summary": "Windows shortcut files from each person's recent items, desktop, Start menu and taskbar. Each one records details of the file it pointed to, including the drive and computer that file was on.",
+  "what": [
+    "A shortcut, or LNK file, is a small file that points at something else. People and programs put them on the desktop and in the Start menu. Windows also makes one by itself, in a hidden Recent folder, each time a person opens a file from File Explorer or from an Open dialog.",
+    "A shortcut holds much more than a path. It keeps a copy of the target's size and dates as they were when the shortcut was last written, the label and serial number of the drive it was on, the network share it was reached through, and the name of the computer the target was on. Forensickle gives you one row for each shortcut, with all of that, plus a check of what is at the target's path now."
+  ],
+  "why": [
+    "Shortcuts in the Recent folder are a record of files a person opened. The shortcut's own creation date is when the target was first opened that way, and its modified date is the last time.",
+    "Because a shortcut keeps its own copy of the details, it can show that a file existed, and on which drive of which computer, long after the file and the drive are gone. A shortcut pointing to a removable drive or a network share is a common way to learn that a document was opened from somewhere outside the machine."
+  ],
+  "notes": [
+    "Shortcuts on the desktop and Start menu are mostly put there by installers. They show a program was installed, not that a person opened it.",
+    "The `target` columns describe the target as it was when the shortcut was last written. The `on_disk` columns describe what is at that path now, which may be a different file or nothing.",
+    "Not every shortcut has every detail. One made by a program often lacks the drive and computer information.",
+    "Windows keeps a limited number of shortcuts in the Recent folder, so older ones are removed as new files are opened."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "messages",
+  "summary": "Every message in the Mac's Messages app: iMessages and text messages, with what was written, who it was with, when it was sent and read, and whether it was later edited, unsent or deleted.",
+  "what": [
+    "The Messages app on a Mac sends and receives iMessages, and text messages too when it is linked to an iPhone. It stores every conversation in one database for each person: the text, the time, who it was with, the group it belonged to, and any files sent along with it.",
+    "Forensickle reads that database and gives you one row for each message, plus a row for each thing that happened in a group chat, such as someone being added or the group being renamed. Where a message was changed afterwards, the row shows when it was edited and each wording it has had, when it was unsent, and when it was put into Recently Deleted or brought back. This table is only made in the fullest profile."
+  ],
+  "why": [
+    "This is a direct record of what people said to each other and when. It shows the content of a conversation, who took part, and whether a message was delivered and read.",
+    "The record of later changes can matter as much as the messages. An edit that changes the meaning of a message, a message taken back, or a conversation moved to Recently Deleted are all visible here, with times."
+  ],
+  "notes": [
+    "The files sent with a message are listed by name, kind and size. The files themselves are not part of this table.",
+    "A message deleted for good is no longer in the database. Messages still sitting in Recently Deleted are.",
+    "Edits, unsending and several other details were added in later versions of macOS. On an older Mac those columns are empty, which does not mean nothing was edited.",
+    "The other party is shown as a phone number or address, not a name."
+  ]
+}

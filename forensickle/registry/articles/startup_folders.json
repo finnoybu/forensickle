@@ -1,0 +1,18 @@
+{
+  "artifact_id": "startup_folders",
+  "summary": "Everything sitting in the Windows Startup folders, which Windows opens automatically when a user signs in, with where each shortcut points.",
+  "what": [
+    "Windows has a Startup folder for each user and one shared by all users. Anything placed in a user's folder is opened when that user signs in, and anything in the shared one is opened for everybody. It is the oldest way to make a program start by itself. Most of what is found there is shortcuts, but a program, script or document put there directly is opened just the same.",
+    "Forensickle gives you one row for each file in these folders. A row shows the file and whose folder it is in, what kind of file it is, and the program that ends up being run. For a shortcut you also get everything the shortcut records: its target, the arguments passed to it, the folder it starts in and details of where the target was when the shortcut was made. Forensickle then looks up the program on disk now and records its times and hashes."
+  ],
+  "why": [
+    "A user can put something in their own Startup folder without any special rights, so it is a usual place for something unwanted to arrange to come back. It is also quick to check, since the folders are normally nearly empty.",
+    "A file that is not a shortcut, a shortcut whose target is a script interpreter with a long list of arguments, or an item created around the time of an incident is worth a closer look."
+  ],
+  "notes": [
+    "Windows keeps a small `desktop.ini` settings file in these folders. It appears with kind `settings` and is not run.",
+    "An item here can be switched off in Task Manager without being deleted. That switch is recorded in the registry. See Autostart Registry Keys.",
+    "A shortcut's details about its target were written when the shortcut was made or last updated. The `on_disk` columns describe the target as it is now.",
+    "An item being present does not show that the user signed in and ran it after it was added."
+  ]
+}

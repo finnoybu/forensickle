@@ -1,0 +1,18 @@
+{
+  "artifact_id": "copilot_cli_sessions",
+  "summary": "One line for each session of GitHub Copilot's coding agent: what it was called, which folder it worked in, when, and how much went on in it.",
+  "what": [
+    "GitHub Copilot's coding agent runs in a terminal and works in sessions. A session is one stretch of work in one folder, and the program gives each its own folder under `.copilot` in the user's profile. In it are a small file describing the session, a running record of everything that happened, and, where the session was held in the VS Code editor, a note from the editor.",
+    "Forensickle puts those files together and gives you one row for each session. You get its name and summary, the folder and code repository it was in, when it was created and last changed, and counts taken from its record: how many requests the person made, how many replies came back, how many tools were called and how many commands were started."
+  ],
+  "why": [
+    "This is the overview. It tells you at a glance which projects the agent was used on, on which days, and which sessions were busy and which were a single question. The first request typed is shown where the editor kept it, which is often enough to tell what a session was for.",
+    "From here you can take a session's id to GitHub Copilot CLI Events to read what was said and done in it, step by step."
+  ],
+  "notes": [
+    "The counts come from the lines of the session's record that could be read. If the record is damaged or cut short, the counts will be low.",
+    "A command is counted where the record says it was started. That does not say it finished or succeeded.",
+    "Some columns are filled only for sessions held in the VS Code editor. For a session run purely in a terminal they are empty.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

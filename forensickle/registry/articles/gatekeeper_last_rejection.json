@@ -1,0 +1,17 @@
+{
+  "artifact_id": "gatekeeper_last_rejection",
+  "summary": "The most recent time this Mac refused to open a program, and when that was.",
+  "what": [
+    "Gatekeeper is the part of macOS that checks a program before it is allowed to open, and refuses ones that fail its checks. When it refuses something, it leaves a small file noting the refusal. Each new refusal replaces the last, so the file only ever describes the most recent one.",
+    "Forensickle reads that file and gives you a single row: when the refusal happened, the malware type macOS recorded if there was one, and everything else the file says."
+  ],
+  "why": [
+    "A refusal means someone, or something, tried to open a program that macOS would not accept. Knowing when that last happened gives you a moment to look at more closely in other tables, such as Quarantine Events for what had been downloaded around then, and XProtect Events and Execution Policy for what else the Mac's protections noted."
+  ],
+  "notes": [
+    "Only the latest refusal is kept. Earlier ones are overwritten and there is no count of them.",
+    "If Gatekeeper has never refused anything on this Mac, the file does not exist and the table is empty.",
+    "A refusal is not proof of malware. Gatekeeper also refuses ordinary programs that are unsigned or damaged.",
+    "The file's own dates describe the file. The `rejected_at` column is the time of the refusal itself."
+  ]
+}

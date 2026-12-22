@@ -1,0 +1,17 @@
+{
+  "artifact_id": "claude_code_history",
+  "summary": "Every request a user typed into Claude Code, with the time, the folder they were working in and anything they pasted in.",
+  "what": [
+    "Claude Code remembers what you typed so that you can bring an earlier request back. It keeps the list in one file per user, `history.jsonl`, and adds a line each time a request is entered, whichever project it was typed in.",
+    "Forensickle gives you one row for each line: the request as typed, when it was typed, the folder Claude Code was running in, the session, and the contents of anything that was pasted into the request."
+  ],
+  "why": [
+    "This is the plainest record of what a person asked the assistant to do, in their own words and in time order, across every project. It is much shorter than the transcripts and a good place to start.",
+    "Pasted material is kept alongside the request. If someone pasted in a block of text or code, you can see what it was."
+  ],
+  "notes": [
+    "This table holds only what the user typed. The assistant's replies and actions are in Claude Code Transcripts.",
+    "A request appearing here means it was entered. What the assistant then did, and whether it was allowed to, is a question for the transcript of that session.",
+    "This table is experimental. Claude Code changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

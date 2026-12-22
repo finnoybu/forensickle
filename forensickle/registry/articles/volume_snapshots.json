@@ -1,0 +1,18 @@
+{
+  "artifact_id": "volume_snapshots",
+  "summary": "The saved earlier states of the Mac's disks, such as the hourly ones Time Machine makes. It tells you which points in the past still exist on the machine.",
+  "what": [
+    "A Mac's disk can hold snapshots: frozen pictures of the whole disk as it was at one moment. Time Machine makes one every hour, a system update makes one of the system before changing it, and other programs can make their own. A file deleted after a snapshot was taken is still inside that snapshot.",
+    "Forensickle asks the Mac's own disk tool which snapshots each disk is holding and gives you one row for each, with its name, what kind it is, the time written into a Time Machine snapshot's name, and whether the system is allowed to remove it to free up room."
+  ],
+  "why": [
+    "This tells you what earlier states of the Mac still exist and from when. If something was deleted recently and a snapshot from before then is listed, the file may still be recoverable from it by someone with the right tools.",
+    "It is also a small record of the Mac's routine: regular Time Machine snapshots show the machine was on and backing up at those times, and an update snapshot shows roughly when the system was last updated."
+  ],
+  "notes": [
+    "Forensickle only lists the snapshots. It does not open them or copy anything out of them.",
+    "Snapshots do not last. The system removes them as they age or when it needs the room, so the list usually reaches back a short way.",
+    "The kind is worked out from the snapshot's name, and only Time Machine snapshots carry a time in their name.",
+    "Only disks that were attached and in use when Forensickle ran are checked."
+  ]
+}

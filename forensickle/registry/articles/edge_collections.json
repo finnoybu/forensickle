@@ -1,0 +1,18 @@
+{
+  "artifact_id": "edge_collections",
+  "summary": "The pages, notes and pictures a person gathered in Microsoft Edge's Collections feature, with the collection each belongs to and when it was added.",
+  "what": [
+    "Collections is a feature of Microsoft Edge for gathering things while browsing. A person makes a collection, gives it a title, and adds web pages, pictures and notes of their own to it. Edge keeps all of this in a database in each browser profile.",
+    "Forensickle gives you one row for each item in each collection. It shows the collection's title, the item's title and type, where the item came from, any text saved with it, any comments made on it, and when it was added and last changed. A collection with nothing in it gets a row of its own."
+  ],
+  "why": [
+    "Like bookmarks, a collection is something a person put together on purpose. It can show what they were researching or planning, and the titles and notes are in their own words.",
+    "An item can keep text from a page as it was when it was saved, which may differ from what the page says today."
+  ],
+  "notes": [
+    "Only Edge has this feature. If nobody used Collections, the table is empty.",
+    "Collections can sync through the person's Microsoft account, so an item may have been added on another device.",
+    "Pictures and saved copies kept with an item are not copied into the table. Only their sizes are shown.",
+    "A row with `collection_only` true stands for an empty collection and has no item."
+  ]
+}

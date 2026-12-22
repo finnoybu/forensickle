@@ -1,0 +1,17 @@
+{
+  "artifact_id": "finder_recents",
+  "summary": "The places Finder remembers each person going on their Mac: folders opened recently, paths typed into Go to Folder, and places files were recently moved or copied to.",
+  "what": [
+    "Finder, the Mac's file browser, keeps a few short lists to save you time. It remembers the folders you opened lately so it can offer them in the Go menu, what you typed into the Go to Folder box, and the folders you recently moved or copied files into. These are saved in Finder's settings file for each person.",
+    "Forensickle reads that file and gives you one row for each place, with which list it came from and its position in that list. For a recent folder it also gives the name and identifier of the disk the folder was on."
+  ],
+  "why": [
+    "These lists reflect things a person did by hand. A path typed into Go to Folder is especially telling, because it means someone knew where they wanted to go, often a hidden folder that is not reachable by clicking.",
+    "The move and copy list shows where files were sent, and the disk details on recent folders can show that an external drive was browsed, even if that drive is no longer attached."
+  ],
+  "notes": [
+    "The lists are short and only hold the latest entries. Older ones drop off.",
+    "The lists have an order but no time for each entry, so you can tell what came later but not exactly when.",
+    "A destination in the move and copy list does not say which files were moved there."
+  ]
+}

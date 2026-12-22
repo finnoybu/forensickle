@@ -1,0 +1,18 @@
+{
+  "artifact_id": "notepad_windows",
+  "summary": "Each Notepad window that was open on Windows 11, with the tabs it held and which one was in front. It lets you put Notepad's saved tabs back into the windows they sat in.",
+  "what": [
+    "Notepad on Windows 11 reopens the way you left it, tabs and all, even text you never saved. To do that it keeps small files in its own folder inside each user's profile: one set for the tabs and one set for the windows. The window files say which tabs each window held, in what order, which tab was showing, and where the window sat on the screen.",
+    "Forensickle gives you one row for each of those window files. The text of the tabs is not here. It is in Notepad Tabs, and the tab identifiers in this table are the link between the two."
+  ],
+  "why": [
+    "On its own this table says little, but beside Notepad Tabs it shows how someone's notes were laid out: which tabs were open together in one window, and which one they were looking at when Notepad last saved its state.",
+    "That can help when a tab's text matters and you want to know what else was open alongside it."
+  ],
+  "notes": [
+    "The `tabs` column holds identifiers, not text or file names. Look the identifiers up in Notepad Tabs to see what each tab was.",
+    "`active_tab` counts from 0, so 0 means the first tab in the list.",
+    "The times in the table belong to Notepad's own state file. They say when Notepad last wrote the file, not when a person typed something.",
+    "If `checksum_ok` is false or `error` is filled in, the file did not read cleanly and the row may be incomplete."
+  ]
+}

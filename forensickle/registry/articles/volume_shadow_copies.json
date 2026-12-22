@@ -1,0 +1,17 @@
+{
+  "artifact_id": "volume_shadow_copies",
+  "summary": "The saved earlier states of a drive that Windows is keeping, with when each was made. It tells you which points in the past could still be looked at.",
+  "what": [
+    "Windows can take a shadow copy of a drive: a frozen picture of everything on it at one moment. It does this for features such as System Restore and backups. A shadow copy holds the drive as it was then, including files that have since been deleted or changed.",
+    "Forensickle asks Windows which shadow copies it is keeping and gives you one row for each, with when it was made and which drive it is of. It also gives one row for each drive that has space set aside for shadow copies, showing how much is used and how much is allowed. The `record` column tells the two kinds of row apart."
+  ],
+  "why": [
+    "This tells you what earlier states of the machine still exist and from when. If something was deleted last week and there is a shadow copy from the week before, the file may still be recoverable from it by someone with the right tools.",
+    "It can also show when there are fewer copies than you would expect. Shadow copies are sometimes deleted on purpose, for instance by malicious software that wants to stop files being restored, so a machine with none, or with very little space allowed for them, is worth a closer look."
+  ],
+  "notes": [
+    "Forensickle only lists the shadow copies. It reads nothing out of them and does not create, open or change any.",
+    "Having no shadow copies is not unusual. Many machines have the feature turned off, and Windows removes old copies by itself when space runs short.",
+    "Most of the true or false columns describe technical properties of a copy and rarely matter to a general reader."
+  ]
+}

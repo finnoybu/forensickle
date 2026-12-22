@@ -1,0 +1,18 @@
+{
+  "artifact_id": "spotlight_shortcuts",
+  "summary": "What each person typed into Spotlight on this Mac and which result they picked, with when they last picked it.",
+  "what": [
+    "Spotlight is the search box that opens when you click the magnifying glass or press Command and Space. It learns from you: for each thing you type, it remembers which result you chose, so it can offer that one first next time. It keeps this in a small settings file for each person.",
+    "Forensickle reads that file and gives you one row for each thing typed, with the name and location of the result picked and when it was last picked. Where the result is a file or application, it also checks whether it is still there."
+  ],
+  "why": [
+    "This is a record of something done by hand: a person typed these letters and chose this application, file or setting. It can show which programs someone starts from Spotlight, and it can name applications or files that have since been removed.",
+    "The typed text is often only a few letters, as far as the person got before picking, which also tells you a little about habit."
+  ],
+  "notes": [
+    "Spotlight keeps only the latest pick for each thing typed. Typing the same letters and choosing something else replaces the earlier entry.",
+    "`last_used` is the most recent time the result was picked for that text. Earlier times are not kept.",
+    "Searches where the person picked nothing are not recorded.",
+    "The `on_disk_` columns describe what is at the path at the time of collection."
+  ]
+}

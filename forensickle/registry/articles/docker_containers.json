@@ -1,0 +1,18 @@
+{
+  "artifact_id": "docker_containers",
+  "summary": "The containers Docker has on this Linux machine, running or stopped: what each one ran, when, how much of the machine it was allowed to reach, and what it printed to its log.",
+  "what": [
+    "A container is a program packaged together with everything it needs and run in its own walled-off space on the machine. Docker is one of the common tools for running them. For each container, the Docker engine keeps a folder with two settings files and a log of whatever the container's program printed. It also keeps a list of the names its images, the packages containers are started from, are known by.",
+    "Forensickle reads those files directly and gives you three kinds of row, told apart by the `record` column: one for each container, one for each line a container wrote to its log, and one for each image name. Containers run by an ordinary user without root are read too."
+  ],
+  "why": [
+    "Containers are an easy way to run software on a machine without installing it, so they can hold activity that shows up nowhere else. A container's row tells you what command it ran, from which image, when it was created, started and finished, and how it ended.",
+    "The row also says how the host let it run. A container that was given full privileges, that had folders of the host mounted into it, that shared the host's processes or network, or that opened ports to the outside had more reach than most. Those are the rows worth reading slowly."
+  ],
+  "notes": [
+    "A container's environment is given as it was set, and that often includes passwords and access keys. Treat this table as you would the secrets themselves.",
+    "The files are read whether or not Docker is running, so stopped containers are here. A container whose folder has been deleted leaves nothing.",
+    "The log rows are what the container's program printed, not a record of everything done inside it.",
+    "Image rows give names and identifiers only, not what an image contains. Other container tools have their own tables: see Podman Containers and containerd Containers and Kubernetes Pods."
+  ]
+}

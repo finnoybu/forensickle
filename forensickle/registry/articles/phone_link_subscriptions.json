@@ -1,0 +1,18 @@
+{
+  "artifact_id": "phone_link_subscriptions",
+  "summary": "The SIMs in a phone linked to this computer with Phone Link: the carrier, the phone's number, and its messaging settings.",
+  "what": [
+    "Phone Link is the Windows app that connects a phone to a computer, so that the phone's messages, calls, notifications and photos can be handled from the computer's screen. To send text messages on the phone's behalf, it needs to know about the phone's SIMs: which carrier each belongs to, what its number is, and what kinds and sizes of message it allows. It keeps those details in the same database as the messages.",
+    "Forensickle gives you one row for each SIM, with its slot in the phone, its country, the carrier's name and the number, followed by the messaging settings named as the database names them."
+  ],
+  "why": [
+    "The main thing here is the phone number. It identifies the phone that was linked to the computer, and through the carrier it can identify the account holder.",
+    "A phone with two SIMs gets two rows, which can show a second number the person uses."
+  ],
+  "notes": [
+    "Most of the columns are technical limits on message sizes. They are there for completeness, and the name, number and country are what most readers need.",
+    "The number is whatever the phone reported. Some phones report none, and the column is then empty.",
+    "This is a copy held on the computer, limited to what Phone Link synced. It may be far from everything on the phone.",
+    "The `device` column is the name of the folder Phone Link keeps for a phone. It is how you tell phones apart, but it is not the phone's name."
+  ]
+}

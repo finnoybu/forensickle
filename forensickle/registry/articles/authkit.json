@@ -1,0 +1,18 @@
+{
+  "artifact_id": "authkit",
+  "summary": "What the Apple account on this Mac has been used for: apps and sites signed in to with it, the other devices on the same account, and private email addresses made for it.",
+  "what": [
+    "A Mac signed in to an Apple account runs a background program that handles sign-ins with that account. It keeps databases of what it knows. One covers each app or site the person signed in to using their Apple account: its developer, what it was given (a name, an email address), and when. Another covers every device signed in to the same account, with its name, model, serial number and system version. The databases also hold devices removed from the account, and the private email addresses Apple makes so a developer does not see the person's real address.",
+    "Forensickle gives you one row for each of these, and the `record` column says which kind a row is."
+  ],
+  "why": [
+    "The device list names the person's other equipment: phones, tablets and other computers on the same account. That tells you where else their data may be, and a device nobody recognises on the account is worth a closer look.",
+    "The list of apps shows which services they use the account for, and when they first signed in to each."
+  ],
+  "notes": [
+    "A device in the list is signed in to the account. It does not show that the device was ever near this Mac.",
+    "The app list covers sign-ins made with the Apple account. Services signed in to with a separate user name and password are not here.",
+    "For an app, `created` is when it was first signed in to. Later sign-ins are not recorded.",
+    "Some columns, such as `circle_status`, hold Apple's own numbers and are given as stored."
+  ]
+}

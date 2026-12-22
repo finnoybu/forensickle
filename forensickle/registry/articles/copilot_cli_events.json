@@ -1,0 +1,18 @@
+{
+  "artifact_id": "copilot_cli_events",
+  "summary": "The full record of each session of GitHub Copilot's terminal coding agent, event by event: what was asked and answered, the tools called, commands run and files named.",
+  "what": [
+    "GitHub Copilot has a coding agent that runs in the terminal. It takes a request in words and acts on it by reading files, changing them and running commands. For each session it keeps a file called `events.jsonl`, in a folder for that session under `.copilot` in the user's profile, and adds a line for every event: a message from the user, a reply, a tool starting or finishing, the session starting or shutting down.",
+    "Forensickle gives you one row for each event. A row has the time, the session, the kind of event, the words, the tool called with what it was given and what it gave back, the commands and file paths among those, and the folder, repository and branch the session was in."
+  ],
+  "why": [
+    "This is as close as you can get to replaying what happened in a session. It shows what a person asked for, what the agent did about it, which commands were started on the machine, and whether each tool succeeded.",
+    "The event that ends a session can also record which files were changed and how many lines were added and removed."
+  ],
+  "notes": [
+    "A user's message can appear twice on a row: as typed in `text`, and in `transformed_text` as it was sent on with what the program added to it. Only the first is the person's own words.",
+    "Some of an event's contents are not shown. The `other_fields` column lists the names of what was left out, and the original file has the rest.",
+    "This is the terminal agent from GitHub. Microsoft's Copilot app is a different program and is not read here.",
+    "This table is experimental. The agent changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "copilot_cli_checkpoints",
+  "summary": "The running summaries GitHub Copilot's terminal coding agent writes of a session as it goes, each kept as a text file.",
+  "what": [
+    "GitHub Copilot has a coding agent that runs in the terminal. It takes a request in words and works on it by using tools and running commands. As a session goes on, the agent writes summaries of where things stand, called checkpoints, and saves each one as a text file in the session's folder under `.copilot` in the user's profile.",
+    "Forensickle gives you one row for each checkpoint file: the session, the file's name and number, its full text, its size, its dates and the SHA-256, which is a fingerprint of its contents."
+  ],
+  "why": [
+    "A checkpoint is the agent's own account of what had been done so far. Reading the checkpoints in order is a quick way to learn what a session was about without going through every event.",
+    "The file dates show when each summary was written."
+  ],
+  "notes": [
+    "A checkpoint is a summary the agent wrote. It can leave things out or get them wrong. For what actually happened, see GitHub Copilot CLI Events.",
+    "Not every session has checkpoints, so a session with no rows here may still have plenty of activity.",
+    "This is the terminal agent from GitHub. Microsoft's Copilot app is a different program and is not read here.",
+    "This table is experimental. The agent changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "artifact_id": "amcache_mare",
+  "summary": "A small, little-documented part of the Windows software inventory. Each entry names a file by its full path.",
+  "what": [
+    "Windows keeps an inventory of the software on a machine so that it can tell whether programs and drivers will keep working after an update. It stores that inventory in a small registry file of its own called the Amcache hive, and refreshes it from time to time in the background. Among its sections is one called `Mare`. Microsoft does not say what it is for.",
+    "Forensickle gives you one row for each entry under it. Each entry holds a value called `restore`, which ends in a file's path. The table shows that value as stored, the path taken from it, whatever came before the path, and anything else the entry holds."
+  ],
+  "why": [
+    "The reason to look here is the paths. A file named in this list is one Windows had cause to note, and it may be a file that is no longer on the disk. That can be a lead to follow up in the better understood parts of the inventory, such as Amcache Files, or in Prefetch."
+  ],
+  "notes": [
+    "What an entry here means is not established. Treat a path as a pointer to look elsewhere, not as a sign that the file was run or installed.",
+    "On many machines this section is empty or missing, and the table will be too.",
+    "The `key_last_write` time says when Windows last wrote the entry. What happened to the file at that moment is not known."
+  ]
+}

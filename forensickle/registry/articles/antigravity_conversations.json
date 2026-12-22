@@ -1,0 +1,17 @@
+{
+  "artifact_id": "antigravity_conversations",
+  "summary": "A list of the conversations Antigravity CLI knows about, with each one's title, folder, length and last activity. Use it to see what was worked on and when.",
+  "what": [
+    "Antigravity CLI is Google's coding assistant for the terminal. You type a request in words and it reads files, changes them and runs commands to carry it out. So that it can show you your past conversations and let you pick one up again, it keeps a small database listing them, called `conversation_summaries.db`.",
+    "Forensickle reads that database and gives you one row for each conversation: its title, a short preview, the folder it was held in, how many steps it ran to, when it was last changed and when someone last typed into it."
+  ],
+  "why": [
+    "This is the table of contents for a person's work with Antigravity CLI. It shows which folders the assistant was pointed at and when each conversation was last active, which helps you decide which ones to read in full.",
+    "Where the database records that a conversation was started from another one, the row names its parent, so you can follow the chain."
+  ],
+  "notes": [
+    "This table lists conversations. It does not hold what was said in them. For that, see Antigravity Conversation Steps.",
+    "Part of each database row is stored in a packed form that Forensickle does not decode. What you see is the part that is stored plainly.",
+    "This table is experimental. Antigravity CLI changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

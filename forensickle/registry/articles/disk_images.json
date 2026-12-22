@@ -1,0 +1,18 @@
+{
+  "artifact_id": "disk_images",
+  "summary": "The disk images open on the Mac at the moment Forensickle ran. A disk image is a single file that behaves like a disk when opened.",
+  "what": [
+    "A disk image is a file, often ending in `.dmg`, that the Mac can open as though it were a disk plugged in. Software is commonly delivered this way, and people also use images as containers for files, sometimes encrypted with a password. While an image is open it is said to be attached, and its contents show up as a volume like any other drive.",
+    "Forensickle asks the system which images are attached, using the Mac's own `hdiutil` tool, and gives you one row for each. You get the image file, its kind, whether it is encrypted and whether it can be written to, its size, who attached it, and where its volumes appear."
+  ],
+  "why": [
+    "Files inside an image are on no disk once the image is closed, and the image file itself may be anywhere: a download, an external drive, a network share. An attached image is therefore a place files could be kept or worked on out of ordinary view.",
+    "An encrypted, writable image that is open at the time of collection is worth a closer look, because it is readable now and may not be later."
+  ],
+  "notes": [
+    "This is the moment of collection only. Images opened and closed earlier leave nothing here.",
+    "An empty table simply means nothing was attached when Forensickle ran.",
+    "Most attached images are harmless, such as an installer someone has not yet ejected.",
+    "The table lists the images, not what is inside them. For the contents of a mounted volume, see File Listing."
+  ]
+}

@@ -49,7 +49,7 @@ const experimental = artifact.category === 'AI Tools';
 <dt>Comes from</dt><dd>{list(kinds)}</dd>
 <dt>Collected in</dt><dd>{profiles.length ? list(profiles.map((p) => PROFILE[p])) : 'Only when asked for by name'}</dd>
 <dt>In the report</dt><dd>{parsedOn.length === systems.length ? 'A table you can read' : parsedOn.length ? `A table on ${list(parsedOn.map((s) => s.name))}; kept as files elsewhere` : 'Kept as files, not yet a table'}</dd>
-<dt>Checked against</dt><dd>{tools.length ? list(tools) : 'No other tool yet'}</dd>
+<dt>Checked against</dt><dd>{tools.length ? list(tools) : 'No comparison on record'}</dd>
 <dt>Name in a package</dt><dd><code>{artifact.id}</code></dd>
 </dl>
 {experimental && <p class="flag">Experimental. Checked on one install of the tool.</p>}
@@ -131,7 +131,7 @@ const experimental = artifact.category === 'AI Tools';
 {tools.length ? (
   <p>Forensickle's result for this artifact was set beside {list(tools)}, column by column and on the same machine, {systems.filter((s) => artifact.systems[s.id].compared_with.length).length === systems.length ? 'on every system it is found on' : `on ${list(systems.filter((s) => artifact.systems[s.id].compared_with.length).map((s) => s.name))}`}.</p>
 ) : (
-  <p>No other tool has been set beside Forensickle for this artifact yet. It is tested against made-up data, which shows the reading works but not that it matches what another tool would say.</p>
+  <p>No side-by-side comparison with another tool is on record for this artifact. Its reading is tested against made-up data. Some artifacts were also compared by hand, and the project's parity notes say which.</p>
 )}
 </section>
 

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "physical_disks",
+  "summary": "The disk drives attached to the Windows machine at the moment Forensickle ran, with each one's model, serial number, connection and size.",
+  "what": [
+    "Windows knows about every disk drive currently attached to it, inside the case or plugged in from outside. Forensickle asks Windows for that list while the machine is running and reports the answer as given.",
+    "You get one row for each drive: its model, maker and serial number, its firmware version, how it is connected (USB, for example), whether Windows counts it as fixed, removable or external, its size, and how many partitions it has."
+  ],
+  "why": [
+    "This is the inventory of storage at the moment of collection. It tells you whether an external drive was plugged in at the time, and it gives you serial numbers to quote and to match.",
+    "A removable drive's serial number is what Windows' records of past USB devices carry, so a drive listed here can be matched against USB Storage Devices to learn when it was first and last connected. Partition Table names disks the same way, so the two can be read together."
+  ],
+  "notes": [
+    "This is the present only. Drives that were attached earlier and unplugged are not here. For history, see USB Storage Devices.",
+    "Sizes are as Windows reports them and can differ slightly from the figure printed on the drive.",
+    "Some drives and enclosures report a serial number that is blank or not their own. Treat a serial as a strong hint, not a guarantee.",
+    "This table is only produced when Forensickle runs on the live machine."
+  ]
+}

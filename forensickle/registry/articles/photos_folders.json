@@ -1,0 +1,17 @@
+{
+  "artifact_id": "photos_folders",
+  "summary": "The folders the Windows Photos app looked through for pictures, for each account, with how many items each one held.",
+  "what": [
+    "The Photos app on Windows builds its own index of the pictures and videos it finds, so it can show them quickly. As part of that it keeps a list of the folders it went through, with how many items it found in each and when each folder was created and changed. The index lives in a database in each user's profile.",
+    "Forensickle gives you one row for each folder in that index. The pictures themselves are listed in Photos App Library, which reads the same database."
+  ],
+  "why": [
+    "This is a quick way to see where a person's pictures and videos were kept: which folders, on which drives, and roughly how many in each. A folder on a drive that is no longer attached can still be listed here.",
+    "It works best as a map for the Photos App Library table, which has the detail for each file."
+  ],
+  "notes": [
+    "This comes from the older Photos app's database. A machine that only ever had the newer app may have nothing here.",
+    "A folder is listed because the Photos app indexed it. That does not mean the user opened it or looked at what was in it.",
+    "The item count is what the app recorded when it indexed the folder and may not match what is there now."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ntfs_logfile",
+  "summary": "The short-term log a Windows drive keeps of changes to its own bookkeeping. It covers only the last minutes to hours, but in fine detail, including files created, renamed, deleted or given new dates.",
+  "what": [
+    "Before a Windows drive changes its own records, such as the entry for a file or the list of names in a folder, it first writes down what it is about to do in a log called `$LogFile`. If the machine crashes halfway through, Windows uses the log to put the drive right. The log has a fixed size and is written over from the start once it is full, so on a busy drive it covers minutes to hours.",
+    "Forensickle reads the log and gives you one row for each record it can find, with what the record did, which file it was about, and where the record says so, the file's name, folder, size and dates."
+  ],
+  "why": [
+    "For the short time it covers, this is the most detailed account there is of what happened on the drive. It can show a file being created, renamed or deleted step by step, and it can show a file's dates being changed, including being set back to an earlier time, along with what was there before.",
+    "That makes it most useful when you are looking at something that happened shortly before the data was collected. For a longer but less detailed history, see USN Journal (System Drive)."
+  ],
+  "notes": [
+    "It reaches back a short way only. Anything older has been written over.",
+    "This is a low-level log written for Windows, not for people. One ordinary action, such as saving a file, produces many rows, and the `details` column is the easiest place to start reading.",
+    "Some records are cut short or have lost their context because the log was partly overwritten. Columns say when a record is incomplete or when the file it names was worked out and may be wrong.",
+    "The records carry no time of their own. The times shown are the file dates held inside a record's data, where it has any."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "mapped_drives",
+  "summary": "The network folders each user attached as drive letters, and the folder addresses they typed into the Map Network Drive box.",
+  "what": [
+    "In Windows you can attach a shared folder on another computer to a drive letter, so that it appears as, say, the `Z:` drive. This is called mapping a network drive. If you ask Windows to reconnect the drive each time you sign in, it remembers the mapping in your part of the registry, the database where Windows stores settings. Windows also remembers the folder addresses typed into the Map Network Drive box, most recent first.",
+    "Forensickle gives you one row for each remembered drive, with its letter and the shared folder it leads to, and one row for each address in the typed list."
+  ],
+  "why": [
+    "This table shows which other computers and shared folders a user was connected to, by name. If you are asking where a file could have been copied to or opened from, a mapped drive is an obvious candidate.",
+    "The typed list can name servers and folders that are no longer mapped, which reaches further back than the current drives do. A share on a machine nobody recognises is worth a closer look."
+  ],
+  "notes": [
+    "Only drives set to reconnect at sign-in are remembered here. A drive mapped just for one session leaves no row.",
+    "A row means the mapping was set up. It does not show that the drive was connected at any particular time, or what was done on it.",
+    "The typed list has no time for each entry, only its place in the order. The newest is first.",
+    "If a mapping was set up to sign in under a different account, the `user_name` column gives that account's name. No password is kept here."
+  ]
+}

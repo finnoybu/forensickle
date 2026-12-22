@@ -1,0 +1,16 @@
+{
+  "artifact_id": "dpapi_keys",
+  "summary": "The key files Windows uses to protect each user's stored secrets. They are kept so that someone can later open what that user's programs saved. Nothing is decrypted.",
+  "what": [
+    "Windows has a built-in service, the Data Protection API or DPAPI, that programs use to lock away things like saved passwords. Behind it, Windows makes master keys for each user and keeps them as small files in the user's profile. The master keys are themselves encrypted under the user's password. Beside them is `CREDHIST`, a file Windows uses so that older master keys still work after a password change.",
+    "Forensickle copies these files exactly as they are. They are not turned into a table, and nothing is decrypted or read out of them."
+  ],
+  "why": [
+    "Many programs save secrets through DPAPI, and what they save cannot be read without the right master key. If an examiner later needs to open something a user's programs stored, these files are part of what that takes, together with the user's password. Collecting them now means that option is still there after the machine has changed or gone."
+  ],
+  "notes": [
+    "There is no table for this artifact. You get the files only, and only if the collection was set to keep source files.",
+    "The keys are encrypted under the user's password, so having the files does not by itself open anything. They should still be handled with care.",
+    "Finding several key files for one user is normal. Windows makes new ones from time to time and keeps the old ones."
+  ]
+}

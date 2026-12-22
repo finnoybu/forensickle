@@ -1,0 +1,18 @@
+{
+  "artifact_id": "login_items",
+  "summary": "What this Mac is set to open at login or run in the background, taken from the same list macOS shows under Login Items in System Settings.",
+  "what": [
+    "Since macOS 13, one service keeps track of everything that starts by itself: the applications a user chose to open at login, and the background helpers that applications have installed. It is the list you see under Login Items in System Settings, with a switch beside each entry. For each item macOS records the developer it belongs to, what it runs, and whether the user has it turned on. From macOS 10.13 to macOS 12 there was a simpler list for each user, holding only the applications opened at login.",
+    "Forensickle reads these lists and gives you one row for each item. A row shows the item's name and developer, what kind of thing it is, the program it runs, whether it is enabled and allowed, and the application it belongs to. It also looks up the program on disk now and records its times and hashes."
+  ],
+  "why": [
+    "This is macOS's own answer to the question of what starts by itself on this Mac, gathered in one place and tied to the applications responsible. It is a good companion to Launch Agents and Launch Daemons, because it adds two things those files lack: who the developer is, and whether the person using the Mac left the item switched on.",
+    "An item with no developer name, one the user was never told about, or one whose program is no longer where the list says it is, is worth a closer look."
+  ],
+  "notes": [
+    "When macOS moves to a new version of the list it leaves the old file behind, so the same item can appear twice. The `store_version` and `path` columns tell the copies apart, and the highest version is the one in use.",
+    "A user is identified by a code, not a name. The `uid` column gives the user's number where the code contains one. Items for the machine as a whole, where the launch daemons are listed, have a `uid` of -2.",
+    "The earlier per-user list, from before macOS 13, says nothing about whether an item was turned on or allowed, so those columns are empty for its rows.",
+    "A disabled item is still worth noting. It was installed, and somebody or something switched it off."
+  ]
+}

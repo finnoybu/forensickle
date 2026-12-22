@@ -1,0 +1,17 @@
+{
+  "artifact_id": "core_analytics",
+  "summary": "Running tallies the Mac keeps of things the system and its programs did, such as how many times something happened in a day or a week.",
+  "what": [
+    "Parts of macOS report small events to a system service as they work: a program was launched, a file was checked, a feature was used. The service does not keep the events themselves. It keeps counts of them, grouped by the details that came with them, such as which program and what the result was, over a period of a day, a week or longer. Apple uses these tallies to understand how its software behaves.",
+    "Forensickle reads the counts from the service's database and gives you one row for each count. A few things are kept differently: some rows are a single event kept as it came, with its time, and some are plain facts about the machine. The `record` column says which kind a row is. Older versions of macOS wrote the same tallies out as files, and those are read too."
+  ],
+  "why": [
+    "A tally can show that a program was used during a period even when nothing else on the Mac recorded it, and roughly how much. That is useful for confirming that something was in use in a given day or week, or for noticing a program you did not expect to see at all."
+  ],
+  "notes": [
+    "A count says that something happened so many times in a period. It does not say when in that period, or in what order.",
+    "The names of what is counted come from Apple's own definitions, kept in a second database. Where that database was not collected, the counts are still shown but with numbers in place of names, and `labelled` is false.",
+    "Apple does not explain most of these counters. Many are about the inner workings of the system and say nothing about what a person did.",
+    "A period with no end time is one that was still being counted when the data was collected."
+  ]
+}

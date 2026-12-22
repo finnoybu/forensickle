@@ -1,0 +1,18 @@
+{
+  "artifact_id": "power_log",
+  "summary": "About a week of detailed activity kept by the part of the Mac that accounts for energy use: programs starting and ending, the app in front, sleep and wake, and data sent and received.",
+  "what": [
+    "A Mac keeps a detailed log of what used power and when, so that it can explain where the battery went. To do that it has to note a great many things: every program that started and ended, which app was in front, each time the Mac slept and woke and why, which programs kept it awake, how much each program sent and received over the network, and events from Bluetooth, the camera, audio devices and displays. The log covers about the last week and is turned over into compressed archives as it goes.",
+    "Forensickle reads the current log and its archives and gives you one row for each row of the tables it knows. The `record` column says what kind of event a row is, such as `process_start`, `frontmost_app` or `power_state`. The details that do not have a column of their own are in `values`."
+  ],
+  "why": [
+    "For the week it covers, this is one of the fullest accounts of what a Mac was doing. It can show when a program started and stopped, when someone was at the machine and which app they were looking at, when the lid was closed, and which program was moving data over the network.",
+    "The camera, Bluetooth and location rows can add detail that is hard to find elsewhere, such as when the camera was in use."
+  ],
+  "notes": [
+    "It reaches back only about a week. Anything older has been dropped.",
+    "The log runs on a clock of its own and records how far that clock is from the system's. Forensickle has already applied the correction to `time`, and shows the amount in `time_offset_seconds`.",
+    "The `event` numbers are the system's own codes. Apple does not publish their meanings, so they are shown as they are.",
+    "The log's layout changes between versions of macOS. Forensickle reads the tables it knows and leaves the rest, so the table is not everything the log holds."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "spotlight_store",
+  "summary": "The index that Spotlight, the Mac's search, keeps about every file: names, dates, sizes, kinds, where a download came from and how often something was opened. Some entries outlive the files they describe.",
+  "what": [
+    "Spotlight is the search built into the Mac. To answer quickly it keeps an index of every file on the disk, noting each file's name, kind, size and dates, and extras such as when it was last opened, how many times, and the web addresses a download came from. Programs can also hand Spotlight descriptions of their own items, and those are kept in a separate index for each person.",
+    "Forensickle reads these indexes and gives you one row for each item. It also reads the previous copy of the index that macOS keeps beside the current one. The much larger files that only exist to make searching fast are not collected."
+  ],
+  "why": [
+    "Spotlight notes things about a file that the disk itself does not: the last time it was opened, how often and on which days, and where it was downloaded from. That can help show whether a file was actually used, not only that it was there.",
+    "The index is kept apart from the files, so an entry can still be there after the file has been deleted. That makes this another place to look for files that are gone."
+  ],
+  "notes": [
+    "An entry here does not mean the file still exists.",
+    "Spotlight does not index everything. Folders it has been told to skip, and disks with indexing turned off, leave nothing here.",
+    "A path is worked out from what the index knows of the folders above the file. Where that chain is incomplete the path does not begin with `/` and is only the part that could be worked out.",
+    "Some older Macs use an earlier layout of the index that Forensickle does not read. The table says so when it meets one."
+  ]
+}

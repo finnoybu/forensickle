@@ -1,0 +1,18 @@
+{
+  "artifact_id": "registry_system",
+  "summary": "Everything in the Windows registry files that belong to the machine as a whole, listed key by key and value by value, with when each key was last written.",
+  "what": [
+    "The registry is Windows' central store of settings. It is arranged like a tree of folders, called keys, that hold named values. It is kept on disk in a few files called hives. The machine's own hives are SYSTEM, SOFTWARE, SAM, SECURITY and DEFAULT, and between them they hold how Windows is set up, what is installed, the local accounts and much more.",
+    "Forensickle sets out the whole of those hives. You get one row for each value, with the key it is in, its name, type and contents, and when that key was last written. A key with no values gets a row of its own, so every key is here."
+  ],
+  "why": [
+    "Other tables in the report read particular keys and explain what they mean. This one is for the questions nobody wrote a table for. Any key can be looked up, so if you have read that a certain program leaves a certain key behind, you can check for it here.",
+    "Every key carries the time it was last written. That can tell you when a setting was changed, even where nothing else recorded it."
+  ],
+  "notes": [
+    "This is a very large table and is meant to be searched, not read through.",
+    "The time is for the key as a whole. It says when something in the key last changed, not which value or what it was before.",
+    "A value larger than 4 KiB is cut to its first 4 KiB, with its full size and fingerprint. All of it is in the original hive if you kept source files.",
+    "Rows marked `deleted` were recovered from space the hive no longer uses and may be wrong. Treat them as leads. The SAM and SECURITY hives hold account data, so handle this table with care."
+  ]
+}

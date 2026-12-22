@@ -1,0 +1,18 @@
+{
+  "artifact_id": "drivers",
+  "summary": "The drivers the core of the operating system had loaded at the moment of collection. On Windows each file is also fingerprinted and its signature checked.",
+  "what": [
+    "A driver is a piece of software that runs inside the kernel, the core of the operating system. Most exist to work a piece of hardware. The kernel keeps its own list of what it has loaded, and Forensickle asks it for that list.",
+    "You get one row for each item loaded. On Windows the row has the driver's file, where it sits in memory, hashes of the file (fingerprints you can look up elsewhere) and whether Windows trusts its signature and who signed it. On a Mac the rows are kernel extensions, each with its version, path and place in memory. The Mac's files are not hashed, because macOS loads them from its own sealed collections."
+  ],
+  "why": [
+    "Software inside the kernel can see and change anything. A driver can hide a program, switch off a security product or read another program's memory, and an honest driver with a flaw is as useful for that as a malicious one.",
+    "This table is what was really loaded, which is not always what the machine is set up to load. On Windows it includes a driver whose registry entry was removed after it started. A driver with no valid signature, or one signed by a name you do not recognise, is worth a closer look."
+  ],
+  "notes": [
+    "This is a snapshot. A driver loaded and unloaded before collection is not here.",
+    "On Windows the file is examined as it is on disk at collection. That is the file the driver was loaded from only if it has not been replaced since.",
+    "The Windows list also holds the kernel itself and the libraries it loads, so not every row is a driver in the everyday sense. For what is set to load, see Services and Drivers.",
+    "On a Mac, `apple` goes by the extension's identifier and is not a signature check. For the extensions installed on a Mac, loaded or not, see Kernel Extensions and System Extensions."
+  ]
+}

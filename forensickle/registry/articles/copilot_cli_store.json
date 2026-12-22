@@ -1,0 +1,18 @@
+{
+  "artifact_id": "copilot_cli_store",
+  "summary": "GitHub Copilot's own index of its coding agent's sessions and the turns in them: each request, each reply, and when.",
+  "what": [
+    "As well as a folder for each session, GitHub Copilot's coding agent keeps one small database, `session-store.db`, that indexes all of them. It lists every session with the folder and repository it worked in and a summary, and every turn of every session. A turn is one request from the person and the reply it got.",
+    "Forensickle gives you one row for each session and one for each turn. The `record` column says which a row is. Session rows carry the folder, repository, branch, summary and dates. Turn rows carry the place of the turn in its session, the request, the reply and the time."
+  ],
+  "why": [
+    "This is the quickest way to read what was asked of the agent and what it answered, across every session in one place, without the detail of each tool call.",
+    "It is also a second record of the same activity. If a session's own folder has been removed, its entry here may still be present, and a session listed here with no folder to match is worth noticing."
+  ],
+  "notes": [
+    "A turn here is the request and the reply only. The commands run and files touched along the way are in GitHub Copilot CLI Events.",
+    "The index is kept by the program for its own use. It may not list every session that has a folder, and it may list some that no longer have one.",
+    "Session rows and turn rows share one table, so each row leaves the other kind's columns empty.",
+    "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "artifact_id": "document_revisions",
+  "summary": "The earlier versions of documents that the Mac has quietly kept. It shows which documents had versions saved and when, even if the document has since been changed or deleted.",
+  "what": [
+    "Many Mac programs save your work as you go and let you go back to how a document looked earlier. To make that possible, macOS keeps copies of earlier versions in a hidden folder at the top of the disk, along with a database that says which document each version belongs to and when it was kept.",
+    "Forensickle reads that database and gives you one row for each earlier version: the document's path and name, when the version was kept, where the system stores it and how big it is."
+  ],
+  "why": [
+    "Each row is a moment when a document existed and was being worked on. That can help you see when someone was editing a particular file, and how often.",
+    "A version outlives the document it was taken of. If a file has been renamed, moved or deleted, its old path can still be named here, which makes this a place to look for documents that are no longer where they were."
+  ],
+  "notes": [
+    "Forensickle lists the versions. It does not collect the versions themselves, so you cannot read the old text from this table.",
+    "Only programs that use this feature of macOS produce versions. A document that never appears here may simply have been edited in a program that does not.",
+    "The path is where the document was when the system last saw it. The file may not be there now."
+  ]
+}

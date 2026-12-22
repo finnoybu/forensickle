@@ -1,0 +1,18 @@
+{
+  "artifact_id": "handles",
+  "summary": "Everything each running program on Windows had open at the moment of collection: files, registry keys, pipes, other programs and more.",
+  "what": [
+    "When a Windows program wants to use something, it asks the system for a handle to it, which is its hold on that thing. A handle can be to a file, a registry key, a named pipe (a channel programs talk through), a mutex (a marker programs use to avoid running twice), or another program. Windows keeps track of every handle every process has.",
+    "Forensickle asks Windows for that list and gives you one row for each handle: which process holds it, what kind of thing it is, and the thing's name where it has one."
+  ],
+  "why": [
+    "What a program has open says what it is doing, which its name does not. You can see which files and registry keys it is working on, which pipes it talks through, and whether it holds a way into another process, such as the one that handles sign-ins.",
+    "Some malicious programs are known by the name of a mutex or pipe they create, so a name here can be looked up. A program holding a file or another process that it has no obvious reason to touch is worth a closer look."
+  ],
+  "notes": [
+    "This is a snapshot of one moment. Anything opened and closed before collection is not here.",
+    "Many handles have no name, and that is normal. Where the reason is known, the `note` column gives it.",
+    "A process that Windows protects does not let its handles be examined. They are listed with their type and no name.",
+    "Forensickle's own handles are left out."
+  ]
+}

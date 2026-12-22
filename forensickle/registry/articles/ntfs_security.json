@@ -1,0 +1,18 @@
+{
+  "artifact_id": "ntfs_security",
+  "summary": "Every distinct set of file permissions kept on each Windows drive: who owns the files it covers, who may do what to them, and what is audited.",
+  "what": [
+    "Every file on a Windows drive has permissions: an owner, a list of who may read, change or delete it, and sometimes a list of what should be logged. Many files share exactly the same permissions, so the drive stores each different set once, in a store of its own, and gives it a number. Each file then just carries the number of the set that applies to it.",
+    "Forensickle reads that store and gives you one row for each set of permissions, with its number, the owner, the permissions spelled out in words, and the same thing in the compact text form Windows tools use. It also checks each one against the checksum and the spare copy the drive keeps of it."
+  ],
+  "why": [
+    "Other tables give a file's permissions only as a number. MFT (System Drive) and USN Journal (System Drive) both have a `security_id` column, and this table is where you look that number up to see who could actually open or change the file.",
+    "It can help answer whether a given account had access to a file, or point out permissions that are unusually open, such as a set that lets everyone do anything."
+  ],
+  "notes": [
+    "A row is a set of permissions, not a file. This table does not say which files use a set. You match the number against the file tables for that.",
+    "Sets are added and, as a rule, never removed, so some rows are no longer used by any file.",
+    "Accounts are shown by their identifier. A readable name is given only for the built-in accounts every Windows machine has.",
+    "The two check columns normally say everything matches. A mismatch means the stored data is damaged or was altered, and is worth a closer look."
+  ]
+}

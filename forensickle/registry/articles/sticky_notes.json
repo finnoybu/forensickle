@@ -1,0 +1,18 @@
+{
+  "artifact_id": "sticky_notes",
+  "summary": "The text of every note in the Windows Sticky Notes app for each account, with when it was written and changed, including notes deleted but not yet cleared.",
+  "what": [
+    "Sticky Notes is the small Windows app that puts yellow notes on the desktop. It keeps all of an account's notes in one database in the user's profile: the text, the colour, where the note sat on the screen, and when it was created, updated and deleted.",
+    "Forensickle reads that database and gives you one row for each note."
+  ],
+  "why": [
+    "People jot down whatever they need to hand in sticky notes: phone numbers, reminders, passwords, things to do. This table shows what was written and when.",
+    "A note that has been deleted can remain in the database until it is cleared, with the time it was deleted, so you may see text the person thought was gone."
+  ],
+  "notes": [
+    "A row with a `deleted_at` time is a note the user deleted that the app had not yet cleared. Notes already cleared are not here.",
+    "The text can include the app's own formatting marks among the words.",
+    "Notes can sync through a Microsoft account, so a note here may have been written on another device. A filled `remote_id` shows the note is known to the sync service.",
+    "This is personal content, and it may include passwords. Handle it with care."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "local_accounts",
+  "summary": "The accounts that exist on the machine itself: each one's name, when it was made, when its password was last set, and what it is allowed to do.",
+  "what": [
+    "Every computer keeps a list of its own accounts: the people who can sign in, plus accounts the system uses for its own work. Windows keeps the list in a protected part of the registry called SAM. A Mac keeps a file for each account in its own directory folder. Linux keeps two text files, `/etc/passwd` and `/etc/shadow`.",
+    "Forensickle gives you one row for each account, with its name and number, when it was created where the system records that, when its password was last set, and whether it is disabled, hidden or locked. On Windows the row also lists the groups the account is in and when it last signed in."
+  ],
+  "why": [
+    "Who has an account is one of the first things to settle about a machine. An account nobody recognises, one made close to the time you are interested in, or one that is hidden from the sign-in screen is worth a closer look. So is an ordinary account that turns out to be an administrator.",
+    "Password dates help with timelines. A password set at an odd hour, or just before unusual activity, can show when control of an account changed hands."
+  ],
+  "notes": [
+    "Many rows are the system's own accounts, not people. That is normal on every system.",
+    "Only the machine's own accounts are here. Accounts that come from an organisation's directory or domain are not.",
+    "On Windows and on a Mac the table says whether a password hash, the scrambled form of a password, is stored, and does not give it. On Linux the hash is given as stored, so treat this table with care.",
+    "The columns differ between systems, so many are empty on any one machine. On Windows, the sign-in counts often miss sign-ins made with a Microsoft account or a PIN."
+  ]
+}

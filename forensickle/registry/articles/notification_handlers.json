@@ -1,0 +1,18 @@
+{
+  "artifact_id": "notification_handlers",
+  "summary": "Every app registered to show notifications for each Windows account, when it was registered, and the address notifications are pushed to.",
+  "what": [
+    "Windows keeps a database for each account that runs its notifications: the pop-ups in the corner of the screen and the list in the notification centre. Before an app can raise a notification it has to be registered there. Some apps also get a push channel, an address that an online service sends that app's notifications to.",
+    "Forensickle reads the database and gives you one row for each registered app, with when it was registered and changed, and its push channel if it has one."
+  ],
+  "why": [
+    "This is a list of apps that have been present in an account, kept by a part of Windows that people seldom think about. The registration time can help say when an app first appeared for that user.",
+    "An app here that you cannot find anywhere else on the machine is worth a closer look."
+  ],
+  "notes": [
+    "A row means the app may raise notifications. It does not mean it ever did. For the notifications themselves, see Windows Notifications.",
+    "Each account has its own database, so the same app can appear once for each user.",
+    "Many rows are parts of Windows itself.",
+    "Not every app has a push channel. Empty channel columns are normal."
+  ]
+}

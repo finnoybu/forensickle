@@ -1,0 +1,18 @@
+{
+  "artifact_id": "sharing_settings",
+  "summary": "Which of the Mac's sharing services are switched on, such as screen sharing, file sharing and remote login, and whether the screen locks.",
+  "what": [
+    "A Mac can let other machines in by several routes, each with a switch in System Settings: screen sharing, remote management, file sharing, remote login over SSH, remote Apple events, disc sharing, printer sharing, internet sharing, Bluetooth sharing and content caching. Forensickle asks the running system how each one stands at the moment of collection.",
+    "You get one row for each service, saying whether it is on and where that answer was read from. One more row covers the screen lock: whether a password is asked for after the screen saver starts or the display sleeps, and how soon."
+  ],
+  "why": [
+    "This is the quick answer to how a Mac could be reached from outside. Remote login and screen sharing let someone work on the Mac from elsewhere, and file sharing lets them take or leave files.",
+    "The screen lock row matters for a different reason. A Mac that never locks could have been used by anyone who walked up to it."
+  ],
+  "notes": [
+    "This is how things stood when the collection ran. It does not show when a service was switched on or how it was set before.",
+    "A service being on does not mean anyone used it.",
+    "When remote management is on it takes over screen sharing, so read the two rows together. The `note` column says when something like this applies.",
+    "Where `enabled` is empty, the system could not be asked. The `error` column says why."
+  ]
+}

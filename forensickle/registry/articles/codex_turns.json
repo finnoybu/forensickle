@@ -1,0 +1,17 @@
+{
+  "artifact_id": "codex_turns",
+  "summary": "Each turn of a Codex session, from the history database newer versions of Codex keep: when it began and ended, how long it took and how it finished.",
+  "what": [
+    "A Codex session is made of turns. A turn is one request and everything the assistant did in answer to it. Newer versions of Codex keep a history database in the user's profile with a record of every turn.",
+    "Forensickle gives you one row for each turn: the session it belongs to, when it started and finished, how long it took, its final status, any error recorded, and how many items it contains."
+  ],
+  "why": [
+    "Turns give you the rhythm of a session: how many requests there were, how long the assistant worked on each, and which ones ended in an error or were cut off.",
+    "A turn that ran for a long time with many items is one where the assistant did a lot of work from a single request."
+  ],
+  "notes": [
+    "Only newer versions of Codex keep this database. On a machine with an older version the table is empty, and that says nothing about whether Codex was used.",
+    "This table says how each turn went, not what was in it. For the contents, see Codex Turn Items.",
+    "This table is experimental. Codex changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

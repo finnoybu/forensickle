@@ -1,0 +1,17 @@
+{
+  "artifact_id": "facetime_links",
+  "summary": "The links each person made to invite others to a FaceTime call: who made each link, when, when it expires, and whether it was deleted.",
+  "what": [
+    "FaceTime lets you make a link to a call and send it to other people, so they can join from a web browser or another device. The Mac keeps a record of each link a person has made, in a database belonging to the FaceTime app.",
+    "Forensickle reads that database and gives you one row for each link: its name, who made it, when it was made, when it runs out, and if it was deleted, when and why."
+  ],
+  "why": [
+    "A link shows that a person set up a call for others to join, and when. That can point to a planned conversation even where nothing else says who was invited.",
+    "The calls that actually took place are recorded separately. See Call History."
+  ],
+  "notes": [
+    "A link shows a call was set up. It does not show that anyone used the link or that a call happened.",
+    "The table does not say who the link was sent to.",
+    "Most people never make a FaceTime link, so this table is often empty."
+  ]
+}

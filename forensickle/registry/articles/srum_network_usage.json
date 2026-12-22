@@ -1,0 +1,18 @@
+{
+  "artifact_id": "srum_network_usage",
+  "summary": "About a month of hour-by-hour figures for how much data each program sent and received on Windows, under which account and over which network.",
+  "what": [
+    "Windows keeps its own account of what programs use, so that it can draw the usage charts in Task Manager and Settings. The feature is called SRUM, the System Resource Usage Monitor. About once an hour and at shutdown it writes down what was used since the last time, and it keeps roughly a month in one database.",
+    "This table is the part about network traffic. Forensickle gives you one row for each program under each user account on each network connection for each period, with the bytes it sent and the bytes it received. For Wi-Fi it also gives the name of the network, looked up from the list of known networks Windows keeps."
+  ],
+  "why": [
+    "If you want to know whether data left a machine, this is one of the first places to look. It shows which program sent how much, in which hour, under whose account and over which network. A program that sent a very large amount in a short time is worth a closer look, especially one that does not normally send much.",
+    "It keeps these figures long after the program is gone, so it can show the network use of a tool that was later deleted."
+  ],
+  "notes": [
+    "It counts amounts only. It does not say where the data went or what it was.",
+    "The `timestamp` is the end of the period a row covers, not the moment of the transfer.",
+    "Large amounts are often ordinary: backups, cloud storage, video calls and software updates all move a lot of data.",
+    "Windows holds its newest figures in memory before writing them to the database. When the data is collected from a running machine, up to the last hour or so can be missing, and `database_state` says `dirty`."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "artifact_id": "privileged_helper_tools",
+  "summary": "The small programs that applications have installed on this Mac to do work with full rights on their behalf, each with a fingerprint of its file.",
+  "what": [
+    "An ordinary Mac application runs with the rights of the person using it. When an application needs to do something only root, the all-powerful account, may do, such as installing a system component or changing network settings, the accepted way is to install a small helper program once, with the user's password, and ask that helper each time afterwards. macOS keeps these helpers together in one folder.",
+    "Forensickle gives you one row for each program in that folder. A row shows the file's name and times, what kind of program it is, and its SHA-256 hash, a fingerprint you can compare against known files."
+  ],
+  "why": [
+    "Each helper is a program that runs as root and stays installed after the first password prompt. It is worth knowing every one that is on a Mac, and which application each belongs to. Helpers are usually named after their application's identifier, so most are easy to place.",
+    "A helper is often left behind when its application is deleted. One that matches no application on the Mac, or whose file changed long after it was installed, is worth a closer look. The hash lets you check it against the maker's copy."
+  ],
+  "notes": [
+    "A helper on its own does nothing. A launch daemon starts it, and the two go together. See Launch Daemons.",
+    "A file being here does not show that it was ever run.",
+    "This table describes the files, not what they are able to do. Finding that out means examining the program itself."
+  ]
+}

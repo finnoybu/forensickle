@@ -1,0 +1,18 @@
+{
+  "artifact_id": "task_cache",
+  "summary": "Windows scheduled tasks as the registry records them, including when each last ran. It can reveal tasks whose file was deleted and tasks hidden from the usual tools.",
+  "what": [
+    "Task Scheduler keeps every task in two places: as a file on disk, and in the registry, the database where Windows stores its settings. The service actually runs tasks from the registry copy. That copy has two parts. One holds each task under its identifier, with what it runs and when it last ran. The other is a tree of names and folders, which is what the Task Scheduler window and its command-line tools walk through to list tasks.",
+    "Forensickle reads both parts and gives you one row for each task. A row shows the task's name and folder, what it runs and as which account, when it was created, when it last started and last finished, and the result of that run. Two columns, `in_tasks` and `in_tree`, say which parts of the registry copy know about the task, and `has_sd` says whether its entry in the tree still has the permissions record that the listing tools need."
+  ],
+  "why": [
+    "Because tasks are run from the registry, a task whose file was deleted keeps running, and this is where it can still be found. A task that is missing from the tree, or whose tree entry has lost its permissions record, is not shown by the scheduler's own tools and runs all the same. Both have been used to hide a task.",
+    "This table is also where you learn whether and when a task ran, which the task files do not tell you. A task that exists in one part and not the other, or one with `has_sd` false, deserves an explanation."
+  ],
+  "notes": [
+    "The command columns show only the first program a task runs. The `actions` column lists everything it does, in order.",
+    "What sets a task off, its triggers, is not read here. The task's file has that. See Scheduled Tasks.",
+    "A last result of 0 means the run reported success. Other numbers are Windows' own codes.",
+    "The last run times are the most recent only. Earlier runs are not kept here."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "dns_cache",
+  "summary": "The website and server names this Windows machine looked up recently, including lookups that failed.",
+  "what": [
+    "Before a computer can connect to a name like `www.example.com`, it has to look up the numeric address behind it. That lookup system is called DNS. Windows remembers recent answers for a short time so it does not have to ask again, and this memory is the DNS cache.",
+    "Forensickle reads the cache from the running system at the moment of collection. You get one row for each record in it, with the name, the kind of record and the address or name it points to, and one row for each lookup that failed. Only the cache is read. Nothing is sent out on the network to get it."
+  ],
+  "why": [
+    "The cache shows which names the machine tried to reach in the recent past, whatever program asked. A program that leaves no history of its own still has to look names up, so its destinations can show here.",
+    "Failed lookups are worth reading too. A name that does not exist, asked for again and again, can point to software trying to reach a server that has been taken down."
+  ],
+  "notes": [
+    "This is a short memory. Each answer is kept only for as long as its owner said it could be, often minutes, and the whole cache is emptied when the machine restarts.",
+    "The cache does not say which program or user asked for a name, or exactly when.",
+    "A name in the cache was looked up. That does not prove a connection was made to it.",
+    "Programs that do their own lookups, as some browsers can, may not leave their names here."
+  ]
+}

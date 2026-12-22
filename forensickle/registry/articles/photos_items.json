@@ -1,0 +1,18 @@
+{
+  "artifact_id": "photos_items",
+  "summary": "The pictures and videos the Windows Photos app indexed for each account: name, folder, size, when and where each was taken, and the camera used.",
+  "what": [
+    "The Photos app on Windows keeps an index of the pictures and videos it finds in a user's folders, so it can sort and show them without reading every file again. For each one it records the file name, folder and size, the dimensions, the date taken, the camera's make and model, and the location if the file carried one. The index is a database in each user's profile.",
+    "Forensickle gives you one row for each picture or video in that index."
+  ],
+  "why": [
+    "The index is separate from the files, so it can describe pictures that have since been deleted or that sat on a drive since removed. If you need to know what images were on a machine, this can name files that are no longer there to look at.",
+    "The camera and location details can also help tie a picture to a device or a place, where the file carried them."
+  ],
+  "notes": [
+    "This is the older Photos app's database. A machine that only ever had the newer app may have nothing here.",
+    "The table describes the pictures. It does not contain them.",
+    "An entry means the Photos app indexed the file, not that anyone viewed it.",
+    "Date taken, camera and location come from details stored inside the file. They are missing where the file had none, and they can be edited."
+  ]
+}

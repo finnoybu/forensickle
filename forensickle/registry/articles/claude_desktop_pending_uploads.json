@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_desktop_pending_uploads",
+  "summary": "Files the Claude desktop app was holding, waiting to be sent. Each is listed with its name, size, dates and fingerprint.",
+  "what": [
+    "When the Claude desktop app has a file to send and has not yet sent it, it holds the file in a `pending-uploads` folder. Each file's name begins with an id and a time.",
+    "Forensickle gives you one row for each file found there: its name, the id and time taken from the name, its size, its dates and the SHA-256, which is a fingerprint of its contents."
+  ],
+  "why": [
+    "This shows files that were on their way out of the machine through the app at the moment of collection, or that were left waiting.",
+    "The fingerprint lets you check whether a file here is the same as a file found somewhere else on the machine, without opening either."
+  ],
+  "notes": [
+    "A file here was waiting to be sent. The table does not say whether it was sent later.",
+    "An empty table means only that nothing was waiting when the machine was collected.",
+    "The table describes each file. It does not show what is inside it.",
+    "This table is experimental. The app changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

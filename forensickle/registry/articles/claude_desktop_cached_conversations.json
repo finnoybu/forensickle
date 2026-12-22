@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_desktop_cached_conversations",
+  "summary": "Copies of conversations that the Claude desktop app keeps on the machine so they open quickly, including some messages that have since been edited or deleted.",
+  "what": [
+    "The Claude desktop app's ordinary conversations are kept by Anthropic's service and not on your machine. So that a conversation opens quickly, though, the app keeps a local copy of each one it has shown you, in a storage area of the kind web browsers use, called IndexedDB.",
+    "Forensickle reads that store and gives you three kinds of row: one for each conversation, saying when the copy was fetched, when the conversation was last opened and, where the app recorded it, when it was deleted. One for each stored copy of a conversation's contents. And one for each message, with who sent it, when, its text and its full content as stored."
+  ],
+  "why": [
+    "This can show what someone discussed with Claude in the desktop app: the questions, the answers, the names of files attached and the tools the assistant used.",
+    "The store never changes a record in place. A newer copy of a conversation is added beside the old one, and the old one stays in the files until the store tidies itself. Forensickle reads those older records too, so a message that was later edited or removed, or a whole conversation that was deleted, may still be here."
+  ],
+  "notes": [
+    "This is a cache. It holds conversations the app has shown on this machine, and not necessarily everything in the account.",
+    "The `record_state` column says whether a record is `in force`, `replaced` or `removed`. To keep the table readable, a replaced or removed record shows only what a later record of the same conversation does not already hold word for word.",
+    "Long conversations are stored in separate files, and the file for a replaced record is deleted. For those there is often only a note that the record existed.",
+    "This table is experimental. The layout of the store is the app's own, is not published, and may change."
+  ]
+}

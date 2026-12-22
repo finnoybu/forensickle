@@ -1,0 +1,18 @@
+{
+  "artifact_id": "usn_journal_data",
+  "summary": "A running record of what was done to files on each drive other than the one Windows is installed on: each create, write, rename and delete, with when it happened, including for files that are now gone.",
+  "what": [
+    "Windows drives keep a running journal of what is done to their files. Each time a file is created, written to, renamed, deleted, or has its attributes or permissions changed, the drive adds a short record saying which file, when, and what kind of change. Windows keeps it so that programs such as backup and search tools can find out what has changed without checking every file. Windows trims the oldest part as it goes, so the journal reaches back a limited way.",
+    "Forensickle reads the journal of each drive other than the one Windows is on, such as a second disk or a separate data partition, and gives you one row for each record. It is the same kind of table as USN Journal (System Drive), for the other drives."
+  ],
+  "why": [
+    "Data drives are often where documents and archives are kept, so their journals can show files being copied in, renamed, or cleared out. The journal keeps naming files after they are gone, which makes it one of the better places to learn about something that was deleted.",
+    "It is useful for building a sequence of events around a moment you care about. For what is on those drives now, see MFT (Data Drives)."
+  ],
+  "notes": [
+    "The journal says what kind of change was made, not what the change was. It does not hold the contents of a file or say who made the change.",
+    "A record gives the file's name and the number of its folder, not a full path. To find the folder, match `parent_entry` against the `entry` column of the MFT table for the same drive.",
+    "Changes are gathered up while a file is open, so one row often lists several. A row that includes `close` is the last one for that use of the file.",
+    "Not every drive has a journal. If the machine has no other drive with one, the table is empty."
+  ]
+}

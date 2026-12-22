@@ -1,0 +1,18 @@
+{
+  "artifact_id": "codex_events",
+  "summary": "The full record of every Codex session on the machine, line by line: the messages, each command run with its result, and each change made to a file.",
+  "what": [
+    "Codex is OpenAI's coding assistant. It runs in a terminal or inside a code editor, takes a request in words, and acts on it by reading files, changing them and running commands. It writes each session to a file in the user's profile, one line for each thing that happened.",
+    "Forensickle gives you one row for each line. A row has the time, the session, the kind of line, the words of a message, a tool that was called with what it was given and what came back, a command with its exit code and output, and for a patch, which is a set of edits to files, the files it changed and the changes themselves."
+  ],
+  "why": [
+    "This is as close as you can get to replaying what happened in a Codex session. You can see what was asked, which commands ran on the machine and how they ended, and exactly what was changed in which files.",
+    "The line that starts each session also records the folder, the code repository and branch, and how Codex was started, in a terminal or in an editor."
+  ],
+  "notes": [
+    "Codex writes some messages as if from the user that nobody typed, such as its own instructions or a helper's report. The `injected` column is true for those.",
+    "An exit code of 0 means a command finished without reporting an error. Older versions of Codex write no line when a command ends, so the exit code can be empty.",
+    "The model's reasoning is stored encrypted. Forensickle marks those lines and shows only the summary Codex keeps.",
+    "This table is experimental. Codex changes what it writes from one version to the next. A kind of line Forensickle does not know is still shown, as stored, in `raw`."
+  ]
+}

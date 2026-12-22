@@ -1,0 +1,18 @@
+{
+  "artifact_id": "less_history",
+  "summary": "What someone searched for, and what commands they ran, from inside the `less` file viewer in a terminal.",
+  "what": [
+    "`less` is the program that shows a long file or a long piece of output one screen at a time in a terminal window. It is used constantly, often without the person thinking about it. While in it you can search for a word, run a command without leaving, and set a mark to come back to. So that these can be called back later, `less` keeps them in a small history file in each person's home folder.",
+    "Forensickle gives you one row for each line of that file. The `section` column says whether it is a search, a command or a mark, and `value` holds what was typed. Within each section the last row is the newest."
+  ],
+  "why": [
+    "A search inside a file is something done at the keyboard that the ordinary record of typed commands does not show. If someone opened a large log or a settings file and searched it for a password, a name or an address, the word they searched for may be here.",
+    "The commands section is worth reading for the same reason. A command run from inside `less` does not appear in Shell History."
+  ],
+  "notes": [
+    "No entry has a time. The only dates are those of the history file itself, and its modified time is roughly when `less` last wrote to it.",
+    "A search or command row does not say which file was being viewed. Only mark rows name a file.",
+    "`less` keeps only the most recent entries of each kind, so older ones drop off.",
+    "The file belongs to the person and can be edited, emptied or switched off, so nothing here does not mean nothing was done."
+  ]
+}

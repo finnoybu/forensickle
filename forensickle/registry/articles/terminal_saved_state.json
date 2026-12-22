@@ -1,0 +1,18 @@
+{
+  "artifact_id": "terminal_saved_state",
+  "summary": "The text that was on screen in each Terminal window when Terminal was last left: commands typed, and what they printed back.",
+  "what": [
+    "macOS lets an app come back the way you left it, with the same windows open. To do that, it saves each app's state when you leave it. For Terminal, the app where commands are typed, the saved state includes each window's title and, for every tab, the folder it was working in, its settings profile and all the text it was showing, including what had scrolled off the top.",
+    "The saved text is stored encrypted, and the keys are kept in a list beside it. Forensickle uses those keys to read it and gives you one row for each tab of each window, with the text in full."
+  ],
+  "why": [
+    "This is close to looking over someone's shoulder. It shows the commands that were typed and what the machine answered, which a list of commands alone does not. See Shell History for that list.",
+    "It can show output that exists nowhere else, such as the result of a command, an error message, or the contents of a file printed to the screen."
+  ],
+  "notes": [
+    "This is a snapshot from the last time Terminal was left. It is replaced the next time, so it shows the latest state only, not a history.",
+    "It covers Apple's Terminal app. Other terminal programs are not included.",
+    "Text that was cleared from the screen before Terminal was left is not here.",
+    "The text can contain passwords or other secrets that were typed or printed. Handle it with care."
+  ]
+}

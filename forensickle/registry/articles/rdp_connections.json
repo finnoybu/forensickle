@@ -1,0 +1,18 @@
+{
+  "artifact_id": "rdp_connections",
+  "summary": "The computers each user connected to with Remote Desktop: the last ten in order, and every machine a user name was saved for.",
+  "what": [
+    "Remote Desktop lets a user see and control another Windows computer. For the user's convenience, the Remote Desktop program remembers where they have connected. It keeps a list of the last ten machines, most recent first, and a separate entry for each machine with the user name last typed for it. Both are kept in the user's own part of the registry, the settings store Windows keeps for each account.",
+    "Forensickle gives you one row for each machine, drawn from either list or both. It shows the machine's name or address as it was typed, its place in the list of ten, and the user name last given for it."
+  ],
+  "why": [
+    "Moving from one machine to another is a large part of how an intruder spreads through a network, and Remote Desktop is a common way to do it. This table shows where an account went from this machine, and which user name was used at the other end.",
+    "A user name that differs from the person's own, or a connection to a machine they had no reason to reach, is worth a closer look."
+  ],
+  "notes": [
+    "This is the outgoing side: connections made from this machine. Connections made to it are recorded elsewhere, mainly in Windows Event Logs.",
+    "The registry keeps one time for a whole list, not one for each entry. The `last_used` time is filled in for the most recent machine only.",
+    "A machine that has dropped off the list of ten still appears if a user name was saved for it, with its list position empty.",
+    "An entry shows a connection was attempted to that name. It does not show the sign-in succeeded."
+  ]
+}

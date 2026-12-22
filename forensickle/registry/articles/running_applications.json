@@ -1,0 +1,18 @@
+{
+  "artifact_id": "running_applications",
+  "summary": "The apps each signed-in person had open on the Mac at the moment of collection, the same list the Dock and the app switcher show, with which one was in front.",
+  "what": [
+    "A Mac keeps a list of the applications each signed-in person has open. It is the list behind the Dock and the switcher you see when you press Command and Tab. The part of macOS that keeps it is called Launch Services, and every application checks in with it as it starts.",
+    "Forensickle asks Launch Services for that list and gives you one row for each application in each person's session: its name, where it is installed, whether it is a full app with a Dock icon, a menu bar item or something with no window at all, whether it is sandboxed (kept in a restricted space of its own), and which one was in front."
+  ],
+  "why": [
+    "This shows what a person actually had open, as opposed to everything the machine was running behind the scenes. Set it beside Process List: a process that is there and not here was not opened by a person as an app. It is a background service, a helper or a typed command.",
+    "The `frontmost` column tells you what was on screen in front of the person when the data was collected."
+  ],
+  "notes": [
+    "This is a snapshot of one moment. It says nothing about what was open earlier.",
+    "Only people signed in at the time are covered.",
+    "Background-only entries are common and normal. Many ordinary apps run small helpers that never show a window.",
+    "An app listed here and missing from Process List closed in the moment between the two being collected."
+  ]
+}

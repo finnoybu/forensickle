@@ -1,0 +1,18 @@
+{
+  "artifact_id": "xdg_autostart",
+  "summary": "The programs a Linux desktop starts automatically when someone signs in to the graphical session, with the command each one runs.",
+  "what": [
+    "Linux desktops such as GNOME, KDE and Xfce share a simple convention for starting programs at sign-in. Each program has a small text file ending in `.desktop`, placed in an autostart folder. There are folders for the whole machine and one in each user's home. The file names the command to run and can carry conditions, such as which desktops it applies to. A user's file with the same name as a system one replaces it for that user, which is also how a person turns a system entry off.",
+    "Forensickle gives you one row for each of these files. A row shows whose it is, the name the entry gives itself, the command it runs, the settings that decide whether and where it starts, and the full text of the file."
+  ],
+  "why": [
+    "These entries are the desktop's own list of what opens by itself at sign-in: tray icons, sync clients, update checkers. Adding one to your own folder needs no special rights, so it is also an easy way for an unwanted program to come back at every sign-in.",
+    "Read the `exec` column. A command that runs from a hidden or temporary folder, or an entry marked to stay out of menus and of the desktop's own list of startup programs, is worth a closer look. So is a file created around the time of an incident."
+  ],
+  "notes": [
+    "An entry with `hidden` true is treated as if the file were not there. It does not start.",
+    "An entry with `no_display` true is left out of menus and of many desktops' list of startup programs. It still starts.",
+    "These entries take effect only when someone signs in to a graphical desktop. A server with no desktop never uses them.",
+    "If a setting is written more than once in a file, desktops do not all agree on which one counts. The columns show the last, and `earlier_values` shows the others."
+  ]
+}

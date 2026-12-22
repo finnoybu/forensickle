@@ -1,0 +1,18 @@
+{
+  "artifact_id": "phone_link_notifications",
+  "summary": "Notifications from a phone linked to this computer with Phone Link: which app raised each, its title and text, and when.",
+  "what": [
+    "Phone Link is the Windows app that connects a phone to a computer, so that the phone's messages, calls, notifications and photos can be handled from the computer's screen. When an app on the phone raises a notification, Phone Link can show it on the computer, and it keeps what it showed in a database.",
+    "Forensickle gives you one row for each notification: the app it came from, its title and text in the several forms the phone supplies, when it was posted, and a few facts about it such as whether it could be dismissed."
+  ],
+  "why": [
+    "A notification often carries the opening words of a message. That means this table can hold fragments from apps whose own contents never reach the computer: a chat app, an email app, a banking alert.",
+    "It also shows which apps were active on the phone and when, which helps build a picture of the day."
+  ],
+  "notes": [
+    "A notification is a preview, not the whole message. Treat the text as a fragment.",
+    "A notification being here does not show anyone saw it.",
+    "This is a copy held on the computer, limited to what Phone Link synced. It may be far from everything on the phone.",
+    "The `device` column is the name of the folder Phone Link keeps for a phone. It is how you tell phones apart, but it is not the phone's name."
+  ]
+}

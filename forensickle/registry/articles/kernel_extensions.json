@@ -1,0 +1,17 @@
+{
+  "artifact_id": "kernel_extensions",
+  "summary": "Add-on software installed to run inside the core of macOS, with the identity, version and file fingerprints of each one.",
+  "what": [
+    "The kernel is the core of the operating system, the part that controls the hardware and everything else. A kernel extension is a bundle of code that is loaded into it, usually so that a piece of hardware, a virtual machine or a security product can work. Code in the kernel is trusted completely, so macOS is strict about what may be loaded there.",
+    "Forensickle looks in the folders where extensions that did not come with macOS are installed, and where macOS keeps the copies it has staged for loading. It gives you one row for each bundle, read from the bundle's own description file: its identifier, name, version, the program inside it and what that program links to. It also looks up that program on disk now and records its size, times and hashes, which are fingerprints you can compare against known files."
+  ],
+  "why": [
+    "Because a kernel extension runs with no limits, it is worth knowing every one that is on a Mac and who made it. The list is usually short and made up of products the owner can name.",
+    "An extension nobody recognises, or one whose files changed around the time of an incident, is worth a closer look. The hashes let you check a file against the maker's published copy or a reputation service."
+  ],
+  "notes": [
+    "A bundle on disk is not proof that it was loaded. For what was loaded and what someone approved, see Kernel Extension Policy.",
+    "The extensions that come as part of macOS itself are not listed here.",
+    "Recent versions of macOS steer developers towards extensions that run outside the kernel. Those are in System Extensions."
+  ]
+}

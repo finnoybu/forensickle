@@ -1,0 +1,18 @@
+{
+  "artifact_id": "claude_desktop_logs",
+  "summary": "The Claude desktop app's own log files, one line per row. They record what the app was doing behind the scenes, including warnings and errors.",
+  "what": [
+    "Like most programs, the Claude desktop app keeps a running diary of what it is doing, so that its makers can work out what went wrong when something breaks. It writes these log files to a few folders, some in the user's profile and some shared by the whole machine.",
+    "Forensickle gives you one row for each line that is not blank. Each row has the log's file name, the line as written, and three parts picked out of it: the time, the level (how serious the line is), and the part of the app that wrote it."
+  ],
+  "why": [
+    "Logs show that the app was running at a given time and what it was busy with, even where nothing else survives from that time. They can help explain a failure or a gap you have noticed in another table.",
+    "They are written for the app's developers, so expect a lot of routine noise. They are most useful for checking a time or an error you have already found elsewhere."
+  ],
+  "notes": [
+    "The logs do not say which time zone their times are in. Forensickle shows each time as written and does not convert it.",
+    "A log is about the app's workings. It is not a record of what was asked or answered.",
+    "Where the logs are kept depends on how the app was installed, so the set of files found can differ from one machine to another.",
+    "This table is experimental. The app changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

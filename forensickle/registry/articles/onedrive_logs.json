@@ -1,0 +1,18 @@
+{
+  "artifact_id": "onedrive_logs",
+  "summary": "OneDrive's own running log of what its sync program did: files uploaded, downloaded, renamed and deleted, with the hidden file names put back where possible.",
+  "what": [
+    "Microsoft OneDrive writes a log of its work for each account it syncs: the files it uploaded, downloaded, renamed and deleted, the folders it scanned and the errors it met. The logs are meant for Microsoft's engineers. They are not plain text, and each line names the place in OneDrive's program that wrote it, followed by that line's values.",
+    "OneDrive does not write file and folder names into these logs in the clear. It scrambles them and keeps the means to unscramble them in a separate file in its settings folder. Forensickle reads that file when it is there and puts the names back. You get one row for each line of each log, with its time, where in the program it came from, and its text values in order."
+  ],
+  "why": [
+    "The log is close to a diary of syncing. It can show that a particular file was uploaded or deleted and when, which the list of synced files alone does not.",
+    "It needs patience to read, because each line is a note from the program to its makers. Searching the `params` column for a file name you care about is usually the way in."
+  ],
+  "notes": [
+    "If the file needed to unscramble the names is missing, the lines are still shown but the names stay as stored. `names_restored` says how many names in a line were put back.",
+    "Only the text in each line is shown. Numbers stored in a line are not, and neither is text of a single character, which cannot be told apart from a number.",
+    "OneDrive keeps these logs for days to weeks, not for ever. Older activity will not be here. See OneDrive Synced Files for the longer view.",
+    "The `function` and `code_file` columns name parts of OneDrive's own program. They hint at what a line is about but are not a description of what the person did."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "notifications",
+  "summary": "The notifications this Mac's Notification Center still holds for each person: which program showed each one, when, and what it said.",
+  "what": [
+    "When a program on the Mac wants your attention, it hands a notification to Notification Center, which shows it in the corner of the screen and keeps it in the list you see when you click the clock. To keep that list, the Mac stores each notification in a small database for each person: the program it came from, when it was asked for and delivered, and its title, subtitle and body.",
+    "Forensickle reads that database and gives you one row for each notification still in it."
+  ],
+  "why": [
+    "A notification often quotes the thing it is announcing: the first lines of a message, the subject of a mail, the name of a file that finished downloading. That text can still be here after the message itself has been deleted, so this table can show what arrived on the Mac and when.",
+    "It also shows which programs were active and talking to the person at a given time."
+  ],
+  "notes": [
+    "This is what Notification Center still holds, not everything ever shown. Notifications that were cleared or dismissed may be gone.",
+    "A notification shows that a program announced something. It does not show that the person read it. The `presented` column says whether it was put on the screen.",
+    "The program is given by its identifier, such as `com.apple.mail`, not by the name you see in the Dock.",
+    "Programs choose how much to put in a notification, so the body may be a full message, a preview, or nothing useful."
+  ]
+}

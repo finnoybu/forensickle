@@ -1,0 +1,18 @@
+{
+  "artifact_id": "contact_interactions",
+  "summary": "The Mac's own record of who was in touch with whom and through which app, kept to power its suggestions. It lists messages, calls, emails and shares, but not what was said.",
+  "what": [
+    "macOS tries to be helpful by suggesting people: who to share a photo with, or which address to fill in. To do that it keeps a record of interactions. Each time a message, call, email or share goes through an app that takes part, the system notes which app, which direction, when it started and ended, who sent it and who received it. It also keeps a list of the people themselves, with how often and when they were first and last in touch.",
+    "Forensickle reads that database and gives you two kinds of row, told apart by the `record` column: one for each interaction, and one for each person. There is one database for the whole Mac and, on versions of macOS that keep one, one for each person who uses it."
+  ],
+  "why": [
+    "This brings together contact made through different apps in one place. It can show that a person was in touch with someone, by what means, how often, and over what period, even where the app's own history has been cleared.",
+    "The per-person rows are a quick way to see who someone dealt with most and when contact began and ended."
+  ],
+  "notes": [
+    "The words of a message are not kept here. For attachments only the kind and size are recorded, not the files.",
+    "Only apps that report to this part of the system appear. An app missing from the table may still have been used.",
+    "The system keeps this for its own suggestions and tidies it as it sees fit, so it is not a complete log.",
+    "Several columns hold the database's own code numbers. Where Forensickle knows what a number means it gives the word beside it."
+  ]
+}

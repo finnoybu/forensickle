@@ -1,0 +1,18 @@
+{
+  "artifact_id": "port_proxy",
+  "summary": "Rules that make Windows pass connections arriving on one address and port along to another. It is a way of using this machine as a stepping stone.",
+  "what": [
+    "Windows has a built in feature that listens on one address and port and passes anything that arrives on to another address and port, possibly on a different machine. It is set up with the command `netsh interface portproxy`, and the rules are kept in the registry, the database where Windows stores settings. It has honest uses, mainly for getting older software to work across different kinds of network.",
+    "Forensickle gives you one row for each forwarding rule, with the address and port it listens on and the address and port it passes connections to."
+  ],
+  "why": [
+    "A forwarding rule turns this machine into a relay. Someone who can reach this machine can use it to reach other machines behind it that they could not get to directly. It needs no extra software, and the rule stays in place after a restart.",
+    "Most machines have no such rules, so any row here deserves a moment's attention. A rule that passes connections to a remote access port on another machine is worth a closer look."
+  ],
+  "notes": [
+    "An empty table is the normal state of affairs.",
+    "Some software sets these rules for its own honest purposes, so a row is a question to ask and not an answer.",
+    "A rule shows that forwarding was set up. It does not show that anyone used it.",
+    "Rules appear once for each control set, which is a saved copy of the system's settings. The `current` column says which copy Windows was using."
+  ]
+}

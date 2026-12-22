@@ -1,0 +1,18 @@
+{
+  "artifact_id": "auth_log",
+  "summary": "The Linux log of sign-ins and other checks of identity: who tried to log in, from where, whether it worked, and who used `sudo`.",
+  "what": [
+    "Linux systems keep a text log of events to do with proving who you are. Each time someone signs in, fails to sign in, connects over SSH (the usual way of logging in to a Linux machine remotely), or uses `sudo` to run a command as the administrator, the program involved writes a line. Depending on the kind of Linux, the file is called `auth.log` or `secure`.",
+    "Forensickle reads the file and its older, rotated copies and gives you one row for each message, with the time, the program that wrote it and what it said."
+  ],
+  "why": [
+    "This is the first place to look for who got into a Linux machine and how. It can show successful and failed sign-ins, the addresses remote connections came from, and commands run through `sudo`.",
+    "A long run of failed sign-ins followed by a success, or a sign-in from an unfamiliar address, is worth a closer look."
+  ],
+  "notes": [
+    "The usual time format in this log has no year and no time zone. `time_text` is the time as written, and `time_local` adds a year worked out from the file's own date. It is the machine's clock time, not UTC.",
+    "The detail is in the free-text `message` column. Forensickle does not break it into separate columns for account or address.",
+    "Older files are rotated and eventually deleted, so the log reaches back only so far.",
+    "Some systems send these messages only to the Systemd Journal and keep no text file, in which case this table is empty."
+  ]
+}

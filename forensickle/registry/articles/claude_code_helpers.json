@@ -1,0 +1,17 @@
+{
+  "artifact_id": "claude_code_helpers",
+  "summary": "A short description of each helper a Claude Code session started: what kind it was and what it was asked to do.",
+  "what": [
+    "For a big job, Claude Code can start a helper, a second run of the assistant that goes off to do one part of the work and reports back. Each helper gets a transcript of its own, and beside that transcript Claude Code keeps a small file that says what kind of helper it was and what task it was given.",
+    "Forensickle gives you one row for each of those small files. It shows the project, the session that started the helper, the helper's kind and description, the model it used where the file says, and when the file was made and last changed."
+  ],
+  "why": [
+    "Helpers do real work on the machine, but nobody typed their instructions. The assistant wrote them. This table lets you see at a glance which sessions handed work off, and what each piece of work was meant to be.",
+    "Each row also carries the point in the main transcript where the helper was started, so you can read what led up to it in Claude Code Transcripts."
+  ],
+  "notes": [
+    "A helper's task was written by the assistant, not typed by a person.",
+    "This table describes each helper. What the helper actually did is in its own transcript, which appears in Claude Code Transcripts and as a row of its own in Claude Code Sessions.",
+    "This table is experimental. Claude Code changes what it writes from one version to the next, and no other tool reads these files to check the results against."
+  ]
+}

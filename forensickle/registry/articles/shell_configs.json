@@ -1,0 +1,18 @@
+{
+  "artifact_id": "shell_configs",
+  "summary": "The start-up files of the command-line shells on a Linux machine, line by line: the commands that run every time someone signs in or opens a terminal.",
+  "what": [
+    "A shell is the program that reads typed commands, such as bash or zsh. Each time one starts it first runs a few settings files, some shared by the whole machine and some in each user's home folder. People use them to set up shortcuts and preferences, and software installers add lines to them as well.",
+    "Forensickle reads these files and gives you one row for each line that does something, leaving out blank lines and lines that are only comments. A row shows the file and whose it is, which shell reads it, when it runs (at sign-in, for each new terminal, or at sign-out), a rough label for what kind of line it is, and the line itself."
+  ],
+  "why": [
+    "Whatever is written in these files runs without being asked, as that user, every time they sign in or open a terminal. A user can edit their own without any special rights. That makes a single added line an easy way to start a program again and again, or to quietly change what a familiar command does by redefining it.",
+    "Reading the lines usually settles the matter quickly. Look for a line that fetches something from the network, runs a file from a hidden or temporary folder, or redefines a common command, and note when the file was last modified."
+  ],
+  "notes": [
+    "The `kind` label is a guide taken from the first word of the line. It is not a full reading of the shell's language, so check the text itself.",
+    "A line can run another file. Lines in that other file are only in this table if it is one of the files collected.",
+    "A line being present does not show that it ran. That depends on whether the user started that kind of shell after the line was added.",
+    "Comments are left out, so a command that was switched off by turning it into a comment does not appear."
+  ]
+}

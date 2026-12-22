@@ -1,0 +1,18 @@
+{
+  "artifact_id": "quicklook_cache",
+  "summary": "The files this Mac has drawn small preview pictures for, which is to say files that were shown in the Finder, previewed, or picked in a dialog. The list stays after the files are gone.",
+  "what": [
+    "Quick Look is the part of macOS that draws the small preview of a file you see in a Finder window, in an Open dialog, or when you press the space bar on a file. Drawing these takes work, so the Mac saves each one in a cache for each person, with an index saying which file it belongs to, how big it is, how often it was asked for and when it was last asked for.",
+    "Forensickle reads the index and gives you one row for each thumbnail, plus a row for any file whose thumbnail is no longer kept. The pictures themselves sit in a file beside the index and are not taken out of it."
+  ],
+  "why": [
+    "A thumbnail is only made when a file is shown to someone, so an entry here suggests the file was on the Mac, or on a drive attached to it, and appeared on screen. Because the cache is separate from the file, the entry stays after the file is deleted or the drive is unplugged.",
+    "How often and when a thumbnail was last asked for can add a little more about how recently the file was in view."
+  ],
+  "notes": [
+    "Older versions of macOS record each file's folder and name. Current versions keep no name: the file is given only as a number, with its size, when it was last changed, its extension and what drew the thumbnail.",
+    "macOS protects this cache's folder from every program while System Integrity Protection is on, even from an administrator with Full Disk Access. When that is the case the table is empty and the collection says macOS kept the artifact back.",
+    "A file shown in a Finder window gets a thumbnail whether or not the person opened it or even noticed it.",
+    "`last_hit` is when the thumbnail was last asked for, not when the file was last opened."
+  ]
+}

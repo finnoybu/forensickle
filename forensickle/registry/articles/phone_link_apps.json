@@ -1,0 +1,18 @@
+{
+  "artifact_id": "phone_link_apps",
+  "summary": "The apps installed on a phone linked to this computer with Phone Link, and whether each may show its notifications on the computer.",
+  "what": [
+    "Phone Link is the Windows app that connects a phone to a computer, so that the phone's messages, calls, notifications and photos can be handled from the computer's screen. To let you choose which apps may show notifications on the computer, it keeps a list of the apps on the phone in a small settings database.",
+    "Forensickle gives you one row for each app, with its name, its package name (the unique name the phone knows it by) and its version. Where an app has several settings stored, it gets a row for each, with the setting's name and value."
+  ],
+  "why": [
+    "This is a view of what was installed on someone's phone, taken from the computer without the phone in hand. The presence of a particular messaging, storage or remote-control app can point to where else to look.",
+    "The version numbers can also help date the list, since apps update often."
+  ],
+  "notes": [
+    "An app in the list was installed on the phone. The table does not say whether or when it was used.",
+    "An app can appear on several rows, one for each of its settings. Count distinct package names, not rows.",
+    "This is a copy held on the computer, limited to what Phone Link synced. It may be far from everything on the phone.",
+    "The `device` column is the name of the folder Phone Link keeps for a phone. It is how you tell phones apart, but it is not the phone's name."
+  ]
+}

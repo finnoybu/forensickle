@@ -1,0 +1,18 @@
+{
+  "artifact_id": "mount_info",
+  "summary": "The disks, network shares and other storage attached to the machine and in use at collection: what is mounted where, and how.",
+  "what": [
+    "Before a computer can use a disk, a network share or a disk image, it mounts it: it attaches it at a place in its folder tree. The system keeps a table of everything mounted. On Linux a settings file, `/etc/fstab`, also lists what should be mounted every time the machine starts.",
+    "On a Mac, Forensickle asks the kernel and gives you one row for each mounted volume, with its kind, its size and free space, and who mounted it. On Linux you get one row for each line of the kernel's mount table and one for each line of `/etc/fstab`. The `record` column says which."
+  ],
+  "why": [
+    "This shows what storage the machine could reach at that moment: an external drive, a share on another computer, a disk image. Any of these can be where files came from or went to.",
+    "How something is mounted matters too. On Linux, one folder can be mounted over another, which hides what was underneath. A folder mounted over a process's entry in `/proc` is a known way to hide that process. The `root` column shows when a row is a mount of that kind."
+  ],
+  "notes": [
+    "The mounted rows are a snapshot. Something attached earlier and removed before collection is not here.",
+    "Size and free space are given on a Mac only.",
+    "On Linux an `fstab` row says what is set to be mounted at start-up. It does not mean it is mounted now.",
+    "A modern system has many mounts of its own that are not disks. A long list is normal."
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "artifact_id": "managed_preferences",
+  "summary": "The settings an organisation has pushed to this Mac and that are in force now, each with the program it applies to.",
+  "what": [
+    "An organisation that manages Macs can set things on them from a distance, using configuration profiles. When a profile is installed, macOS writes the settings it carries into a folder of managed preferences, one file for each program affected. Programs read those files and follow them, and the person using the Mac cannot change them.",
+    "Forensickle reads those files and gives you one row for each setting: the program it is for, its name and value, and whether it applies to the whole Mac or to one user."
+  ],
+  "why": [
+    "This tells you whether the Mac is under someone's management and what that management does. It can explain behaviour that would otherwise look odd, such as a browser that sends traffic through a particular server or a feature that is switched off.",
+    "Management is also a strong form of control. Settings pushed by a party nobody expected are worth a closer look."
+  ],
+  "notes": [
+    "On a Mac that no organisation manages, this table is usually empty.",
+    "These are the settings in force, not the profiles that carried them. A row does not say which profile set it. For the profiles, see Configuration Profiles.",
+    "A setting here overrides what the user chose for the same thing, so a user's own preference files may say something different."
+  ]
+}

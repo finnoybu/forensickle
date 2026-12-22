@@ -1,0 +1,18 @@
+{
+  "artifact_id": "portable_devices",
+  "summary": "Windows' list of phones, cameras and removable drives it has shown to the user, with the name it displayed for each.",
+  "what": [
+    "When you plug in a phone, a camera or a removable drive, Windows shows it in File Explorer under a name: the drive's label, a drive letter, or a product name. It keeps a list of these devices and the name it showed for each in the registry, which is Windows' store of settings.",
+    "Forensickle gives you one row for each device in that list, with the name shown, when Windows last wrote the entry, and the parts of the entry that identify the device, so it can be matched with Windows' other device records."
+  ],
+  "why": [
+    "The other records of USB devices describe hardware by maker and serial number. This one adds the name a person would actually have seen, such as the label someone gave their USB stick. Labels are often personal or descriptive, and they can tie a device to a person or a purpose.",
+    "It also covers phones and cameras, which connect as portable devices and may never receive a drive letter."
+  ],
+  "notes": [
+    "The name is the last one Windows showed. If a drive was relabelled, earlier names are not kept here.",
+    "The time is when Windows last wrote the entry. It is close to a connection time but is not a full history.",
+    "Where the name shown is only a drive letter, the volume had no label.",
+    "This list is also folded into USB Storage Devices, which is usually the better place to start."
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "artifact_id": "amcache_device_pnps",
+  "summary": "Windows' inventory of the individual hardware components it has seen, built in or plugged in, each with the driver it uses.",
+  "what": [
+    "Plug and play is the system by which Windows notices a piece of hardware, identifies it and finds the right driver, the software that lets Windows talk to it. Windows keeps an inventory of the devices it has dealt with this way in the Amcache file, the same one it uses to track programs for compatibility. The inventory covers internal parts such as the graphics card as well as things that were plugged in.",
+    "Forensickle reads that part of the inventory and gives you one row for each device. A row shows its description, manufacturer and model, the class of hardware it belongs to, how it is connected, the identifiers Windows matched it by, and the name, version and date of its driver."
+  ],
+  "why": [
+    "This table helps answer what hardware this computer has had, and what software Windows used to run it. It can show that a kind of device, such as a storage device or a network adapter, was known to the machine.",
+    "It also ties hardware to drivers. If a driver file looks suspicious, this is one place to see which device, if any, it was installed for."
+  ],
+  "notes": [
+    "One physical device can appear as several rows, one for each of its functions. The `container_id` column ties them together and matches Amcache Device Containers.",
+    "This is an inventory, not a history of connections. It does not list each time a device was plugged in.",
+    "The time on a row is when Windows last wrote that record. Install dates are in their own columns where Windows recorded them.",
+    "Expect many rows for ordinary internal hardware. Most of the table describes the computer itself."
+  ]
+}

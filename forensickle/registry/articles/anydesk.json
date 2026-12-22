@@ -1,0 +1,18 @@
+{
+  "artifact_id": "anydesk",
+  "summary": "Records left by AnyDesk, a remote control program: connections to and from this machine, how each was let in, file transfers, and AnyDesk's own log.",
+  "what": [
+    "AnyDesk is a program that lets one person see and control another computer over the internet. It is sold for remote support. It keeps a short list of connections, a list of file transfers, and a long running log of its own activity.",
+    "Forensickle reads all three and gives you one row for each line. A connection row shows the direction, the time, the other side's AnyDesk address, and how an incoming connection was let in: by someone at the machine accepting it, by a password, by a saved token, or refused. Log rows can also give the network address a connection came from."
+  ],
+  "why": [
+    "Remote control programs are a common way for an outsider to get into a machine, either installed quietly so they can return, or run by a user who was talked into it. These records show who connected, when, and whether anyone at the machine agreed to it.",
+    "An incoming connection let in by a password, at a time when nobody was at the machine, is worth a closer look. The file transfer list can show what was moved."
+  ],
+  "notes": [
+    "An AnyDesk address identifies an installation of AnyDesk, not a person.",
+    "The log is long and mostly routine. The connection rows are the place to start.",
+    "These are plain text files that AnyDesk or anyone with access can delete or edit, so a missing record does not prove there was no connection.",
+    "If AnyDesk was never installed, this table is empty."
+  ]
+}

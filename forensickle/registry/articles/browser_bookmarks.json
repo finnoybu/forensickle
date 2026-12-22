@@ -1,0 +1,18 @@
+{
+  "artifact_id": "browser_bookmarks",
+  "summary": "The pages a person chose to save in their browser, with the folders they filed them in and when each was added. Older copies can still hold bookmarks deleted since.",
+  "what": [
+    "A bookmark is a page someone asked the browser to remember. Chrome, Edge, Brave and Opera keep a profile's bookmarks in a file named `Bookmarks`, with the copy from before the last change beside it as `Bookmarks.bak`. Firefox keeps bookmarks in its history database and saves backup copies every so often. On a Mac, Safari keeps its bookmarks and its reading list together in one file.",
+    "Forensickle gives you one row for each bookmark, folder and separator in each of those files, backups included. A row shows the name, the address, the folders it sits in and when it was added."
+  ],
+  "why": [
+    "History shows where someone went. Bookmarks show what they meant to come back to. The folder names are the person's own and often say what a group of pages was for.",
+    "The backup copies matter because they show how things stood earlier. A bookmark removed since may still be in one."
+  ],
+  "notes": [
+    "Rows with `backup` true come from an older copy. They show the bookmarks as they were, not as they are, so most bookmarks appear more than once.",
+    "Browsers come with some bookmarks and folders of their own, and bookmarks can arrive by syncing from another device. A bookmark is not always something the person added on this machine.",
+    "A bookmark does not show the page was ever visited. For visits, see the history table for that browser, such as Chrome History or Firefox History.",
+    "Safari keeps the date added only for reading list items."
+  ]
+}
