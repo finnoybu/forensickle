@@ -219,6 +219,12 @@ if [[ -z $made ]]; then
     [[ -n $ppd ]] && within 60 lpadmin -p probe -E -v lpd://127.0.0.1/probe -P "$ppd" 2>/dev/null && made=1
 fi
 [[ -n $made ]] || log "lpadmin: no queue made"
+# cupsd writes printers.conf a while after the queue is made, not at
+# once: a listing taken straight away finds the queue and no file.
+if [[ -n $made ]]; then
+    for _ in $(seq 1 30); do [[ -s /etc/cups/printers.conf ]] && break; sleep 3; done
+    [[ -s /etc/cups/printers.conf ]] || log "printers.conf was not written within 90 seconds"
+fi
 # /etc/exports is written by whoever sets up NFS; nfsd is left off.
 [[ -f /etc/exports ]] || print '/Users/Shared -ro -network 127.0.0.0 -mask 255.0.0.0' > /etc/exports
 within 20 nfsd checkexports >/dev/null 2>&1

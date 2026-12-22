@@ -2132,9 +2132,13 @@ same package:
   Forensickle gives the two apart. Forensickle also gives now what was
   done to a message afterwards (edited, taken back, deleted, recovered),
   replies, tapbacks, the message's flags and what happened in a group.
-  On that Mac 8 replies and 1 tapback are read; no message there was
-  edited, taken back or deleted, so those fields are tested on made-up
-  data only.
+  On that Mac 8 replies and 1 tapback are read. A message was then
+  edited there and another deleted: the edit's time is read, and with it
+  each wording the message has had (`edits`), the first as it was sent
+  and the last equal to the text as it stands; the deleted one is given
+  with when it was put in Recently Deleted. No message there has been
+  taken back or recovered, nor set to be sent later, and nothing
+  happened in a group, so those fields are tested on made-up data only.
 - Siri was asked a question on that Mac and the store still held no
   session: what is said to Siri in the ordinary way is not kept there.
   `less` was run and left a history with nothing in it, so there was

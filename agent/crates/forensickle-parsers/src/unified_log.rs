@@ -562,7 +562,14 @@ impl<'a> Strings<'a> {
             ..Wording::default()
         };
         match self.text(uuid) {
-            None => out.error = Some(format!("the file of wordings {uuid} was not collected")),
+            // The collector takes every file of wordings there is, so one
+            // that is not here is most often gone from the Mac: left
+            // behind by a program or a version of macOS since removed.
+            None => {
+                out.error = Some(format!(
+                    "the file of wordings {uuid} is not among those collected: it is gone from the Mac, or could not be read"
+                ))
+            }
             Some(text) => {
                 out.sender = text.image.clone();
                 out.format = text.wording(offset);
@@ -616,7 +623,7 @@ impl<'a> Strings<'a> {
         match self.shared.get_mut(uuid).and_then(Option::as_mut) {
             None => {
                 out.error = Some(format!(
-                    "the shared file of wordings {uuid} was not collected"
+                    "the shared file of wordings {uuid} is not among those collected: it is gone from the Mac, or could not be read"
                 ))
             }
             Some(shared) => match shared.wording(offset) {

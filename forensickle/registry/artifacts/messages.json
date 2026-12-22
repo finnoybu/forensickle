@@ -2,7 +2,7 @@
   "artifact_id": "messages",
   "display_name": "Messages",
   "category": "File and Folder Activity",
-  "description": "Every message in Messages: when it was sent, read and delivered, who it was with, the conversation and everyone in it, what was written, and the files sent with it. Also what was done to a message afterwards: when it was edited, taken back, put in Recently Deleted or brought back from there. And what it answers, the tapbacks put on it, whether it was sent and delivered or fell back to a text message, and what happened in a group, such as someone being added or the group being renamed. In the fullest profile only.",
+  "description": "Every message in Messages: when it was sent, read and delivered, who it was with, the conversation and everyone in it, what was written, and the files sent with it. Also what was done to a message afterwards: when it was edited, with each wording it has had, taken back, put in Recently Deleted or brought back from there. And what it answers, the tapbacks put on it, whether it was sent and delivered or fell back to a text message, and what happened in a group, such as someone being added or the group being renamed. In the fullest profile only.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

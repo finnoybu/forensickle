@@ -51,6 +51,10 @@
 //!                         what was done to it afterwards: changed,
 //!                         taken back, brought back from Recently
 //!                         Deleted, or put there (and still there)
+//!   edits                 for a message that was edited, each wording
+//!                         it has had with when it was given that
+//!                         wording, the first as sent and the last as it
+//!                         stands: `part`, `time`, `text`
 //!   reply_to, thread      the message it answers, and the one that
 //!                         began the thread, by their identifiers
 //!   reaction, reaction_type, reaction_to, reaction_emoji
@@ -421,6 +425,7 @@ const MESSAGE_FIELDS: &[&str] = &[
     "time_unsent",
     "time_recovered",
     "time_deleted",
+    "edits",
     "reply_to",
     "thread",
     "reaction",
@@ -475,6 +480,36 @@ fn event(kind: i64) -> Option<&'static str> {
         6 => Some("facetime"),
         _ => None,
     }
+}
+
+/// Each wording an edited message has had. Messages keeps them in the
+/// message's summary, a property list: under `ec`, for each part of the
+/// message by its number, a list of the wordings in order, each with
+/// when it was written (`d`, seconds since 2001) and the text as an
+/// archived string (`t`).
+fn edits(summary: Option<&[u8]>) -> Option<Vec<Value>> {
+    let summary = plist::read(summary?).ok()?;
+    let mut out = Vec::new();
+    for (part, wordings) in summary.get("ec")?.pairs() {
+        for wording in wordings.list() {
+            let when = match wording.get("d") {
+                Some(Plist::Real(seconds)) => mac_time(*seconds),
+                Some(Plist::Integer(seconds)) => mac_time(*seconds as f64),
+                _ => None,
+            };
+            let text = match wording.get("t") {
+                Some(Plist::Data(bytes)) => archived_text(bytes),
+                Some(other) => other.text().map(str::to_string),
+                None => None,
+            };
+            out.push(json!({
+                "part": part.parse::<i64>().ok(),
+                "time": when,
+                "text": text,
+            }));
+        }
+    }
+    (!out.is_empty()).then_some(out)
 }
 
 /// A flag a row may not have: true or false where the column is there.
@@ -678,6 +713,10 @@ impl Messages {
             entry.insert(
                 "time_deleted".into(),
                 json!(message_time(deleted.get(&number).copied())),
+            );
+            entry.insert(
+                "edits".into(),
+                json!(edits(row.blob("message_summary_info"))),
             );
             entry.insert("reply_to".into(), json!(written(row, "reply_to_guid")));
             entry.insert(
@@ -1181,11 +1220,12 @@ mod tests {
 
     #[test]
     fn what_was_done_to_a_message_and_what_it_answers_are_given() {
+        use crate::plist::build::{binary, dict};
         let nanos = 700_000_000_000_000_000i64;
         let later = |seconds: i64| V::Integer(nanos + seconds * 1_000_000_000);
         // One row of the table of messages, by what the test sets.
         let message = |guid: &str, more: &[(&str, V)]| -> Vec<V> {
-            const COLUMNS: [&str; 24] = [
+            const COLUMNS: [&str; 25] = [
                 "ROWID",
                 "guid",
                 "text",
@@ -1210,6 +1250,7 @@ mod tests {
                 "item_type",
                 "group_action_type",
                 "other_handle",
+                "message_summary_info",
             ];
             COLUMNS
                 .iter()
@@ -1223,6 +1264,32 @@ mod tests {
                 })
                 .collect()
         };
+        // The summary of an edited message: its first wording and its second.
+        let wording = |text: &str| {
+            let mut archived = b"NSString\x01\x94\x84\x01+".to_vec();
+            archived.push(text.len() as u8);
+            archived.extend(text.as_bytes());
+            Plist::Data(archived)
+        };
+        let summary = binary(&dict(&[
+            ("amc", Plist::Integer(0)),
+            (
+                "ec",
+                dict(&[(
+                    "0",
+                    Plist::List(vec![
+                        dict(&[
+                            ("d", Plist::Real(700_000_000.0)),
+                            ("t", wording("see the plan")),
+                        ]),
+                        dict(&[
+                            ("d", Plist::Real(700_000_030.5)),
+                            ("t", wording("see the new plan")),
+                        ]),
+                    ]),
+                )]),
+            ),
+        ]));
         let raw = database(&[
             ("handle", "CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT)", vec![
                 (3, vec![V::Null, t("+15555550100")]),
@@ -1249,7 +1316,7 @@ mod tests {
             ]),
             (
                 "message",
-                "CREATE TABLE message (ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, handle_id INTEGER, service TEXT, date INTEGER, is_from_me INTEGER, account TEXT, destination_caller_id TEXT, date_edited INTEGER, date_retracted INTEGER, date_recovered INTEGER, reply_to_guid TEXT, thread_originator_guid TEXT, associated_message_type INTEGER, associated_message_guid TEXT, associated_message_emoji TEXT, is_sent INTEGER, is_delivered INTEGER, was_downgraded INTEGER, subject TEXT, item_type INTEGER, group_action_type INTEGER, other_handle INTEGER)",
+                "CREATE TABLE message (ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, handle_id INTEGER, service TEXT, date INTEGER, is_from_me INTEGER, account TEXT, destination_caller_id TEXT, date_edited INTEGER, date_retracted INTEGER, date_recovered INTEGER, reply_to_guid TEXT, thread_originator_guid TEXT, associated_message_type INTEGER, associated_message_guid TEXT, associated_message_emoji TEXT, is_sent INTEGER, is_delivered INTEGER, was_downgraded INTEGER, subject TEXT, item_type INTEGER, group_action_type INTEGER, other_handle INTEGER, message_summary_info BLOB)",
                 vec![
                     (11, message("G-11", &[
                         ("text", t("see the plan")),
@@ -1265,6 +1332,7 @@ mod tests {
                         ("was_downgraded", V::Integer(1)),
                         ("subject", t("Friday")),
                         ("item_type", V::Integer(0)),
+                        ("message_summary_info", V::Blob(summary)),
                     ])),
                     (12, message("G-12", &[
                         ("date_retracted", later(60)),
@@ -1313,6 +1381,14 @@ mod tests {
             json!(["+15555550100", "grace@example.com"])
         );
         assert_eq!(first["time_edited"], json!(mac_time(700_000_030.0)));
+        assert_eq!(
+            first["edits"],
+            json!([
+                {"part": 0, "time": mac_time(700_000_000.0), "text": "see the plan"},
+                {"part": 0, "time": mac_time(700_000_030.5), "text": "see the new plan"},
+            ])
+        );
+        assert_eq!(entries[1]["edits"], Value::Null);
         assert_eq!(
             (&first["time_unsent"], &first["time_deleted"]),
             (&Value::Null, &Value::Null)
