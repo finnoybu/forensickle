@@ -3,11 +3,11 @@ import Base from '../../../shared/Base.astro';
 import { version, counts, categories, SYSTEMS } from '../lib/data.js';
 const columns = 0;
 ---
-<Base title="Every artifact Forensickle reads" description="The reference to every forensic artifact Forensickle reads on Windows, macOS and Linux: where each is kept, and what each column of its table means." version={version}>
+<Base title="Artifact Reference" description="The reference to every forensic artifact Forensickle reads on Windows, macOS and Linux: where each is kept, and what each column of its table means." version={version}>
 <main class="wrap stack" style="--gap:44px; padding-block:48px 0">
 <section class="stack" style="--gap:18px; align-items:flex-start">
-<h1>Every artifact Forensickle reads, and what each column means.</h1>
-<p class="lead">The reference for Forensickle, the forensic artifact harvester. {counts.artifacts} artifacts across Windows, macOS and Linux. For each one: what it is, where it is kept on each system, the columns of its table, and how it was checked.</p>
+<h1>Forensickle Artifact Reference</h1>
+<p class="lead">Every artifact Forensickle, the forensic artifact harvester, reads: {counts.artifacts} across Windows, macOS and Linux. For each one: what it is, where it is kept on each system, the columns of its table, and how it was checked.</p>
 <form class="search" role="search" action="/search/" method="get" style="width:100%; max-width:720px; padding:16px 18px; border-color:var(--accent); flex:none">
 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
 <input type="search" name="q" placeholder="Try chat.db, Prefetch, /etc/hosts or time_edited" aria-label="Search the docs" style="font-size:17px">
