@@ -3,11 +3,11 @@
   "row": "One row for each bookmark, folder or separator in each bookmarks file, backup copies included.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to, told from its path, such as `chrome`, `edge`, `brave`, `opera`, `firefox` or `safari`.",
+      "description": "The browser the file belongs to, told from its path, such as `chrome`, `edge`, `brave`, `opera`, `firefox`, or on macOS `arc`, `vivaldi` or `safari`.",
       "example": "chrome"
     },
     "profile": {
-      "description": "The name of the browser profile folder the file is in.",
+      "description": "The name of the browser profile folder the file is in. For Safari, the profile's identifier, or `Default`.",
       "example": "Default"
     },
     "backup": {
@@ -59,7 +59,7 @@
       "example": "0a1b2c3d-0000-0000-0000-000000000001"
     },
     "bookmark_id": {
-      "description": "The browser's own number for the item within its bookmarks.",
+      "description": "The browser's own number for the item within its bookmarks. Empty for Safari.",
       "example": "42"
     }
   }

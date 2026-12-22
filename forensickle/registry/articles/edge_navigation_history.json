@@ -3,7 +3,7 @@
   "summary": "A second list of visited pages that Microsoft Edge keeps for its own suggestions, with each page's title, last visit and visit count. It may outlast a cleared history.",
   "what": [
     "Besides its ordinary history, Microsoft Edge keeps a separate database named `WebAssistDatabase`. Edge uses it to make its own suggestions, and it holds a list of pages the person has been to.",
-    "Forensickle gives you one row for each page in that database, with its address, its title, when it was last visited and how many times."
+    "Forensickle reads that database and gives you one row for each page in it, with its address, its title, when it was last visited and how many times."
   ],
   "why": [
     "It is kept apart from the history, so it may still list pages after the history has been cleared. That makes it a useful second opinion on where the browser has been.",

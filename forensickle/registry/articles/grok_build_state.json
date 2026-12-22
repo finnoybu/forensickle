@@ -7,7 +7,7 @@
   ],
   "why": [
     "This is the catch-all. It can show which folders and files the editor had open recently, which account it is signed in to, and how the editor and its assistant were set up.",
-    "It is also where to look when the other Grok Build tables raise a question they cannot answer, because nothing the databases hold is left out between them."
+    "It is also where to look when the other Grok Build tables raise a question they cannot answer, because between them they give every entry of the two tables the editor keeps its keys in."
   ],
   "notes": [
     "Keys and sign-in details are among these values, shown as stored. Guard this table as carefully as you would the database files.",

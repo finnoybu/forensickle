@@ -3,7 +3,7 @@
   "summary": "The containers on a Linux machine run by containerd, with what each ran and how, the Kubernetes pods they belonged to, and the output they wrote.",
   "what": [
     "A container is a packaged program that runs walled off from the rest of the machine. containerd is the background software that runs them on most Kubernetes machines, and underneath Docker too. Kubernetes groups containers into pods. containerd keeps a database of its containers and images, a state file for each container, and Kubernetes keeps the text each container printed.",
-    "Forensickle reads these files directly, so stopped containers are included and containerd need not be running. You get a row for each container, each pod, each image name and each line of container output, and the `record` column says which. A container row shows the image, the command it ran, its settings, the folders of the host it could reach, and whether it shared the host's network or processes."
+    "Forensickle reads these files directly and gives you one row for each container, each pod, each image name and each line a pod's containers wrote, and the `record` column says which. Stopped containers are included and containerd need not be running. A container row shows the image, the command it ran, its settings, the folders of the host it could reach, and whether it shared the host's network or processes."
   ],
   "why": [
     "Containers are where the work happens on these machines, and where an intruder may run their own. This table shows what was run, when, from which image, and how much of the host it could touch. A container marked `privileged`, or one sharing the host's network or processes, is far less walled off than usual and is worth a closer look.",
@@ -11,7 +11,7 @@
   ],
   "notes": [
     "The `env` column holds a container's settings exactly as given, which often includes passwords and tokens. Handle the results with care.",
-    "A container's `state` is the last one written. After a machine is switched off, a container can still say `running`.",
+    "A container's `state` is worked out from the start and finish times last written to its state file. After a machine is switched off, a container can still say `running`.",
     "A pod's output is deleted when the pod is removed, so log rows cover only pods that still existed.",
     "This table has four kinds of row with different columns filled in. Filter on `record` first."
   ]

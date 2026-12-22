@@ -4,7 +4,7 @@
   "columns": {
     "path": {
       "description": "The file this row was read from, by its full path on the machine.",
-      "example": "/private/var/db/ConfigurationProfiles/Settings/.profilesAreInstalled"
+      "example": "/var/db/ConfigurationProfiles/Settings/.profilesAreInstalled"
     },
     "name": {
       "description": "The file's name, without its folder.",
@@ -31,7 +31,8 @@
       "example": "Configuration profiles are installed, or have been."
     },
     "details": {
-      "description": "What the file holds, by key, where it is a property list. Empty for an empty file or one of another kind."
+      "description": "What the file holds, by key, where it is a property list. Empty for an empty file or one of another kind.",
+      "example": "{\"ProfileCount\": 2}"
     }
   }
 }

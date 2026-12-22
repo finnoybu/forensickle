@@ -3,7 +3,7 @@
   "row": "One row for each sign-in a browser saved, each site it was told never to save one for, and each site where the offer to save was turned down.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to, from its folder: `chrome`, `edge`, `brave`, `opera` or `firefox`.",
+      "description": "The browser the file belongs to, from its folder: `chrome`, `edge`, `brave`, `opera`, `firefox`, or on macOS `arc` or `vivaldi`.",
       "example": "chrome"
     },
     "profile": {
@@ -87,7 +87,7 @@
       "example": "2026-01-15 08:00:00 UTC"
     },
     "times_used": {
-      "description": "How many times the sign-in has been used.",
+      "description": "How many times the sign-in has been used, as the browser counts it.",
       "example": "12"
     },
     "insecure": {

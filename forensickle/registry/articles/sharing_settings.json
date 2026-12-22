@@ -12,7 +12,7 @@
   "notes": [
     "This is how things stood when the collection ran. It does not show when a service was switched on or how it was set before.",
     "A service being on does not mean anyone used it.",
-    "When remote management is on it takes over screen sharing, so read the two rows together. The `note` column says when something like this applies.",
+    "When remote management is on it takes over screen sharing, and the `screen_sharing` row then says `false` with the reason in `note`. Read the two rows together.",
     "Where `enabled` is empty, the system could not be asked. The `error` column says why."
   ]
 }

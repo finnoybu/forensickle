@@ -15,7 +15,7 @@
       "example": "{0A1B2C3D-0000-0000-0000-000000000002}"
     },
     "volume_type": {
-      "description": "The kind of volume as a number: 0, 1 or 2.",
+      "description": "The kind of volume as Windows' number: 0, 1 or 2.",
       "example": "0"
     },
     "volume_type_name": {
@@ -39,15 +39,15 @@
       "example": "fully encrypted"
     },
     "encryption_method": {
-      "description": "The cipher as a number from 0 to 7.",
+      "description": "The cipher as Windows' number, from 0 to 7 for the ciphers known.",
       "example": "6"
     },
     "encryption_method_name": {
-      "description": "The cipher in words: `none`, `AES-128`, `AES-256`, either `with diffuser`, `hardware encryption`, `XTS-AES 128` or `XTS-AES 256`.",
+      "description": "The cipher in words: `none`, `AES-128`, `AES-256`, either `with diffuser`, `hardware encryption`, `XTS-AES 128` or `XTS-AES 256`. Empty for a number not known.",
       "example": "XTS-AES 128"
     },
     "initialized_for_protection": {
-      "description": "True where BitLocker has been set up on the volume.",
+      "description": "`true` where BitLocker has been set up on the volume.",
       "example": "true"
     },
     "other": {

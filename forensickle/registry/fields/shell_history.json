@@ -23,7 +23,7 @@
       "example": "20480"
     },
     "shell": {
-      "description": "`bash`, `zsh`, `fish` or `sh`, told by the file's name.",
+      "description": "`bash`, `zsh`, `fish` or `sh`, told by the file's name or, for a Terminal session, its folder. `sh` is `.sh_history`, `.history` and anything else.",
       "example": "zsh"
     },
     "session": {

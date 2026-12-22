@@ -3,7 +3,7 @@
   "summary": "The Start menu shortcuts Windows has taken stock of, with the program each one starts.",
   "what": [
     "Windows keeps an inventory of the software on a machine so that it can tell whether programs and drivers will keep working after an update. It stores that inventory in a small registry file of its own called the Amcache hive, and refreshes it from time to time in the background. One part of it lists the shortcuts in the Start menu, which are the small pointer files that start a program when you click its name.",
-    "Forensickle gives you one row for each shortcut: where the shortcut file is, what it starts, and which inventoried program it belongs to."
+    "Forensickle reads that part and gives you one row for each shortcut: where the shortcut file is, what it starts, and which inventoried program it belongs to."
   ],
   "why": [
     "A shortcut is evidence that a program was set up for someone to find and start. The table can show a program that had a Start menu entry even after the program itself has been removed, and it lets you check that a shortcut with a familiar name really starts the program you would expect.",

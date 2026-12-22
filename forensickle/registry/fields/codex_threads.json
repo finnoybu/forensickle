@@ -42,7 +42,7 @@
       "example": "C:\\Users\\ada\\.codex\\sessions\\2026\\03\\04\\rollout-2026-03-04T09-10-02-0a1b2c3d-0000-0000-0000-000000000001.jsonl"
     },
     "session_source": {
-      "description": "The table's `source` column, as stored: where the session was started from, or a JSON value for a helper.",
+      "description": "The table's `source` column, as stored. Renamed here because `source` is the file the row was read from.",
       "example": "vscode"
     },
     "thread_source": {
@@ -61,7 +61,7 @@
     },
     "model": {
       "description": "The model used, as stored.",
-      "example": "gpt-5"
+      "example": "gpt-example-1"
     },
     "reasoning_effort": {
       "description": "The `threads` table's `reasoning_effort` column, as stored.",

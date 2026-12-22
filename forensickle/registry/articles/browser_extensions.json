@@ -3,7 +3,7 @@
   "summary": "The add-ons installed in each browser: what each one is, what it is allowed to do and on which sites, how and when it was installed, and whether it is switched on.",
   "what": [
     "An extension is a small program added to a browser to change how it works: an ad blocker, a password manager, a tool that changes how pages look. To do its job an extension is given permissions, and those can be broad. Some can read and change every page the person opens.",
-    "Forensickle gives you one row for each extension in each browser profile, for Chrome, Edge, Brave, Opera and Firefox, and for Safari on a Mac. It shows the extension's name and version, its permissions and the sites they cover, when it was installed, how it came to be installed, and whether it is turned on."
+    "Forensickle reads each browser's own record of its extensions and gives you one row for each extension in each browser profile, for Chrome, Edge, Brave, Opera and Firefox, and for Safari on a Mac. It shows the extension's name and version, its permissions and the sites they cover, when it was installed, how it came to be installed, and whether it is turned on."
   ],
   "why": [
     "Because an extension can see what passes through the browser, a harmful one can read passwords, messages and anything else on a page. This table lets you check what was installed and what each one was permitted to do.",
@@ -13,6 +13,7 @@
     "Broad permissions are common. Many ordinary extensions ask to read every page, so that alone does not make one harmful.",
     "Browsers include a few extensions of their own. For Chromium browsers these have `component` in the `location` column.",
     "A row with `in_preferences` false is an extension whose files are on disk but which the profile's settings do not name. The browser does not load it.",
-    "Safari's list gives less than the others. It has no name or version for an extension, and the author shown is the developer's team identifier."
+    "Safari's list gives less than the others. It has no name or version for an extension, and the author shown is the developer's team identifier.",
+    "On a Mac, Arc and Vivaldi keep extensions as Chrome does and are read too. Their rows have `arc` or `vivaldi` in the `browser` column."
   ]
 }

@@ -3,7 +3,7 @@
   "row": "One row for each line of each record the Claude desktop app keeps of an agent session.",
   "columns": {
     "project_folder": {
-      "description": "The folder under `projects` that the transcript is in. Claude Code names it after the folder it was run in.",
+      "description": "The folder under `projects` that the transcript is in. Claude Code names it after the folder it was run in. Empty where the record is under no `projects` folder.",
       "example": "-Users-ada-dev-webapp"
     },
     "line": {
@@ -175,7 +175,7 @@
       "description": "The whole line as stored, for a kind other than `user`, `assistant` and `system`, for every `system` line, and for a line that is not JSON."
     },
     "error": {
-      "description": "Why the file or the line could not be read. Empty when nothing went wrong.",
+      "description": "Why the line could not be read as JSON. Empty when nothing went wrong.",
       "example": "not JSON: expected value at line 1 column 1"
     }
   }

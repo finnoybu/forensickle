@@ -27,7 +27,7 @@
       "example": "bash"
     },
     "scope": {
-      "description": "`system` for a file that applies to every account, `user` for one in a home folder.",
+      "description": "`system` for a file under `/etc`, `user` for one in a home folder.",
       "example": "user"
     },
     "runs": {
@@ -39,7 +39,7 @@
       "example": "18"
     },
     "kind": {
-      "description": "A guide to the line from its first word: `alias`, `export`, `function`, `source`, `assignment`, `control` or `command`.",
+      "description": "A guide to the line from its first word: `alias`, `export` (also `declare` and `typeset`), `function`, `source`, `assignment`, `control` or `command`.",
       "example": "export"
     },
     "text": {

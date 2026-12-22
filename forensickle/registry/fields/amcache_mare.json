@@ -1,13 +1,13 @@
 {
   "artifact_id": "amcache_mare",
-  "row": "One row for each key under Root\\Mare in the Amcache hive.",
+  "row": "One row for each key under `Root\\Mare` in the Amcache hive.",
   "columns": {
     "hive_state": {
       "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if logs were needed and not all could be applied.",
       "example": "clean"
     },
     "key_name": {
-      "description": "The name of the key under Root\\Mare.",
+      "description": "The name of the key under `Root\\Mare`.",
       "example": "0001"
     },
     "key_path": {
@@ -27,7 +27,7 @@
       "example": "1"
     },
     "path": {
-      "description": "The part of `restore` after its last `|`, a file's path.",
+      "description": "The part of `restore` after its last `|`, a file's path. Empty where `restore` has no `|`.",
       "example": "C:\\Users\\ada\\Downloads\\setup.exe"
     },
     "other": {

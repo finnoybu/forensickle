@@ -3,7 +3,7 @@
   "row": "One row for each record the Claude desktop app keeps of an agent session, summed up from its lines.",
   "columns": {
     "project_folder": {
-      "description": "The folder under `projects` that the transcript is in. Claude Code names it after the folder it was run in.",
+      "description": "The folder under `projects` that the transcript is in. Claude Code names it after the folder it was run in. Empty where the record is under no `projects` folder.",
       "example": "-Users-ada-dev-webapp"
     },
     "session_id": {
@@ -115,7 +115,7 @@
       "example": "{\"assistant\": 131, \"system\": 4, \"user\": 92}"
     },
     "error": {
-      "description": "How many of the file's lines are not JSON, or why the file could not be read. Empty when nothing went wrong.",
+      "description": "How many of the file's lines are not JSON. Empty when all of them are.",
       "example": "2 of its lines are not JSON"
     }
   }

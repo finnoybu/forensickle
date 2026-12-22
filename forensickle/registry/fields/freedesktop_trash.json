@@ -35,7 +35,7 @@
       "example": "/home/ada/Documents/report.odt"
     },
     "trashed_path": {
-      "description": "Where the item is in the trash now.",
+      "description": "Where the item is in the trash. For a `folder_size` row, where the folder was in the trash when its size was noted.",
       "example": "/home/ada/.local/share/Trash/files/report.odt"
     },
     "time_local": {
@@ -92,7 +92,7 @@
     },
     "on_disk_unchanged": {
       "description": "Whether what was recorded about the file still matches it. Always empty here, as the trash records nothing to compare.",
-      "example": "true"
+      "example": ""
     }
   }
 }

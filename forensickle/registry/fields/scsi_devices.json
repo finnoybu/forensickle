@@ -35,11 +35,11 @@
     },
     "device_name": {
       "description": "What the device called itself when it was connected.",
-      "example": "Example Flash Disk"
+      "example": "Example SSD 500"
     },
     "friendly_name": {
       "description": "The device's `FriendlyName` value, as stored.",
-      "example": "Example Flash Disk USB Device"
+      "example": "Example SSD 500"
     },
     "device_description": {
       "description": "The device's `DeviceDesc` value, as stored. Often a reference with the text after a semicolon.",
@@ -67,7 +67,7 @@
     },
     "hardware_ids": {
       "description": "The names the device matches drivers by, separated by `; `.",
-      "example": "USBSTOR\\DiskExample_Flash_Disk______1.00; USBSTOR\\GenDisk"
+      "example": "SCSI\\DiskExample_SSD_500; SCSI\\GenDisk"
     },
     "key_last_write": {
       "description": "When the device's own key was last written.",
@@ -103,10 +103,10 @@
     },
     "product": {
       "description": "The product named in the device key.",
-      "example": "Flash_Disk"
+      "example": "SSD_500"
     },
     "revision": {
-      "description": "The revision named in the device key.",
+      "description": "The revision named in the device key, where it names one.",
       "example": "1.00"
     },
     "disk_id": {

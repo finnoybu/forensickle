@@ -108,11 +108,11 @@
     },
     "groups": {
       "description": "On Windows, the groups in the process's token, each with its SID, name and attributes.",
-      "example": "S-1-5-32-545 BUILTIN\\Users enabled"
+      "example": "S-1-5-32-545 BUILTIN\\Users MANDATORY, ENABLED_BY_DEFAULT, ENABLED"
     },
     "privileges": {
       "description": "On Windows, the privileges in the process's token, each with its name and attributes.",
-      "example": "SeChangeNotifyPrivilege enabled"
+      "example": "SeChangeNotifyPrivilege ENABLED_BY_DEFAULT, ENABLED"
     },
     "working_directory": {
       "description": "On macOS and Linux, the folder the process is working in.",
@@ -135,19 +135,19 @@
       "example": "20"
     },
     "saved_user_id": {
-      "description": "On macOS and Linux, the user number the process may go back to.",
+      "description": "On macOS, the user number the process may go back to.",
       "example": "501"
     },
     "saved_group_id": {
-      "description": "On macOS and Linux, the group number the process may go back to.",
+      "description": "On macOS, the group number the process may go back to.",
       "example": "20"
     },
     "process_group": {
-      "description": "On macOS and Linux, the number of the group of processes it was started in.",
+      "description": "On macOS, the number of the group of processes it was started in.",
       "example": "4810"
     },
     "nice": {
-      "description": "On macOS and Linux, how far the process gives way to others, from -20 to 20.",
+      "description": "On macOS, how far the process gives way to others, from -20 to 20.",
       "example": "0"
     },
     "virtual_memory": {

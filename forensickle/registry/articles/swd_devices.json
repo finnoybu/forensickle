@@ -7,7 +7,7 @@
   ],
   "why": [
     "For removable storage this is one more independent trace. A phone or drive that was connected leaves a record here as well as in USB Devices or USB Storage Devices, and these records often carry the name the device was shown under.",
-    "Having several records of the same event is useful when one of them has been cleared, because it is rare for all of them to be cleaned up together."
+    "Having several records of the same event is useful when one of them has been cleared, because another may remain."
   ],
   "notes": [
     "Many rows are nothing to do with storage: audio devices, printers and other things Windows creates for itself. The `enumerator` column tells you which kind a row is.",

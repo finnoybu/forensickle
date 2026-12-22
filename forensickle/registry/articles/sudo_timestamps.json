@@ -11,7 +11,7 @@
   ],
   "notes": [
     "This records the last use only. It is not a history, and it does not say what command was run.",
-    "On Linux the files are in a folder that is emptied every time the machine starts, so they cover only the time since the last start.",
+    "On Linux the files are as a rule in a folder that is emptied every time the machine starts, so they cover only the time since the last start.",
     "On Linux, `sudo` counts its times from when the machine started and not as a date. They are in the columns ending `since_boot`, and the date columns are empty there.",
     "On Linux a file may be named with the user's number in place of their name. For who is allowed to use `sudo` at all, see Sudoers."
   ]

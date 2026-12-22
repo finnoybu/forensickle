@@ -83,7 +83,7 @@
       "example": "C:\\Users\\ada\\Downloads\\Setup.exe"
     },
     "icon_index": {
-      "description": "On a `location` row, the number kept with the path: for a library, which of its icons, negative for a resource number.",
+      "description": "On a `location` row, the number kept with the path: for a library, which of its icons, negative for a resource number. For other paths it is a mark of Windows' own. Empty for a place stored as steps and not as a path.",
       "example": "-152"
     },
     "image_slot": {
@@ -91,7 +91,7 @@
       "example": "37"
     },
     "trailer": {
-      "description": "On a `location` row, the bytes that follow the path, in hex.",
+      "description": "On a `location` row of a later list, or one whose place is stored as steps, the bytes that follow the path, in hex.",
       "example": "00000000"
     }
   }

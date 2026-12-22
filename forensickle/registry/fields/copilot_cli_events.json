@@ -1,9 +1,9 @@
 {
   "artifact_id": "copilot_cli_events",
-  "row": "One row for each line of a session's events.jsonl, which is one event of the session.",
+  "row": "One row for each line of a session's `events.jsonl`, which is one event of the session.",
   "columns": {
     "session_id": {
-      "description": "The session's identifier, which is the name of its folder under session-state.",
+      "description": "The session's identifier, which is the name of its folder under `session-state`.",
       "example": "0a1b2c3d-0000-0000-0000-000000000001"
     },
     "line": {
@@ -48,7 +48,7 @@
     },
     "model": {
       "description": "The model the event names: its model, current model or selected model.",
-      "example": "gpt-5"
+      "example": "example-model-1"
     },
     "text": {
       "description": "The event's words: what was asked or answered.",
@@ -154,7 +154,7 @@
     },
     "error": {
       "description": "Why a line could not be read as JSON. Empty otherwise.",
-      "example": "the line is not JSON"
+      "example": "not JSON: EOF while parsing a string at line 1 column 19"
     }
   }
 }

@@ -3,13 +3,14 @@
   "summary": "The remote machines each account has connected to over SSH, as remembered by SSH itself.",
   "what": [
     "SSH is the usual way to sign in to another machine and run commands on it. The first time an account connects to a machine, SSH asks whether to trust it, then saves that machine's public key in a file named `known_hosts`. On later connections it checks the key again, so it can warn if a different machine is answering at the same address.",
-    "Forensickle gives you one row for each key saved, with the name or address of the machine, the type of key and a short fingerprint that identifies it."
+    "Forensickle reads those files and gives you one row for each key saved, with the name or address of the machine, the type of key and a short fingerprint that identifies it."
   ],
   "why": [
     "This is a list of where an account has reached out to. It can show that a person, or someone using their account, connected from this machine to a server, another workstation or a code hosting site.",
-    "The fingerprint identifies the remote machine itself. On Linux, you can match it against that machine's SSH Host Keys to confirm which machine it was, even if its name or address has changed."
+    "The fingerprint identifies the remote machine itself. If that machine runs Linux and has been collected too, you can match it against its SSH Host Keys to confirm which machine it was, even if its name or address has changed."
   ],
   "notes": [
+    "The machine-wide file `/etc/ssh/ssh_known_hosts` is read too. Keys in it were put there by an administrator and do not show that anyone connected.",
     "Entries have no dates. The table shows that a connection was made at some point, not when or how often.",
     "Where the `hashed` column is true, SSH has stored the machine's name in a scrambled form to keep it private, and the name cannot be read directly.",
     "An entry means the machine's key was accepted. It does not show that the sign-in that followed succeeded.",

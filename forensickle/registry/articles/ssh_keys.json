@@ -3,7 +3,7 @@
   "summary": "The SSH public keys in each person's `.ssh` folder on the Mac. Each one suggests the person holds the matching private key.",
   "what": [
     "SSH is the usual way to sign in to another machine and run commands on it. Instead of a password, a person can sign in with a key, which comes as a pair of files: a private one that stays with the person, and a public one that is handed to the machines they want to reach. Both are normally kept in a folder named `.ssh` in the person's home folder.",
-    "Forensickle gives you one row for each public key file it finds there, with the key's type, the comment written in it, and a short fingerprint that identifies it."
+    "Forensickle reads the public key files there and gives you one row for each key, with the key's type, the comment written in it, and a short fingerprint that identifies it."
   ],
   "why": [
     "A key is a way in to other machines. The fingerprint lets you find where: if it matches a row in the Authorized Keys table of another machine, the holder of this key is allowed to sign in there.",

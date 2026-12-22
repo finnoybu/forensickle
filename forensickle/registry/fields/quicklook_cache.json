@@ -15,15 +15,16 @@
       "example": "report.pdf"
     },
     "fs_id": {
-      "description": "The file as the file system knew it: the volume and the file's number, as the cache keeps them.",
-      "example": "16777234:8675309"
+      "description": "The file as the file system knew it, as the cache keeps it. The older cache writes `/.file/id=` followed by the volume's number and the file's number, and the newer cache keeps the volume's number alone.",
+      "example": "/.file/id=16777234.8675309"
     },
     "inode": {
       "description": "The file's number on its volume: taken from `fs_id` in the older cache, and the number the newer cache names the file by.",
       "example": "8675309"
     },
     "version": {
-      "description": "The version of the file the thumbnail was made of, as the cache keeps it."
+      "description": "The version of the file the thumbnail was made of, as the cache keeps it: its bytes written in hexadecimal.",
+      "example": "62706c6973743030d4010203"
     },
     "file_size": {
       "description": "The size in bytes of the file at that version. Kept by the newer cache only.",

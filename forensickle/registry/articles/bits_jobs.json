@@ -3,7 +3,7 @@
   "summary": "Downloads and uploads handed to a Windows background service called BITS, with where each file came from, where it was put, and any command set to run afterwards.",
   "what": [
     "BITS, the Background Intelligent Transfer Service, is the part of Windows that moves files over the network quietly in the background. Windows Update and many other updaters use it. A program hands it a job, a list of files to fetch or send, and BITS carries on with it across restarts until it is done. A job can also name a command to run when it finishes or fails. The service keeps its list of jobs in a database of its own.",
-    "Forensickle reads that database and gives you one row for each job and one for each file of a job, with the address, where the file was put, whose job it was and its times. It also searches the unused space in the database, which can turn up earlier copies of jobs and jobs that have since been removed."
+    "Forensickle reads that database and gives you one row for each job and one for each file of a job, with the address, where the file was put, whose job it was and its times. It also searches the whole file, which can turn up earlier copies of jobs and jobs that have since been removed."
   ],
   "why": [
     "Because so many ordinary updaters use BITS, its traffic looks routine, and that makes it attractive as a way to bring a tool onto a machine unnoticed. The command a job runs when it finishes can also be used to start a program again and again, since a job that never completes is retried after every restart.",
@@ -12,7 +12,7 @@
   "notes": [
     "Most jobs are Windows and other software updating themselves. Rows are normal and expected.",
     "Finished jobs are cleared out of the database, so this is not a full history of everything BITS ever moved.",
-    "Rows where `in_table` is false were recovered from unused space in the file. They are older copies or removed jobs, and may be incomplete.",
+    "Rows where `in_table` is false were found by searching the file and not through the database's tables. In `qmgr.db` they are older copies or removed jobs, and may be incomplete. The older `qmgr0.dat` and `qmgr1.dat` files are not databases and are only searched, so every row from them has `in_table` false, current or not.",
     "The job's owner is given as an account identifier, not a name."
   ]
 }

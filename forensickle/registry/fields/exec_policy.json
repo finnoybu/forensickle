@@ -7,11 +7,11 @@
       "example": "scan"
     },
     "time": {
-      "description": "The row's own time: when a program was assessed, noted or measured, or when something was blocked or let past.",
+      "description": "The row's own time: when a program was assessed, noted or measured, or when something was blocked or let past. Empty for a `setting` row.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "program_path": {
-      "description": "The program's path, for a scan kept by path, a provenance row or a scan target. Most scans keep no path.",
+      "description": "The program's path, for a scan kept by path, a provenance row or a scan target. Most scans keep no path. A provenance row gives what its `url` column holds.",
       "example": "/Applications/Notes Example.app"
     },
     "responsible_path": {
@@ -35,7 +35,7 @@
       "example": "com.example.notes"
     },
     "cdhash": {
-      "description": "The code directory hash of the program's signature, in hex.",
+      "description": "The code directory hash of the program's signature, in hex. On a `malware_block` row, the hash of what was refused.",
       "example": "1111111111111111111111111111111111111111"
     },
     "executable_hash": {
@@ -111,23 +111,23 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "is_signed": {
-      "description": "True if the measured file is signed.",
+      "description": "`true` if the measured file is signed.",
       "example": "true"
     },
     "is_valid": {
-      "description": "True if the measured file's signature is valid.",
+      "description": "`true` if the measured file's signature is valid.",
       "example": "true"
     },
     "is_library": {
-      "description": "True if the file is a library and not a main program.",
+      "description": "`true` if the measured file or scan target is a library and not a main program.",
       "example": "false"
     },
     "is_used": {
-      "description": "The `is_used` flag macOS keeps for a measured file or scan target, as true or false.",
+      "description": "The `is_used` flag macOS keeps for a measured file or scan target, as `true` or `false`.",
       "example": "true"
     },
     "is_quarantined": {
-      "description": "True if the measured file carried the quarantine mark.",
+      "description": "`true` if the measured file carried the quarantine mark.",
       "example": "false"
     },
     "measured": {

@@ -3,7 +3,7 @@
   "summary": "The small settings files that tell a Mac which programs to start when a user signs in, and what each one runs.",
   "what": [
     "macOS has one service, called launchd, that starts programs without anyone asking. It reads small settings files, known as property lists, from a handful of folders. A file in a `LaunchAgents` folder describes a job to start for a user when that user signs in. If the folder is the machine's, the job is started for every user. If it is inside one user's own `Library`, it is started for that user alone. Much ordinary software uses these to run updaters and helpers.",
-    "Forensickle gives you one row for each of these files, from each user's folder, the machine's and the ones macOS ships. A row shows the job's label, the program it runs and with what arguments, and what sets it off: sign-in, a timer, a calendar time, a change to a file. It also looks up the program on disk now and records its times and hashes."
+    "Forensickle reads these files, from each user's folder, the machine's and the ones macOS ships, and gives you one row for each file. A row shows the job's label, the program it runs and with what arguments, and what sets it off: sign-in, a timer, a calendar time, a change to a file. It also looks up the program on disk now and records its times and hashes."
   ],
   "why": [
     "Putting a file in one of these folders is the usual way for a program to arrange to come back on a Mac, wanted or not, and a user's own folder can be written to without any special rights. So this is one of the first places to look when asking what starts by itself on this Mac.",

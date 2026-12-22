@@ -3,7 +3,7 @@
   "summary": "Windows' record of which networks the machine was connected to, when each connection began and how long it lasted.",
   "what": [
     "Windows keeps its own account of what programs use, so that it can draw the usage charts in Task Manager and Settings. The feature is called SRUM, the System Resource Usage Monitor. About once an hour and at shutdown it writes down what was used since the last time, and it keeps roughly a month in one database.",
-    "This table is the part about network connections. Forensickle gives you one row for each time Windows noted the machine connected to a network: when the connection began, how long it had lasted, what kind of connection it was (wired or Wi-Fi, for example), and for Wi-Fi the name of the network, which Forensickle looks up from the list of known networks Windows keeps."
+    "This table is the part about network connections. Forensickle reads the SRUM database and gives you one row for each time Windows noted the machine connected to a network: when the connection began, how long it had lasted, what kind of connection it was (wired or Wi-Fi, for example), and for Wi-Fi the name of the network, which Forensickle looks up from the list of known networks Windows keeps."
   ],
   "why": [
     "The networks a portable machine joins say something about where it was. This table can show that the machine was on an office network at one time and on a home or public network at another, and for how long.",
@@ -11,7 +11,7 @@
   ],
   "notes": [
     "A network name is not a location. Different places can use the same name, and a phone's hotspot travels with the phone.",
-    "Windows stores the length of a connection as a bare number. Forensickle shows it in `connected_time` as stored, without a unit.",
+    "Windows stores the length of a connection as a bare number. Forensickle shows it in `connected_time` as stored, without a unit. The kind of connection in `interface_type` is likewise Windows' number: 6 is wired Ethernet and 71 is Wi-Fi.",
     "Where Windows no longer remembers a Wi-Fi network, the name is blank and only the network's number is shown.",
     "Windows holds its newest figures in memory before writing them to the database. When the data is collected from a running machine, up to the last hour or so can be missing, and `database_state` says `dirty`."
   ]

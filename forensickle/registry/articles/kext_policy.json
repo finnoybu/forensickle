@@ -6,7 +6,7 @@
     "Forensickle reads that database and gives you one row for each row of each of its tables. The `record` column says what kind of row you are looking at: `load` for an extension that was loaded, with its path and when it was first and last seen, `policy` or `managed_policy` for a developer and extension that a person or a management profile allowed or refused, `alert` for a developer the person was warned about, and `setting` for the database's own settings."
   ],
   "why": [
-    "This table helps answer two questions the files on disk cannot: was an extension loaded, and did someone agree to it? An approval is a decision somebody made, so it can also point to when a product was first installed.",
+    "This table helps answer two questions the files on disk cannot: was an extension loaded, and did someone agree to it? An approval is a decision somebody made, and the time an extension was first seen loading can point to when a product was first used.",
     "A developer that was allowed and that nobody recalls approving, or an extension loaded from an unusual path, is worth following up."
   ],
   "notes": [

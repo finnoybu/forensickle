@@ -59,7 +59,7 @@
       "example": "0a1b2c3d-0000-0000-0000-000000000001"
     },
     "image": {
-      "description": "The image the container was made from, as asked for.",
+      "description": "The image the container or sandbox was made from, as asked for.",
       "example": "registry.example.com/web:1.4"
     },
     "image_id": {
@@ -91,7 +91,7 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "state": {
-      "description": "For a Kubernetes container, `created`, `running` or `exited`, as last written. A machine switched off leaves its last state.",
+      "description": "For a Kubernetes container, `created`, `running` or `exited`, worked out from the start and finish times last written to its state file. A machine switched off leaves its last state.",
       "example": "exited"
     },
     "pid": {
@@ -99,7 +99,7 @@
       "example": "4312"
     },
     "exit_code": {
-      "description": "For a Kubernetes container, the code it exited with.",
+      "description": "For a Kubernetes container that has stopped, the code it exited with.",
       "example": "0"
     },
     "reason": {
@@ -112,7 +112,7 @@
     },
     "command": {
       "description": "The program and arguments the container ran, from its runtime spec.",
-      "example": "nginx, -g, daemon off;"
+      "example": "nginx, -c, /etc/nginx/nginx.conf"
     },
     "user": {
       "description": "The user and group it ran as, as `uid:gid`.",
@@ -140,11 +140,11 @@
       "description": "For a `sandbox`, the pod as `kubectl apply` was given it, where it was."
     },
     "privileged": {
-      "description": "For Kubernetes, true if the container or pod was privileged.",
+      "description": "For Kubernetes, `true` if the container or pod was asked to be privileged, `false` if not.",
       "example": "false"
     },
     "network_mode": {
-      "description": "`host` where it shares the host's network, `shared` where it joins another's (a pod's), `own` where it has its own.",
+      "description": "`host` where it shares the host's network, `shared` where it joins another's (a pod's), `own` where it has its own. For Kubernetes, as the kubelet asked.",
       "example": "shared"
     },
     "pid_mode": {
@@ -187,7 +187,7 @@
       "example": "2026-03-04T09:12:44.123456789Z"
     },
     "partial": {
-      "description": "For a `log` row, true if the line goes on in the next row.",
+      "description": "For a `log` row, `true` if the line goes on in the next row.",
       "example": "false"
     },
     "message": {

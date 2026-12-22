@@ -3,7 +3,7 @@
   "summary": "The web history kept by Apple's Safari browser: the pages visited and when, visits synced from other devices, the downloads Safari still lists, and the stretches of history that were cleared.",
   "what": [
     "Safari keeps a history so that it can show the pages you have been to and finish addresses as you type. It stores the history in a database named `History.db`, one for each Safari profile, and keeps its list of downloads in a separate file beside it.",
-    "Forensickle gives you three kinds of row, told apart by the `record` column. A `visit` is one opening of a page, with its title, the time, whether it loaded and what it redirected to. A `download` is a file Safari still has on its downloads list, with where it came from and where it was saved. A `cleared` row is a note Safari made that a stretch of history was removed."
+    "Forensickle reads the databases and the downloads list and gives you one row for each visit to a page, each download Safari still lists and each span of history that was cleared. The `record` column says which kind a row is. A `visit` is one opening of a page, with its title, the time, whether it loaded and what it redirected to. A `download` is a file Safari still has on its downloads list, with where it came from and where it was saved. A `cleared` row is a note Safari made that a stretch of history was removed."
   ],
   "why": [
     "Browsing history is the most direct record of what someone did on the web: the pages opened, in order, with times.",

@@ -6,7 +6,7 @@
     "Forensickle reads that database and gives you two kinds of row, told apart by the `record` column: one for each interaction, and one for each person. There is one database for the whole Mac and, on versions of macOS that keep one, one for each person who uses it."
   ],
   "why": [
-    "This brings together contact made through different apps in one place. It can show that a person was in touch with someone, by what means, how often, and over what period, even where the app's own history has been cleared.",
+    "This brings together contact made through different apps in one place. It can show that a person was in touch with someone, by what means, how often, and over what period. It is kept apart from each app's own history, so it may still show contact that the app no longer does.",
     "The per-person rows are a quick way to see who someone dealt with most and when contact began and ended."
   ],
   "notes": [

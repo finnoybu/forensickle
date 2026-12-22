@@ -24,7 +24,7 @@
     },
     "line": {
       "description": "The line's number in the file, counted from 1.",
-      "example": "3"
+      "example": "1"
     },
     "key_type": {
       "description": "The kind of key, as written.",
@@ -35,8 +35,8 @@
       "example": "AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     },
     "comment": {
-      "description": "What follows the key on the line, most often a user and host. Empty if nothing does.",
-      "example": "ada@laptop"
+      "description": "What follows the key on the line, most often the account and machine the key was made on. Empty if nothing does.",
+      "example": "root@server.example.com"
     },
     "fingerprint": {
       "description": "The key's SHA-256 fingerprint, written as `ssh-keygen -l` prints it.",

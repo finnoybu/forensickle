@@ -3,7 +3,7 @@
   "summary": "A list of the pictures Microsoft Edge took of pages a person visited, each matched to the page and the time of the visit.",
   "what": [
     "Microsoft Edge can save a picture of a page when it is visited, and it stores these inside the same `History` database that holds the browsing history. Each picture is tied to one visit.",
-    "Forensickle gives you one row for each picture. It shows the page's address and title, when the visit was made, the picture's size, and its SHA-256 hash, which is a fingerprint that identifies the picture's exact contents."
+    "Forensickle reads that database and gives you one row for each picture. It shows the page's address and title, when the visit was made, the picture's size, and its SHA-256 hash, which is a fingerprint that identifies the picture's exact contents."
   ],
   "why": [
     "A picture shows the page as it looked at that visit. That can matter when the page has changed or gone since, or when what counts is what was on the screen and not just the address.",
@@ -11,6 +11,6 @@
   ],
   "notes": [
     "The pictures themselves are not in the table. They stay inside Edge's `History` file, which you can open if you chose to keep source files.",
-    "Not every visit has a picture. A visit without a row here still happened. See Edge History for the full list."
+    "Not every visit has a picture. A visit without a row here still happened. See Edge History for the full list. A picture whose visit has since gone from the history has a row with no address or time."
   ]
 }

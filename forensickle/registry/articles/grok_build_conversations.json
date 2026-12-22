@@ -12,7 +12,7 @@
   "notes": [
     "The lines added and removed are the editor's own running totals. They say what the conversation proposed or applied at the time, not what the files look like now.",
     "The `other` column holds everything else as stored, and that includes keys the editor keeps with a conversation to encrypt what it sends. Treat this table with the same care as the database file itself.",
-    "A draft that was typed and never sent is still text someone typed. It was not seen by the model.",
+    "A draft is text someone typed and had not sent when the database was last written. The table does not say whether it was sent later.",
     "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
   ]
 }

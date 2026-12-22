@@ -3,7 +3,7 @@
   "summary": "A Mac database of what was in use and when: which app was in front, whether the screen was on or locked, what was plugged in. Newer versions of macOS keep most of this elsewhere.",
   "what": [
     "macOS keeps a record of how the machine is used so that it can make sensible suggestions. For years that record was a database called KnowledgeC. Each kind of event is a stream, such as app usage or whether the display is lit, and each event has a start and an end. There is one database for the machine and one for each user.",
-    "Forensickle gives you one row for each event: its stream, what it says (often the app in use, or a state as a number), when it started and ended, and how long it lasted."
+    "Forensickle reads each database and gives you one row for each event: its stream, what it says (often the app in use, or a state as a number), when it started and ended, and how long it lasted."
   ],
   "why": [
     "Where it is well filled, this is a minute by minute account of which app someone was using and when the Mac was awake, locked or idle. It can place a person at the machine at a given time, and it can show how long an app was really in front of them and not merely open."

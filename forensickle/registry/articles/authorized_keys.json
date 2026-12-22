@@ -3,11 +3,11 @@
   "summary": "The keys allowed to sign in to each account on this machine over SSH, without a password.",
   "what": [
     "SSH is the usual way to sign in to a Mac or Linux machine from another computer and run commands on it. Instead of a password, a person can sign in with a key: a pair of matching files, one private and one public. Each account can keep a file named `authorized_keys` listing the public keys allowed in. Anyone holding the matching private key can sign in as that account.",
-    "Forensickle gives you one row for each key in each of those files, with its type, a short fingerprint that identifies it, the comment written beside it (often a name and machine), and any options that limit what the key may do."
+    "Forensickle reads those files and gives you one row for each key, with its type, a short fingerprint that identifies it, the comment written beside it (often a name and machine), and any options that limit what the key may do."
   ],
   "why": [
     "This list is, in effect, the set of people and machines that can get into an account from outside. Adding a key here is a well-known way to keep access to a machine after getting in once, because it keeps working even if the password is changed.",
-    "A key nobody recognises, or a file that was changed around the time of other unexplained activity, is worth a closer look. The fingerprint can be matched against SSH Keys Held on other machines to find who holds the other half."
+    "A key nobody recognises, or a file that was changed around the time of other unexplained activity, is worth a closer look. The fingerprint can be matched against SSH Keys Held on a Mac to find who holds the other half."
   ],
   "notes": [
     "A key in this list is permission to sign in. It does not show that anyone used it.",

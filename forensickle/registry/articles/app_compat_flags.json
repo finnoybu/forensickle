@@ -3,7 +3,7 @@
   "summary": "Notes Windows keeps while making older programs work: special settings given to a program, and programs its compatibility helper watched. It can show that a program was run, and by whom.",
   "what": [
     "Windows goes to some trouble to keep older programs working. It lets you give a program special treatment, such as always running it as administrator or pretending to be an earlier version of Windows. It also has a helper, the Program Compatibility Assistant, that watches programs as they run and offers to fix ones that seem to struggle. Both leave notes in the registry, the database where Windows keeps its settings.",
-    "Forensickle reads those notes for the machine and for each user and gives you one row for each. The `list` column tells the three kinds apart: `layer` rows are compatibility settings given to a program, `compatibility_assistant` rows are programs the assistant watched for a user, and `cit` rows are programs named in a compressed list Windows keeps for its own use."
+    "Forensickle reads those notes for the machine and for each user and gives you one row for each. The `record` column tells the three kinds apart: `layer` rows are compatibility settings given to a program, `compatibility_assistant` rows are programs the assistant watched for a user, and `cit` rows are programs named in a compressed list Windows keeps for its own use."
   ],
   "why": [
     "The assistant only watches programs that run, so a row of that kind is a sign that the named program was started under that user's account. The path often survives after the program has been deleted, and it can name a program run from a USB stick or a downloads folder.",

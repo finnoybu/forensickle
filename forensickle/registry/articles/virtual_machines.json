@@ -10,7 +10,7 @@
     "The details show what crossed between the two. A shared folder says which of the real machine's files the virtual one could read or change. A forwarded port says what it offered to the network. The logs give the times each machine started and stopped."
   ],
   "notes": [
-    "The disk images and saved memory of a virtual machine are not collected. Forensickle looks each one up where it is and describes it in the columns beginning `on_disk_`.",
+    "The disk images and saved memory of a virtual machine are not collected. Forensickle looks each one up where it is and describes it in the columns beginning `on_disk_`. One larger than 2 GiB is described but not hashed.",
     "For VirtualBox, only machines in the usual folder, `~/VirtualBox VMs`, have their own files read. One kept elsewhere is still named, as a `registration` row.",
     "A VirtualBox machine with `registered` false was taken off its owner's list and left on disk.",
     "A `lease` or `log` row can belong to a machine libvirt no longer has. Its log outlives it."

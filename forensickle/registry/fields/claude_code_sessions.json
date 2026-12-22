@@ -115,7 +115,7 @@
       "example": "{\"assistant\": 131, \"system\": 4, \"user\": 92}"
     },
     "error": {
-      "description": "How many of the file's lines are not JSON, or why the file could not be read. Empty when nothing went wrong.",
+      "description": "How many of the file's lines are not JSON. Empty when all of them are.",
       "example": "2 of its lines are not JSON"
     }
   }

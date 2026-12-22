@@ -3,14 +3,14 @@
   "summary": "The automations made with Automator on a Mac, and each step inside them, including any script a step is set to run.",
   "what": [
     "Automator is an app that comes with macOS for building small automations, called workflows, out of ready made steps called actions. A workflow can be saved in several forms: a quick action that appears in the Services menu, a folder action that runs whenever something lands in a certain folder, a small application, or a print plug-in. Each one is saved with a list of its actions in order. Some actions simply run a script, such as Run Shell Script, Run AppleScript or Run JavaScript.",
-    "Forensickle gives you one row for each workflow and one row for each action inside it, with the command a script action runs. It also gives one row for each extra action installed for Automator to use."
+    "Forensickle reads the saved workflows and gives you one row for each workflow and one row for each action inside it, with the command a script action runs. It also gives one row for each extra action installed for Automator to use."
   ],
   "why": [
     "A workflow runs whatever it holds with the rights of the person who chooses it, or for a folder action, whenever something arrives in its folder. So a script inside a workflow is a command waiting to run, and it can sit unnoticed among ordinary looking menu items.",
     "This table lets you read what each workflow really does. A folder action nobody remembers setting up, or a script action that fetches or sends something over the network, is worth a closer look."
   ],
   "notes": [
-    "Most people never use Automator, so this table is often empty or holds only a few harmless items.",
+    "Many people never use Automator, so this table is often empty or holds only a few harmless items.",
     "A workflow being present does not mean it has ever run.",
     "Only the usual places where workflows are kept are searched. One saved somewhere else is not found.",
     "Automations made with the newer Shortcuts app are not part of this table."

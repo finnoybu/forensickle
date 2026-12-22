@@ -12,11 +12,11 @@
     },
     "family": {
       "description": "The package family the package is listed under. Empty for a package no family lists.",
-      "example": "Contoso.Notes_8wekyb3d8bbwe"
+      "example": "Example.Notes_1a2b3c4d5e6f7"
     },
     "package": {
       "description": "The package's full name, which includes its version.",
-      "example": "Contoso.Notes_4.2.1.0_x64__8wekyb3d8bbwe"
+      "example": "Example.Notes_4.2.1.0_x64__1a2b3c4d5e6f7"
     },
     "install_time": {
       "description": "When the package was installed for this user. Empty for a package no family lists.",
@@ -24,15 +24,15 @@
     },
     "display_name": {
       "description": "The app's display name as stored, often a reference to a resource and not the name itself.",
-      "example": "@{Contoso.Notes_4.2.1.0_x64__8wekyb3d8bbwe?ms-resource://Contoso.Notes/Resources/AppName}"
+      "example": "@{Example.Notes_4.2.1.0_x64__1a2b3c4d5e6f7?ms-resource://Example.Notes/Resources/AppName}"
     },
     "package_root_folder": {
       "description": "The folder the package is installed in.",
-      "example": "C:\\Program Files\\WindowsApps\\Contoso.Notes_4.2.1.0_x64__8wekyb3d8bbwe"
+      "example": "C:\\Program Files\\WindowsApps\\Example.Notes_4.2.1.0_x64__1a2b3c4d5e6f7"
     },
     "package_id": {
       "description": "The package's `PackageID` value as stored.",
-      "example": "Contoso.Notes_4.2.1.0_x64__8wekyb3d8bbwe"
+      "example": "Example.Notes_4.2.1.0_x64__1a2b3c4d5e6f7"
     },
     "package_sid": {
       "description": "The package's own security identifier, from its `PackageSid` value.",
@@ -40,7 +40,7 @@
     },
     "key_path": {
       "description": "The registry key the row was read from, by its path within the hive.",
-      "example": "Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Families\\Contoso.Notes_8wekyb3d8bbwe\\Contoso.Notes_4.2.1.0_x64__8wekyb3d8bbwe"
+      "example": "Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Families\\Example.Notes_1a2b3c4d5e6f7\\Example.Notes_4.2.1.0_x64__1a2b3c4d5e6f7"
     },
     "key_last_write": {
       "description": "When that registry key was last written.",

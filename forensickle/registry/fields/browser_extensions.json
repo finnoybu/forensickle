@@ -3,7 +3,7 @@
   "row": "One row for each extension installed in a browser profile.",
   "columns": {
     "browser": {
-      "description": "The browser the row is from, worked out from the file's folder: `chrome`, `edge`, `brave`, `opera`, `firefox`, or on macOS `safari`.",
+      "description": "The browser the row is from, worked out from the file's folder: `chrome`, `edge`, `brave`, `opera` or `firefox`, and on macOS also `arc`, `vivaldi` or `safari`.",
       "example": "chrome"
     },
     "profile": {
@@ -79,7 +79,7 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "extension_path": {
-      "description": "The folder the extension runs from.",
+      "description": "The folder or file the extension runs from, as the browser records it.",
       "example": "C:\\Users\\ada\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Extensions\\abcdefghijklmnopabcdefghijklmnop\\1.4.2_0"
     },
     "source_url": {
@@ -91,11 +91,11 @@
       "example": "2"
     },
     "has_manifest": {
-      "description": "True if the extension's own `manifest.json` was among the files read. False for one known only from the profile's settings. Empty for Firefox.",
+      "description": "True if the extension's own `manifest.json` was among the files read. False for one known only from the profile's settings, and for Safari. Empty for Firefox.",
       "example": "true"
     },
     "in_preferences": {
-      "description": "True if the profile's settings name the extension, false if it is only a folder on disk. Empty where no settings could be read.",
+      "description": "True if the browser's settings name the extension, false if it is only a folder on disk. Empty where no settings could be read. Always true for Firefox and Safari.",
       "example": "true"
     }
   }

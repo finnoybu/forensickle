@@ -15,7 +15,7 @@
       "example": "App.InFocus"
     },
     "origin": {
-      "description": "`local` for events of this Mac, `remote` for events that came from the person's other devices, `tombstone` for notes of records removed.",
+      "description": "`local` for events of this Mac, `remote` for events that came from the person's other devices, `tombstone` for notes of records removed. It is taken from the folder the file is in.",
       "example": "local"
     },
     "device": {
@@ -39,7 +39,7 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "time_2": {
-      "description": "The second time a version 1 record carries. Empty for version 2.",
+      "description": "The second time a version 1 record carries, as stored. Empty for version 2.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "size": {
@@ -47,7 +47,7 @@
       "example": "86"
     },
     "checksum_ok": {
-      "description": "True if the payload matches the checksum stored with it. Empty for a deleted record.",
+      "description": "`true` if the payload matches the checksum stored with it. Empty for a record macOS has wiped.",
       "example": "true"
     },
     "event_time": {
@@ -60,11 +60,11 @@
     },
     "event": {
       "description": "The payload's values whose meaning is known, by the parser's own names. Empty for a stream not yet named.",
-      "example": "starting: true, bundle_id: com.example.editor"
+      "example": "{\"starting\": true, \"bundle_id\": \"com.example.editor\"}"
     },
     "fields": {
-      "description": "Every value in the payload, each under its field's number. Bytes that are not text are given in hexadecimal.",
-      "example": "1: 1, 6: com.example.editor"
+      "description": "Every value in the payload, each under its field's number. Bytes that are not text are given in hexadecimal, shortened past 64 bytes.",
+      "example": "{\"3\": 1, \"4\": 794308364.0, \"6\": \"com.example.editor\"}"
     }
   }
 }

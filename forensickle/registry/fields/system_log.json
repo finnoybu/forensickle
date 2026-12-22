@@ -1,6 +1,6 @@
 {
   "artifact_id": "system_log",
-  "row": "One row for each message in /var/log/system.log or one of its older, compressed parts.",
+  "row": "One row for each message in `/var/log/system.log` or one of its older, compressed parts.",
   "columns": {
     "path": {
       "description": "The full path of the log file the row was read from.",

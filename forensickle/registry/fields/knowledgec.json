@@ -3,7 +3,7 @@
   "row": "One row for each event in a KnowledgeC database.",
   "columns": {
     "scope": {
-      "description": "`system` for the machine's database, `user` for a person's.",
+      "description": "`system` for the machine's database, `user` for one under a person's home folder.",
       "example": "user"
     },
     "event_id": {
@@ -35,7 +35,7 @@
       "example": "2026-03-04 09:15:02 UTC"
     },
     "duration_seconds": {
-      "description": "Seconds from start to end.",
+      "description": "Seconds from start to end, worked out from the two times.",
       "example": "138.0"
     },
     "created": {
@@ -67,7 +67,7 @@
       "example": "group-0001"
     },
     "metadata": {
-      "description": "What else is kept about the event, by the name of each database column that holds something.",
+      "description": "What else is kept about the event, by the name of each database column that holds something. Binary values are given only as their length.",
       "example": "{\"Z_DKAPPLICATIONMETADATAKEY__LAUNCHREASON\": \"com.apple.example.launch\"}"
     }
   }

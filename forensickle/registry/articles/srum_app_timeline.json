@@ -3,7 +3,7 @@
   "summary": "Windows' record of how long each program was really in use under each account: in focus, and taking keyboard and mouse input.",
   "what": [
     "Windows keeps its own account of what programs use, so that it can draw the usage charts in Task Manager and Settings. The feature is called SRUM, the System Resource Usage Monitor. About once an hour and at shutdown it writes down what was used since the last time, and it keeps roughly a month in one database.",
-    "This table is the part that follows each program through time. Forensickle gives you one row for each stretch Windows recorded for a program under an account, with how long the stretch lasted and how much of it the program spent in focus (as the window being worked in), taking keyboard input, taking mouse input, and playing or recording sound."
+    "This table is the part that follows each program through time. Forensickle reads the SRUM database and gives you one row for each stretch Windows recorded for a program under an account, with how long the stretch lasted and how much of it the program spent in focus (as the window being worked in), taking keyboard input, taking mouse input, and playing or recording sound."
   ],
   "why": [
     "There is a difference between a program that was open and one that somebody was using. This table speaks to the second. Time spent in focus with keyboard and mouse input is a good sign that a person was at the machine and working in that program during that stretch.",

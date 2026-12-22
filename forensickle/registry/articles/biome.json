@@ -3,15 +3,15 @@
   "summary": "The Mac's own running record of what was in use: which app was in front, what was opened, notifications and more. It also holds activity that arrived from the person's other Apple devices.",
   "what": [
     "macOS keeps a record of what you and the machine do so that it can make suggestions and count Screen Time. On macOS 13 and later that record is called Biome, and it holds most of what an older database, KnowledgeC, used to hold. Each kind of event has its own stream, which is a folder of files: one for which app is in front, one for web use, one for notifications, and many more. There is a set of streams for each user and one for the machine.",
-    "Forensickle gives you one row for each record in each stream. Apple does not publish what the records contain, so Forensickle shows every value under its field number in the `fields` column. For a handful of streams where the meaning is plain, such as the app in front or a page opened in Safari, it also gives named values in the `event` column and the time the thing happened."
+    "Forensickle reads the stream files and gives you one row for each record in each stream. Apple does not publish what the records contain, so Forensickle shows every value under its field number in the `fields` column. For the streams where the meaning is plain, such as the app in front or a page opened in Safari, it also gives named values in the `event` column and, for most of them, the time the thing happened in `event_time`."
   ],
   "why": [
-    "This is one of the most detailed accounts of how a Mac was actually used. It can show which app someone had in front of them at a given moment, in what order they moved between apps, and for some streams which sites were visited.",
+    "Biome can show which app someone had in front of them at a given moment, in what order they moved between apps, and for some streams which sites were visited.",
     "The `origin` column matters. Records marked `remote` came from another of the person's devices by iCloud, so the table can describe activity that did not happen on this Mac at all."
   ],
   "notes": [
     "Check `origin` and `device` before you place an event on this Mac. A `remote` row happened on another device.",
-    "The `time` column is when the record was written, which is a little after the event. Where Forensickle knows the event's own time it is in `event_time`.",
+    "The `time` column is when the record was written, which is a little after the event. Where Forensickle knows the event's own time it is in `event_time`. The two Safari streams have none.",
     "A row whose `state` is `deleted` was wiped by macOS. You can see that a record was there and when it was written, but not what it said.",
     "Many streams have nothing in `event` yet, because their fields have not been worked out. The raw values are still in `fields`, without names."
   ]

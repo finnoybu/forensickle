@@ -7,7 +7,7 @@
   ],
   "why": [
     "This is the table of contents for a person's work with Antigravity CLI. It shows which folders the assistant was pointed at and when each conversation was last active, which helps you decide which ones to read in full.",
-    "Where the database records that a conversation was started from another one, the row names its parent, so you can follow the chain."
+    "Where the database records a parent for a conversation, the row names it, so you can follow the chain."
   ],
   "notes": [
     "This table lists conversations. It does not hold what was said in them. For that, see Antigravity Conversation Steps.",

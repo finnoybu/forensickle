@@ -12,7 +12,7 @@
   "notes": [
     "A saved session is a bookmark. It shows the connection was set up, not that it was used.",
     "Saved passwords are not read. For WinSCP, the `has_saved_password` column says only whether one is kept.",
-    "The registry keeps one time for each entry, when it was last written. That is not necessarily when the connection was last made.",
+    "The registry keeps one time for each saved session, when it was last written. That is not necessarily when the connection was last made. PuTTY's machine keys all share one time, which moves whenever any of them is added or changed.",
     "A connection made without saving a session leaves no session row, though PuTTY may still keep the machine's key."
   ]
 }

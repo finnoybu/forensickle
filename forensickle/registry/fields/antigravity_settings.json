@@ -1,6 +1,6 @@
 {
   "artifact_id": "antigravity_settings",
-  "row": "One row for each small settings file kept under the `.gemini` folder: the Google accounts, the trusted folders and the settings files.",
+  "row": "One row for each small settings file kept under the `.gemini` folder: the Google accounts, the projects, the trusted folders and the settings files.",
   "columns": {
     "name": {
       "description": "The file's name, with its folders below `.gemini` where it is in one.",

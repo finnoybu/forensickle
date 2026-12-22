@@ -1,9 +1,9 @@
 {
   "artifact_id": "edge_collections",
-  "row": "One row for each item in each of Edge's Collections, and one for a collection that holds nothing.",
+  "row": "One row for each item in each of Edge's Collections, one for an item that no collection names, and one for a collection that holds nothing.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to: `chrome`, `edge`, `brave` or `opera`.",
+      "description": "The browser the file belongs to. Always `edge`.",
       "example": "edge"
     },
     "profile": {
@@ -11,7 +11,7 @@
       "example": "Default"
     },
     "collection_id": {
-      "description": "The collection's identifier.",
+      "description": "The collection's identifier. Empty for an item that no collection names.",
       "example": "0a1b2c3d-0000-0000-0000-000000000001"
     },
     "collection_title": {
@@ -71,7 +71,7 @@
     },
     "item_source": {
       "description": "The item's `source`, as stored: where it was gathered from.",
-      "example": "https://travel.example.com/beaches"
+      "example": "{\"url\":\"https://travel.example.com/beaches\"}"
     },
     "item_created": {
       "description": "When the item was added.",

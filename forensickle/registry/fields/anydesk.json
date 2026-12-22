@@ -11,11 +11,11 @@
       "example": "connection"
     },
     "direction": {
-      "description": "`Incoming` or `Outgoing`, the first word of a connection or file transfer line. Empty for log lines.",
+      "description": "`Incoming` or `Outgoing` for a connection. For a file transfer, the first value of its line as written. Empty for log lines.",
       "example": "Incoming"
     },
     "timestamp": {
-      "description": "When the connection or transfer was listed, or when the log line was written. AnyDesk writes these times in UTC.",
+      "description": "When the connection or transfer was listed, or when the log line was written. The times in the files are read as UTC.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "authentication": {
@@ -27,7 +27,7 @@
       "example": "ada@ad"
     },
     "remote_id": {
-      "description": "The other side's AnyDesk number, from the connection list, or picked out of a log line that names one.",
+      "description": "The other side's AnyDesk number, from the connection list, or picked out of a log line that names one. Where a connection line has no number, the address is given again.",
       "example": "123456789"
     },
     "level": {
@@ -64,7 +64,7 @@
     },
     "external_address": {
       "description": "This machine's own address as AnyDesk's servers saw it, taken from a log line that says `External address:`.",
-      "example": "198.51.100.7:6568"
+      "example": "192.0.2.44:6568"
     }
   }
 }

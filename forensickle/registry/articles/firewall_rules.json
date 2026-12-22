@@ -3,7 +3,7 @@
   "summary": "The firewall's rules and settings: what the machine is set to let in and out over the network, and whether the firewall is switched on.",
   "what": [
     "A firewall decides which network connections a machine accepts and which it makes. It works from a list of rules, each saying something like \"let this program receive connections\" or \"block this port\", and a few overall settings such as whether it is on at all. Every system keeps these in its own place. Windows keeps them in the registry. A Mac keeps the settings of its application firewall in one file and the rules of its lower level packet filter in others. Linux has several firewall tools, and Forensickle reads the saved rules of iptables, nftables, firewalld and ufw.",
-    "You get one row for each rule or setting, and the `record` column says which kind a row is. On Windows that includes each profile's settings, which say whether the firewall is on and whether it logs."
+    "Forensickle reads all of these and gives you one row for each rule or setting. The `record` column says which kind a row is. On Windows that includes each profile's settings, which say whether the firewall is on and whether it logs."
   ],
   "why": [
     "The rules show what the machine was open to. A rule that lets a particular program accept connections from anywhere, or opens a port for remote access, tells you about a way in that existed. Finding the firewall switched off tells you there was no such barrier at all.",

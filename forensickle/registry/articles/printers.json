@@ -1,18 +1,18 @@
 {
   "artifact_id": "printers",
-  "summary": "Every printer this Mac has been set up to use. It tells you where printed documents could have gone, and when each printer was added or last used.",
+  "summary": "Every printer this Mac is set up to use. It tells you where printed documents could have gone, and when each printer's settings and state last changed.",
   "what": [
     "When someone adds a printer to a Mac, the system writes down everything it needs to use that printer again: what it is called, where on the network it lives, what make and model it is, and whether it is the one to use by default. It keeps that list in a settings file that belongs to CUPS, the part of macOS that handles printing.",
-    "Forensickle reads that file and gives you one row for each printer. It also reads the previous copy of the file, which macOS keeps beside the current one, so you can see how things stood before the last change."
+    "Forensickle reads that file and gives you one row for each printer, and one for each class, which is a group of printers that share jobs. It also reads the previous copy of the file, which macOS keeps beside the current one, so you can see how things stood before the last change."
   ],
   "why": [
     "Printing is one of the ordinary ways a document leaves a computer. If you need to know whether something could have been printed, and where, this is the place to start: it shows each printer's address, so you can tell an office printer down the hall from one in somebody's home or on another network.",
-    "The dates matter too. A printer added shortly before something went missing, or one that is shared out to other computers, is worth a closer look."
+    "The dates matter too. A printer whose settings changed shortly before something went missing, or one that is shared out to other computers, is worth a closer look."
   ],
   "notes": [
     "A printer in this list was set up at some point. It may not be switched on, or even still exist.",
     "This table says which printers there are, not what was printed. For that, see Print Jobs.",
     "A printer that was added and later removed leaves nothing here, except in the previous copy of the settings file if the removal was the last change made.",
-    "If a printer's address included a password, Forensickle leaves the password out of the table. The original file, if you chose to keep source files, still has it."
+    "If a printer's address included a password, Forensickle puts `(withheld)` in its place in the table. The original file, if you chose to keep source files, still has it."
   ]
 }

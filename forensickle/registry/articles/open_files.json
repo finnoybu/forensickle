@@ -13,6 +13,6 @@
     "This is a snapshot of one moment. A file opened and closed before collection is not here.",
     "A process that the collection was not allowed to ask gives no rows. Without root, you see only the processes of the user who ran the collection.",
     "Sockets and pipes are listed but not described in detail. For network activity, see Network Connections.",
-    "This table covers Mac and Linux. On Windows the equivalent is Windows Handles."
+    "This table covers macOS and Linux. On Windows the equivalent is Windows Handles."
   ]
 }

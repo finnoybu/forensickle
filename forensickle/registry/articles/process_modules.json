@@ -3,7 +3,7 @@
   "summary": "Every file each running program had loaded into memory at the moment of collection, with where it was loaded from.",
   "what": [
     "A running program is more than its own file. It loads libraries, which are shared pieces of code that many programs use, and the system keeps a list of what each running program has loaded. On Windows that list is the program and its libraries. On a Mac, Forensickle gives every file mapped into the program's memory, which is the program, the libraries it loaded and data files it reads directly, such as fonts and caches.",
-    "You get one row for each loaded file of each process, the program itself first, with the file's name and the path it was loaded from."
+    "Forensickle asks the system for these lists and gives you one row for each loaded file of each process, the program itself first, with the file's name and the path it was loaded from."
   ],
   "why": [
     "One way to run unwanted code is to have a trusted program load a library that does not belong to it. In this table that can show up as a library loaded from a user's folder or a temporary folder, a file with the name of a system library sitting in the wrong place, or a library that appears in just one process and nowhere else."

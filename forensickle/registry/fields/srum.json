@@ -63,7 +63,7 @@
       "example": "9120456"
     },
     "face_time": {
-      "description": "Windows' `FaceTime` figure for the program in the period, as stored. The code gives it without a unit.",
+      "description": "Windows' `FaceTime` figure for the program in the period, as stored. It is given without a unit.",
       "example": "36000000000"
     },
     "foreground_context_switches": {

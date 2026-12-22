@@ -67,11 +67,11 @@
       "example": "example.com"
     },
     "port": {
-      "description": "For wget, the site's port. 0 is the usual one.",
+      "description": "For wget, the site's port. `0` is the usual one.",
       "example": "0"
     },
     "include_subdomains": {
-      "description": "For wget, true if the rule covers the site's subdomains too.",
+      "description": "For wget, `true` if the rule covers the site's subdomains too.",
       "example": "true"
     },
     "expires": {
@@ -79,7 +79,7 @@
       "example": "2027-03-04 09:12:44 UTC"
     },
     "on_disk_found": {
-      "description": "True if a file or folder was at `target_path` when the agent looked, false if not. Empty if it was not looked for.",
+      "description": "`true` if a file or folder was at `target_path` when the agent looked, `false` if not. Empty if it was not looked for.",
       "example": "true"
     },
     "on_disk_size": {

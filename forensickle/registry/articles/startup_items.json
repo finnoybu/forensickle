@@ -1,6 +1,6 @@
 {
   "artifact_id": "startup_items",
-  "summary": "Startup items, a way of launching programs with the Mac that macOS stopped using long ago. Finding one on a current Mac means someone put it there by hand.",
+  "summary": "Startup items, a way of launching programs with the Mac that macOS stopped using long ago. One found on a current Mac is a leftover from very old software or was put there by hand.",
   "what": [
     "Before macOS had launchd, its present service for starting background programs, software that needed to start with the Mac installed a startup item: a folder holding a program or script and a small settings file describing it. macOS ran each one as the machine started. That mechanism was retired many years ago, and macOS no longer runs startup items.",
     "Forensickle looks in the two folders where startup items lived and gives you one row for each file inside each item. A row shows which item the file belongs to, whether it is the settings file or a program, the description and dependencies taken from the settings, and the file's SHA-256 hash."

@@ -1,13 +1,13 @@
 {
   "artifact_id": "bits_jobs",
-  "row": "One row for each BITS job and one for each file of a job, whether still a row of the service's database or found in the file's unused space.",
+  "row": "One row for each BITS job and one for each file of a job, whether still a row of the service's database or found by searching the file.",
   "columns": {
     "record": {
       "description": "What the row is: `job` or `file`. Empty on a row that only says a database could not be read.",
       "example": "job"
     },
     "in_table": {
-      "description": "True where the record is a row of the database's table and so current. False where it was found by searching the file: an earlier copy or something since removed.",
+      "description": "True where the record is a row of the database's table and so current. False where it was found by searching the file: in `qmgr.db` an earlier copy or something since removed, in the older `qmgr0.dat` and `qmgr1.dat` every record.",
       "example": "true"
     },
     "job_exists": {
@@ -19,7 +19,7 @@
       "example": "1318912"
     },
     "job_id": {
-      "description": "The job's identifier. On a `file` row, the job that lists the file, where one does.",
+      "description": "The job's identifier. On a current `file` row, the job that lists the file, where one does.",
       "example": "0a1b2c3d-0000-0000-0000-000000000001"
     },
     "name": {

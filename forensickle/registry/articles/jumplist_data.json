@@ -3,7 +3,7 @@
   "summary": "For each Windows user, a list of programs with the time each one was last started.",
   "what": [
     "Windows keeps notes about the programs each person uses in that user's part of the registry, the database where it stores settings. One of them, kept with the settings for search, is a simple list: each program, named by its application identifier or its path, with the time it was last started.",
-    "Forensickle gives you one row for each program in each user's list."
+    "Forensickle reads each user's list and gives you one row for each program in it."
   ],
   "why": [
     "This is a direct answer to a common question: when did this user last start this program? Because the list belongs to one user, it ties the start to an account, which many other records of program use on Windows do not."

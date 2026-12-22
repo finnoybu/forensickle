@@ -7,7 +7,7 @@
   ],
   "why": [
     "Long outputs are often the interesting ones: a full directory listing, the contents of a large file, the result of a search. Without this table you would see only that the assistant received something long, and not what it was.",
-    "Each row ties back to the call that produced it, so you can find the command in Claude Code Transcripts."
+    "Where a transcript records it, the row names the call that produced the output, so you can find the command in Claude Code Transcripts."
   ],
   "notes": [
     "The `state` column says what you are looking at. `kept` means the file is there and a transcript points to it. `kept_unnamed` means it is there but no transcript that was read points to it. `missing` means a transcript points to a file that is gone.",

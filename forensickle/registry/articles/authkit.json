@@ -12,7 +12,7 @@
   "notes": [
     "A device in the list is signed in to the account. It does not show that the device was ever near this Mac.",
     "The app list covers sign-ins made with the Apple account. Services signed in to with a separate user name and password are not here.",
-    "For an app, `created` is when it was first signed in to. Later sign-ins are not recorded.",
+    "For an app, `created` is when it was first signed in to. The table has no time for later sign-ins.",
     "Some columns, such as `circle_status`, hold Apple's own numbers and are given as stored."
   ]
 }

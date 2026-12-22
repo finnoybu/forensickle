@@ -3,7 +3,7 @@
   "row": "One row for each response kept in an application's `Cache.db`.",
   "columns": {
     "application": {
-      "description": "The folder the cache is in, which is the application's identifier.",
+      "description": "The name of the folder the cache is in, which is normally the application's identifier.",
       "example": "com.example.reader"
     },
     "entry_id": {

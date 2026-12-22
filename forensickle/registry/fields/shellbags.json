@@ -59,7 +59,7 @@
       "example": "Archive"
     },
     "kind": {
-      "description": "What kind of step it is: `folder`, `drive`, `network`, `control_panel`, `uri`, `zip_content`, `search`, `item` or `unknown`.",
+      "description": "What kind of step it is: `root`, `drive`, `folder`, `file`, `network`, `control_panel`, `uri`, `zip_content`, `search`, `item` or `unknown`.",
       "example": "folder"
     },
     "type": {

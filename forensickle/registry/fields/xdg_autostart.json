@@ -31,11 +31,11 @@
       "example": "Application"
     },
     "entry_name": {
-      "description": "The entry's `Name`, in no one language.",
+      "description": "The entry's plain `Name`, not one of its translations.",
       "example": "Example Sync"
     },
     "comment": {
-      "description": "The entry's `Comment`, in no one language.",
+      "description": "The entry's plain `Comment`, not one of its translations.",
       "example": "Keeps files in sync"
     },
     "exec": {

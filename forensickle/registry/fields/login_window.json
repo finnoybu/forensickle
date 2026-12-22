@@ -55,7 +55,7 @@
       "example": "false"
     },
     "hide_local_users": {
-      "description": "The `Hide500Users` setting, true or false: whether local accounts are kept out of the window's list.",
+      "description": "The `Hide500Users` setting, true or false: whether accounts with a user number under 500 are kept out of the window's list.",
       "example": "false"
     },
     "hidden_users": {

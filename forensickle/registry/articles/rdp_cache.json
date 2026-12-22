@@ -2,8 +2,8 @@
   "artifact_id": "rdp_cache",
   "summary": "Small pieces of what was on the screen of other computers this user connected to with Remote Desktop.",
   "what": [
-    "Remote Desktop lets a user see and control another Windows computer. To save sending the same picture twice, the Remote Desktop program on the connecting machine keeps small square pieces of the remote screen, called tiles, in a cache in the user's profile. The tiles stay there after the session ends.",
-    "Forensickle gives you one row for each tile, describing it: its size in pixels, where it sits in the cache file, and whether it is blank. The pictures themselves stay in the cache file, which is kept if you chose to keep source files."
+    "Remote Desktop lets a user see and control another Windows computer. To save sending the same picture twice, the Remote Desktop program on the connecting machine keeps small pieces of the remote screen, called tiles, in a cache in the user's profile. The tiles stay there after the session ends.",
+    "Forensickle reads the cache files and gives you one row for each tile, describing it: its size in pixels, where it sits in the cache file, and whether it is blank. The pictures themselves stay in the cache file, which is kept if you chose to keep source files."
   ],
   "why": [
     "Put back together, the tiles can show windows, text and commands as they appeared on the remote machine. Nothing else on the connecting machine records what was seen there.",

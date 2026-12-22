@@ -8,7 +8,7 @@
     },
     "path": {
       "description": "On Windows, the folder or device the share leads to. On macOS, the full path of the file the row was read from.",
-      "example": "D:\\Projects"
+      "example": "C:\\Users\\ada\\Projects"
     },
     "description": {
       "description": "On Windows, the description given to the share, or its caption where it has none.",

@@ -3,7 +3,7 @@
   "summary": "The small settings files that tell a Mac which background services to start for the whole machine, whether or not anyone is signed in.",
   "what": [
     "macOS has one service, called launchd, that starts programs without anyone asking. It reads small settings files, known as property lists, from a handful of folders. A file in a `LaunchDaemons` folder describes a job that is started for the machine as a whole. It runs as root, the account that can do anything, unless the file names another user, and it runs whether or not anyone is signed in.",
-    "Forensickle gives you one row for each of these files, from the machine's folder and the ones macOS ships. A row shows the job's label, the program it runs and with what arguments, the account it runs as, and what sets it off. It also looks up the program on disk now and records its times and hashes."
+    "Forensickle reads these files, from the machine's folder and the ones macOS ships, and gives you one row for each file. A row shows the job's label, the program it runs and with what arguments, the account it runs as, and what sets it off. It also looks up the program on disk now and records its times and hashes."
   ],
   "why": [
     "A launch daemon is how software keeps something running on a Mac with full rights across restarts. Security products, backup tools and device drivers all use them, and so does anything unwanted that has managed to gain administrator rights.",

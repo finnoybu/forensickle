@@ -32,7 +32,7 @@
     },
     "quarantine": {
       "description": "The quarantine mark exactly as written on the file.",
-      "example": "0083;65e5a1cc;Example Browser;0A1B2C3D-0000-0000-0000-000000000001"
+      "example": "0083;69a7f78c;Example Browser;0A1B2C3D-0000-0000-0000-000000000001"
     },
     "quarantine_flags": {
       "description": "The first part of the mark: its flags, as written.",
@@ -47,7 +47,7 @@
       "example": "Example Browser"
     },
     "quarantine_id": {
-      "description": "The identifier of the quarantine event, which quarantine_events has more of.",
+      "description": "The identifier of the quarantine event, as the mark gives it. Quarantine Events has more about the event.",
       "example": "0A1B2C3D-0000-0000-0000-000000000001"
     },
     "attributes": {

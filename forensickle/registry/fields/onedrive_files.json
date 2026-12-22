@@ -11,12 +11,12 @@
       "example": "file"
     },
     "resource_id": {
-      "description": "OneDrive's identifier for the file or folder.",
-      "example": "0A1B2C3D0A1B2C3D!1042"
+      "description": "OneDrive's identifier for the file or folder, in lower case.",
+      "example": "0a1b2c3d0a1b2c3d!1042"
     },
     "parent_resource_id": {
-      "description": "OneDrive's identifier for the folder the item is in.",
-      "example": "0A1B2C3D0A1B2C3D!101"
+      "description": "OneDrive's identifier for the folder the item is in, in lower case.",
+      "example": "0a1b2c3d0a1b2c3d!101"
     },
     "name": {
       "description": "The file's or folder's name.",
@@ -116,7 +116,7 @@
     },
     "error": {
       "description": "Why a database or one of its tables could not be read. Empty otherwise.",
-      "example": "the table od_ClientFile_Records could not be read"
+      "example": "od_ClientFile_Records: the table could not be read"
     }
   }
 }

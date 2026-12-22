@@ -10,9 +10,9 @@
     "For Word documents, the reading location adds when the document was last closed, which with the last opened time gives a rough idea of a working session."
   ],
   "notes": [
-    "Each document appears once, with the last time it was opened. Earlier openings are not recorded.",
+    "A list names each document once, with the last time it was opened. Earlier openings are not recorded.",
     "The lists have limited room, so old entries drop off as new ones arrive. A document missing from the list was not necessarily never opened.",
-    "`closed_local` is the machine's own time of day as Word wrote it, with no time zone. `closed` is the same moment in UTC.",
+    "`closed_local` is the machine's own time of day as Word wrote it, with no time zone. `closed` is when Word last wrote the document's reading location in the registry, in UTC.",
     "`pinned` means the user chose to keep the entry on the list, which suggests the document mattered to them."
   ]
 }

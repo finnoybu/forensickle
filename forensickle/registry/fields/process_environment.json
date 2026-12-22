@@ -11,7 +11,7 @@
       "example": "example-sync"
     },
     "variable": {
-      "description": "The variable's name. Text with no `=` in it is given whole here, with no `value`.",
+      "description": "The variable's name. On Linux, text with no `=` in it is given whole here, with no `value`.",
       "example": "HTTPS_PROXY"
     },
     "value": {
@@ -20,7 +20,7 @@
     },
     "error": {
       "description": "Why the kernel would not give a process's environment. Such a process has one row with only this.",
-      "example": "permission denied"
+      "example": "its variables could not be read: Permission denied (os error 13)"
     }
   }
 }

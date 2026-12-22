@@ -3,7 +3,7 @@
   "summary": "The web database Windows keeps for Internet Explorer and for other programs that use the same built-in web component: addresses visited, cached files, cookies and downloads.",
   "what": [
     "Windows has a built-in component that programs can use to reach the web. Internet Explorer used it, and so did the first version of Edge. It keeps one database for each account, `WebCacheV01.dat`, recording what was visited, downloaded and kept. Both have been retired, but the database is still written to by Edge's Internet Explorer mode, by programs that show web pages with the old engine, and by parts of Windows itself.",
-    "The database is divided into containers, such as `History`, `Content` for cached files, `Cookies` and `iedownload` for downloads. Forensickle gives you one row for every entry in every container, with the container's name, the address, how many times the entry was used, and its times."
+    "The database is divided into containers, such as `History`, `Content` for cached files, `Cookies` and `iedownload` for downloads. Forensickle reads the database and gives you one row for each entry of each container, with the container's name, the address, how many times the entry was used, and its times."
   ],
   "why": [
     "Even on a machine where nobody ever opened Internet Explorer, this database can show web addresses that other programs reached.",

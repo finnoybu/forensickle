@@ -3,7 +3,7 @@
   "summary": "The text that was on screen in each Terminal window when Terminal was last left: commands typed, and what they printed back.",
   "what": [
     "macOS lets an app come back the way you left it, with the same windows open. To do that, it saves each app's state when you leave it. For Terminal, the app where commands are typed, the saved state includes each window's title and, for every tab, the folder it was working in, its settings profile and all the text it was showing, including what had scrolled off the top.",
-    "The saved text is stored encrypted, and the keys are kept in a list beside it. Forensickle uses those keys to read it and gives you one row for each tab of each window, with the text in full."
+    "The saved text is stored encrypted, and the keys are kept in a list beside it. Forensickle reads it with those keys and gives you one row for each tab of each window, with the text in full."
   ],
   "why": [
     "This is close to looking over someone's shoulder. It shows the commands that were typed and what the machine answered, which a list of commands alone does not. See Shell History for that list.",

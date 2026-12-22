@@ -27,7 +27,7 @@
       "example": "2"
     },
     "parent_path": {
-      "description": "That folder's path on the drive. Starts `\\PathUnknown\\Directory with ID 0x<entry>-<sequence>` where a folder on the way is no longer in the table.",
+      "description": "That folder's path on the drive. After the drive letter it starts `\\PathUnknown\\Directory with ID 0x<entry>-<sequence>` where a folder on the way is no longer in the table.",
       "example": "D:\\Projects\\ada"
     },
     "name": {
@@ -43,7 +43,7 @@
       "example": ".exe"
     },
     "name_type": {
-      "description": "The kind of name: `posix`, `windows`, `dos_windows` or `dos`. A short DOS name beside a long one gets no row of its own.",
+      "description": "The kind of name: `posix`, `windows` or `dos_windows`. A short DOS name gets no row of its own.",
       "example": "windows"
     },
     "is_ads": {
@@ -95,7 +95,7 @@
       "example": "false"
     },
     "usec_zeros": {
-      "description": "True if `created` or `modified` falls exactly on a whole second.",
+      "description": "True if `created` or `modified` falls on a whole second, to the millisecond.",
       "example": "false"
     },
     "copied": {

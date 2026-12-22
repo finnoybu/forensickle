@@ -1,6 +1,6 @@
 {
   "artifact_id": "printers",
-  "row": "One row for each printer, and one for each class of printers, that the machine is set up to print to.",
+  "row": "One row for each printer, and one for each class of printers, that the Mac is set up to print to.",
   "columns": {
     "record_type": {
       "description": "`printer` for a single printer, `class` for a group of printers that jobs are shared among.",
@@ -27,7 +27,7 @@
       "example": "Generic PostScript Printer"
     },
     "device_uri": {
-      "description": "The address jobs are sent to: the protocol, then the host or device. A password in it is taken out.",
+      "description": "The address jobs are sent to: the protocol, then the host or device. A password in it is replaced with `(withheld)`.",
       "example": "ipp://192.0.2.40/ipp/print"
     },
     "default": {
@@ -59,7 +59,7 @@
       "example": "Office_Laser, Hall_Laser"
     },
     "options": {
-      "description": "Every other setting the file has for the printer, by name.",
+      "description": "Every other setting the file has for the printer, by name. A setting that holds a password is given as `(withheld)`.",
       "example": "ErrorPolicy: stop-printer"
     }
   }

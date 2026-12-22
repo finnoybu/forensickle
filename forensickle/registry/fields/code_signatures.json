@@ -79,7 +79,7 @@
       "example": "30"
     },
     "validity": {
-      "description": "`valid`, `invalid` or `unsigned`, from checking the program on disk against its signature. `unchecked` if the check did not finish in 60 seconds.",
+      "description": "`valid`, `invalid` or `unsigned`, from checking the program on disk against its signature. `unchecked` if `codesign` did not finish in 60 seconds.",
       "example": "valid"
     },
     "validity_detail": {

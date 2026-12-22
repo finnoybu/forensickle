@@ -7,7 +7,7 @@
   ],
   "why": [
     "If an antivirus product caught something, its log can say what the threat was called, which file it was in and when. That can date the arrival of harmful software or show that something was blocked before it ran.",
-    "The logs can also show what was not looked at, such as scans that were skipped or protection that was turned off."
+    "Depending on the product, the logs may also record scans that were skipped or protection that was turned off."
   ],
   "notes": [
     "There is no table for this artifact. You get the original files only.",

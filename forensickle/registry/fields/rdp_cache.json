@@ -43,7 +43,7 @@
       "example": "16384"
     },
     "blank": {
-      "description": "True if every pixel of the tile is the same.",
+      "description": "`true` if every pixel of the tile is the same.",
       "example": "false"
     }
   }

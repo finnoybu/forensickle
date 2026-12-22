@@ -32,7 +32,7 @@
     },
     "error": {
       "description": "Why the process's modules could not be listed. Such a row has no module.",
-      "example": "Access is denied."
+      "example": "Access is denied. (os error 5)"
     }
   }
 }

@@ -16,7 +16,7 @@
     },
     "remote_address": {
       "description": "The address at the other end of a TCP socket. Empty for UDP, which has no other end.",
-      "example": "198.51.100.7"
+      "example": "192.0.2.80"
     },
     "remote_port": {
       "description": "The port at the other end of a TCP socket. Empty for UDP.",
@@ -36,7 +36,7 @@
     },
     "process_name": {
       "description": "The name of the owning process.",
-      "example": "chrome.exe"
+      "example": "browser.exe"
     },
     "process_path": {
       "description": "The full path of the owning process's program file.",

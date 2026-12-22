@@ -2,16 +2,16 @@
   "artifact_id": "browser_logins",
   "summary": "The sign-ins each browser offered to remember: the site, the user name, and when it was saved and last used. Passwords stay encrypted and are never read.",
   "what": [
-    "When you sign in to a website, the browser offers to save the user name and password so it can fill them in next time. It also remembers when you say no: the sites you told it never to save for, and the times you turned the offer down. Chrome, Edge, Brave, Opera and Firefox all keep these records in each browser profile.",
-    "Forensickle gives you one row for each saved sign-in, each site marked never to save, and each site where the offer was declined. A saved sign-in shows the site, the user name, when it was saved, last used and last changed, how many times it was used, and anything the browser found wrong with the password, such as it being weak or reused."
+    "When you sign in to a website, the browser offers to save the user name and password so it can fill them in next time. It also remembers when you say no: the sites you told it never to save for, and the times you turned the offer down. Chrome, Edge, Brave, Opera and Firefox all keep these records in each browser profile, as do Arc and Vivaldi on a Mac.",
+    "Forensickle reads these records and gives you one row for each saved sign-in, each site marked never to save, and each site where the offer was declined. A saved sign-in shows the site, the user name, when it was saved, last used and last changed, how many times it was used, and anything the browser found wrong with the password, such as it being weak or reused."
   ],
   "why": [
     "Saved sign-ins show which sites a person had accounts on and the user names they went by. The dates show when an account was first saved in the browser and when it was last used.",
-    "The never-save and declined rows are useful in their own way. They show that someone signed in to a site in this browser even though nothing was stored for it."
+    "The never-save and declined rows are useful in their own way. They point to someone having typed a password into a site in this browser even though nothing was stored for it."
   ],
   "notes": [
     "Nothing is decrypted. A row tells you whether a password is stored, and never what it is.",
-    "Firefox encrypts the user name as well as the password, so the `account` column is empty for Firefox rows. The file holding Firefox's encryption key is collected beside them and is not used.",
+    "Firefox encrypts the user name as well as the password, so the `account` column is empty for Firefox rows. The file holding Firefox's encryption key is collected beside them and is not used. Firefox rows are saved sign-ins only: its never-save list is kept elsewhere and is not read.",
     "Sign-ins can sync from the person's other devices through their browser account. A saved sign-in does not always mean the site was signed in to on this machine.",
     "A site missing from this table can still have been signed in to. The person may never have been offered the choice to save, or may have removed the entry later."
   ]

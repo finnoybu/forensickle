@@ -7,7 +7,7 @@
   ],
   "why": [
     "This is the content of someone's text messages, readable from the computer without the phone. It can show who they were in touch with and what was said around the time of an event.",
-    "The messages stay in the database after they have scrolled out of view in the app, so the table may hold more than the person would expect to find on their computer."
+    "The table holds every message Phone Link's database still has, which may be more than the person would expect to find on their computer."
   ],
   "notes": [
     "These are the phone's ordinary text messages. Messages sent in other apps on the phone are not here, though a notice of one may be in Phone Link Notifications.",

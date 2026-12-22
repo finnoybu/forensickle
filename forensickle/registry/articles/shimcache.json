@@ -3,7 +3,7 @@
   "summary": "A list Windows keeps of program files it has looked at. It shows that a file was on the machine, and sometimes whether Windows marked it as run.",
   "what": [
     "Windows checks program files to decide whether they need a compatibility fix, a small adjustment that helps an older program work. So that it does not check the same file twice, it keeps a list of the files it has already looked at. The list is known as ShimCache or the Application Compatibility Cache, and it is stored in the registry, the database where Windows keeps settings.",
-    "Forensickle gives you one row for each file in the list: its path, the file's last modified time as Windows saw it, its place in the list, and whether Windows marked it as run. On the machine itself Forensickle also looks up each path and tells you whether a file is there now and whether it is unchanged since Windows recorded it."
+    "Forensickle reads the list and gives you one row for each file in it: its path, the file's last modified time as Windows saw it, its place in the list, and whether Windows marked it as run. On the machine itself Forensickle also looks up each path and tells you whether a file is there now and whether it is unchanged since Windows recorded it."
   ],
   "why": [
     "The list keeps the path of a program after the program is deleted. That makes it one of the places that can show a file was once on the machine, including files run from USB sticks, network shares or temporary folders.",

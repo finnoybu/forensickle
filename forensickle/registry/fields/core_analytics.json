@@ -51,11 +51,11 @@
       "example": "{\"count\": 9}"
     },
     "fields": {
-      "description": "A kept event's values, or a fact's.",
+      "description": "A kept event's values, or a fact's. For a count from a report file, the values its definition names as neither a dimension nor a measure.",
       "example": "{\"network\": \"wifi\"}"
     },
     "time": {
-      "description": "When a kept event came, when a fact was last asked for, or when a report file was written.",
+      "description": "When a kept event came, when a fact was last asked for, or for a fact from a report file when the file was written.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "sampling": {
@@ -63,7 +63,7 @@
       "example": "100"
     },
     "labelled": {
-      "description": "True if the names are Apple's, false if the definition was not found and numbers stand for them.",
+      "description": "`true` if the names are Apple's, `false` if the definition was not found and numbers stand for them. Always `true` for a line of a report file, whose values come already named.",
       "example": "true"
     }
   }

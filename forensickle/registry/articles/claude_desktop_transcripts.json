@@ -1,6 +1,6 @@
 {
   "artifact_id": "claude_desktop_transcripts",
-  "summary": "One line for each agent session record the Claude desktop app keeps: when it began and ended, and how many requests, replies, tool calls and commands it held.",
+  "summary": "One row for each agent session record the Claude desktop app keeps: when it began and ended, and how many requests, replies, tool calls and commands it held.",
   "what": [
     "The Claude desktop app keeps a record of each agent session, in which the assistant works on a task by using tools and running commands. Forensickle reads each record and sums it up, so you can get the basics without reading every line.",
     "You get one row for each record. It has the first and last times, the models used, the session's title, and counts of the requests a person typed, the assistant's replies, the tools called, the commands asked for and the files named."

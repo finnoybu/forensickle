@@ -51,7 +51,7 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "days": {
-      "description": "For a `client` row, the count for each day there was one, as `date=count` separated by `; `. The year is taken from `last_seen`.",
+      "description": "For a `client` row, the count for each day there was one, as `date=count` separated by `; `. The year is taken from `last_seen`, or from `first_seen` where that is empty.",
       "example": "2026-03-03=41; 2026-03-04=357"
     },
     "values": {

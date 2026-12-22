@@ -83,7 +83,7 @@
       "example": "true"
     },
     "itunes_version": {
-      "description": "The version of iTunes that made the backup, as `Info.plist` gives it.",
+      "description": "The `iTunes Version` value in `Info.plist`: the version of the software that made the backup.",
       "example": "12.12.9"
     },
     "applications": {

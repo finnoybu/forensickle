@@ -183,8 +183,7 @@
       "example": "1111111111111111111111111111111111111111111111111111111111111111"
     },
     "uninstaller_unchanged": {
-      "description": "Whether what the key recorded about the file still matches it. Always empty here, as the key records nothing to compare.",
-      "example": "true"
+      "description": "Whether what the key recorded about the file still matches it. Always empty here, as the key records nothing to compare."
     },
     "icon_found": {
       "description": "True if a file or folder is at the `icon_file` path now, false if not. Empty if nobody looked, as when parsed away from the machine.",
@@ -223,8 +222,7 @@
       "example": "1111111111111111111111111111111111111111111111111111111111111111"
     },
     "icon_unchanged": {
-      "description": "Whether what the key recorded about the file still matches it. Always empty here, as the key records nothing to compare.",
-      "example": "true"
+      "description": "Whether what the key recorded about the file still matches it. Always empty here, as the key records nothing to compare."
     }
   }
 }

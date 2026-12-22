@@ -32,14 +32,14 @@
     },
     "options": {
       "description": "The rest of the line after the folders, as written. On Linux this is the clients with their options.",
-      "example": "192.0.2.0/24(rw,sync)"
+      "example": "192.0.2.0/24(rw,sync) 192.0.2.50(ro)"
     },
     "clients": {
-      "description": "On Linux, each client the folder is let out to, with its options in brackets. Empty on macOS, and on Linux where the line lets everyone in.",
+      "description": "For a line written the Linux way, each client the folder is let out to, with its options in brackets. Empty for a line with macOS's options beginning `-`, and where the line names no client and so lets everyone in.",
       "example": "192.0.2.0/24(rw,sync), 192.0.2.50(ro)"
     },
     "read_only": {
-      "description": "True where the line allows reading alone: `-ro` or `-o` on macOS, `ro` for every client on Linux. Empty on Linux where no client is named.",
+      "description": "True where the line allows reading alone: `-ro` or `-o` among macOS's options, or `ro` for every client on a Linux line. Empty where the line has neither such options nor a client.",
       "example": "false"
     }
   }

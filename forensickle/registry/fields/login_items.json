@@ -44,10 +44,10 @@
     },
     "kind_code": {
       "description": "What the item is, as the number kept. In the earlier list the numbers differ and `kinds` is not given.",
-      "example": "8"
+      "example": "65544"
     },
     "kinds": {
-      "description": "What the item is, as names: `app`, `login_item`, `agent`, `daemon`, `developer`, `spotlight`, `quicklook`, `background_tasks`, `user_item`, with `legacy` or `curated`.",
+      "description": "What the item is, as names: `app`, `login_item`, `agent`, `daemon`, `developer`, `spotlight`, `quicklook`, `background_tasks`, `user_item`, with `legacy` or `curated`. A bit not known is given as its number.",
       "example": "agent, legacy"
     },
     "disposition_code": {
@@ -169,8 +169,7 @@
       "example": "3333333333333333333333333333333333333333333333333333333333333333"
     },
     "on_disk_unchanged": {
-      "description": "Always empty here: the list records nothing about the file that is checked against it.",
-      "example": "true"
+      "description": "Always empty here: the list records nothing about the file that is checked against it."
     }
   }
 }

@@ -3,7 +3,7 @@
   "summary": "Windows settings that cause a different program to start in place of, or alongside, the one that was asked for.",
   "what": [
     "Windows has a few settings, meant for developers and for compatibility, that change what happens when a program starts. One lets a debugger be named for a program, and Windows then starts the debugger in that program's place. Others load an extra library into a program, run a second program whenever a given one ends, replace the library that runs 32-bit programs, or run a command every time the command prompt opens. They are kept in the registry, the database where Windows stores its settings, for the machine and for each user.",
-    "Forensickle reads those places and gives you one row for each value it finds there. The `area` column says which mechanism the row belongs to, `program` names the program affected, `meaning` explains the value in plain words, and `notable` is true where the value is set in a way that deserves attention."
+    "Forensickle reads those places and gives you one row for each of these settings it finds there. The `area` column says which mechanism the row belongs to, `program` names the program affected, `meaning` explains the value in plain words, and `notable` is true where the value is set in a way that deserves attention."
   ],
   "why": [
     "These settings exist for good reasons, but each one is also a way to get a program of your choosing run without touching the usual startup places. A debugger set for an everyday program means that every time someone opens it, something else runs. The same trick aimed at a tool on the sign-in screen has been used to open a command prompt without signing in.",

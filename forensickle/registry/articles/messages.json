@@ -3,7 +3,7 @@
   "summary": "Every message in the Mac's Messages app: iMessages and text messages, with what was written, who it was with, when it was sent and read, and whether it was later edited, unsent or deleted.",
   "what": [
     "The Messages app on a Mac sends and receives iMessages, and text messages too when it is linked to an iPhone. It stores every conversation in one database for each person: the text, the time, who it was with, the group it belonged to, and any files sent along with it.",
-    "Forensickle reads that database and gives you one row for each message, plus a row for each thing that happened in a group chat, such as someone being added or the group being renamed. Where a message was changed afterwards, the row shows when it was edited and each wording it has had, when it was unsent, and when it was put into Recently Deleted or brought back. This table is only made in the fullest profile."
+    "Forensickle reads that database and gives you one row for each message, plus a row for each thing that happened in a group chat, such as someone being added or the group being renamed. Where a message was changed afterwards, the row shows when it was edited and each wording it has had, when it was unsent, and when it was put into Recently Deleted or brought back. This table is only made in the Full profile."
   ],
   "why": [
     "This is a direct record of what people said to each other and when. It shows the content of a conversation, who took part, and whether a message was delivered and read.",

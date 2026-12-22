@@ -11,7 +11,7 @@
   ],
   "notes": [
     "The app's ordinary conversations are not in this table. Copies of those are in Claude Desktop Cached Conversations.",
-    "Many lines are written as if from the user that nobody typed, such as tool results. Use the `speaker` column to tell what a person actually entered.",
+    "Many lines are written as if from the user that nobody typed, such as tool results. Use the `speaker` column to tell what a person actually entered. The app also writes each request twice, and the second copy is marked `replay`.",
     "One reply is spread over several lines, each repeating the token count for the whole reply. Adding up the token columns counts a reply several times. Claude Desktop Session Summaries has totals counted once.",
     "This table is experimental. A kind of line Forensickle does not know is still shown, as stored, in `raw`."
   ]

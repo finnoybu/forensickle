@@ -3,7 +3,7 @@
   "row": "One row for each address bar shortcut, each typed text and page the predictor has learned, and each site of the new tab or start page.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to, from its folder: `chrome`, `edge`, `brave`, `opera` or `safari`.",
+      "description": "The browser the file belongs to, from its folder: `chrome`, `edge`, `brave`, `opera`, or on macOS `arc`, `vivaldi` or `safari`.",
       "example": "chrome"
     },
     "profile": {
@@ -59,7 +59,7 @@
       "example": "1"
     },
     "rank": {
-      "description": "A top site's place in the list, counted from 0.",
+      "description": "A top site's place in the list, counted from 0. Empty for a `top_site_removed` row.",
       "example": "0"
     },
     "shortcut_id": {

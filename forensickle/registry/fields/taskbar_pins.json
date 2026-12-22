@@ -43,12 +43,12 @@
       "example": "C:\\Users\\ada\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Example Report.lnk"
     },
     "executable": {
-      "description": "Text of the pin's `0xbeef001d` block, the program the pin starts, if it has one.",
+      "description": "Text of the pin's `0xbeef001d` block, which names the program the pin starts, as stored: a path or an application identifier. Empty if the pin has none.",
       "example": "C:\\Program Files\\Example Report\\report.exe"
     },
     "pin_type": {
       "description": "Text of the pin's `0xbeef001e` block, which says how it was pinned, if it has one.",
-      "example": "Pinned"
+      "example": "TaskbarPin"
     },
     "layout_version": {
       "description": "The `FavoritesVersion` value, which decides how the pins are read. 3 on Windows 11.",

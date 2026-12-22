@@ -43,7 +43,7 @@
       "example": "805306368"
     },
     "transition_type": {
-      "description": "The kind of transition in a word: `link`, `typed`, `auto_bookmark`, `auto_subframe`, `manual_subframe`, `generated`, `auto_toplevel`, `form_submit`, `reload`, `keyword`, `keyword_generated`.",
+      "description": "The kind of transition in a word: `link`, `typed`, `auto_bookmark`, `auto_subframe`, `manual_subframe`, `generated`, `auto_toplevel`, `form_submit`, `reload`, `keyword` or `keyword_generated`. The number, if not a known one.",
       "example": "link"
     },
     "transition_qualifiers": {
@@ -107,7 +107,7 @@
       "example": "complete"
     },
     "danger_type": {
-      "description": "What the browser's safety check made of the download, such as `not_dangerous`, `dangerous_url`, `uncommon_content`, `dangerous_but_user_validated`.",
+      "description": "What the browser's safety check made of the download, such as `not_dangerous`, `dangerous_url`, `uncommon_content`, `dangerous_but_user_validated`. The number, if not a known one.",
       "example": "not_dangerous"
     },
     "interrupt_reason": {

@@ -39,7 +39,7 @@
       "example": "/usr/local/lib/libexample.so"
     },
     "text": {
-      "description": "The line as written.",
+      "description": "The line as written, without any comment that follows a `#`.",
       "example": "/usr/local/lib/libexample.so"
     }
   }

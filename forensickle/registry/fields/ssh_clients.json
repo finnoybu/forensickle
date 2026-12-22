@@ -19,15 +19,15 @@
       "example": "session"
     },
     "session": {
-      "description": "The saved session's name.",
+      "description": "The saved session's name, with escapes such as `%20` turned back into characters. Empty for a host key.",
       "example": "build server"
     },
     "host": {
-      "description": "The host connected to.",
+      "description": "The host the session or host key is for.",
       "example": "host.example.com"
     },
     "port": {
-      "description": "The port connected to.",
+      "description": "The port the session or host key is for.",
       "example": "22"
     },
     "user_name": {
@@ -35,7 +35,7 @@
       "example": "ada"
     },
     "protocol": {
-      "description": "The session's protocol. For PuTTY as stored. For WinSCP `SCP`, `SFTP`, `FTP`, `WebDAV` or `S3`.",
+      "description": "The session's protocol. For PuTTY as stored. For WinSCP `SCP`, `SFTP`, `FTP`, `WebDAV` or `S3`, or the number stored for any other. Empty for a host key.",
       "example": "ssh"
     },
     "proxy_host": {
@@ -51,15 +51,15 @@
       "example": "0x1a2b3c4d5e6f,0x7a8b9c0d1e2f"
     },
     "has_saved_password": {
-      "description": "For a WinSCP session, true if a password is saved with it. The password itself is not read.",
+      "description": "For a WinSCP session, `true` if a password is saved with it and `false` if not. The password itself is not read. Empty for PuTTY.",
       "example": "false"
     },
     "key_path": {
-      "description": "The key, from the root of the user's hive.",
+      "description": "The registry key the row was read from, from the root of the user's hive. Every PuTTY host key is a value of the one `SshHostKeys` key.",
       "example": "Software\\SimonTatham\\PuTTY\\Sessions\\build%20server"
     },
     "key_last_write": {
-      "description": "When that key was last written.",
+      "description": "When that key was last written. For a host key this is the time of the shared `SshHostKeys` key, not of the one host key.",
       "example": "2026-03-04 09:12:44 UTC"
     }
   }

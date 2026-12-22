@@ -3,7 +3,7 @@
   "summary": "The windows and tabs a browser had open, the pages gone back and forward through in each tab, and tabs closed not long before. Clearing the history does not clear it.",
   "what": [
     "A browser keeps a running record of its open windows and tabs so that it can put them back after a restart or a crash. For each tab it notes the page being shown and, in most browsers, the pages you could reach with the back and forward buttons. It also remembers recently closed tabs so it can offer to reopen them.",
-    "Forensickle gives you one row for each page of each tab, for Chrome, Edge, Brave, Opera and Firefox. On a Mac it reads Safari too: the tabs and windows it offers to reopen, the tabs in its tab groups, and the tabs open on the person's other devices."
+    "Forensickle reads these files and gives you one row for each page of each tab, for Chrome, Edge, Brave, Opera and Firefox. On a Mac it reads Arc and Vivaldi as well, and Safari too: the tabs and windows it offers to reopen, the tabs in its tab groups, and the tabs open on the person's other devices."
   ],
   "why": [
     "This shows what was on the screen: which pages were open side by side in the same window, and the path taken through each tab to get there. That grouping is something the history does not record.",
@@ -11,7 +11,7 @@
   ],
   "notes": [
     "It covers recent sessions only: the tabs open or lately closed when the files were last written. It is not a full record of browsing.",
-    "Private windows are generally not recorded here, any more than in the history.",
+    "Private windows are generally not recorded here, any more than in the history. Where one of Safari's files does mark a tab or window as private, the `private` column says so.",
     "Safari rows with `other_device` in the `kind` column are tabs that were open on another of the person's devices and arrived through iCloud. They were not opened on this Mac.",
     "Firefox keeps no time or method of arrival for a page, so those columns are empty for it. Safari keeps only the page each tab was showing, not the pages before it."
   ]

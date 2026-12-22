@@ -7,7 +7,7 @@
       "example": "remote_login"
     },
     "enabled": {
-      "description": "True if the service is switched on. Empty where the system could not be asked, with the reason in `error`.",
+      "description": "True if the service is switched on. For `screen_lock`, true if a password is asked for. Empty where the system could not be asked, with the reason in `error`.",
       "example": "true"
     },
     "label": {
@@ -19,7 +19,7 @@
       "example": "launchctl print-disabled system; /System/Library/LaunchDaemons/ssh.plist"
     },
     "grace_period_seconds": {
-      "description": "For `screen_lock`, the seconds after the screen saver starts or the display sleeps before a password is asked for.",
+      "description": "For `screen_lock`, the seconds after the screen saver starts or the display sleeps before a password is asked for. Empty where the lock is off.",
       "example": "300"
     },
     "note": {

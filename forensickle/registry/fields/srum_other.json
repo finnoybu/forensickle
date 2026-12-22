@@ -12,7 +12,7 @@
     },
     "table": {
       "description": "The name of the provider's table in the database the row came from, which is a GUID in braces.",
-      "example": "{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}"
+      "example": "{0A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D}"
     },
     "id": {
       "description": "The row's number in its table.",
@@ -56,7 +56,7 @@
     },
     "values": {
       "description": "The row's own columns, each as `Name=value`, separated by semicolons. Binary values are given in hex.",
-      "example": "Flags=0; BytesInBound=1024"
+      "example": "Flags=0; EnergyLoss=1024"
     },
     "error": {
       "description": "Why the database or one of its tables could not be read, in words. Rows read before that point are still given.",

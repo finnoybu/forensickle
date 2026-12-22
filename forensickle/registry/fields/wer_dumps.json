@@ -23,7 +23,7 @@
       "example": "AppCrash_example.exe_1111111111111111111111111111111111111111_0a1b2c3d"
     },
     "event_time": {
-      "description": "When the crash or hang happened.",
+      "description": "When the crash or hang happened. On a `metadata` row, when the report was made.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "event_type": {
@@ -83,7 +83,7 @@
       "example": "2026-03-04 09:14:02 UTC"
     },
     "is_fatal": {
-      "description": "True where the report says the event was fatal.",
+      "description": "`true` where the report says the event was fatal.",
       "example": "true"
     },
     "fault_module": {

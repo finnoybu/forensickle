@@ -31,7 +31,7 @@
       "example": "0"
     },
     "extension": {
-      "description": "For `recent_docs` and `open_save`, the file extension the key is for. `*` is every kind, `Folder` is folders.",
+      "description": "For `recent_docs` and `open_save`, the file extension the key is for. `*` is every kind, `Folder` is folders. Empty for the `recent_docs` list of everything together.",
       "example": "pdf"
     },
     "name": {
@@ -39,7 +39,7 @@
       "example": "report.pdf"
     },
     "path": {
-      "description": "The full path of the file or folder, for `open_save`. For `last_visited` and `first_folder`, the folder the program's dialog was in.",
+      "description": "The full path of the file or folder, for `open_save`. For `last_visited`, the folder the program's dialog was last used in, and for `first_folder`, the folder it first opened in.",
       "example": "C:\\Users\\ada\\Documents\\report.pdf"
     },
     "shortcut": {

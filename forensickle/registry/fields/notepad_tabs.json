@@ -71,7 +71,7 @@
       "example": "false"
     },
     "content": {
-      "description": "The text in the tab. For an unsaved tab, all of it. For a saved tab, the text with changes not yet saved.",
+      "description": "The text in the tab. For an unsaved tab, all of it. For a saved tab, the text with changes not yet saved, where there are any.",
       "example": "server 192.0.2.10, ask grace for the key"
     },
     "content_length": {

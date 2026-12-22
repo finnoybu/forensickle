@@ -6,7 +6,7 @@
     "Forensickle gives you one row for each line in that file, in the order it was typed."
   ],
   "why": [
-    "A model run on the machine itself sends nothing to an outside service, so there may be no record of the conversation anywhere else. This file is the surviving record of what was asked.",
+    "A model run on the machine itself need send nothing to an outside service, so there may be no record of the conversation anywhere else. This file may be the only record of what was asked.",
     "It shows the person's side only, but questions are often revealing on their own, and they tell you what the tool was being used for."
   ],
   "notes": [

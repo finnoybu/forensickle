@@ -6,7 +6,7 @@
     "You get one row for each, saying whether it is signed, by whom, when, and whether the signature is still valid for the app as it sits on the disk now."
   ],
   "why": [
-    "An app signed by its maker and still valid is what it claims to be. An app with no signature, or one whose signature no longer holds, either never came from an identified developer or was altered after it was made.",
+    "An app signed by its maker and still valid has not been changed since it was signed. An app with no signature, or one whose signature no longer holds, either never came from an identified developer or was altered after it was made.",
     "Either is worth a closer look, and more so for a helper tool, since those run with full rights. The `signer` and `team_id` columns also let you spot an app that carries a familiar name but was signed by someone else."
   ],
   "notes": [

@@ -28,7 +28,7 @@
     },
     "model": {
       "description": "The model the conversation was set to, where the app noted it. Trees and their messages only.",
-      "example": "made-up-model"
+      "example": "claude-example-1"
     },
     "tree_kind": {
       "description": "The kind of conversation, as the tree names it. Trees and their messages only.",

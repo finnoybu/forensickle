@@ -3,7 +3,7 @@
   "summary": "The lists Windows keeps of what each person recently ran, opened and saved: commands typed into the Run box, files opened from File Explorer, and files picked in Open and Save windows.",
   "what": [
     "MRU stands for most recently used. Windows keeps several such lists for each person so it can offer the same things again: what was typed into the Run box, the files and folders opened through File Explorer, the files chosen in Open and Save windows, and for each program that showed such a window, the folder it was last used in. They are stored in each person's part of the registry, the database where Windows keeps settings.",
-    "Forensickle reads six of these lists and gives you one row for each entry. The `list` column says which list a row came from, and the position column gives its place in the order, with 0 the most recent."
+    "Forensickle reads six of these lists and gives you one row for each entry. The `list` column says which list a row came from, and the `mru_position` column gives its place in the order, with 0 the most recent."
   ],
   "why": [
     "Every entry is something done by hand. A command typed into the Run box shows a person started a program or opened a location on purpose. The file lists show which documents were opened or saved, by name, and can name files on drives that are no longer attached or files since deleted.",

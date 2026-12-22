@@ -1,6 +1,6 @@
 {
   "artifact_id": "virtual_machines",
-  "row": "One row for each thing libvirt or VirtualBox keeps about a virtual machine: the machine itself, a disk, a shared folder, a network adapter, a forwarded port, a snapshot, a network, an address given, or a line of a log.",
+  "row": "One row for each thing libvirt or VirtualBox keeps about a virtual machine: the machine itself, a disk, a shared folder, a network adapter, a forwarded port, a device given to it, a snapshot, a network, an address given, or a line of a log.",
   "columns": {
     "path": {
       "description": "The full path of the settings, status or log file the row was read from.",
@@ -43,7 +43,7 @@
       "example": "false"
     },
     "registered": {
-      "description": "For a VirtualBox `machine`, true if its person's list of machines still names it, false if it was taken off the list and left on disk.",
+      "description": "For a VirtualBox `machine`, true if its owner's list of machines still names it, false if it was taken off the list and left on disk.",
       "example": "true"
     },
     "os_type": {
@@ -140,7 +140,7 @@
     },
     "guest_ip": {
       "description": "For a `port_forward`, the virtual machine's address the port is passed to.",
-      "example": "10.0.2.15"
+      "example": "192.0.2.15"
     },
     "guest_port": {
       "description": "For a `port_forward`, the virtual machine's port.",
@@ -203,15 +203,15 @@
       "example": "2025-10-11 07:20:04 UTC"
     },
     "on_disk_md5": {
-      "description": "That file's MD5 hash. Empty if it could not be read.",
+      "description": "That file's MD5 hash. Empty if it could not be read or is larger than 2 GiB.",
       "example": "11111111111111111111111111111111"
     },
     "on_disk_sha1": {
-      "description": "That file's SHA-1 hash. Empty if it could not be read.",
+      "description": "That file's SHA-1 hash. Empty if it could not be read or is larger than 2 GiB.",
       "example": "2222222222222222222222222222222222222222"
     },
     "on_disk_sha256": {
-      "description": "That file's SHA-256 hash. Empty if it could not be read.",
+      "description": "That file's SHA-256 hash. Empty if it could not be read or is larger than 2 GiB.",
       "example": "3333333333333333333333333333333333333333333333333333333333333333"
     },
     "on_disk_unchanged": {

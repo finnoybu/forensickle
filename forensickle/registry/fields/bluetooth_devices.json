@@ -1,6 +1,6 @@
 {
   "artifact_id": "bluetooth_devices",
-  "row": "One row for each Bluetooth device: on Windows each device key in each control set, on macOS each device the Bluetooth service has paired with or seen.",
+  "row": "One row for each Bluetooth device: on Windows each device key that holds a name, in each control set, on macOS each device the Bluetooth service has paired with or seen.",
   "columns": {
     "hive_state": {
       "description": "On Windows. `clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if some it needed were not there.",

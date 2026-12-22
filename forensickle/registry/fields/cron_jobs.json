@@ -1,6 +1,6 @@
 {
   "artifact_id": "cron_jobs",
-  "row": "One row for each job and each setting in a cron table, and one for each script in the folders cron runs daily, weekly, monthly or hourly.",
+  "row": "One row for each job and each setting in a cron table, and one for each script in the folders of scripts run daily, weekly, monthly or hourly.",
   "columns": {
     "path": {
       "description": "The full path of the cron table or script the row was read from.",

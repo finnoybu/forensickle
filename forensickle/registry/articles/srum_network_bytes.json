@@ -3,7 +3,7 @@
   "summary": "On Windows 11, how much data went in and out of each network adapter, hour by hour.",
   "what": [
     "Windows keeps its own account of what programs use, so that it can draw the usage charts in Task Manager and Settings. The feature is called SRUM, the System Resource Usage Monitor. About once an hour and at shutdown it writes down what was used since the last time, and it keeps roughly a month in one database.",
-    "Windows 11 added a part that counts traffic for each network adapter, which is the piece of hardware or software that connects the machine to a network, such as the Wi-Fi card or the wired port. Forensickle gives you one row for each adapter for each period, with the bytes that came in, the bytes that went out, and the total."
+    "Windows 11 added a part that counts traffic for each network adapter, which is the piece of hardware or software that connects the machine to a network, such as the Wi-Fi card or the wired port. Forensickle reads the SRUM database and gives you one row for each adapter for each period, with the bytes that came in, the bytes that went out, and the total."
   ],
   "why": [
     "This shows how much data the machine as a whole moved in a given hour, and over which kind of connection. An hour in which far more went out than usual is worth a closer look, and SRUM Network Usage can then show which program was responsible."

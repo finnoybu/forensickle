@@ -10,7 +10,7 @@
     "The dates on each file tell you when the result was saved, which gives you a time for work that Grok Build Agent Transcripts records without one."
   ],
   "notes": [
-    "Only results the editor chose to save as files are here. Short results stay inside the conversation, in Grok Build Messages.",
+    "Only results the editor saved as files are here. What a tool gave back is otherwise kept with its message, in Grok Build Messages.",
     "The table does not say which message a result belongs to. You match them by project, by time and by what the text says.",
     "These are copies of what a tool returned at that moment. A file shown here may since have changed or been deleted.",
     "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."

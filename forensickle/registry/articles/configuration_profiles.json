@@ -12,7 +12,7 @@
   "notes": [
     "Being managed is normal for a work or school Mac.",
     "This table lists the store's files. The individual settings the profiles put in force are in Managed Preferences.",
-    "A profile that was removed leaves nothing here.",
+    "A profile that was removed may leave no file here.",
     "A Mac with no profiles may have an empty store, or none at all."
   ]
 }

@@ -68,7 +68,7 @@
     },
     "error": {
       "description": "What went wrong asking launchd for the details of this service. Empty when nothing did.",
-      "example": "launchctl print gui/501/com.example.updater: could not be run"
+      "example": "could not run 'launchctl print gui/501/com.example.updater': No such file or directory (os error 2)"
     }
   }
 }

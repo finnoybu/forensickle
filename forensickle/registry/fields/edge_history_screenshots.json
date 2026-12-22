@@ -3,7 +3,7 @@
   "row": "One row for each picture Edge took of a page visited, kept in its `History` database.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to: `chrome`, `edge`, `brave` or `opera`.",
+      "description": "The browser the file belongs to. Always `edge`.",
       "example": "edge"
     },
     "profile": {
@@ -15,11 +15,11 @@
       "example": "1042"
     },
     "visit_time": {
-      "description": "When that visit was made.",
+      "description": "When that visit was made. Empty where the history no longer holds the visit.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "url": {
-      "description": "The address of the page visited.",
+      "description": "The address of the page visited. Empty where the history no longer holds the visit.",
       "example": "https://www.example.com/news"
     },
     "title": {

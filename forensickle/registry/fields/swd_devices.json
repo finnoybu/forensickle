@@ -56,7 +56,7 @@
     },
     "class_guid": {
       "description": "The identifier of the kind of device, as Windows classifies it.",
-      "example": "{4d36e967-e325-11ce-bfc1-08002be10318}"
+      "example": "{eec5ad98-8080-425f-922a-dabf3de3f69a}"
     },
     "container_id": {
       "description": "An identifier shared by every function of one physical device.",
@@ -68,7 +68,7 @@
     },
     "hardware_ids": {
       "description": "The names the device matches drivers by, separated by `; `.",
-      "example": "USBSTOR\\DiskExample_Flash_Disk______1.00; USBSTOR\\GenDisk"
+      "example": "MMDEVAPI\\AudioEndpoints"
     },
     "key_last_write": {
       "description": "When the device's own key was last written.",

@@ -35,7 +35,8 @@
       "example": "2019-03-04 09:12:44 UTC"
     },
     "details": {
-      "description": "Every key of the report, by name."
+      "description": "Every key of the report with its value, by name.",
+      "example": "XProtectMalwareType: OSX.Example.A"
     }
   }
 }

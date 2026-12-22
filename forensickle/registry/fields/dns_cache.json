@@ -8,7 +8,7 @@
     },
     "record_name": {
       "description": "The name the record is for, which differs from `entry` along a CNAME chain.",
-      "example": "edge.example.net"
+      "example": "edge.example.org"
     },
     "record_type": {
       "description": "The DNS record type as a number, such as 1 for A, 28 for AAAA and 5 for CNAME.",
@@ -23,15 +23,15 @@
       "example": "192.0.2.34"
     },
     "time_to_live": {
-      "description": "The seconds the record had left in the cache when it was read.",
+      "description": "The seconds the record had left in the cache when it was read. Empty for a failed lookup.",
       "example": "120"
     },
     "data_length": {
-      "description": "The size of the record's data in bytes.",
+      "description": "The size of the record's data in bytes. Empty for a failed lookup.",
       "example": "4"
     },
     "section": {
-      "description": "The part of the DNS answer the record came in: `Question`, `Answer`, `Authority` or `Additional`.",
+      "description": "The part of the DNS answer the record came in: `Question`, `Answer`, `Authority` or `Additional`. Empty for a failed lookup.",
       "example": "Answer"
     },
     "status": {

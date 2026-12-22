@@ -13,6 +13,6 @@
     "This is the moment of collection only. Images opened and closed earlier leave nothing here.",
     "An empty table simply means nothing was attached when Forensickle ran.",
     "Most attached images are harmless, such as an installer someone has not yet ejected.",
-    "The table lists the images, not what is inside them. For the contents of a mounted volume, see File Listing."
+    "The table lists the images, not what is inside them. File Listing covers the machine's own volumes and does not go into an attached image."
   ]
 }

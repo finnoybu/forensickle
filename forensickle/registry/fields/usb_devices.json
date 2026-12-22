@@ -20,7 +20,7 @@
     },
     "device_key": {
       "description": "On Windows, the name of the key the device is under, which carries its vendor and product numbers.",
-      "example": "VID_058F&PID_6387"
+      "example": "VID_1A2B&PID_3C4D"
     },
     "instance_id": {
       "description": "On Windows, the name of the device's own key.",
@@ -68,7 +68,7 @@
     },
     "hardware_ids": {
       "description": "On Windows, the names the device matches drivers by, separated by `; `.",
-      "example": "USB\\VID_058F&PID_6387&REV_0102; USB\\VID_058F&PID_6387"
+      "example": "USB\\VID_1A2B&PID_3C4D&REV_0102; USB\\VID_1A2B&PID_3C4D"
     },
     "key_last_write": {
       "description": "On Windows, when the device's own key was last written. Maintenance can move it later than the times below.",
@@ -95,12 +95,12 @@
       "example": "2026-03-04 10:02:17 UTC"
     },
     "vendor_id": {
-      "description": "The device's vendor number, as four hex digits. On Windows, empty for a hub or other key not named that way.",
-      "example": "058f"
+      "description": "The device's vendor number, as four hex digits, in capitals on Windows and small letters on macOS. On Windows, empty for a hub or other key not named that way.",
+      "example": "1A2B"
     },
     "product_id": {
-      "description": "The device's product number, as four hex digits. On Windows, empty for a hub or other key not named that way.",
-      "example": "6387"
+      "description": "The device's product number, as four hex digits, in capitals on Windows and small letters on macOS. On Windows, empty for a hub or other key not named that way.",
+      "example": "3C4D"
     },
     "interface": {
       "description": "On Windows, the number after `MI_` in the key's name, for one function of a device that has several.",

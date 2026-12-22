@@ -31,7 +31,7 @@
       "example": "1842"
     },
     "target_path": {
-      "description": "Where the shortcut points, as a path: the local path, or the share's, or what the steps in `id_list_path` add up to.",
+      "description": "Where the shortcut points, as a path: the local path, or the share's, or the path written with environment variables, or what the steps in `id_list_path` add up to.",
       "example": "E:\\Projects\\report.docx"
     },
     "target_created": {
@@ -107,7 +107,8 @@
       "example": "Z:"
     },
     "network_provider": {
-      "description": "The kind of network the share is on, as the shortcut stores it."
+      "description": "The kind of network the share is on, such as `lanman`, `dfs`, `webdav` or `nfs`, or its number in hex where the kind is not one of those known.",
+      "example": "lanman"
     },
     "drive_type": {
       "description": "The kind of drive the target was on: `fixed`, `removable`, `network`, `cdrom`, `ramdisk`, `no_root_directory` or `unknown`.",
@@ -123,7 +124,7 @@
     },
     "id_list_path": {
       "description": "The steps Explorer took to the target, written as a path.",
-      "example": "My Computer\\E:\\Projects\\report.docx"
+      "example": "E:\\Projects\\report.docx"
     },
     "target_mft_entry": {
       "description": "The number of the target's record in the file table.",
@@ -185,7 +186,7 @@
       "example": "Example.Editor"
     },
     "properties": {
-      "description": "Every property the shortcut stores, as `{set}/number=value`, separated by \"; \".",
+      "description": "Every property the shortcut stores, as `{set}/number=value`, separated by `; `.",
       "example": "{9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3}/5=Example.Editor"
     },
     "extra_blocks": {
@@ -233,7 +234,7 @@
       "example": "3333333333333333333333333333333333333333333333333333333333333333"
     },
     "on_disk_unchanged": {
-      "description": "True if the file at `target_path` still matches what the shortcut recorded of it, false if not. Empty if nothing could be checked.",
+      "description": "True if the size and modified time the shortcut recorded still match the file at `target_path`, false if not. Empty if nothing could be checked.",
       "example": "true"
     }
   }

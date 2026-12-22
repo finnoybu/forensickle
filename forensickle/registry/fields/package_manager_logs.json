@@ -71,7 +71,7 @@
       "example": "false"
     },
     "state": {
-      "description": "The state the log gives: dpkg's package state on a `status` line, the package's state in a dnf or yum transaction (`done`, `error`, `not_done`, `skipped`), or a zypper patch's new state.",
+      "description": "The state the log gives: dpkg's package state on a `status` line, the package's state in a dnf or yum transaction (`done`, `error`, `not_done`, `skipped`, `unknown`), or a zypper patch's new state. In `dnf5_history` it reads `started` even where the transaction went well.",
       "example": "installed"
     },
     "conffile": {

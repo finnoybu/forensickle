@@ -3,7 +3,7 @@
   "summary": "Every network adapter Windows has installed, real or virtual, with its driver, its name and its hardware addresses.",
   "what": [
     "A network adapter is the part of a computer that connects it to a network: a Wi-Fi card, an Ethernet port, or a virtual adapter made by software such as a VPN or a virtual machine program. Windows keeps a record of every adapter it has installed in the registry, the database where it stores settings. The record includes the driver, the device, the name the adapter is shown with, and its hardware address, often called a MAC address.",
-    "Forensickle gives you one row for each adapter. It shows the hardware address the adapter was made with, and the address it used, which are different where the address was changed or set to be random."
+    "Forensickle reads that record and gives you one row for each adapter. It shows the hardware address the adapter was made with, and the address it used, which are different where the address was changed or set to be random."
   ],
   "why": [
     "The hardware address is how other equipment knows this machine. Router logs, Wi-Fi access points and DHCP servers all record it, so this table lets you match the machine to records kept elsewhere.",

@@ -7,7 +7,7 @@
       "example": "ticket"
     },
     "ticket_id": {
-      "description": "The ticket's number in the database.",
+      "description": "The ticket's number in the database. Empty for a `setting` row.",
       "example": "42"
     },
     "hash": {
@@ -31,7 +31,7 @@
       "example": "0"
     },
     "hash_count": {
-      "description": "How many code hashes the ticket covers.",
+      "description": "How many code hashes the database lists under the ticket.",
       "example": "2"
     },
     "hashes": {

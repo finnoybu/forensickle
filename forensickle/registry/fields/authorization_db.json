@@ -11,7 +11,7 @@
       "example": "right"
     },
     "class": {
-      "description": "How the rule decides: `user`, `rule`, `evaluate-mechanisms`, `allow` or `deny`.",
+      "description": "How the rule decides: `user`, `rule`, `evaluate-mechanisms`, `allow` or `deny`. Another number is given as stored.",
       "example": "user"
     },
     "group": {

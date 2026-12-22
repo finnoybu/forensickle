@@ -25,7 +25,7 @@
       "example": "image_file_execution_options"
     },
     "program": {
-      "description": "The program the setting is for, in the first two areas. Empty in the others.",
+      "description": "The program the setting is for, in the `image_file_execution_options` and `silent_process_exit` areas. Empty in the others.",
       "example": "sethc.exe"
     },
     "key_path": {
@@ -45,11 +45,11 @@
       "example": "REG_SZ"
     },
     "value": {
-      "description": "The value's data: text as it is, a number in decimal, anything else in hex.",
+      "description": "The value's data: text as it is, a list joined by spaces, a number in decimal, anything else in hex.",
       "example": "C:\\Windows\\System32\\cmd.exe"
     },
     "notable": {
-      "description": "True where the value is set so that another program is started or loaded, such as any `Debugger`, a non-empty `AutoRun`, or a Wow64 library that is not Windows' own.",
+      "description": "True where the value is set so that another program is started or loaded, such as any `Debugger`, a non-empty `AutoRun`, or a Wow64 library that is not Windows' own. False where it is not, and empty for a value that only gives detail.",
       "example": "true"
     },
     "meaning": {

@@ -11,7 +11,7 @@
   ],
   "notes": [
     "Only answers the system chose to keep appear here. Much of what an application fetches is never cached, so a missing address does not mean it was never contacted.",
-    "Browsers keep their own history and caches elsewhere. See Browser Cache and the history tables for those.",
+    "Browsers keep their own history and caches elsewhere. See Browser Cache, Safari History and Chrome History for those.",
     "The `application` column is the name of the cache folder, which is normally the application's identifier and not its everyday name.",
     "Caches are trimmed and cleared over time, so older entries may be gone."
   ]

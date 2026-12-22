@@ -76,19 +76,19 @@
     },
     "entry_volume_droid": {
       "description": "Automatic lists: the volume's link tracking identifier, as the table has it.",
-      "example": "{0a1b2c3d-0000-0000-0000-000000000008}"
+      "example": "0a1b2c3d-0000-0000-0000-000000000008"
     },
     "entry_file_droid": {
       "description": "Automatic lists: the file's link tracking identifier, as the table has it.",
-      "example": "{0a1b2c3d-0000-0000-0000-000000000009}"
+      "example": "0a1b2c3d-0000-11f0-8000-020000000001"
     },
     "entry_volume_droid_birth": {
       "description": "Automatic lists: the volume's link tracking identifier when first tracked, as the table has it.",
-      "example": "{0a1b2c3d-0000-0000-0000-000000000008}"
+      "example": "0a1b2c3d-0000-0000-0000-000000000008"
     },
     "entry_file_droid_birth": {
       "description": "Automatic lists: the file's link tracking identifier when first tracked, as the table has it.",
-      "example": "{0a1b2c3d-0000-0000-0000-000000000009}"
+      "example": "0a1b2c3d-0000-11f0-8000-020000000001"
     },
     "entry_mac_address": {
       "description": "Automatic lists: the network card address in the table's file identifier.",
@@ -99,11 +99,11 @@
       "example": "2025-11-02 18:30:01 UTC"
     },
     "category": {
-      "description": "Custom lists: the category the shortcut is under, the name the program gave it or `frequent`, `recent`, `tasks`.",
+      "description": "Custom lists: the category the shortcut is under, the name the program gave it or `frequent`, `recent`, `known` (another of Windows' own categories) or `tasks`.",
       "example": "tasks"
     },
     "target_path": {
-      "description": "Where the shortcut points, as a path: the local path, or the share's, or what the steps in `id_list_path` add up to.",
+      "description": "Where the shortcut points, as a path: the local path, or the share's, or the path written with environment variables, or what the steps in `id_list_path` add up to.",
       "example": "C:\\Users\\ada\\Documents\\budget.xlsx"
     },
     "target_created": {
@@ -131,7 +131,7 @@
       "example": "has_target_id_list, has_link_info, is_unicode"
     },
     "show_window": {
-      "description": "How the target's window opens: `normal`, `maximized` or `minimized`.",
+      "description": "How the target's window opens: `normal`, `maximized` or `minimized`, or the number for any other.",
       "example": "normal"
     },
     "hotkey": {
@@ -179,7 +179,7 @@
       "example": "Z:"
     },
     "network_provider": {
-      "description": "The kind of network the share is on, such as `lanman`, `dfs`, `webdav` or `nfs`.",
+      "description": "The kind of network the share is on, such as `lanman`, `dfs`, `webdav` or `nfs`, or its number in hex where the kind is not one of those known.",
       "example": "lanman"
     },
     "drive_type": {
@@ -196,7 +196,7 @@
     },
     "id_list_path": {
       "description": "The steps Explorer took to the target, written as a path.",
-      "example": "My Computer\\C:\\Users\\ada\\Documents\\budget.xlsx"
+      "example": "C:\\Users\\ada\\Documents\\budget.xlsx"
     },
     "target_mft_entry": {
       "description": "Number of the target's record in the volume's file table.",
@@ -218,8 +218,8 @@
       "description": "For a shortcut Windows Installer manages, what identifies the product and feature."
     },
     "known_folder": {
-      "description": "Identifier of the Windows known folder the target is in.",
-      "example": "{0a1b2c3d-0000-0000-0000-000000000007}"
+      "description": "The Windows known folder the target is in, by the identifier (GUID) Windows has for it.",
+      "example": "fdd39ad0-238f-46af-adb4-6c85480369c7"
     },
     "special_folder": {
       "description": "Number of the Windows special folder the target is in.",
@@ -231,19 +231,19 @@
     },
     "volume_droid": {
       "description": "The identifier link tracking gives the target's volume.",
-      "example": "{0a1b2c3d-0000-0000-0000-000000000008}"
+      "example": "0a1b2c3d-0000-0000-0000-000000000008"
     },
     "file_droid": {
       "description": "The identifier link tracking gives the target file.",
-      "example": "{0a1b2c3d-0000-0000-0000-000000000009}"
+      "example": "0a1b2c3d-0000-11f0-8000-020000000001"
     },
     "volume_droid_birth": {
       "description": "The volume's link tracking identifier when the file was first tracked.",
-      "example": "{0a1b2c3d-0000-0000-0000-000000000008}"
+      "example": "0a1b2c3d-0000-0000-0000-000000000008"
     },
     "file_droid_birth": {
       "description": "The file's link tracking identifier when it was first tracked.",
-      "example": "{0a1b2c3d-0000-0000-0000-000000000009}"
+      "example": "0a1b2c3d-0000-11f0-8000-020000000001"
     },
     "mac_address": {
       "description": "The network card address held in the file's link tracking identifier.",
@@ -259,7 +259,7 @@
     },
     "properties": {
       "description": "Every property the shortcut stores, as `{set}/number=value`, separated by `; `.",
-      "example": "{0a1b2c3d-0000-0000-0000-000000000010}/5=Example.Report"
+      "example": "{9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3}/5=Example.Report"
     },
     "extra_blocks": {
       "description": "The kinds of extra data the shortcut holds, separated by commas.",

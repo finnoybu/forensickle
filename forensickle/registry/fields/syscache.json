@@ -8,11 +8,11 @@
     },
     "key_name": {
       "description": "The name of the file's key in the object table.",
-      "example": "5a1b2c"
+      "example": "000000000000a3ac"
     },
     "key_path": {
       "description": "The registry key the row was read from, by its path within the hive.",
-      "example": "DefaultObjectStore\\ObjectTable\\5a1b2c"
+      "example": "DefaultObjectStore\\ObjectTable\\000000000000a3ac"
     },
     "key_last_write": {
       "description": "When that registry key was last written.",
@@ -47,11 +47,11 @@
       "example": "132537248000000000"
     },
     "sha1": {
-      "description": "The file's SHA-1, in lower case.",
+      "description": "The file's SHA-1 in lower case, from the key's `AeFileID` value with its four leading zeros taken off.",
       "example": "1111111111111111111111111111111111111111"
     },
     "program_id": {
-      "description": "The identifier of the program the file was taken to belong to.",
+      "description": "The identifier of the program the file was taken to belong to, as stored in the key's `AeProgramID` value.",
       "example": "0000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0000ffff"
     }
   }

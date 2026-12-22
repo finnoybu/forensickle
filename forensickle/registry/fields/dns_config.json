@@ -1,6 +1,6 @@
 {
   "artifact_id": "dns_config",
-  "row": "One row for each line of a resolver or name-lookup settings file, for each network service set up on a Mac, and for each of a Mac's own names.",
+  "row": "One row for each line of a resolver or name-lookup settings file that is not blank or a comment, for each network service set up on a Mac, and for each of a Mac's own names.",
   "columns": {
     "path": {
       "description": "The full path of the settings file the row was read from.",
@@ -23,11 +23,11 @@
       "example": "2048"
     },
     "record": {
-      "description": "`resolver` for a line of resolv.conf or of a file in /etc/resolver, `service` for a Mac's network service, `host` for one of a Mac's names. On Linux also `lookup` (nsswitch.conf) and `setting` (systemd-resolved, dnsmasq, host.conf, gai.conf).",
+      "description": "`resolver` for a line of a `resolv.conf` file or of a file in `/etc/resolver`, `service` for a Mac's network service, `host` for one of a Mac's names. On Linux also `lookup` (`nsswitch.conf`) and `setting` (systemd-resolved, dnsmasq, `host.conf`, `gai.conf`).",
       "example": "resolver"
     },
     "resolver_domain": {
-      "description": "For a file in /etc/resolver, the file's name, which is the domain its name servers are used for.",
+      "description": "For a file in `/etc/resolver`, the file's name, which is the domain its name servers are used for.",
       "example": "corp.example.com"
     },
     "line": {
@@ -35,7 +35,7 @@
       "example": "2"
     },
     "keyword": {
-      "description": "The first word of a line, such as `nameserver` or `search`. For `lookup`, the kind of name (`hosts`). For `host`, `ComputerName` or `LocalHostName`.",
+      "description": "The first word of a line, such as `nameserver` or `search`, or the name of a setting. For `lookup`, the kind of name, such as `hosts`. For `host`, `ComputerName` or `LocalHostName`.",
       "example": "nameserver"
     },
     "values": {

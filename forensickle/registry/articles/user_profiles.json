@@ -3,7 +3,7 @@
   "summary": "Every account that has a profile on this Windows machine, with its profile folder and when the profile was last loaded and unloaded, which is roughly a sign-in and a sign-out.",
   "what": [
     "The first time an account signs in to a Windows machine, Windows makes a profile for it: a folder, usually under `C:\\Users`, holding that account's desktop, documents and settings. Windows keeps a list of these profiles in the registry, its central store of settings, with one entry for each account.",
-    "Forensickle gives you one row for each entry. It shows the account's SID, which is the long identifier Windows uses for an account, the profile folder, and the times the profile was last loaded and last let go. The list covers accounts made on the machine itself, domain and Microsoft accounts, and the built-in service accounts."
+    "Forensickle reads that list and gives you one row for each entry. It shows the account's SID, which is the long identifier Windows uses for an account, the profile folder, and the times the profile was last loaded and last let go. The list covers accounts made on the machine itself, domain and Microsoft accounts, and the built-in service accounts."
   ],
   "why": [
     "This is the plainest answer to who has used this machine. An account appears here only once it has a profile, which normally means someone signed in with it at least once.",

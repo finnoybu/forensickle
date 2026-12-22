@@ -10,9 +10,9 @@
     "It is also used for harmless reasons, such as blocking advertising or reaching a test server. A line that redirects a well known name is worth a closer look."
   ],
   "notes": [
-    "On most machines the file holds only one or two standard lines for `localhost`, so a short table is normal.",
+    "On most machines the file holds only a few standard lines for `localhost`, and on Windows often nothing but comments, so a short or empty table is normal.",
     "Lines that are only comments, or blank, are left out.",
-    "The file does not say when a line was added. Only the file as a whole has a date.",
+    "The file does not say when a line was added, and this table holds no dates.",
     "Some ad blocking and security tools add many lines on purpose. Many rows are not by themselves a sign of trouble."
   ]
 }

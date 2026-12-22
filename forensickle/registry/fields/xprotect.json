@@ -1,6 +1,6 @@
 {
   "artifact_id": "xprotect",
-  "row": "One row for each thing an XProtect file names: a version, a malware family, a rule, a refused extension or plug-in, or a Gatekeeper check.",
+  "row": "One row for each thing an XProtect file names: a version, a malware family, a rule, a refused extension or plug-in, or a signing identifier Gatekeeper is told to check again.",
   "columns": {
     "path": {
       "description": "Full path of the XProtect file on the machine.",

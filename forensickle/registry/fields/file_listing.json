@@ -19,7 +19,7 @@
       "example": "48211"
     },
     "created": {
-      "description": "When it was made, as the file system has it.",
+      "description": "When it was made, as the file system has it. Empty where the file system keeps no such time.",
       "example": "2025-11-02 18:30:01 UTC"
     },
     "modified": {
@@ -63,7 +63,7 @@
       "example": "../shared/report.pdf"
     },
     "flags": {
-      "description": "The file system's flags as words: `hidden`, `immutable`, `append_only`, `compressed`, `restricted`, `no_dump`, and `dot` for a name that begins with a dot.",
+      "description": "The file system's flags as words: `hidden`, `immutable`, `append_only`, `compressed`, `restricted`, `no_dump`, and `dot` for a name that begins with a dot. On Linux only `dot` is given.",
       "example": "hidden, dot"
     },
     "program": {

@@ -2,7 +2,7 @@
   "artifact_id": "system_extensions",
   "summary": "The add-ons macOS runs to filter network traffic, watch security events or drive hardware, with who signed each one and which application installed it.",
   "what": [
-    "Some software needs to work more closely with the system than an ordinary application can: a VPN or firewall that inspects network traffic, a security product that watches what programs do, a driver for a device. On current macOS these are delivered as system extensions, which run outside the kernel, the core of the system, so a fault in one cannot bring the whole Mac down. An application carries the extension inside itself and asks macOS to activate it, and the user or the organisation has to approve.",
+    "Some software needs to work more closely with the system than an ordinary application can: a VPN or firewall that inspects network traffic, a security product that watches what programs do, a driver for a device. On current macOS these are delivered as system extensions, which run outside the kernel, the core of the system, so a fault in one is far less likely to bring the whole Mac down. An application carries the extension inside itself and asks macOS to activate it, and the user or the organisation has to approve.",
     "macOS keeps one list of every system extension it knows about. Forensickle reads it and gives you one row for each, with its identifier and version, the team that signed it, what kind of extension it is, its current state, and the application it came from."
   ],
   "why": [

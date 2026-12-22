@@ -3,7 +3,7 @@
   "summary": "The notifications held for each Windows account: the pop-up messages and Start menu tile updates apps showed, with their words and when they arrived.",
   "what": [
     "When an app on Windows wants to tell you something, such as new mail, a chat message or a calendar reminder, it raises a notification. Windows shows it and keeps it in the notification centre until it is dismissed or expires. To do that, Windows stores notifications in a database in each account's profile, along with the content apps put on their Start menu tiles.",
-    "Forensickle gives you one row for each notification or tile update still in that database. It shows the app that raised it, the words that were shown, when it arrived and when it expires."
+    "Forensickle reads that database and gives you one row for each notification or tile update still in it. It shows the app that raised it, the words that were shown, when it arrived and when it expires."
   ],
   "why": [
     "A notification often carries a piece of the message itself: the sender and first line of an email, a line of a chat, the title of a meeting. That text can still be here after the message has been deleted in the app that received it.",

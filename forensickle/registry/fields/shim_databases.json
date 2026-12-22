@@ -27,7 +27,7 @@
       "example": "3.0.0.9"
     },
     "platform": {
-      "description": "The kind of program the database is for, such as `x86` or `x64`, as the database says.",
+      "description": "The kind of program the database is for, such as `x86`, `x64` or `arm64`, as the database says. Several are separated by commas.",
       "example": "x64"
     },
     "file_created": {
@@ -39,7 +39,7 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "installed": {
-      "description": "True where the registry records the database as installed.",
+      "description": "True where the registry records the database as installed, false where it does not. Empty if the SOFTWARE hive was not read.",
       "example": "true"
     },
     "install_time": {
@@ -104,7 +104,7 @@
     },
     "matching": {
       "description": "What a file must match to be taken for the program: each file's name and the properties asked of it.",
-      "example": "viewer.exe: COMPANY_NAME=Example Software"
+      "example": "viewer.exe: company_name=Example Software; size=73216"
     },
     "blocked": {
       "description": "True where the database stops the program from running or shows the user a message about it.",

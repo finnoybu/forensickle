@@ -95,11 +95,11 @@
       "example": "C:\\Program Files\\WindowsApps\\Example.PhotoViewer_2.4.1.0_x64__abcdefgh12345"
     },
     "package_installed_versions": {
-      "description": "Every version of the package installed now, as their folders, separated by \"; \".",
+      "description": "Every version of the package installed now, as their folders, separated by `; `.",
       "example": "C:\\Program Files\\WindowsApps\\Example.PhotoViewer_2.4.1.0_x64__abcdefgh12345"
     },
     "on_disk_found": {
-      "description": "True if a file or folder is at `path` now, false if not. Empty if it was not looked for.",
+      "description": "True if a file or folder is at `path` now, false if not, empty if it was not looked for. For a packaged app whose version is installed, the `on_disk` columns describe the package's manifest file.",
       "example": "true"
     },
     "on_disk_size": {

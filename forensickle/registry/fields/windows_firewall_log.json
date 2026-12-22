@@ -20,7 +20,7 @@
     },
     "src_ip": {
       "description": "The address the packet came from.",
-      "example": "203.0.113.9"
+      "example": "192.0.2.44"
     },
     "src_port": {
       "description": "The port the packet came from.",

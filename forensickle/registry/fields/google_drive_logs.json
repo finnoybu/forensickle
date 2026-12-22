@@ -108,7 +108,7 @@
     },
     "error": {
       "description": "Why a database or one of its tables could not be read. Empty otherwise.",
-      "example": "the table items could not be read"
+      "example": "items: the table could not be read"
     }
   }
 }

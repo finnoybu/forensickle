@@ -3,7 +3,7 @@
   "summary": "OneDrive's own running log of what its sync program did: files uploaded, downloaded, renamed and deleted, with the hidden file names put back where possible.",
   "what": [
     "Microsoft OneDrive writes a log of its work for each account it syncs: the files it uploaded, downloaded, renamed and deleted, the folders it scanned and the errors it met. The logs are meant for Microsoft's engineers. They are not plain text, and each line names the place in OneDrive's program that wrote it, followed by that line's values.",
-    "OneDrive does not write file and folder names into these logs in the clear. It scrambles them and keeps the means to unscramble them in a separate file in its settings folder. Forensickle reads that file when it is there and puts the names back. You get one row for each line of each log, with its time, where in the program it came from, and its text values in order."
+    "OneDrive does not write file and folder names into these logs in the clear. It scrambles them and keeps the means to unscramble them in a separate file in the same folder as the log. Forensickle reads that file when it is there and puts the names back. You get one row for each line of each log, with its time, where in the program it came from, and its text values in order."
   ],
   "why": [
     "The log is close to a diary of syncing. It can show that a particular file was uploaded or deleted and when, which the list of synced files alone does not.",

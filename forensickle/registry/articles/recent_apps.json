@@ -3,13 +3,13 @@
   "summary": "On early versions of Windows 10, the apps each user opened from the Start menu's search, with how often, when last, and the files opened with them.",
   "what": [
     "Early versions of Windows 10 kept, for each user, a list of the apps opened from the search box in the Start menu, so that they could be offered again. For each app it kept how many times it was opened and when it was last opened. Under each app it kept the files recently opened with it.",
-    "Forensickle gives you two kinds of row, told apart by the `record` column. An `app` row is an app, with its path, launch count and last opened time. An `item` row is a file opened with one of those apps, with its name, path and when it was last opened."
+    "Forensickle reads each user's list and gives you one row for each app and one for each file opened with it, told apart by the `record` column. An `app` row is an app, with its path, launch count and last opened time. An `item` row is a file opened with one of those apps, with its name, path and when it was last opened."
   ],
   "why": [
     "On a machine old enough to have it, this ties program use to a user account with both a time and a count, and it names the documents opened with each program. That can show both that a program was used and what it was used on."
   ],
   "notes": [
-    "Windows 10 stopped keeping this list early on, from version 1607. On most machines today the table is empty, and that is normal.",
+    "Later versions of Windows 10 stopped keeping this list. On most machines today the table is empty, and that is normal.",
     "Only apps opened by way of the Start menu's search are listed, not everything the user ran.",
     "Each app and each file has only its most recent time."
   ]

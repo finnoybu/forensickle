@@ -131,7 +131,7 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "on_disk_md5": {
-      "description": "The MD5 of the file found there now. Empty if it could not be read or was too large to hash.",
+      "description": "The MD5 of the file found there now. Empty if it could not be read, and for a folder.",
       "example": "11111111111111111111111111111111"
     },
     "on_disk_sha1": {
@@ -143,8 +143,7 @@
       "example": "1111111111111111111111111111111111111111111111111111111111111111"
     },
     "on_disk_unchanged": {
-      "description": "Whether what the list recorded about the file still matches it. Always empty here, as the list records nothing to compare.",
-      "example": "true"
+      "description": "Whether what the list recorded about the file still matches it. Always empty here, as the list records nothing to compare."
     }
   }
 }

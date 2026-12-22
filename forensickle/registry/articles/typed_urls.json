@@ -3,14 +3,14 @@
   "summary": "The addresses each Windows user typed or pasted into Internet Explorer's address bar, most recent first, with a time for each where Windows kept one.",
   "what": [
     "Internet Explorer remembered the addresses typed into its address bar so that it could offer them again in the drop-down list. It kept them in the user's part of the registry, the store of settings Windows keeps for each account, as a short numbered list with the most recent first. A second list beside it holds the time each one was typed. An address typed into the address bar of File Explorer can land in the same list.",
-    "Forensickle gives you one row for each address, with its place in the list and the time it was typed where the registry has one."
+    "Forensickle reads both lists and gives you one row for each address, with its place in the list and the time it was typed where the registry has one."
   ],
   "why": [
     "An address here was typed or pasted by hand. It was not reached by following a link, which makes it a small but direct sign of where someone meant to go.",
     "It is kept in the registry and not with the browser's history, so it can still be there when that history is gone."
   ],
   "notes": [
-    "This covers Internet Explorer and File Explorer only. Addresses typed into Chrome, Edge or Firefox are not here. For those, see Browser Address Bar Data.",
+    "This covers Internet Explorer and File Explorer only. Addresses typed into other browsers are not here. For Chrome, Edge, Brave and Opera, see Browser Address Bar Data.",
     "The list is short and holds only the most recent addresses. Older ones drop off the end.",
     "The `typed_at` column is empty where the registry keeps no time for an address.",
     "On a machine where Internet Explorer was never used, expect this table to be empty or nearly so."

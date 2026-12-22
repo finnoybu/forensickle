@@ -12,7 +12,7 @@
   "notes": [
     "Nearly everything in this table is routine. A long list of rows is normal and is no cause for concern on its own.",
     "A row shows that something was fetched from an address. It does not show who ran the command or what was done with the file afterwards.",
-    "The cache belongs to an account. Rows under the system's own profile come from Windows services, not from a person signed in.",
-    "The record can outlast the content. Where `content_collected` is false, the record of the download is there but the file itself is no longer in the cache."
+    "The cache belongs to an account. Rows under the system's own profiles come from Windows services and anything else run as the system, not from a person's own account. Their `user` column is empty.",
+    "The record can outlast the content. Where `content_collected` is false, the record of the download is there but the file itself was not collected, usually because it is no longer in the cache."
   ]
 }

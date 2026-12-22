@@ -3,7 +3,7 @@
   "summary": "The hidden label Windows attaches to files that came from the internet, often called the Mark of the Web. It can show the address a file was downloaded from and the page that linked to it.",
   "what": [
     "When a browser, a mail program or File Explorer saves a file that came from the internet or another machine, Windows attaches a small hidden note to it, named `Zone.Identifier`. The note says which security zone the file came from. On current versions of Windows it usually also gives the address the file was downloaded from and the page that linked to it. This is how Windows knows to warn you before opening a downloaded file.",
-    "Forensickle reads this note from the files in each user's Downloads and Desktop folders, including folders inside them, and from deleted files still in a recycle bin. You get one row for each note, with the file it is attached to, its zone, the two addresses, and a description of the file itself."
+    "Forensickle reads this note from the files in each user's Downloads and Desktop folders, including folders inside them, and from deleted files still in a recycle bin, and gives you one row for each note, with the file it is attached to, its zone, the two addresses, and a description of the file itself."
   ],
   "why": [
     "For a file found on the machine, this answers three plain questions: was it downloaded, from where, and by way of which page. The note travels with the file, so it does not depend on any browser's history still being there.",

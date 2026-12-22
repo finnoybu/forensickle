@@ -2,7 +2,7 @@
   "artifact_id": "cron_jobs",
   "summary": "Commands a Mac or Linux machine is set to run on a schedule, such as every hour or every night, and who each one runs as.",
   "what": [
-    "Cron is the long standing scheduler on Unix style systems. It reads tables in which each line gives a schedule and a command, and it runs the command whenever the schedule comes round. Each user can have a table of their own, and the machine has shared ones in which each line also says which user to run as. Beside the tables are folders of scripts that are run once a day, a week or a month.",
+    "Cron is the long standing scheduler on Unix style systems. It reads tables in which each line gives a schedule and a command, and it runs the command whenever the schedule comes round. Each user can have a table of their own, and the machine has shared ones in which each line also says which user to run as. Beside the tables are folders of scripts that are run once an hour, a day, a week or a month.",
     "Forensickle reads all of these and gives you one row for each job, one for each setting line in a table, and one for each script in those folders. For each job it shows the schedule, the command, and the user it runs as. Where the command names a program by its full path, it also reports details of that file as it is on disk now."
   ],
   "why": [

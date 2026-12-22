@@ -87,7 +87,7 @@
       "example": "0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d"
     },
     "fields": {
-      "description": "Every other field of the entry, by name. A field the entry has more than once is a list of its values.",
+      "description": "Every other field of the entry, by name. A field the entry has more than once is a list of its values, and a value that is not text is given in base64.",
       "example": "_SYSTEMD_SLICE: system.slice, _CAP_EFFECTIVE: 1ffffffffff"
     },
     "error": {

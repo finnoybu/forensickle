@@ -3,7 +3,7 @@
   "summary": "A Windows lookup list that says which file to start when a program's name is typed with no folder. A changed entry can make a different file run.",
   "what": [
     "When you type a program's name into the Run box, Windows does not always know where that program lives. One of the places it looks is a list in the registry called App Paths, which pairs a program's name with the full path of the file to start. Programs add themselves to this list when they are installed. There is a list for the whole machine and one for each user.",
-    "Forensickle gives you one row for each program in those lists, with the file its name leads to. It also reports entries that were deleted but are still held in the registry file, marked in the `deleted` column."
+    "Forensickle reads those lists and gives you one row for each program in them, with the file its name leads to. It also reports entries that were deleted but are still held in the registry file, marked in the `deleted` column."
   ],
   "why": [
     "Because Windows trusts this list, changing an entry is a way to have a different file run when someone asks for a familiar program. That makes it one of the places software can hide in order to be started again later.",

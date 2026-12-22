@@ -3,7 +3,7 @@
   "summary": "The Mac's running record of files and folders being created, removed, renamed or changed. It can show that something happened to a file even after the file is gone.",
   "what": [
     "macOS keeps a log of changes to each disk so that programs such as backup and search tools can catch up on what has changed without checking every file. Each time a file or folder is created, removed, renamed or modified, a short record is added. The records are stored in a hidden folder called `.fseventsd` at the top of the disk.",
-    "Forensickle reads those log files and gives you one row for each change: the path of the thing that changed, what kind of thing it was, and what was done to it. A disk holds millions of these, so this table is only made in the fullest profile."
+    "Forensickle reads those log files and gives you one row for each change: the path of the thing that changed, what kind of thing it was, and what was done to it. A disk holds millions of these, so this table is only made in the Full profile."
   ],
   "why": [
     "Because the log is kept apart from the files, it remembers things the disk itself has forgotten. A file that was created and then deleted leaves no trace in a listing of the disk, but both steps can still be named here, with the full path.",

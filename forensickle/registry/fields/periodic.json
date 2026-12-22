@@ -23,7 +23,7 @@
       "example": "2048"
     },
     "record": {
-      "description": "`setting` for a line of /etc/defaults/periodic.conf or /etc/periodic.conf, `run` for one run in daily.out, weekly.out or monthly.out.",
+      "description": "`setting` for a line of `/etc/defaults/periodic.conf`, `/etc/periodic.conf` or `/etc/periodic.conf.local`, `run` for one run in `daily.out`, `weekly.out` or `monthly.out`.",
       "example": "run"
     },
     "schedule": {
@@ -47,7 +47,8 @@
       "example": "Wed Mar  4 03:15:00 EST 2026"
     },
     "text": {
-      "description": "For a `run`, everything it printed after that line."
+      "description": "For a `run`, everything it printed after that line.",
+      "example": "Removing old temporary files:"
     }
   }
 }

@@ -3,10 +3,10 @@
   "summary": "About a month of hour-by-hour figures for what each program used on Windows, under which account: processor work, time in front of the user, and data read from and written to disk.",
   "what": [
     "Windows keeps its own account of what programs use, so that it can draw the usage charts in Task Manager and Settings. The feature is called SRUM, the System Resource Usage Monitor. About once an hour and at shutdown it writes down what was used since the last time, and it keeps roughly a month in one database.",
-    "This table is the part of that account about programs. Forensickle gives you one row for each program under each user account for each period, with the processor work it did, how long it was in the foreground, and how much it read from and wrote to disk, both while in front and while in the background."
+    "This table is the part of that account about programs. Forensickle reads the SRUM database and gives you one row for each program under each user account for each period, with the processor work it did, how long it was in the foreground, and how much it read from and wrote to disk, both while in front and while in the background."
   ],
   "why": [
-    "It shows that a program ran under a particular account during a particular hour, and it goes on showing that long after the program itself has been deleted. That makes it one of the better places to learn that something ran weeks ago, and who was signed in when it did.",
+    "It shows that a program ran under a particular account during a particular hour, and it goes on showing that long after the program itself has been deleted. That makes it one of the better places to learn that something ran weeks ago, and under which account.",
     "The amounts add something too. A program that wrote a very large amount of data in one hour, or one that worked hard for hours while nobody had it in front of them, is worth a closer look."
   ],
   "notes": [

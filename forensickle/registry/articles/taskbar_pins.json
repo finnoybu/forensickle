@@ -2,7 +2,7 @@
   "artifact_id": "taskbar_pins",
   "summary": "The programs each user has pinned to the Windows taskbar, with the shortcut or app behind each pin.",
   "what": [
-    "The taskbar is the strip along the edge of the Windows screen. A user can pin a program to it so that its icon stays there and starts the program with one click. Windows remembers the pins for each user in the registry, the database where it keeps settings, as an ordered list. A pin is either a shortcut file, kept in a folder inside the user's profile, or an app from the Microsoft Store, named by its app identifier.",
+    "The taskbar is the strip along the edge of the Windows screen. A user can pin a program to it so that its icon stays there and starts the program with one click. Windows remembers the pins for each user in the registry, the database where it keeps settings, as an ordered list. A pin is either a shortcut file, kept in a folder inside the user's profile, or a packaged app, such as one from the Microsoft Store, named by its app identifier.",
     "Forensickle reads that list for each user and gives you one row for each pin. A row shows whose taskbar it is, the pin's position, whether it is a shortcut or an app, the shortcut's path or the app's identifier and package, and the program it starts where that is recorded."
   ],
   "why": [

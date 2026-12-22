@@ -175,7 +175,7 @@
       "description": "The whole line as stored, for a kind other than `user`, `assistant` and `system` and for a line that is not JSON."
     },
     "error": {
-      "description": "Why the file or the line could not be read. Empty when nothing went wrong.",
+      "description": "Why the line could not be read as JSON. Empty when nothing went wrong.",
       "example": "not JSON: expected value at line 1 column 1"
     }
   }

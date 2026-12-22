@@ -8,7 +8,7 @@
     },
     "connector": {
       "description": "The connector's name, from the log folder's name with `mcp-logs-` taken off.",
-      "example": "github"
+      "example": "mail"
     },
     "line": {
       "description": "The line's number in the file, counted from 1.",

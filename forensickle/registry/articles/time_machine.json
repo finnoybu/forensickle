@@ -3,7 +3,7 @@
   "summary": "How Time Machine, the Mac's built-in backup, is set up: whether it backs up by itself, what it leaves out, where the backups go, and when the first and latest ones were made.",
   "what": [
     "Time Machine is the backup feature that comes with macOS. It copies the Mac's files to another drive on a schedule, and it keeps its settings in one file, `/Library/Preferences/com.apple.TimeMachine.plist`. That file also records what Time Machine last knew about each place it backs up to.",
-    "Forensickle reads that file and gives you three kinds of row: one for each setting, one for each backup destination, and one for each backup a destination is recorded as holding. A destination row carries the drive's name, whether it is encrypted, how full it is, how many backups it holds, and how the last backup ended."
+    "Forensickle reads that file and gives you one row for each setting, one for each backup destination, and one for each backup a destination is recorded as holding. A destination row carries the drive's name, whether it is encrypted, how full it is, how many backups it holds, and how the last backup ended."
   ],
   "why": [
     "Backups are copies of a person's files that live somewhere other than the Mac. If you need to know whether older versions of files might still exist, or where copies of the Mac's contents have gone, this tells you which drives to ask about and what date range they cover.",
@@ -11,7 +11,7 @@
   ],
   "notes": [
     "This is Time Machine's own record of its settings and destinations. It says nothing about which files are inside a backup.",
-    "A destination listed here was used at some point. The drive may not be connected now, and the figures for space and backup count are as Time Machine last knew them.",
+    "A destination listed here was set up at some point. The drive may not be connected now, and the figures for space and backup count are as Time Machine last knew them.",
     "A `last_result` of 0 means the last backup ended well.",
     "Time Machine also keeps short-lived snapshots on the Mac's own disk. For those, see Volume Snapshots."
   ]

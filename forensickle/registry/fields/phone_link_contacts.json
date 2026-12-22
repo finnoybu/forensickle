@@ -56,23 +56,23 @@
     },
     "phone_numbers": {
       "description": "The contact's phone numbers, each with its `number`, `display`, `type`, `type_name` and `label`.",
-      "example": "+15550100 (mobile)"
+      "example": "[{\"number\": \"+15550100\", \"display\": \"+1 555 0100\", \"type\": 2, \"type_name\": \"mobile\", \"label\": null}]"
     },
     "emails": {
       "description": "The contact's email addresses, each with its `address`, `type`, `type_name` and `label`.",
-      "example": "grace@example.com (work)"
+      "example": "[{\"address\": \"grace@example.com\", \"type\": 2, \"type_name\": \"work\", \"label\": null}]"
     },
     "addresses": {
-      "description": "The contact's postal addresses, each with street, city, region, postal code, country code, `type`, `type_name` and `label`.",
-      "example": "1 Example Street, Exampleton (home)"
+      "description": "The contact's postal addresses, each with its `street`, `city`, `region`, `postal_code`, `country_code`, `display`, `type`, `type_name` and `label`.",
+      "example": "[{\"street\": \"1 Example Street\", \"city\": \"Exampleton\", \"region\": null, \"postal_code\": null, \"country_code\": null, \"display\": \"1 Example Street, Exampleton\", \"type\": 1, \"type_name\": \"home\", \"label\": null}]"
     },
     "urls": {
       "description": "The contact's web addresses, each with its `address`, `type`, `type_name` and `label`.",
-      "example": "https://example.com/grace (home_page)"
+      "example": "[{\"address\": \"https://example.com/grace\", \"type\": 1, \"type_name\": \"home_page\", \"label\": null}]"
     },
     "dates": {
       "description": "The dates kept for the contact, each with its `date`, `type`, `type_name` such as `birthday` or `anniversary`, and `label`.",
-      "example": "1990-12-09 (birthday)"
+      "example": "[{\"date\": \"1990-12-09\", \"type\": 1, \"type_name\": \"birthday\", \"label\": null}]"
     }
   }
 }

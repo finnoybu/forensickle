@@ -3,7 +3,7 @@
   "summary": "Everything this machine shares with other computers on the network, mainly folders, with the place on disk each one leads to.",
   "what": [
     "A share is a folder, or sometimes a printer, that a machine makes available to other computers on its network. On Windows, Forensickle asks the running system for the full list. That includes printers, the hidden administrative shares Windows creates for itself, and pipes, which are channels programs use to talk to each other across the network. On a Mac it reads the system's record of each shared folder, which says how the folder is shared and whether guests are let in without an account, and the file server's own settings.",
-    "You get one row for each thing shared, with its name and the path it leads to. On a Mac there is one more row for the file server's settings."
+    "Forensickle gives you one row for each thing shared, with its name and the path it leads to. On a Mac there is one more row for the file server's settings."
   ],
   "why": [
     "A share is both a way in and a way to take data out. This table shows what the machine was offering to the network. A folder shared from an unusual place, such as a user's documents or a whole drive, tells you what others could reach.",

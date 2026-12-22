@@ -35,7 +35,7 @@
       "example": "~ RUNASADMIN"
     },
     "list": {
-      "description": "For `compatibility_assistant`, the subkey the value is under: `Store` or `Persisted`.",
+      "description": "For `compatibility_assistant`, the subkey the value is under: `Store` or `Persisted`. Empty on other rows.",
       "example": "Store"
     },
     "key_path": {

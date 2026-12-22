@@ -11,7 +11,7 @@
   ],
   "notes": [
     "Only the notes are read, never the contents of the files.",
-    "Only those folders are searched, and only four levels deep. A downloaded file kept somewhere else will not be listed.",
+    "Only those folders are searched, only four levels deep, and at most 100,000 files are looked at for each person. A downloaded file kept somewhere else will not be listed.",
     "Not every program sets these notes, and they can be removed. A file without one was not necessarily made on this Mac.",
     "The notes are usually lost when a file is copied to a disk that cannot store them, so a file brought in on a USB stick often has none."
   ]

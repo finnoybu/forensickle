@@ -3,7 +3,7 @@
   "row": "One row for each page in Edge's `WebAssistDatabase`, which it keeps for its own suggestions.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to: `chrome`, `edge`, `brave` or `opera`.",
+      "description": "The browser the file belongs to. Always `edge`.",
       "example": "edge"
     },
     "profile": {

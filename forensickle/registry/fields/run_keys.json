@@ -95,8 +95,7 @@
       "example": "3333333333333333333333333333333333333333333333333333333333333333"
     },
     "on_disk_unchanged": {
-      "description": "Always empty here: the registry records nothing about the file that could be checked.",
-      "example": "true"
+      "description": "Always empty here: the registry records nothing about the file that could be checked."
     }
   }
 }

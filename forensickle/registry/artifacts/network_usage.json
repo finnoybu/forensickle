@@ -2,7 +2,7 @@
   "artifact_id": "network_usage",
   "display_name": "Network Usage",
   "category": "Network",
-  "description": "How much each program has sent and received, by kind of network, with when the program was first and last noted. A program that sent a great deal, or one that ran and is no longer installed, shows here. On the Macs it has been tried on, macOS 12 and macOS 27, the database is in a folder macOS keeps from every program, an administrator's with Full Disk Access included; the collection then reports the artifact as kept by macOS and reads nothing. No real one has been read yet: the parser is tested on made-up data, and is for an older macOS, if one allows it, and for files taken from an image of a disk.",
+  "description": "How much each program has sent and received, by kind of network, with when the program was first and last noted. A program that sent a great deal, or one that ran and is no longer installed, shows here. While System Integrity Protection is on, the database is in a folder macOS keeps from every program, an administrator's with Full Disk Access included. The collection then reports the artifact as kept by macOS and reads nothing. With that protection off, or from an image of a disk, it is read: it was checked on a real macOS 13 system set up that way.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

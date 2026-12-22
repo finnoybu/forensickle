@@ -3,7 +3,7 @@
   "summary": "The settings for an older Mac's daily, weekly and monthly housekeeping scripts, and what those scripts printed each time they ran.",
   "what": [
     "For many years macOS ran a set of housekeeping scripts once a day, once a week and once a month, to tidy logs and report on the state of the system. A settings file says what each run should do, and the administrator can override it with a file of their own. Each run writes what it printed to a plain text file, one each for the daily, weekly and monthly runs.",
-    "Forensickle reads both and tells them apart with the `record` column. A `setting` row is one line of the settings, with its name and value. A `run` row is one run of the scripts, with which schedule it was, the time it printed as it began, and everything it printed."
+    "Forensickle reads both and gives you one row for each setting and one row for each run. The `record` column tells them apart. A `setting` row is one line of the settings, with its name and value. A `run` row is one run of the scripts, with which schedule it was, the time it printed as it began, and everything it printed."
   ],
   "why": [
     "The output of a daily run on an older Mac includes a summary of the disks and the network as they were that day. That makes these files a modest diary of the machine: how full the disks were, which volumes were attached, how long the machine had been up.",

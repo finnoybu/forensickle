@@ -3,11 +3,11 @@
   "summary": "Counts Windows keeps of how each user used the taskbar: how many times each program was started from it, switched to, or had its menu opened.",
   "what": [
     "Windows counts how people use the taskbar, the strip of program buttons usually along the bottom of the screen. For each user it keeps a tally for each program: how many times it was started from the taskbar, how many times it was switched to, how many times its jump list (the menu you get by right-clicking its button) was opened, and how many times its badge was updated. It also counts clicks on the buttons of the notification area by the clock. The tallies live in the user's part of the registry, the database where Windows keeps settings.",
-    "Forensickle gives you one row for each count. The `group` column says what kind of count it is, `name` says which program or button, and `count` is the number."
+    "Forensickle reads each user's tallies and gives you one row for each count. The `group` column says what kind of count it is, `name` says which program or button, and `count` is the number."
   ],
   "why": [
     "These counts tie the use of a program to a particular user account, and they show how heavily it was used. A program switched to hundreds of times was part of someone's daily work. One started once or twice was not.",
-    "The switching count is a good sign of hands-on use, because it only goes up when someone brings the program's window to the front."
+    "The switching count is a good sign of hands-on use, because it goes up when someone switches to the program."
   ],
   "notes": [
     "These are totals. There is no date on any single use. The `key_last_write` time only says when a whole group of counts last changed.",

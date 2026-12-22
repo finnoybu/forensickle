@@ -31,7 +31,7 @@
       "example": "309"
     },
     "time": {
-      "description": "When the crash or event happened. On Linux, from the core file's name, and empty for apport reports.",
+      "description": "When the crash or event happened. On Linux, from the core file's name, and empty for an apport report, whose time is in `date_text`.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "launched": {
@@ -123,7 +123,7 @@
       "example": "ARM-64"
     },
     "translated": {
-      "description": "On macOS, true if the program ran under translation (Rosetta).",
+      "description": "On macOS, `true` if the program ran under translation (Rosetta).",
       "example": "false"
     },
     "event": {
@@ -211,14 +211,14 @@
       "example": "notesd 1.4-2"
     },
     "core_included": {
-      "description": "On Linux, for an apport report, true if the report holds the core.",
+      "description": "On Linux, for an apport report, `true` if the report holds the core, `false` if not.",
       "example": "true"
     },
     "report": {
       "description": "On Linux, every other field of an apport report as written. Encoded fields such as the core are given as their size only."
     },
     "on_disk_found": {
-      "description": "True if the program named in `executable_path` was at its path when the agent looked, false if not. Empty if it was not looked for.",
+      "description": "On Linux, `true` if the program named in `executable_path` was at its path when the agent looked, `false` if not. Empty if it was not looked for.",
       "example": "true"
     },
     "on_disk_size": {
@@ -254,7 +254,7 @@
       "example": "3333333333333333333333333333333333333333333333333333333333333333"
     },
     "on_disk_unchanged": {
-      "description": "True if what the artifact recorded about the file still matches the file found. Empty here, since nothing recorded can be checked."
+      "description": "`true` if what the artifact recorded about the file still matches the file found. Empty here, since nothing recorded can be checked."
     }
   }
 }

@@ -3,7 +3,7 @@
   "summary": "Every note in the Notes app on this Mac: its title, its folder, when it was written and changed, and what it says.",
   "what": [
     "The Notes app keeps everything a person writes in it in one database inside their home folder. Each note is stored with its title, the folder and account it is filed under, the dates it was created and last changed, and its text. Notes that have been deleted stay in the database for a while, in the Recently Deleted folder.",
-    "Forensickle reads that database and gives you one row for each note, with the text shown plain, without its formatting. Because these are a person's own words, this artifact is only collected in the fullest profile."
+    "Forensickle reads that database and gives you one row for each note, with the text shown plain, without its formatting. Because these are a person's own words, this artifact is collected only in the Full profile."
   ],
   "why": [
     "People use Notes for all sorts of things: lists, drafts, reminders, account details, things copied from elsewhere. If you want to know what someone wrote down, and when, this is where it is.",

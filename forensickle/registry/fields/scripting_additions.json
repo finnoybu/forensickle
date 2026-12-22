@@ -75,12 +75,10 @@
       "example": "ExamplePlugin"
     },
     "libraries": {
-      "description": "The names under `OSBundleLibraries`: what a kernel extension links to. Empty for other bundles.",
-      "example": "com.apple.kpi.libkern, com.apple.kpi.iokit"
+      "description": "The names under `OSBundleLibraries`: what a kernel extension links to. Empty for other bundles."
     },
     "personalities": {
-      "description": "The names under `IOKitPersonalities`: what a kernel extension matches devices by. Empty for other bundles.",
-      "example": "ExampleDriver"
+      "description": "The names under `IOKitPersonalities`: what a kernel extension matches devices by. Empty for other bundles."
     },
     "on_disk_found": {
       "description": "True if a file or folder is at `executable_path` at collection, false if not. Empty if nobody looked.",

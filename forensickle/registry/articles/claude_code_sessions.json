@@ -1,6 +1,6 @@
 {
   "artifact_id": "claude_code_sessions",
-  "summary": "One line for each Claude Code session: where it ran, when it began and ended, and how many requests, commands and files were involved.",
+  "summary": "One row for each Claude Code session: where it ran, when it began and ended, and how many requests, commands and files were involved.",
   "what": [
     "Claude Code writes a transcript file for every session. Forensickle reads each transcript and sums it up, so you do not have to read thousands of lines to learn the basics.",
     "You get one row for each transcript file. It has the folder the session ran in, the first and last times, the program versions and models used, the session's title and last request, and counts of the requests a person typed, the assistant's replies, the tools called, the commands asked for and the files named. A helper that a session started has a transcript of its own, and so a row of its own."

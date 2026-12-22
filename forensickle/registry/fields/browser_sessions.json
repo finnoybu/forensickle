@@ -3,11 +3,11 @@
   "row": "One row for each page of each tab: the page a tab was showing and, where the browser keeps them, the pages gone back and forward through in it.",
   "columns": {
     "browser": {
-      "description": "The browser, told from the path: `chrome`, `edge`, `brave`, `opera`, `firefox` or, on macOS, `safari`.",
+      "description": "The browser, told from the path: `chrome`, `edge`, `brave`, `opera`, `firefox` or, on macOS, `arc`, `vivaldi` or `safari`.",
       "example": "chrome"
     },
     "profile": {
-      "description": "The name of the browser profile the file belongs to.",
+      "description": "The name of the browser profile folder the file belongs to. For Safari, the profile's identifier, or `Default`.",
       "example": "Default"
     },
     "session_file": {
@@ -19,7 +19,7 @@
       "example": "open"
     },
     "session_started": {
-      "description": "When the browser run the file belongs to began. For Chromium browsers, the time in the file's name. Empty for Safari.",
+      "description": "When the browser run the file belongs to began. For Chromium browsers, the time in the file's name, and empty where the name has none. Empty for Safari.",
       "example": "2026-03-04 08:55:29 UTC"
     },
     "window_id": {
@@ -79,7 +79,7 @@
       "example": "https://www.example.com/orders"
     },
     "transition": {
-      "description": "How the page was reached, for Chromium browsers: `link`, `typed`, `auto_bookmark`, `auto_subframe`, `manual_subframe`, `generated`, `auto_toplevel`, `form_submit`, `reload`, `keyword` or `keyword_generated`.",
+      "description": "How the page was reached, for Chromium browsers: `link`, `typed`, `auto_bookmark`, `auto_subframe`, `manual_subframe`, `generated`, `auto_toplevel`, `form_submit`, `reload`, `keyword` or `keyword_generated`. `other_` and a number where the browser's value is not known.",
       "example": "link"
     },
     "transition_qualifiers": {

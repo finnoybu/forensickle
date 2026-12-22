@@ -3,7 +3,7 @@
   "summary": "The tabs that were open in Notepad on Windows 11, including text that was typed but never saved to a file.",
   "what": [
     "Notepad in Windows 11 has tabs, and it brings them back the next time it is opened, even ones that were never saved. To do that it keeps a small file for each tab in its own private folder, holding the text in the tab, the file the tab belonged to if there was one, and the edits made since the text was last written down.",
-    "Forensickle reads those files and gives you one row for each. Most rows are a tab's main file, with its text. A tab may also have two smaller files that hold only settings such as where the cursor was, and those get rows of their own. The `kind` column tells them apart."
+    "Forensickle reads those files and gives you one row for each. A tab's main file gets a row with its text. A tab may also have two smaller files that hold only settings such as where the cursor was, and those get rows of their own. The `kind` column tells them apart."
   ],
   "why": [
     "People use Notepad as a scratch pad: a password jotted down, a command pasted in before running it, a note to themselves. Because Notepad keeps unsaved tabs, that text can still be read here even though it was never saved as a file anywhere.",

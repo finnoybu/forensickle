@@ -50,7 +50,7 @@
       "description": "Each tool the step called: its name and the arguments it was given."
     },
     "commands": {
-      "description": "The `CommandLine` argument of each tool call: the command lines the step ran.",
+      "description": "The `CommandLine` argument of each tool call: the command lines the step asked to run.",
       "example": "ls -la"
     },
     "file_paths": {

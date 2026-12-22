@@ -20,7 +20,7 @@
     },
     "file_size": {
       "description": "The source file's size in bytes.",
-      "example": "412"
+      "example": "184320"
     },
     "kind": {
       "description": "What kind of program the file is, by how it begins: `mach_o`, `universal`, `script` or `other`.",

@@ -12,7 +12,7 @@
   "notes": [
     "Nothing here is an event that occurred. These are templates only.",
     "The wording is in the machine's own language and comes from the program files installed at the time of collection. A program updated since an event was logged may word it differently.",
-    "On a machine whose files have been tampered with, the templates say whatever the tampering made them say. The `from` column shows where each template came from.",
+    "On a machine whose files have been tampered with, the templates say whatever the tampering made them say. Older programs that keep a plain table of messages, and do not describe their events, are not listed here.",
     "A row with an `error` is a provider that could not be opened."
   ]
 }

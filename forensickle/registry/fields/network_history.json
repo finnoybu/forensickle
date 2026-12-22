@@ -19,7 +19,7 @@
       "example": "Example Guest"
     },
     "security": {
-      "description": "On macOS and Linux, how the Wi-Fi network is secured, as the system writes it, such as `wpa-psk` or `sae`.",
+      "description": "On macOS and Linux, how the Wi-Fi network is secured, as the system writes it. On Linux that is a value such as `wpa-psk` or `sae`.",
       "example": "wpa-psk"
     },
     "connection_type": {
@@ -255,7 +255,7 @@
       "example": "correct horse battery staple"
     },
     "autoconnect": {
-      "description": "On Linux, true if the network is joined by itself: false only where the file says not to.",
+      "description": "On Linux, true if the network is joined by itself, false where the file says not to. Empty for a connection whose file does not say.",
       "example": "true"
     },
     "address": {

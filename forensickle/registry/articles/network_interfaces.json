@@ -2,7 +2,7 @@
   "artifact_id": "network_interfaces",
   "summary": "Each network connection the machine had at the moment of collection, with the addresses it was using right then.",
   "what": [
-    "A network interface is one of the machine's connections to a network: Wi-Fi, a cable, a VPN tunnel, or a virtual one made by software. The running system knows, for each, the addresses it currently has and whether it is connected. On Windows it also knows the gateway, the name servers, and the DHCP server that handed out the address along with when that loan began and ends.",
+    "A network interface is one of the machine's connections to a network: Wi-Fi, a cable, a VPN tunnel, or a virtual one made by software. The running system knows, for each, the addresses it currently has and whether it is connected. On Windows you also get the gateway, the name servers, and the DHCP server that handed out the address along with when that loan began and ends.",
     "Forensickle asks the running system and gives you one row for each interface. This is what was in effect at that moment, including addresses a network or a VPN handed out, not just what was saved in settings."
   ],
   "why": [

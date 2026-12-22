@@ -3,7 +3,7 @@
   "summary": "The nearby devices this machine was recently in touch with on its local network, each with its network address and hardware address.",
   "what": [
     "Before a machine can send anything to another device on its own network, it has to learn that device's hardware address, the fixed address of its network card, often called a MAC address. It keeps what it learns for a short while so it does not have to ask again. This short memory is called the ARP cache for the older style of address, IPv4, and the neighbour cache for the newer one, IPv6.",
-    "Forensickle reads it from the running system at the moment of collection and gives you one row for each neighbour: its address, its hardware address where one was learned, the network connection it was seen on and how fresh the entry is."
+    "Forensickle reads it from the running system at the moment of collection and gives you one row for each neighbour: its address, its hardware address where one was learned, the network connection it was seen on, and how fresh the entry is or when it expires."
   ],
   "why": [
     "This table shows which devices on the same network this machine had just been talking to, whatever the conversation was. It is also one of the few places where the machine's own records tie a network address to a particular piece of hardware.",

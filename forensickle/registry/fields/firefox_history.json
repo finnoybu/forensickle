@@ -31,7 +31,7 @@
       "example": "https://example.com/img/setup.png"
     },
     "visit_id": {
-      "description": "Firefox's number for the visit.",
+      "description": "Firefox's number for the visit. Empty on a download row.",
       "example": "1830"
     },
     "visit_time": {
@@ -47,7 +47,7 @@
       "example": "https://example.com/docs"
     },
     "visit_type": {
-      "description": "How the user got there: `link`, `typed`, `bookmark`, `embed`, `redirect_permanent`, `redirect_temporary`, `download`, `framed_link` or `reload`.",
+      "description": "How the user got there: `link`, `typed`, `bookmark`, `embed`, `redirect_permanent`, `redirect_temporary`, `download`, `framed_link` or `reload`. The number, if not a known one.",
       "example": "link"
     },
     "visit_count": {
@@ -79,7 +79,7 @@
       "example": "C:\\Users\\ada\\Downloads\\report.pdf"
     },
     "download_state": {
-      "description": "Firefox's number for the state the download ended in, as noted.",
+      "description": "The state the download ended in, as the number Firefox noted.",
       "example": "1"
     },
     "download_end_time": {

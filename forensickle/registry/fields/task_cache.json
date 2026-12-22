@@ -95,7 +95,7 @@
       "example": "Author"
     },
     "actions": {
-      "description": "Everything the task does, in order, as text: a program with its arguments, or a handler by its class ID.",
+      "description": "Everything the task does, in order, as text: a program with its arguments, a handler by its class ID, an email or a message.",
       "example": "C:\\ProgramData\\Example\\update.exe /silent, cmd.exe"
     },
     "command": {
@@ -131,7 +131,7 @@
       "example": "3"
     },
     "has_sd": {
-      "description": "True if the key under `Tree` has its security descriptor. False hides the task from the scheduler's tools.",
+      "description": "True if the key under `Tree` has its security descriptor. False hides the task from the scheduler's tools. Empty where the task has no key under `Tree`.",
       "example": "true"
     },
     "listed_under": {

@@ -2,7 +2,7 @@
   "artifact_id": "claude_code_connector_logs",
   "summary": "The logs Claude Code keeps of each connector it talks to. They show which outside tools and services were plugged into the assistant, when, and what went wrong.",
   "what": [
-    "Claude Code is Anthropic's coding assistant. A connector is an add-on that lets it reach something beyond the files in front of it, such as another program or an online service. For each connector, and for each folder Claude Code was run in, the program keeps a log of what passed between them.",
+    "Claude Code is Anthropic's coding assistant. A connector is an add-on that lets it reach something beyond the files in front of it, such as another program or an online service. For each connector, and for each folder Claude Code was run in, the program keeps a log of its notes and errors about the connection.",
     "Forensickle gives you one row for each line of those logs. The row names the connector, the folder Claude Code was run in, the session, the time, and the message, which is either a routine note or an error."
   ],
   "why": [

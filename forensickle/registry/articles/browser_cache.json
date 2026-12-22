@@ -2,8 +2,8 @@
   "artifact_id": "browser_cache",
   "summary": "A list of what the browsers on this Mac fetched from the web and kept for reuse: each item's address, the site it was fetched for, when, and its type and size.",
   "what": [
-    "To load pages faster, a browser keeps copies of what it fetches: pages, pictures, scripts, fonts, pieces of video. This store is called the cache. The next time the same thing is needed, the browser can take it from the cache without fetching it again. Chrome, Edge, Brave, Opera and Firefox each keep one for every browser profile.",
-    "Forensickle gives you one row for each item in a cache. It shows the address the item came from, the site that was in the address bar when it was fetched, when it was fetched and last used, what the server said about it, and a hash of the stored copy, which is a fingerprint that identifies its contents."
+    "To load pages faster, a browser keeps copies of what it fetches: pages, pictures, scripts, fonts, pieces of video. This store is called the cache. The next time the same thing is needed, the browser can take it from the cache without fetching it again. Chrome, Edge, Brave, Opera, Vivaldi, Arc, Chromium and Firefox each keep one for every browser profile.",
+    "Forensickle reads each cache where it is and gives you one row for each item in it. It shows the address the item came from, the site that was in the address bar when it was fetched, when it was fetched and last used, what the server said about it, and a hash of the stored copy, which is a fingerprint that identifies its contents."
   ],
   "why": [
     "The cache is kept apart from the history, so it can show which sites were loaded after the history has been cleared. The `top_site` column gives the site the person was on when each item was fetched.",
@@ -12,7 +12,7 @@
   "notes": [
     "An item in the cache was fetched by the browser. That does not show a person looked at it. A page fetches everything it is built from, and advertisements fetch their own pieces.",
     "The cached pages and pictures themselves are not copied. There are thousands of them. Forensickle reads them where they are and records what each one is.",
-    "Where the stored copy is compressed, the hash is of the compressed copy and will not match the hash of the file as a reader would see it.",
+    "Where the stored copy is compressed, the hash is of the compressed copy and will not match the hash of the file as a reader would see it. An item fetched in pieces has no hash.",
     "Browsers remove older items to make room, so the cache mostly covers recent activity."
   ]
 }

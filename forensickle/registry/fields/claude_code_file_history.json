@@ -11,7 +11,7 @@
       "example": "kept"
     },
     "session_id": {
-      "description": "The session the copy was taken in, from the name of the folder it is kept in.",
+      "description": "The session the copy was taken in, from the name of the folder it is kept in. For `missing` and `none_taken` rows, the session of the transcript that names the file.",
       "example": "0a1b2c3d-0000-0000-0000-000000000001"
     },
     "backup_name": {

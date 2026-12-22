@@ -2,15 +2,15 @@
   "artifact_id": "browser_favicons",
   "summary": "The small site icons a browser saves, listed against the pages they were shown for. They are stored apart from the history, so they can name pages the history no longer has.",
   "what": [
-    "A favicon is the small picture a website shows on its browser tab and beside its bookmarks. Browsers save these icons so they do not have to fetch them again, and they keep a note of which pages each icon belongs to. Chrome, Edge, Brave, Opera and Firefox all do this, and so does Safari on a Mac.",
-    "Forensickle gives you one row for each page an icon was shown for, with the page's address, where the icon came from and when it was last fetched. An icon kept for no page still listed gets a row too."
+    "A favicon is the small picture a website shows on its browser tab and beside its bookmarks. Browsers save these icons so they do not have to fetch them again, and they keep a note of which pages each icon belongs to. Chrome, Edge, Brave, Opera and Firefox all do this, and so do Arc, Vivaldi and Safari on a Mac.",
+    "Forensickle reads each browser's store of icons and gives you one row for each page an icon was shown for, with the page's address, where the icon came from and when it was last fetched. An icon kept for no page still listed gets a row too."
   ],
   "why": [
     "The icons are kept apart from the history and are not cleared along with it. That means the pages listed here can include ones that have gone from the history.",
-    "It is a modest record. It gives you an address and roughly when the browser last fetched that site's icon, which is enough to show the browser was on that page at some point."
+    "It is a modest record. It gives you an address and roughly when the browser last fetched that site's icon, which points to the browser having been on that page at some point."
   ],
   "notes": [
-    "The time is when the icon was last fetched, not when the page was visited. A browser can go a long while without fetching an icon again.",
+    "The time is when the icon was last fetched, not when the page was visited. A browser can go a long while without fetching an icon again. Firefox keeps no fetch time at all, only when the icon is due to be fetched again.",
     "This table lists the icons. It does not hold the pictures themselves.",
     "For Safari, a row with `rejected` in `icon_type` is an icon Safari asked for and would not use. It still says the page was opened.",
     "One row is one page and icon pair. Many pages on a site share one icon, so a site can account for many rows."

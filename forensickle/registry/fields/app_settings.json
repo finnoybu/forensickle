@@ -12,7 +12,7 @@
     },
     "package": {
       "description": "The app package the settings belong to, taken from the path of the settings file.",
-      "example": "Contoso.Notes_8wekyb3d8bbwe"
+      "example": "Example.Notes_abcdefgh12345"
     },
     "key_path": {
       "description": "The key the value is under, by its path within the settings file.",

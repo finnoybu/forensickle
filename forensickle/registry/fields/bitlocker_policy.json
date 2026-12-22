@@ -19,7 +19,7 @@
       "example": "true"
     },
     "key_path": {
-      "description": "The key holding the value, from the root of the hive.",
+      "description": "The key holding the value, from the root of the hive. Keys below the two BitLocker keys are read as well.",
       "example": "Policies\\Microsoft\\FVE"
     },
     "key_last_write": {
@@ -39,7 +39,7 @@
       "example": "7"
     },
     "meaning": {
-      "description": "What the value sets, in words, for the settings on cipher, TPM, saving recovery information and preventing encryption. Empty for others.",
+      "description": "What the value sets, in words, for the settings on cipher, TPM, saving recovery information to the directory, preventing encryption and writing to unprotected removable drives. Empty for others.",
       "example": "cipher: XTS-AES 256"
     }
   }

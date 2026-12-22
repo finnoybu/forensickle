@@ -31,7 +31,7 @@
       "example": "17"
     },
     "type": {
-      "description": "What the record is of: `boot_time`, `user_process` (a sign-in), `dead_process` (its end), `login_process`, `init_process`, `run_level`, `new_time`, `old_time`, `accounting` or `empty`.",
+      "description": "What the record is of: `boot_time`, `user_process` (a sign-in), `dead_process` (its end), `login_process`, `init_process`, `run_level`, `new_time`, `old_time`, `accounting` or `empty`. A kind with no name is given as `type_` and its number. A `lastlog` or `lastlog2` row is always `user_process`.",
       "example": "user_process"
     },
     "user": {

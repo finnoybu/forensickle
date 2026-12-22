@@ -3,7 +3,7 @@
   "summary": "The keys this Linux machine's SSH server shows to anyone who connects, each with its fingerprint. They are how other machines recognise this one.",
   "what": [
     "SSH is the usual way to sign in to a Linux machine from another computer. So that people connecting can be sure they have reached the right machine, the machine's SSH server has keys of its own and shows the public half to everyone who connects. The connecting computer remembers that key.",
-    "Forensickle gives you one row for each of the machine's public keys, with its type and a short fingerprint that identifies it."
+    "Forensickle reads the public key files and gives you one row for each of the machine's public keys, with its type and a short fingerprint that identifies it."
   ],
   "why": [
     "The fingerprint is this machine's identity as other machines know it. If the same fingerprint turns up in the Known Hosts table of another machine, an account on that machine connected to this one at some point.",

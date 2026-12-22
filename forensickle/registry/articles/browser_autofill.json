@@ -3,7 +3,7 @@
   "summary": "The things a person typed into forms on web pages that the browser kept to offer again, such as names, email addresses and searches made on a site.",
   "what": [
     "Browsers remember what you type into the boxes on web pages so they can suggest it the next time you meet a box with the same name. Type an email address into a sign-up form once, and the browser offers it again later. Chrome, Edge, Brave, Opera and Firefox all keep this list.",
-    "Forensickle gives you one row for each remembered value. It shows the name the page gave the field, what was typed, how many times it was used, and when it was first and last used."
+    "Forensickle reads each browser's list and gives you one row for each remembered value. It shows the name the page gave the field, what was typed, how many times it was used, and when it was first and last used."
   ],
   "why": [
     "These are a person's own words, typed by hand. The list can hold names, email addresses, phone numbers, user names and the terms searched for on particular sites, each with dates.",
@@ -12,6 +12,7 @@
   "notes": [
     "The `field_name` column is whatever the page's author called the box, such as `email` or `q`. It does not say which site the page was on.",
     "Passwords are not kept here. Saved addresses and payment cards are kept apart as well. See Browser Saved Logins, Browser Saved Addresses and Browser Saved Payment Cards.",
-    "A value appears once however often it was typed. The use count and the first and last dates are all the browser keeps."
+    "A value appears once however often it was typed. The use count and the first and last dates are all the browser keeps.",
+    "On a Mac, Arc and Vivaldi keep the same file and are read too. Their rows have `arc` or `vivaldi` in the `browser` column."
   ]
 }

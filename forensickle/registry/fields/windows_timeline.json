@@ -12,7 +12,7 @@
     },
     "id": {
       "description": "The activity's identifier.",
-      "example": "0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d"
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
     },
     "activity_type": {
       "description": "The kind of activity, as Windows' number.",
@@ -62,7 +62,7 @@
       "example": "[{\"content\":\"aGVsbG8=\",\"formatName\":\"Text\"}]"
     },
     "clipboard_text": {
-      "description": "The text among what was copied, decoded.",
+      "description": "The text among what was copied, decoded. Several pieces of text are separated by ` | `.",
       "example": "hello"
     },
     "start_time": {
@@ -94,7 +94,7 @@
       "example": "2026-04-03 09:12:44 UTC"
     },
     "is_local_only": {
-      "description": "True if the activity was not to be synchronised to the cloud.",
+      "description": "`true` if the activity was not to be synchronised to the cloud.",
       "example": "true"
     },
     "etag": {

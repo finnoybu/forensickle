@@ -3,7 +3,7 @@
   "row": "One row for each disk drive attached to the machine at the moment of collection.",
   "columns": {
     "disk": {
-      "description": "The disk's name, as the partition table artifact names it.",
+      "description": "The disk's name, as Partition Table names it.",
       "example": "PhysicalDrive1"
     },
     "disk_index": {

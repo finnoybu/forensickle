@@ -27,7 +27,7 @@
       "example": "SubjectUserSid, SubjectUserName, LogonType"
     },
     "from": {
-      "description": "Where the template came from: `manifest` for a provider that describes its events, `classic` for an older table of messages.",
+      "description": "Where the template came from. Always `manifest` in this table, which lists only providers that describe their own events.",
       "example": "manifest"
     }
   }

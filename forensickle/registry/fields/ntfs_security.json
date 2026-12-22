@@ -76,7 +76,7 @@
     },
     "sddl": {
       "description": "The whole descriptor in Windows' own text form (SDDL), as `icacls /save` or `Get-Acl` give it. Empty where a part could not be read.",
-      "example": "O:SYG:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
+      "example": "O:SYG:BAD:AI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
     },
     "note": {
       "description": "Anything in the descriptor that could not be read, in words. Empty when all of it was.",

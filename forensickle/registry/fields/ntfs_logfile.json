@@ -140,7 +140,7 @@
     },
     "attributes": {
       "description": "The file's attributes in words, such as `hidden`, `system`, `archive` or `directory`, separated by commas.",
-      "example": "archive, hidden"
+      "example": "hidden, archive"
     },
     "attribute_flags": {
       "description": "The file's attributes as the number stored.",

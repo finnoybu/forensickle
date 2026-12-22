@@ -11,8 +11,7 @@
       "example": "com.example.helper.plist"
     },
     "username": {
-      "description": "The account whose own `Library` folder the property list is in. Empty for the machine's and the system's folders.",
-      "example": "ada"
+      "description": "Always empty in this table: launch daemons are in the machine's and the system's folders, never in a user's own."
     },
     "file_accessed": {
       "description": "When the source file was last read, as the file system has it.",
@@ -27,7 +26,7 @@
       "example": "612"
     },
     "scope": {
-      "description": "`user` for a user's own folder, `all_users` for `/Library`, `system` for those macOS ships in `/System/Library` or `/Library/Apple/System/Library`.",
+      "description": "`all_users` for `/Library`, `system` for those macOS ships in `/System/Library` or `/Library/Apple/System/Library`.",
       "example": "all_users"
     },
     "label": {

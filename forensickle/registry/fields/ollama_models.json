@@ -38,7 +38,7 @@
       "description": "Each part of the model: its media type, its SHA-256 digest and its size in bytes."
     },
     "total_size": {
-      "description": "The sizes of the parts added up, in bytes.",
+      "description": "The sizes of the configuration and the parts added up, in bytes.",
       "example": "2019393189"
     },
     "created": {

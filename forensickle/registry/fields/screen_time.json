@@ -7,7 +7,7 @@
       "example": "com.example.notes"
     },
     "domain": {
-      "description": "The site the time was spent on, where the row is for a site.",
+      "description": "The site the time was spent on, where the row is for a site. Empty otherwise.",
       "example": "example.com"
     },
     "category": {
@@ -23,7 +23,7 @@
       "example": "2026-03-04 09:00:00 UTC"
     },
     "block_end": {
-      "description": "When the last event of the stretch was recorded.",
+      "description": "When the last event of the stretch was recorded, which stands for its end.",
       "example": "2026-03-04 09:58:31 UTC"
     },
     "notifications": {

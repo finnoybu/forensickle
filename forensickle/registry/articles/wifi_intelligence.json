@@ -13,6 +13,6 @@
     "Only the network's name is recorded. Different networks can share a name, so a name alone does not pin down a place. See Network History for the access points behind a name.",
     "This is a record macOS keeps for its own purposes, and Apple does not document it. How far back it goes, and whether every event is caught, is not certain.",
     "The database is kept for each user, so a row comes from that user's account on the Mac.",
-    "It is empty on a Mac whose version of macOS does not keep this database."
+    "It is empty on a Mac whose version of macOS does not keep these events. Some versions have the database without them."
   ]
 }

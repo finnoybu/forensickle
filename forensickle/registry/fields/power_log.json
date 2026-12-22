@@ -23,7 +23,7 @@
       "example": "2026-03-04 09:13:44 UTC"
     },
     "time_offset_seconds": {
-      "description": "The difference in seconds that was added to the row's times. Empty for a `time_offset` row and where the log records none.",
+      "description": "The difference in seconds that was added to the row's times: the one in force when the row was stamped. Empty for a `time_offset` row and where the log records none.",
       "example": "-2.418"
     },
     "process": {
@@ -47,7 +47,7 @@
       "example": "1"
     },
     "values": {
-      "description": "The row's other columns that are not empty, by the names the system gives them. A `power_state` row has its wake reasons added as `DriverWakeReasons`.",
+      "description": "The row's other columns that are not empty, by the names the system gives them. Binary values are given only as their length. A `power_state` row has its wake reasons added as `DriverWakeReasons`.",
       "example": "{\"State\": 2, \"Reason\": \"Software Sleep pid=227\"}"
     }
   }

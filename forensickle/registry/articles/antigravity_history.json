@@ -2,7 +2,7 @@
   "artifact_id": "antigravity_history",
   "summary": "Every line someone typed at Antigravity CLI's prompt, with the time, the folder and the conversation it belonged to.",
   "what": [
-    "Like a command shell, Antigravity CLI remembers what you typed so you can bring an earlier request back with the arrow keys. It keeps that list in a file called `history.jsonl` in the user's profile, adding a line each time something is entered.",
+    "Antigravity CLI keeps a list of what was typed at its prompt, in a file called `history.jsonl` in the user's profile, with a line for each thing entered.",
     "Forensickle gives you one row for each line of that file: the words as typed, when they were typed, the folder the assistant was working in, and the conversation they were part of."
   ],
   "why": [

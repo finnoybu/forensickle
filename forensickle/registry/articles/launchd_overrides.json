@@ -12,6 +12,7 @@
   "notes": [
     "A job only appears here if someone or something changed its state. Most jobs are never listed.",
     "The list names a job by its label. It can keep naming a job whose file has since been removed.",
-    "A user's list is identified by a number, the user's id, taken from the file's name, not by the account's name."
+    "A user's list is identified by a number, the user's id, taken from the file's name, not by the account's name.",
+    "Files named `loginitems` in the same folder are read too. Their rows carry whatever the list holds for the job in the `value` column, as stored."
   ]
 }

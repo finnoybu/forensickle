@@ -238,8 +238,7 @@
       "example": "3333333333333333333333333333333333333333333333333333333333333333"
     },
     "on_disk_unchanged": {
-      "description": "Always empty here: nothing recorded about the file is checked against it.",
-      "example": "true"
+      "description": "Always empty here: nothing recorded about the file is checked against it."
     }
   }
 }

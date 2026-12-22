@@ -3,7 +3,7 @@
   "row": "One row for each record in a browser's `Media History` database: a page that played sound or video, or something played that said what it was.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to: `chrome`, `edge`, `brave` or `opera`.",
+      "description": "The browser the file belongs to: `chrome`, `edge`, `brave` or `opera`, and on macOS also `arc` or `vivaldi`.",
       "example": "chrome"
     },
     "profile": {

@@ -3,7 +3,7 @@
   "summary": "The programs Windows has taken stock of on this machine: installed applications and Store apps, with who published them and when they were installed.",
   "what": [
     "Windows keeps an inventory of the software on a machine so that it can tell whether programs and drivers will keep working after an update. It stores that inventory in a small registry file of its own called the Amcache hive, and refreshes it from time to time in the background. One part of it lists programs as a whole, as opposed to the individual files they are made of: each application installed the traditional way and each app from the Microsoft Store.",
-    "Forensickle gives you one row for each program. You get its name, publisher and version, where it is installed, how Windows came to know of it, the command that uninstalls it, and the install dates Windows gathered from several places."
+    "Forensickle reads that part and gives you one row for each program. You get its name, publisher and version, where it is installed, how Windows came to know of it, the command that uninstalls it, and the install dates Windows gathered from several places."
   ],
   "why": [
     "This answers the plain question of what software was on the machine, and it does so from a record the programs themselves do not control. It is a good companion to Installed Software, which comes from a different part of the registry: a program in one list and not the other is worth a second look.",
@@ -12,7 +12,7 @@
   "notes": [
     "This is a list of programs that were installed or found, not of programs that were used. For signs of use, see Prefetch or Background Activity Moderator.",
     "Windows refreshes the inventory now and then, so a program installed very recently may be missing, and one removed recently may still be listed.",
-    "The several install date columns come from different sources and often disagree a little. None is exact to the minute.",
+    "The several install date columns come from different sources and often disagree a little.",
     "A program that is a single file copied onto the machine, with no installer, will usually not appear here. Its file may still appear in Amcache Files."
   ]
 }

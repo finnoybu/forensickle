@@ -4,26 +4,26 @@
   "columns": {
     "profile": {
       "description": "The browser profile: the name of the folder the history database is in.",
-      "example": "Profile 1"
+      "example": "Opera Stable"
     },
     "record": {
-      "description": "`visit`, `download` or `search`.",
+      "description": "What the row is: `visit`, `download` or `search`. Empty on a row that only reports a database that could not be read.",
       "example": "visit"
     },
     "url_id": {
-      "description": "The browser's number for the page.",
+      "description": "The browser's number for the page. On a search row, the results page the search led to.",
       "example": "412"
     },
     "url": {
-      "description": "The page's address. For a search, the results page it led to.",
+      "description": "The page's address. On a search row, the results page.",
       "example": "https://example.com/docs/setup"
     },
     "title": {
-      "description": "The page's title.",
+      "description": "The page's title as the browser last saw it.",
       "example": "Setup guide"
     },
     "visit_id": {
-      "description": "The browser's number for the visit. Empty for a page with no visit left.",
+      "description": "The browser's number for the visit. Empty for a page the browser still knows but has no visit left for.",
       "example": "1830"
     },
     "visit_time": {
@@ -31,23 +31,23 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "from_visit": {
-      "description": "The number of the visit this one came from.",
+      "description": "The `visit_id` of the visit this one came from. Empty where there is none.",
       "example": "1829"
     },
     "from_url": {
-      "description": "The address of the page that visit was to.",
+      "description": "The address of the page that `from_visit` was to.",
       "example": "https://example.com/docs"
     },
     "transition": {
-      "description": "How the user got to the page, as the browser's number with its qualifier bits.",
+      "description": "How the visit came about, as the number the browser stores: the kind in its low byte, qualifiers in the bits above.",
       "example": "805306368"
     },
     "transition_type": {
-      "description": "The same in a word: `link`, `typed`, `auto_bookmark`, `auto_subframe`, `manual_subframe`, `generated`, `auto_toplevel`, `form_submit`, `reload`, `keyword` or `keyword_generated`.",
+      "description": "The kind of transition in a word: `link`, `typed`, `auto_bookmark`, `auto_subframe`, `manual_subframe`, `generated`, `auto_toplevel`, `form_submit`, `reload`, `keyword` or `keyword_generated`. The number, if not a known one.",
       "example": "link"
     },
     "transition_qualifiers": {
-      "description": "What else the browser noted of the visit: `forward_back`, `from_address_bar`, `home_page`, `from_api`, `chain_start`, `chain_end`, `client_redirect`, `server_redirect`.",
+      "description": "What else the transition number notes, from `forward_back`, `from_address_bar`, `home_page`, `from_api`, `chain_start`, `chain_end`, `client_redirect`, `server_redirect`.",
       "example": "chain_start, chain_end"
     },
     "visit_duration": {
@@ -55,19 +55,19 @@
       "example": "42.5"
     },
     "visit_count": {
-      "description": "How many visits the browser counts for the page as a whole.",
+      "description": "How many visits the browser counts for the page as a whole. Empty on a search row.",
       "example": "7"
     },
     "typed_count": {
-      "description": "How many times the browser counts the page's address as typed.",
+      "description": "The browser's `typed_count` for the page as a whole. Empty on a search row.",
       "example": "2"
     },
     "last_visit_time": {
-      "description": "When the page was last visited.",
+      "description": "When the page was last visited, as the browser keeps it for the page.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "hidden": {
-      "description": "The page's hidden flag, as the browser keeps it.",
+      "description": "True if the browser marks the page as hidden. Empty on a search row.",
       "example": "false"
     },
     "download_id": {
@@ -75,11 +75,11 @@
       "example": "23"
     },
     "guid": {
-      "description": "The identifier the browser gave the download.",
+      "description": "The download's `guid`, as the browser stored it.",
       "example": "0a1b2c3d-0000-0000-0000-000000000001"
     },
     "target_path": {
-      "description": "Where the file was to be saved.",
+      "description": "Where the downloaded file was to be saved.",
       "example": "C:\\Users\\ada\\Downloads\\report.pdf"
     },
     "current_path": {
@@ -91,27 +91,27 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "end_time": {
-      "description": "When the download ended.",
+      "description": "When the download ended. Empty if the browser recorded no end.",
       "example": "2026-03-04 09:15:02 UTC"
     },
     "received_bytes": {
-      "description": "How many bytes were received.",
+      "description": "How many bytes of the file were received.",
       "example": "48213"
     },
     "total_bytes": {
-      "description": "How many bytes the file was to be.",
+      "description": "The download's `total_bytes`, as the browser stored it.",
       "example": "48213"
     },
     "state": {
-      "description": "`in_progress`, `complete`, `cancelled` or `interrupted`.",
+      "description": "How the download stands: `in_progress`, `complete`, `cancelled` or `interrupted`. The number, if another.",
       "example": "complete"
     },
     "danger_type": {
-      "description": "What the browser's safety check made of the download, in the browser's words.",
+      "description": "What the browser's safety check made of the download, such as `not_dangerous`, `dangerous_url`, `uncommon_content`, `dangerous_but_user_validated`. The number, if not a known one.",
       "example": "not_dangerous"
     },
     "interrupt_reason": {
-      "description": "Why the download stopped, in the browser's words. `no_interrupt` if it did not.",
+      "description": "Why the download stopped, such as `no_interrupt`, `network_error`, `disk_full`, `cancelled`, `browser_crashed`. The number, if not a known one.",
       "example": "no_interrupt"
     },
     "opened": {
@@ -123,99 +123,99 @@
       "example": "2026-03-04 09:15:02 UTC"
     },
     "last_modified": {
-      "description": "The server's date for the file, as text the way it sent it.",
+      "description": "The server's date for the file, as text exactly as the server sent it.",
       "example": "Tue, 03 Mar 2026 16:20:00 GMT"
     },
     "mime_type": {
-      "description": "The file's type, as the browser settled it.",
+      "description": "The download's `mime_type`, as the browser stored it.",
       "example": "application/pdf"
     },
     "original_mime_type": {
-      "description": "The file's type, as the server gave it.",
+      "description": "The download's `original_mime_type`, as the browser stored it.",
       "example": "application/octet-stream"
     },
     "referrer": {
-      "description": "The page that linked to the download.",
+      "description": "The address of the page that linked to the download.",
       "example": "https://example.com/reports"
     },
     "site_url": {
-      "description": "The site the download was started from, as the browser kept it.",
+      "description": "The download's `site_url`, as the browser stored it.",
       "example": "https://example.com/"
     },
     "tab_url": {
-      "description": "The address of the tab the download was started in.",
+      "description": "The address of the page in the tab the download was started in.",
       "example": "https://example.com/reports"
     },
     "tab_referrer_url": {
-      "description": "The page that led to that tab.",
+      "description": "The address of the page that led to the one in that tab.",
       "example": "https://example.com/"
     },
     "url_chain": {
-      "description": "Every address on the way to the file, in order: the first was asked for, the last served the file.",
+      "description": "Every address on the way to the file, in order: the first is what was asked for, the last what was served.",
       "example": "https://example.com/get/report, https://cdn.example.com/report.pdf"
     },
     "hash": {
-      "description": "The SHA-256 the browser took of the file, in hex.",
+      "description": "The SHA-256 the browser took of the downloaded file, in hex. Empty where it kept none.",
       "example": "4444444444444444444444444444444444444444444444444444444444444444"
     },
     "by_extension_id": {
-      "description": "Identifier of the extension that started the download.",
+      "description": "The identifier of the browser extension that started the download, if one did.",
       "example": "abcdefghijklmnopabcdefghijklmnop"
     },
     "by_extension_name": {
-      "description": "Name of the extension that started the download.",
+      "description": "The name of the browser extension that started the download, if one did.",
       "example": "Example Downloader"
     },
     "keyword_id": {
-      "description": "For a search, the browser's number for the search engine used.",
+      "description": "On a search row, which search engine was used, as the browser numbers them.",
       "example": "2"
     },
     "term": {
-      "description": "For a search, what was typed.",
+      "description": "On a search row, the words searched for, as typed.",
       "example": "Reset Router Password"
     },
     "normalized_term": {
-      "description": "For a search, the same as the browser normalized it.",
+      "description": "The same search words in the normalized form the browser also stores.",
       "example": "reset router password"
     },
     "on_disk_found": {
-      "description": "True if a file or folder was at `target_path` when the agent looked, false if not. Empty if it was not looked for.",
+      "description": "True if a file or folder is at `target_path` at collection, false if not. Empty if nobody looked.",
       "example": "true"
     },
     "on_disk_size": {
-      "description": "Size in bytes of the file found there. Empty for a folder.",
+      "description": "The size in bytes of the file found there. Empty for a folder.",
       "example": "48213"
     },
     "on_disk_modified": {
-      "description": "When the file found there was last written to.",
+      "description": "When the contents of the file found there last changed.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "on_disk_created": {
-      "description": "When the file found there was made.",
+      "description": "When the file found there was created.",
       "example": "2025-11-02 18:30:01 UTC"
     },
     "on_disk_accessed": {
-      "description": "When the file found there was last read.",
+      "description": "When the file found there was last read, as far as the file system records it.",
       "example": "2026-03-04 09:15:02 UTC"
     },
     "on_disk_changed": {
-      "description": "When the file system's record of the file found there last changed.",
+      "description": "When the file system's record of the file found there last changed: contents, name, attributes or permissions.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "on_disk_md5": {
-      "description": "MD5 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "description": "The MD5 of the file found there. Empty if it could not be read. Empty for a file over 2 GiB, which is not hashed.",
       "example": "11111111111111111111111111111111"
     },
     "on_disk_sha1": {
-      "description": "SHA-1 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "description": "The SHA-1 of the file found there. Empty if it could not be read. Empty for a file over 2 GiB, which is not hashed.",
       "example": "2222222222222222222222222222222222222222"
     },
     "on_disk_sha256": {
-      "description": "SHA-256 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "description": "The SHA-256 of the file found there. Empty if it could not be read. Empty for a file over 2 GiB, which is not hashed.",
       "example": "3333333333333333333333333333333333333333333333333333333333333333"
     },
     "on_disk_unchanged": {
-      "description": "Whether the file found still matches what the table recorded of it. Always empty here, as the table records nothing to compare."
+      "description": "Always empty in this table: nothing is recorded about the file that could be compared with what is there now."
     }
   }
 }

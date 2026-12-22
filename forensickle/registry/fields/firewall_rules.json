@@ -43,7 +43,7 @@
       "example": "v2.30"
     },
     "action": {
-      "description": "Windows: `Allow` or `Block`. Linux: what a rule jumps to (`ACCEPT`, `DROP`, a chain), or for ufw `allow`, `deny`, `reject`, `limit`.",
+      "description": "Windows: `Allow` or `Block`. Linux: what an iptables rule jumps to (`ACCEPT`, `DROP`, a chain), for ufw `allow`, `deny`, `reject`, `limit`, and for firewalld `accept`, `reject`, `drop`, `mark` or where a port is forwarded to.",
       "example": "Allow"
     },
     "active": {
@@ -119,7 +119,7 @@
       "example": "EnableFirewall"
     },
     "value": {
-      "description": "Windows: what a profile's setting is set to. Linux: a setting's value, or the service or interface a zone rule names.",
+      "description": "Windows: what a profile's setting is set to. Linux: a setting's value, or what a firewalld row names, such as a service or an interface.",
       "example": "1"
     },
     "path": {
@@ -158,7 +158,7 @@
       "description": "On macOS, everything the firewall stores for an `exception`, `application` or `explicit_auth` row."
     },
     "table": {
-      "description": "On Linux, the iptables table (`filter`, `nat`), or the family and name of an nftables table.",
+      "description": "On Linux, the iptables table (`filter`, `nat`), the family and name of an nftables table, or the table a firewalld direct rule names.",
       "example": "filter"
     },
     "chain": {
@@ -190,7 +190,7 @@
       "example": "eth1"
     },
     "comment": {
-      "description": "On Linux, the rule's comment. For ufw it is decoded from hex. For a firewalld zone, what the zone calls itself.",
+      "description": "On Linux, the rule's comment. For ufw it is decoded from hex. For a ufw application profile, its description. For a firewalld zone, what the zone calls itself.",
       "example": "allow ssh from office"
     },
     "service_file": {
@@ -199,7 +199,7 @@
     },
     "service_ports": {
       "description": "On Linux, what that service file covers: for each part the `service`, and its `port`, `source_port` or `protocol`, `helper` and `destination`.",
-      "example": "service: ssh, port: 22/tcp"
+      "example": "service: ssh, port: 22, protocol: tcp"
     }
   }
 }

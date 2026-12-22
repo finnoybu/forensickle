@@ -15,7 +15,7 @@
       "example": "PsExec"
     },
     "eula_accepted": {
-      "description": "True if the tool's licence is recorded as accepted. Empty if the key has no such value.",
+      "description": "`true` if the key's `EulaAccepted` value is 1, `false` if it is any other number. Empty if the key has no such value.",
       "example": "true"
     },
     "first_run": {

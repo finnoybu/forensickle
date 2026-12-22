@@ -11,7 +11,7 @@
   ],
   "notes": [
     "The `state` column says what you are looking at. `kept` means the copy is there and a transcript names it. `kept_unnamed` means the copy is there but no transcript that was read names it, so the original file is unknown. `missing` means a transcript names a copy that is gone. `none_taken` means versions were recorded with no copy, as happens for a file that did not yet exist.",
-    "Claude Code clears older copies away over time, so `missing` is ordinary and is not a sign that anyone removed something by hand.",
+    "Claude Code clears older copies away over time, so `missing` is ordinary and does not by itself mean that anyone removed something by hand.",
     "`times_named` counts how often the program listed the copy in its records. It is not the number of times the file was changed.",
     "This table is experimental. Claude Code changes what it writes from one version to the next, and no other tool reads these files to check the results against."
   ]

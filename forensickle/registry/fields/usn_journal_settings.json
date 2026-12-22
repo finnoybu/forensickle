@@ -12,7 +12,7 @@
     },
     "journal_id": {
       "description": "The journal's identifier, as 16 hex digits. It is the time the journal was made.",
-      "example": "0x01dc5a3b2c1d0e0f"
+      "example": "0x01dc4c26b3021a80"
     },
     "journal_created": {
       "description": "When the journal was made, read from its identifier.",

@@ -2,7 +2,7 @@
   "artifact_id": "icon_cache",
   "summary": "The icons Windows has drawn for each person, and the paths of the programs and shortcuts they were drawn for. It can show that a program was on the machine, or on a drive attached to it.",
   "what": [
-    "When File Explorer shows a folder, it has to draw an icon for every program, shortcut and file in it. To avoid doing that work again, Windows saves the icons it has drawn in cache files in each person's profile. An older file of the same kind, still written today, keeps a list of the programs, libraries and shortcuts whose icons were shown, by their full path.",
+    "When File Explorer shows a folder, it has to draw an icon for every program, shortcut and file in it. To avoid doing that work again, Windows saves the icons it has drawn in cache files in each person's profile. An older file, `IconCache.db`, still written today, keeps a list of the programs, libraries and shortcuts whose icons were shown, by their full path.",
     "Forensickle reads both and gives you one row for each icon stored, one for each icon the index knows of but no longer holds, and one for each path in the older list. The `record` column says which kind a row is. The icons are described by size and fingerprint, not pulled out as pictures."
   ],
   "why": [

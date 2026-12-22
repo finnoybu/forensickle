@@ -3,7 +3,7 @@
   "summary": "The settings that control how this machine accepts SSH sign-ins and how each account makes them.",
   "what": [
     "SSH is the usual way to sign in to a Mac or Linux machine from another computer and run commands on it. Its behaviour is set by plain text files. The server's files say who may sign in to this machine and how, for example whether passwords are allowed or only keys. The client's files, one for the whole machine and one for each person, say how connections out are made, including shortcuts for machines connected to often.",
-    "Forensickle gives you one row for each setting, with the setting's name, its value, whether it is a server or client setting, and the `Host` or `Match` block it sits under."
+    "Forensickle reads those files and gives you one row for each setting, with the setting's name, its value, whether it is a server or client setting, and the `Host` or `Match` block it sits under."
   ],
   "why": [
     "The server settings show how easy this machine was to get into from outside: whether the administrator account could sign in directly, whether passwords were accepted, where the list of permitted keys is looked for. A setting that was loosened is one way of leaving a door open.",

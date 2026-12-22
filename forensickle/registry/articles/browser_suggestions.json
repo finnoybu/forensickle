@@ -2,17 +2,17 @@
   "artifact_id": "browser_suggestions",
   "summary": "What a browser learned from the address bar: things typed and the pages they led to, how often, and the sites shown on the new tab page.",
   "what": [
-    "As you type in the address bar, the browser offers to finish what you are typing. To do that well it remembers what you typed before and where you ended up. Chrome, Edge, Brave and Opera keep three records for this in each browser profile: the suggestions you picked, a tally of where each bit of typed text did and did not lead, and the list of sites shown on the new tab page.",
-    "Forensickle gives you one row for each of these, and the `record` column says which it is. A row can show the text typed, the page it led to, how many times, and when it was last used. On a Mac, the sites on Safari's start page are included as well."
+    "As you type in the address bar, the browser offers to finish what you are typing. To do that well it remembers what you typed before and where you ended up. Chrome, Edge, Brave and Opera, and Arc and Vivaldi on a Mac, keep three records for this in each browser profile: the suggestions you picked, a tally of where each bit of typed text did and did not lead, and the list of sites shown on the new tab page.",
+    "Forensickle reads all three and gives you one row for each entry in them, and the `record` column says which it is. A row can show the text typed, the page it led to, how many times, and when it was last used. On a Mac, the sites on Safari's start page are included as well."
   ],
   "why": [
     "These are a person's own keystrokes matched to where they chose to go. Even a few letters, together with the page they led to and a count, show a site the person went to on purpose and often.",
-    "The records are kept apart from the history. They can still be there after the history has been cleared."
+    "The records are kept in files of their own, apart from the history, so they are a second place to look for where the browser has been."
   ],
   "notes": [
     "`predictor` rows carry no dates, only counts of how often the typed text did and did not lead to the page.",
     "The typed text is often just the first few letters. The browser stores what had been typed at the moment a suggestion was chosen.",
-    "Top sites are worked out by the browser from past visits, and some are put there by the browser itself. Safari rows marked `top_site_built_in` were added by Safari and say nothing about the person.",
+    "Top sites are worked out by the browser from past visits, and some are put there by the browser itself. Safari rows marked `top_site_built_in` were added by Safari and say nothing about the person. Rows marked `top_site_removed` are sites the person took off the start page.",
     "Firefox is not covered by this table."
   ]
 }

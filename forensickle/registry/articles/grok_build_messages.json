@@ -6,7 +6,7 @@
     "Forensickle gives you one row for each message and for each part of a message. A row says who was speaking, the words, when the message was made and when the reply started and finished, the model, and the size of the exchange in tokens, which are the units models count text in. Where the assistant used a tool, such as reading a file or running a command, the row gives the tool's name, what it was given, what it gave back and whether it failed."
   ],
   "why": [
-    "This is where you read what actually happened: what the person asked, what the assistant said, and what it did on the machine as a result. Because every row has a time, you can line a conversation up against other activity.",
+    "This is where you read what actually happened: what the person asked, what the assistant said, and what it did on the machine as a result. Because the messages carry times, you can line a conversation up against other activity.",
     "The tool calls matter most. They show the commands and file changes the assistant carried out, which is the difference between an assistant that suggested something and one that did it."
   ],
   "notes": [

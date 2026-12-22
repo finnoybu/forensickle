@@ -6,7 +6,7 @@
     "You get one row for each volume, with its name, its role, its size, whether FileVault has encrypted it, whether it is currently locked, and whether it is sealed. The seal is Apple's check that the system volume has not been altered."
   ],
   "why": [
-    "This tells you the state of the storage you are looking at. An encrypted data volume means the data was protected when the Mac was off. A system volume whose seal does not hold means the operating system's own files were changed, which should not happen in ordinary use.",
+    "This tells you the state of the storage you are looking at. An encrypted data volume means the data was protected when the Mac was off. A system volume that is not sealed has lost Apple's protection against changes to the operating system's own files, which should not happen in ordinary use.",
     "It also shows any extra volumes someone has added, which can be easy to miss."
   ],
   "notes": [

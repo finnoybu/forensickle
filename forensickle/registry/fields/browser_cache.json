@@ -3,11 +3,11 @@
   "row": "One row for each thing kept in a browser's cache, for every browser profile.",
   "columns": {
     "browser": {
-      "description": "The browser, such as `Chrome`, `Edge`, `Brave`, `Opera` or `Firefox`.",
+      "description": "The browser, such as `Chrome`, `Edge`, `Brave`, `Opera`, `Vivaldi`, `Arc`, `Chromium` or `Firefox`, with its channel where it is not the ordinary one, as in `Chrome Beta`.",
       "example": "Chrome"
     },
     "profile": {
-      "description": "The browser profile the cache belongs to.",
+      "description": "The browser profile the cache belongs to: the name of the profile's folder among the browser's caches.",
       "example": "Default"
     },
     "url": {
@@ -47,7 +47,7 @@
       "example": "48213"
     },
     "body_sha256": {
-      "description": "SHA-256 of the body as it is kept. Where it is kept compressed, the hash is of the compressed body.",
+      "description": "SHA-256 of the body as it is kept. Where it is kept compressed, the hash is of the compressed body. Empty for something kept in pieces.",
       "example": "3333333333333333333333333333333333333333333333333333333333333333"
     },
     "in_pieces": {
@@ -67,7 +67,7 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "last_used": {
-      "description": "When the browser last took it from the cache.",
+      "description": "When the browser last used it. For a Chromium browser, taken from the cache's index.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "entry_modified": {
@@ -99,7 +99,8 @@
       "example": "443"
     },
     "response_headers": {
-      "description": "Everything the server said of it, one line each. A cookie is said to be there and is not given."
+      "description": "Everything the server said of it, one line each. A cookie is said to be there and is not given.",
+      "example": "content-type: image/png"
     },
     "cache_key": {
       "description": "What the browser keeps the entry under.",

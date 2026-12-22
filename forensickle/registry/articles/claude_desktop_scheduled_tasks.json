@@ -6,7 +6,7 @@
     "Forensickle gives you two kinds of row. A `skill` row is one task's instructions, given whole, with the file's size, dates and SHA-256, a fingerprint of its contents. A `schedule` row is one task from one of the app's lists, as the app stored it."
   ],
   "why": [
-    "A scheduled task is the assistant acting when nobody is at the keyboard. This table shows what it was told to do, in words, and what the app holds about when to do it.",
+    "A scheduled task is the assistant acting when nobody is at the keyboard. This table shows what it was told to do, in words, and what the app's lists hold about each task.",
     "It is worth knowing about when you see activity at a time the user was away."
   ],
   "notes": [

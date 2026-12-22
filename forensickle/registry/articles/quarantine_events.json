@@ -3,7 +3,7 @@
   "summary": "The Mac's own note of files that arrived from outside, such as web downloads and email attachments: when each was saved, which program saved it, and where it came from.",
   "what": [
     "When a browser, a mail or chat program, or AirDrop saves a file onto a Mac, macOS marks the file as having come from elsewhere. That mark is why you are asked to confirm the first time you open something you downloaded. Alongside the mark, macOS writes a note of the arrival into a database in the user's Library folder.",
-    "Forensickle gives you one row for each note. It shows when the file was saved, the program that saved it, the address it came from, the page that led to it, the sender if it was an attachment, and what kind of arrival it was."
+    "Forensickle reads that database and gives you one row for each note. It shows when the file was saved, the program that saved it, the address it came from, the page that led to it, the sender if it was an attachment, and what kind of arrival it was."
   ],
   "why": [
     "This is a list of things that came onto the Mac from outside, kept by the system and not by any one browser. The note stays when the file is deleted, and it stays when the browser's own history is cleared.",
