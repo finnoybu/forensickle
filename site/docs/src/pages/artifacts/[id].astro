@@ -74,17 +74,16 @@ const experimental = artifact.category === 'AI Tools';
   <div class="stack" style="--gap:12px">
   {tables.length > 1 && <h3>{t.systems.map((s) => s.name).join(' and ')}</h3>}
   {explained(t.columns) < t.columns.length && (
-    <p class="quiet" style="font-size:14px">{explained(t.columns) === 0 ? 'The columns of this table are listed below. What each one holds and tells is still to be written.' : `${explained(t.columns)} of ${t.columns.length} columns are explained so far. The rest are still to be written.`}</p>
+    <p class="quiet" style="font-size:14px">{explained(t.columns) === 0 ? 'The columns of this table are listed below. Their descriptions are still to be written.' : `${explained(t.columns)} of ${t.columns.length} columns are described so far. The rest are still to be written.`}</p>
   )}
   <div class="scroll">
   <table class="t columns">
-  <thead><tr><th scope="col" style="width:17%">Column</th><th scope="col" style="width:30%">What it holds</th><th scope="col" style="width:33%">What it tells you</th><th scope="col" style="width:20%">Example</th></tr></thead>
+  <thead><tr><th scope="col" style="width:20%">Column</th><th scope="col" style="width:55%">Description</th><th scope="col" style="width:25%">Example</th></tr></thead>
   <tbody>
   {t.columns.map((c) => (
     <tr id={`${t.systems[0].id}-${c.name}`}>
     <th scope="row" class="col">{c.name}</th>
-    <td data-label="What it holds">{c.holds ? <Fragment set:html={rich(c.holds)} /> : <span class="quiet">Not yet written</span>}</td>
-    <td data-label="What it tells you">{c.tells ? <Fragment set:html={rich(c.tells)} /> : ''}</td>
+    <td data-label="Description">{c.description ? <Fragment set:html={rich(c.description)} /> : <span class="quiet">Not yet written</span>}</td>
     <td data-label="Example" class="example">{c.example ?? ''}</td>
     </tr>
   ))}
@@ -152,7 +151,7 @@ table.columns td.example { font-family: var(--mono); font-size: 13px; color: var
 table.columns code, ul.reading code, .lead code { font-size: .92em; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 4px; padding: 1px 5px; }
 table.columns tr:target th, table.columns tr:target td { background: var(--good-bg); }
 /* On a phone a table of four columns does not fit: each column of the
-   artifact becomes a card, its three parts under their own labels. */
+   artifact becomes a card, its description and example under their own labels. */
 @media (max-width: 720px) {
   table.columns, table.columns tbody, table.columns tr, table.columns th, table.columns td { display: block; width: auto !important; }
   table.columns thead { position: absolute; left: -9999px; }

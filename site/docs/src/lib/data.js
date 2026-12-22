@@ -35,4 +35,4 @@ export function rich(text) {
   return safe.replace(/`([^`]+)`/g, '<code>$1</code>');
 }
 // How many of a table's columns are explained.
-export const explained = (columns) => columns.filter((c) => c.holds).length;
+export const explained = (columns) => columns.filter((c) => c.description).length;

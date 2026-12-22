@@ -87,7 +87,7 @@ def compared(artifact: str) -> dict[str, list[str]]:
 
 def described(artifact: str, shared: dict) -> tuple[dict, dict]:
     """What is written of an artifact's table: the columns by name, each
-    with what it holds, what it tells and an example, and what is said of
+    with a description and an example, and what is said of
     the table as a whole. A column the artifact's own file does not
     describe takes what is said of it for every table, if anything is."""
     path = FIELDS / f"{artifact}.json"
@@ -198,10 +198,10 @@ def main() -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     every = [c for a in artifacts for s in a["systems"].values() for c in s["columns"]]
-    told = sum(1 for c in every if c.get("holds"))
+    told = sum(1 for c in every if c.get("description"))
     out_tables = sum(1 for a in artifacts for s in a["systems"].values() if s["parsed"])
     done_tables = sum(1 for a in artifacts for s in a["systems"].values()
-                      if s["parsed"] and all(c.get("holds") for c in s["columns"]))
+                      if s["parsed"] and all(c.get("description") for c in s["columns"]))
     print(f"{args.out.relative_to(ROOT)}: {len(artifacts)} artifacts, version {release}")
     print(f"columns explained: {told} of {len(every)}; tables with every column explained: {done_tables} of {out_tables}")
     return 0
