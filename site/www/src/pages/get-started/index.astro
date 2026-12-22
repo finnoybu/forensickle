@@ -1,0 +1,105 @@
+---
+import Base from '../../../../shared/Base.astro';
+import { version, DOCS, SOURCE } from '../../lib/data.js';
+---
+<Base site="www" title="Get started with Forensickle" description="How to build Forensickle, the forensic artifact harvester, run a collection and read the report, on Windows, macOS and Linux." version={version}>
+<main class="wrap stack guide" style="--gap:40px; padding-block:48px 0">
+<header class="stack" style="--gap:14px">
+<h1>Get started</h1>
+<p class="lead">From nothing to a report in about ten minutes. Forensickle is in alpha, so there is no download yet: you build it from its source, once.</p>
+<div class="callout"><p><strong>This is alpha software.</strong> It only reads from the machine it runs on, but run it on a machine you are free to experiment with, and expect rough edges. Windows is furthest along. macOS and Linux work and are newer.</p></div>
+<p class="row" style="--gap:8px 18px"><a href="#windows">Windows</a><a href="#macos">macOS</a><a href="#linux">Linux</a><a href="#report">Reading the report</a><a href="#commands">Every command</a></p>
+</header>
+
+<section class="stack" id="windows">
+<h2>On Windows</h2>
+<ol class="steps">
+<li><strong>Install Rust.</strong> Get it from <a href="https://rustup.rs/">rustup.rs</a> and accept the defaults. The installer also sets up the Microsoft C++ build tools if they are missing.</li>
+<li><strong>Get the code.</strong> Clone <a href={SOURCE}>the repository</a>, or download it as a zip and unpack it.</li>
+<li><strong>Build it.</strong> Open a command prompt in the folder you just got, then:
+<pre>cd agent
+cargo build --release</pre>
+The first build downloads what it needs and takes several minutes.</li>
+<li><strong>Run a collection.</strong> Open a command prompt as administrator, go to the same <code>agent</code> folder, and run:
+<pre>target\release\forensickle-agent.exe collect --profile triage --output C:\forensickle-out</pre></li>
+<li><strong>Read the report.</strong> When it finishes it names the package it wrote. Run this with that name and open the HTML file it writes beside the package:
+<pre>target\release\forensickle-agent.exe view &lt;package&gt;</pre></li>
+</ol>
+<p class="soft">Prefer a window to a command line? Run <code>forensickle-agent.exe</code> with nothing after it, pick where the package goes and which profile to use, and press the button.</p>
+</section>
+
+<section class="stack" id="macos">
+<h2>On a Mac</h2>
+<p class="soft">The steps are the same with two differences: the program is best run as an application, and macOS has to be told it may read the disk. It runs on macOS 12 to 27, on Apple silicon and Intel.</p>
+<ol class="steps">
+<li><strong>Install Rust and get the code</strong>, as for Windows. Apple's command line tools are needed too, and macOS offers to install them the first time they are asked for.</li>
+<li><strong>Build the application.</strong> In Terminal, from the folder you got:
+<pre>agent/macos/bundle.sh</pre>
+This writes <code>agent/target/release/Forensickle.app</code>. Add <code>--universal</code> for one application that runs on both Apple silicon and Intel Macs.</li>
+<li><strong>Give it Full Disk Access.</strong> Open Forensickle. If it says Full Disk Access is missing, let it open System Settings (Privacy &amp; Security, Full Disk Access), switch Forensickle on there, then quit and reopen it. Without it macOS keeps much of what matters from every program, an administrator's included. A collection still runs, and says what it could not read.</li>
+<li><strong>Run a collection.</strong> Pick where the package goes and a profile, and press the button. macOS asks for an administrator's password, because a collection runs with administrator rights.</li>
+<li><strong>Read the report</strong> from the button shown when the collection ends.</li>
+</ol>
+<p class="soft">A few stores macOS keeps from every program while System Integrity Protection is on. Forensickle reports those as kept by macOS, not as errors. The page for each artifact in the docs says where that applies.</p>
+</section>
+
+<section class="stack" id="linux">
+<h2>On Linux</h2>
+<p class="soft">The standard Linux build is one file with everything it needs inside it. Build it once, on any Linux machine, and copy it to the machines you collect from, older ones included. It is for the command line and has no window.</p>
+<ol class="steps">
+<li><strong>Install Rust and get the code</strong>, as for Windows, then add what a self-contained build needs. On Debian or Ubuntu:
+<pre>sudo apt install musl-tools
+rustup target add x86_64-unknown-linux-musl</pre></li>
+<li><strong>Build it.</strong> From the folder you got:
+<pre>agent/linux/build.sh</pre>
+This writes <code>agent/target/release/forensickle-linux-x86_64</code> and says its SHA-256.</li>
+<li><strong>Run a collection</strong>, on that machine or on one you copied the file to:
+<pre>sudo ./forensickle-linux-x86_64 collect --profile triage --output ~/forensickle-out</pre></li>
+<li><strong>Read the report.</strong> This writes it beside the package, as an HTML file to open in any browser:
+<pre>sudo ./forensickle-linux-x86_64 view &lt;package&gt;</pre></li>
+</ol>
+<p class="soft">It has been run on Debian 13, Ubuntu 24.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6.</p>
+</section>
+
+<section class="stack">
+<h2>Which profile</h2>
+<div class="scroll"><table class="t"><thead><tr><th>Profile</th><th>What it gathers</th></tr></thead><tbody>
+<tr><td class="col">Triage</td><td>The quickest. What is running, who signs in, what starts by itself, and the records of what was run.</td></tr>
+<tr><td class="col">Standard</td><td>Adds browser history, applications, logs and devices.</td></tr>
+<tr><td class="col">Full</td><td>Adds the largest records, such as a list of every file, messages, mail and the AI tools. The only profile that also keeps a copy of the files it read.</td></tr>
+</tbody></table></div>
+<p class="soft">Each artifact's page in <a href={`${DOCS}/`}>the docs</a> says which profiles collect it.</p>
+</section>
+
+<section class="stack" id="report">
+<h2>Reading the report</h2>
+<p>Every package carries its own report. It opens in any browser, with no server and no internet connection. A table in the report is one artifact: one kind of record the machine keeps. If a table or a column is unfamiliar, look it up in <a href={`${DOCS}/`}>the docs</a>, where every artifact has a page in plain words and every column is described.</p>
+<p>A package is an ordinary zip file: a manifest, a log of the collection, the report, a file of results for each artifact, and any source files collected. To write the collected files back out at the paths they had, so that other forensic tools can be pointed at them:</p>
+<pre>forensickle-agent extract &lt;package&gt; --to &lt;folder&gt;</pre>
+<p class="soft">Each file is checked against the hash the manifest records for it as it is written.</p>
+</section>
+
+<section class="stack" id="commands">
+<h2>Every command</h2>
+<div class="scroll"><table class="t"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody>
+<tr><td class="col">forensickle-agent</td><td>Opens the window (Windows and macOS).</td></tr>
+<tr><td class="col">list</td><td>Lists the artifacts available on this system.</td></tr>
+<tr><td class="col">schema</td><td>Prints the columns each artifact reports, as JSON.</td></tr>
+<tr><td class="col">profile &lt;name&gt;</td><td>Prints a profile you can edit and pass to <code>collect</code>.</td></tr>
+<tr><td class="col">collect</td><td>Runs a collection and writes the package, with its report inside.</td></tr>
+<tr><td class="col">view &lt;package&gt;</td><td>Shows the report for a package.</td></tr>
+<tr><td class="col">extract &lt;package&gt;</td><td>Writes a package out as files and checks each against its hash.</td></tr>
+<tr><td class="col">identity</td><td>Shows how this machine identifies itself. Writes nothing.</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="callout stack" style="--gap:8px">
+<h3>Before you share a package</h3>
+<p>A package holds what the machine held. Read <a href="/security/">what a package can give away</a> first. And tell us what breaks: open an issue at <a href={SOURCE}>the source</a> with what you ran and what happened.</p>
+</section>
+</main>
+</Base>
+<style>
+.guide pre { background:var(--code-bg); border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow-x:auto; margin:10px 0 6px; font-size:14px; }
+.steps { padding-left:22px; display:flex; flex-direction:column; gap:14px; }
+</style>

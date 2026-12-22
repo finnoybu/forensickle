@@ -34,7 +34,7 @@
 //!   entry, sequence   the record the name is for; for a name from slack,
 //!                     only where what is left of the entry gives it
 //!   name, name_type   the name, and which kind: "windows" (a long name),
-//!                     "dos" (its short form), "windows_and_dos" (a name
+//!                     "dos" (its short form), "dos_windows" (a name
 //!                     that is both), "posix"
 //!   path              the folder's path and the name
 //!   parent_entry, parent_sequence
@@ -460,7 +460,7 @@ impl Name {
             0 => "posix",
             1 => "windows",
             2 => "dos",
-            _ => "windows_and_dos",
+            _ => "dos_windows",
         }
     }
 }

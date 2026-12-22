@@ -282,9 +282,6 @@
       "description": "On Linux, for a `lease`, how long the address was given for, in seconds.",
       "example": "86400"
     },
-    "lease_time": {
-      "description": "On Linux, meant for when the lease was taken. No lease read sets it, so it is empty. dhclient's `renew` and `expire` times are in `settings`."
-    },
     "settings": {
       "description": "On Linux, every setting the file holds, as written: by `section.key` for a connection, by name for a lease or a wpa_supplicant network.",
       "example": "{\"ipv4.method\": \"auto\"}"

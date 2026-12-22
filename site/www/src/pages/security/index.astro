@@ -1,0 +1,38 @@
+---
+import Base from '../../../../shared/Base.astro';
+import { version, SOURCE } from '../../lib/data.js';
+---
+<Base site="www" title="Security and privacy" description="What a Forensickle package can give away, what the program does and does not do to the machine it runs on, and what these sites keep about you: nothing." version={version}>
+<main class="wrap stack" style="--gap:36px; padding-block:48px 0; max-width:820px">
+<header class="stack" style="--gap:14px">
+<h1>Security and privacy</h1>
+<p class="lead">A package is evidence, and it holds what the machine held. Handle it as you would an image of the disk.</p>
+</header>
+
+<section class="stack">
+<h2>What a package can give away</h2>
+<p><strong>Saved sign-ins.</strong> Forensickle does not decrypt saved passwords, cookies or payment cards, and its tables give them by presence or length only. A package that keeps source files still holds the browsers' own databases, as they were. With the keys Windows protects them with and the person's password, the passwords in them can be recovered. The Full profile collects those keys with everything else. A package that holds both should be guarded accordingly.</p>
+<p><strong>Cookies, form entries and clipboard text</strong> are given as stored. They can include live session tokens and things a person typed once.</p>
+<p><strong>Where a Mac has been.</strong> The record of Wi-Fi networks a Mac has joined holds, for each access point, where macOS took the Mac to be at the time. The tables give it.</p>
+<p><strong>Records of AI tools</strong> give requests, replies, commands and their output whole. A key or password typed into a command, or printed by one, is in the tables.</p>
+<p><strong>Nothing is held back.</strong> Where there is a file, Forensickle can parse it, keep a copy of it, or both, and its tables give what the file says. That includes files that hold sign-ins and keys.</p>
+</section>
+
+<section class="stack">
+<h2>What it does to the machine</h2>
+<p>Forensickle installs nothing and changes no setting. What it writes is the package, in the place you choose, with working files beside it that it removes when the collection ends. It always leaves room free on the disk it writes to.</p>
+<p>A collection runs with administrator rights, and asks for them if started without. On a Mac it also needs Full Disk Access, which only the person at the Mac can give. A collection made without it goes on, and its report says what could not be read.</p>
+<p>It sends nothing anywhere. A package stays where you put it until you move it.</p>
+</section>
+
+<section class="stack">
+<h2>These sites</h2>
+<p>This site and the docs are plain pages. They set no cookies, load nothing from other sites, and keep nothing about you. The search in the docs runs in your browser, and what you type is not sent anywhere.</p>
+</section>
+
+<section class="stack">
+<h2>Reporting a problem</h2>
+<p>Forensickle is free software under the AGPL, version 3, and its source is public. To report a fault, open an issue at <a href={SOURCE}>the source</a>. If the fault is a security matter, say only that in the issue and ask for a private way to send the detail.</p>
+</section>
+</main>
+</Base>

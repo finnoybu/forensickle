@@ -2,7 +2,7 @@
   "artifact_id": "notes",
   "display_name": "Notes",
   "category": "File and Folder Activity",
-  "description": "Every note in Notes: its title, where it is filed, when it was written and changed, whether it is in Recently Deleted, and what it says. A note kept under a password is listed and its text is not given. In the fullest profile only.",
+  "description": "Every note in Notes: its title, where it is filed, when it was written and changed, whether it is in Recently Deleted, and what it says. A note kept under a password is listed and its text is not given. In the Full profile only.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

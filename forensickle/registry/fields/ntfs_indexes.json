@@ -51,7 +51,7 @@
       "example": "report.docx"
     },
     "name_type": {
-      "description": "`windows` for a long name, `dos` for its short form, `windows_and_dos` for a name that is both, or `posix`.",
+      "description": "`windows` for a long name, `dos` for its short form, `dos_windows` for a name that is both, or `posix`.",
       "example": "windows"
     },
     "path": {

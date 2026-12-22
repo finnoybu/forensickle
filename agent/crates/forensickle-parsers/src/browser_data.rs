@@ -121,6 +121,11 @@ pub(crate) fn browser_of(path: &str) -> Option<&'static str> {
         // The cookies every program of a user shared with Safari, before
         // Safari was given a folder of its own.
         (r"\library\cookies\cookies.binarycookies", "safari"),
+        // The names of the same folders on Linux.
+        (r"\.config\google-chrome", "chrome"),
+        (r"\.config\microsoft-edge", "edge"),
+        (r"\.config\opera", "opera"),
+        (r"\.mozilla\firefox\", "firefox"),
     ]
     .into_iter()
     .find(|(mark, _)| lower.contains(mark))
@@ -936,6 +941,30 @@ impl Parser for BrowserExtensions {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_browser_is_told_from_its_folder_on_linux_too() {
+        for (path, name) in [
+            (
+                "/home/ada/.config/google-chrome/Default/Sessions/Session_1",
+                "chrome",
+            ),
+            ("/home/ada/.config/microsoft-edge/Default/Cookies", "edge"),
+            ("/home/ada/.config/opera/Cookies", "opera"),
+            (
+                "/home/ada/.config/BraveSoftware/Brave-Browser/Default/Cookies",
+                "brave",
+            ),
+            ("/home/ada/.config/vivaldi/Default/Cookies", "vivaldi"),
+            (
+                "/home/ada/.mozilla/firefox/abc.default/cookies.sqlite",
+                "firefox",
+            ),
+        ] {
+            assert_eq!(browser_of(path), Some(name), "{path}");
+        }
+        assert_eq!(browser_of("/home/ada/.config/notes/Cookies"), None);
+    }
     use crate::sqlite::build::database;
     use crate::sqlite::Value as V;
 

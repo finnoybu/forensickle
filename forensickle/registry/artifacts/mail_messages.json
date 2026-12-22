@@ -2,7 +2,7 @@
   "artifact_id": "mail_messages",
   "display_name": "Mail Messages",
   "category": "File and Folder Activity",
-  "description": "Every message Mail has indexed: its subject, who sent it and to whom, when it was sent and received, the mailbox it is filed in, and whether it was read, flagged or deleted. The index is read, not the messages themselves, so the body of a message is not given. In the fullest profile only.",
+  "description": "Every message Mail has indexed: its subject, who sent it and to whom, when it was sent and received, the mailbox it is filed in, and whether it was read, flagged or deleted. The index is read, not the messages themselves, so the body of a message is not given. In the Full profile only.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

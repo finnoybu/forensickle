@@ -196,6 +196,13 @@ impl TerminalSavedState {
                 continue;
             };
             let Some(plain) = decrypted(encrypted, key) else {
+                let mut entry = begin(source, FIELDS);
+                entry.insert("window_id".into(), json!(window));
+                entry.insert(
+                    "error".into(),
+                    json!("this window's record could not be decrypted with its key"),
+                );
+                entries.push(Value::Object(entry));
                 continue;
             };
             let Some((name, bytes)) = archive_in(&plain) else {

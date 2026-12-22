@@ -2,7 +2,7 @@
   "artifact_id": "fsevents",
   "display_name": "FSEvents",
   "category": "File System",
-  "description": "The record macOS keeps of what changed on a volume: each file or folder created, removed, renamed or modified, with the change's number and the file's. A record holds no time of its own; the file it is in was written after it, and that time is given. A volume keeps millions of these. In the fullest profile only.",
+  "description": "The record macOS keeps of what changed on a volume: each file or folder created, removed, renamed or modified, with the change's number and the file's. A record holds no time of its own; the file it is in was written after it, and that time is given. A volume keeps millions of these. In the Full profile only.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

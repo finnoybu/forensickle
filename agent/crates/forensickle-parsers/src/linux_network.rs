@@ -33,7 +33,6 @@
 //!   bssid           an access point's hardware address
 //!   address, subnet_mask, router, dns_servers, domain, dhcp_server,
 //!   lease_seconds   what a lease gave
-//!   lease_time      when the lease was taken, where the lease says it
 //!                   (dhclient's `renew`/`expire` are in `settings`)
 //!   settings        everything else the file says, by `section.key` (or
 //!                   by name for a lease), as written
@@ -78,7 +77,6 @@ const FIELDS: &[&str] = &[
     "domain",
     "dhcp_server",
     "lease_seconds",
-    "lease_time",
     "settings",
     "error",
 ];

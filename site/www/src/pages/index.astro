@@ -1,0 +1,107 @@
+---
+import Base from '../../../shared/Base.astro';
+import { version, counts, categories, DOCS, SOURCE } from '../lib/data.js';
+
+const who = [
+  { who: 'Someone responding alone', what: 'One program to carry, one file to bring back, and a report that opens anywhere.' },
+  { who: 'A small or midsize business', what: 'A record of what a machine held, taken before it is wiped or handed on.' },
+  { who: 'A team with no forensics staff', what: 'Tables in plain words, with a page for each one saying what its columns mean.' },
+];
+const steps = [
+  { n: '1', title: 'Run it on the machine', text: 'One program, with a window or from a command line. Pick a profile: Triage is the quickest, Standard gathers more, Full gathers everything and keeps a copy of the files it read.' },
+  { n: '2', title: 'It reads what the machine keeps', text: 'Registry hives, databases, logs and the running system. Each file is read once, and its hash, its copy and its table all come from the same bytes.' },
+  { n: '3', title: 'You get one package', text: 'A single zip file holding a manifest, a table for each artifact, the report and any files collected. Every file in it is hashed.' },
+  { n: '4', title: 'Read the report offline', text: 'The report opens in any browser with no server and no internet connection. Each table links to the page that explains it.' },
+];
+const systems = [
+  { id: 'windows', name: 'Windows', beside: "Eric Zimmerman's tools, Velociraptor, Autopsy" },
+  { id: 'macos', name: 'macOS', beside: "mac_apt, osquery, Velociraptor, Apple's log show" },
+  { id: 'linux', name: 'Linux', beside: "Velociraptor, Hindsight, SQLECmd, the system's own commands" },
+];
+const sample = [
+  ['2026-03-04 09:12', 'Safari', 'https://example.com/report.pdf'],
+  ['2026-03-04 09:40', 'Chrome', 'https://example.org/setup.dmg'],
+  ['2026-03-05 14:02', 'Mail', 'attachment: invoice.zip'],
+];
+---
+<Base site="www" title="Forensickle: a forensic artifact harvester" description="Forensickle is a forensic artifact harvester for Windows, macOS and Linux. It gathers the artifacts a machine keeps, parses them into tables you can read, and writes one package you can review offline." version={version}>
+<main class="stack" style="--gap:72px; padding-block:56px 0">
+
+<section class="wide hero">
+<div class="stack" style="--gap:20px; align-items:flex-start">
+<span class="eyebrow">A forensic artifact harvester, open source</span>
+<h1>Forensic evidence from a machine, in one package.</h1>
+<p class="lead">Forensickle is a forensic artifact harvester. It gathers the artifacts a machine keeps on Windows, macOS and Linux, parses them into tables you can read, and writes everything into a single file you can review offline.</p>
+<div class="row"><a class="btn primary" href="/get-started/">Get started</a><a class="btn" href={`${DOCS}/`}>Browse the artifacts</a></div>
+<p class="quiet" style="font-size:14px">The name is forensic and sickle: a tool for bringing in the harvest. Free under the AGPL. Alpha software: tested, not yet released.</p>
+</div>
+<div class="card stack" style="--gap:10px" aria-label="A made-up sample of a report">
+<div class="row" style="justify-content:space-between; align-items:baseline"><span class="mono quiet" style="font-size:13px">report.html</span><span class="badge good">{counts.macos.parsed} artifacts, 0 errors</span></div>
+<strong style="color:var(--text-strong)">Quarantine Events</strong>
+<span class="soft" style="font-size:14px">Files downloaded, and where each came from</span>
+<div class="scroll"><table class="t"><thead><tr><th>time</th><th>agent</th><th>origin_url</th></tr></thead>
+<tbody>{sample.map((r) => <tr>{r.map((c) => <td class="mono" style="font-size:13px">{c}</td>)}</tr>)}</tbody></table></div>
+<span class="quiet" style="font-size:13px">A made-up sample.</span>
+</div>
+</section>
+
+<section class="wrap stack">
+<h2>For people without a forensics department</h2>
+<div class="row">
+{who.map((r) => <div class="card stack" style="--gap:8px; flex:1 1 260px"><strong style="color:var(--text-strong)">{r.who}</strong><span class="soft" style="font-size:15px">{r.what}</span></div>)}
+</div>
+<div class="row">
+<div class="card" style="flex:1 1 160px"><strong class="figure">{counts.artifacts}</strong><span class="soft">artifacts defined</span></div>
+<div class="card" style="flex:1 1 160px"><strong class="figure">3</strong><span class="soft">operating systems</span></div>
+<div class="card" style="flex:1 1 160px"><strong class="figure">1</strong><span class="soft">file to bring back</span></div>
+<div class="card" style="flex:1 1 160px"><strong class="figure">0</strong><span class="soft">things installed on the machine</span></div>
+</div>
+</section>
+
+<section class="wrap stack" id="how">
+<h2>How it works</h2>
+<div class="row">
+{steps.map((s) => <div class="card stack" style="--gap:8px; flex:1 1 240px"><span class="mono" style="color:var(--link)">{s.n}</span><strong style="color:var(--text-strong)">{s.title}</strong><span class="soft" style="font-size:15px">{s.text}</span></div>)}
+</div>
+<p class="soft">It installs nothing, changes no setting, and sends nothing anywhere. What it writes is the package, in the place you choose.</p>
+</section>
+
+<section class="wrap stack" id="collects">
+<div class="row" style="justify-content:space-between; align-items:baseline"><h2>What it collects</h2><a href={`${DOCS}/`}>All {counts.artifacts} artifacts in the docs</a></div>
+<div class="row">
+{categories.map((c) => <a class="card" href={`${DOCS}/categories/${c.slug}/`} style="flex:1 1 240px"><span class="row" style="justify-content:space-between; align-items:baseline"><strong style="color:var(--text-strong)">{c.name}</strong><span class="mono" style="font-size:14px; color:var(--link)">{c.total}</span></span></a>)}
+</div>
+<p class="soft">Every artifact has a page that says in plain words what it is, why it matters, and what each column of its table holds.</p>
+</section>
+
+<section class="wrap stack" id="checked">
+<h2>Checked, not claimed</h2>
+<p class="soft">Each artifact is set beside an established forensic tool, field by field and on the same machine, before it counts as done. Where a check was made on made-up data only, the page for that artifact says so.</p>
+<div class="scroll"><table class="t"><thead><tr><th>System</th><th>Parsed</th><th>Set beside</th></tr></thead>
+<tbody>{systems.map((s) => <tr><td><a href={`${DOCS}/systems/${s.id}/`}>{s.name}</a></td><td class="mono">{counts[s.id].parsed} of {counts[s.id].defined}</td><td>{s.beside}</td></tr>)}</tbody></table></div>
+</section>
+
+<section class="wrap row">
+<div class="callout stack" style="--gap:8px; flex:1 1 320px"><h3>What it is not</h3><p>A forensics tool only. It does not monitor endpoints, block threats, or replace an EDR or XDR product. It does not take an image of memory or of a disk.</p></div>
+<div class="callout stack" style="--gap:8px; flex:1 1 320px"><h3>A package holds sensitive data</h3><p>Browser history, account names, logs and more from the machine it ran on. Treat a package as you would the machine itself. <a href="/security/">What a package can give away</a></p></div>
+</section>
+
+<section class="wrap stack" id="start">
+<h2>Get started</h2>
+<p class="soft">There is no download yet: Forensickle is in alpha and is built from its source, which takes about ten minutes the first time. Run it on a machine you are free to experiment with.</p>
+<div class="row">
+<a class="card stack" href="/get-started/#windows" style="--gap:6px; flex:1 1 240px"><strong style="color:var(--text-strong)">Windows</strong><span class="soft" style="font-size:15px">The system furthest along. A window or a command line.</span></a>
+<a class="card stack" href="/get-started/#macos" style="--gap:6px; flex:1 1 240px"><strong style="color:var(--text-strong)">macOS</strong><span class="soft" style="font-size:15px">An application for Apple silicon and Intel, macOS 12 to 27.</span></a>
+<a class="card stack" href="/get-started/#linux" style="--gap:6px; flex:1 1 240px"><strong style="color:var(--text-strong)">Linux</strong><span class="soft" style="font-size:15px">One file with everything inside it, for the command line.</span></a>
+</div>
+<div class="row"><a class="btn primary" href="/get-started/">The full guide</a><a class="btn" href={SOURCE}>The source</a></div>
+</section>
+
+</main>
+</Base>
+<style>
+.hero { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:40px; align-items:center; }
+.hero h1 { font-size:clamp(34px,5vw,52px); line-height:1.08; }
+.figure { display:block; font-size:34px; color:var(--text-strong); }
+@media (max-width:860px) { .hero { grid-template-columns:1fr; } }
+</style>

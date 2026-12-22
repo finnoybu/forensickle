@@ -2145,11 +2145,7 @@ impl Parser for AiToolCredentials {
                             let digest: String =
                                 hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
                             put(&mut entry, "sha256", json!(digest));
-                            put(
-                                &mut entry,
-                                "size",
-                                json!(source.size.unwrap_or(held.len() as u64)),
-                            );
+                            put(&mut entry, "size", json!(held.len() as u64));
                             match String::from_utf8(held) {
                                 Ok(text) => {
                                     put(&mut entry, "is_text", json!(true));

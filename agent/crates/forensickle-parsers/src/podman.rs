@@ -38,9 +38,8 @@
 //! `storage_container`: each container the storage library keeps a
 //! filesystem for (`<driver>-containers/containers.json`): `container_id`,
 //! `container_name` (and any other names in `names`), `image_id`,
-//! `image`, `created`. Read whatever Podman's own database is; an older
-//! Podman's BoltDB database (`bolt_state.db`) is not read, and these are
-//! then the containers that can be seen.
+//! `image`, `created`. Read whatever Podman's own database is, so these
+//! are the containers that can be seen where that database cannot be read.
 //!
 //! `image`: one for each name an image is known by
 //! (`<driver>-images/images.json`): `image_name`, `image_id`, `digest`,

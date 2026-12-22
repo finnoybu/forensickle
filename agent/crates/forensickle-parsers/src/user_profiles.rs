@@ -28,7 +28,7 @@
 //! # `recent_apps`
 //!
 //! `Software\Microsoft\Windows\CurrentVersion\Search\RecentApps` has a key
-//! for each app opened from the search on Windows 10 before version 1607:
+//! for each app opened from the search on some versions of Windows 10:
 //! when it was last opened and how often, and under `RecentItems` the
 //! files opened with it.
 //!

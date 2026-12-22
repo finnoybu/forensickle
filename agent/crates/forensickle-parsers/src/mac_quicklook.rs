@@ -30,7 +30,8 @@
 //!   folder, file_name    the file the thumbnail is of
 //!   fs_id                the file as the file system knew it: the
 //!                        volume and the file's number, as kept
-//!   inode                the file's number, taken from `fs_id`
+//!   inode                the file's number: from `fs_id` in the older
+//!                        cache, the cache's own `fileId` in the newer
 //!   version              the file's version the thumbnail is of, as kept
 //!   file_size, file_modified, extension, generator
 //!                        of the file at that version, where the cache
