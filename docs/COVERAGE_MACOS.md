@@ -174,10 +174,10 @@ root with Full Disk Access. The collector was then run whole on 13, 14,
 15, 26 and 27, and came to no error on any. The scripts are in `probe/`
 on the branch `probe/macos-paths`.
 
-Of the 186 artifacts kept in files, 161 were found on at least one of the
-systems. The 25 found on none are programs or features none of them had:
-browsers and cloud storage not installed, a device backup, an exported
-file system, a system extension.
+Of the 186 artifacts kept in files, 162 were found on at least one of the
+systems. The 24 found on none are programs or features none of them had:
+browsers, AI tools and cloud storage not installed, a device backup, a
+system extension, a startup item.
 
 Where a definition did not name the place, it now does:
 
