@@ -10,7 +10,7 @@ export function GET() {
       id: a.id,
       name: a.name,
       category: a.category,
-      page: `https://docs.forensickle.com/artifacts/${a.id}/`,
+      page: `${import.meta.env.PUBLIC_DOCS_URL || 'https://docs.forensickle.com'}/artifacts/${a.id}/`,
       summary: a.article?.summary ?? a.description,
       row: a.row ?? null,
       tags: a.tags,

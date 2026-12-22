@@ -2,11 +2,20 @@
   "name": "forensickle-sites",
   "private": true,
   "description": "The two Forensickle sites: www (what it is and how to get it) and docs (the reference to every artifact).",
-  "workspaces": ["www", "docs"],
+  "workspaces": [
+    "www",
+    "docs"
+  ],
   "scripts": {
     "data": "python3 scripts/build_data.py",
     "build": "npm run data && npm run build -w www && npm run build -w docs",
     "dev:www": "npm run dev -w www",
-    "dev:docs": "npm run dev -w docs"
+    "dev:docs": "npm run dev -w docs",
+    "deploy:www": "wrangler pages deploy www/dist --project-name forensickle-www --branch main",
+    "deploy:docs": "wrangler pages deploy docs/dist --project-name forensickle-docs --branch main",
+    "deploy": "npm run build && npm run deploy:www && npm run deploy:docs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
   }
 }

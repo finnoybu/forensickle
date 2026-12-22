@@ -5,8 +5,10 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import './tokens.css';
 const { title, description, site = 'docs', version } = Astro.props;
-const www = site === 'www' ? '' : 'https://www.forensickle.com';
-const docs = site === 'docs' ? '' : 'https://docs.forensickle.com';
+const WWW = import.meta.env.PUBLIC_WWW_URL || 'https://www.forensickle.com';
+const DOCS = import.meta.env.PUBLIC_DOCS_URL || 'https://docs.forensickle.com';
+const www = site === 'www' ? '' : WWW;
+const docs = site === 'docs' ? '' : DOCS;
 const full = site === 'docs' ? `${title} · Forensickle docs` : title;
 ---
 <!doctype html>
@@ -16,6 +18,7 @@ const full = site === 'docs' ? `${title} · Forensickle docs` : title;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{full}</title>
 <meta name="description" content={description}>
+{import.meta.env.PUBLIC_NOINDEX && <meta name="robots" content="noindex, nofollow">}
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script is:inline>
 // Before the page paints, so a chosen theme does not flash.

@@ -4,7 +4,7 @@ Two static sites, built from this folder:
 
 | Folder | Site | What it is |
 | --- | --- | --- |
-| `www/` | www.forensickle.com | What Forensickle is, how it works and how to get it. Not yet written |
+| `www/` | www.forensickle.com | What Forensickle is, how it works and how to get it |
 | `docs/` | docs.forensickle.com | The reference: a page for every artifact, by category, by system, and every column |
 | `shared/` | both | The look they share: colours, type, the header and footer |
 | `scripts/` | | `build_data.py`, which gathers what the pages say |
@@ -34,9 +34,26 @@ Search is Pagefind: its index is made when the site is built and it runs
 in the visitor's browser. No page asks any other company's server for
 anything: the fonts are served from the site itself.
 
+## Deploying
+
+Each site is a folder of static files (`www/dist`, `docs/dist`) and is
+put on Cloudflare Pages as it stands, from a machine that has built it:
+the reference needs the agent built, so it is not built by the host.
+
+```
+npx wrangler login                 # once, in a browser
+PUBLIC_WWW_URL=https://forensickle-www.pages.dev \
+PUBLIC_DOCS_URL=https://forensickle-docs.pages.dev \
+PUBLIC_NOINDEX=1 npm run deploy    # a preview: the two point at each other
+npm run deploy                     # the real addresses
+```
+
+`PUBLIC_WWW_URL` and `PUBLIC_DOCS_URL` say where the two sites are, for
+the links between them. `PUBLIC_NOINDEX` asks search engines to stay
+away, and a `pages.dev` address is always served with that request.
+`public/_headers` in each site sets the security headers: nothing is
+loaded from anywhere but the site itself.
+
 ## What is not here yet
 
-- The main site's pages.
-- What each column means. A page lists its columns; the meanings are to
-  be written as data beside each artifact's definition, with a test that
-  fails when a column has none.
+- The sites are not public. `kb.forensickle.com` is to redirect to the reference.
