@@ -17,13 +17,25 @@
 # Without it the bundle runs only on the kind of Mac that built it. The
 # two may be given together.
 #
-# The bundle is written to agent/target/release/Forensickle.app. It is
-# signed ad hoc and not notarized, so a Mac it is sent to will not open it
-# until the person allows it (Privacy & Security, Open Anyway). A bundle
-# that opens without that has to be signed with a Developer ID and
-# notarized, which this does not do.
+# The bundle is written to agent/target/release/Forensickle.app.
+#
+# Signing. If the keychain holds a "Developer ID Application" identity the
+# bundle is signed with it, with the hardened runtime and a timestamp from
+# Apple, which is what notarization asks for. A bundle signed so is known
+# to macOS as the same program from one build to the next, so Full Disk
+# Access given to it once stays given. Without such an identity the bundle
+# is signed ad hoc, as it always was: it runs on the Mac that built it,
+# another Mac will not open it until the person allows it (Privacy &
+# Security, Open Anyway), and each build is a new program to macOS.
+#
+# Neither is notarized here. A bundle signed with a Developer ID and not
+# notarized still has to be allowed by hand on another Mac.
 #
 # FORENSICKLE_BUNDLE_ID names the bundle, if set.
+# FORENSICKLE_SIGN_IDENTITY chooses the identity: a name or a hash as
+# `security find-identity -v -p codesigning` lists it, or `-` for ad hoc
+# whatever the keychain holds. No identity is named in this file: whose
+# the build is comes from the keychain of whoever builds it.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -100,7 +112,25 @@ cp "$program" "$new/Contents/MacOS/forensickle-agent"
 cp "$work/Forensickle.icns" "$new/Contents/Resources/Forensickle.icns"
 sed -e "s/@VERSION@/$version/g" -e "s/@BUNDLE_ID@/$bundle_id/g" \
     "$here/Info.plist" > "$new/Contents/Info.plist"
-codesign --force --sign - "$new" >/dev/null 2>&1
+identity=${FORENSICKLE_SIGN_IDENTITY:-}
+if [ -z "$identity" ]; then
+    # The first valid Developer ID Application identity, by its hash.
+    identity=$(security find-identity -v -p codesigning 2>/dev/null \
+        | awk '/"Developer ID Application: /{print $2; exit}')
+fi
+if [ -z "$identity" ] || [ "$identity" = "-" ]; then
+    codesign --force --sign - "$new" >/dev/null 2>&1
+    echo "signed ad hoc: this Mac only, and a new program to macOS at each build" >&2
+else
+    # The first use of the key asks, in a window, whether codesign may
+    # use it. A refusal or a missing timestamp server ends the build here.
+    if ! codesign --force --options runtime --timestamp --sign "$identity" "$new" 2>"$work/sign.err"; then
+        cat "$work/sign.err" >&2
+        echo "error: the bundle could not be signed with $identity" >&2
+        exit 1
+    fi
+    echo "signed with a Developer ID, hardened runtime; not notarized" >&2
+fi
 
 mkdir -p "$release"
 rm -rf "$app"
