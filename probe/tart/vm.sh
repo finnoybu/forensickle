@@ -120,7 +120,7 @@ probe)
     ;;
 nudge)
     ip=$(up)
-    ssh "${opts[@]}" "$user@$ip" 'sudo -n zsh -s' <"$here/../nudge.zsh"
+    ssh "${opts[@]}" "$user@$ip" "sudo -n env PROBE_PASSWORD='$password' zsh -s" <"$here/../nudge.zsh"
     ;;
 *) log "unknown stage $stage"; exit 1 ;;
 esac

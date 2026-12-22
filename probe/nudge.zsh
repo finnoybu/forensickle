@@ -156,7 +156,9 @@ if [[ -n $console_user ]]; then
     print "$console_user ALL=(ALL) PASSWD: /usr/bin/true" > /etc/sudoers.d/zz-probe-ts
     chmod 440 /etc/sudoers.d/zz-probe-ts
     as_user sudo -k 2>/dev/null
-    print probe | within 30 as_user sudo -S -p '' /usr/bin/true 2>/dev/null
+    # The account's password is the probe's own on the Intel VMs; another
+    # is given in PROBE_PASSWORD (the Tart images' is `admin`).
+    print -r -- "${PROBE_PASSWORD:-probe}" | within 30 as_user sudo -S -p '' /usr/bin/true 2>/dev/null
     rm -f /etc/sudoers.d/zz-probe-ts
 
     # Finder shown a folder and quit, so it writes the folder's .DS_Store.
