@@ -1,7 +1,10 @@
 ---
+// An artifact's page, written as an article for someone who does not do
+// forensics: what the thing is, why it matters, what its table shows,
+// where it comes from. The facts sit in a box at the side, as in an
+// encyclopedia, and the page reads top to bottom as prose.
 import Base from '../../../../shared/Base.astro';
-import ArtifactCard from '../../components/ArtifactCard.astro';
-import { version, categories, artifacts, systemsOf, PROFILE, SOURCE, words, byName, rich, explained } from '../../lib/data.js';
+import { version, categories, artifacts, systemsOf, PROFILE, SOURCE, byName, rich, firstLine } from '../../lib/data.js';
 export function getStaticPaths() {
   return artifacts.map((a) => ({ params: { id: a.id }, props: { artifact: a } }));
 }
@@ -9,6 +12,8 @@ const { artifact } = Astro.props;
 const systems = systemsOf(artifact);
 const category = categories.find((c) => c.name === artifact.category);
 const parsedOn = systems.filter((s) => artifact.systems[s.id].parsed);
+const article = artifact.article;
+
 // One table for the systems that report the same columns, and one more
 // for each that reports others.
 const tables = [];
@@ -18,67 +23,65 @@ for (const s of parsedOn) {
   const same = tables.find((t) => t.key === key);
   if (same) same.systems.push(s); else tables.push({ key, systems: [s], columns });
 }
+const list = (names) => names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names.at(-1);
+const profiles = [...new Set(systems.map((s) => artifact.systems[s.id].profile).filter(Boolean))];
+const tools = [...new Set(systems.flatMap((s) => artifact.systems[s.id].compared_with))];
+const kinds = [...new Set(systems.map((s) => SOURCE[artifact.systems[s.id].source_type] ?? artifact.systems[s.id].source_type))];
 const related = byName(artifacts.filter((a) => a.id !== artifact.id && (
   (artifact.family && a.family === artifact.family) ||
-  (a.category === artifact.category && a.tags.some((t) => artifact.tags.includes(t)))
+  (a.category === artifact.category && a.tags.filter((t) => artifact.tags.includes(t)).length >= 2)
 ))).slice(0, 6);
 const experimental = artifact.category === 'AI Tools';
 ---
-<Base title={artifact.name} description={artifact.description.slice(0, 155)} version={version}>
-<div class="wide page">
-<main class="stack" style="--gap:28px" data-pagefind-body>
+<Base title={artifact.name} description={(article?.summary ?? artifact.description).slice(0, 155)} version={version}>
+<div class="wide article-page">
+<article data-pagefind-body>
 <nav class="crumbs" aria-label="Where you are" data-pagefind-ignore><a href="/">Docs</a><span>/</span><a href={`/categories/${category.slug}/`}>{category.name}</a><span>/</span><span>{artifact.name}</span></nav>
 
-<div class="stack" style="--gap:14px">
 <h1>{artifact.name}</h1>
-<p class="lead">{artifact.description}</p>
-<div class="row" style="--gap:8px">
-<span class={`badge ${parsedOn.length ? 'good' : ''}`}>{parsedOn.length === systems.length ? 'Parsed and kept' : parsedOn.length ? 'Parsed on some systems' : 'Collected, not yet parsed'}</span>
-{systems.map((s) => <span class="badge">{s.name}</span>)}
-{experimental && <span class="badge warn">Experimental</span>}
-{artifact.only_when_asked && <span class="badge warn">Only when asked for</span>}
-<span class="badge id" data-pagefind-meta="id">{artifact.id}</span>
-</div>
-</div>
+<p class="summary" set:html={rich(article?.summary ?? artifact.description)} />
 
-<div class="row">
-<div class="card fact"><span class="eyebrow">Category</span><a href={`/categories/${category.slug}/`}>{category.name}</a></div>
-<div class="card fact"><span class="eyebrow">Tags</span><span>{artifact.tags.map(words).join(', ') || 'None'}</span></div>
-</div>
+<aside class="infobox" aria-label="At a glance" data-pagefind-ignore>
+<h2>At a glance</h2>
+<dl>
+<dt>Found on</dt><dd>{list(systems.map((s) => s.name))}</dd>
+<dt>Kind of evidence</dt><dd><a href={`/categories/${category.slug}/`}>{category.name}</a></dd>
+<dt>Comes from</dt><dd>{list(kinds)}</dd>
+<dt>Collected in</dt><dd>{profiles.length ? list(profiles.map((p) => PROFILE[p])) : 'Only when asked for by name'}</dd>
+<dt>In the report</dt><dd>{parsedOn.length === systems.length ? 'A table you can read' : parsedOn.length ? `A table on ${list(parsedOn.map((s) => s.name))}; kept as files elsewhere` : 'Kept as files, not yet a table'}</dd>
+<dt>Checked against</dt><dd>{tools.length ? list(tools) : 'No other tool yet'}</dd>
+<dt>Name in a package</dt><dd><code>{artifact.id}</code></dd>
+</dl>
+{experimental && <p class="flag">Experimental. Checked on one install of the tool.</p>}
+</aside>
 
-<section class="stack" id="where">
-<h2>Where it is found</h2>
-{systems.map((s) => {
-  const on = artifact.systems[s.id];
-  return (
-  <div class="stack" style="--gap:10px">
-  <h3 id={`on-${s.id}`}>{s.name}</h3>
-  <p class="soft" style="font-size:15px">{SOURCE[on.source_type] ?? on.source_type}. {on.profile ? `Collected by: ${PROFILE[on.profile]}.` : 'In no profile: collected only when asked for by name.'}</p>
-  {on.paths.length > 0 ? (
-    <ul class="paths">{on.paths.map((path) => <li class="path">{path}</li>)}</ul>
-  ) : (
-    <p class="soft" style="font-size:15px">Read from the running system; there is no file.</p>
-  )}
-  </div>
-  );
-})}
+{article?.what && (
+<section id="what">
+<h2>What it is</h2>
+{article.what.map((p) => <p set:html={rich(p)} />)}
 </section>
+)}
 
-<section class="stack" id="table">
-<h2>What the table shows</h2>
-{artifact.row && <p class="soft" set:html={rich(artifact.row)} />}
+{article?.why && (
+<section id="why">
+<h2>Why it matters</h2>
+{article.why.map((p) => <p set:html={rich(p)} />)}
+</section>
+)}
+
+<section id="table">
+<h2>What you will see</h2>
 {parsedOn.length === 0 ? (
-  <p class="soft">This artifact is collected as files and not yet read into a table.</p>
+  <p>Forensickle keeps a copy of these files in the package but does not yet turn them into a table. You can open the files themselves with another tool.</p>
 ) : (
-  tables.map((t) => (
-  <div class="stack" style="--gap:12px">
-  {tables.length > 1 && <h3>{t.systems.map((s) => s.name).join(' and ')}</h3>}
-  {explained(t.columns) < t.columns.length && (
-    <p class="quiet" style="font-size:14px">{explained(t.columns) === 0 ? 'The columns of this table are listed below. Their descriptions are still to be written.' : `${explained(t.columns)} of ${t.columns.length} columns are described so far. The rest are still to be written.`}</p>
-  )}
+  <>
+  <p>{artifact.row ? <Fragment set:html={rich(artifact.row)} /> : 'In the report this artifact is a table.'} {tables.length === 1 ? 'Each row has these columns:' : 'The columns differ from one system to another:'}</p>
+  {tables.map((t) => (
+  <div class="tablewrap">
+  {tables.length > 1 && <h3>On {list(t.systems.map((s) => s.name))}</h3>}
   <div class="scroll">
   <table class="t columns">
-  <thead><tr><th scope="col" style="width:20%">Column</th><th scope="col" style="width:55%">Description</th><th scope="col" style="width:25%">Example</th></tr></thead>
+  <thead><tr><th scope="col" style="width:22%">Column</th><th scope="col" style="width:53%">Description</th><th scope="col" style="width:25%">Example</th></tr></thead>
   <tbody>
   {t.columns.map((c) => (
     <tr id={`${t.systems[0].id}-${c.name}`}>
@@ -91,77 +94,97 @@ const experimental = artifact.category === 'AI Tools';
   </table>
   </div>
   </div>
-  ))
+  ))}
+  </>
 )}
 </section>
 
-{artifact.reading.length > 0 && (
-<section class="stack" id="reading">
-<h2>Reading it</h2>
-<ul class="reading">{artifact.reading.map((line) => <li set:html={rich(line)} />)}</ul>
+{article?.notes && (
+<section id="notes">
+<h2>Good to know</h2>
+<ul>{article.notes.map((n) => <li set:html={rich(n)} />)}</ul>
 </section>
 )}
 
-<section class="stack" id="checked">
-<h2>How it was checked</h2>
-<div class="scroll">
-<table class="t">
-<thead><tr><th scope="col" style="width:25%">System</th><th scope="col" style="width:75%">Set beside</th></tr></thead>
-<tbody>
+<section id="where">
+<h2>Where it comes from</h2>
 {systems.map((s) => {
   const on = artifact.systems[s.id];
-  return <tr><th scope="row" style="color:var(--text-strong)">{s.name}</th><td>{on.compared_with.length ? on.compared_with.join(', ') : on.parsed ? 'No comparison with another tool is recorded for this system.' : 'Not parsed, so there is nothing to compare.'}</td></tr>;
+  return (
+  <div class="where">
+  {systems.length > 1 && <h3>{s.name}</h3>}
+  {on.paths.length > 0 ? (
+    <>
+    <p>{systems.length > 1 ? '' : `On ${s.name}, `}{on.paths.length === 1 ? 'Forensickle reads this from one place:' : `Forensickle looks in ${on.paths.length} places:`}</p>
+    <ul class="paths">{on.paths.map((path) => <li><code>{path}</code></li>)}</ul>
+    </>
+  ) : (
+    <p>{systems.length > 1 ? 'Forensickle' : `On ${s.name}, Forensickle`} asks the running system for this when the collection is made. There is no file behind it.</p>
+  )}
+  </div>
+  );
 })}
-</tbody>
-</table>
-</div>
-<p class="quiet" style="font-size:14px">A comparison sets Forensickle's result beside another tool's, field by field, on the same machine. The results are in the project's parity notes.</p>
+</section>
+
+<section id="checked">
+<h2>How we know it is right</h2>
+{tools.length ? (
+  <p>Forensickle's result for this artifact was set beside {list(tools)}, column by column and on the same machine, {systems.filter((s) => artifact.systems[s.id].compared_with.length).length === systems.length ? 'on every system it is found on' : `on ${list(systems.filter((s) => artifact.systems[s.id].compared_with.length).map((s) => s.name))}`}.</p>
+) : (
+  <p>No other tool has been set beside Forensickle for this artifact yet. It is tested against made-up data, which shows the reading works but not that it matches what another tool would say.</p>
+)}
 </section>
 
 {related.length > 0 && (
-<section class="stack" id="related" data-pagefind-ignore>
-<h2>Related artifacts</h2>
-<div class="row">{related.map((a) => <ArtifactCard artifact={a} />)}</div>
+<section id="related" data-pagefind-ignore>
+<h2>See also</h2>
+<ul class="seealso">{related.map((a) => <li><a href={`/artifacts/${a.id}/`}>{a.name}</a><span class="quiet">: {firstLine(a.description)}</span></li>)}</ul>
 </section>
 )}
-</main>
 
-<aside class="toc stack" style="--gap:8px" aria-label="On this page">
-<span class="eyebrow">On this page</span>
-<a href="#where">Where it is found</a>
-<a href="#table">What the table shows</a>
-{artifact.reading.length > 0 && <a href="#reading">Reading it</a>}
-<a href="#checked">How it was checked</a>
-{related.length > 0 && <a href="#related">Related artifacts</a>}
-<span class="quiet" style="margin-top:14px">As of version {version}</span>
-</aside>
+<p class="quiet foot">This page describes Forensickle {version}.</p>
+</article>
 </div>
 </Base>
 <style is:global>
-.page { display: flex; flex-wrap: wrap; gap: 0 48px; padding-block: 28px 0; }
-.page > main { flex: 999 1 560px; min-width: 0; }
-.page > .toc { flex: 1 1 200px; font-size: 14px; padding-top: 8px; }
-.page > .toc a { color: var(--text-soft); text-decoration: none; }
-.page > .toc a:hover { color: var(--link); }
-.card.fact { flex: 1 1 220px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
-ul.paths, ul.columns { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-ul.reading { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; color: var(--text-soft); font-size: 16px; }
+.article-page { padding-block: 28px 0; }
+.article-page article { max-width: 1040px; }
+.article-page h1 { margin-top: 14px; font-size: clamp(32px, 5vw, 44px); }
+.article-page .summary { font-size: 20px; line-height: 1.5; color: var(--text-soft); margin: 14px 0 26px; max-width: 34em; }
+.article-page section { margin-top: 36px; max-width: 46em; }
+.article-page section#table { max-width: none; }
+.article-page section#table > p { max-width: 46em; }
+.article-page h2 { font-size: 26px; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.article-page h3 { margin: 22px 0 8px; }
+.article-page section p { margin: 0 0 14px; }
+.article-page section ul { margin: 0 0 14px; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; }
+.article-page code { font-size: .92em; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+.infobox { float: right; width: 320px; max-width: 100%; margin: 0 0 20px 36px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; font-size: 15px; }
+.infobox h2 { font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-quiet); border: 0; padding: 0; margin: 0 0 10px; }
+.infobox dl { margin: 0; }
+.infobox dt { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--text-quiet); margin-top: 12px; }
+.infobox dt:first-child { margin-top: 0; }
+.infobox dd { margin: 2px 0 0; color: var(--text-strong); }
+.infobox .flag { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--warn-fg); font-size: 14px; }
+.tablewrap { margin-top: 6px; clear: both; }
+ul.paths { list-style: none; padding-left: 0 !important; }
+ul.seealso { list-style: none; padding-left: 0 !important; }
+.article-page .foot { margin-top: 40px; font-size: 14px; }
 table.columns th.col { font-family: var(--mono); font-weight: 500; color: var(--good-fg); font-size: 14px; overflow-wrap: anywhere; }
 table.columns td.example { font-family: var(--mono); font-size: 13px; color: var(--text-soft); overflow-wrap: anywhere; }
-table.columns code, ul.reading code, .lead code { font-size: .92em; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 4px; padding: 1px 5px; }
 table.columns tr:target th, table.columns tr:target td { background: var(--good-bg); }
-/* On a phone a table of four columns does not fit: each column of the
-   artifact becomes a card, its description and example under their own labels. */
+@media (max-width: 860px) {
+  .infobox { float: none; width: auto; margin: 0 0 8px; }
+}
 @media (max-width: 720px) {
   table.columns, table.columns tbody, table.columns tr, table.columns th, table.columns td { display: block; width: auto !important; }
   table.columns thead { position: absolute; left: -9999px; }
   table.columns tr { padding: 14px 16px; border-top: 1px solid var(--line-soft); }
   table.columns tr:first-child { border-top: 0; }
   table.columns th, table.columns td { padding: 0; border: 0; }
-  table.columns th.col { font-size: 16px; margin-bottom: 8px; }
-  table.columns td { margin-top: 8px; }
+  table.columns th.col { font-size: 16px; margin-bottom: 6px; }
+  table.columns td { margin-top: 6px; }
   table.columns td:empty { display: none; }
-  table.columns td::before { content: attr(data-label); display: block; font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-quiet); margin-bottom: 2px; }
+  table.columns td.example::before { content: "Example: "; font-family: var(--sans); color: var(--text-quiet); }
 }
-main .row > a.card { flex: 1 1 280px; min-width: 0; }
 </style>

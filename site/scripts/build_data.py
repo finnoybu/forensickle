@@ -93,7 +93,7 @@ def described(artifact: str, shared: dict) -> tuple[dict, dict]:
     path = FIELDS / f"{artifact}.json"
     own = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     columns = {**shared, **own.get("columns", {})}
-    about = {"row": own.get("row"), "reading": own.get("reading", []), "written": path.is_file()}
+    about = {"row": own.get("row"), "article": own.get("article"), "written": path.is_file()}
     return columns, about
 
 
@@ -165,7 +165,7 @@ def main() -> int:
             "family": d.get("family"),
             "only_when_asked": bool(d.get("only_when_asked")),
             "row": about["row"],
-            "reading": about["reading"],
+            "article": about["article"],
             "systems": systems,
         })
     for platform in PLATFORMS:
