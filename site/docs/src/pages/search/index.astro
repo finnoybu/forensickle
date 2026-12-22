@@ -1,13 +1,19 @@
 ---
 import Base from '../../../../shared/Base.astro';
+import '../../../../shared/look.css';
 import { version } from '../../lib/data.js';
 ---
 <Base title="Search" description="Search every artifact Forensickle reads." version={version}>
-<main class="wrap stack" style="--gap:20px; padding-block:28px 0">
+<main class="page">
+<section class="band head"><div class="wrap full"><div class="stack" style="--gap:14px">
+<nav class="crumbs" aria-label="Where you are"><a href="/">Docs</a><span>/</span><span>Search</span></nav>
 <h1>Search</h1>
-<p class="quiet" style="font-size:14px">Search runs in your browser, over an index that came with the page. Nothing you type is sent anywhere.</p>
+<p class="hint">Search runs in your browser, over an index that came with the page. Nothing you type is sent anywhere.</p>
+</div></div></section>
+<section class="band slim" style="border-top:0"><div class="wrap full">
 <div id="search"></div>
-<noscript><p>Search needs scripting. Without it, browse <a href="/">by category or system</a>.</p></noscript>
+<noscript><p>Search needs scripting. Without it, browse <a href="/">by question, system or kind of evidence</a>.</p></noscript>
+</div></section>
 </main>
 <link rel="stylesheet" href="/pagefind/pagefind-ui.css">
 <script is:inline src="/pagefind/pagefind-ui.js"></script>

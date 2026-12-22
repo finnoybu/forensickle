@@ -4,6 +4,7 @@
 // where it comes from. The facts sit in a box at the side, as in an
 // encyclopedia, and the page reads top to bottom as prose.
 import Base from '../../../../shared/Base.astro';
+import '../../../../shared/look.css';
 import { version, categories, artifacts, systemsOf, PROFILE, SOURCE, byName, rich, firstLine } from '../../lib/data.js';
 export function getStaticPaths() {
   return artifacts.map((a) => ({ params: { id: a.id }, props: { artifact: a } }));
@@ -34,12 +35,14 @@ const related = byName(artifacts.filter((a) => a.id !== artifact.id && (
 const experimental = artifact.category === 'AI Tools';
 ---
 <Base title={artifact.name} description={(article?.summary ?? artifact.description).slice(0, 155)} version={version}>
-<div class="wide article-page">
-<article data-pagefind-body>
+<div data-pagefind-body>
+<section class="band head"><div class="wide"><div class="stack" style="--gap:14px">
 <nav class="crumbs" aria-label="Where you are" data-pagefind-ignore><a href="/">Docs</a><span>/</span><a href={`/categories/${category.slug}/`}>{category.name}</a><span>/</span><span>{artifact.name}</span></nav>
-
 <h1>{artifact.name}</h1>
-<p class="summary" set:html={rich(article?.summary ?? artifact.description)} />
+<p class="lead" style="max-width:38em" set:html={rich(article?.summary ?? artifact.description)} />
+</div></div></section>
+<div class="wide article-page">
+<article>
 
 <aside class="infobox" aria-label="At a glance" data-pagefind-ignore>
 <h2>At a glance</h2>
@@ -145,6 +148,7 @@ const experimental = artifact.category === 'AI Tools';
 
 <p class="quiet foot">This page describes Forensickle {version}.</p>
 </article>
+</div>
 </div>
 </Base>
 <style is:global>

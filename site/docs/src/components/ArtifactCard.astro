@@ -1,12 +1,10 @@
 ---
 import { firstLine, systemsOf } from '../lib/data.js';
 const { artifact } = Astro.props;
+const HUE = { windows: 'h-blue', macos: 'h-violet', linux: 'h-amber' };
 ---
-<a class="card" href={`/artifacts/${artifact.id}/`} data-systems={systemsOf(artifact).map((s) => s.id).join(' ')}>
-<span class="row" style="--gap:8px; align-items:baseline; justify-content:space-between">
-<strong style="font-size:18px; color:var(--text-strong)">{artifact.name}</strong>
-<span class="mono quiet" style="font-size:12px">{artifact.id}</span>
-</span>
-<span class="soft" style="font-size:15px">{firstLine(artifact.description)}</span>
-<span class="row" style="--gap:6px">{systemsOf(artifact).map((s) => <span class="badge">{s.name}</span>)}</span>
+<a class="item" href={`/artifacts/${artifact.id}/`} data-systems={systemsOf(artifact).map((s) => s.id).join(' ')}>
+<strong>{artifact.name}</strong>
+<span class="say">{firstLine(artifact.article?.summary ?? artifact.description)}</span>
+<span class="on">{systemsOf(artifact).map((s) => <span class={`chip ${HUE[s.id]}`}>{s.name}</span>)}</span>
 </a>

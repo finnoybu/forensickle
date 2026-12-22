@@ -1,5 +1,6 @@
 ---
 import Base from '../../../../shared/Base.astro';
+import '../../../../shared/look.css';
 import ArtifactCard from '../../components/ArtifactCard.astro';
 import SystemFilter from '../../components/SystemFilter.astro';
 import { version, categories, artifacts, byName } from '../../lib/data.js';
@@ -10,19 +11,15 @@ const { category } = Astro.props;
 const list = byName(artifacts.filter((a) => a.category === category.name));
 ---
 <Base title={category.name} description={`The ${category.total} ${category.name} artifacts Forensickle reads, with the systems each is found on.`} version={version}>
-<main class="wrap stack" style="--gap:24px; padding-block:28px 0">
+<main class="page">
+<section class="band head"><div class="wrap full"><div class="stack" style="--gap:14px">
 <nav class="crumbs" aria-label="Where you are"><a href="/">Docs</a><span>/</span><span>{category.name}</span></nav>
-<div class="stack" style="--gap:12px">
 <h1>{category.name}</h1>
 <p class="lead">{category.total} artifacts: {category.windows} on Windows, {category.macos} on macOS, {category.linux} on Linux.</p>
-</div>
+</div></div></section>
+<section class="band slim" style="border-top:0"><div class="wrap full"><div class="stack" style="--gap:22px">
 <SystemFilter total={list.length} />
-<div class="row">
-{list.map((a) => <ArtifactCard artifact={a} />)}
-</div>
+<div class="listing">{list.map((a) => <ArtifactCard artifact={a} />)}</div>
+</div></div></section>
 </main>
 </Base>
-<style is:global>
-main .row > a.card { flex: 1 1 320px; min-width: 0; }
-a.card[hidden] { display: none; }
-</style>

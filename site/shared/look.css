@@ -153,3 +153,30 @@
 .band.head .jump a { color: #7cf0b0; }
 .guide h2 { border-top: 3px solid var(--hue, var(--line)); }
 .guide h2 small { display: block; font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: .06em; color: var(--hue, var(--link)); text-transform: uppercase; margin-bottom: 8px; }
+
+/* The docs, in the same hand. */
+.band.head .crumbs, .band.head .crumbs a { color: #9fd9b8; }
+.band.head .crumbs a:hover { color: #ffffff; }
+.band.head .search { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.28); color: #c5dccf; max-width: 720px; padding: 15px 18px; flex: none; }
+.band.head .search:focus-within { border-color: #3ddc84; }
+.band.head .search input { color: #ffffff; font-size: 17px; }
+.band.head .search input::placeholder { color: #9fbfae; }
+.band.head .hint { color: #9fbfae; font-size: 14px; }
+.band.head code { background: rgba(255,255,255,.1); border: 0; border-radius: 4px; padding: 1px 6px; color: #dff5e8; }
+.band.slim { padding-block: 48px; }
+.band.slim + .band.slim { padding-top: 0; border-top: 0; }
+.listing { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0 40px; }
+a.item { display: flex; flex-direction: column; gap: 6px; padding: 16px 0 18px; border-top: 1px solid var(--line); text-decoration: none; color: var(--text); min-width: 0; }
+a.item[hidden] { display: none; }
+a.item:hover strong { color: var(--link); }
+a.item strong { font-size: 17px; color: var(--text-strong); letter-spacing: -0.01em; }
+a.item .id { font-family: var(--mono); font-size: 12px; color: var(--text-quiet); }
+a.item .say { font-size: 15px; color: var(--text-soft); }
+a.item .on { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+a.item .chip { font-family: var(--sans); font-size: 12px; font-weight: 600; margin: 0; padding: 2px 9px; }
+.group-head { display: flex; align-items: baseline; gap: 12px; border-top: 3px solid var(--hue, var(--accent)); padding-top: 14px; margin-bottom: 6px; }
+.group-head h2 { font-size: 22px; } .group-head h2 a { color: inherit; text-decoration: none; }
+.group-head .c { font-family: var(--mono); font-size: 14px; color: var(--hue, var(--text-quiet)); }
+.infobox { border-top: 3px solid var(--accent) !important; border-radius: 6px !important; }
+.article-page h2 { border-bottom: 0 !important; padding-bottom: 0 !important; }
+.article-page section > h2::before { content: ""; display: block; width: 36px; height: 3px; border-radius: 2px; background: var(--accent); margin-bottom: 12px; }

@@ -1,5 +1,6 @@
 ---
 import Base from '../../../../shared/Base.astro';
+import '../../../../shared/look.css';
 import ArtifactCard from '../../components/ArtifactCard.astro';
 import { version, counts, categories, artifacts, SYSTEMS, byName } from '../../lib/data.js';
 export function getStaticPaths() {
@@ -7,23 +8,24 @@ export function getStaticPaths() {
 }
 const { system } = Astro.props;
 const mine = artifacts.filter((a) => a.systems[system.id]);
+const HUES = ['h-green', 'h-blue', 'h-amber', 'h-violet', 'h-teal', 'h-rose'];
 const groups = categories.map((c) => ({ ...c, list: byName(mine.filter((a) => a.category === c.name)) })).filter((g) => g.list.length);
 ---
 <Base title={`Artifacts on ${system.name}`} description={`Every forensic artifact Forensickle reads on ${system.name}, by category.`} version={version}>
-<main class="wrap stack" style="--gap:32px; padding-block:28px 0">
+<main class="page">
+<section class="band head"><div class="wrap full"><div class="stack" style="--gap:14px">
 <nav class="crumbs" aria-label="Where you are"><a href="/">Docs</a><span>/</span><span>{system.name}</span></nav>
-<div class="stack" style="--gap:12px">
 <h1>Artifacts on {system.name}</h1>
-<p class="lead">{counts[system.id].defined} artifacts, {counts[system.id].parsed} of them parsed into tables. The rest are collected as files and not yet read.</p>
-</div>
-{groups.map((g) => (
-<section class="stack">
-<h2 id={g.slug}><a href={`/categories/${g.slug}/`} style="color:inherit; text-decoration:none">{g.name}</a> <span class="quiet" style="font-size:16px; font-weight:400">{g.list.length}</span></h2>
-<div class="row">{g.list.map((a) => <ArtifactCard artifact={a} />)}</div>
+<p class="lead">{counts[system.id].defined} artifacts, {counts[system.id].parsed} of them parsed into tables.{counts[system.id].defined > counts[system.id].parsed ? " The rest are collected as files." : ""}</p>
+<p class="jump">{groups.map((g) => <a href={`#${g.slug}`}>{g.name}</a>)}</p>
+</div></div></section>
+<section class="band slim" style="border-top:0"><div class="wrap full"><div class="stack" style="--gap:44px">
+{groups.map((g, i) => (
+<section class={HUES[i % HUES.length]}>
+<div class="group-head"><h2 id={g.slug}><a href={`/categories/${g.slug}/`}>{g.name}</a></h2><span class="c">{g.list.length}</span></div>
+<div class="listing">{g.list.map((a) => <ArtifactCard artifact={a} />)}</div>
 </section>
 ))}
+</div></div></section>
 </main>
 </Base>
-<style is:global>
-main .row > a.card { flex: 1 1 320px; min-width: 0; }
-</style>

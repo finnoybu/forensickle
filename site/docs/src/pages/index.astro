@@ -1,62 +1,66 @@
 ---
 import Base from '../../../shared/Base.astro';
+import '../../../shared/look.css';
 import { version, counts, categories, SYSTEMS, QUESTIONS } from '../lib/data.js';
+const HUES = ['h-green', 'h-blue', 'h-amber', 'h-violet', 'h-teal', 'h-rose'];
+const HUE = { windows: 'h-blue', macos: 'h-violet', linux: 'h-amber' };
 ---
 <Base title="Artifact Reference" description="The reference to every forensic artifact Forensickle reads on Windows, macOS and Linux: where each is kept, and what each column of its table means." version={version}>
-<main class="wrap stack" style="--gap:44px; padding-block:48px 0">
-<section class="stack" style="--gap:18px; align-items:flex-start">
+<main class="page">
+<section class="band head"><div class="wrap full"><div class="stack" style="--gap:18px">
+<span class="kicker">Reference · version {version}</span>
 <h1>Forensickle Artifact Reference</h1>
-<p class="lead">Every artifact Forensickle, the forensic artifact harvester, reads: {counts.artifacts} across Windows, macOS and Linux. For each one: what it is, where it is kept on each system, the columns of its table, and how it was checked.</p>
-<form class="search" role="search" action="/search/" method="get" style="width:100%; max-width:720px; padding:16px 18px; border-color:var(--accent); flex:none">
+<p class="lead">Every artifact Forensickle, the forensic artifact harvester, reads: {counts.artifacts} across Windows, macOS and Linux. For each one: what it is, why it matters, where it is kept, and what every column of its table holds.</p>
+<form class="search" role="search" action="/search/" method="get">
 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-<input type="search" name="q" placeholder="Try chat.db, Prefetch, /etc/hosts or time_edited" aria-label="Search the docs" style="font-size:17px">
+<input type="search" name="q" placeholder="Try chat.db, Prefetch, /etc/hosts or time_edited" aria-label="Search the docs">
 </form>
-<p class="quiet" style="font-size:14px">Search runs in your browser. Nothing you type is sent anywhere.</p>
-</section>
+<p class="hint">Search runs in your browser. Nothing you type is sent anywhere.</p>
+</div></div></section>
 
-<section class="stack">
-<h2>By question</h2>
-<div class="row">
-{QUESTIONS.map((q) => (
-<a class="card" href={`/questions/${q.slug}/`} style="flex:1 1 300px; flex-direction:row; justify-content:space-between; align-items:baseline">
-<strong style="font-size:17px; color:var(--text-strong)">{q.ask}</strong><span class="mono" style="font-size:14px; color:var(--link)">{q.list.length}</span>
-</a>
-))}
+<section class="band h-green" style="border-top:0">
+<div class="wrap">
+<div class="mark"><span class="no">01</span><h2>By question</h2></div>
+<div class="body">
+<p class="statement">Start from <b>what you need to know.</b></p>
+<div class="cols" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+{QUESTIONS.map((q, i) => <a href={`/questions/${q.slug}/`} class={HUES[i % HUES.length]}><i></i><span class="nm">{q.ask}</span><span class="c">{q.list.length}</span></a>)}
+</div>
+</div>
 </div>
 </section>
 
-<section class="stack">
-<h2>By system</h2>
-<div class="row">
-{SYSTEMS.map((s) => (
-<a class="card" href={`/systems/${s.id}/`} style="flex:1 1 260px">
-<strong style="font-size:20px; color:var(--text-strong)">{s.name}</strong>
-<span class="soft" style="font-size:15px">{counts[s.id].defined} artifacts, {counts[s.id].parsed} parsed</span>
-</a>
-))}
+<section class="band tint h-blue">
+<div class="wrap">
+<div class="mark"><span class="no">02</span><h2>By system</h2></div>
+<div class="body">
+<div class="trio">
+{SYSTEMS.map((s) => <a href={`/systems/${s.id}/`} class={HUE[s.id]}><strong>{s.name}</strong><span>{counts[s.id].defined} artifacts, {counts[s.id].parsed} parsed into tables</span><em>Browse {s.name}</em></a>)}
+</div>
+</div>
 </div>
 </section>
 
-<section class="stack">
-<h2>By category</h2>
-<div class="row">
-{categories.map((c) => (
-<a class="card" href={`/categories/${c.slug}/`} style="flex:1 1 300px">
-<span class="row" style="justify-content:space-between; align-items:baseline"><strong style="font-size:18px; color:var(--text-strong)">{c.name}</strong><span class="mono" style="font-size:14px; color:var(--link)">{c.total}</span></span>
-<span class="row quiet" style="--gap:6px 14px; font-size:13px"><span>Windows {c.windows}</span><span>macOS {c.macos}</span><span>Linux {c.linux}</span></span>
-</a>
-))}
+<section class="band h-violet">
+<div class="wrap">
+<div class="mark"><span class="no">03</span><h2>By kind of evidence</h2></div>
+<div class="body">
+<div class="cols">
+{categories.map((c, i) => <a href={`/categories/${c.slug}/`} class={HUES[i % HUES.length]}><i></i><span class="nm">{c.name}</span><span class="c">{c.total}</span></a>)}
+</div>
+</div>
 </div>
 </section>
 
-<section class="row">
-<div class="card stack" style="--gap:8px; flex:1 1 320px">
-<h2 style="font-size:18px">Version</h2>
-<p class="soft" style="font-size:15px">These pages are generated from Forensickle {version} itself: its artifact definitions and what the program says it reports.</p>
+<section class="band tint h-teal">
+<div class="wrap">
+<div class="mark"><span class="no">04</span><h2>About</h2></div>
+<div class="body">
+<div class="pair">
+<div class="h-teal"><h3>Generated from the program</h3><p>These pages are built from Forensickle {version} itself: its artifact definitions and the columns the program says it reports. Every page was then read against the code that fills its table.</p></div>
+<div class="h-amber"><h3>Available as data</h3><p>The whole reference is also one file, for tools and for citing: <a href="/catalog.json">catalog.json</a>. Every artifact, its paths on each system, and every column with its description.</p></div>
 </div>
-<div class="card stack" style="--gap:8px; flex:1 1 320px">
-<h2 style="font-size:18px">As data</h2>
-<p class="soft" style="font-size:15px">The whole reference is also one file, for tools and for citing: <a href="/catalog.json">catalog.json</a>. Every artifact, its paths, and every column with its description.</p>
+</div>
 </div>
 </section>
 </main>

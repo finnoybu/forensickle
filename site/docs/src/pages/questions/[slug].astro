@@ -1,5 +1,6 @@
 ---
 import Base from '../../../../shared/Base.astro';
+import '../../../../shared/look.css';
 import ArtifactCard from '../../components/ArtifactCard.astro';
 import SystemFilter from '../../components/SystemFilter.astro';
 import { version, QUESTIONS, byName } from '../../lib/data.js';
@@ -10,19 +11,15 @@ const { question } = Astro.props;
 const list = byName(question.list);
 ---
 <Base title={question.ask} description={`The ${list.length} artifacts Forensickle reads that help answer: ${question.ask}`} version={version}>
-<main class="wrap stack" style="--gap:24px; padding-block:28px 0">
+<main class="page">
+<section class="band head"><div class="wrap full"><div class="stack" style="--gap:14px">
 <nav class="crumbs" aria-label="Where you are"><a href="/">Docs</a><span>/</span><span>By question</span></nav>
-<div class="stack" style="--gap:12px">
 <h1>{question.ask}</h1>
 <p class="lead">{list.length} artifacts bear on this. Each page says what the artifact is and what its table shows.</p>
-</div>
+</div></div></section>
+<section class="band slim" style="border-top:0"><div class="wrap full"><div class="stack" style="--gap:22px">
 <SystemFilter total={list.length} />
-<div class="row">
-{list.map((a) => <ArtifactCard artifact={a} />)}
-</div>
+<div class="listing">{list.map((a) => <ArtifactCard artifact={a} />)}</div>
+</div></div></section>
 </main>
 </Base>
-<style is:global>
-main .row > a.card { flex: 1 1 320px; min-width: 0; }
-a.card[hidden] { display: none; }
-</style>
