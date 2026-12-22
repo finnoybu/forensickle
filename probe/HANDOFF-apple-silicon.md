@@ -25,7 +25,7 @@ from that matrix. `probe/README.md` explains the scripts and the matrix.
 | `13-intel` | Ventura 13.7.8 VM, fresh install | done |
 | `13-intel-used` | the same after `nudge.zsh` | done |
 | `14-intel`, `14-intel-used` | Sonoma 14.8.9 VM | done |
-| `15-intel`, `15-intel-used` | Sequoia 15.8.4 VM | done; the used column has the shell nudges only (Sequoia's system Setup Assistant kept the console, see the column's NOTE.md) |
+| `15-intel`, `15-intel-used` | Sequoia 15.8.4 VM | done |
 | `26-intel`, `26-intel-used` | Tahoe 26.7.4 VM | done |
 
 All nine Intel columns are in claude-memory under `forensickle-probe/results/`; the matrix built from them is `var/probe/MATRIX.md` on the MacBook (not in git), summarised in the memory leaf `project_forensickle_macos_path_probe`.
@@ -40,6 +40,13 @@ after the nudges, plus `27-arm-host` for the mini's own macOS 27:
 | `27-arm-host` | the probe run on the mini itself, as root, read-only (the listing only reads; the nudge is not run on a real machine) |
 | `13-arm`, `14-arm`, `15-arm`, `26-arm`, `27-arm` | VMs on the mini |
 | `*-arm-used` | the same VMs after `probe/nudge.zsh` |
+
+The nudge was widened on 2026-12-21 (shell histories read interactively,
+less, an SSH key and a known host, a crontab, sudo with a password, a
+printer, an NFS export, Remote Management, DHCP; `sudo -H` from a
+daemon). The Intel used columns were rerun with it; the Arm ones were
+made with the earlier nudge, so a rerun of `<major>-arm-used` with the
+current `probe/nudge.zsh` would close the same gaps there.
 
 Apple silicon is where the hardware-gated and iCloud artifacts can be
 seen: iCloud sign-in works in VMs from macOS 15 guests on a 15 or later
