@@ -446,6 +446,9 @@ mod tests {
 
     const DETAILS: &str = "Executable=/Applications/Helper.app/Contents/MacOS/Helper\nIdentifier=org.example.helper\nFormat=app bundle with Mach-O universal (x86_64 arm64)\nCodeDirectory v=20500 size=104200 flags=0x10000(runtime) hashes=3245+7 location=embedded\nHash type=sha256 size=32\nCandidateCDHash sha256=5813437dea22b0ad1e7d63c73027f0ecd16d1c1a\nHash choices=sha256\nCDHash=5813437dea22b0ad1e7d63c73027f0ecd16d1c1a\nSignature size=9000\nAuthority=Developer ID Application: Example Ltd (ABCDE12345)\nAuthority=Developer ID Certification Authority\nAuthority=Apple Root CA\nTimestamp=Nov 6, 2026 at 12:00:15 PM\nInfo.plist entries=30\nTeamIdentifier=ABCDE12345\nRuntime Version=27.0.0\nSealed Resources version=2 rules=13 files=167\nInternal requirements count=1 size=180\n";
 
+    // Made with symbolic links as a Mac makes them, which Windows does not
+    // let a test make without rights of its own.
+    #[cfg(unix)]
     #[test]
     fn an_application_that_is_a_link_is_found_and_another_link_is_not_followed() {
         let base = std::env::temp_dir().join(format!("forensickle-apps-{}", std::process::id()));
