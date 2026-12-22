@@ -1,0 +1,28 @@
+---
+import Base from '../../../../shared/Base.astro';
+import ArtifactCard from '../../components/ArtifactCard.astro';
+import SystemFilter from '../../components/SystemFilter.astro';
+import { version, categories, artifacts, byName } from '../../lib/data.js';
+export function getStaticPaths() {
+  return categories.map((c) => ({ params: { slug: c.slug }, props: { category: c } }));
+}
+const { category } = Astro.props;
+const list = byName(artifacts.filter((a) => a.category === category.name));
+---
+<Base title={category.name} description={`The ${category.total} ${category.name} artifacts Forensickle reads, with the systems each is found on.`} version={version}>
+<main class="wrap stack" style="--gap:24px; padding-block:28px 0">
+<nav class="crumbs" aria-label="Where you are"><a href="/">Docs</a><span>/</span><span>{category.name}</span></nav>
+<div class="stack" style="--gap:12px">
+<h1>{category.name}</h1>
+<p class="lead">{category.total} artifacts: {category.windows} on Windows, {category.macos} on macOS, {category.linux} on Linux.</p>
+</div>
+<SystemFilter total={list.length} />
+<div class="row">
+{list.map((a) => <ArtifactCard artifact={a} />)}
+</div>
+</main>
+</Base>
+<style is:global>
+main .row > a.card { flex: 1 1 320px; min-width: 0; }
+a.card[hidden] { display: none; }
+</style>

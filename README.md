@@ -255,6 +255,7 @@ python demo/demo.py
 | `server/tenant/` | Prototype tenant server |
 | `parity/` | Tools that compare Forensickle's results against other forensic tools |
 | `probe/` | Scripts that check where each macOS artifact is kept, version by version, on real and virtual Macs |
+| `site/` | The two sites, `www` and `docs`. The reference is generated from the agent and the definitions (see [site/README.md](site/README.md)) |
 | `demo/` | End-to-end demonstration |
 | `docs/` | [Architecture](docs/ARCHITECTURE.md), [parity](docs/PARITY.md) and coverage notes for [Windows](docs/COVERAGE.md) and [macOS](docs/COVERAGE_MACOS.md), and the [known issues](docs/KNOWN_ISSUES.md) |
 | `images/` | The logo and icons, used by the agent's window and this page |

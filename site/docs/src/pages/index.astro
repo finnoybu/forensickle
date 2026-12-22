@@ -1,0 +1,54 @@
+---
+import Base from '../../../shared/Base.astro';
+import { version, counts, categories, SYSTEMS } from '../lib/data.js';
+const columns = 0;
+---
+<Base title="Every artifact Forensickle reads" description="The reference to every forensic artifact Forensickle reads on Windows, macOS and Linux: where each is kept, and what each column of its table means." version={version}>
+<main class="wrap stack" style="--gap:44px; padding-block:48px 0">
+<section class="stack" style="--gap:18px; align-items:flex-start">
+<h1>Every artifact Forensickle reads, and what each column means.</h1>
+<p class="lead">The reference for Forensickle, the forensic artifact harvester. {counts.artifacts} artifacts across Windows, macOS and Linux. For each one: what it is, where it is kept on each system, the columns of its table, and how it was checked.</p>
+<form class="search" role="search" action="/search/" method="get" style="width:100%; max-width:720px; padding:16px 18px; border-color:var(--accent); flex:none">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input type="search" name="q" placeholder="Try chat.db, Prefetch, /etc/hosts or time_edited" aria-label="Search the docs" style="font-size:17px">
+</form>
+<p class="quiet" style="font-size:14px">Search runs in your browser. Nothing you type is sent anywhere.</p>
+</section>
+
+<section class="stack">
+<h2>By system</h2>
+<div class="row">
+{SYSTEMS.map((s) => (
+<a class="card" href={`/systems/${s.id}/`} style="flex:1 1 260px">
+<strong style="font-size:20px; color:var(--text-strong)">{s.name}</strong>
+<span class="soft" style="font-size:15px">{counts[s.id].defined} artifacts, {counts[s.id].parsed} parsed</span>
+</a>
+))}
+</div>
+</section>
+
+<section class="stack">
+<h2>By category</h2>
+<div class="row">
+{categories.map((c) => (
+<a class="card" href={`/categories/${c.slug}/`} style="flex:1 1 300px">
+<span class="row" style="justify-content:space-between; align-items:baseline"><strong style="font-size:18px; color:var(--text-strong)">{c.name}</strong><span class="mono" style="font-size:14px; color:var(--link)">{c.total}</span></span>
+<span class="row quiet" style="--gap:6px 14px; font-size:13px"><span>Windows {c.windows}</span><span>macOS {c.macos}</span><span>Linux {c.linux}</span></span>
+</a>
+))}
+</div>
+</section>
+
+<section class="row">
+<div class="card stack" style="--gap:8px; flex:1 1 320px">
+<h2 style="font-size:18px">Columns</h2>
+<p class="soft" style="font-size:15px">Saw a column you do not know? Look it up by name and see every table that reports it.</p>
+<a href="/fields/">Browse every column</a>
+</div>
+<div class="card stack" style="--gap:8px; flex:1 1 320px">
+<h2 style="font-size:18px">Version</h2>
+<p class="soft" style="font-size:15px">These pages are generated from Forensickle {version} itself: its artifact definitions and what the program says it reports.</p>
+</div>
+</section>
+</main>
+</Base>

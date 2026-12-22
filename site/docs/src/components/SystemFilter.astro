@@ -1,0 +1,33 @@
+---
+// Buttons that show the cards of one system. Without script every card shows.
+import { SYSTEMS } from '../lib/data.js';
+const { total } = Astro.props;
+---
+<div class="row" style="--gap:10px; align-items:center" data-filter>
+<span class="quiet" style="font-size:14px">Show</span>
+<button class="btn" type="button" aria-pressed="true" data-system="">All</button>
+{SYSTEMS.map((s) => <button class="btn" type="button" aria-pressed="false" data-system={s.id}>{s.name}</button>)}
+<span class="quiet" style="font-size:14px; margin-left:auto" data-count>{total} shown</span>
+</div>
+<style>
+[data-filter] .btn { border-radius: 999px; font-size: 15px; padding: 8px 16px; }
+[data-filter] .btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+</style>
+<script>
+for (const bar of document.querySelectorAll('[data-filter]')) {
+  const cards = [...document.querySelectorAll('[data-systems]')];
+  bar.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-system]');
+    if (!button) return;
+    const want = button.dataset.system;
+    let shown = 0;
+    for (const card of cards) {
+      const on = !want || card.dataset.systems.split(' ').includes(want);
+      card.hidden = !on;
+      if (on) shown += 1;
+    }
+    for (const b of bar.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === button));
+    bar.querySelector('[data-count]').textContent = `${shown} of ${cards.length} shown`;
+  });
+}
+</script>
