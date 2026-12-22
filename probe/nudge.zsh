@@ -14,6 +14,7 @@
 # with `open` and closed with a signal, never with AppleScript, which
 # would ask a privacy question on the screen.
 set -u
+print -r -- "nudge: starting $(date +%H:%M:%S)" >&2
 log() { print -r -- "nudge: $*" >&2 }
 
 # The console session: wait for a person to be logged in (auto-login
