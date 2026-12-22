@@ -3,7 +3,7 @@
   "row": "One row for each of the machine's own accounts. On Linux an account found in only one of `/etc/passwd` and `/etc/shadow` has a row of its own.",
   "columns": {
     "username": {
-      "description": "On Windows, the account's name as the SAM hive has it. On macOS, taken from the path of the file read, which gives the file's name (`ada.plist`). Empty on Linux.",
+      "description": "On Windows, the account's name as the SAM hive has it. Empty on macOS and Linux, where the record is the machine's and `account_name` holds the name.",
       "example": "ada"
     },
     "hive_state": {

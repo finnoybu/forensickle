@@ -88,7 +88,12 @@ pub(crate) fn username_from_path(path: &str) -> Option<&str> {
     }
     let mut segments = path.split(['\\', '/']);
     segments.find(|s| s.eq_ignore_ascii_case("users"))?;
-    segments.next().filter(|name| !name.is_empty())
+    let name = segments.next().filter(|name| !name.is_empty())?;
+    // A home has something in it. A file that sits directly in a folder
+    // named `users` is no one's home: the directory's own record of an
+    // account, `.../Default/users/ada.plist`, was read as the home of a
+    // user called `ada.plist`.
+    segments.next().map(|_| name)
 }
 
 #[cfg(test)]
@@ -175,6 +180,20 @@ mod tests {
             assert_eq!(entry["file_changed"], 1_700_000_600_000i64);
             assert_eq!(entry["file_size"], 77);
         }
+    }
+
+    #[test]
+    fn a_file_directly_in_a_folder_named_users_is_no_ones_home() {
+        assert_eq!(
+            username_from_path("/private/var/db/dslocal/nodes/Default/users/ada.plist"),
+            None
+        );
+        assert_eq!(username_from_path("/Users/.localized"), None);
+        assert_eq!(
+            username_from_path("/Users/ada/Library/Preferences/x.plist"),
+            Some("ada")
+        );
+        assert_eq!(username_from_path(r"C:\Users\ada\NTUSER.DAT"), Some("ada"));
     }
 
     #[test]
