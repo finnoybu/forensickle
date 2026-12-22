@@ -174,10 +174,10 @@ root with Full Disk Access. The collector was then run whole on 13, 14,
 15, 26 and 27, and came to no error on any. The scripts are in `probe/`
 on the branch `probe/macos-paths`.
 
-Of the 186 artifacts kept in files, 161 were found on at least one of the
-systems. The 25 found on none are programs or features none of them had:
-browsers and cloud storage not installed, a device backup, an exported
-file system, a system extension.
+Of the 186 artifacts kept in files, 162 were found on at least one of the
+systems. The 24 found on none are programs or features none of them had:
+browsers, AI tools and cloud storage not installed, a device backup, a
+system extension, a startup item.
 
 Where a definition did not name the place, it now does:
 
@@ -202,6 +202,7 @@ What changes from one version to another, and is as it should be:
 | `spotlight_app_list` | The list is gone from macOS 26 |
 | `launchpad_items` | Refused from macOS 26 |
 | `emond_rules` | Gone from macOS 13 |
+| `startup_items` | None of the eighteen systems, 12 to 27, has one. The two folders are there and empty on every version; nothing is read from them |
 | `network_usage`, `screen_time`, `quicklook_cache` | Kept from every program while System Integrity Protection is on, on every version. With it off they are read |
 
 The structure of 67 databases was set side by side across the systems.
