@@ -48,7 +48,10 @@ if (( $(id -u "${console_user:-root}" 2>/dev/null || echo 0) < 500 )); then
 fi
 if [[ -n $console_user ]]; then
     uid=$(id -u "$console_user")
-    home=$(dscl . -read "/Users/$console_user" NFSHomeDirectory | awk '{print $2}')
+    home=$(dscl . -read "/Users/$console_user" NFSHomeDirectory 2>/dev/null | sed -n 's/^NFSHomeDirectory: //p')
+    # Directory Services can be slow to answer right after boot; the
+    # account's folder under /Users is the answer on every Mac probed.
+    [[ $home == /* ]] || home=/Users/$console_user
     log "console user $console_user ($uid), home $home"
     # Let the session finish coming up. Sequoia then walks a new account
     # through its own Setup Assistant (terms, Apple ID ...), which covers
@@ -62,8 +65,22 @@ if [[ -n $console_user ]]; then
     fi
 fi
 
-# Runs a command as the console user, inside their login session.
-as_user() { launchctl asuser "$uid" sudo -u "$console_user" "$@" }
+# Runs a command as the console user, inside their login session. -H:
+# from a daemon, sudo leaves HOME as root's, and a shell or less run that
+# way would try to write its history under /var/root.
+as_user() { launchctl asuser "$uid" sudo -H -u "$console_user" "$@" }
+
+# Runs a command and gives it so many seconds, so that nothing that waits
+# for a terminal or a network can hold the whole nudge (macOS has no
+# timeout command).
+within() {
+    local secs=$1; shift
+    "$@" & local pid=$!
+    local waited=0
+    while kill -0 $pid 2>/dev/null && (( waited < secs )); do sleep 1; (( waited++ )); done
+    if kill -0 $pid 2>/dev/null; then log "  gave up on $1 after ${secs}s"; kill $pid 2>/dev/null; sleep 1; kill -9 $pid 2>/dev/null; fi
+    wait $pid 2>/dev/null
+}
 
 # Opens an application, waits, and ends it: saved state, caches,
 # preferences and the per-application containers appear.
@@ -114,22 +131,23 @@ if [[ -n $console_user ]]; then
     # interactively, so the commands go in through its input, not -c.
     # Terminal's per-window histories (~/.zsh_sessions) come from
     # /etc/zshrc_Apple_Terminal, which runs when TERM_PROGRAM says so.
-    print 'ls >/dev/null\necho probe\nexit' | as_user zsh -i 2>/dev/null
-    print 'ls >/dev/null\nexit' | as_user bash -i 2>/dev/null
-    print 'ls >/dev/null\nexit' | as_user env TERM_PROGRAM=Apple_Terminal TERM_SESSION_ID=PROBE0000-0000-0000-0000-000000000001 zsh -i 2>/dev/null
-    print 'ls >/dev/null\nexit' | as_user env TERM_PROGRAM=Apple_Terminal TERM_SESSION_ID=PROBE0000-0000-0000-0000-000000000002 bash -i 2>/dev/null
+    shell_lines() { print 'ls >/dev/null\necho probe\nexit' }
+    shell_lines | within 30 as_user env TERM=xterm zsh -i >/dev/null 2>&1
+    shell_lines | within 30 as_user env TERM=xterm bash -i >/dev/null 2>&1
+    shell_lines | within 30 as_user env TERM=xterm TERM_PROGRAM=Apple_Terminal TERM_SESSION_ID=PROBE0000-0000-0000-0000-000000000001 zsh -i >/dev/null 2>&1
+    shell_lines | within 30 as_user env TERM=xterm TERM_PROGRAM=Apple_Terminal TERM_SESSION_ID=PROBE0000-0000-0000-0000-000000000002 bash -i >/dev/null 2>&1
     # less writes ~/.lesshst on leaving, when it had a terminal: script
     # lends it one and passes the keystrokes through.
-    print '/probe\nq' | as_user script -q /dev/null less /etc/hosts >/dev/null 2>&1
+    print '/probe\nq' | within 30 as_user env TERM=xterm script -q /dev/null less /etc/hosts >/dev/null 2>&1
 
     # An SSH key pair, and a connection to this Mac (Remote Login is on)
     # that records its host key.
     as_user mkdir -p "$home/.ssh"
     [[ -f $home/.ssh/id_ed25519 ]] || as_user ssh-keygen -q -t ed25519 -N '' -f "$home/.ssh/id_ed25519" </dev/null 2>/dev/null
-    as_user ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=10 127.0.0.1 true 2>/dev/null
+    within 40 as_user ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=10 127.0.0.1 true 2>/dev/null
 
     # A crontab of the user's own.
-    print '0 3 * * * /usr/bin/true' | as_user crontab - 2>/dev/null
+    print '0 3 * * * /usr/bin/true' | within 30 as_user crontab - 2>/dev/null
 
     # sudo with a password, which is what writes sudo's timestamp: for
     # the length of this command, true needs one (the rule after the
@@ -137,7 +155,7 @@ if [[ -n $console_user ]]; then
     print "$console_user ALL=(ALL) PASSWD: /usr/bin/true" > /etc/sudoers.d/zz-probe-ts
     chmod 440 /etc/sudoers.d/zz-probe-ts
     as_user sudo -k 2>/dev/null
-    print probe | as_user sudo -S -p '' /usr/bin/true 2>/dev/null
+    print probe | within 30 as_user sudo -S -p '' /usr/bin/true 2>/dev/null
     rm -f /etc/sudoers.d/zz-probe-ts
 
     # Finder shown a folder and quit, so it writes the folder's .DS_Store.
@@ -163,7 +181,7 @@ if [[ -n $console_user ]]; then
 </dict></plist>
 EOF
     as_user xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;" "$app" 2>/dev/null
-    as_user open "$app" 2>/dev/null
+    within 30 as_user open "$app" 2>/dev/null
     sleep 8
 
     # A launch agent of the user's own.
@@ -188,16 +206,25 @@ fi
 # printer, an NFS export, Remote Management's settings, a DHCP lease.
 echo "echo probe" | at now + 1 day 2>/dev/null
 # A print queue (nothing is printed; lpd to this Mac is never contacted).
-lpadmin -p probe -E -v lpd://127.0.0.1/probe -m raw 2>/dev/null || log "lpadmin: no queue made"
+# Raw queues are refused on macOS, and "everywhere" asks the printer, so
+# a generic PostScript description is used, from CUPS's own sample
+# driver or the first PPD macOS ships.
+made=""
+within 60 lpadmin -p probe -E -v lpd://127.0.0.1/probe -m drv:///sample.drv/generic.ppd 2>/dev/null && made=1
+if [[ -z $made ]]; then
+    ppd=$(ls /System/Library/Printers/PPDs/Contents/Resources/*.gz 2>/dev/null | head -1)
+    [[ -n $ppd ]] && within 60 lpadmin -p probe -E -v lpd://127.0.0.1/probe -P "$ppd" 2>/dev/null && made=1
+fi
+[[ -n $made ]] || log "lpadmin: no queue made"
 # /etc/exports is written by whoever sets up NFS; nfsd is left off.
 [[ -f /etc/exports ]] || print '/Users/Shared -ro -network 127.0.0.0 -mask 255.0.0.0' > /etc/exports
-nfsd checkexports >/dev/null 2>&1
+within 20 nfsd checkexports >/dev/null 2>&1
 # Remote Management's settings; since 10.14 kickstart may refuse to turn
 # it on, but writes its preferences either way.
-/System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
+within 60 /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
     -configure -allowAccessFor -specifiedUsers -access -on -users "${console_user:-root}" -privs -all >/dev/null 2>&1 || true
 # A DHCP lease (the VM's network has a DHCP server even when packets
 # between host and guest are lost).
-for ifc in $(ipconfig getiflist 2>/dev/null); do ipconfig set "$ifc" DHCP 2>/dev/null; done
+for ifc in $(ipconfig getiflist 2>/dev/null); do within 20 ipconfig set "$ifc" DHCP 2>/dev/null; done
 sleep 10
 log "done"
