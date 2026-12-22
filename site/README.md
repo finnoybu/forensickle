@@ -39,20 +39,28 @@ anything: the fonts are served from the site itself.
 Each site is a folder of static files (`www/dist`, `docs/dist`) and is
 put on Cloudflare Pages as it stands, from a machine that has built it:
 the reference needs the agent built, so it is not built by the host.
+The two projects are `forensickle-www` and `forensickle-docs`.
 
 ```
-npx wrangler login                 # once, in a browser
-PUBLIC_WWW_URL=https://forensickle-www.pages.dev \
-PUBLIC_DOCS_URL=https://forensickle-docs.pages.dev \
-PUBLIC_NOINDEX=1 npm run deploy    # a preview: the two point at each other
-npm run deploy                     # the real addresses
+npx wrangler login     # once, in a browser
+npm run preview        # build and upload to the preview addresses
+npm run publish        # build and upload to the public addresses
 ```
+
+`npm run preview` goes to `preview.forensickle-www.pages.dev` and
+`preview.forensickle-docs.pages.dev`. Both projects restrict their
+previews with Cloudflare Access, so a visitor has to sign in and be on
+the policy to see them, and the pages ask search engines to stay away.
+The two are built to link to each other there.
+
+`npm run publish` is what makes the sites public, at each project's
+own address and any domain attached to it. Nothing has been published
+that way yet.
 
 `PUBLIC_WWW_URL` and `PUBLIC_DOCS_URL` say where the two sites are, for
-the links between them. `PUBLIC_NOINDEX` asks search engines to stay
-away, and a `pages.dev` address is always served with that request.
-`public/_headers` in each site sets the security headers: nothing is
-loaded from anywhere but the site itself.
+the links between them, and `PUBLIC_NOINDEX` adds the request to search
+engines. `public/_headers` in each site sets the security headers:
+nothing is loaded from anywhere but the site itself.
 
 ## What is not here yet
 

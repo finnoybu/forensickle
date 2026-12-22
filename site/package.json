@@ -11,9 +11,8 @@
     "build": "npm run data && npm run build -w www && npm run build -w docs",
     "dev:www": "npm run dev -w www",
     "dev:docs": "npm run dev -w docs",
-    "deploy:www": "wrangler pages deploy www/dist --project-name forensickle-www --branch main",
-    "deploy:docs": "wrangler pages deploy docs/dist --project-name forensickle-docs --branch main",
-    "deploy": "npm run build && npm run deploy:www && npm run deploy:docs"
+    "preview": "PUBLIC_WWW_URL=https://preview.forensickle-www.pages.dev PUBLIC_DOCS_URL=https://preview.forensickle-docs.pages.dev PUBLIC_NOINDEX=1 npm run build && wrangler pages deploy www/dist --project-name forensickle-www --branch preview && wrangler pages deploy docs/dist --project-name forensickle-docs --branch preview",
+    "publish": "npm run build && wrangler pages deploy www/dist --project-name forensickle-www --branch main && wrangler pages deploy docs/dist --project-name forensickle-docs --branch main"
   },
   "devDependencies": {
     "wrangler": "^4.177.0"
