@@ -9,34 +9,45 @@ import { version, DOCS, SOURCE } from '../../lib/data.js';
 <span class="kicker">Guide</span>
 <h1>Get started</h1>
 <p class="lead">From the repository to a first report. Forensickle is distributed as source and builds with one command on each system.</p>
-<p class="jump"><a href="#windows">Windows</a><a href="#macos">macOS</a><a href="#linux">Linux</a><a href="#profiles">Profiles</a><a href="#report">Reading the report</a><a href="#commands">Commands</a></p>
+<p class="jump"><a href="#code">Get the code</a><a href="#windows">Windows</a><a href="#macos">macOS</a><a href="#linux">Linux</a><a href="#profiles">Profiles</a><a href="#report">Reading the report</a><a href="#commands">Commands</a></p>
 </div></div></section>
 <div class="wrap stack guide" style="--gap:40px; padding-block:56px 72px; margin-inline:auto">
 <p class="note">A collection reads from the machine it runs on and changes nothing there. It needs administrator rights, and asks for them if started without.</p>
 
+<section class="stack h-green" id="code">
+<h2><small>First</small>Get the code</h2>
+<p>Forensickle's source is public. You do not need Git, or an account anywhere, to get it.</p>
+<p><strong>The simple way: download it.</strong> <a href={`${SOURCE}/archive/refs/heads/main.zip`}>Download the source as a zip file</a> and unpack it: on Windows, right-click the file and choose Extract All, and on a Mac, double-click it. You get a folder named <code>forensickle-main</code>. Put it somewhere easy to find, such as your Documents folder.</p>
+<p><strong>If you use Git:</strong> clone it instead, which makes updating later one command. The folder is then named <code>forensickle</code>.</p>
+<pre>git clone https://github.com/finnoybu/forensickle.git</pre>
+<p class="soft">The steps below say "the Forensickle folder" for whichever of the two you have.</p>
+</section>
+
 <section class="stack h-blue" id="windows">
 <h2><small>Windows</small>Build and collect on Windows</h2>
 <ol class="steps">
-<li><strong>Install Rust.</strong> Get it from <a href="https://rustup.rs/">rustup.rs</a> and accept the defaults. The installer also sets up the Microsoft C++ build tools if they are missing.</li>
-<li><strong>Get the code.</strong> Clone <a href={SOURCE}>the repository</a>, or download it as a zip and unpack it.</li>
-<li><strong>Build it.</strong> Open a command prompt in the folder you just got, then:
+<li><strong>Install Rust,</strong> the language Forensickle is written in. Download the installer from <a href="https://rustup.rs/">rustup.rs</a>, run it, and accept the defaults. It also sets up the Microsoft C++ build tools if they are missing. Close any command prompt you had open afterwards, so that the next one knows Rust is there.</li>
+<li><strong>Open a command prompt in the Forensickle folder.</strong> Open the folder in File Explorer, click the address bar at the top, type <code>cmd</code> and press Enter. A command prompt opens, already in that folder.</li>
+<li><strong>Build it.</strong> In that command prompt:
 <pre>cd agent
 cargo build --release</pre>
 The first build downloads what it needs and takes several minutes.</li>
-<li><strong>Run a collection.</strong> Open a command prompt as administrator, go to the same <code>agent</code> folder, and run:
-<pre>target\release\forensickle-agent.exe collect --profile triage --output C:\forensickle-out</pre></li>
-<li><strong>Read the report.</strong> When it finishes it names the package it wrote. Run this with that name and open the HTML file it writes beside the package:
-<pre>target\release\forensickle-agent.exe view &lt;package&gt;</pre></li>
+<li><strong>Run a collection.</strong> In File Explorer, open <code>agent</code>, then <code>target</code>, then <code>release</code> inside the Forensickle folder, and double-click <code>forensickle-agent.exe</code>. A window opens. Choose where the package should go, pick a profile (Triage is the quickest), and press the button. Windows asks you to allow it to run as administrator, which a collection needs.</li>
+<li><strong>Read the report.</strong> When the collection ends, press View Report. It opens in your browser, and needs no internet connection.</li>
 </ol>
-<p class="soft">Prefer a window to a command line? Run <code>forensickle-agent.exe</code> with nothing after it, pick where the package goes and which profile to use, and press the button.</p>
+<p class="soft">The same from a command line, for scripts and remote sessions. Open a command prompt as administrator (click Start, type <code>cmd</code>, right-click Command Prompt and choose Run as administrator), go to the <code>agent</code> folder with <code>cd</code>, and run:</p>
+<pre>target\release\forensickle-agent.exe collect --profile triage --output C:\forensickle-out
+target\release\forensickle-agent.exe view &lt;package&gt;</pre>
+<p class="soft">The first writes the package and names it. The second, given that name, writes the report beside it as an HTML file to open in any browser.</p>
 </section>
 
 <section class="stack h-violet" id="macos">
 <h2><small>macOS</small>Build and collect on a Mac</h2>
 <p class="soft">On a Mac the program runs as an application, and macOS has to be told it may read the disk. It runs on macOS 12 to 27, on Apple silicon and Intel.</p>
 <ol class="steps">
-<li><strong>Install Rust and get the code</strong>, as for Windows. Apple's command line tools are needed too, and macOS offers to install them the first time they are asked for.</li>
-<li><strong>Build the application.</strong> In Terminal, from the folder you got:
+<li><strong>Install Rust,</strong> the language Forensickle is written in. Open Terminal (in Applications, under Utilities), paste the command shown at <a href="https://rustup.rs/">rustup.rs</a>, and accept the defaults. If macOS offers to install Apple's command line tools, let it. Then close Terminal and open it again, so that it knows Rust is there.</li>
+<li><strong>Go to the Forensickle folder in Terminal.</strong> Type <code>cd</code> and a space, drag the folder from Finder onto the Terminal window, and press Return.</li>
+<li><strong>Build the application.</strong> In that Terminal window:
 <pre>agent/macos/bundle.sh</pre>
 This writes <code>agent/target/release/Forensickle.app</code>. Add <code>--universal</code> for one application that runs on both Apple silicon and Intel Macs.</li>
 <li><strong>Give it Full Disk Access.</strong> Open Forensickle. If it says Full Disk Access is missing, let it open System Settings (Privacy &amp; Security, Full Disk Access), switch Forensickle on there, then quit and reopen it. Without it macOS keeps much of what matters from every program, an administrator's included. A collection still runs, and says what it could not read.</li>
@@ -50,10 +61,13 @@ This writes <code>agent/target/release/Forensickle.app</code>. Add <code>--unive
 <h2><small>Linux</small>Build and collect on Linux</h2>
 <p class="soft">The standard Linux build is one file with everything it needs inside it. Build it once, on any Linux machine, and copy it to the machines you collect from, older ones included. It is for the command line and has no window.</p>
 <ol class="steps">
-<li><strong>Install Rust and get the code</strong>, as for Windows, then add what a self-contained build needs. On Debian or Ubuntu:
-<pre>sudo apt install musl-tools
+<li><strong>Install Rust,</strong> the language Forensickle is written in. In a terminal, paste the command shown at <a href="https://rustup.rs/">rustup.rs</a> and accept the defaults, then close the terminal and open it again.</li>
+<li><strong>Add what a self-contained build needs.</strong> On Debian or Ubuntu:
+<pre>sudo apt install build-essential musl-tools unzip
 rustup target add x86_64-unknown-linux-musl</pre></li>
-<li><strong>Build it.</strong> From the folder you got:
+<li><strong>Go to the Forensickle folder.</strong> If you downloaded the zip, unpack it first with <code>unzip</code>. Then, for example:
+<pre>cd ~/Downloads/forensickle-main</pre></li>
+<li><strong>Build it.</strong> In that folder:
 <pre>agent/linux/build.sh</pre>
 This writes <code>agent/target/release/forensickle-linux-x86_64</code> and says its SHA-256.</li>
 <li><strong>Run a collection</strong>, on that machine or on one you copied the file to:
