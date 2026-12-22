@@ -1,7 +1,7 @@
 ---
 import Base from '../../../../shared/Base.astro';
 import ArtifactCard from '../../components/ArtifactCard.astro';
-import { version, categories, artifacts, systemsOf, systemName, PROFILE, SOURCE, words, byName } from '../../lib/data.js';
+import { version, categories, artifacts, systemsOf, PROFILE, SOURCE, words, byName, rich, explained } from '../../lib/data.js';
 export function getStaticPaths() {
   return artifacts.map((a) => ({ params: { id: a.id }, props: { artifact: a } }));
 }
@@ -9,9 +9,15 @@ const { artifact } = Astro.props;
 const systems = systemsOf(artifact);
 const category = categories.find((c) => c.name === artifact.category);
 const parsedOn = systems.filter((s) => artifact.systems[s.id].parsed);
-// One table of columns where every system reports the same ones.
-const sets = parsedOn.map((s) => artifact.systems[s.id].columns.join('|'));
-const sameColumns = new Set(sets).size <= 1;
+// One table for the systems that report the same columns, and one more
+// for each that reports others.
+const tables = [];
+for (const s of parsedOn) {
+  const columns = artifact.systems[s.id].columns;
+  const key = columns.map((c) => c.name).join('|');
+  const same = tables.find((t) => t.key === key);
+  if (same) same.systems.push(s); else tables.push({ key, systems: [s], columns });
+}
 const related = byName(artifacts.filter((a) => a.id !== artifact.id && (
   (artifact.family && a.family === artifact.family) ||
   (a.category === artifact.category && a.tags.some((t) => artifact.tags.includes(t)))
@@ -59,24 +65,43 @@ const experimental = artifact.category === 'AI Tools';
 </section>
 
 <section class="stack" id="table">
-<h2>The table</h2>
+<h2>What the table shows</h2>
+{artifact.row && <p class="soft" set:html={rich(artifact.row)} />}
 {parsedOn.length === 0 ? (
   <p class="soft">This artifact is collected as files and not yet read into a table.</p>
-) : sameColumns ? (
-  <>
-  <p class="soft" style="font-size:16px">{artifact.systems[parsedOn[0].id].columns.length} columns{parsedOn.length > 1 ? `, the same on ${parsedOn.map((s) => s.name).join(', ')}` : ''}.</p>
-  <ul class="columns">{artifact.systems[parsedOn[0].id].columns.map((c) => <li><a class="mono" href={`/fields/#${c}`}>{c}</a></li>)}</ul>
-  </>
 ) : (
-  parsedOn.map((s) => (
-  <div class="stack" style="--gap:10px">
-  <h3>{s.name} <span class="quiet" style="font-weight:400; font-size:15px">{artifact.systems[s.id].columns.length} columns</span></h3>
-  <ul class="columns">{artifact.systems[s.id].columns.map((c) => <li><a class="mono" href={`/fields/#${c}`}>{c}</a></li>)}</ul>
+  tables.map((t) => (
+  <div class="stack" style="--gap:12px">
+  {tables.length > 1 && <h3>{t.systems.map((s) => s.name).join(' and ')}</h3>}
+  {explained(t.columns) < t.columns.length && (
+    <p class="quiet" style="font-size:14px">{explained(t.columns) === 0 ? 'The columns of this table are listed below. What each one holds and tells is still to be written.' : `${explained(t.columns)} of ${t.columns.length} columns are explained so far. The rest are still to be written.`}</p>
+  )}
+  <div class="scroll">
+  <table class="t columns">
+  <thead><tr><th scope="col" style="width:17%">Column</th><th scope="col" style="width:30%">What it holds</th><th scope="col" style="width:33%">What it tells you</th><th scope="col" style="width:20%">Example</th></tr></thead>
+  <tbody>
+  {t.columns.map((c) => (
+    <tr id={`${t.systems[0].id}-${c.name}`}>
+    <th scope="row" class="col">{c.name}</th>
+    <td data-label="What it holds">{c.holds ? <Fragment set:html={rich(c.holds)} /> : <span class="quiet">Not yet written</span>}</td>
+    <td data-label="What it tells you">{c.tells ? <Fragment set:html={rich(c.tells)} /> : ''}</td>
+    <td data-label="Example" class="example">{c.example ?? ''}</td>
+    </tr>
+  ))}
+  </tbody>
+  </table>
+  </div>
   </div>
   ))
 )}
-{parsedOn.length > 0 && <p class="quiet" style="font-size:14px">What each column means is being written, artifact by artifact. Until a column has its meaning here, the report and the parser's own notes are the guide.</p>}
 </section>
+
+{artifact.reading.length > 0 && (
+<section class="stack" id="reading">
+<h2>Reading it</h2>
+<ul class="reading">{artifact.reading.map((line) => <li set:html={rich(line)} />)}</ul>
+</section>
+)}
 
 <section class="stack" id="checked">
 <h2>How it was checked</h2>
@@ -105,7 +130,8 @@ const experimental = artifact.category === 'AI Tools';
 <aside class="toc stack" style="--gap:8px" aria-label="On this page">
 <span class="eyebrow">On this page</span>
 <a href="#where">Where it is found</a>
-<a href="#table">The table</a>
+<a href="#table">What the table shows</a>
+{artifact.reading.length > 0 && <a href="#reading">Reading it</a>}
 <a href="#checked">How it was checked</a>
 {related.length > 0 && <a href="#related">Related artifacts</a>}
 <span class="quiet" style="margin-top:14px">As of version {version}</span>
@@ -120,8 +146,23 @@ const experimental = artifact.category === 'AI Tools';
 .page > .toc a:hover { color: var(--link); }
 .card.fact { flex: 1 1 220px; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
 ul.paths, ul.columns { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-ul.columns { flex-direction: row; flex-wrap: wrap; gap: 8px; }
-ul.columns li a { display: inline-block; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font-size: 14px; color: var(--good-fg); text-decoration: none; }
-ul.columns li a:hover { border-color: var(--accent); }
+ul.reading { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; color: var(--text-soft); font-size: 16px; }
+table.columns th.col { font-family: var(--mono); font-weight: 500; color: var(--good-fg); font-size: 14px; overflow-wrap: anywhere; }
+table.columns td.example { font-family: var(--mono); font-size: 13px; color: var(--text-soft); overflow-wrap: anywhere; }
+table.columns code, ul.reading code, .lead code { font-size: .92em; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 4px; padding: 1px 5px; }
+table.columns tr:target th, table.columns tr:target td { background: var(--good-bg); }
+/* On a phone a table of four columns does not fit: each column of the
+   artifact becomes a card, its three parts under their own labels. */
+@media (max-width: 720px) {
+  table.columns, table.columns tbody, table.columns tr, table.columns th, table.columns td { display: block; width: auto !important; }
+  table.columns thead { position: absolute; left: -9999px; }
+  table.columns tr { padding: 14px 16px; border-top: 1px solid var(--line-soft); }
+  table.columns tr:first-child { border-top: 0; }
+  table.columns th, table.columns td { padding: 0; border: 0; }
+  table.columns th.col { font-size: 16px; margin-bottom: 8px; }
+  table.columns td { margin-top: 8px; }
+  table.columns td:empty { display: none; }
+  table.columns td::before { content: attr(data-label); display: block; font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-quiet); margin-bottom: 2px; }
+}
 main .row > a.card { flex: 1 1 280px; min-width: 0; }
 </style>

@@ -1,0 +1,35 @@
+{
+  "about": "Columns that mean the same in every table. An artifact's own file may say more of one of them for its table; what it says there is used in place of this.",
+  "columns": {
+    "source": {
+      "holds": "The file this row was read from, by its full path on the machine.",
+      "tells": "Where to find the evidence itself. If the package kept source files, this is the file to open to check the row by hand.",
+      "example": "/etc/cups/printers.conf"
+    },
+    "username": {
+      "holds": "The account the row belongs to, taken from the home folder the file was found in.",
+      "tells": "Whose activity this is. Empty for a file that belongs to the machine and not to one person.",
+      "example": "ada"
+    },
+    "user_sid": {
+      "holds": "The account's security identifier, on Windows. Empty on macOS and Linux.",
+      "tells": "The account without doubt, where two accounts have had the same name or an account was renamed.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "file_modified": {
+      "holds": "When the source file was last written to, as the file system has it.",
+      "tells": "The latest moment anything in this file can have changed. A time out of keeping with the rows inside it can mean the file was replaced or edited by hand.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_created": {
+      "holds": "When the source file was made, as the file system has it.",
+      "tells": "How long this record has existed on the machine.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "error": {
+      "holds": "What went wrong reading this row or its file, in words. Empty when nothing did.",
+      "tells": "That the row is incomplete or stands in for something that could not be read. A row with an error is a prompt to look at the source file, not a finding.",
+      "example": "the file ends in the middle of a record"
+    }
+  }
+}

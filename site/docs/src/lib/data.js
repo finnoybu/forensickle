@@ -29,19 +29,10 @@ export function firstLine(text) {
 export const systemsOf = (a) => SYSTEMS.filter((s) => a.systems[s.id]);
 export const byName = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name));
 
-// Every column name, with the artifacts that report it and on which system.
-export function columnIndex() {
-  const index = new Map();
-  for (const a of artifacts) {
-    for (const [system, s] of Object.entries(a.systems)) {
-      for (const column of s.columns) {
-        if (!index.has(column)) index.set(column, new Map());
-        const where = index.get(column);
-        if (!where.has(a.id)) where.set(a.id, { artifact: a, systems: [] });
-        where.get(a.id).systems.push(system);
-      }
-    }
-  }
-  return [...index.entries()].map(([name, where]) => ({ name, where: [...where.values()] }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+// Text from the definitions, with `code` set as code. Everything else is escaped.
+export function rich(text) {
+  const safe = String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return safe.replace(/`([^`]+)`/g, '<code>$1</code>');
 }
+// How many of a table's columns are explained.
+export const explained = (columns) => columns.filter((c) => c.holds).length;

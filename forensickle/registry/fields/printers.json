@@ -1,0 +1,85 @@
+{
+  "artifact_id": "printers",
+  "row": "One row for each printer, and one for each class of printers, that the machine is set up to print to.",
+  "reading": [
+    "A printer here was set up on the machine at some time; it need not be reachable now. The print jobs artifact says what was sent to it.",
+    "Printers that were added and removed leave no row. The older settings file kept beside the current one, whose name ends in .O, shows the state before the last change, and its rows are given too."
+  ],
+  "columns": {
+    "record_type": {
+      "holds": "`printer` for a single printer, `class` for a group of printers that jobs are shared among.",
+      "tells": "Whether a job sent here goes to one device or to whichever member of a group is free.",
+      "example": "printer"
+    },
+    "name": {
+      "holds": "The short name the print system knows the printer by.",
+      "tells": "The name to look for in the print jobs artifact to see what was sent to this printer.",
+      "example": "Office_Laser"
+    },
+    "uuid": {
+      "holds": "The identifier the print system gave the printer when it was added.",
+      "tells": "The same printer across a rename: the name can change and this does not.",
+      "example": "urn:uuid:0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "info": {
+      "holds": "The description shown to people, which a person can type as they please.",
+      "tells": "What the person or their organisation called it, which is often more telling than the short name.",
+      "example": "Office Laser, second floor"
+    },
+    "location": {
+      "holds": "Where the printer is said to be, as typed when it was set up.",
+      "tells": "A physical place tied to the machine: a room, a floor, an office, a home.",
+      "example": "Second floor, east"
+    },
+    "make_model": {
+      "holds": "The maker and model the printer's driver names.",
+      "tells": "What kind of device it is. A name such as a PDF writer or a virtual printer means output went to a file or to another program, not to paper.",
+      "example": "Generic PostScript Printer"
+    },
+    "device_uri": {
+      "holds": "The address jobs are sent to: the protocol, then the host or device. A password in it is taken out.",
+      "tells": "Where printed documents actually went. An address outside the organisation's own network, or a printer shared from another person's computer, means documents left the machine by that route.",
+      "example": "ipp://192.0.2.40/ipp/print"
+    },
+    "default": {
+      "holds": "True for the one printer used when a person does not choose another.",
+      "tells": "Where a document most likely went when a job does not say.",
+      "example": "true"
+    },
+    "state": {
+      "holds": "`idle`, `processing` or `stopped`, as it stood when the settings were last written.",
+      "tells": "Whether the printer was working. `stopped` is a printer that was paused or had failed, so jobs sent to it waited.",
+      "example": "idle"
+    },
+    "accepting": {
+      "holds": "True if the print system was taking new jobs for this printer.",
+      "tells": "Whether anything could be sent to it at all. False means the queue was closed: someone or something told the system to refuse jobs for this printer, which is a different thing from the printer being paused.",
+      "example": "true"
+    },
+    "shared": {
+      "holds": "True if the machine offers this printer to other computers on the network.",
+      "tells": "That other machines could print through this one, so a job in its queue need not have come from a person at this machine.",
+      "example": "false"
+    },
+    "state_time": {
+      "holds": "When `state` last changed.",
+      "tells": "The last time the printer started or finished work, or was paused: often the time of the last job.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "config_time": {
+      "holds": "When the printer's settings were last changed.",
+      "tells": "When it was added or altered. A printer set up shortly before documents went missing is worth a second look.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "members": {
+      "holds": "For a class, the names of the printers in it. Empty for a printer.",
+      "tells": "Every device a job sent to the class might have come out of.",
+      "example": "Office_Laser, Hall_Laser"
+    },
+    "options": {
+      "holds": "Every other setting the file has for the printer, by name.",
+      "tells": "Details no column of its own holds, such as who may use it and what happens when it fails.",
+      "example": "ErrorPolicy: stop-printer"
+    }
+  }
+}

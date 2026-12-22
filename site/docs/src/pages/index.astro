@@ -1,7 +1,6 @@
 ---
 import Base from '../../../shared/Base.astro';
 import { version, counts, categories, SYSTEMS } from '../lib/data.js';
-const columns = 0;
 ---
 <Base title="Artifact Reference" description="The reference to every forensic artifact Forensickle reads on Windows, macOS and Linux: where each is kept, and what each column of its table means." version={version}>
 <main class="wrap stack" style="--gap:44px; padding-block:48px 0">
@@ -40,11 +39,6 @@ const columns = 0;
 </section>
 
 <section class="row">
-<div class="card stack" style="--gap:8px; flex:1 1 320px">
-<h2 style="font-size:18px">Columns</h2>
-<p class="soft" style="font-size:15px">Saw a column you do not know? Look it up by name and see every table that reports it.</p>
-<a href="/fields/">Browse every column</a>
-</div>
 <div class="card stack" style="--gap:8px; flex:1 1 320px">
 <h2 style="font-size:18px">Version</h2>
 <p class="soft" style="font-size:15px">These pages are generated from Forensickle {version} itself: its artifact definitions and what the program says it reports.</p>

@@ -26,6 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 REGISTRY = ROOT / "forensickle" / "registry" / "artifacts"
 MAPPINGS = ROOT / "parity" / "mappings"
+FIELDS = ROOT / "forensickle" / "registry" / "fields"
 PLATFORMS = ("windows", "macos", "linux")
 PROFILES = ("triage", "standard", "full")
 
@@ -84,6 +85,18 @@ def compared(artifact: str) -> dict[str, list[str]]:
     return found
 
 
+def described(artifact: str, shared: dict) -> tuple[dict, dict]:
+    """What is written of an artifact's table: the columns by name, each
+    with what it holds, what it tells and an example, and what is said of
+    the table as a whole. A column the artifact's own file does not
+    describe takes what is said of it for every table, if anything is."""
+    path = FIELDS / f"{artifact}.json"
+    own = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    columns = {**shared, **own.get("columns", {})}
+    about = {"row": own.get("row"), "reading": own.get("reading", []), "written": path.is_file()}
+    return columns, about
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--agent", type=Path, default=ROOT / "agent" / "target" / "release" / "forensickle-agent")
@@ -105,6 +118,7 @@ def main() -> int:
             for artifact in config["artifacts"]:
                 profiles[platform][artifact] = profile
 
+    shared = json.loads((FIELDS / "_shared.json").read_text(encoding="utf-8"))["columns"]
     artifacts = []
     problems = []
     defined = set()
@@ -113,6 +127,8 @@ def main() -> int:
         name = d["artifact_id"]
         defined.add(name)
         tools = compared(name)
+        meanings, about = described(name, shared)
+        reported = set()
         systems = {}
         for platform in PLATFORMS:
             where = d["platforms"].get(platform)
@@ -126,12 +142,19 @@ def main() -> int:
                 "paths": where.get("source_paths", []),
                 "source_type": where.get("source_type"),
                 "parsed": columns is not None,
-                "columns": columns or [],
+                "columns": [{"name": c, **meanings.get(c, {})} for c in (columns or [])],
                 "profile": profiles[platform].get(name),
                 "compared_with": tools.get(platform, []),
             }
+            reported.update(columns or [])
             if columns is not None and not columns:
                 problems.append(f"{name} on {platform} is parsed and reports no columns")
+        # A column described and not reported is a description gone stale.
+        own_path = FIELDS / f"{name}.json"
+        if own_path.is_file():
+            for column in json.loads(own_path.read_text(encoding="utf-8")).get("columns", {}):
+                if column not in reported:
+                    problems.append(f"{name}: the column {column} is described and the agent does not report it")
         artifacts.append({
             "id": name,
             "name": d["display_name"],
@@ -141,6 +164,8 @@ def main() -> int:
             "tags": d.get("investigative_tags", []),
             "family": d.get("family"),
             "only_when_asked": bool(d.get("only_when_asked")),
+            "row": about["row"],
+            "reading": about["reading"],
             "systems": systems,
         })
     for platform in PLATFORMS:
@@ -172,8 +197,13 @@ def main() -> int:
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    columns = sum(len(s["columns"]) for a in artifacts for s in a["systems"].values())
-    print(f"{args.out.relative_to(ROOT)}: {len(artifacts)} artifacts, {columns} columns, version {release}")
+    every = [c for a in artifacts for s in a["systems"].values() for c in s["columns"]]
+    told = sum(1 for c in every if c.get("holds"))
+    out_tables = sum(1 for a in artifacts for s in a["systems"].values() if s["parsed"])
+    done_tables = sum(1 for a in artifacts for s in a["systems"].values()
+                      if s["parsed"] and all(c.get("holds") for c in s["columns"]))
+    print(f"{args.out.relative_to(ROOT)}: {len(artifacts)} artifacts, version {release}")
+    print(f"columns explained: {told} of {len(every)}; tables with every column explained: {done_tables} of {out_tables}")
     return 0
 
 
