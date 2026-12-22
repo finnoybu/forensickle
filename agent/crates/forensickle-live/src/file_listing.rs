@@ -39,7 +39,7 @@
 //!   error                a folder that could not be listed, or a
 //!                        program that could not be read
 
-#![cfg_attr(windows, allow(dead_code))]
+#![cfg_attr(windows, allow(dead_code, unused_imports))]
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -118,6 +118,7 @@ impl Scope {
     /// data volume that a firmlink leads to is listed through the
     /// firmlink, by its ordinary path, and not again under the data
     /// volume's own mount.
+    #[cfg(not(windows))]
     pub fn machine() -> Scope {
         use std::os::unix::fs::MetadataExt;
         let mut devices = HashSet::new();
@@ -216,6 +217,7 @@ fn may_be_program(path: &Path, mode: u32) -> bool {
     )
 }
 
+#[cfg(not(windows))]
 fn names_of(uid: u32, gid: u32) -> (Option<String>, Option<String>) {
     (crate::processes::name_of_user(uid), name_of_group(gid))
 }
@@ -368,6 +370,7 @@ fn describe(_path: &Path, _about: &std::fs::Metadata) -> Map<String, Value> {
 
 /// Walks `scope`, giving each entry to `sink` as it is made. Returns the
 /// count made, and whether the ceiling stopped it.
+#[cfg(not(windows))]
 pub fn walk(
     scope: &Scope,
     sink: &mut dyn FnMut(Value) -> Result<(), LiveError>,
