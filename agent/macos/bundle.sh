@@ -10,6 +10,7 @@
 #   agent/macos/bundle.sh             build the agent, then the bundle
 #   agent/macos/bundle.sh --no-build  use the agent already built
 #   agent/macos/bundle.sh --universal one bundle for Apple silicon and Intel
+#   agent/macos/bundle.sh --notarize  have Apple notarize it, and staple the answer
 #
 # --universal builds the agent for both processors and joins the two, so
 # that the bundle runs on either kind of Mac. It needs both of Rust's
@@ -28,8 +29,17 @@
 # another Mac will not open it until the person allows it (Privacy &
 # Security, Open Anyway), and each build is a new program to macOS.
 #
-# Neither is notarized here. A bundle signed with a Developer ID and not
-# notarized still has to be allowed by hand on another Mac.
+# Notarizing. A bundle signed with a Developer ID still has to be allowed
+# by hand on another Mac unless Apple has notarized it. --notarize sends
+# the signed bundle to Apple, waits for the answer (a few minutes), and
+# staples the ticket to the bundle so that a Mac with no network can check
+# it. It needs the Developer ID signature and credentials kept in the
+# keychain beforehand, by the person whose account it is:
+#
+#   xcrun notarytool store-credentials forensickle-notary --team-id <team>
+#
+# FORENSICKLE_NOTARY_PROFILE names another profile than forensickle-notary.
+# What is sent to Apple is the bundle and nothing else.
 #
 # FORENSICKLE_BUNDLE_ID names the bundle, if set.
 # FORENSICKLE_SIGN_IDENTITY chooses the identity: a name or a hash as
@@ -52,10 +62,12 @@ fi
 
 build=yes
 universal=no
+notarize=no
 for option in "$@"; do
     case "$option" in
         --no-build) build=no ;;
         --universal) universal=yes ;;
+        --notarize) notarize=yes ;;
         *) echo "error: unknown option $option" >&2; exit 1 ;;
     esac
 done
@@ -129,6 +141,39 @@ else
         echo "error: the bundle could not be signed with $identity" >&2
         exit 1
     fi
+    signed=developer
+fi
+
+if [ "$notarize" = yes ]; then
+    if [ "${signed:-}" != developer ]; then
+        echo "error: only a bundle signed with a Developer ID can be notarized" >&2
+        exit 1
+    fi
+    profile=${FORENSICKLE_NOTARY_PROFILE:-forensickle-notary}
+    # Apple takes an archive, not a folder.
+    ditto -c -k --keepParent "$new" "$work/Forensickle.zip"
+    echo "sending the bundle to Apple to be notarized; this takes a few minutes" >&2
+    if ! xcrun notarytool submit "$work/Forensickle.zip" --keychain-profile "$profile" --wait \
+            >"$work/notary.out" 2>&1; then
+        cat "$work/notary.out" >&2
+        echo "error: the bundle could not be sent to be notarized" >&2
+        exit 1
+    fi
+    if ! grep -q 'status: Accepted' "$work/notary.out"; then
+        cat "$work/notary.out" >&2
+        # Apple's own account of what it refused, by the submission's id.
+        id=$(awk '/^ *id: /{print $2; exit}' "$work/notary.out")
+        [ -n "$id" ] && xcrun notarytool log "$id" --keychain-profile "$profile" >&2 || true
+        echo "error: Apple did not accept the bundle" >&2
+        exit 1
+    fi
+    if ! xcrun stapler staple "$new" >"$work/staple.out" 2>&1; then
+        cat "$work/staple.out" >&2
+        echo "error: the notarization was accepted and could not be stapled to the bundle" >&2
+        exit 1
+    fi
+    echo "signed with a Developer ID, notarized by Apple, ticket stapled" >&2
+elif [ "${signed:-}" = developer ]; then
     echo "signed with a Developer ID, hardened runtime; not notarized" >&2
 fi
 
