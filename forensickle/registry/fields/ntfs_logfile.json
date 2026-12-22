@@ -1,0 +1,158 @@
+{
+  "artifact_id": "ntfs_logfile",
+  "row": "One row for each record found in an NTFS volume's transaction log ($LogFile).",
+  "columns": {
+    "source": {
+      "description": "The $LogFile this row was read from, by its full path.",
+      "example": "C:\\$LogFile"
+    },
+    "offset": {
+      "description": "Where the record is in the log file, in bytes from its start.",
+      "example": "4530176"
+    },
+    "lsn": {
+      "description": "The record's log sequence number (LSN), its number in the log.",
+      "example": "8423551204"
+    },
+    "previous_lsn": {
+      "description": "The LSN of the same transaction's record before this one.",
+      "example": "8423551156"
+    },
+    "undo_next_lsn": {
+      "description": "The LSN of the next record to undo for the transaction.",
+      "example": "8423551156"
+    },
+    "transaction_id": {
+      "description": "The transaction's slot number, which NTFS uses again for later transactions.",
+      "example": "24"
+    },
+    "transaction_first_lsn": {
+      "description": "The LSN of the transaction's first record, which tells apart transactions that used the same slot.",
+      "example": "8423551100"
+    },
+    "record_type": {
+      "description": "`ClientRecord` for an ordinary record, `ClientRestart` for a checkpoint.",
+      "example": "ClientRecord"
+    },
+    "redo_operation": {
+      "description": "What the record does, as NTFS names its operations, such as `InitializeFileRecordSegment` or `AddIndexEntryAllocation`.",
+      "example": "AddIndexEntryAllocation"
+    },
+    "undo_operation": {
+      "description": "The operation that would undo it, as NTFS names its operations.",
+      "example": "DeleteIndexEntryAllocation"
+    },
+    "target_entry": {
+      "description": "The file table (MFT) entry number of the file the operation changes.",
+      "example": "41900"
+    },
+    "target_sequence": {
+      "description": "That entry's sequence number, where the target was found through an open attribute.",
+      "example": "2"
+    },
+    "target_attribute_type": {
+      "description": "For an operation on an open attribute, the kind of attribute, such as `$INDEX_ALLOCATION` or `$DATA`.",
+      "example": "$INDEX_ALLOCATION"
+    },
+    "target_attribute_name": {
+      "description": "For an operation on an open attribute, the attribute's name.",
+      "example": "$I30"
+    },
+    "target_inferred": {
+      "description": "True where the open attribute was looked up in a table taken from across missing records, so the target may be wrong.",
+      "example": "false"
+    },
+    "target_attribute": {
+      "description": "The number the record gives for the open attribute it acts on, its place in the table of open attributes.",
+      "example": "24"
+    },
+    "target_vcn": {
+      "description": "The virtual cluster number within the target the record applies to, as the record gives it.",
+      "example": "0"
+    },
+    "lcns": {
+      "description": "The disk cluster numbers the record names, separated by `|`.",
+      "example": "786432|786433"
+    },
+    "record_offset": {
+      "description": "The record offset field as the record gives it: where in the file record or index block the change starts.",
+      "example": "56"
+    },
+    "attribute_offset": {
+      "description": "The attribute offset field as the record gives it: where within the attribute or index entry the change starts.",
+      "example": "24"
+    },
+    "cluster_block_offset": {
+      "description": "The cluster block offset field as the record gives it.",
+      "example": "0"
+    },
+    "redo_length": {
+      "description": "The length in bytes of the record's redo data.",
+      "example": "104"
+    },
+    "undo_length": {
+      "description": "The length in bytes of the record's undo data.",
+      "example": "0"
+    },
+    "truncated": {
+      "description": "True if the record runs on into a page that is missing or damaged, so its data is cut short.",
+      "example": "false"
+    },
+    "entry": {
+      "description": "The file table entry number of the file the record's data is about: the file record written, or the file an index entry names.",
+      "example": "41900"
+    },
+    "sequence": {
+      "description": "That entry's sequence number.",
+      "example": "2"
+    },
+    "name": {
+      "description": "The file's name, where the record's data has it.",
+      "example": "report.docx"
+    },
+    "parent_entry": {
+      "description": "The file table entry number of the folder the file is in, where the data has it.",
+      "example": "1024"
+    },
+    "parent_sequence": {
+      "description": "The parent folder entry's sequence number.",
+      "example": "1"
+    },
+    "created": {
+      "description": "The file's created time as given in the record's data.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "modified": {
+      "description": "The file's modified time as given in the record's data.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "record_changed": {
+      "description": "The time the file's record last changed, as given in the record's data.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "The file's last accessed time as given in the record's data.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "size": {
+      "description": "The file's size in bytes as given in the record's data.",
+      "example": "48213"
+    },
+    "attributes": {
+      "description": "The file's attributes in words, such as `hidden`, `system`, `archive` or `directory`, separated by commas.",
+      "example": "archive, hidden"
+    },
+    "attribute_flags": {
+      "description": "The file's attributes as the number stored.",
+      "example": "34"
+    },
+    "attribute_type": {
+      "description": "The kind of attribute the record's data is, such as `$FILE_NAME` or `$STANDARD_INFORMATION`.",
+      "example": "$FILE_NAME"
+    },
+    "details": {
+      "description": "What the record does, in words, and what was there before where the undo data says.",
+      "example": "file's times changed: created, modified"
+    }
+  }
+}

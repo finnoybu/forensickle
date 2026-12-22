@@ -1,0 +1,149 @@
+{
+  "artifact_id": "tcc_database",
+  "row": "One row for each answer to what a program may use, and one for each permissions database macOS lists in its registry of them.",
+  "columns": {
+    "username": {
+      "description": "The account the database belongs to. Empty for the machine's database, and for a user's database that macOS 27 keeps in a system container.",
+      "example": "ada"
+    },
+    "scope": {
+      "description": "`system` for the machine's database, `user` for a person's.",
+      "example": "user"
+    },
+    "record": {
+      "description": "`permission` for an answer, `database` for a line of the list of permissions databases.",
+      "example": "permission"
+    },
+    "registered_path": {
+      "description": "For a `database`, where macOS knew the database to be.",
+      "example": "/Users/ada/Library/Application Support/com.apple.TCC/TCC.db"
+    },
+    "first_seen": {
+      "description": "For a `database`, when macOS first saw it there.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "last_seen": {
+      "description": "For a `database`, when macOS last saw it there.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "trusted": {
+      "description": "For a `database`, true if macOS trusts it.",
+      "example": "true"
+    },
+    "service": {
+      "description": "What was asked for, as macOS names it.",
+      "example": "kTCCServiceCamera"
+    },
+    "service_name": {
+      "description": "The same in the words System Settings uses, for the services known.",
+      "example": "Camera"
+    },
+    "client": {
+      "description": "The program the answer is about: a bundle identifier or a path.",
+      "example": "com.example.app"
+    },
+    "client_type": {
+      "description": "`bundle identifier` or `path`: how the program is named.",
+      "example": "bundle identifier"
+    },
+    "client_path": {
+      "description": "The program's path, when it is named by one.",
+      "example": "/usr/local/bin/example-tool"
+    },
+    "auth_value": {
+      "description": "The answer as the number stored. Empty in the older layout.",
+      "example": "2"
+    },
+    "auth": {
+      "description": "The answer in a word: `denied`, `unknown`, `allowed` or `limited`.",
+      "example": "allowed"
+    },
+    "auth_reason": {
+      "description": "How the answer came to be, as the number stored.",
+      "example": "2"
+    },
+    "auth_reason_name": {
+      "description": "The same in words, such as `user consent`, `user set`, `system set`, `MDM policy`, `entitled`.",
+      "example": "user consent"
+    },
+    "auth_version": {
+      "description": "The answer's version number, as stored.",
+      "example": "1"
+    },
+    "flags": {
+      "description": "The answer's flags number, as stored.",
+      "example": "0"
+    },
+    "indirect_object_identifier": {
+      "description": "For Automation, the program to be controlled. Empty where it does not apply.",
+      "example": "com.apple.finder"
+    },
+    "indirect_object_identifier_type": {
+      "description": "How that program is named, as the number stored.",
+      "example": "0"
+    },
+    "has_requirement": {
+      "description": "True if the answer is tied to the program's signature.",
+      "example": "true"
+    },
+    "last_modified": {
+      "description": "When the answer was last set.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_reminded": {
+      "description": "When the person was last reminded of the answer.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "pid": {
+      "description": "The process number kept with the answer, in newer versions.",
+      "example": "612"
+    },
+    "boot_uuid": {
+      "description": "The boot identifier kept with the answer, in newer versions.",
+      "example": "0A1B2C3D-0000-0000-0000-00000000000D"
+    },
+    "prompt_count": {
+      "description": "How often the person was asked, in the older layout.",
+      "example": "1"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder was at `client_path` when the agent looked, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "Size in bytes of the file found there. Empty for a folder.",
+      "example": "48213"
+    },
+    "on_disk_modified": {
+      "description": "When the file found there was last written to.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "MD5 of the file found there, as it is now.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "SHA-1 of the file found there, as it is now.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "SHA-256 of the file found there, as it is now.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "Whether the file found still matches what the table recorded of it. Always empty here, as the table records nothing to compare."
+    }
+  }
+}

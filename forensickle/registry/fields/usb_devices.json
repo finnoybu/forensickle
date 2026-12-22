@@ -1,0 +1,158 @@
+{
+  "artifact_id": "usb_devices",
+  "row": "On Windows, one row for each USB device of any kind recorded in each control set of the SYSTEM hive. On macOS, one row for each USB device attached at the moment of collection, hubs among them.",
+  "columns": {
+    "hive_state": {
+      "description": "On Windows, how the hive was read: `clean`, `logs_replayed` where its transaction logs were applied, or `logs_missing` where they were needed and not all found.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "On Windows, the number N of the `ControlSet00N` the device's key is in.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "On Windows, true if that control set is the one the system was using.",
+      "example": "true"
+    },
+    "deleted": {
+      "description": "On Windows, true if the device's key was recovered from space the hive has not yet reused. Its values may be missing or wrong.",
+      "example": "false"
+    },
+    "device_key": {
+      "description": "On Windows, the name of the key the device is under, which carries its vendor and product numbers.",
+      "example": "VID_058F&PID_6387"
+    },
+    "instance_id": {
+      "description": "On Windows, the name of the device's own key.",
+      "example": "0123456789AB"
+    },
+    "serial_number": {
+      "description": "The device's serial number. On Windows, the instance identifier without the `&0` Windows adds. Empty where the device gave none.",
+      "example": "0123456789AB"
+    },
+    "serial_is_unique": {
+      "description": "On Windows, false if the device gave no serial number and Windows made up its identifier from the port. The same device in another port is then another row.",
+      "example": "true"
+    },
+    "device_name": {
+      "description": "On Windows, what the device called itself when it was plugged in.",
+      "example": "Example Disk"
+    },
+    "friendly_name": {
+      "description": "On Windows, the device's friendly name as stored.",
+      "example": "Example Works USB Device"
+    },
+    "device_description": {
+      "description": "On Windows, the device's description as stored, often a reference with the text after a semicolon.",
+      "example": "@usbstor.inf,%genericbulkonly.devicedesc%;USB Mass Storage Device"
+    },
+    "manufacturer": {
+      "description": "On Windows, the maker as stored, often a reference with the text after a semicolon.",
+      "example": "@usbstor.inf,%generic.mfg%;Compatible USB storage device"
+    },
+    "service": {
+      "description": "On Windows, the driver that runs the device, such as `USBSTOR` or `usbhub`.",
+      "example": "USBSTOR"
+    },
+    "class_guid": {
+      "description": "On Windows, the identifier of the kind of device, as Windows classifies it.",
+      "example": "{36fc9e60-c465-11cf-8056-444553540000}"
+    },
+    "container_id": {
+      "description": "An identifier shared by every function of one physical device.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000001}"
+    },
+    "parent_id_prefix": {
+      "description": "On Windows, the start of the instance identifiers of the devices under this one.",
+      "example": "7&1a2b3c4d&0"
+    },
+    "hardware_ids": {
+      "description": "On Windows, the names the device matches drivers by, separated by `; `.",
+      "example": "USB\\VID_058F&PID_6387&REV_0102; USB\\VID_058F&PID_6387"
+    },
+    "key_last_write": {
+      "description": "On Windows, when the device's own key was last written. Maintenance can move it later than the times below.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "device_key_last_write": {
+      "description": "On Windows, when the key the device is under was last written: the last time any device of that make and model was set up.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "first_installed": {
+      "description": "On Windows, when the device was first set up on this machine.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "installed": {
+      "description": "On Windows, when the device's driver was last installed.",
+      "example": "2025-11-02 18:30:03 UTC"
+    },
+    "last_connected": {
+      "description": "On Windows, when the device was last plugged in.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_removed": {
+      "description": "On Windows, when the device was last unplugged. Empty while it is in, or if Windows never saw it go.",
+      "example": "2026-03-04 10:02:17 UTC"
+    },
+    "vendor_id": {
+      "description": "The device's vendor number, as four hex digits. On Windows, empty for a hub or other key not named that way.",
+      "example": "058f"
+    },
+    "product_id": {
+      "description": "The device's product number, as four hex digits. On Windows, empty for a hub or other key not named that way.",
+      "example": "6387"
+    },
+    "interface": {
+      "description": "On Windows, the number after `MI_` in the key's name, for one function of a device that has several.",
+      "example": "00"
+    },
+    "location": {
+      "description": "On Windows, where the device was plugged in, as its location information says.",
+      "example": "Port_#0003.Hub_#0001"
+    },
+    "product": {
+      "description": "On macOS, the product name the device gives.",
+      "example": "Example Disk"
+    },
+    "vendor": {
+      "description": "On macOS, the vendor name the device gives.",
+      "example": "Example Works"
+    },
+    "device_version": {
+      "description": "On macOS, the device's own version number, written out from binary-coded decimal.",
+      "example": "1.02"
+    },
+    "device_class": {
+      "description": "On macOS, the device's USB class number. 0 means each interface says its own.",
+      "example": "0"
+    },
+    "device_subclass": {
+      "description": "On macOS, the device's USB subclass number.",
+      "example": "0"
+    },
+    "device_protocol": {
+      "description": "On macOS, the device's USB protocol number.",
+      "example": "0"
+    },
+    "location_id": {
+      "description": "On macOS, where on the bus the device is, as eight hex digits. The same port gives the same number.",
+      "example": "01120000"
+    },
+    "address": {
+      "description": "On macOS, the device's number on the bus.",
+      "example": "4"
+    },
+    "speed": {
+      "description": "On macOS, the speed the device is attached at: `low`, `full`, `high`, `super` or `super_plus`.",
+      "example": "super"
+    },
+    "usb_version": {
+      "description": "On macOS, the version of USB the device speaks.",
+      "example": "3.20"
+    },
+    "session_id": {
+      "description": "On macOS, the kernel's number for this attachment of the device.",
+      "example": "123456789"
+    }
+  }
+}

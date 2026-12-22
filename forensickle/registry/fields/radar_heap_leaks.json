@@ -1,0 +1,38 @@
+{
+  "artifact_id": "radar_heap_leaks",
+  "row": "One row for each program under `RADAR\\HeapLeakDetection` in the SOFTWARE hive.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "wow64": {
+      "description": "True if the key is in the 32-bit view (`WOW6432Node`) of SOFTWARE.",
+      "example": "false"
+    },
+    "record": {
+      "description": "`diagnosed` for a program found leaking memory, `reflection` for one Windows was told to watch.",
+      "example": "diagnosed"
+    },
+    "list": {
+      "description": "The key the program is listed under: `DiagnosedApplications` or `ReflectionApplications`.",
+      "example": "DiagnosedApplications"
+    },
+    "program": {
+      "description": "The program's file name, which is its key's name.",
+      "example": "report.exe"
+    },
+    "last_detection": {
+      "description": "When Windows last found the program leaking (`LastDetectionTime`). Empty where the key has none.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "key_path": {
+      "description": "Path of the program's key in the hive.",
+      "example": "Microsoft\\RADAR\\HeapLeakDetection\\DiagnosedApplications\\report.exe"
+    },
+    "key_last_write": {
+      "description": "When the program's key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "artifact_id": "kernel_modules",
+  "row": "One row for each kernel module loaded, each module told to load at boot, and each modprobe setting. `record` says which.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/etc/modprobe.d/example.conf"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "example.conf"
+    },
+    "file_accessed": {
+      "description": "When the file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file, in bytes.",
+      "example": "1842"
+    },
+    "record": {
+      "description": "`loaded` (from `/proc/modules`), `load_at_boot` (`/etc/modules`, `modules-load.d`) or `setting` (`modprobe.d`).",
+      "example": "loaded"
+    },
+    "module": {
+      "description": "The module's name.",
+      "example": "example_mod"
+    },
+    "size": {
+      "description": "For a loaded module, its size in memory, in bytes.",
+      "example": "16384"
+    },
+    "used_by_count": {
+      "description": "For a loaded module, how many things hold it in use.",
+      "example": "1"
+    },
+    "used_by": {
+      "description": "For a loaded module, the modules named as using it.",
+      "example": "bluetooth, rfcomm"
+    },
+    "state": {
+      "description": "For a loaded module, `Live`, `Loading` or `Unloading`.",
+      "example": "Live"
+    },
+    "address": {
+      "description": "For a loaded module, where it is in memory. It reads as zeros unless collected as root.",
+      "example": "0xffffffffc0a10000"
+    },
+    "taint": {
+      "description": "For a loaded module, the kernel's taint marks without the brackets: `O` (built outside the kernel's tree), `E` (unsigned), `P` (not open source).",
+      "example": "OE"
+    },
+    "directive": {
+      "description": "For a setting, the line's first word: `alias`, `options`, `install`, `remove`, `blacklist` or `softdep`.",
+      "example": "blacklist"
+    },
+    "arguments": {
+      "description": "What follows the module's name on the line.",
+      "example": "debug=1"
+    },
+    "line": {
+      "description": "The number of the line in the file the row is from.",
+      "example": "4"
+    },
+    "text": {
+      "description": "The line as written.",
+      "example": "options example_mod debug=1"
+    }
+  }
+}

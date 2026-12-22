@@ -1,0 +1,46 @@
+{
+  "artifact_id": "ld_preload",
+  "row": "One row for each library, folder or other thing named on a line of the dynamic linker's settings files.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/etc/ld.so.preload"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "ld.so.preload"
+    },
+    "file_accessed": {
+      "description": "When the settings file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the settings file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the settings file, in bytes.",
+      "example": "1842"
+    },
+    "file_kind": {
+      "description": "`preload` for `/etc/ld.so.preload`, whose libraries go into every program started. `search_path` for `ld.so.conf` and its folder, which say where libraries are looked for.",
+      "example": "preload"
+    },
+    "line": {
+      "description": "The number of the line in the file the row is from.",
+      "example": "1"
+    },
+    "kind": {
+      "description": "What the line names: `library`, `folder`, `include` (another file or pattern) or `hwcap`.",
+      "example": "library"
+    },
+    "value": {
+      "description": "The library, folder or pattern named.",
+      "example": "/usr/local/lib/libexample.so"
+    },
+    "text": {
+      "description": "The line as written.",
+      "example": "/usr/local/lib/libexample.so"
+    }
+  }
+}

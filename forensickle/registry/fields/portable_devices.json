@@ -1,0 +1,38 @@
+{
+  "artifact_id": "portable_devices",
+  "row": "One row for each device in the SOFTWARE hive's list of devices Windows has shown as portable devices or removable drives.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed nothing from its logs, `logs_replayed` if changes waiting in its logs were applied, `logs_missing` if they were needed and not all there.",
+      "example": "clean"
+    },
+    "key_name": {
+      "description": "The name of the device's key in the list, which is the device's path with `#` between its parts.",
+      "example": "SWD#WPDBUSENUM#_??_USBSTOR#Disk&Ven_Example&Prod_Flash_Disk&Rev_1.00#0123456789AB&0#{53f56307-b6bf-11d0-94f2-00a0c91efb8b}"
+    },
+    "key_last_write": {
+      "description": "When Windows last wrote the device's entry.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "friendly_name": {
+      "description": "The name Windows showed for the device: a volume's label, a drive letter, or a product name for a phone or camera.",
+      "example": "BACKUP"
+    },
+    "bus": {
+      "description": "The bus named in the key, which matches a key under Enum in the SYSTEM hive. Empty for a key that names no device there.",
+      "example": "USBSTOR"
+    },
+    "device_key": {
+      "description": "The part of the key that names the device's make and model, matching its key under Enum in the SYSTEM hive.",
+      "example": "Disk&Ven_Example&Prod_Flash_Disk&Rev_1.00"
+    },
+    "instance_id": {
+      "description": "The part of the key that names the individual device, matching its own key under Enum in the SYSTEM hive.",
+      "example": "0123456789AB&0"
+    },
+    "guid": {
+      "description": "The part of the key written in braces: the kind of volume for a storage device, or the disk for a partition of one.",
+      "example": "{53f56307-b6bf-11d0-94f2-00a0c91efb8b}"
+    }
+  }
+}

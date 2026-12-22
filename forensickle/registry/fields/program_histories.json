@@ -1,0 +1,121 @@
+{
+  "artifact_id": "program_histories",
+  "row": "One row for each thing a program other than the shell remembered: a command, search, register, mark or opened file in vim or Neovim, a line typed into a database client or interpreter, or a site wget noted.",
+  "columns": {
+    "path": {
+      "description": "Full path of the history file.",
+      "example": "/home/ada/.viminfo"
+    },
+    "name": {
+      "description": "The history file's name.",
+      "example": ".viminfo"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the source file last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "Size of the source file in bytes.",
+      "example": "20480"
+    },
+    "program": {
+      "description": "Which program wrote the file, by its name: `vim`, `neovim`, `python`, `sqlite3`, `psql`, `mysql`, `mariadb`, `node`, `redis-cli`, `valkey-cli` or `wget`.",
+      "example": "vim"
+    },
+    "record": {
+      "description": "The kind of row. `command` for a line typed. In vim and Neovim also `search`, `register`, `file_mark`, `jump`, `buffer` and others. `site` for wget.",
+      "example": "command"
+    },
+    "line": {
+      "description": "The line's number in the file, counted from 1. For Neovim, the item's number in the file.",
+      "example": "14"
+    },
+    "time": {
+      "description": "When it was typed or noted, where the file says. Only vim, Neovim and wget keep times. For wget, when the site was first seen.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "text": {
+      "description": "What was typed or kept: the command, the search, a register's text, or the line as written.",
+      "example": "SELECT * FROM accounts;"
+    },
+    "target_path": {
+      "description": "In vim and Neovim, the file a mark, jump or buffer is in, with `~/` written out as the person's home.",
+      "example": "/home/ada/notes.txt"
+    },
+    "line_number": {
+      "description": "The line in that file where the mark or jump is.",
+      "example": "42"
+    },
+    "column": {
+      "description": "The column in that line.",
+      "example": "0"
+    },
+    "mark": {
+      "description": "The name of a mark or a register.",
+      "example": "a"
+    },
+    "register_type": {
+      "description": "How a register's text was taken: `LINE`, `CHAR` or `BLOCK`.",
+      "example": "LINE"
+    },
+    "host": {
+      "description": "For wget, the site that told it to use only HTTPS.",
+      "example": "example.com"
+    },
+    "port": {
+      "description": "For wget, the site's port. 0 is the usual one.",
+      "example": "0"
+    },
+    "include_subdomains": {
+      "description": "For wget, true if the rule covers the site's subdomains too.",
+      "example": "true"
+    },
+    "expires": {
+      "description": "For wget, when the site's rule runs out.",
+      "example": "2027-03-04 09:12:44 UTC"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder was at `target_path` when the agent looked, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "Size in bytes of the file found there. Empty for a folder.",
+      "example": "48213"
+    },
+    "on_disk_modified": {
+      "description": "When the file found there was last written to.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "MD5 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "SHA-1 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "SHA-256 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "Whether the file found still matches what the table recorded of it. Always empty here, as the table records nothing to compare."
+    }
+  }
+}

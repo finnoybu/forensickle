@@ -1,0 +1,74 @@
+{
+  "artifact_id": "registry_user",
+  "row": "One row for each value in an account's registry hives (NTUSER.DAT and UsrClass.dat), and one for each key that has no values.",
+  "columns": {
+    "source": {
+      "description": "The hive the row was read from, by its full path on the machine.",
+      "example": "C:\\Users\\ada\\NTUSER.DAT"
+    },
+    "hive": {
+      "description": "The hive's name, such as `NTUSER.DAT` or `UsrClass.dat`.",
+      "example": "NTUSER.DAT"
+    },
+    "hive_state": {
+      "description": "`clean`, `logs_replayed` or `logs_missing`: whether the hive's transaction logs had to be replayed to read it.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "Whose hive it is, from the profile folder's name.",
+      "example": "ada"
+    },
+    "key_path": {
+      "description": "The key, from the top of the hive.",
+      "example": "Software\\Example\\Settings"
+    },
+    "key_last_write": {
+      "description": "When the key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "subkeys": {
+      "description": "How many keys are directly under the key.",
+      "example": "3"
+    },
+    "name": {
+      "description": "The value's name. Empty for a key's default value, and absent on the row of a key with no values.",
+      "example": "InstallPath"
+    },
+    "value_type": {
+      "description": "The value's type: `REG_SZ`, `REG_DWORD` and so on. A device's properties have types of their own, such as `DEVPROP_STRING`.",
+      "example": "REG_SZ"
+    },
+    "value_type_raw": {
+      "description": "The type as the hive stores it, a number.",
+      "example": "1"
+    },
+    "value": {
+      "description": "The value's data: text as it is, a list joined by spaces, a number in decimal, a time in UTC, anything else as hex.",
+      "example": "C:\\Program Files\\Example"
+    },
+    "value_size": {
+      "description": "The size of the value's data in bytes, all of it.",
+      "example": "50"
+    },
+    "value_truncated": {
+      "description": "True where the data is larger than 4 KiB. `value` then holds only its first 4 KiB.",
+      "example": "false"
+    },
+    "value_sha256": {
+      "description": "For a value that was cut, the SHA-256 of all its data.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "deleted": {
+      "description": "True for a key found in space the hive no longer uses, and for a value taken off a key that is still there.",
+      "example": "false"
+    },
+    "key_deleted": {
+      "description": "True where the key itself was deleted, not only a value of a key that is still there.",
+      "example": "false"
+    },
+    "error": {
+      "description": "What could not be read of the key, in words. Empty when nothing went wrong.",
+      "example": "the value list could not be read"
+    }
+  }
+}

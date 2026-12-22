@@ -1,0 +1,46 @@
+{
+  "artifact_id": "dism_log",
+  "row": "One row for each command line dism.exe was run with and each call a program made to the servicing interface.",
+  "columns": {
+    "line": {
+      "description": "The line's number in the log, counted from 1.",
+      "example": "5120"
+    },
+    "time_local": {
+      "description": "The line's time as written, by the machine's clock, with no time zone.",
+      "example": "2026-03-04 09:15:00"
+    },
+    "tool": {
+      "description": "`dism.exe` for a command line, `DISM API` for a call to the servicing interface.",
+      "example": "dism.exe"
+    },
+    "command_line": {
+      "description": "For dism.exe, the command line it was run with.",
+      "example": "dism.exe /online /enable-feature /featurename:TelnetClient"
+    },
+    "operation": {
+      "description": "For the API, the call made.",
+      "example": "DismEnableFeature"
+    },
+    "parameters": {
+      "description": "For the API, what it was called with, as the line gives it.",
+      "example": "Session: 2, FeatureName: TelnetClient, LimitAccess: 0"
+    },
+    "reads_only": {
+      "description": "True for a call that changes nothing: opening or closing a session, or asking what is installed.",
+      "example": "false"
+    },
+    "pid": {
+      "description": "For the API, the process that made the call.",
+      "example": "4812"
+    },
+    "parent_process": {
+      "description": "For dism.exe, the program that started it. For the API, the command line of the calling process, from the last line before that says.",
+      "example": "C:\\Windows\\System32\\cmd.exe"
+    },
+    "parent_pid": {
+      "description": "For dism.exe, the process number of the program that started it.",
+      "example": "3320"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "artifact_id": "copilot_cli_checkpoints",
+  "row": "One row for each checkpoint file, a summary Copilot's coding agent wrote of a session as it went.",
+  "columns": {
+    "session_id": {
+      "description": "The session's identifier, which is the name of its folder under session-state.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "name": {
+      "description": "The checkpoint file's name.",
+      "example": "001-initial-setup.md"
+    },
+    "number": {
+      "description": "The checkpoint's number, taken from the digits at the start of its file name.",
+      "example": "1"
+    },
+    "size": {
+      "description": "The file's size in bytes, counted from the bytes read.",
+      "example": "2148"
+    },
+    "created": {
+      "description": "When the checkpoint file was made, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "modified": {
+      "description": "When the checkpoint file was last written to, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "When the checkpoint file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "changed": {
+      "description": "When the checkpoint file's contents or details last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "sha256": {
+      "description": "The SHA-256 of the file's contents.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "is_text": {
+      "description": "True if the file's contents are valid UTF-8 text, false if not.",
+      "example": "true"
+    },
+    "text": {
+      "description": "The checkpoint's contents, when they are text.",
+      "example": "## Summary\nSet up the project and added the first tests."
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "artifact_id": "network_connections",
+  "row": "One row for each open TCP or UDP socket and each process that owns it, as they were when the machine was collected.",
+  "columns": {
+    "protocol": {
+      "description": "The kind of socket: `tcp`, `tcp6`, `udp` or `udp6`.",
+      "example": "tcp"
+    },
+    "local_address": {
+      "description": "The address on this machine the socket is bound to.",
+      "example": "192.0.2.10"
+    },
+    "local_port": {
+      "description": "The port on this machine the socket is bound to.",
+      "example": "49712"
+    },
+    "remote_address": {
+      "description": "The address at the other end of a TCP socket. Empty for UDP, which has no other end.",
+      "example": "198.51.100.7"
+    },
+    "remote_port": {
+      "description": "The port at the other end of a TCP socket. Empty for UDP.",
+      "example": "443"
+    },
+    "state": {
+      "description": "The TCP state, in netstat's spelling: `LISTEN`, `ESTABLISHED`, `SYN_SENT`, `CLOSE_WAIT`, `TIME_WAIT` and the like. Empty for UDP.",
+      "example": "ESTABLISHED"
+    },
+    "created": {
+      "description": "On Windows, when the socket was bound. Empty on macOS and Linux.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "pid": {
+      "description": "The process id of the process that owns the socket. A socket shared by several processes has a row for each.",
+      "example": "4321"
+    },
+    "process_name": {
+      "description": "The name of the owning process.",
+      "example": "chrome.exe"
+    },
+    "process_path": {
+      "description": "The full path of the owning process's program file.",
+      "example": "C:\\Program Files\\Example\\Browser\\browser.exe"
+    },
+    "command_line": {
+      "description": "The command line the owning process was started with.",
+      "example": "\"C:\\Program Files\\Example\\Browser\\browser.exe\" --type=utility"
+    },
+    "process_parent_pid": {
+      "description": "The process id of the owning process's parent.",
+      "example": "1820"
+    },
+    "process_user": {
+      "description": "The account the owning process runs as.",
+      "example": "DESKTOP-EXAMPLE\\ada"
+    },
+    "process_md5": {
+      "description": "The MD5 of the owning process's program file.",
+      "example": "11111111111111111111111111111111"
+    },
+    "process_sha1": {
+      "description": "The SHA-1 of the owning process's program file.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "process_sha256": {
+      "description": "The SHA-256 of the owning process's program file.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "process_signature_status": {
+      "description": "On Windows, `trusted` if Windows trusts the program file's signature, `untrusted` if not. Empty on macOS and Linux.",
+      "example": "trusted"
+    },
+    "process_signature_error": {
+      "description": "On Windows, why the signature is not trusted, such as `no_signature` or `bad_digest`. Empty when it is trusted.",
+      "example": "no_signature"
+    },
+    "process_signer_subject": {
+      "description": "On Windows, the subject of the certificate the program file was signed with.",
+      "example": "CN=Example Software Ltd, O=Example Software Ltd, C=GB"
+    },
+    "process_signer_issuer": {
+      "description": "On Windows, the issuer of that certificate.",
+      "example": "CN=Example Code Signing CA, O=Example Trust, C=GB"
+    },
+    "process_signer_serial": {
+      "description": "On Windows, that certificate's serial number, in lower-case hexadecimal.",
+      "example": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    "process_signature_program_name": {
+      "description": "On Windows, the program name the signature carries, where it has one.",
+      "example": "Example Browser"
+    },
+    "process_signature_publisher_link": {
+      "description": "On Windows, the publisher's link the signature carries, where it has one.",
+      "example": "https://www.example.com"
+    },
+    "process_signature_more_info_link": {
+      "description": "On Windows, the link for more information the signature carries, where it has one.",
+      "example": "https://www.example.com/browser"
+    },
+    "process_signature_timestamp": {
+      "description": "On Windows, when the signature was countersigned.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "process_signature_catalog": {
+      "description": "On Windows, the catalog file that vouches for the program file, where it is signed that way and not inside itself.",
+      "example": "C:\\Windows\\System32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\example.cat"
+    }
+  }
+}

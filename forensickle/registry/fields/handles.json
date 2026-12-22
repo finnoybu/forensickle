@@ -1,0 +1,66 @@
+{
+  "artifact_id": "handles",
+  "row": "One row for each handle a process had open at the moment of collection.",
+  "columns": {
+    "pid": {
+      "description": "Process number of the process holding the handle.",
+      "example": "800"
+    },
+    "process_name": {
+      "description": "That process's name.",
+      "example": "tool.exe"
+    },
+    "process_path": {
+      "description": "Full path of that process's program, where known.",
+      "example": "C:\\Tools\\tool.exe"
+    },
+    "handle": {
+      "description": "The handle's number within that process.",
+      "example": "452"
+    },
+    "type": {
+      "description": "The kind of object the handle is to, as Windows names it: File, Key, Mutant, Section, Event, Process, Thread, Token and others.",
+      "example": "File"
+    },
+    "name": {
+      "description": "The object's name as the kernel has it, where it has one.",
+      "example": "\\Device\\HarddiskVolume3\\Users\\ada\\notes.txt"
+    },
+    "path": {
+      "description": "For a file on a drive, the name as a path with a drive letter.",
+      "example": "C:\\Users\\ada\\notes.txt"
+    },
+    "target_pid": {
+      "description": "For a handle to a process or a thread, the process it is to.",
+      "example": "700"
+    },
+    "target_process": {
+      "description": "The name of that process.",
+      "example": "example.exe"
+    },
+    "target_tid": {
+      "description": "For a handle to a thread, the thread's number.",
+      "example": "7124"
+    },
+    "access": {
+      "description": "The rights the handle carries, as Windows' number for them in hex.",
+      "example": "0x0012019f"
+    },
+    "inherit": {
+      "description": "True if the handle is passed on to processes its holder starts.",
+      "example": "false"
+    },
+    "protect_from_close": {
+      "description": "True if the handle is set so that it cannot be closed.",
+      "example": "false"
+    },
+    "object": {
+      "description": "The kernel's address for the object, in hex. Two handles with the same address are to the same thing.",
+      "example": "0xffff800012345678"
+    },
+    "note": {
+      "description": "Why the handle has no name, where the reason is known.",
+      "example": "the process does not allow its handles to be looked at"
+    }
+  }
+}

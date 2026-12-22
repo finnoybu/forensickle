@@ -1,0 +1,80 @@
+{
+  "artifact_id": "ollama_messages",
+  "row": "One row for each message of each conversation held in the Ollama app's window. A conversation with no message yet has one row with the message columns empty.",
+  "columns": {
+    "chat_id": {
+      "description": "The conversation's identifier.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "chat_title": {
+      "description": "The conversation's title.",
+      "example": "Trip planning"
+    },
+    "chat_created_at": {
+      "description": "When the conversation was created.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "message_id": {
+      "description": "The message's number in the database.",
+      "example": "42"
+    },
+    "role": {
+      "description": "Who the message is from, as stored, such as `user` or `assistant`.",
+      "example": "user"
+    },
+    "text": {
+      "description": "The words of the message.",
+      "example": "Plan three days in Lisbon."
+    },
+    "thinking": {
+      "description": "The model's reasoning text stored with the message, where there is any.",
+      "example": "The user wants a short itinerary."
+    },
+    "model": {
+      "description": "The name of the model the message was sent to or came from.",
+      "example": "llama3.2:latest"
+    },
+    "model_cloud": {
+      "description": "The message's `model_cloud` flag, as true or false: whether the model was a cloud one.",
+      "example": "false"
+    },
+    "model_ollama_host": {
+      "description": "The message's `model_ollama_host` flag, as true or false.",
+      "example": "false"
+    },
+    "stream": {
+      "description": "The message's `stream` flag, as true or false.",
+      "example": "true"
+    },
+    "created_at": {
+      "description": "When the message was created.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "updated_at": {
+      "description": "When the message was last updated.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "created_at_written": {
+      "description": "When the message was created, exactly as stored in the database.",
+      "example": "2026-03-04 09:12:44.250+00:00"
+    },
+    "thinking_started_at": {
+      "description": "When the model began reasoning for this message.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "thinking_ended_at": {
+      "description": "When the model finished reasoning for this message.",
+      "example": "2026-03-04 09:12:51 UTC"
+    },
+    "tool_result": {
+      "description": "The result of a tool, stored with the message, as text.",
+      "example": "{\"temperature\": 18}"
+    },
+    "tool_calls": {
+      "description": "Each tool call the message made: its type, the function, what it was given and what it gave back."
+    },
+    "attachments": {
+      "description": "Each file sent with the message: its id, name, size in bytes and the SHA-256 of what was sent."
+    }
+  }
+}

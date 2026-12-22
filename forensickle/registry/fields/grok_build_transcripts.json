@@ -1,0 +1,49 @@
+{
+  "artifact_id": "grok_build_transcripts",
+  "row": "One row for each line of each agent transcript the editor keeps.",
+  "columns": {
+    "project": {
+      "description": "The name of the folder under `projects` the transcript is in, which the editor names for the folder it had open.",
+      "example": "Users-ada-projects-site"
+    },
+    "conversation_id": {
+      "description": "The name of the folder the transcript is in, which is the conversation's identifier. Empty for a transcript in no folder of its own.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "line": {
+      "description": "The line's number in the file, counted from 1.",
+      "example": "14"
+    },
+    "role": {
+      "description": "Who the line is from, as written.",
+      "example": "assistant"
+    },
+    "type": {
+      "description": "The line's `type` value, which a line marking the end of a turn has.",
+      "example": "turn_end"
+    },
+    "status": {
+      "description": "The line's `status` value, which a line marking the end of a turn has.",
+      "example": "completed"
+    },
+    "text": {
+      "description": "The words of the message's parts, one part to a line."
+    },
+    "tool_calls": {
+      "description": "Each tool the line calls: its name and what it was given.",
+      "example": "[{\"name\": \"Shell\", \"input\": {\"command\": \"pytest -q\"}}]"
+    },
+    "commands": {
+      "description": "The command lines among those tool calls.",
+      "example": "pytest -q"
+    },
+    "file_paths": {
+      "description": "The file paths among those tool calls.",
+      "example": "/Users/ada/projects/site/app.py"
+    },
+    "raw": {
+      "description": "The line as written, where it is not a JSON object. Empty otherwise.",
+      "example": "not json"
+    }
+  }
+}

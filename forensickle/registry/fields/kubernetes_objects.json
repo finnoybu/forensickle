@@ -1,0 +1,200 @@
+{
+  "artifact_id": "kubernetes_objects",
+  "row": "One row for each revision the cluster's store keeps of each object.",
+  "columns": {
+    "path": {
+      "description": "The full path of the cluster's store the row was read from.",
+      "example": "/var/lib/rancher/k3s/server/db/state.db"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "state.db"
+    },
+    "file_accessed": {
+      "description": "When that file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When that file's file system record was last changed, where the file system keeps that time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of that file in bytes.",
+      "example": "52428800"
+    },
+    "store": {
+      "description": "Which kind of store the row was read from: `kine` (k3s's SQLite database) or `etcd`.",
+      "example": "kine"
+    },
+    "revision": {
+      "description": "The store's number for this change. Every change to any object gets the next number.",
+      "example": "48213"
+    },
+    "create_revision": {
+      "description": "The revision at which the object was made.",
+      "example": "47902"
+    },
+    "prev_revision": {
+      "description": "In a `kine` store, the revision of the object's state before this one. Empty for `etcd`.",
+      "example": "48007"
+    },
+    "version": {
+      "description": "In an `etcd` store, the object's own count of changes, 1 being its creation. Empty for `kine`.",
+      "example": "3"
+    },
+    "action": {
+      "description": "What the revision did to the object: `create`, `update` or `delete`. A delete gives the object as it was when deleted.",
+      "example": "update"
+    },
+    "latest": {
+      "description": "True for the newest revision kept of its key, false for the older ones.",
+      "example": "true"
+    },
+    "lease": {
+      "description": "The number of the lease the key is held under, for what expires, such as events. Empty where there is none.",
+      "example": "7587869135842713412"
+    },
+    "key": {
+      "description": "The object's key in the store, shaped `/registry/<resource>/<namespace>/<name>`.",
+      "example": "/registry/pods/default/web-7d4b9c6f5-x2k8q"
+    },
+    "resource": {
+      "description": "The kind of resource the key is of, such as `pods`, or `<group>/<resource>` for one outside Kubernetes' own groups.",
+      "example": "pods"
+    },
+    "api_version": {
+      "description": "The object's API version.",
+      "example": "v1"
+    },
+    "kind": {
+      "description": "The object's kind, such as `Pod`, `Secret` or `ClusterRoleBinding`.",
+      "example": "Pod"
+    },
+    "namespace": {
+      "description": "The namespace the object is in. Empty for one that belongs to the whole cluster.",
+      "example": "default"
+    },
+    "object_name": {
+      "description": "The object's name.",
+      "example": "web-7d4b9c6f5-x2k8q"
+    },
+    "generate_name": {
+      "description": "The prefix the object's name was generated from, where it was.",
+      "example": "web-7d4b9c6f5-"
+    },
+    "uid": {
+      "description": "The identifier the cluster gave the object.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "created": {
+      "description": "When the object was made, from its `creationTimestamp`.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "deletion_time": {
+      "description": "When the object's deletion was asked for. Empty where it was not.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "labels": {
+      "description": "The object's labels, by name.",
+      "example": "{\"app\": \"web\"}"
+    },
+    "annotations": {
+      "description": "The object's annotations, by name, kubectl's `last-applied-configuration` among them."
+    },
+    "owners": {
+      "description": "The objects that own this one: each owner's kind, name and uid.",
+      "example": "[{\"apiVersion\": \"apps/v1\", \"kind\": \"ReplicaSet\", \"name\": \"web-7d4b9c6f5\", \"controller\": true}]"
+    },
+    "finalizers": {
+      "description": "The object's finalizers, which must finish before it can be deleted.",
+      "example": "kubernetes.io/pvc-protection"
+    },
+    "managers": {
+      "description": "Each program that set the object's fields, with how and when.",
+      "example": "[{\"manager\": \"kubectl-client-side-apply\", \"operation\": \"Update\", \"time\": \"2026-03-04 09:12:44 UTC\"}]"
+    },
+    "secret_type": {
+      "description": "For a Secret, its type.",
+      "example": "kubernetes.io/service-account-token"
+    },
+    "data": {
+      "description": "For a Secret or ConfigMap, its data by name, as stored, where each value is text."
+    },
+    "binary_data": {
+      "description": "For a Secret or ConfigMap, the values that are not text, by name, in base64."
+    },
+    "pod_spec": {
+      "description": "For a Pod and what makes Pods: its containers with image, command, environment, security context and mounts, its volumes, service account, node, and whether it shares the node's network, processes or IPC."
+    },
+    "schedule": {
+      "description": "For a CronJob, when it runs, in cron's form.",
+      "example": "*/5 * * * *"
+    },
+    "phase": {
+      "description": "For a Pod, its phase, such as `Pending`, `Running`, `Succeeded` or `Failed`.",
+      "example": "Running"
+    },
+    "pod_ip": {
+      "description": "For a Pod, its own address.",
+      "example": "10.42.0.17"
+    },
+    "host_ip": {
+      "description": "For a Pod, the address of the node it runs on.",
+      "example": "192.0.2.10"
+    },
+    "start_time": {
+      "description": "For a Pod, when it was started, from its status.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "rules": {
+      "description": "For a Role or ClusterRole, its rules: the verbs allowed, and on which API groups and resources.",
+      "example": "[{\"verbs\": [\"get\", \"list\"], \"apiGroups\": [\"\"], \"resources\": [\"secrets\"]}]"
+    },
+    "subjects": {
+      "description": "For a RoleBinding or ClusterRoleBinding, who is bound: each subject's kind, name and namespace.",
+      "example": "[{\"kind\": \"ServiceAccount\", \"name\": \"deployer\", \"namespace\": \"default\"}]"
+    },
+    "role_ref": {
+      "description": "For a RoleBinding or ClusterRoleBinding, the role it binds them to.",
+      "example": "{\"apiGroup\": \"rbac.authorization.k8s.io\", \"kind\": \"ClusterRole\", \"name\": \"cluster-admin\"}"
+    },
+    "reason": {
+      "description": "For an Event, its short reason.",
+      "example": "Pulled"
+    },
+    "message": {
+      "description": "For an Event, its message.",
+      "example": "Successfully pulled image \"registry.example.com/web:1.4\""
+    },
+    "involved_object": {
+      "description": "For an Event, the object it is about: its kind, namespace, name and uid.",
+      "example": "{\"kind\": \"Pod\", \"namespace\": \"default\", \"name\": \"web-7d4b9c6f5-x2k8q\"}"
+    },
+    "event_type": {
+      "description": "For an Event, its type, such as `Normal` or `Warning`.",
+      "example": "Normal"
+    },
+    "event_count": {
+      "description": "For an Event, how many times it happened.",
+      "example": "3"
+    },
+    "first_seen": {
+      "description": "For an Event, when it was first seen.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "last_seen": {
+      "description": "For an Event, when it was last seen.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "reporting_component": {
+      "description": "For an Event, the part of the cluster that reported it.",
+      "example": "kubelet"
+    },
+    "value": {
+      "description": "The object whole, where it is stored as JSON or as text, as custom resources and k3s's own are."
+    },
+    "raw": {
+      "description": "The stored bytes in base64, where the object is kept as Kubernetes' protobuf, is encrypted at rest, or is neither JSON nor text."
+    }
+  }
+}

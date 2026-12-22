@@ -1,0 +1,207 @@
+{
+  "artifact_id": "podman_containers",
+  "row": "One row for each container, recorded exit, pod, volume, stored container, image name or container log line found in Podman's files. `record` says which.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/home/ada/.local/share/containers/storage/db.sql"
+    },
+    "name": {
+      "description": "The source file's name, without its folder.",
+      "example": "db.sql"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's contents or details last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "184320"
+    },
+    "record": {
+      "description": "The kind of row: `container`, `exit`, `pod`, `volume`, `storage_container`, `image` or `log`.",
+      "example": "container"
+    },
+    "container_id": {
+      "description": "The container's identifier.",
+      "example": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "container_name": {
+      "description": "The container's name.",
+      "example": "web"
+    },
+    "names": {
+      "description": "For a stored container, any other names it has. For an image, every name it has had.",
+      "example": "docker.io/library/nginx:latest, docker.io/library/nginx:1.27"
+    },
+    "pod_id": {
+      "description": "The identifier of the pod, or of the pod the container belongs to.",
+      "example": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "pod_name": {
+      "description": "The pod's name.",
+      "example": "webpod"
+    },
+    "image": {
+      "description": "The image the container was made from, by the name it was asked for.",
+      "example": "docker.io/library/nginx:latest"
+    },
+    "image_id": {
+      "description": "The identifier of the image.",
+      "example": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    },
+    "image_name": {
+      "description": "For an `image` row, one name the image is known by.",
+      "example": "docker.io/library/nginx:latest"
+    },
+    "digest": {
+      "description": "For an `image` row, the image's digest.",
+      "example": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "volume_name": {
+      "description": "For a `volume` row, the volume's name.",
+      "example": "webdata"
+    },
+    "created": {
+      "description": "When the container, pod, volume or image was created.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "started": {
+      "description": "When the container was last started.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "finished": {
+      "description": "When the container last ended. On an `exit` row, when the recorded exit happened.",
+      "example": "2026-03-04 10:02:19 UTC"
+    },
+    "state": {
+      "description": "The container's state: `created`, `running`, `stopped`, `paused`, `exited`, `removing`, `stopping` or `unknown`.",
+      "example": "exited"
+    },
+    "running": {
+      "description": "True if the container's state was running when the files were read.",
+      "example": "false"
+    },
+    "removed": {
+      "description": "On an `exit` row, true if the container is no longer in Podman's database.",
+      "example": "true"
+    },
+    "pid": {
+      "description": "The process ID of the container's main process on the host, while it has one.",
+      "example": "4242"
+    },
+    "exit_code": {
+      "description": "The exit code the container ended with.",
+      "example": "0"
+    },
+    "create_command": {
+      "description": "The command the container or pod was made with, as typed.",
+      "example": "podman, run, -d, --name, web, -p, 8080:80, nginx"
+    },
+    "command": {
+      "description": "The program and arguments the container ran.",
+      "example": "nginx, -g, daemon off;"
+    },
+    "user": {
+      "description": "The user and group IDs the container's process ran as, as `uid:gid`.",
+      "example": "0:0"
+    },
+    "working_dir": {
+      "description": "The folder the container's process started in.",
+      "example": "/"
+    },
+    "hostname": {
+      "description": "The hostname set inside the container.",
+      "example": "web"
+    },
+    "env": {
+      "description": "The environment variables set for the container, as stored, any secrets among them included.",
+      "example": "PATH=/usr/local/sbin:/usr/bin, NGINX_VERSION=1.27.0"
+    },
+    "labels": {
+      "description": "The labels on the container, pod or volume, by name. For a container these are its annotations.",
+      "example": "io.container.manager: libpod"
+    },
+    "privileged": {
+      "description": "True if the container was run privileged.",
+      "example": "false"
+    },
+    "network_mode": {
+      "description": "The container's network mode as stored, or `container:<id>` where it joins another's network, or `host` where it has no network of its own.",
+      "example": "bridge"
+    },
+    "pid_mode": {
+      "description": "`host` if the container shares the host's processes, `private` if it has a process namespace of its own.",
+      "example": "private"
+    },
+    "capabilities": {
+      "description": "The Linux capabilities the container's process had in effect.",
+      "example": "CAP_CHOWN, CAP_NET_BIND_SERVICE"
+    },
+    "devices": {
+      "description": "The paths of the host devices given to the container.",
+      "example": "/dev/fuse"
+    },
+    "mounts": {
+      "description": "Each thing mounted into the container: its source, destination, type and options. The usual system mounts are left out."
+    },
+    "port_bindings": {
+      "description": "The port mappings between the host and the container, as stored.",
+      "example": "{\"host_port\": 8080, \"container_port\": 80, \"protocol\": \"tcp\"}"
+    },
+    "networks": {
+      "description": "The networks the container is attached to.",
+      "example": "podman"
+    },
+    "mount_point": {
+      "description": "For a `volume` row, where the volume's data is on the host.",
+      "example": "/home/ada/.local/share/containers/storage/volumes/webdata/_data"
+    },
+    "driver": {
+      "description": "For a `volume` row, the volume's driver.",
+      "example": "local"
+    },
+    "log_driver": {
+      "description": "Where the container's output was set to go, such as `journald` or `k8s-file`.",
+      "example": "k8s-file"
+    },
+    "log_path": {
+      "description": "The path of the container's own log file, where it keeps one.",
+      "example": "/home/ada/.local/share/containers/storage/overlay-containers/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/userdata/ctr.log"
+    },
+    "line": {
+      "description": "For a `log` row, the line's number in the container's log file, counting from 1.",
+      "example": "17"
+    },
+    "stream": {
+      "description": "For a `log` row, the stream the line was written to: `stdout` or `stderr`.",
+      "example": "stdout"
+    },
+    "time": {
+      "description": "For a `log` row, when the line was written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_text": {
+      "description": "For a `log` row, the time exactly as written in the log, to the nanosecond.",
+      "example": "2026-03-04T09:12:44.123456789+00:00"
+    },
+    "partial": {
+      "description": "For a `log` row, true if the line goes on in the next row.",
+      "example": "false"
+    },
+    "message": {
+      "description": "For a `log` row, the text the container wrote.",
+      "example": "server started on port 80"
+    },
+    "config": {
+      "description": "The whole configuration record Podman keeps for the container, pod or volume."
+    },
+    "container_state": {
+      "description": "The whole state record Podman keeps for the container."
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "artifact_id": "dns_config",
+  "row": "One row for each line of a resolver or name-lookup settings file, for each network service set up on a Mac, and for each of a Mac's own names.",
+  "columns": {
+    "path": {
+      "description": "The full path of the settings file the row was read from.",
+      "example": "/etc/resolv.conf"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "resolv.conf"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "record": {
+      "description": "`resolver` for a line of resolv.conf or of a file in /etc/resolver, `service` for a Mac's network service, `host` for one of a Mac's names. On Linux also `lookup` (nsswitch.conf) and `setting` (systemd-resolved, dnsmasq, host.conf, gai.conf).",
+      "example": "resolver"
+    },
+    "resolver_domain": {
+      "description": "For a file in /etc/resolver, the file's name, which is the domain its name servers are used for.",
+      "example": "corp.example.com"
+    },
+    "line": {
+      "description": "For a line of a text file, its number in the file, counted from 1.",
+      "example": "2"
+    },
+    "keyword": {
+      "description": "The first word of a line, such as `nameserver` or `search`. For `lookup`, the kind of name (`hosts`). For `host`, `ComputerName` or `LocalHostName`.",
+      "example": "nameserver"
+    },
+    "values": {
+      "description": "The rest of the line, word by word: addresses, domains, or the places names are looked for in. For `host`, the name.",
+      "example": "192.0.2.53"
+    },
+    "service_id": {
+      "description": "On macOS, for a `service`, the identifier the system keeps the network service under.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "service_name": {
+      "description": "On macOS, the network service's name as System Settings lists it.",
+      "example": "Wi-Fi"
+    },
+    "interface": {
+      "description": "On macOS, the device the service uses.",
+      "example": "en0"
+    },
+    "hardware": {
+      "description": "On macOS, the kind of hardware the service's interface is, as written.",
+      "example": "AirPort"
+    },
+    "ipv4_method": {
+      "description": "On macOS, how the service gets its IPv4 address, as written.",
+      "example": "DHCP"
+    },
+    "ipv4_addresses": {
+      "description": "On macOS, the IPv4 addresses set for the service by hand.",
+      "example": "192.0.2.20"
+    },
+    "subnet_masks": {
+      "description": "On macOS, the subnet masks set for the service by hand.",
+      "example": "255.255.255.0"
+    },
+    "router": {
+      "description": "On macOS, the router set for the service by hand.",
+      "example": "192.0.2.1"
+    },
+    "ipv6_method": {
+      "description": "On macOS, how the service gets its IPv6 address, as written.",
+      "example": "Automatic"
+    },
+    "dns_servers": {
+      "description": "On macOS, the name servers set for the service by hand.",
+      "example": "192.0.2.53, 192.0.2.54"
+    },
+    "search_domains": {
+      "description": "On macOS, the search domains set for the service by hand.",
+      "example": "corp.example.com"
+    },
+    "proxies": {
+      "description": "On macOS, the service's proxy settings, as written.",
+      "example": "{\"HTTPEnable\": 1, \"HTTPProxy\": \"proxy.example.com\", \"HTTPPort\": 8080}"
+    }
+  }
+}

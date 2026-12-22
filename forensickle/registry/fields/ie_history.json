@@ -1,0 +1,70 @@
+{
+  "artifact_id": "ie_history",
+  "row": "One row for each entry of each container in an account's WinINet cache database, `WebCacheV01.dat`: history, cache, cookies, downloads and more.",
+  "columns": {
+    "database_state": {
+      "description": "`clean`, or `dirty` if the database was copied while Windows still had changes in its log files.",
+      "example": "clean"
+    },
+    "container_id": {
+      "description": "The number of the container the entry is in.",
+      "example": "4"
+    },
+    "container": {
+      "description": "The container's name, such as `History`, `Content`, `Cookies` or `iedownload`.",
+      "example": "History"
+    },
+    "directory": {
+      "description": "The folder the container's files are kept in.",
+      "example": "C:\\Users\\ada\\AppData\\Local\\Microsoft\\Windows\\History\\History.IE5\\"
+    },
+    "entry_id": {
+      "description": "The entry's number in its container.",
+      "example": "212"
+    },
+    "url": {
+      "description": "The address as stored. A history entry begins `Visited: ` and the account's name.",
+      "example": "Visited: ada@https://www.example.com/news"
+    },
+    "location": {
+      "description": "The address alone, where the stored one has more in front of it.",
+      "example": "https://www.example.com/news"
+    },
+    "file_name": {
+      "description": "The cached file's name, in the container's folder.",
+      "example": "news[1].htm"
+    },
+    "file_size": {
+      "description": "The cached file's size in bytes.",
+      "example": "48211"
+    },
+    "access_count": {
+      "description": "How many times the entry was used.",
+      "example": "3"
+    },
+    "accessed": {
+      "description": "When the entry was last used.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "modified": {
+      "description": "The entry's modified time. What it means depends on the container: for the cache, the server's date for the page.",
+      "example": "2026-03-01 12:00:00 UTC"
+    },
+    "created": {
+      "description": "When the entry was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "expires": {
+      "description": "When the entry expires.",
+      "example": "2026-04-03 09:12:44 UTC"
+    },
+    "synced": {
+      "description": "The entry's sync time, as the database stores it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "response_headers": {
+      "description": "What the server sent with the page, where the database keeps it.",
+      "example": "HTTP/1.1 200 OK\\r\\nContent-Type: text/html"
+    }
+  }
+}

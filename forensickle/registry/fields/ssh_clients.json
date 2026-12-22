@@ -1,0 +1,66 @@
+{
+  "artifact_id": "ssh_clients",
+  "row": "One row for each session saved in PuTTY or WinSCP and each host key PuTTY has accepted, for each user.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if some it needed were not there.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose hive the row is from, by the name of its profile folder.",
+      "example": "ada"
+    },
+    "client": {
+      "description": "`PuTTY` or `WinSCP`.",
+      "example": "PuTTY"
+    },
+    "record": {
+      "description": "`session` for a saved session, `host_key` for a host key PuTTY accepted.",
+      "example": "session"
+    },
+    "session": {
+      "description": "The saved session's name.",
+      "example": "build server"
+    },
+    "host": {
+      "description": "The host connected to.",
+      "example": "host.example.com"
+    },
+    "port": {
+      "description": "The port connected to.",
+      "example": "22"
+    },
+    "user_name": {
+      "description": "The account name saved for the session.",
+      "example": "ada"
+    },
+    "protocol": {
+      "description": "The session's protocol. For PuTTY as stored. For WinSCP `SCP`, `SFTP`, `FTP`, `WebDAV` or `S3`.",
+      "example": "ssh"
+    },
+    "proxy_host": {
+      "description": "For a PuTTY session, the proxy it goes through, where one is set.",
+      "example": "proxy.example.com"
+    },
+    "host_key_type": {
+      "description": "For a host key, the kind of key.",
+      "example": "ssh-ed25519"
+    },
+    "host_key": {
+      "description": "For a host key, the key as PuTTY stores it.",
+      "example": "0x1a2b3c4d5e6f,0x7a8b9c0d1e2f"
+    },
+    "has_saved_password": {
+      "description": "For a WinSCP session, true if a password is saved with it. The password itself is not read.",
+      "example": "false"
+    },
+    "key_path": {
+      "description": "The key, from the root of the user's hive.",
+      "example": "Software\\SimonTatham\\PuTTY\\Sessions\\build%20server"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

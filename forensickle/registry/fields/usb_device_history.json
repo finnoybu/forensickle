@@ -1,0 +1,150 @@
+{
+  "artifact_id": "usb_device_history",
+  "row": "One row for each USB storage device under Enum\\USBSTOR in each control set of the SYSTEM hive, deleted ones included.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed nothing from its logs, `logs_replayed` if changes waiting in its logs were applied, `logs_missing` if they were needed and not all there.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "The number of the control set in the hive the device was found in.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "True if that control set is the one in use.",
+      "example": "true"
+    },
+    "deleted": {
+      "description": "True if the device's key had been deleted and was recovered from space the hive has not yet reused. Such a row's values may be missing or wrong.",
+      "example": "false"
+    },
+    "device_key": {
+      "description": "The name of the key the device is under, which names its make and model.",
+      "example": "Disk&Ven_Example&Prod_Flash_Disk&Rev_1.00"
+    },
+    "instance_id": {
+      "description": "The name of the device's own key.",
+      "example": "0123456789AB&0"
+    },
+    "serial_number": {
+      "description": "The device's serial number: the instance id without the `&0` Windows adds. Empty when the device reported none.",
+      "example": "0123456789AB"
+    },
+    "serial_is_unique": {
+      "description": "False if the device reported no serial number and Windows made up the instance id from where it was connected, true otherwise.",
+      "example": "true"
+    },
+    "device_name": {
+      "description": "What the device called itself when it was connected.",
+      "example": "Example Flash Disk"
+    },
+    "friendly_name": {
+      "description": "The device's `FriendlyName` value, as stored.",
+      "example": "Example Flash Disk USB Device"
+    },
+    "device_description": {
+      "description": "The device's `DeviceDesc` value, as stored. Often a reference with the text after a semicolon.",
+      "example": "@disk.inf,%disk_devdesc%;Disk drive"
+    },
+    "manufacturer": {
+      "description": "The device's `Mfg` value, as stored. Often a reference with the text after a semicolon.",
+      "example": "@disk.inf,%genmanufacturer%;(Standard disk drives)"
+    },
+    "service": {
+      "description": "The driver that runs the device.",
+      "example": "disk"
+    },
+    "class_guid": {
+      "description": "The identifier of the kind of device, as Windows classifies it.",
+      "example": "{4d36e967-e325-11ce-bfc1-08002be10318}"
+    },
+    "container_id": {
+      "description": "An identifier shared by every function of one physical device.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000003}"
+    },
+    "parent_id_prefix": {
+      "description": "The start of the instance id of devices under this one.",
+      "example": "8&1a2b3c4d&0"
+    },
+    "hardware_ids": {
+      "description": "The names the device matches drivers by, separated by `; `.",
+      "example": "USBSTOR\\DiskExample_Flash_Disk______1.00; USBSTOR\\GenDisk"
+    },
+    "key_last_write": {
+      "description": "When the device's own key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "device_key_last_write": {
+      "description": "When the key the device is under was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "first_installed": {
+      "description": "When the device was first set up on this machine. Windows 8 and later.",
+      "example": "2026-01-12 14:03:20 UTC"
+    },
+    "installed": {
+      "description": "When the device's driver was last installed. Windows 8 and later.",
+      "example": "2026-01-12 14:03:21 UTC"
+    },
+    "last_connected": {
+      "description": "When the device was last connected. Windows 8 and later.",
+      "example": "2026-03-04 09:10:02 UTC"
+    },
+    "last_removed": {
+      "description": "When the device was last removed. Empty while it is connected or if Windows never saw it go.",
+      "example": "2026-03-04 09:40:51 UTC"
+    },
+    "device_class": {
+      "description": "The first part of the device key: `Disk`, `CdRom` or `Other`.",
+      "example": "Disk"
+    },
+    "vendor": {
+      "description": "The vendor named in the device key.",
+      "example": "Example"
+    },
+    "product": {
+      "description": "The product named in the device key.",
+      "example": "Flash_Disk"
+    },
+    "revision": {
+      "description": "The revision named in the device key.",
+      "example": "1.00"
+    },
+    "disk_id": {
+      "description": "The identifier the partition manager gave the disk.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000004}"
+    },
+    "usb_vendor_id": {
+      "description": "The device's vendor number under Enum\\USB, as four hex digits. Empty if its key there is gone.",
+      "example": "1A2B"
+    },
+    "usb_product_id": {
+      "description": "The device's product number under Enum\\USB, as four hex digits. Empty if its key there is gone.",
+      "example": "3C4D"
+    },
+    "volumes": {
+      "description": "The volumes MountedDevices records for the device, separated by `; `.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000001}"
+    },
+    "drive_letters": {
+      "description": "The drive letters MountedDevices still records for the device, separated by `; `. A letter is reused, so only the last device to have it holds it.",
+      "example": "E:"
+    },
+    "volume_name": {
+      "description": "The name Windows showed for the device: the volume's label, or its drive letter if it has none. From the SOFTWARE hive, empty without it.",
+      "example": "BACKUP"
+    },
+    "mounted_by": {
+      "description": "The users whose own hives record one of the device's volumes, separated by `; `. Empty if no user's hive given records it.",
+      "example": "ada; grace"
+    },
+    "mounted_by_sids": {
+      "description": "The security identifiers of those users, separated by `; `.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "last_mounted": {
+      "description": "The latest time any of those users' hives recorded for one of the device's volumes.",
+      "example": "2026-03-04 09:10:05 UTC"
+    }
+  }
+}

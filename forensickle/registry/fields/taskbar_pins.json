@@ -1,0 +1,66 @@
+{
+  "artifact_id": "taskbar_pins",
+  "row": "One row for each item pinned to a user's taskbar, from the `Favorites` value of `Explorer\\Taskband`, and one for a value that could not be read whole.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose hive the row is from: the name of its profile folder, or `SYSTEM` for the system account's hive.",
+      "example": "ada"
+    },
+    "position": {
+      "description": "The pin's place in the stored order, counted from 0.",
+      "example": "2"
+    },
+    "kind": {
+      "description": "`app` for a pin naming an application identifier, `shortcut` for one ending in a .lnk file, `other` for anything else.",
+      "example": "shortcut"
+    },
+    "name": {
+      "description": "For an app, its application identifier. Otherwise the name of the last item in the pin, the shortcut file.",
+      "example": "Example Report.lnk"
+    },
+    "item_kind": {
+      "description": "The kind of shell item the pin ends in, as the shell item reader names it.",
+      "example": "item"
+    },
+    "app_id": {
+      "description": "The application identifier stored in the pin, if any.",
+      "example": "Example.Report_abcdefgh12345!App"
+    },
+    "package": {
+      "description": "The app's package family name, if the pin stores one.",
+      "example": "Example.Report_abcdefgh12345"
+    },
+    "package_folder": {
+      "description": "The folder the app's package is installed in, if the pin stores it.",
+      "example": "C:\\Program Files\\WindowsApps\\Example.Report_1.2.3.0_x64__abcdefgh12345"
+    },
+    "path": {
+      "description": "Path built from the pin's shell items. Empty for an app.",
+      "example": "C:\\Users\\ada\\AppData\\Roaming\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Example Report.lnk"
+    },
+    "executable": {
+      "description": "Text of the pin's `0xbeef001d` block, the program the pin starts, if it has one.",
+      "example": "C:\\Program Files\\Example Report\\report.exe"
+    },
+    "pin_type": {
+      "description": "Text of the pin's `0xbeef001e` block, which says how it was pinned, if it has one.",
+      "example": "Pinned"
+    },
+    "layout_version": {
+      "description": "The `FavoritesVersion` value, which decides how the pins are read. 3 on Windows 11.",
+      "example": "3"
+    },
+    "key_path": {
+      "description": "Path of the `Taskband` key in the hive.",
+      "example": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Taskband"
+    },
+    "key_last_write": {
+      "description": "When the `Taskband` key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

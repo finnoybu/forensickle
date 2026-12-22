@@ -1,0 +1,42 @@
+{
+  "artifact_id": "typed_urls",
+  "row": "One row for each address a user typed into Internet Explorer's address bar.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if its transaction logs were applied first, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose registry hive the row was read from, taken from the name of its profile folder.",
+      "example": "ada"
+    },
+    "key_path": {
+      "description": "The registry key the addresses are kept in, from the hive's root. The same for every row.",
+      "example": "Software\\Microsoft\\Internet Explorer\\TypedURLs"
+    },
+    "key_last_write": {
+      "description": "When the registry key was last written. The registry keeps one time for a key, not one for each value.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "The name of the registry value holding the address, as stored.",
+      "example": "url1"
+    },
+    "position": {
+      "description": "The number in the value's name, 1 being the most recent.",
+      "example": "1"
+    },
+    "url": {
+      "description": "The address that was typed or pasted into the address bar.",
+      "example": "https://files.example.com/upload"
+    },
+    "typed_at": {
+      "description": "When the address was typed, from the value of the same name under `TypedURLsTime`. Empty where the hive keeps no time for it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_used": {
+      "description": "The key's last write, given only for the most recent address (`url1`). Empty for every other row.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

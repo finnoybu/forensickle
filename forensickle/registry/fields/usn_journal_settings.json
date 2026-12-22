@@ -1,0 +1,30 @@
+{
+  "artifact_id": "usn_journal_settings",
+  "row": "One row for each drive's change journal settings, read from `$Extend\\$UsnJrnl:$Max`.",
+  "columns": {
+    "maximum_size": {
+      "description": "The most the journal may grow to, in bytes.",
+      "example": "33554432"
+    },
+    "allocation_delta": {
+      "description": "How much the journal grows or is cut back by at a time, in bytes.",
+      "example": "8388608"
+    },
+    "journal_id": {
+      "description": "The journal's identifier, as 16 hex digits. It is the time the journal was made.",
+      "example": "0x01dc5a3b2c1d0e0f"
+    },
+    "journal_created": {
+      "description": "When the journal was made, read from its identifier.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "lowest_valid_usn": {
+      "description": "The number of the first record the journal still keeps.",
+      "example": "1207959552"
+    },
+    "note": {
+      "description": "Said where the settings are not the 32 bytes expected: what was left empty, or that only the first 32 bytes were read. Empty otherwise.",
+      "example": "the settings are 40 bytes, not the 32 expected: only the first 32 are read"
+    }
+  }
+}

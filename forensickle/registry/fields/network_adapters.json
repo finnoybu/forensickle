@@ -1,0 +1,86 @@
+{
+  "artifact_id": "network_adapters",
+  "row": "One row for each network adapter Windows has installed, in each control set of the SYSTEM hive. An interface with no adapter key gets a row of its own.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "The number of the control set the row was read from.",
+      "example": "1"
+    },
+    "current": {
+      "description": "True if that control set is the one in use.",
+      "example": "true"
+    },
+    "adapter_key": {
+      "description": "The name of the adapter's key under the network adapter class, such as `0000`. Empty for an interface with no adapter key.",
+      "example": "0001"
+    },
+    "interface_guid": {
+      "description": "The adapter's interface GUID, which ties it to its interface settings.",
+      "example": "{11111111-2222-3333-4444-555555555555}"
+    },
+    "driver_description": {
+      "description": "The driver's description of the adapter.",
+      "example": "Example Gigabit Ethernet Adapter"
+    },
+    "driver_date": {
+      "description": "The driver's date, as stored.",
+      "example": "3-4-2026"
+    },
+    "driver_version": {
+      "description": "The driver's version.",
+      "example": "12.19.2.45"
+    },
+    "provider": {
+      "description": "The name of the driver's provider.",
+      "example": "Example Networks"
+    },
+    "device_instance_id": {
+      "description": "The device the adapter is, as the device tree names it.",
+      "example": "PCI\\VEN_1111&DEV_2222&SUBSYS_00000000&REV_01\\3&11111111&0&FE"
+    },
+    "component_id": {
+      "description": "What the driver says the device is, its hardware or component identifier.",
+      "example": "PCI\\VEN_1111&DEV_2222"
+    },
+    "alias": {
+      "description": "The name the interface is shown with.",
+      "example": "Ethernet"
+    },
+    "description": {
+      "description": "The interface's own description.",
+      "example": "Example Gigabit Ethernet Adapter"
+    },
+    "interface_type": {
+      "description": "The interface's type, as a number: 6 is Ethernet, 71 is Wi-Fi, 131 is a tunnel.",
+      "example": "6"
+    },
+    "permanent_address": {
+      "description": "The hardware (MAC) address the adapter was made with.",
+      "example": "00-11-22-33-44-55"
+    },
+    "current_address": {
+      "description": "The hardware (MAC) address the adapter used, which differs where it was changed or made random.",
+      "example": "02-11-22-33-44-55"
+    },
+    "protocols": {
+      "description": "The protocols bound to the interface.",
+      "example": "ms_tcpip, ms_tcpip6"
+    },
+    "key_path": {
+      "description": "The adapter's registry key. For an interface with no adapter key, the interface's key.",
+      "example": "ControlSet001\\Control\\Class\\{4d36e972-e325-11ce-bfc1-08002be10318}\\0001"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "interface_key_last_write": {
+      "description": "When the interface's own key under NetworkSetup2 was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

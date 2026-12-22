@@ -1,0 +1,54 @@
+{
+  "artifact_id": "system_info",
+  "row": "One row for each fact the machine says of itself.",
+  "columns": {
+    "source": {
+      "description": "On Windows, the registry hive the fact was read from.",
+      "example": "C:\\Windows\\System32\\config\\SYSTEM"
+    },
+    "hive_state": {
+      "description": "On Windows, `clean`, `logs_replayed` or `logs_missing`: whether the hive's transaction logs were needed and could be applied.",
+      "example": "clean"
+    },
+    "category": {
+      "description": "The group the fact belongs to. On Windows `Identity`, `Operating system`, `Time`, `Shutdown`, `Settings` or `Previous installation`. On macOS and Linux `system`, `hardware` or `time`.",
+      "example": "Identity"
+    },
+    "name": {
+      "description": "What the fact is. On Windows in words, such as `Computer name`. On macOS and Linux a short name, such as `hostname` or `boot_time`.",
+      "example": "Computer name"
+    },
+    "value": {
+      "description": "The fact itself. On Windows as a person would say it: a time in UTC, an offset as `UTC-05:00`, a setting in words.",
+      "example": "DESK-01"
+    },
+    "raw": {
+      "description": "On Windows, the value as the registry has it, where that differs from `value`: seconds since 1970, minutes, the bytes of a time.",
+      "example": "1772615564"
+    },
+    "value_type": {
+      "description": "On Windows, the registry type of the value the fact was read from.",
+      "example": "REG_SZ"
+    },
+    "key_path": {
+      "description": "On Windows, the registry key the fact was read from.",
+      "example": "ControlSet001\\Control\\ComputerName\\ComputerName"
+    },
+    "value_name": {
+      "description": "On Windows, the name of the registry value. Empty for a fact put together from several values.",
+      "example": "ComputerName"
+    },
+    "key_last_write": {
+      "description": "On Windows, when that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "control_set": {
+      "description": "On Windows, for a fact from the SYSTEM hive, the number of the control set it is in.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "On Windows, true if that control set is the one in use.",
+      "example": "true"
+    }
+  }
+}

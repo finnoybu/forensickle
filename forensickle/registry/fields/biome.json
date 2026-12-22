@@ -1,0 +1,70 @@
+{
+  "artifact_id": "biome",
+  "row": "One row for each record in a Biome stream file.",
+  "columns": {
+    "scope": {
+      "description": "`user` for a stream under a person's home folder, `system` for the machine's own.",
+      "example": "user"
+    },
+    "access": {
+      "description": "`restricted` or `public`, from the folder the stream is kept under.",
+      "example": "restricted"
+    },
+    "stream": {
+      "description": "The stream's name, which is its folder's name and says what kind of event it records.",
+      "example": "App.InFocus"
+    },
+    "origin": {
+      "description": "`local` for events of this Mac, `remote` for events that came from the person's other devices, `tombstone` for notes of records removed.",
+      "example": "local"
+    },
+    "device": {
+      "description": "For a `remote` record, the name of the folder kept for the device the events came from.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "format_version": {
+      "description": "The version of the SEGB file format the file is in, `1` or `2`.",
+      "example": "2"
+    },
+    "offset": {
+      "description": "Where the record's payload begins in the file, in bytes from its start.",
+      "example": "4128"
+    },
+    "state": {
+      "description": "`written` or `deleted`, or the number stored if it is neither. A deleted record keeps its time and size and nothing else.",
+      "example": "written"
+    },
+    "time": {
+      "description": "When the record was written to the stream.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_2": {
+      "description": "The second time a version 1 record carries. Empty for version 2.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "size": {
+      "description": "The length of the record's payload in bytes. On a file that could not be read, the file's size.",
+      "example": "86"
+    },
+    "checksum_ok": {
+      "description": "True if the payload matches the checksum stored with it. Empty for a deleted record.",
+      "example": "true"
+    },
+    "event_time": {
+      "description": "When what the record is about happened, for the streams whose fields are named. For a tombstone, when the removal happened.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "event_end_time": {
+      "description": "When what the record is about ended, for the streams that carry an end time.",
+      "example": "2026-03-04 09:20:02 UTC"
+    },
+    "event": {
+      "description": "The payload's values whose meaning is known, by the parser's own names. Empty for a stream not yet named.",
+      "example": "starting: true, bundle_id: com.example.editor"
+    },
+    "fields": {
+      "description": "Every value in the payload, each under its field's number. Bytes that are not text are given in hexadecimal.",
+      "example": "1: 1, 6: com.example.editor"
+    }
+  }
+}

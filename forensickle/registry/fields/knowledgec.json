@@ -1,0 +1,74 @@
+{
+  "artifact_id": "knowledgec",
+  "row": "One row for each event in a KnowledgeC database.",
+  "columns": {
+    "scope": {
+      "description": "`system` for the machine's database, `user` for a person's.",
+      "example": "user"
+    },
+    "event_id": {
+      "description": "The event's row number in the database.",
+      "example": "20412"
+    },
+    "stream": {
+      "description": "The kind of event, as macOS names it.",
+      "example": "/app/usage"
+    },
+    "value_text": {
+      "description": "What the event says, as text: for application use, the application's bundle identifier.",
+      "example": "com.example.app"
+    },
+    "value_integer": {
+      "description": "What the event says, as a whole number, such as a state.",
+      "example": "1"
+    },
+    "value_double": {
+      "description": "What the event says, as a decimal number.",
+      "example": "1.0"
+    },
+    "start_time": {
+      "description": "When the event began.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "end_time": {
+      "description": "When the event ended.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "duration_seconds": {
+      "description": "Seconds from start to end.",
+      "example": "138.0"
+    },
+    "created": {
+      "description": "When the row was written.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "seconds_from_gmt": {
+      "description": "The machine's offset from UTC at the time, in seconds.",
+      "example": "-18000"
+    },
+    "uuid": {
+      "description": "The event's identifier.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "source_bundle_id": {
+      "description": "The bundle identifier the event came from.",
+      "example": "com.example.app"
+    },
+    "source_device_id": {
+      "description": "The device the event came from, for one brought from another device by iCloud.",
+      "example": "0A1B2C3D-0000-0000-0000-00000000000B"
+    },
+    "source_item_id": {
+      "description": "The item the event came from, as kept.",
+      "example": "item-0001"
+    },
+    "source_group_id": {
+      "description": "The group the event came from, as kept.",
+      "example": "group-0001"
+    },
+    "metadata": {
+      "description": "What else is kept about the event, by the name of each database column that holds something.",
+      "example": "{\"Z_DKAPPLICATIONMETADATAKEY__LAUNCHREASON\": \"com.apple.example.launch\"}"
+    }
+  }
+}

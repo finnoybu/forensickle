@@ -1,0 +1,46 @@
+{
+  "artifact_id": "nfs_exports",
+  "row": "One row for each folder on each line of the machine's NFS exports file.",
+  "columns": {
+    "path": {
+      "description": "The exports file this row was read from, by its full path on the machine.",
+      "example": "/etc/exports"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "exports"
+    },
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the source file in bytes.",
+      "example": "96"
+    },
+    "line": {
+      "description": "The number of the line in the exports file, counted from 1.",
+      "example": "3"
+    },
+    "share": {
+      "description": "The folder served over NFS.",
+      "example": "/srv/projects"
+    },
+    "options": {
+      "description": "The rest of the line after the folders, as written. On Linux this is the clients with their options.",
+      "example": "192.0.2.0/24(rw,sync)"
+    },
+    "clients": {
+      "description": "On Linux, each client the folder is let out to, with its options in brackets. Empty on macOS, and on Linux where the line lets everyone in.",
+      "example": "192.0.2.0/24(rw,sync), 192.0.2.50(ro)"
+    },
+    "read_only": {
+      "description": "True where the line allows reading alone: `-ro` or `-o` on macOS, `ro` for every client on Linux. Empty on Linux where no client is named.",
+      "example": "false"
+    }
+  }
+}

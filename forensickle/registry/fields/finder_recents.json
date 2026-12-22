@@ -1,0 +1,50 @@
+{
+  "artifact_id": "finder_recents",
+  "row": "One row for each place Finder remembers a person going: a folder lately opened, something typed into Go to Folder, or a place files were lately moved or copied to.",
+  "columns": {
+    "path": {
+      "description": "The full path of the Finder's settings file the row was read from.",
+      "example": "/Users/ada/Library/Preferences/com.apple.finder.plist"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "com.apple.finder.plist"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "record": {
+      "description": "`recent_folder` for a folder lately opened, `go_to` for what was typed into Go to Folder, `move_copy` for a place files were lately moved or copied to.",
+      "example": "recent_folder"
+    },
+    "position": {
+      "description": "The entry's place in its list, counted from 0. For `go_to`, 0 is what was typed last.",
+      "example": "0"
+    },
+    "label": {
+      "description": "For a recent folder, the name Finder kept for it.",
+      "example": "Invoices"
+    },
+    "target": {
+      "description": "The place: the folder's path, or the text typed into Go to Folder.",
+      "example": "/Users/ada/Documents/Invoices"
+    },
+    "volume_name": {
+      "description": "For a recent folder, the name of the volume it was on.",
+      "example": "Macintosh HD"
+    },
+    "volume_uuid": {
+      "description": "For a recent folder, the identifier of the volume it was on.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    }
+  }
+}

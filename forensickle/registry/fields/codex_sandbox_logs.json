@@ -1,0 +1,26 @@
+{
+  "artifact_id": "codex_sandbox_logs",
+  "row": "One row for each line that is not blank in a log of the sandbox Codex runs commands in.",
+  "columns": {
+    "log_date": {
+      "description": "The day a dated log is of, from the date in the file's name. Empty for a log with no date in its name.",
+      "example": "2026-03-04"
+    },
+    "line": {
+      "description": "The line's number in the file, counted from 1. Blank lines are counted and given no row.",
+      "example": "17"
+    },
+    "timestamp": {
+      "description": "The time the line begins with, where it says what zone it is in. Empty otherwise.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_written": {
+      "description": "The date and time a line begins with in square brackets, as written, in a zone the log does not state. Empty for a line continuing the one before.",
+      "example": "2026-03-04 10:12:44.250"
+    },
+    "text": {
+      "description": "The whole line, as written.",
+      "example": "[2026-03-04 10:12:44.250] spawn cmd.exe /c dir"
+    }
+  }
+}

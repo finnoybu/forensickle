@@ -1,0 +1,82 @@
+{
+  "artifact_id": "windows_firewall_log",
+  "row": "One row for each line of the firewall log: a connection dropped or allowed, or a note from the firewall.",
+  "columns": {
+    "line": {
+      "description": "The line's number in the log file.",
+      "example": "88"
+    },
+    "time_local": {
+      "description": "Date and time as written, by the machine's own clock. The log names no time zone, so it is not UTC.",
+      "example": "2026-03-04T09:12:44"
+    },
+    "action": {
+      "description": "What the firewall did, as logged: `ALLOW`, `DROP`, `OPEN`, `CLOSE`, `INFO-EVENTS-LOST` and others.",
+      "example": "DROP"
+    },
+    "protocol": {
+      "description": "`TCP`, `UDP`, `ICMP`, or a protocol number.",
+      "example": "TCP"
+    },
+    "src_ip": {
+      "description": "The address the packet came from.",
+      "example": "203.0.113.9"
+    },
+    "src_port": {
+      "description": "The port the packet came from.",
+      "example": "51544"
+    },
+    "dst_ip": {
+      "description": "The address the packet was for.",
+      "example": "192.0.2.10"
+    },
+    "dst_port": {
+      "description": "The port the packet was for.",
+      "example": "3389"
+    },
+    "size": {
+      "description": "The packet's size in bytes.",
+      "example": "52"
+    },
+    "tcp_flags": {
+      "description": "For TCP, the packet's flags as logged.",
+      "example": "S"
+    },
+    "tcp_syn": {
+      "description": "For TCP, the packet's sequence number.",
+      "example": "1315819770"
+    },
+    "tcp_ack": {
+      "description": "For TCP, the packet's acknowledgement number.",
+      "example": "0"
+    },
+    "tcp_win": {
+      "description": "For TCP, the window size.",
+      "example": "64240"
+    },
+    "icmp_type": {
+      "description": "For ICMP, the message type.",
+      "example": "8"
+    },
+    "icmp_code": {
+      "description": "For ICMP, the message code.",
+      "example": "0"
+    },
+    "info": {
+      "description": "What an informational line says.",
+      "example": "12"
+    },
+    "direction": {
+      "description": "`SEND` or `RECEIVE`, from the log's `path` column.",
+      "example": "RECEIVE"
+    },
+    "pid": {
+      "description": "The process number, on versions of Windows that log it.",
+      "example": "4812"
+    },
+    "other": {
+      "description": "Every logged column that has no column of its own here, by its name in the log.",
+      "example": "{\"compartment\": \"1\"}"
+    }
+  }
+}

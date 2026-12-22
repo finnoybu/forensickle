@@ -1,0 +1,50 @@
+{
+  "artifact_id": "routing_table",
+  "row": "One row for each route in the kernel's routing table at the moment of collection.",
+  "columns": {
+    "family": {
+      "description": "The kind of address the route is for: `ipv4` or `ipv6`.",
+      "example": "ipv4"
+    },
+    "destination": {
+      "description": "The address the route is to. `0.0.0.0` with a prefix length of 0 is the default route.",
+      "example": "192.0.2.0"
+    },
+    "prefix_length": {
+      "description": "How many bits of the destination name the network. A route to one host is given as 32, or 128 for IPv6.",
+      "example": "24"
+    },
+    "gateway": {
+      "description": "The address traffic is sent by way of. For what is reached directly, its hardware address or `link#` and the interface's number.",
+      "example": "192.0.2.1"
+    },
+    "interface_index": {
+      "description": "The kernel's number for the interface the route goes out of.",
+      "example": "4"
+    },
+    "interface": {
+      "description": "The name of that interface.",
+      "example": "en0"
+    },
+    "flags": {
+      "description": "The route's flags by name, such as `up`, `gateway`, `host`, `static`, `cloning`, `link_info`, `local`, `interface_scope`.",
+      "example": "up, gateway, static"
+    },
+    "flags_raw": {
+      "description": "The same flags as the number the kernel holds.",
+      "example": "2051"
+    },
+    "mtu": {
+      "description": "The largest packet sent along the route, in bytes.",
+      "example": "1500"
+    },
+    "expires": {
+      "description": "When the kernel will drop the route. Empty for one that does not expire.",
+      "example": "2026-03-04 09:32:44 UTC"
+    },
+    "use_count": {
+      "description": "The route's use count, as the kernel keeps it.",
+      "example": "128"
+    }
+  }
+}

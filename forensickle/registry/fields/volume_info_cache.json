@@ -1,0 +1,34 @@
+{
+  "artifact_id": "volume_info_cache",
+  "row": "One row for each drive letter Windows Search has seen.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if some it needed were not there.",
+      "example": "clean"
+    },
+    "drive": {
+      "description": "The drive letter, as its key is named.",
+      "example": "E:"
+    },
+    "volume_label": {
+      "description": "The label of the volume the drive last had.",
+      "example": "BACKUP"
+    },
+    "drive_type": {
+      "description": "The kind of drive, as Windows' number for it.",
+      "example": "2"
+    },
+    "drive_type_name": {
+      "description": "The same in a word: `Unknown`, `NoRootDirectory`, `Removable`, `Fixed`, `Network`, `CDROM` or `RAM`.",
+      "example": "Removable"
+    },
+    "key_path": {
+      "description": "The drive's key, from the root of the hive.",
+      "example": "Microsoft\\Windows Search\\VolumeInfoCache\\E:"
+    },
+    "key_last_write": {
+      "description": "When that key was last written, which is when the label and kind were recorded.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

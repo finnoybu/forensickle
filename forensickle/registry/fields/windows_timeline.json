@@ -1,0 +1,141 @@
+{
+  "artifact_id": "windows_timeline",
+  "row": "One row for each activity in an account's ActivitiesCache.db, and one for each pending change to an activity.",
+  "columns": {
+    "account": {
+      "description": "The folder the database is in: `L.` and the user name for a local account, a number for a Microsoft account.",
+      "example": "L.ada"
+    },
+    "table": {
+      "description": "`activity` for a row of the activities table, `operation` for a change to an activity not yet applied.",
+      "example": "activity"
+    },
+    "id": {
+      "description": "The activity's identifier.",
+      "example": "0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d"
+    },
+    "activity_type": {
+      "description": "The kind of activity, as Windows' number.",
+      "example": "5"
+    },
+    "activity_type_name": {
+      "description": "The kind in a word, for the kinds known: `open`, `in_focus`, `clipboard`, `copy_paste` or `notification`.",
+      "example": "open"
+    },
+    "application": {
+      "description": "The program, picked from `app_id`: a path, or a packaged app's name.",
+      "example": "C:\\Program Files\\Example Viewer\\viewer.exe"
+    },
+    "app_id": {
+      "description": "Every name Windows has for the program, as stored.",
+      "example": "[{\"application\":\"C:\\\\Program Files\\\\Example Viewer\\\\viewer.exe\",\"platform\":\"x_exe_path\"}]"
+    },
+    "display_text": {
+      "description": "What the program said the activity was, usually a document's name.",
+      "example": "report.pdf"
+    },
+    "description": {
+      "description": "The program's description of the activity, usually the document's location.",
+      "example": "C:\\Users\\ada\\Documents\\report.pdf"
+    },
+    "content_uri": {
+      "description": "The address of the file or page the program gave for the activity.",
+      "example": "file:///C:/Users/ada/Documents/report.pdf"
+    },
+    "app_display_name": {
+      "description": "The program's own name, as it gave it.",
+      "example": "Example Viewer"
+    },
+    "device_platform": {
+      "description": "The device platform named in the activity's description.",
+      "example": "Windows"
+    },
+    "time_zone": {
+      "description": "The time zone named in the activity's description.",
+      "example": "Europe/Lisbon"
+    },
+    "payload": {
+      "description": "The program's whole description of the activity, as stored."
+    },
+    "clipboard_payload": {
+      "description": "What was copied to the clipboard, as stored.",
+      "example": "[{\"content\":\"aGVsbG8=\",\"formatName\":\"Text\"}]"
+    },
+    "clipboard_text": {
+      "description": "The text among what was copied, decoded.",
+      "example": "hello"
+    },
+    "start_time": {
+      "description": "When the activity started.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "end_time": {
+      "description": "When the activity ended.",
+      "example": "2026-03-04 09:20:02 UTC"
+    },
+    "last_modified_time": {
+      "description": "When the activity's row was last modified.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_modified_on_client": {
+      "description": "When the activity was last modified on this machine.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "original_last_modified_on_client": {
+      "description": "The earlier value of that time, as Windows keeps it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "created_in_cloud": {
+      "description": "When the activity was created in the cloud, for one that was synchronised.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "expiration_time": {
+      "description": "When Windows will drop the activity.",
+      "example": "2026-04-03 09:12:44 UTC"
+    },
+    "is_local_only": {
+      "description": "True if the activity was not to be synchronised to the cloud.",
+      "example": "true"
+    },
+    "etag": {
+      "description": "The activity's version mark, as stored.",
+      "example": "42"
+    },
+    "package_id_hash": {
+      "description": "The hash of the program's package identifier, as stored.",
+      "example": "aBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789abcdefg="
+    },
+    "platform_device_id": {
+      "description": "The identifier of the device the activity happened on, as stored.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000001}"
+    },
+    "app_activity_id": {
+      "description": "The program's own identifier for the activity, as stored.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000009"
+    },
+    "activity_status": {
+      "description": "The activity's status, as Windows' number.",
+      "example": "1"
+    },
+    "operation_order": {
+      "description": "For an `operation` row, its place in the order of pending changes.",
+      "example": "214"
+    },
+    "operation_type": {
+      "description": "For an `operation` row, the kind of change, as Windows' number.",
+      "example": "1"
+    },
+    "created_time": {
+      "description": "For an `operation` row, when the change was created.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "operation_expiration_time": {
+      "description": "For an `operation` row, when the change expires.",
+      "example": "2026-04-03 09:12:44 UTC"
+    },
+    "error": {
+      "description": "Why a database could not be read. Empty otherwise.",
+      "example": "the file is not a SQLite database"
+    }
+  }
+}

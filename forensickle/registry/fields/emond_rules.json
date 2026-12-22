@@ -1,0 +1,62 @@
+{
+  "artifact_id": "emond_rules",
+  "row": "One row for each action of each event monitor rule, or one row for a rule with no actions.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/etc/emond.d/rules/SampleRules.plist"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "SampleRules.plist"
+    },
+    "file_accessed": {
+      "description": "When the rules file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the rules file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the rules file, in bytes.",
+      "example": "1842"
+    },
+    "rule_name": {
+      "description": "The rule's `name`.",
+      "example": "sample rule"
+    },
+    "enabled": {
+      "description": "The rule's `enabled` setting, true or false.",
+      "example": "true"
+    },
+    "event_types": {
+      "description": "The kinds of event the rule fires on, as listed in it.",
+      "example": "startup"
+    },
+    "action_type": {
+      "description": "The action's `type`, such as `RunCommand`, `SendEmail` or `Log`.",
+      "example": "RunCommand"
+    },
+    "command": {
+      "description": "The program the action runs.",
+      "example": "/bin/sh"
+    },
+    "arguments": {
+      "description": "The arguments given to the action's command.",
+      "example": "-c, /Users/ada/bin/start.sh"
+    },
+    "run_as_user": {
+      "description": "The user the action runs as.",
+      "example": "root"
+    },
+    "run_as_group": {
+      "description": "The group the action runs as.",
+      "example": "wheel"
+    },
+    "action": {
+      "description": "The whole action as written in the rule, every key of it.",
+      "example": "type: RunCommand, command: /bin/sh, user: root"
+    }
+  }
+}

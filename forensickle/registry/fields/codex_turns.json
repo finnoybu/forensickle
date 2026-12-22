@@ -1,0 +1,66 @@
+{
+  "artifact_id": "codex_turns",
+  "row": "One row for each turn of a session in the `thread_turns` table of Codex's history database.",
+  "columns": {
+    "thread_id": {
+      "description": "The session the turn belongs to.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "turn_id": {
+      "description": "The turn's own ID.",
+      "example": "turn-0001"
+    },
+    "root_turn_id": {
+      "description": "The table's `root_turn_id` for the turn, as stored.",
+      "example": "turn-0001"
+    },
+    "rollout_ordinal": {
+      "description": "The table's `rollout_ordinal` number for the turn, as stored.",
+      "example": "12"
+    },
+    "status": {
+      "description": "How the turn ended, as stored.",
+      "example": "completed"
+    },
+    "turn_error": {
+      "description": "What went wrong in the turn, from the table's `error_json` column, as stored. Empty where nothing did.",
+      "example": "{\"message\": \"stream disconnected\"}"
+    },
+    "started_at": {
+      "description": "When the turn began.",
+      "example": "2026-03-04 09:10:02 UTC"
+    },
+    "completed_at": {
+      "description": "When the turn ended.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "duration_ms": {
+      "description": "How long the turn took, in milliseconds, as stored.",
+      "example": "162000"
+    },
+    "first_user_item_id": {
+      "description": "The ID of the turn's first item from the user, as stored.",
+      "example": "item-0001"
+    },
+    "final_agent_item_id": {
+      "description": "The ID of the turn's last item from Codex, as stored.",
+      "example": "item-0007"
+    },
+    "rollout_byte_offset": {
+      "description": "The table's `rollout_byte_offset` number, as stored.",
+      "example": "20480"
+    },
+    "rollout_end_ordinal": {
+      "description": "The table's `rollout_end_ordinal` number, as stored.",
+      "example": "19"
+    },
+    "rollout_end_byte_offset": {
+      "description": "The table's `rollout_end_byte_offset` number, as stored.",
+      "example": "36864"
+    },
+    "items": {
+      "description": "How many rows of the `thread_items` table belong to the turn. Empty where the database has no such table.",
+      "example": "7"
+    }
+  }
+}

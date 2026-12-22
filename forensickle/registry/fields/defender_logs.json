@@ -1,0 +1,104 @@
+{
+  "artifact_id": "defender_logs",
+  "row": "One row for each line of Defender's running log, and one for each file of its detection history.",
+  "columns": {
+    "record": {
+      "description": "`log line` for a line of the engine's running log (`MPLog-*.log`), `detection` for a file of the detection history.",
+      "example": "log line"
+    },
+    "line": {
+      "description": "For a log line, its number in the file, counted from 1.",
+      "example": "20418"
+    },
+    "timestamp": {
+      "description": "For a log line, the time it begins with. Empty for a line that continues the one before.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "type": {
+      "description": "For a log line, what kind it is: `estimated impact`, `detection add`, `detection event`, `ems detection`, `ems scan`, `blocked file`, `unsuccessful scan`, `exclusion`, `original file name`, `threat command line`, `lowfi`, `sdn` or `other`.",
+      "example": "detection add"
+    },
+    "text": {
+      "description": "For a log line, the whole line as written.",
+      "example": "2026-03-04T09:12:44.120Z DETECTION_ADD#1 Trojan:Win32/Example.A file:C:\\Users\\ada\\Downloads\\tool.exe"
+    },
+    "process": {
+      "description": "The program a line is about, where the line names one. For a detection, the program that touched the thing detected.",
+      "example": "C:\\Users\\ada\\Downloads\\tool.exe"
+    },
+    "pid": {
+      "description": "For a log line, the process id it names.",
+      "example": "4321"
+    },
+    "path": {
+      "description": "The file a log line is about. For a detection, the first thing it was made on.",
+      "example": "C:\\Users\\ada\\Downloads\\tool.exe"
+    },
+    "threat": {
+      "description": "The name Defender gives what it detected.",
+      "example": "Trojan:Win32/Example.A"
+    },
+    "threat_id": {
+      "description": "For a detection, Defender's number for the threat.",
+      "example": "2147700000"
+    },
+    "sha1": {
+      "description": "For a log line, a SHA-1 written in the line. For a detection, the SHA-1 Defender recorded of the file.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "sha256": {
+      "description": "For a log line, a SHA-256 written in the line. For a detection, the SHA-256 Defender recorded of the file.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "md5": {
+      "description": "For a detection, the MD5 Defender recorded of the file.",
+      "example": "11111111111111111111111111111111"
+    },
+    "details": {
+      "description": "For a log line of a known kind, every part of the line by name.",
+      "example": "{\"ThreatName\": \"Trojan:Win32/Example.A\", \"ResourceType\": \"file\", \"Resource\": \"C:\\\\Users\\\\ada\\\\Downloads\\\\tool.exe\"}"
+    },
+    "detection_id": {
+      "description": "For a detection, its identifier as the file holds it, or else the file's name, which is the same.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "resource_type": {
+      "description": "For a detection, the kind of thing it was first made on, such as `file`, `process` or `regkey`.",
+      "example": "file"
+    },
+    "file_size": {
+      "description": "For a detection, the size in bytes Defender recorded of the file.",
+      "example": "183296"
+    },
+    "detected": {
+      "description": "For a detection, when Defender first saw the file.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "user": {
+      "description": "For a detection, the account it was detected under, written as machine and name.",
+      "example": "DESKTOP-EXAMPLE\\ada"
+    },
+    "times": {
+      "description": "For a detection, every time in the file, in order. Which is which is not established.",
+      "example": "2026-03-04 09:12:44 UTC, 2026-03-04 09:12:51 UTC"
+    },
+    "resources": {
+      "description": "For a detection, each thing it was made on: its `type`, its `path`, and under `tracking` every named value Defender kept about it."
+    },
+    "values": {
+      "description": "For a detection, every other value in the file, in the order it stands in."
+    },
+    "file_created": {
+      "description": "For a detection, when its file was made, as the file system has it. Empty for a log line.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_modified": {
+      "description": "For a detection, when its file was last written to, as the file system has it. Empty for a log line.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "size": {
+      "description": "For a detection, the size of its file in bytes.",
+      "example": "1240"
+    }
+  }
+}

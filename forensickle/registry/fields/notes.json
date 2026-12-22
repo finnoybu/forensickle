@@ -1,0 +1,54 @@
+{
+  "artifact_id": "notes",
+  "row": "One row for each note in a person's Notes database.",
+  "columns": {
+    "note_id": {
+      "description": "The note's row number in the database.",
+      "example": "57"
+    },
+    "identifier": {
+      "description": "The note's unique identifier, as the database stores it.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "title": {
+      "description": "The note's title, which is its first line.",
+      "example": "Shopping list"
+    },
+    "snippet": {
+      "description": "The line Notes shows under the title.",
+      "example": "Milk, eggs, coffee"
+    },
+    "folder": {
+      "description": "The name of the folder the note is filed in.",
+      "example": "Notes"
+    },
+    "account": {
+      "description": "The name of the account the note belongs to.",
+      "example": "iCloud"
+    },
+    "created": {
+      "description": "When the note was written.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the note was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "deleted": {
+      "description": "True for a note in Recently Deleted.",
+      "example": "false"
+    },
+    "locked": {
+      "description": "True for a note kept under a password, whose text is encrypted and not given.",
+      "example": "false"
+    },
+    "pinned": {
+      "description": "True if the note is pinned to the top of its list.",
+      "example": "false"
+    },
+    "text": {
+      "description": "What the note says, without its formatting. Empty for a locked note.",
+      "example": "Shopping list\nMilk, eggs, coffee"
+    }
+  }
+}

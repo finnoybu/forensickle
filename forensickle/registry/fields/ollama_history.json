@@ -1,0 +1,14 @@
+{
+  "artifact_id": "ollama_history",
+  "row": "One row for each line typed at Ollama's prompt in a terminal, from the history file.",
+  "columns": {
+    "line": {
+      "description": "The line's number in the history file, counting from 1.",
+      "example": "12"
+    },
+    "text": {
+      "description": "The line as typed.",
+      "example": "summarize the notes in notes.txt"
+    }
+  }
+}

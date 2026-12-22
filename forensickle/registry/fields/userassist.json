@@ -1,0 +1,109 @@
+{
+  "artifact_id": "userassist",
+  "row": "One row for each value under a user's UserAssist key: a program or shortcut the user started through Windows Explorer, with its counts.",
+  "columns": {
+    "source": {
+      "description": "The user's registry hive (`NTUSER.DAT`) the row was read from.",
+      "example": "C:\\Users\\ada\\NTUSER.DAT"
+    },
+    "hive_state": {
+      "description": "How the hive was read: `clean`, `logs_replayed` or `logs_missing`.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The profile folder the hive is in, or `SYSTEM`.",
+      "example": "ada"
+    },
+    "user_sid": {
+      "description": "That account's security identifier, from the machine's list of profiles in the SOFTWARE hive. Empty if the hive was not read or does not list the profile.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "key_path": {
+      "description": "The registry key the value is in, from the hive's root.",
+      "example": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\UserAssist\\{CEBFF5CD-ACE2-4F4F-9178-9926F41749EA}\\Count"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "kind": {
+      "description": "What the key counts: `programs` or `shortcuts`, or the key's identifier where its meaning is not known.",
+      "example": "programs"
+    },
+    "value_name": {
+      "description": "The value's name as stored, with each letter moved thirteen places along the alphabet.",
+      "example": "{1NP14R77-02R7-4R5Q-O744-2RO1NR5198O7}\\abgrcnq.rkr"
+    },
+    "name": {
+      "description": "The value's name decoded. A value named `UEME_CTLSESSION` is Explorer's own record for the whole key, not a program.",
+      "example": "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\notepad.exe"
+    },
+    "path": {
+      "description": "The file the name refers to as an ordinary path, with folders Windows names by identifier filled in. Empty for a name that is not a file.",
+      "example": "C:\\Windows\\System32\\notepad.exe"
+    },
+    "run_count": {
+      "description": "How many times it was started through Explorer.",
+      "example": "14"
+    },
+    "focus_count": {
+      "description": "How many times its window was brought to the front. Empty on Windows XP.",
+      "example": "32"
+    },
+    "focus_time_ms": {
+      "description": "How long its window was in front, in milliseconds. Empty on Windows XP.",
+      "example": "845000"
+    },
+    "last_run": {
+      "description": "When it was last started. Empty if Windows recorded no time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "session": {
+      "description": "Explorer's own counter of the session the entry was last touched in. `-1` where it holds none.",
+      "example": "0"
+    },
+    "data_size": {
+      "description": "The size of the value's data in bytes: 72 on Windows 7 and later, 16 on Windows XP.",
+      "example": "72"
+    },
+    "on_disk_found": {
+      "description": "True if the file named in `path` was at its path when the agent looked, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size in bytes of the file found at that path.",
+      "example": "184320"
+    },
+    "on_disk_modified": {
+      "description": "When the contents of the file found at that path last changed.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found at that path was created.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found at that path was last read, as far as the file system records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found at that path last changed: contents, name, attributes or permissions.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 hash of the file found at that path. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 hash of the file found at that path. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 hash of the file found at that path. Empty if it could not be read.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "True if what the artifact recorded about the file still matches the file found. Empty here, since nothing recorded can be checked."
+    }
+  }
+}

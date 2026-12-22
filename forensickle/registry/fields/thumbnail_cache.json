@@ -1,0 +1,185 @@
+{
+  "artifact_id": "thumbnail_cache",
+  "row": "One row for each thumbnail. On Windows also one for each identifier the index holds with no picture left.",
+  "columns": {
+    "path": {
+      "description": "On Linux, the thumbnail file, by its full path.",
+      "example": "/home/ada/.cache/thumbnails/large/11111111111111111111111111111111.png"
+    },
+    "name": {
+      "description": "On Linux, the thumbnail file's name. On Windows, the name the record carries, usually the identifier again.",
+      "example": "11111111111111111111111111111111.png"
+    },
+    "file_created": {
+      "description": "When the cache or thumbnail file was made. On Linux that is when the file it pictures was first shown, or shown again after changing.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "file_modified": {
+      "description": "When the cache or thumbnail file was last written. On Linux a thumbnail is written when its file is shown.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When the cache or thumbnail file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "On Linux, when the thumbnail file's metadata was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "On Linux, the thumbnail file's size in bytes.",
+      "example": "18432"
+    },
+    "record": {
+      "description": "On Windows, `picture` for a thumbnail, or `index` for an identifier the index holds with no picture left.",
+      "example": "picture"
+    },
+    "cache_version": {
+      "description": "On Windows, the version the cache file says it is.",
+      "example": "32"
+    },
+    "size_name": {
+      "description": "On Windows, which of the cache files the row is from, as its name has it: `96`, `256`, `wide` and so on.",
+      "example": "256"
+    },
+    "offset": {
+      "description": "On Windows, where in the cache file the record begins, in bytes.",
+      "example": "49176"
+    },
+    "cache_id": {
+      "description": "On Windows, the picture's identifier, 16 hex digits. Windows Search keeps the same one against a file's path.",
+      "example": "1111111111111111"
+    },
+    "width": {
+      "description": "The width in pixels. On Windows, the thumbnail's, where the record says. On Linux, the original image's, as the thumbnail records it.",
+      "example": "256"
+    },
+    "height": {
+      "description": "The height in pixels. On Windows, the thumbnail's, where the record says. On Linux, the original image's, as the thumbnail records it.",
+      "example": "192"
+    },
+    "data_size": {
+      "description": "On Windows, the bytes of picture in the record. 0 where the cache holds the identifier at this size but no picture.",
+      "example": "18432"
+    },
+    "image_type": {
+      "description": "On Windows, the picture's format: `bmp`, `png`, `jpeg` or `other`.",
+      "example": "jpeg"
+    },
+    "data_sha256": {
+      "description": "On Windows, the SHA-256 of the picture's bytes.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "data_checksum": {
+      "description": "On Windows, the checksum the record stores for its picture, in hex. It is not checked.",
+      "example": "1111111111111111"
+    },
+    "header_checksum": {
+      "description": "On Windows, the checksum the record stores for its header, in hex. It is not checked.",
+      "example": "2222222222222222"
+    },
+    "indexed": {
+      "description": "On Windows, true if the index points at this record, false if it does not. Empty if no index was read with the file.",
+      "example": "true"
+    },
+    "index_flags": {
+      "description": "On Windows, what the index keeps beside the identifier, in hex.",
+      "example": "00000001"
+    },
+    "size_class": {
+      "description": "On Linux, the thumbnail's size folder: `normal`, `large`, `x-large`, `xx-large`, or `fail` where a thumbnail could not be made.",
+      "example": "large"
+    },
+    "failed_by": {
+      "description": "On Linux, for a `fail` thumbnail, the program that tried to make it.",
+      "example": "gnome-thumbnail-factory"
+    },
+    "uri": {
+      "description": "On Linux, the address of the file the thumbnail is of, as written in it.",
+      "example": "file:///home/ada/Pictures/holiday.jpg"
+    },
+    "target_path": {
+      "description": "On Linux, that file as a path, where it is a local file.",
+      "example": "/home/ada/Pictures/holiday.jpg"
+    },
+    "target_modified": {
+      "description": "On Linux, that file's modified time when the thumbnail was made.",
+      "example": "2025-08-14 15:02:11 UTC"
+    },
+    "target_size": {
+      "description": "On Linux, that file's size in bytes when the thumbnail was made.",
+      "example": "3482112"
+    },
+    "mime_type": {
+      "description": "On Linux, that file's media type, as the thumbnail records it.",
+      "example": "image/jpeg"
+    },
+    "software": {
+      "description": "On Linux, the program that made the thumbnail.",
+      "example": "GNOME::ThumbnailFactory"
+    },
+    "pages": {
+      "description": "On Linux, for a document, how many pages it has.",
+      "example": "12"
+    },
+    "movie_length": {
+      "description": "On Linux, for a video, its length in seconds.",
+      "example": "94"
+    },
+    "other_text": {
+      "description": "On Linux, any other text the thumbnail carries, by key."
+    },
+    "image_width": {
+      "description": "On Linux, the thumbnail's own width in pixels.",
+      "example": "256"
+    },
+    "image_height": {
+      "description": "On Linux, the thumbnail's own height in pixels.",
+      "example": "192"
+    },
+    "name_matches_uri": {
+      "description": "On Linux, true if the thumbnail's name is the MD5 of its `uri`, as it should be. False for one renamed or copied in.",
+      "example": "true"
+    },
+    "on_disk_found": {
+      "description": "On Linux. True if a file or folder is at `target_path` now, false if not. Empty if nobody looked, as when parsed away from the machine.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "On Linux. The size in bytes of the file found there now.",
+      "example": "20480"
+    },
+    "on_disk_modified": {
+      "description": "On Linux. When the contents of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "On Linux. When the file found there was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "On Linux. When the file found there was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "On Linux. When the file system's record of the file found there last changed: contents, name, attributes or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "On Linux. The MD5 of the file found there now. Empty if it could not be read or was too large to hash.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "On Linux. The SHA-1 of the file found there now.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "on_disk_sha256": {
+      "description": "On Linux. The SHA-256 of the file found there now.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "on_disk_unchanged": {
+      "description": "On Linux. True if the size of the file found there equals `target_size`, false if not.",
+      "example": "true"
+    }
+  }
+}

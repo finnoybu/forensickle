@@ -1,0 +1,158 @@
+{
+  "artifact_id": "mft_data",
+  "row": "One row for each name a file or folder has in the Master File Table of a drive other than the one Windows is on, and one more for each of its alternate data streams.",
+  "columns": {
+    "entry": {
+      "description": "The record's number in the table.",
+      "example": "48213"
+    },
+    "sequence": {
+      "description": "How many times the record has been reused. With `entry` it identifies one file.",
+      "example": "3"
+    },
+    "in_use": {
+      "description": "False for the record of a deleted file, true otherwise.",
+      "example": "true"
+    },
+    "is_directory": {
+      "description": "True for a folder.",
+      "example": "false"
+    },
+    "parent_entry": {
+      "description": "The record number of the folder this name is in.",
+      "example": "1904"
+    },
+    "parent_sequence": {
+      "description": "The sequence number of that folder's record.",
+      "example": "2"
+    },
+    "parent_path": {
+      "description": "That folder's path on the drive. Starts `\\PathUnknown\\Directory with ID 0x<entry>-<sequence>` where a folder on the way is no longer in the table.",
+      "example": "D:\\Projects\\ada"
+    },
+    "name": {
+      "description": "The file's or folder's name. For an alternate data stream, `name:stream`.",
+      "example": "setup.exe"
+    },
+    "path": {
+      "description": "`parent_path` and `name` joined.",
+      "example": "D:\\Projects\\ada\\setup.exe"
+    },
+    "extension": {
+      "description": "The extension of the name, with its dot, or of the stream's name on a stream's row. Empty for a folder.",
+      "example": ".exe"
+    },
+    "name_type": {
+      "description": "The kind of name: `posix`, `windows`, `dos_windows` or `dos`. A short DOS name beside a long one gets no row of its own.",
+      "example": "windows"
+    },
+    "is_ads": {
+      "description": "True on the row of an alternate data stream.",
+      "example": "false"
+    },
+    "has_ads": {
+      "description": "True if the file has alternate data streams. False on a stream's own row.",
+      "example": "true"
+    },
+    "size": {
+      "description": "The size of the contents in bytes: the stream's on a stream's row, 0 for a folder.",
+      "example": "1048576"
+    },
+    "created": {
+      "description": "When the file was created, from the record's standard information: the time Windows shows, which a program can set.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the contents were last changed, from the record's standard information.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "record_changed": {
+      "description": "When the file's record was last changed, from the record's standard information.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "When the file was last read, from the record's standard information.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "fn_created": {
+      "description": "When the file was created, from the times kept with this name, which Windows itself sets when the name is made, moved or renamed.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "fn_modified": {
+      "description": "When the contents were last changed, from the times kept with this name.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "fn_record_changed": {
+      "description": "When the record was last changed, from the times kept with this name.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "fn_accessed": {
+      "description": "When the file was last read, from the times kept with this name.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "created_before_name": {
+      "description": "True if `created` is earlier than `fn_created`.",
+      "example": "false"
+    },
+    "usec_zeros": {
+      "description": "True if `created` or `modified` falls exactly on a whole second.",
+      "example": "false"
+    },
+    "copied": {
+      "description": "True if `modified` is earlier than `created`, as on a copy that keeps the original's modified time.",
+      "example": "false"
+    },
+    "attributes": {
+      "description": "The file's attributes in words, such as `read_only`, `hidden`, `system`, `archive`.",
+      "example": "hidden, archive"
+    },
+    "si_flags": {
+      "description": "The same attributes as the number stored in the record.",
+      "example": "34"
+    },
+    "security_id": {
+      "description": "The number of the volume's security descriptor that applies to the file.",
+      "example": "673"
+    },
+    "usn": {
+      "description": "The number of the file's last record in the volume's change journal.",
+      "example": "1284505600"
+    },
+    "lsn": {
+      "description": "The number of the record's last entry in the volume's log file.",
+      "example": "5368709120"
+    },
+    "reference_count": {
+      "description": "How many distinct names (hard links) the file has, short DOS names apart.",
+      "example": "1"
+    },
+    "object_id": {
+      "description": "The identifier Windows gave the file, if it gave one.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "reparse_target": {
+      "description": "Where a symbolic link or junction points.",
+      "example": "D:\\Data\\Shared"
+    },
+    "logged_stream": {
+      "description": "The name of the record's logged stream, if it has one: `$EFS` for an encrypted file, `$TXF_DATA`.",
+      "example": "$EFS"
+    },
+    "zone_id_contents": {
+      "description": "On the row of a `Zone.Identifier` stream kept inside the record, its text: the zone a download came from and often its address.",
+      "example": "[ZoneTransfer] ZoneId=3 HostUrl=https://example.com/setup.exe"
+    },
+    "fn_attribute_id": {
+      "description": "The number of this name among the record's attributes.",
+      "example": "2"
+    },
+    "other_attribute_id": {
+      "description": "The number of the contents among the record's attributes: the stream's on a stream's row.",
+      "example": "3"
+    },
+    "error": {
+      "description": "What in the record could not be read. The rest of the record is still given.",
+      "example": "sector 1 of the record was not written whole"
+    }
+  }
+}

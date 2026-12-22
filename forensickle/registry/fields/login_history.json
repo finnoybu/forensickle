@@ -1,0 +1,46 @@
+{
+  "artifact_id": "login_history",
+  "row": "One row for each sign-in, sign-out or system start recorded in the Apple System Log.",
+  "columns": {
+    "log": {
+      "description": "The name the record was logged under: `utmpx` or `lastlog`. Sign-ins are usually under `lastlog`, sign-outs and starts under `utmpx`.",
+      "example": "lastlog"
+    },
+    "record_type": {
+      "description": "What the record is of: `user_process` is a sign-in, `dead_process` a sign-out, `boot_time` a start. Other utmpx types may appear.",
+      "example": "user_process"
+    },
+    "type_number": {
+      "description": "The number the record has for its type.",
+      "example": "7"
+    },
+    "user": {
+      "description": "The account that signed in or out.",
+      "example": "ada"
+    },
+    "line": {
+      "description": "Where the session was: `console` or a terminal name.",
+      "example": "ttys000"
+    },
+    "id": {
+      "description": "The session's short identifier, as the record has it.",
+      "example": "s000"
+    },
+    "pid": {
+      "description": "The process ID the record names for the session.",
+      "example": "490"
+    },
+    "time": {
+      "description": "When the sign-in, sign-out or start happened, from the record's own time. Where it has none, when the log message was sent.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "host": {
+      "description": "The machine the session came from, for a remote session.",
+      "example": "192.0.2.10"
+    },
+    "sender": {
+      "description": "The program that wrote the record, such as `login`, `sshd` or `sudo`.",
+      "example": "sshd"
+    }
+  }
+}

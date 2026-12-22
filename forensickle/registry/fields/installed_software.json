@@ -1,0 +1,230 @@
+{
+  "artifact_id": "installed_software",
+  "row": "One row for each program's key under the Uninstall keys of the SOFTWARE hive and each user's hive, deleted keys that could be recovered included.",
+  "columns": {
+    "source": {
+      "description": "The registry hive file the row was read from.",
+      "example": "C:\\Windows\\System32\\config\\SOFTWARE"
+    },
+    "hive_state": {
+      "description": "`clean`, `logs_replayed` or `logs_missing`: whether the hive's transaction logs were needed and could be applied.",
+      "example": "clean"
+    },
+    "hive": {
+      "description": "`SOFTWARE` for a program installed for the machine, `NTUSER` for one installed for a single user.",
+      "example": "SOFTWARE"
+    },
+    "user": {
+      "description": "The profile folder the hive is in, for a program installed for one user.",
+      "example": "ada"
+    },
+    "user_sid": {
+      "description": "That account's security identifier, from the machine's list of profiles.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "key_path": {
+      "description": "The program's key, from the hive's root.",
+      "example": "Microsoft\\Windows\\CurrentVersion\\Uninstall\\ExampleApp"
+    },
+    "key_name": {
+      "description": "The key's own name, as the installer chose it: often an identifier in braces, otherwise a name.",
+      "example": "ExampleApp"
+    },
+    "key_last_write": {
+      "description": "When the key was last written. For a program never updated, when it was installed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "wow64": {
+      "description": "True for a key under `WOW6432Node`, where 32-bit programs register.",
+      "example": "false"
+    },
+    "deleted": {
+      "description": "True if the key is no longer in the hive and was recovered from its free space.",
+      "example": "false"
+    },
+    "display_name": {
+      "description": "The name shown in the list of programs.",
+      "example": "Example App"
+    },
+    "display_version": {
+      "description": "The version shown.",
+      "example": "4.2.1"
+    },
+    "publisher": {
+      "description": "The publisher the installer wrote.",
+      "example": "Example Corp"
+    },
+    "install_date": {
+      "description": "The install date as the installer wrote it.",
+      "example": "20260304"
+    },
+    "installed_on": {
+      "description": "That date as YYYY-MM-DD, where it was written the usual way. Empty otherwise.",
+      "example": "2026-03-04"
+    },
+    "install_location": {
+      "description": "The folder the program says it was installed in.",
+      "example": "C:\\Program Files\\Example App"
+    },
+    "install_source": {
+      "description": "Where the program says it was installed from.",
+      "example": "C:\\Users\\ada\\Downloads\\"
+    },
+    "uninstall_string": {
+      "description": "The command that removes the program.",
+      "example": "\"C:\\Program Files\\Example App\\uninstall.exe\""
+    },
+    "quiet_uninstall_string": {
+      "description": "The command that removes it without asking.",
+      "example": "\"C:\\Program Files\\Example App\\uninstall.exe\" /S"
+    },
+    "modify_path": {
+      "description": "The command that changes the installation.",
+      "example": "MsiExec.exe /I{0A1B2C3D-0000-0000-0000-000000000001}"
+    },
+    "display_icon": {
+      "description": "The icon shown for the program, as stored.",
+      "example": "C:\\Program Files\\Example App\\example.exe,0"
+    },
+    "url_info_about": {
+      "description": "The web address the installer gives for the program.",
+      "example": "https://example.com"
+    },
+    "help_link": {
+      "description": "The address the installer gives for help.",
+      "example": "https://example.com/support"
+    },
+    "comments": {
+      "description": "The comments the installer wrote.",
+      "example": "Example App for Windows"
+    },
+    "estimated_size_kb": {
+      "description": "The size the program reports, in kilobytes.",
+      "example": "204800"
+    },
+    "version": {
+      "description": "The program's version as the one number the installer stored.",
+      "example": "67239937"
+    },
+    "version_major": {
+      "description": "The major part of the version, as stored.",
+      "example": "4"
+    },
+    "version_minor": {
+      "description": "The minor part of the version, as stored.",
+      "example": "2"
+    },
+    "language": {
+      "description": "The language identifier the program reports.",
+      "example": "1033"
+    },
+    "system_component": {
+      "description": "True if the program is marked to be left out of the list of programs. Empty if the key does not say.",
+      "example": "false"
+    },
+    "windows_installer": {
+      "description": "True if the key says Windows Installer installed the program.",
+      "example": "true"
+    },
+    "parent_key_name": {
+      "description": "The key of the program this one is a part of.",
+      "example": "ExampleSuite"
+    },
+    "release_type": {
+      "description": "What kind of update the entry says it is.",
+      "example": "Security Update"
+    },
+    "other_values": {
+      "description": "Every other value in the key, by name.",
+      "example": "NoModify: 1, NoRepair: 1"
+    },
+    "uninstaller": {
+      "description": "The program `uninstall_string` runs, as an ordinary path.",
+      "example": "C:\\Program Files\\Example App\\uninstall.exe"
+    },
+    "icon_file": {
+      "description": "The file `display_icon` names, as an ordinary path. It is very often the program itself.",
+      "example": "C:\\Program Files\\Example App\\example.exe"
+    },
+    "uninstaller_found": {
+      "description": "True if a file or folder is at the `uninstaller` path now, false if not. Empty if nobody looked, as when parsed away from the machine.",
+      "example": "true"
+    },
+    "uninstaller_size": {
+      "description": "The size in bytes of the file found there now.",
+      "example": "20480"
+    },
+    "uninstaller_modified": {
+      "description": "When the contents of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "uninstaller_created": {
+      "description": "When the file found there was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "uninstaller_accessed": {
+      "description": "When the file found there was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "uninstaller_changed": {
+      "description": "When the file system's record of the file found there last changed: contents, name, attributes or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "uninstaller_md5": {
+      "description": "The MD5 of the file found there now. Empty if it could not be read or was too large to hash.",
+      "example": "11111111111111111111111111111111"
+    },
+    "uninstaller_sha1": {
+      "description": "The SHA-1 of the file found there now.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "uninstaller_sha256": {
+      "description": "The SHA-256 of the file found there now.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "uninstaller_unchanged": {
+      "description": "Whether what the key recorded about the file still matches it. Always empty here, as the key records nothing to compare.",
+      "example": "true"
+    },
+    "icon_found": {
+      "description": "True if a file or folder is at the `icon_file` path now, false if not. Empty if nobody looked, as when parsed away from the machine.",
+      "example": "true"
+    },
+    "icon_size": {
+      "description": "The size in bytes of the file found there now.",
+      "example": "20480"
+    },
+    "icon_modified": {
+      "description": "When the contents of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "icon_created": {
+      "description": "When the file found there was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "icon_accessed": {
+      "description": "When the file found there was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "icon_changed": {
+      "description": "When the file system's record of the file found there last changed: contents, name, attributes or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "icon_md5": {
+      "description": "The MD5 of the file found there now. Empty if it could not be read or was too large to hash.",
+      "example": "11111111111111111111111111111111"
+    },
+    "icon_sha1": {
+      "description": "The SHA-1 of the file found there now.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "icon_sha256": {
+      "description": "The SHA-256 of the file found there now.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "icon_unchanged": {
+      "description": "Whether what the key recorded about the file still matches it. Always empty here, as the key records nothing to compare.",
+      "example": "true"
+    }
+  }
+}

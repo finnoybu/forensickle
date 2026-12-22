@@ -1,0 +1,66 @@
+{
+  "artifact_id": "recent_apps",
+  "row": "One row for each app a user opened from the Start menu's search, and one for each file opened with such an app.",
+  "columns": {
+    "hive_state": {
+      "description": "How the user's hive was read: `clean`, `logs_replayed` where its transaction logs were applied, or `logs_missing` where they were needed and not all found.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose hive the row was read from.",
+      "example": "ada"
+    },
+    "user_sid": {
+      "description": "That account's security identifier, from the machine's list of profiles.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "record": {
+      "description": "What the row is: `app`, or `item` for a file opened with the app.",
+      "example": "app"
+    },
+    "app_key": {
+      "description": "The name of the app's registry key, a GUID.",
+      "example": "{0A1B2C3D-0000-0000-0000-000000000001}"
+    },
+    "item_key": {
+      "description": "On an `item` row, the name of the item's registry key.",
+      "example": "{0A1B2C3D-0000-0000-0000-000000000002}"
+    },
+    "app_id": {
+      "description": "The app's identifier as Windows keeps it. An `item` row carries its app's.",
+      "example": "Microsoft.Windows.Notepad"
+    },
+    "app_path": {
+      "description": "The app's path as Windows keeps it. An `item` row carries its app's.",
+      "example": "C:\\Windows\\System32\\notepad.exe"
+    },
+    "launch_count": {
+      "description": "On an `app` row, how often the app was opened.",
+      "example": "7"
+    },
+    "last_accessed": {
+      "description": "When the app, or on an `item` row the file, was last opened.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "display_name": {
+      "description": "On an `item` row, the name the file was shown under.",
+      "example": "notes.txt"
+    },
+    "path": {
+      "description": "On an `item` row, the path of the file that was opened.",
+      "example": "C:\\Users\\ada\\Documents\\notes.txt"
+    },
+    "key_path": {
+      "description": "The registry key the row was read from, from the top of the user's hive.",
+      "example": "Software\\Microsoft\\Windows\\CurrentVersion\\Search\\RecentApps\\{0A1B2C3D-0000-0000-0000-000000000001}"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "item_count": {
+      "description": "On an `app` row, how many files are recorded as opened with the app.",
+      "example": "3"
+    }
+  }
+}

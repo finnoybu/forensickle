@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 REGISTRY = ROOT / "forensickle" / "registry" / "artifacts"
 MAPPINGS = ROOT / "parity" / "mappings"
 FIELDS = ROOT / "forensickle" / "registry" / "fields"
+ARTICLES = ROOT / "forensickle" / "registry" / "articles"
 PLATFORMS = ("windows", "macos", "linux")
 PROFILES = ("triage", "standard", "full")
 
@@ -93,7 +94,11 @@ def described(artifact: str, shared: dict) -> tuple[dict, dict]:
     path = FIELDS / f"{artifact}.json"
     own = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     columns = {**shared, **own.get("columns", {})}
-    about = {"row": own.get("row"), "article": own.get("article"), "written": path.is_file()}
+    told = ARTICLES / f"{artifact}.json"
+    article = json.loads(told.read_text(encoding="utf-8")) if told.is_file() else None
+    if article:
+        article.pop("artifact_id", None)
+    about = {"row": own.get("row"), "article": article, "written": path.is_file()}
     return columns, about
 
 

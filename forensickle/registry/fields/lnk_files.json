@@ -1,0 +1,240 @@
+{
+  "artifact_id": "lnk_files",
+  "row": "One row for each shortcut (`.lnk`) file found in a user's Recent folders, desktop, Start menu or taskbar.",
+  "columns": {
+    "path": {
+      "description": "The shortcut file, by its full path.",
+      "example": "C:\\Users\\ada\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\report.docx.lnk"
+    },
+    "name": {
+      "description": "The shortcut file's name.",
+      "example": "report.docx.lnk"
+    },
+    "file_created": {
+      "description": "When the shortcut file was made: when the target was first opened this way.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "file_modified": {
+      "description": "When the shortcut file was last written: when the target was last opened this way.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When the shortcut file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the shortcut file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the shortcut file in bytes.",
+      "example": "1842"
+    },
+    "target_path": {
+      "description": "Where the shortcut points, as a path: the local path, or the share's, or what the steps in `id_list_path` add up to.",
+      "example": "E:\\Projects\\report.docx"
+    },
+    "target_created": {
+      "description": "The target's creation time, as the file system gave it when the shortcut was last written.",
+      "example": "2025-10-01 14:00:00 UTC"
+    },
+    "target_modified": {
+      "description": "The target's modified time when the shortcut was last written.",
+      "example": "2026-02-20 08:15:00 UTC"
+    },
+    "target_accessed": {
+      "description": "The target's last access time when the shortcut was last written.",
+      "example": "2026-03-04 09:12:40 UTC"
+    },
+    "target_size": {
+      "description": "The target's size in bytes when the shortcut was last written. Only the low 32 bits of it are stored.",
+      "example": "48211"
+    },
+    "target_attributes": {
+      "description": "The target's file attributes when the shortcut was last written, as words.",
+      "example": "archive"
+    },
+    "flags": {
+      "description": "Which parts the shortcut has and how it behaves, as Windows names them, separated by commas.",
+      "example": "has_target_id_list, has_link_info, has_relative_path, is_unicode"
+    },
+    "show_window": {
+      "description": "How the window opens: `normal`, `maximized` or `minimized`, or the number for any other.",
+      "example": "normal"
+    },
+    "hotkey": {
+      "description": "The key combination that opens the shortcut, if one is set.",
+      "example": "Ctrl+Alt+F"
+    },
+    "icon_index": {
+      "description": "Which icon in the icon file the shortcut uses.",
+      "example": "0"
+    },
+    "description": {
+      "description": "The shortcut's description text.",
+      "example": "Quarterly report"
+    },
+    "relative_path": {
+      "description": "The path to the target from the shortcut's own folder, as stored.",
+      "example": "..\\..\\..\\..\\..\\..\\Projects\\report.docx"
+    },
+    "working_directory": {
+      "description": "The folder the target is started in.",
+      "example": "E:\\Projects"
+    },
+    "arguments": {
+      "description": "The arguments the shortcut gives the target.",
+      "example": "/safe"
+    },
+    "icon_location": {
+      "description": "The file the shortcut takes its icon from.",
+      "example": "C:\\Windows\\System32\\imageres.dll"
+    },
+    "local_path": {
+      "description": "The target's path on the machine it was on.",
+      "example": "E:\\Projects\\report.docx"
+    },
+    "common_path": {
+      "description": "The rest of the path below a share or a mapped drive's root.",
+      "example": "Projects\\report.docx"
+    },
+    "network_share": {
+      "description": "The share the target was reached through, as `\\\\server\\share`.",
+      "example": "\\\\fileserver\\projects"
+    },
+    "network_device": {
+      "description": "The drive letter the share was mapped to.",
+      "example": "Z:"
+    },
+    "network_provider": {
+      "description": "The kind of network the share is on, as the shortcut stores it."
+    },
+    "drive_type": {
+      "description": "The kind of drive the target was on: `fixed`, `removable`, `network`, `cdrom`, `ramdisk`, `no_root_directory` or `unknown`.",
+      "example": "removable"
+    },
+    "volume_serial": {
+      "description": "The serial number of the volume the target was on, as `XXXX-XXXX`.",
+      "example": "1A2B-3C4D"
+    },
+    "volume_label": {
+      "description": "The label of the volume the target was on.",
+      "example": "PROJECTS"
+    },
+    "id_list_path": {
+      "description": "The steps Explorer took to the target, written as a path.",
+      "example": "My Computer\\E:\\Projects\\report.docx"
+    },
+    "target_mft_entry": {
+      "description": "The number of the target's record in the file table.",
+      "example": "84213"
+    },
+    "target_mft_sequence": {
+      "description": "The sequence number of that file table record.",
+      "example": "3"
+    },
+    "environment_path": {
+      "description": "The target written with environment variables.",
+      "example": "%USERPROFILE%\\Documents\\report.docx"
+    },
+    "icon_environment_path": {
+      "description": "The icon file written with environment variables.",
+      "example": "%SystemRoot%\\System32\\imageres.dll"
+    },
+    "installer_id": {
+      "description": "For a shortcut Windows Installer manages, what identifies the product and feature."
+    },
+    "known_folder": {
+      "description": "The Windows folder the target is in, by the identifier (GUID) Windows has for it.",
+      "example": "fdd39ad0-238f-46af-adb4-6c85480369c7"
+    },
+    "special_folder": {
+      "description": "The Windows folder the target is in, by the number Windows has for it.",
+      "example": "5"
+    },
+    "machine_id": {
+      "description": "The NetBIOS name of the machine the target was on, from link tracking.",
+      "example": "ada-laptop"
+    },
+    "volume_droid": {
+      "description": "The identifier link tracking gives the volume the target is on.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "file_droid": {
+      "description": "The identifier link tracking gives the target file.",
+      "example": "0a1b2c3d-0000-11f0-8000-0200c0000201"
+    },
+    "volume_droid_birth": {
+      "description": "The identifier link tracking gave the volume when the file was first tracked.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "file_droid_birth": {
+      "description": "The identifier link tracking gave the file when it was first tracked.",
+      "example": "0a1b2c3d-0000-11f0-8000-0200c0000201"
+    },
+    "mac_address": {
+      "description": "The network card address inside the file's tracking identifier.",
+      "example": "02:00:c0:00:02:01"
+    },
+    "tracker_created": {
+      "description": "The time inside the file's tracking identifier: when it was given one.",
+      "example": "2025-10-01 14:00:00 UTC"
+    },
+    "app_user_model_id": {
+      "description": "The application the shortcut belongs to, as the taskbar groups windows.",
+      "example": "Example.Editor"
+    },
+    "properties": {
+      "description": "Every property the shortcut stores, as `{set}/number=value`, separated by \"; \".",
+      "example": "{9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3}/5=Example.Editor"
+    },
+    "extra_blocks": {
+      "description": "The kinds of extra data the shortcut carries, such as `tracker`, `property_store`, `known_folder`.",
+      "example": "special_folder, tracker, property_store"
+    },
+    "error": {
+      "description": "Why the shortcut could not be read in full. What was read before that point is kept.",
+      "example": "the link information is cut short"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at `target_path` now, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size of the file there now, in bytes.",
+      "example": "48211"
+    },
+    "on_disk_modified": {
+      "description": "When that file's contents last changed.",
+      "example": "2026-02-20 08:15:00 UTC"
+    },
+    "on_disk_created": {
+      "description": "When that file was created.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When that file was last read, as far as Windows records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When that file's record in the file system last changed: contents, name, attributes or permissions.",
+      "example": "2026-02-20 08:15:00 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 of that file. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 of that file. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 of that file. Empty if it could not be read.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "True if the file at `target_path` still matches what the shortcut recorded of it, false if not. Empty if nothing could be checked.",
+      "example": "true"
+    }
+  }
+}

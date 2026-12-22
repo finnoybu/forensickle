@@ -1,0 +1,62 @@
+{
+  "artifact_id": "file_origins",
+  "row": "One row for each file or folder found carrying a quarantine mark or a note of the addresses it came from.",
+  "columns": {
+    "path": {
+      "description": "The full path of the file that carries the note.",
+      "example": "/Users/ada/Downloads/installer.dmg"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "installer.dmg"
+    },
+    "username": {
+      "description": "The person whose home folder the file was found in. Empty for one under `/Applications`.",
+      "example": "ada"
+    },
+    "size": {
+      "description": "The file's size in bytes. Empty for a folder.",
+      "example": "48211200"
+    },
+    "created": {
+      "description": "When the file was made, as the file system has it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the file's contents were last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "where_from": {
+      "description": "The addresses the file came from, commonly its own and the page it was linked from.",
+      "example": "https://example.com/files/installer.dmg, https://example.com/download"
+    },
+    "quarantine": {
+      "description": "The quarantine mark exactly as written on the file.",
+      "example": "0083;65e5a1cc;Example Browser;0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "quarantine_flags": {
+      "description": "The first part of the mark: its flags, as written.",
+      "example": "0083"
+    },
+    "quarantine_time": {
+      "description": "The time in the mark, which is when the file was quarantined.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "quarantine_agent": {
+      "description": "The program that downloaded the file, as the mark names it.",
+      "example": "Example Browser"
+    },
+    "quarantine_id": {
+      "description": "The identifier of the quarantine event, which quarantine_events has more of.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "attributes": {
+      "description": "The names of all the file's extended attributes.",
+      "example": "com.apple.quarantine, com.apple.metadata:kMDItemWhereFroms"
+    },
+    "error": {
+      "description": "Why the addresses the file came from could not be read. Empty when they could.",
+      "example": "where it came from could not be read: not a property list"
+    }
+  }
+}

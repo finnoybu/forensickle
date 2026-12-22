@@ -1,0 +1,26 @@
+{
+  "artifact_id": "wifi_intelligence",
+  "row": "One row for each time the Mac joined or left a Wi-Fi network, as the system's intelligence noted it.",
+  "columns": {
+    "event": {
+      "description": "What happened, as written before the colon in the database: `Connect` or `Disconnect`.",
+      "example": "Connect"
+    },
+    "network": {
+      "description": "The network's name, taken from after the first colon of what the database writes.",
+      "example": "ExampleCafe"
+    },
+    "behavior_type": {
+      "description": "The kind of behaviour, as the database numbers it.",
+      "example": "1"
+    },
+    "time": {
+      "description": "When the Mac joined or left the network.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "seconds_since_previous": {
+      "description": "The seconds since the event before this one, as the database has it.",
+      "example": "5412.5"
+    }
+  }
+}

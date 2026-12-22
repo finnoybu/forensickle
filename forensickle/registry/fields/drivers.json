@@ -1,0 +1,110 @@
+{
+  "artifact_id": "drivers",
+  "row": "One row for each driver or other module the kernel has loaded at the moment of collection. On macOS, one for each kernel extension loaded.",
+  "columns": {
+    "name": {
+      "description": "On Windows, the driver file's name. On macOS, the kernel extension's bundle identifier.",
+      "example": "example.sys"
+    },
+    "path": {
+      "description": "On Windows, the driver's file as an ordinary path. On macOS, the kernel extension's bundle.",
+      "example": "C:\\Windows\\System32\\drivers\\example.sys"
+    },
+    "kernel_path": {
+      "description": "On Windows, the path as the kernel has it.",
+      "example": "\\SystemRoot\\System32\\drivers\\example.sys"
+    },
+    "load_order": {
+      "description": "Its place in the order the kernel loaded them. On Windows, counted from 0.",
+      "example": "42"
+    },
+    "base": {
+      "description": "Where in memory it is loaded, in hexadecimal.",
+      "example": "0xfffff80012340000"
+    },
+    "size": {
+      "description": "How much memory it takes, in bytes.",
+      "example": "147456"
+    },
+    "md5": {
+      "description": "On Windows, the MD5 of the driver file as it is on disk at collection.",
+      "example": "11111111111111111111111111111111"
+    },
+    "sha1": {
+      "description": "On Windows, the SHA-1 of the driver file as it is on disk at collection.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "sha256": {
+      "description": "On Windows, the SHA-256 of the driver file as it is on disk at collection.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "signature_status": {
+      "description": "On Windows, `trusted` if Windows trusts the file's signature, `untrusted` if it does not.",
+      "example": "trusted"
+    },
+    "signature_error": {
+      "description": "On Windows, what was wrong with the signature, where the check says.",
+      "example": "the file is not signed"
+    },
+    "signer_subject": {
+      "description": "On Windows, the subject of the signing certificate: who signed the file.",
+      "example": "Example Corp"
+    },
+    "signer_issuer": {
+      "description": "On Windows, the authority that issued the signing certificate.",
+      "example": "Example Code Signing CA"
+    },
+    "signer_serial": {
+      "description": "On Windows, the signing certificate's serial number, in lower-case hexadecimal.",
+      "example": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    "signature_program_name": {
+      "description": "On Windows, the program name written in the signature, where it has one.",
+      "example": "Example Driver"
+    },
+    "signature_publisher_link": {
+      "description": "On Windows, the publisher's link written in the signature, where it has one.",
+      "example": "https://www.example.com"
+    },
+    "signature_more_info_link": {
+      "description": "On Windows, the link for more information written in the signature, where it has one.",
+      "example": "https://www.example.com/driver"
+    },
+    "signature_timestamp": {
+      "description": "On Windows, when the signature was countersigned.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "signature_catalog": {
+      "description": "On Windows, the catalog file that vouches for the file, where that is how it is signed.",
+      "example": "C:\\Windows\\System32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\example.cat"
+    },
+    "version": {
+      "description": "On macOS, the kernel extension's version (`CFBundleVersion`).",
+      "example": "2.4.1"
+    },
+    "executable_path": {
+      "description": "On macOS, the path of the program inside the bundle, as the kernel gives it.",
+      "example": "Contents/MacOS/ExampleDriver"
+    },
+    "wired_size": {
+      "description": "On macOS, how much of its memory is wired (kept in physical memory), in bytes.",
+      "example": "65536"
+    },
+    "uuid": {
+      "description": "On macOS, the identifier of the program as loaded.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "started": {
+      "description": "On macOS, true if the kernel extension has been started.",
+      "example": "true"
+    },
+    "dependencies": {
+      "description": "On macOS, the `load_order` of each kernel extension it depends on.",
+      "example": "1, 3, 5, 7"
+    },
+    "apple": {
+      "description": "On macOS, true where the identifier begins `com.apple.` or is the kernel itself.",
+      "example": "true"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "artifact_id": "claude_code_connector_logs",
+  "row": "One row for each line of a log Claude Code keeps of a connector, for each folder it was run in.",
+  "columns": {
+    "project_folder": {
+      "description": "The name of the folder the logs are under, which Claude Code names for the folder it was run in.",
+      "example": "-Users-ada-projects-site"
+    },
+    "connector": {
+      "description": "The connector's name, from the log folder's name with `mcp-logs-` taken off.",
+      "example": "github"
+    },
+    "line": {
+      "description": "The line's number in the file, counted from 1.",
+      "example": "27"
+    },
+    "timestamp": {
+      "description": "The time the line gives.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "session_id": {
+      "description": "The Claude Code session the line gives.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "cwd": {
+      "description": "The working folder the line gives.",
+      "example": "/Users/ada/projects/site"
+    },
+    "debug": {
+      "description": "The line's message, where it is a debug note.",
+      "example": "Connection established"
+    },
+    "error_text": {
+      "description": "The line's message, where it is an error.",
+      "example": "Connection closed: timed out"
+    },
+    "raw": {
+      "description": "The line as written, where it is not JSON or holds more than the fields above. Empty otherwise.",
+      "example": "{\"timestamp\":\"2026-03-04T09:12:44Z\",\"debug\":\"ok\",\"extra\":1}"
+    }
+  }
+}

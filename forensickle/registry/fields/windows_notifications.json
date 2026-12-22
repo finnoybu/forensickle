@@ -1,0 +1,110 @@
+{
+  "artifact_id": "windows_notifications",
+  "row": "One row for each notification or tile update held in an account's notification database.",
+  "columns": {
+    "id": {
+      "description": "The notification's number in the database.",
+      "example": "1042"
+    },
+    "order": {
+      "description": "The notification's place in the order the database keeps, as stored.",
+      "example": "7"
+    },
+    "handler_id": {
+      "description": "The number of the app that raised it, which is that app's `record_id` in notification_handlers.",
+      "example": "58"
+    },
+    "application": {
+      "description": "The name the app that raised it is registered under.",
+      "example": "Example.MailApp_1a2b3c4d5e6f7!App"
+    },
+    "parent": {
+      "description": "The app that app belongs to, where it has one.",
+      "example": "Example.MailApp_1a2b3c4d5e6f7"
+    },
+    "handler_type": {
+      "description": "What kind of handler the app is registered as, as stored.",
+      "example": "app:immersive"
+    },
+    "type": {
+      "description": "What kind of notification it is, as stored: `toast`, `tile` or `badge`.",
+      "example": "toast"
+    },
+    "text": {
+      "description": "The words shown, taken from the `<text>` elements of the payload and joined with ` | `.",
+      "example": "Grace Example | Lunch at noon?"
+    },
+    "payload": {
+      "description": "The notification whole, as stored. Where it is not text, `0x` and its bytes in hexadecimal.",
+      "example": "<toast><visual><binding template=\"ToastGeneric\"><text>Lunch at noon?</text></binding></visual></toast>"
+    },
+    "payload_type": {
+      "description": "The form the payload is in, as stored.",
+      "example": "Xml"
+    },
+    "tag": {
+      "description": "The tag the app gave the notification, which it uses to replace or remove it.",
+      "example": "msg-2041"
+    },
+    "group": {
+      "description": "The group the app filed the notification under.",
+      "example": "inbox"
+    },
+    "data_version": {
+      "description": "The version number the database stores for the notification's data.",
+      "example": "3"
+    },
+    "boot_id": {
+      "description": "The boot number the database stores with the notification.",
+      "example": "14"
+    },
+    "expires_on_reboot": {
+      "description": "True if the notification is marked to be dropped when the machine restarts.",
+      "example": "false"
+    },
+    "activity_id": {
+      "description": "The activity identifier stored with the notification. Empty where it is all zeroes.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "arrival_time": {
+      "description": "When the notification arrived.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "expiry_time": {
+      "description": "When the notification expires.",
+      "example": "2026-03-07 09:12:44 UTC"
+    },
+    "handler_created": {
+      "description": "When the app that raised it was registered for notifications.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "handler_modified": {
+      "description": "When that app's registration was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "wns_id": {
+      "description": "The app's identifier with the Windows push notification service.",
+      "example": "Example.MailApp_1a2b3c4d5e6f7"
+    },
+    "wnf_event_name": {
+      "description": "The Windows notification state name stored for the app, where it has one.",
+      "example": "41C64E6DA3BC0000"
+    },
+    "channel_id": {
+      "description": "The identifier of the app's push channel, where it has one.",
+      "example": "1111111111111111111"
+    },
+    "channel_uri": {
+      "description": "The address a service sends the app's push notifications to.",
+      "example": "https://push.example.com/?token=AwYAAAB0000"
+    },
+    "channel_created": {
+      "description": "When the push channel was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "channel_expiry": {
+      "description": "When the push channel expires.",
+      "example": "2026-04-03 09:12:44 UTC"
+    }
+  }
+}

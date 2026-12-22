@@ -1,0 +1,50 @@
+{
+  "artifact_id": "xprotect",
+  "row": "One row for each thing an XProtect file names: a version, a malware family, a rule, a refused extension or plug-in, or a Gatekeeper check.",
+  "columns": {
+    "path": {
+      "description": "Full path of the XProtect file on the machine.",
+      "example": "/Library/Apple/System/Library/CoreServices/XProtect.bundle/Contents/Resources/XProtect.meta.plist"
+    },
+    "name": {
+      "description": "File name of the XProtect file.",
+      "example": "XProtect.meta.plist"
+    },
+    "file_accessed": {
+      "description": "When the XProtect file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the XProtect file last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "Size of the XProtect file in bytes.",
+      "example": "4096"
+    },
+    "kind": {
+      "description": "What the row is: `bundle_version`, `definitions_version`, `signature`, `yara_rule`, `blocked_extension`, `plugin_minimum`, `java_minimum` or `gatekeeper_check`.",
+      "example": "signature"
+    },
+    "item": {
+      "description": "What the row names: a malware family, a rule, an extension's or bundle's identifier, a plug-in, `java`, or a signing identifier.",
+      "example": "OSX.ExampleFamily.A"
+    },
+    "detail": {
+      "description": "For a `signature`, the kind of file it is looked for in. For a `blocked_extension`, its developer's identifier.",
+      "example": "com.apple.application-bundle"
+    },
+    "version": {
+      "description": "The bundle's version, the definitions' number, or the least version of a plug-in or of Java let run.",
+      "example": "5287"
+    },
+    "build": {
+      "description": "For `bundle_version`, the bundle's build number.",
+      "example": "5287"
+    },
+    "matches": {
+      "description": "For a `signature`, how many patterns it has.",
+      "example": "3"
+    }
+  }
+}

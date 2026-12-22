@@ -1,0 +1,38 @@
+{
+  "artifact_id": "audit_policy",
+  "row": "One row for each subcategory of the audit policy, as Windows applies it at the moment of collection.",
+  "columns": {
+    "category": {
+      "description": "The name of the category the subcategory is under, in the machine's own language.",
+      "example": "Logon/Logoff"
+    },
+    "category_guid": {
+      "description": "The category's identifier, which is the same on every machine whatever its language.",
+      "example": "{69979849-797A-11D9-BED3-505054503030}"
+    },
+    "subcategory": {
+      "description": "The name of the subcategory, in the machine's own language.",
+      "example": "Logon"
+    },
+    "subcategory_guid": {
+      "description": "The subcategory's identifier, which is the same on every machine whatever its language.",
+      "example": "{0CCE9215-69AE-11D9-BED3-505054503030}"
+    },
+    "setting": {
+      "description": "The setting as the number Windows holds: 0 for nothing, 1 for successes, 2 for failures, 3 for both.",
+      "example": "3"
+    },
+    "success": {
+      "description": "True where successful events of this subcategory are recorded.",
+      "example": "true"
+    },
+    "failure": {
+      "description": "True where failed events of this subcategory are recorded.",
+      "example": "true"
+    },
+    "setting_name": {
+      "description": "The setting in words: `No Auditing`, `Success`, `Failure` or `Success and Failure`.",
+      "example": "Success and Failure"
+    }
+  }
+}

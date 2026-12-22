@@ -1,0 +1,98 @@
+{
+  "artifact_id": "systemd_journal",
+  "row": "One row for each entry in a systemd journal file.",
+  "columns": {
+    "file_state": {
+      "description": "The journal file's state as its header gives it: `offline` (closed cleanly), `online` (open, or not closed cleanly) or `archived`.",
+      "example": "online"
+    },
+    "seqnum": {
+      "description": "The entry's sequence number in the journal.",
+      "example": "184213"
+    },
+    "time": {
+      "description": "When the entry was logged.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "realtime_usec": {
+      "description": "The same time as the file has it, in microseconds since 1970.",
+      "example": "1772615564000000"
+    },
+    "monotonic_usec": {
+      "description": "Microseconds since the machine started when the entry was logged.",
+      "example": "73211456"
+    },
+    "boot_id": {
+      "description": "The identifier of the start of the machine that `monotonic_usec` is counted from.",
+      "example": "0a1b2c3d000000000000000000000001"
+    },
+    "hostname": {
+      "description": "The machine's name (`_HOSTNAME`).",
+      "example": "ada-laptop"
+    },
+    "priority": {
+      "description": "The entry's priority (`PRIORITY`), from 0 (emergency) to 7 (debug).",
+      "example": "6"
+    },
+    "facility": {
+      "description": "The syslog facility (`SYSLOG_FACILITY`), as stored.",
+      "example": "3"
+    },
+    "identifier": {
+      "description": "The name the program logged as (`SYSLOG_IDENTIFIER`).",
+      "example": "sshd"
+    },
+    "pid": {
+      "description": "The process ID of the process that logged (`_PID`).",
+      "example": "4242"
+    },
+    "uid": {
+      "description": "The user ID that process ran as (`_UID`).",
+      "example": "0"
+    },
+    "gid": {
+      "description": "The group ID that process ran as (`_GID`).",
+      "example": "0"
+    },
+    "comm": {
+      "description": "The process's short name (`_COMM`).",
+      "example": "sshd"
+    },
+    "exe": {
+      "description": "The path of the program the process was running (`_EXE`).",
+      "example": "/usr/sbin/sshd"
+    },
+    "cmdline": {
+      "description": "The process's command line (`_CMDLINE`).",
+      "example": "sshd: ada [priv]"
+    },
+    "unit": {
+      "description": "The systemd unit the process belonged to (`_SYSTEMD_UNIT`).",
+      "example": "ssh.service"
+    },
+    "user_unit": {
+      "description": "The systemd user unit the process belonged to (`_SYSTEMD_USER_UNIT`).",
+      "example": "example-sync.service"
+    },
+    "transport": {
+      "description": "How the entry reached the journal (`_TRANSPORT`): `journal`, `syslog`, `stdout`, `kernel`, `audit` or `driver`.",
+      "example": "syslog"
+    },
+    "message": {
+      "description": "The text of the entry (`MESSAGE`).",
+      "example": "Accepted publickey for ada from 192.0.2.10 port 51234 ssh2"
+    },
+    "message_id": {
+      "description": "The identifier of the kind of message (`MESSAGE_ID`), where the program gave one.",
+      "example": "0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d"
+    },
+    "fields": {
+      "description": "Every other field of the entry, by name. A field the entry has more than once is a list of its values.",
+      "example": "_SYSTEMD_SLICE: system.slice, _CAP_EFFECTIVE: 1ffffffffff"
+    },
+    "error": {
+      "description": "What could not be read: a data object that is damaged or cannot be decompressed. What could be read is still given.",
+      "example": "a data object could not be decompressed"
+    }
+  }
+}

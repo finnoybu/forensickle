@@ -1,0 +1,144 @@
+{
+  "artifact_id": "claude_desktop_cached_conversations",
+  "row": "One row for each cached conversation record, each cached conversation tree and each message in a tree, including records since replaced or removed.",
+  "columns": {
+    "source": {
+      "description": "The file of the IndexedDB store the record was read from.",
+      "example": "/Users/ada/Library/Application Support/Claude/IndexedDB/https_claude.ai_0.indexeddb.leveldb/000012.ldb"
+    },
+    "record": {
+      "description": "`conversation` for a record of the `meta` store, `tree` for a record of the `trees` store without its messages, `message` for one message of a tree. Empty for a file that could not be read.",
+      "example": "message"
+    },
+    "conversation_id": {
+      "description": "The conversation's identifier, as the app stores it.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "account_id": {
+      "description": "The identifier of the account the conversation belongs to.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "organization_id": {
+      "description": "The identifier of the organization the conversation belongs to.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000003"
+    },
+    "product": {
+      "description": "The product the record names, as the app stores it.",
+      "example": "web"
+    },
+    "model": {
+      "description": "The model the conversation was set to, where the app noted it. Trees and their messages only.",
+      "example": "made-up-model"
+    },
+    "tree_kind": {
+      "description": "The kind of conversation, as the tree names it. Trees and their messages only.",
+      "example": "chat"
+    },
+    "message_count": {
+      "description": "The number of messages in the conversation, as the app counted them.",
+      "example": "14"
+    },
+    "approx_bytes": {
+      "description": "The rough size of the cached conversation in bytes, as the app counted it.",
+      "example": "18250"
+    },
+    "conversation_updated": {
+      "description": "When the conversation last changed at the service.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "fetched": {
+      "description": "When the app fetched this copy of the conversation.",
+      "example": "2026-03-04 09:13:02 UTC"
+    },
+    "written": {
+      "description": "When the app stored this copy.",
+      "example": "2026-03-04 09:13:02 UTC"
+    },
+    "last_opened": {
+      "description": "When the conversation was last opened in the app. `conversation` rows only.",
+      "example": "2026-03-05 16:40:11 UTC"
+    },
+    "deleted": {
+      "description": "When the conversation was deleted, where the app recorded it.",
+      "example": "2026-03-06 08:01:30 UTC"
+    },
+    "tombstone": {
+      "description": "The mark the app left on a conversation it recorded as deleted, as stored.",
+      "example": "true"
+    },
+    "message_id": {
+      "description": "The message's identifier.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000010"
+    },
+    "parent_message_id": {
+      "description": "The identifier of the message this one follows.",
+      "example": "0a1b2c3d-0000-0000-0000-00000000000f"
+    },
+    "sender": {
+      "description": "Who sent the message, as the app stores it.",
+      "example": "assistant"
+    },
+    "index": {
+      "description": "The message's place in the conversation, as the app numbers it.",
+      "example": "3"
+    },
+    "created": {
+      "description": "When the message was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "updated": {
+      "description": "When the message was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "stop_reason": {
+      "description": "Why the reply ended, as the app stores it. Often empty.",
+      "example": "stop_sequence"
+    },
+    "text": {
+      "description": "The text parts of the message's content, joined by line breaks.",
+      "example": "Here is the summary you asked for."
+    },
+    "thinking": {
+      "description": "The reasoning parts of the message's content, joined by line breaks. Empty where the app cached a reasoning part without its words.",
+      "example": "The user wants a short summary."
+    },
+    "tools": {
+      "description": "The names of the tools the message called, each once.",
+      "example": "web_search, artifacts"
+    },
+    "file_names": {
+      "description": "The names of the files attached to the message.",
+      "example": "notes.txt, plan.pdf"
+    },
+    "content": {
+      "description": "The message's whole content as stored: every part, with what each tool was given and what it returned."
+    },
+    "other": {
+      "description": "Whatever else the record or message holds that has no column of its own, as stored. A record not laid out as expected is given here whole."
+    },
+    "database": {
+      "description": "The IndexedDB database the record is in, by name, or by number where the store's files hold no name for it.",
+      "example": "conversation-cache"
+    },
+    "object_store": {
+      "description": "The object store the record is in: `meta` or `trees`.",
+      "example": "trees"
+    },
+    "record_key": {
+      "description": "The record's own key in the object store.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "sequence": {
+      "description": "The order the record was written in across the store. Of two records, the higher was written later.",
+      "example": "48213"
+    },
+    "record_state": {
+      "description": "`in force` for the latest record of its key, `replaced` where a later record of the same key exists, `removed` where the latest record of the key removes it.",
+      "example": "in force"
+    },
+    "value_file": {
+      "description": "The separate file the record's value was read from, for a conversation too long to be kept in the store's own files.",
+      "example": "/Users/ada/Library/Application Support/Claude/IndexedDB/https_claude.ai_0.indexeddb.blob/1/00/3f"
+    }
+  }
+}

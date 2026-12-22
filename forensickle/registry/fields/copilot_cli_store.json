@@ -1,0 +1,58 @@
+{
+  "artifact_id": "copilot_cli_store",
+  "row": "One row for each session and each turn in Copilot's own index database, session-store.db.",
+  "columns": {
+    "record": {
+      "description": "`session` for a row of a session, `turn` for a row of one turn in a session.",
+      "example": "turn"
+    },
+    "session_id": {
+      "description": "The identifier of the session, or of the session the turn belongs to.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "cwd": {
+      "description": "The working folder of the session. Session rows only.",
+      "example": "/Users/ada/project"
+    },
+    "repository": {
+      "description": "The repository the session was in, as stored. Session rows only.",
+      "example": "ada/project"
+    },
+    "host_type": {
+      "description": "The kind of host the repository is on, as stored. Session rows only.",
+      "example": "github"
+    },
+    "branch": {
+      "description": "The git branch. Session rows only.",
+      "example": "main"
+    },
+    "summary": {
+      "description": "The session's summary. Session rows only.",
+      "example": "Ran the test suite and fixed two failing tests."
+    },
+    "created_at": {
+      "description": "When the session was created. Session rows only.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "updated_at": {
+      "description": "When the session was last updated. Session rows only.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "turn_index": {
+      "description": "The turn's number within its session. Turn rows only.",
+      "example": "0"
+    },
+    "user_message": {
+      "description": "What the person asked in the turn. Turn rows only.",
+      "example": "Run the tests and fix what fails."
+    },
+    "assistant_response": {
+      "description": "What the agent answered in the turn. Turn rows only.",
+      "example": "All 12 tests pass now."
+    },
+    "timestamp": {
+      "description": "When the turn happened. Turn rows only.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

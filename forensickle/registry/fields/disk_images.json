@@ -1,0 +1,46 @@
+{
+  "artifact_id": "disk_images",
+  "row": "One row for each disk image attached at the moment of collection, as the system's `hdiutil` lists them.",
+  "columns": {
+    "image_path": {
+      "description": "The image file that is attached.",
+      "example": "/Users/ada/Downloads/Example.dmg"
+    },
+    "image_type": {
+      "description": "The image's kind, as the system names it.",
+      "example": "read-only disk image"
+    },
+    "encrypted": {
+      "description": "True if the image is encrypted.",
+      "example": "false"
+    },
+    "writeable": {
+      "description": "True if the image may be written to.",
+      "example": "false"
+    },
+    "removable": {
+      "description": "The system's `removable` flag for the image, true or false.",
+      "example": "true"
+    },
+    "size": {
+      "description": "The image's size in bytes: its number of blocks times the block size.",
+      "example": "104857600"
+    },
+    "owner_id": {
+      "description": "The user number of the account that attached the image.",
+      "example": "501"
+    },
+    "process_id": {
+      "description": "The number of the process that serves the image.",
+      "example": "4242"
+    },
+    "devices": {
+      "description": "The devices the image is attached as.",
+      "example": "/dev/disk4, /dev/disk4s1"
+    },
+    "mount_points": {
+      "description": "Where the image's volumes are mounted.",
+      "example": "/Volumes/Example"
+    }
+  }
+}

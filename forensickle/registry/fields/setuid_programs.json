@@ -1,0 +1,70 @@
+{
+  "artifact_id": "setuid_programs",
+  "row": "One row for each file found with the setuid or setgid bit, in the folders programs are kept in and in every user's own.",
+  "columns": {
+    "path": {
+      "description": "The program's full path.",
+      "example": "/usr/local/bin/example-helper"
+    },
+    "name": {
+      "description": "The program's file name.",
+      "example": "example-helper"
+    },
+    "setuid": {
+      "description": "True if the file has the setuid bit: it runs as its owner whoever starts it.",
+      "example": "true"
+    },
+    "setgid": {
+      "description": "True if the file has the setgid bit: it runs as its group whoever starts it.",
+      "example": "false"
+    },
+    "mode": {
+      "description": "Its permissions as four octal digits.",
+      "example": "4755"
+    },
+    "owner_id": {
+      "description": "The owner's user number.",
+      "example": "0"
+    },
+    "owner": {
+      "description": "The owner's account name.",
+      "example": "root"
+    },
+    "group_id": {
+      "description": "The group's number.",
+      "example": "0"
+    },
+    "group": {
+      "description": "The group's name.",
+      "example": "wheel"
+    },
+    "size": {
+      "description": "The file's size in bytes.",
+      "example": "135168"
+    },
+    "created": {
+      "description": "When the file was made, as the file system has it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the file's contents were last written.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "changed": {
+      "description": "When the file's record in the file system last changed, such as its permissions or owner.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "md5": {
+      "description": "The MD5 of the file.",
+      "example": "11111111111111111111111111111111"
+    },
+    "sha1": {
+      "description": "The SHA-1 of the file.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "sha256": {
+      "description": "The SHA-256 of the file.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  }
+}

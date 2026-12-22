@@ -1,0 +1,66 @@
+{
+  "artifact_id": "keychain_access",
+  "row": "One row for each access rule of each item in a keychain file of the older kind.",
+  "columns": {
+    "record_type": {
+      "description": "The kind of item the rule belongs to: `generic_password`, `internet_password`, `appleshare_password`, `private_key`, `public_key`, `symmetric_key` or `certificate`.",
+      "example": "generic_password"
+    },
+    "record_number": {
+      "description": "The item's number within its kind, the same number the keychain table gives it.",
+      "example": "14"
+    },
+    "name": {
+      "description": "The item's display name, where it has one. Given in hex where it is not text.",
+      "example": "Example Wi-Fi"
+    },
+    "account": {
+      "description": "The account name kept with the item, where it has one.",
+      "example": "ada"
+    },
+    "service": {
+      "description": "The service name kept with the item, where it has one.",
+      "example": "AirPort"
+    },
+    "server": {
+      "description": "The server kept with the item, where it has one.",
+      "example": "mail.example.com"
+    },
+    "rule": {
+      "description": "Which of the item's rules the row is, counted from 0. Rule 0 says who may change the others.",
+      "example": "1"
+    },
+    "purposes": {
+      "description": "What the rule allows, as a list: `decrypt` is reading the secret, `change_acl` changing these rules, `partition_id` the groups in `partitions`.",
+      "example": "decrypt, export_clear"
+    },
+    "access": {
+      "description": "Who the rule lets through: `any_program`, `listed_programs` (any other has to ask), `ask` (every program has to ask), `process_user` or `partitions`.",
+      "example": "listed_programs"
+    },
+    "programs": {
+      "description": "The programs the rule lists: each one's path when it was added, and the identifiers and teams its signature has to show.",
+      "example": "/Applications/Example.app, com.example.app, team A1B2C3D4E5"
+    },
+    "process_uid": {
+      "description": "For a `process_user` rule, the user number a program has to run as.",
+      "example": "501"
+    },
+    "process_gid": {
+      "description": "For a `process_user` rule, the group number a program has to run as.",
+      "example": "20"
+    },
+    "password_required": {
+      "description": "True if saying yes to a program that asks takes the keychain's password.",
+      "example": "false"
+    },
+    "partitions": {
+      "description": "The groups of programs the item is held to, such as `apple:`, `apple-tool:` or `teamid:` followed by a developer's team.",
+      "example": "apple:, teamid:A1B2C3D4E5"
+    },
+    "error": {
+      "description": "Why an item's list of rules, or the keychain, could not be read. Empty when it was.",
+      "example": "the list of rules runs past the end of the record"
+    }
+  }
+}

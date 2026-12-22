@@ -1,0 +1,37 @@
+{
+  "artifact_id": "gatekeeper_last_rejection",
+  "row": "One row for the last program Gatekeeper refused to open, where the file records one.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/var/db/SystemPolicyConfiguration/.LastGKReject"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": ".LastGKReject"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's metadata was last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "412"
+    },
+    "rejected_at": {
+      "description": "When Gatekeeper refused the program, from the file's `TimestampKey`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "malware_type": {
+      "description": "The value of the file's `XProtectMalwareType` key, as stored.",
+      "example": "2"
+    },
+    "details": {
+      "description": "Everything the file says, by key."
+    }
+  }
+}

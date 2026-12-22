@@ -1,0 +1,70 @@
+{
+  "artifact_id": "teamviewer",
+  "row": "One row for each line of TeamViewer's incoming connection list, a user's outgoing connection list and the running logs.",
+  "columns": {
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "record": {
+      "description": "`incoming` for a line of `Connections_incoming.txt`, `outgoing` for a line of a user's `Connections.txt`, `log` for a line of a `TeamViewer<n>_Logfile.log`.",
+      "example": "incoming"
+    },
+    "remote_id": {
+      "description": "The other side's TeamViewer ID, from a connection list.",
+      "example": "1234567890"
+    },
+    "remote_name": {
+      "description": "The name the other side gave. Incoming connections only.",
+      "example": "GRACE-LAPTOP"
+    },
+    "start_time": {
+      "description": "When the connection began. The list's time is read as UTC.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "end_time": {
+      "description": "When the connection ended. The list's time is read as UTC.",
+      "example": "2026-03-04 09:40:02 UTC"
+    },
+    "local_user": {
+      "description": "The account on this machine the connection was made to, or made by.",
+      "example": "ada"
+    },
+    "connection_type": {
+      "description": "The kind of connection as the list names it, such as `RemoteControl` or `FileTransfer`.",
+      "example": "RemoteControl"
+    },
+    "session_id": {
+      "description": "The connection's identifier from the list, without its braces.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "timestamp": {
+      "description": "When the log line was written, worked out from its local time and `utc_offset`. Empty where the log never states an offset.",
+      "example": "2026-03-04 14:12:44 UTC"
+    },
+    "timestamp_local": {
+      "description": "The log line's time as the log has it, which is local time.",
+      "example": "2026/03/04 09:12:44.512"
+    },
+    "utc_offset": {
+      "description": "The difference from UTC the log itself states, used to work out `timestamp`.",
+      "example": "UTC-5:00"
+    },
+    "process_id": {
+      "description": "The number of the process that wrote the log line.",
+      "example": "2264"
+    },
+    "thread_id": {
+      "description": "The number of the thread that wrote the log line.",
+      "example": "3048"
+    },
+    "context": {
+      "description": "The short mark after the thread number that says where in TeamViewer the line is from.",
+      "example": "S0"
+    },
+    "message": {
+      "description": "The log line's text, with any following lines that have no time of their own. For an unreadable list line, the whole line.",
+      "example": "Negotiating session encryption: server hello received"
+    }
+  }
+}

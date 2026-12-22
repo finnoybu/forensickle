@@ -1,0 +1,37 @@
+{
+  "artifact_id": "claude_code_plans",
+  "row": "One row for each plan file under Claude Code's `plans` folder.",
+  "columns": {
+    "name": {
+      "description": "The plan's file name.",
+      "example": "tidy-wandering-otter.md"
+    },
+    "size": {
+      "description": "The size of the plan file in bytes, counted from the bytes read when it was hashed.",
+      "example": "2048"
+    },
+    "created": {
+      "description": "When the plan file was made, as the file system has it.",
+      "example": "2026-03-04 09:10:02 UTC"
+    },
+    "modified": {
+      "description": "When the plan file was last written to, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "When the plan file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "changed": {
+      "description": "When the plan file's file system record was last changed, where the file system keeps that time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "sha256": {
+      "description": "The SHA-256 of the plan file.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "text": {
+      "description": "The whole plan, where the file is valid UTF-8 text. Empty where it is not."
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "artifact_id": "less_history",
+  "row": "One row for each line of each section of a person's less history file: a pattern searched for, a command run from the pager, or a mark set.",
+  "columns": {
+    "path": {
+      "description": "The history file this row was read from, by its full path on the machine.",
+      "example": "/Users/ada/.lesshst"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": ".lesshst"
+    },
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the source file in bytes.",
+      "example": "412"
+    },
+    "section": {
+      "description": "The section of the history file the line is in: `search` for a pattern searched for, `shell` for a command run from the pager with `!`, `mark` for a mark set.",
+      "example": "search"
+    },
+    "position": {
+      "description": "The line's place in its section, counted from 0. The last is the newest.",
+      "example": "7"
+    },
+    "value": {
+      "description": "The pattern searched for or the command run. For a mark, the file it was set in.",
+      "example": "password"
+    },
+    "mark": {
+      "description": "For a mark, its letter.",
+      "example": "a"
+    },
+    "line": {
+      "description": "For a mark, the line of the screen it was on.",
+      "example": "1"
+    },
+    "file_position": {
+      "description": "For a mark, where it is in the file, in bytes from the file's start.",
+      "example": "20480"
+    },
+    "file": {
+      "description": "For a mark, the full path of the file it was set in.",
+      "example": "/var/log/system.log"
+    }
+  }
+}

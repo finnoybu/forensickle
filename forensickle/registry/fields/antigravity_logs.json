@@ -1,0 +1,38 @@
+{
+  "artifact_id": "antigravity_logs",
+  "row": "One row for each line of one of Antigravity CLI's log files that is not blank.",
+  "columns": {
+    "log": {
+      "description": "The log file's name.",
+      "example": "cli-20260304_091200.log"
+    },
+    "line": {
+      "description": "The line's number in the log file, counting from 1.",
+      "example": "212"
+    },
+    "level": {
+      "description": "The line's first letter: `I`, `W`, `E` or `F`. Empty for a line that does not begin as a log line does.",
+      "example": "I"
+    },
+    "time_written": {
+      "description": "The month, day and time the line begins with, as written. The log gives neither the year nor the time zone.",
+      "example": "0304 09:12:44.250000"
+    },
+    "thread": {
+      "description": "The number that follows the time on the line.",
+      "example": "1234"
+    },
+    "origin": {
+      "description": "The source file and line number of the program that wrote the message.",
+      "example": "server.go:12"
+    },
+    "message": {
+      "description": "The words after the origin: the line's message.",
+      "example": "started listening"
+    },
+    "text": {
+      "description": "The whole line, as written.",
+      "example": "I0304 09:12:44.250000    1234 server.go:12] started listening"
+    }
+  }
+}

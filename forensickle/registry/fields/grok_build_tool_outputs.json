@@ -1,0 +1,45 @@
+{
+  "artifact_id": "grok_build_tool_outputs",
+  "row": "One row for each file in which the editor kept, whole, what a tool gave back in an agent conversation.",
+  "columns": {
+    "project": {
+      "description": "The name of the folder under `projects` the file is in, which the editor names for the folder it had open.",
+      "example": "Users-ada-projects-site"
+    },
+    "name": {
+      "description": "The file's name.",
+      "example": "call_0a1b2c3d.txt"
+    },
+    "size": {
+      "description": "The file's size in bytes, as read when it was hashed.",
+      "example": "52190"
+    },
+    "created": {
+      "description": "When the file was made, as the file system has it.",
+      "example": "2026-03-04 09:12:40 UTC"
+    },
+    "modified": {
+      "description": "When the file was last written to.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "When the file was last read.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "changed": {
+      "description": "When the file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "sha256": {
+      "description": "The SHA-256 hash of the file's contents.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "is_text": {
+      "description": "True if the file's contents are text (valid UTF-8), false if not.",
+      "example": "true"
+    },
+    "text": {
+      "description": "The file's contents whole, where they are text."
+    }
+  }
+}

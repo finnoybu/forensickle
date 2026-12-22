@@ -1,0 +1,54 @@
+{
+  "artifact_id": "shell_history",
+  "row": "One row for each command in a shell history file.",
+  "columns": {
+    "path": {
+      "description": "Full path of the history file.",
+      "example": "/Users/ada/.zsh_history"
+    },
+    "username": {
+      "description": "The account whose home folder the file is in. `root` for the one in root's own folder.",
+      "example": "ada"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the source file last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "Size of the source file in bytes.",
+      "example": "20480"
+    },
+    "shell": {
+      "description": "`bash`, `zsh`, `fish` or `sh`, told by the file's name.",
+      "example": "zsh"
+    },
+    "session": {
+      "description": "On macOS, for a history Terminal keeps for one window, the session's name.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "session_ended": {
+      "description": "On macOS, when Terminal saved that session, as a window closes or the Mac shuts down.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "line": {
+      "description": "The line the command begins on, counted from 1.",
+      "example": "212"
+    },
+    "command": {
+      "description": "The command as typed, over several lines where it had them.",
+      "example": "ssh ada@192.0.2.10"
+    },
+    "time": {
+      "description": "When the command was run, where the shell was set to keep times.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "elapsed_seconds": {
+      "description": "How many seconds the command ran, where zsh noted it.",
+      "example": "12"
+    }
+  }
+}

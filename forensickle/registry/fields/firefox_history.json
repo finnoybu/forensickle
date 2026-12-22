@@ -1,0 +1,141 @@
+{
+  "artifact_id": "firefox_history",
+  "row": "One row for each visit to a page and each download, in every Firefox profile.",
+  "columns": {
+    "profile": {
+      "description": "The browser profile: the name of the folder the history database is in.",
+      "example": "ab12cd34.default-release"
+    },
+    "record": {
+      "description": "`visit` or `download`.",
+      "example": "visit"
+    },
+    "place_id": {
+      "description": "Firefox's number for the page.",
+      "example": "412"
+    },
+    "url": {
+      "description": "The page's address. For a download, the address downloaded from.",
+      "example": "https://example.com/docs/setup"
+    },
+    "title": {
+      "description": "The page's title.",
+      "example": "Setup guide"
+    },
+    "description": {
+      "description": "The page's description of itself, as Firefox kept it.",
+      "example": "How to set the product up."
+    },
+    "preview_image_url": {
+      "description": "The address of the page's preview image, as Firefox kept it.",
+      "example": "https://example.com/img/setup.png"
+    },
+    "visit_id": {
+      "description": "Firefox's number for the visit.",
+      "example": "1830"
+    },
+    "visit_time": {
+      "description": "When the page was opened.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "from_visit": {
+      "description": "The number of the visit this one came from.",
+      "example": "1829"
+    },
+    "from_url": {
+      "description": "The address of the page that visit was to.",
+      "example": "https://example.com/docs"
+    },
+    "visit_type": {
+      "description": "How the user got there: `link`, `typed`, `bookmark`, `embed`, `redirect_permanent`, `redirect_temporary`, `download`, `framed_link` or `reload`.",
+      "example": "link"
+    },
+    "visit_count": {
+      "description": "How many visits Firefox counts for the page as a whole.",
+      "example": "7"
+    },
+    "last_visit_time": {
+      "description": "When the page was last visited.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "hidden": {
+      "description": "The page's hidden flag, as Firefox keeps it.",
+      "example": "false"
+    },
+    "typed": {
+      "description": "The page's typed flag: true if Firefox marks its address as typed.",
+      "example": "true"
+    },
+    "frecency": {
+      "description": "Firefox's score for the page, from how often and how recently it was visited.",
+      "example": "2100"
+    },
+    "file_uri": {
+      "description": "For a download, where the file was saved, as Firefox writes it.",
+      "example": "file:///C:/Users/ada/Downloads/report.pdf"
+    },
+    "target_path": {
+      "description": "The same as a path.",
+      "example": "C:\\Users\\ada\\Downloads\\report.pdf"
+    },
+    "download_state": {
+      "description": "Firefox's number for the state the download ended in, as noted.",
+      "example": "1"
+    },
+    "download_end_time": {
+      "description": "When the download ended, as Firefox noted it: milliseconds since 1970.",
+      "example": "1772615564000"
+    },
+    "download_size": {
+      "description": "The file's size in bytes, as Firefox noted it at the end.",
+      "example": "48213"
+    },
+    "date_added": {
+      "description": "When Firefox noted where the file was saved.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_modified": {
+      "description": "When that note was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder was at `target_path` when the agent looked, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "Size in bytes of the file found there. Empty for a folder.",
+      "example": "48213"
+    },
+    "on_disk_modified": {
+      "description": "When the file found there was last written to.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "MD5 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "SHA-1 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "SHA-256 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "Whether the file found still matches what the table recorded of it. Always empty here, as the table records nothing to compare."
+    }
+  }
+}

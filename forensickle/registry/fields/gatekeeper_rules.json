@@ -1,0 +1,82 @@
+{
+  "artifact_id": "gatekeeper_rules",
+  "row": "One row for each rule, each object a rule was applied to, and each feature in Gatekeeper's SystemPolicy database.",
+  "columns": {
+    "record": {
+      "description": "The kind of row: `rule` (what may be done), `object` (a file a rule was applied to) or `feature` (a setting of the database itself).",
+      "example": "rule"
+    },
+    "rule_id": {
+      "description": "The rule's number. On an `object` row, the number of the rule that governs the file.",
+      "example": "14"
+    },
+    "operation": {
+      "description": "What the rule or object is about: `execute`, `install` or `open`. Another kind is given as its number.",
+      "example": "execute"
+    },
+    "allow": {
+      "description": "True if the rule or object allows the operation, false if it refuses it.",
+      "example": "true"
+    },
+    "disabled": {
+      "description": "True if the rule is switched off.",
+      "example": "false"
+    },
+    "requirement": {
+      "description": "The code requirement saying which code the rule applies to.",
+      "example": "anchor apple generic and certificate leaf[subject.OU] = \"ABCDE12345\""
+    },
+    "label": {
+      "description": "The rule's label, as stored.",
+      "example": "Developer ID"
+    },
+    "priority": {
+      "description": "The rule's priority, a number.",
+      "example": "0"
+    },
+    "expires": {
+      "description": "When the rule or object stops applying. Empty if it never does.",
+      "example": "2026-09-04 09:12:44 UTC"
+    },
+    "flags": {
+      "description": "The rule's flags, as a number.",
+      "example": "2"
+    },
+    "filter_unsigned": {
+      "description": "The rule's `filter_unsigned` value, as stored.",
+      "example": "none"
+    },
+    "created": {
+      "description": "When the rule or object was created.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "modified": {
+      "description": "When the rule or object was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "user": {
+      "description": "The `user` value stored with the rule.",
+      "example": "ada"
+    },
+    "remarks": {
+      "description": "The remarks stored with the row.",
+      "example": "path: /Applications/Notes Example.app"
+    },
+    "hash": {
+      "description": "For an `object` row, the hash identifying the file, in hex.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "object_path": {
+      "description": "For an `object` row, the file's path.",
+      "example": "/Applications/Notes Example.app"
+    },
+    "name": {
+      "description": "For a `feature` row, the feature's name.",
+      "example": "notarized"
+    },
+    "value": {
+      "description": "For a `feature` row, the feature's value.",
+      "example": "present"
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "artifact_id": "cryptnet_url_cache",
+  "row": "One row for each download record under MetaData in an account's CryptnetUrlCache.",
+  "columns": {
+    "source": {
+      "description": "The download record under MetaData this row was read from, by its full path.",
+      "example": "C:\\Users\\ada\\AppData\\LocalLow\\Microsoft\\CryptnetUrlCache\\MetaData\\0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D"
+    },
+    "file_created": {
+      "description": "When the record file was made, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_modified": {
+      "description": "When the record file was last written to, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When the record file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "user": {
+      "description": "The account whose profile folder the cache is in.",
+      "example": "ada"
+    },
+    "cache_name": {
+      "description": "The file name the record and its downloaded content share, the MD5 of the address.",
+      "example": "0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D"
+    },
+    "url": {
+      "description": "The address that was fetched.",
+      "example": "http://example.com/tools/update.exe"
+    },
+    "host": {
+      "description": "The server named in `url`.",
+      "example": "example.com"
+    },
+    "download_time": {
+      "description": "When the file was fetched, as the record has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size in bytes of what was fetched, as the record has it.",
+      "example": "48213"
+    },
+    "etag": {
+      "description": "The tag the server gave the file, without its quotes.",
+      "example": "5f2a1b0c-bc55"
+    },
+    "content_collected": {
+      "description": "True if the downloaded file under Content was collected along with the record.",
+      "example": "true"
+    },
+    "content_size": {
+      "description": "The size in bytes of the collected content file.",
+      "example": "48213"
+    },
+    "content_is_program": {
+      "description": "True if the collected content begins as a Windows program does (`MZ`).",
+      "example": "true"
+    },
+    "content_sha256": {
+      "description": "The SHA-256 of the collected content file.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "error": {
+      "description": "Why the record could not be read. Empty otherwise.",
+      "example": "the record is 40 bytes, shorter than its fixed part"
+    }
+  }
+}

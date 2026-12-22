@@ -1,0 +1,86 @@
+{
+  "artifact_id": "authorization_db",
+  "row": "One row for each rule in the authorization database.",
+  "columns": {
+    "rule_name": {
+      "description": "The right a program asks for, or the name of a rule that other rules refer to.",
+      "example": "system.preferences"
+    },
+    "kind": {
+      "description": "`right` or `rule`. Another number is given as stored.",
+      "example": "right"
+    },
+    "class": {
+      "description": "How the rule decides: `user`, `rule`, `evaluate-mechanisms`, `allow` or `deny`.",
+      "example": "user"
+    },
+    "group": {
+      "description": "For class `user`, the group whose members are given the right.",
+      "example": "admin"
+    },
+    "k_of_n": {
+      "description": "How many of the rules it names must agree.",
+      "example": "1"
+    },
+    "timeout": {
+      "description": "For how many seconds an answer stays good.",
+      "example": "300"
+    },
+    "flags": {
+      "description": "The rule's flags as the number stored. The four true/false columns after it are read from it.",
+      "example": "9"
+    },
+    "shared": {
+      "description": "True if one answer serves every program that asks.",
+      "example": "true"
+    },
+    "allow_root": {
+      "description": "True if root is given the right without being asked.",
+      "example": "false"
+    },
+    "session_owner": {
+      "description": "True if whoever is signed in at the screen may answer.",
+      "example": "false"
+    },
+    "authenticate_user": {
+      "description": "True if the user must give a password.",
+      "example": "true"
+    },
+    "tries": {
+      "description": "The rule's number of tries, as stored.",
+      "example": "10000"
+    },
+    "version": {
+      "description": "The rule's version number, as stored.",
+      "example": "1"
+    },
+    "created": {
+      "description": "When the rule was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the rule was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "identifier": {
+      "description": "The program that set the rule, where the rule names one.",
+      "example": "com.example.installer"
+    },
+    "has_requirement": {
+      "description": "True if the rule holds a signing requirement, so that only a program signed that way may use it.",
+      "example": "false"
+    },
+    "comment": {
+      "description": "The note kept with the rule.",
+      "example": "Checked when changing system settings."
+    },
+    "mechanisms": {
+      "description": "The plugins the rule asks, in order, each as `plugin:mechanism`, with `,privileged` added for one run as root.",
+      "example": "builtin:authenticate, loginwindow:login,privileged"
+    },
+    "delegates": {
+      "description": "The rules it hands the question to, in order, by name.",
+      "example": "is-admin, authenticate-session-owner"
+    }
+  }
+}

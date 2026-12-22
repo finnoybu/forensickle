@@ -1,0 +1,114 @@
+{
+  "artifact_id": "windows_search_index",
+  "row": "One row for each item in the Windows Search index: a file, a folder, a message, a page visited or something done in a program.",
+  "columns": {
+    "format": {
+      "description": "`ese` for the Windows.edb database of Windows 10 and earlier, `sqlite` for the Windows.db of Windows 11.",
+      "example": "sqlite"
+    },
+    "database_state": {
+      "description": "For an ESE database, `clean`, or `dirty` if it was copied while Windows had changes still in its logs. Empty for SQLite.",
+      "example": "clean"
+    },
+    "work_id": {
+      "description": "The item's number in the index.",
+      "example": "18422"
+    },
+    "record": {
+      "description": "`internet` for a page (its target address begins `http`), `activity` for something done in a program, `item` for anything else.",
+      "example": "item"
+    },
+    "item_type": {
+      "description": "The kind of thing: a file's extension, `Directory`, `ActivityHistoryItem` and so on.",
+      "example": ".docx"
+    },
+    "item_name": {
+      "description": "The item's name as shown.",
+      "example": "plan.docx"
+    },
+    "item_path": {
+      "description": "The item's path as shown.",
+      "example": "C:\\Users\\ada\\Documents\\plan.docx"
+    },
+    "item_url": {
+      "description": "The item's address in the index.",
+      "example": "file:C:/Users/ada/Documents/plan.docx"
+    },
+    "size": {
+      "description": "The item's size in bytes.",
+      "example": "48213"
+    },
+    "created": {
+      "description": "When the item was made, as the index has it.",
+      "example": "2026-02-20 10:04:12 UTC"
+    },
+    "modified": {
+      "description": "When the item was last written to, as the index has it.",
+      "example": "2026-03-01 16:30:08 UTC"
+    },
+    "accessed": {
+      "description": "When the item was last read, as the index has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "gathered": {
+      "description": "When the indexer last read the item.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "item_date": {
+      "description": "The date Windows shows for the item.",
+      "example": "2026-03-01 16:30:08 UTC"
+    },
+    "file_owner": {
+      "description": "The account that owns the file.",
+      "example": "DESKTOP-EXAMPLE\\ada"
+    },
+    "computer_name": {
+      "description": "The machine the item is on.",
+      "example": "DESKTOP-EXAMPLE"
+    },
+    "title": {
+      "description": "A page's or a document's title.",
+      "example": "Project plan"
+    },
+    "summary": {
+      "description": "The start of the item's text.",
+      "example": "The plan, as agreed on Tuesday"
+    },
+    "target_url": {
+      "description": "Where a page or a shortcut leads.",
+      "example": "https://www.example.com/"
+    },
+    "date_visited": {
+      "description": "When a page was visited.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "activity_start": {
+      "description": "For an `activity`, when it began.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "activity_end": {
+      "description": "For an `activity`, when it ended.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "activity_app_id": {
+      "description": "For an `activity`, the identifier of the program it was done in.",
+      "example": "com.example.editor"
+    },
+    "activity_app_name": {
+      "description": "For an `activity`, that program's name as shown.",
+      "example": "Example Editor"
+    },
+    "activity_text": {
+      "description": "For an `activity`, what the program called it.",
+      "example": "plan.docx"
+    },
+    "activity_uri": {
+      "description": "For an `activity`, the address of what was worked on.",
+      "example": "file:///C:/Users/ada/Documents/plan.docx"
+    },
+    "properties": {
+      "description": "Every other property the item has, by its name, with times written out in UTC.",
+      "example": "{\"System.Kind\": \"document\", \"System.FileAttributes\": 32}"
+    }
+  }
+}

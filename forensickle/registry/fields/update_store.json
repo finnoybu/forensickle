@@ -1,0 +1,49 @@
+{
+  "artifact_id": "update_store",
+  "row": "One row for each update Windows Update finished with, from `store.db`.",
+  "columns": {
+    "time": {
+      "description": "When Windows Update finished with the update.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "provider_id": {
+      "description": "The identifier of the service that supplied the update.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "update_id": {
+      "description": "The update's own identifier.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "title": {
+      "description": "The update's title.",
+      "example": "2026-03 Cumulative Update for Windows 11 (KB5000001)"
+    },
+    "description": {
+      "description": "The update's description, as shown in update history.",
+      "example": "Install this update to resolve issues in Windows."
+    },
+    "more_info_url": {
+      "description": "The address given to read more about the update.",
+      "example": "https://example.com/kb/5000001"
+    },
+    "history_category": {
+      "description": "The category update history lists it under, as stored.",
+      "example": "Quality Updates"
+    },
+    "uninstall": {
+      "description": "The value of the database's `UNINSTALL` column, as stored.",
+      "example": "0"
+    },
+    "was_reboot_required": {
+      "description": "True if the update needed a restart.",
+      "example": "true"
+    },
+    "for_os": {
+      "description": "True if the database marks the update as one for the operating system.",
+      "example": "true"
+    },
+    "metadata": {
+      "description": "What else the database says of the update, as stored."
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "artifact_id": "packaged_apps",
+  "row": "One row for each packaged (Store) app registered for a user.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose registry hive the row was read from.",
+      "example": "ada"
+    },
+    "family": {
+      "description": "The package family the package is listed under. Empty for a package no family lists.",
+      "example": "Contoso.Notes_8wekyb3d8bbwe"
+    },
+    "package": {
+      "description": "The package's full name, which includes its version.",
+      "example": "Contoso.Notes_4.2.1.0_x64__8wekyb3d8bbwe"
+    },
+    "install_time": {
+      "description": "When the package was installed for this user. Empty for a package no family lists.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "display_name": {
+      "description": "The app's display name as stored, often a reference to a resource and not the name itself.",
+      "example": "@{Contoso.Notes_4.2.1.0_x64__8wekyb3d8bbwe?ms-resource://Contoso.Notes/Resources/AppName}"
+    },
+    "package_root_folder": {
+      "description": "The folder the package is installed in.",
+      "example": "C:\\Program Files\\WindowsApps\\Contoso.Notes_4.2.1.0_x64__8wekyb3d8bbwe"
+    },
+    "package_id": {
+      "description": "The package's `PackageID` value as stored.",
+      "example": "Contoso.Notes_4.2.1.0_x64__8wekyb3d8bbwe"
+    },
+    "package_sid": {
+      "description": "The package's own security identifier, from its `PackageSid` value.",
+      "example": "S-1-15-2-1111111111-2222222222-3333333333-4444444444-5555555555-6666666666-7777777777"
+    },
+    "key_path": {
+      "description": "The registry key the row was read from, by its path within the hive.",
+      "example": "Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\Repository\\Families\\Contoso.Notes_8wekyb3d8bbwe\\Contoso.Notes_4.2.1.0_x64__8wekyb3d8bbwe"
+    },
+    "key_last_write": {
+      "description": "When that registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

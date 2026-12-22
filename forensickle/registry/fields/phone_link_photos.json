@@ -1,0 +1,54 @@
+{
+  "artifact_id": "phone_link_photos",
+  "row": "One row for each picture of a linked phone listed in Phone Link's `photos.db`.",
+  "columns": {
+    "device": {
+      "description": "The name of the folder Phone Link keeps this phone's databases in, which stands for the phone.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "media_id": {
+      "description": "The picture's number in the database.",
+      "example": "77"
+    },
+    "name": {
+      "description": "The picture's file name.",
+      "example": "IMG_20260304_091244.jpg"
+    },
+    "mime_type": {
+      "description": "The picture's media type.",
+      "example": "image/jpeg"
+    },
+    "last_updated_time": {
+      "description": "When the picture was last updated, as stored.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "taken_time": {
+      "description": "When the picture was taken.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_seen_time": {
+      "description": "When Phone Link last saw the picture on the phone.",
+      "example": "2026-03-05 08:00:00 UTC"
+    },
+    "height": {
+      "description": "The picture's height in pixels.",
+      "example": "3024"
+    },
+    "width": {
+      "description": "The picture's width in pixels.",
+      "example": "4032"
+    },
+    "orientation": {
+      "description": "The picture's orientation, as the number stored.",
+      "example": "90"
+    },
+    "size": {
+      "description": "The picture's size in bytes.",
+      "example": "3482112"
+    },
+    "uri": {
+      "description": "Where the picture is on the phone, as the address stored.",
+      "example": "content://media/external/images/media/77"
+    }
+  }
+}

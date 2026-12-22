@@ -1,0 +1,178 @@
+{
+  "artifact_id": "installed_packages",
+  "row": "One row for each package in each copy of dpkg's database or in RPM's database.",
+  "columns": {
+    "path": {
+      "description": "The full path of the package database the row was read from.",
+      "example": "/var/lib/dpkg/status"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "status"
+    },
+    "file_accessed": {
+      "description": "When that file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When that file's file system record was last changed, where the file system keeps that time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of that file in bytes.",
+      "example": "1048576"
+    },
+    "database": {
+      "description": "Where the package was read from: `status`, `status-old` or `backup` for dpkg's database and its copies, `rpm` for RPM's.",
+      "example": "status"
+    },
+    "package": {
+      "description": "The package's name. A key given to RPM is a package too, named `gpg-pubkey`.",
+      "example": "openssh-server"
+    },
+    "version": {
+      "description": "The package's version. For RPM, written as `epoch:version-release`.",
+      "example": "1:9.6p1-3"
+    },
+    "architecture": {
+      "description": "The processor architecture the package is built for.",
+      "example": "amd64"
+    },
+    "source": {
+      "description": "The source package this package was built from, where the database names one. Not the file the row was read from, which is `path`.",
+      "example": "openssh"
+    },
+    "status": {
+      "description": "dpkg's status as written: what was asked for, a flag, and the state. Empty for RPM.",
+      "example": "install ok installed"
+    },
+    "wanted": {
+      "description": "What was asked for, the first word of dpkg's status: `install`, `hold`, `deinstall`, `purge` or `unknown`. Empty for RPM.",
+      "example": "install"
+    },
+    "state": {
+      "description": "The third word of dpkg's status: `installed`, `config-files` (removed, its settings left), `half-installed`, `unpacked` and the like. Always `installed` for RPM.",
+      "example": "installed"
+    },
+    "maintainer": {
+      "description": "The package's maintainer. For RPM, its packager.",
+      "example": "Example Maintainers <packages@example.com>"
+    },
+    "section": {
+      "description": "The section the package is filed under. For RPM, its group.",
+      "example": "net"
+    },
+    "priority": {
+      "description": "dpkg's priority for the package, as written.",
+      "example": "optional"
+    },
+    "homepage": {
+      "description": "The package's home page.",
+      "example": "https://www.example.com/openssh"
+    },
+    "installed_size": {
+      "description": "The package's installed size in KiB, as dpkg counts it. Empty for RPM, which gives `installed_bytes`.",
+      "example": "1520"
+    },
+    "essential": {
+      "description": "True where dpkg marks the package `Essential: yes`.",
+      "example": "false"
+    },
+    "protected": {
+      "description": "True where dpkg marks the package `Protected: yes`.",
+      "example": "false"
+    },
+    "summary": {
+      "description": "The first line of the package's description. For RPM, its summary.",
+      "example": "secure shell (SSH) server"
+    },
+    "description": {
+      "description": "The package's whole description.",
+      "example": "secure shell (SSH) server, for secure access from remote machines"
+    },
+    "depends": {
+      "description": "The packages this one needs, as written.",
+      "example": "libc6 (>= 2.38), openssh-client (= 1:9.6p1-3)"
+    },
+    "pre_depends": {
+      "description": "The packages that must be fully installed before this one is unpacked, as dpkg writes them.",
+      "example": "init-system-helpers (>= 1.54~)"
+    },
+    "recommends": {
+      "description": "The packages this one recommends, as written.",
+      "example": "xauth"
+    },
+    "suggests": {
+      "description": "The packages this one suggests, as written.",
+      "example": "ufw"
+    },
+    "conflicts": {
+      "description": "The packages this one cannot be installed with, as written.",
+      "example": "sftp, rsh-client (<< 0.16.17-1)"
+    },
+    "breaks": {
+      "description": "The packages this one breaks, as dpkg writes them.",
+      "example": "example-tools (<< 2.0)"
+    },
+    "replaces": {
+      "description": "The packages whose files this one replaces, as written. For RPM, what it obsoletes.",
+      "example": "openssh-client (<< 1:7.9p1-8)"
+    },
+    "provides": {
+      "description": "What this package provides under other names, as written.",
+      "example": "ssh-server"
+    },
+    "conffiles": {
+      "description": "The settings files the package put in place, each with the hash it came with. dpkg gives `path`, `md5` and `obsolete`. RPM gives `path`, the hash by its kind, and `kept_if_changed`.",
+      "example": "[{\"path\": \"/etc/ssh/moduli\", \"md5\": \"11111111111111111111111111111111\", \"obsolete\": false}]"
+    },
+    "other_fields": {
+      "description": "Every other field dpkg's database has for the package, by name.",
+      "example": "{\"Multi-Arch\": \"foreign\"}"
+    },
+    "vendor": {
+      "description": "RPM's vendor for the package.",
+      "example": "Example Linux Project"
+    },
+    "license": {
+      "description": "The package's license, as RPM has it.",
+      "example": "BSD-3-Clause"
+    },
+    "build_host": {
+      "description": "The machine the package was built on, as RPM has it.",
+      "example": "build01.example.com"
+    },
+    "build_time": {
+      "description": "When the package was built, as RPM has it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "installed_time": {
+      "description": "When the package was put in place, as RPM has it. Empty for dpkg, which keeps no such time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "installed_bytes": {
+      "description": "The package's installed size in bytes, as RPM counts it.",
+      "example": "1556480"
+    },
+    "signed": {
+      "description": "For RPM, true if the package carries a signature. The signature is not checked.",
+      "example": "true"
+    },
+    "signing_key": {
+      "description": "For RPM, the ID of the key the signature says it was made with.",
+      "example": "0102030405060708"
+    },
+    "signed_time": {
+      "description": "For RPM, when the signature says it was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "file_count": {
+      "description": "For RPM, how many files the package has.",
+      "example": "42"
+    },
+    "scripts": {
+      "description": "For RPM, what the package runs as it is installed or removed: each script's `when`, `program` and `text`.",
+      "example": "[{\"when\": \"after_install\", \"program\": \"/bin/sh\", \"text\": \"systemctl daemon-reload\"}]"
+    }
+  }
+}

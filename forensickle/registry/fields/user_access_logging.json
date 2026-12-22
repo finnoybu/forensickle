@@ -1,0 +1,62 @@
+{
+  "artifact_id": "user_access_logging",
+  "row": "One row for each row of each table in a User Access Logging database.",
+  "columns": {
+    "database_state": {
+      "description": "`clean`, or `dirty` if the database was copied while Windows still had changes in its log files, so it can lack the last day.",
+      "example": "clean"
+    },
+    "record": {
+      "description": "What the row is, by its table: `client`, `dns`, `role_access`, `role`, `virtual_machine`, `system_identity` or `chained_database`. A table not known gives its own name.",
+      "example": "client"
+    },
+    "role_guid": {
+      "description": "The identifier of the server role that was used.",
+      "example": "10a9226f-50ee-49d8-a393-9a501d47ce04"
+    },
+    "role_name": {
+      "description": "The role's name, from the table itself or from the list of roles in `SystemIdentity.mdb`.",
+      "example": "File Server"
+    },
+    "tenant_id": {
+      "description": "The identifier of the tenant a client belongs to, on a server that has tenants.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "address": {
+      "description": "The address the client came from.",
+      "example": "192.0.2.57"
+    },
+    "user_name": {
+      "description": "The account that used the role, as `domain\\name`.",
+      "example": "example\\ada"
+    },
+    "client_name": {
+      "description": "The client's name, where Windows noted one.",
+      "example": "WKSTN-07"
+    },
+    "host_name": {
+      "description": "For a `dns` row, the name an address had.",
+      "example": "wkstn-07.example.com"
+    },
+    "total_accesses": {
+      "description": "How many times in all the account used the role from the address.",
+      "example": "1204"
+    },
+    "first_seen": {
+      "description": "When the row was first written: for a `client`, when the account was first counted at the address. For `role_access`, when the role was first used.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "last_seen": {
+      "description": "When the row was last added to: for a `client`, the account's last use of the role from the address.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "days": {
+      "description": "For a `client` row, the count for each day there was one, as `date=count` separated by `; `. The year is taken from `last_seen`.",
+      "example": "2026-03-03=41; 2026-03-04=357"
+    },
+    "values": {
+      "description": "The row's other columns as `Name=value` separated by `; `, with times written out in UTC.",
+      "example": "Year=2026; FileName={0A1B2C3D-0000-0000-0000-000000000002}.mdb"
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "artifact_id": "terminal_saved_state",
+  "row": "One row for each tab of each Terminal window in a person's saved state.",
+  "columns": {
+    "path": {
+      "description": "The saved state file (`data.data`) this row was read from, by its full path on the machine.",
+      "example": "/Users/ada/Library/Saved Application State/com.apple.Terminal.savedState/data.data"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "data.data"
+    },
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the source file in bytes.",
+      "example": "65536"
+    },
+    "window_id": {
+      "description": "The window's number in the saved state's list of windows.",
+      "example": "3"
+    },
+    "window_title": {
+      "description": "The window's title when the state was saved.",
+      "example": "ada@example: ~/Documents"
+    },
+    "tab": {
+      "description": "The tab's place in its window, counted from 0.",
+      "example": "0"
+    },
+    "selected": {
+      "description": "True for the tab that was in front in its window.",
+      "example": "true"
+    },
+    "session_id": {
+      "description": "The tab's own identifier, as Terminal keeps it.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "working_directory": {
+      "description": "The folder the tab's shell was in, as a path.",
+      "example": "/Users/ada/Documents"
+    },
+    "profile": {
+      "description": "The name of the tab's settings profile.",
+      "example": "Basic"
+    },
+    "lines": {
+      "description": "How many lines of text the tab held, scrollback included.",
+      "example": "2"
+    },
+    "text": {
+      "description": "The text the tab was showing, scrollback included, each line ended with a line break.",
+      "example": "$ ls\nnotes.txt\n"
+    },
+    "error": {
+      "description": "Why a window's state could not be read, such as the list of windows holding no key for it.",
+      "example": "the list of windows holds no key for this window"
+    }
+  }
+}

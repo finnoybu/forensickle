@@ -1,0 +1,50 @@
+{
+  "artifact_id": "onedrive_logs",
+  "row": "One row for each line of each OneDrive log, and one for a log that could not be read or where reading stopped.",
+  "columns": {
+    "account": {
+      "description": "The folder the log is in under `logs`, such as `Personal`, `Business1`, `Common` or `ListSync\\Business1`.",
+      "example": "Business1"
+    },
+    "onedrive_version": {
+      "description": "OneDrive's version, as the log's header gives it.",
+      "example": "25.031.0217.0003"
+    },
+    "os_version": {
+      "description": "The operating system's version, as the log's header gives it.",
+      "example": "Windows 10.0.26100"
+    },
+    "odl_version": {
+      "description": "The log format's version number from the file's header. Versions 2 and 3 are read.",
+      "example": "3"
+    },
+    "index": {
+      "description": "The line's place in its log, counted from 1.",
+      "example": "128"
+    },
+    "timestamp": {
+      "description": "When the line was written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "code_file": {
+      "description": "The file of OneDrive's code that wrote the line.",
+      "example": "SyncEngine.cpp"
+    },
+    "function": {
+      "description": "The function in OneDrive's code that wrote the line.",
+      "example": "SyncEngine::UploadFile"
+    },
+    "flags": {
+      "description": "A number OneDrive keeps with the line.",
+      "example": "1"
+    },
+    "params": {
+      "description": "The line's text values, in order, with the file and folder names OneDrive hides put back where the key or word list allows.",
+      "example": "Documents, budget.xlsx"
+    },
+    "names_restored": {
+      "description": "How many words in `params` were put back from the key or the word list.",
+      "example": "2"
+    }
+  }
+}

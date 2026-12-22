@@ -1,0 +1,142 @@
+{
+  "artifact_id": "volume_shadow_copies",
+  "row": "One row for each volume shadow copy Windows is keeping, and one for each volume that has space set aside for shadow copies.",
+  "columns": {
+    "record": {
+      "description": "`shadow copy` for a copy, `storage` for the space set aside for a volume's copies.",
+      "example": "shadow copy"
+    },
+    "id": {
+      "description": "The copy's identifier.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "created": {
+      "description": "When the copy was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "device": {
+      "description": "The device the copy can be read through.",
+      "example": "\\\\?\\GLOBALROOT\\Device\\HarddiskVolumeShadowCopy3"
+    },
+    "number": {
+      "description": "The number at the end of that device's name.",
+      "example": "3"
+    },
+    "volume": {
+      "description": "The volume the copy is of or, for `storage`, the volume whose copies the space is for.",
+      "example": "\\\\?\\Volume{0a1b2c3d-0000-0000-0000-000000000002}\\"
+    },
+    "drive": {
+      "description": "That volume's drive letter.",
+      "example": "C:"
+    },
+    "set_id": {
+      "description": "The identifier of the set the copy was made in. Copies made together share one.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000003"
+    },
+    "count": {
+      "description": "How many copies were in that set.",
+      "example": "1"
+    },
+    "provider_id": {
+      "description": "The identifier of the provider that made the copy.",
+      "example": "b5946137-7b9f-4925-af80-51abd60b20d5"
+    },
+    "provider": {
+      "description": "The provider's name, where it is the one built into Windows. Empty for any other.",
+      "example": "Microsoft Software Shadow Copy provider 1.0"
+    },
+    "state": {
+      "description": "The copy's state as a number, as Windows reports it.",
+      "example": "12"
+    },
+    "state_name": {
+      "description": "That state in words. `created` is a finished copy.",
+      "example": "created"
+    },
+    "originating_machine": {
+      "description": "The machine the copy was made on.",
+      "example": "DESKTOP-EXAMPLE"
+    },
+    "service_machine": {
+      "description": "The machine that keeps the copy.",
+      "example": "DESKTOP-EXAMPLE"
+    },
+    "persistent": {
+      "description": "Windows' `Persistent` flag for the copy, true or false.",
+      "example": "true"
+    },
+    "client_accessible": {
+      "description": "Windows' `ClientAccessible` flag for the copy, true or false.",
+      "example": "true"
+    },
+    "no_auto_release": {
+      "description": "Windows' `NoAutoRelease` flag for the copy, true or false.",
+      "example": "true"
+    },
+    "no_writers": {
+      "description": "Windows' `NoWriters` flag for the copy, true or false.",
+      "example": "false"
+    },
+    "transportable": {
+      "description": "Windows' `Transportable` flag for the copy, true or false.",
+      "example": "false"
+    },
+    "not_surfaced": {
+      "description": "Windows' `NotSurfaced` flag for the copy, true or false.",
+      "example": "false"
+    },
+    "hardware_assisted": {
+      "description": "Windows' `HardwareAssisted` flag for the copy, true or false.",
+      "example": "false"
+    },
+    "differential": {
+      "description": "Windows' `Differential` flag for the copy, true or false.",
+      "example": "true"
+    },
+    "plex": {
+      "description": "Windows' `Plex` flag for the copy, true or false.",
+      "example": "false"
+    },
+    "imported": {
+      "description": "Windows' `Imported` flag for the copy, true or false.",
+      "example": "false"
+    },
+    "exposed_remotely": {
+      "description": "Windows' `ExposedRemotely` flag for the copy, true or false.",
+      "example": "false"
+    },
+    "exposed_locally": {
+      "description": "Windows' `ExposedLocally` flag for the copy, true or false.",
+      "example": "false"
+    },
+    "exposed_name": {
+      "description": "The name the copy is shared or mounted under, if it is.",
+      "example": "ShadowShare"
+    },
+    "exposed_path": {
+      "description": "The path the copy is shared or mounted at, if it is.",
+      "example": "C:\\ShadowMount"
+    },
+    "storage_volume": {
+      "description": "For `storage`, the volume the copies' data is kept on.",
+      "example": "\\\\?\\Volume{0a1b2c3d-0000-0000-0000-000000000002}\\"
+    },
+    "storage_drive": {
+      "description": "For `storage`, that volume's drive letter.",
+      "example": "C:"
+    },
+    "used_space": {
+      "description": "For `storage`, the bytes in use.",
+      "example": "2147483648"
+    },
+    "allocated_space": {
+      "description": "For `storage`, the bytes set aside.",
+      "example": "3221225472"
+    },
+    "max_space": {
+      "description": "For `storage`, the most bytes allowed.",
+      "example": "10737418240"
+    }
+  }
+}

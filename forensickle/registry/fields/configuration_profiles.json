@@ -1,0 +1,37 @@
+{
+  "artifact_id": "configuration_profiles",
+  "row": "One row for each file in the store of configuration profiles.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/private/var/db/ConfigurationProfiles/Settings/.profilesAreInstalled"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": ".profilesAreInstalled"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's metadata was last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "412"
+    },
+    "item": {
+      "description": "The file's name.",
+      "example": ".cloudConfigRecordFound"
+    },
+    "meaning": {
+      "description": "For a file whose presence says something, what it says in a sentence. Empty for other files.",
+      "example": "Configuration profiles are installed, or have been."
+    },
+    "details": {
+      "description": "What the file holds, by key, where it is a property list. Empty for an empty file or one of another kind."
+    }
+  }
+}

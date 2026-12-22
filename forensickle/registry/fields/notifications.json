@@ -1,0 +1,46 @@
+{
+  "artifact_id": "notifications",
+  "row": "One row for each notification a person's Notification Center database still holds.",
+  "columns": {
+    "record_id": {
+      "description": "The notification's number in the database.",
+      "example": "318"
+    },
+    "bundle_identifier": {
+      "description": "The bundle identifier of the application that showed the notification.",
+      "example": "com.example.chat"
+    },
+    "delivered": {
+      "description": "When the notification was shown.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "requested": {
+      "description": "When the application asked for the notification.",
+      "example": "2026-03-04 09:12:43 UTC"
+    },
+    "presented": {
+      "description": "True if the notification was put on the screen.",
+      "example": "true"
+    },
+    "title": {
+      "description": "The notification's title.",
+      "example": "Grace Example"
+    },
+    "subtitle": {
+      "description": "The line under the title.",
+      "example": "Project chat"
+    },
+    "body": {
+      "description": "The notification's main text.",
+      "example": "Running ten minutes late"
+    },
+    "identifier": {
+      "description": "The application's own identifier for the notification.",
+      "example": "msg-2041"
+    },
+    "category": {
+      "description": "The application's own name for the kind of notification.",
+      "example": "message"
+    }
+  }
+}

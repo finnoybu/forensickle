@@ -1,0 +1,158 @@
+{
+  "artifact_id": "srum_app_timeline",
+  "row": "One row for each stretch SRUM's application timeline recorded for a program under an account, with how long it was in use, in focus and taking input.",
+  "columns": {
+    "source": {
+      "description": "The SRUM database (`SRUDB.dat`) the row was read from.",
+      "example": "C:\\Windows\\System32\\sru\\SRUDB.dat"
+    },
+    "database_state": {
+      "description": "`clean`, or `dirty` if the database was copied while Windows still had changes in its log files, in which case the newest rows may be missing.",
+      "example": "dirty"
+    },
+    "table": {
+      "description": "The name of the provider's table in the database the row came from, which is a GUID in braces.",
+      "example": "{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}"
+    },
+    "id": {
+      "description": "The row's number in its table.",
+      "example": "48213"
+    },
+    "timestamp": {
+      "description": "When Windows wrote the row, which is the end of the period it covers.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "app_id": {
+      "description": "The number SRUM gives the program the row is about.",
+      "example": "312"
+    },
+    "app": {
+      "description": "What SRUM's ID map says that number stands for: a program's path, a service's name, a packaged app, or for the newer providers a volume or an adapter.",
+      "example": "\\Device\\HarddiskVolume3\\Program Files\\Example\\notes.exe"
+    },
+    "app_description": {
+      "description": "The description from the program's file, which Windows notes for a program it has no path for.",
+      "example": "Example Notes"
+    },
+    "app_timestamp": {
+      "description": "When the program's file says it was built, noted by Windows for a program it has no path for.",
+      "example": "2025-06-10 19:18:00 UTC"
+    },
+    "app_type": {
+      "description": "The kind of thing `app` is: `application`, `service`, `packaged_app` or `object`.",
+      "example": "application"
+    },
+    "user_id": {
+      "description": "The number SRUM gives the account the row is about.",
+      "example": "7"
+    },
+    "user_sid": {
+      "description": "The security identifier SRUM's ID map gives for that account.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "user_name": {
+      "description": "The name of that account's profile folder, looked up in the SOFTWARE hive. Empty where the hive has no profile for it.",
+      "example": "ada"
+    },
+    "end_time": {
+      "description": "When the stretch the row covers ended.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "duration_ms": {
+      "description": "How long the stretch lasted, in milliseconds (Windows' `DurationMS`).",
+      "example": "3600000"
+    },
+    "span_ms": {
+      "description": "Windows' `SpanMS` figure for the row, in milliseconds.",
+      "example": "3600000"
+    },
+    "flags": {
+      "description": "Windows' `Flags` number for the row, as stored.",
+      "example": "0"
+    },
+    "in_focus_s": {
+      "description": "Seconds the program was in focus (Windows' `InFocusS`).",
+      "example": "1260"
+    },
+    "psm_foreground_s": {
+      "description": "Seconds Windows counted the program as in the foreground (`PSMForegroundS`).",
+      "example": "1310"
+    },
+    "user_input_s": {
+      "description": "Seconds the program was taking input from the person (`UserInputS`).",
+      "example": "540"
+    },
+    "keyboard_input_s": {
+      "description": "Seconds the program was taking keyboard input (`KeyboardInputS`).",
+      "example": "300"
+    },
+    "mouse_input_s": {
+      "description": "Seconds the program was taking mouse input (`MouseInputS`).",
+      "example": "240"
+    },
+    "display_required_s": {
+      "description": "Seconds the program required the display to stay on (`DisplayRequiredS`).",
+      "example": "0"
+    },
+    "audio_in_s": {
+      "description": "Seconds the program was taking audio in (`AudioInS`).",
+      "example": "0"
+    },
+    "audio_out_s": {
+      "description": "Seconds the program was playing audio out (`AudioOutS`).",
+      "example": "95"
+    },
+    "comp_rendered_s": {
+      "description": "Windows' `CompRenderedS` figure, in seconds, as stored.",
+      "example": "410"
+    },
+    "comp_dirtied_s": {
+      "description": "Windows' `CompDirtiedS` figure, in seconds, as stored.",
+      "example": "388"
+    },
+    "comp_propagated_s": {
+      "description": "Windows' `CompPropagatedS` figure, in seconds, as stored.",
+      "example": "12"
+    },
+    "cycles": {
+      "description": "Processor cycles counted for the program in the stretch (`Cycles`).",
+      "example": "184220113"
+    },
+    "cycles_breakdown": {
+      "description": "Windows' `CyclesBreakdown` number, as stored.",
+      "example": "72340172838076673"
+    },
+    "cycles_attr": {
+      "description": "Windows' `CyclesAttr` number, as stored.",
+      "example": "9120456"
+    },
+    "cycles_wob": {
+      "description": "Windows' `CyclesWOB` number, as stored.",
+      "example": "0"
+    },
+    "disk_raw": {
+      "description": "Windows' `DiskRaw` number, as stored.",
+      "example": "1048576"
+    },
+    "network_tail_raw": {
+      "description": "Windows' `NetworkTailRaw` number, as stored.",
+      "example": "0"
+    },
+    "network_bytes_raw": {
+      "description": "Windows' `NetworkBytesRaw` number, as stored.",
+      "example": "524288"
+    },
+    "mbb_tail_raw": {
+      "description": "Windows' `MBBTailRaw` number, as stored.",
+      "example": "0"
+    },
+    "mbb_bytes_raw": {
+      "description": "Windows' `MBBBytesRaw` number, as stored.",
+      "example": "0"
+    },
+    "error": {
+      "description": "Why the database or one of its tables could not be read, in words. Rows read before that point are still given.",
+      "example": "the table ends in the middle of a page"
+    }
+  }
+}

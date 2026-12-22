@@ -1,0 +1,50 @@
+{
+  "artifact_id": "spotlight_app_list",
+  "row": "One row for each application in a person's Spotlight application list.",
+  "columns": {
+    "path": {
+      "description": "Full path of Spotlight's list file on the machine.",
+      "example": "/Users/ada/Library/Application Support/com.apple.spotlight/appList.dat"
+    },
+    "name": {
+      "description": "File name of Spotlight's list file.",
+      "example": "appList.dat"
+    },
+    "file_accessed": {
+      "description": "When Spotlight's list file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of Spotlight's list file last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "Size of Spotlight's list file in bytes.",
+      "example": "4096"
+    },
+    "position": {
+      "description": "The application's place in the list, counted from 0.",
+      "example": "12"
+    },
+    "app_name": {
+      "description": "The application's name as shown.",
+      "example": "Example Reader"
+    },
+    "bundle_identifier": {
+      "description": "The application's bundle identifier.",
+      "example": "com.example.reader"
+    },
+    "app_path": {
+      "description": "Where the application is, worked out from `url`.",
+      "example": "/Applications/Example Reader.app"
+    },
+    "url": {
+      "description": "The application's address as Spotlight wrote it.",
+      "example": "file:///Applications/Example%20Reader.app/"
+    },
+    "identifier": {
+      "description": "Spotlight's own number for the application.",
+      "example": "48213"
+    }
+  }
+}

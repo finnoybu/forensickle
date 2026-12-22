@@ -1,0 +1,42 @@
+{
+  "artifact_id": "taskflow_activities",
+  "row": "One row for each window in a user's taskflow list, a first row for the list itself, and one for data that could not be read.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose hive the row is from: the name of its profile folder, or `SYSTEM` for the system account's hive.",
+      "example": "ada"
+    },
+    "record": {
+      "description": "`value` for the list itself, `activity` for a window, `error` where the data stopped fitting.",
+      "example": "activity"
+    },
+    "position": {
+      "description": "0 for the list's own row, then the activity's place in the list, counted from 1.",
+      "example": "1"
+    },
+    "path": {
+      "description": "The file or folder the window had open.",
+      "example": "C:\\Users\\ada\\Documents\\notes.txt"
+    },
+    "executable": {
+      "description": "The program the window belonged to.",
+      "example": "C:\\Windows\\System32\\notepad.exe"
+    },
+    "window_title": {
+      "description": "The window's title. Empty if none is stored.",
+      "example": "notes.txt - Notepad"
+    },
+    "written": {
+      "description": "When the list was written, from the value's header. The same on every row of one list.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "key_path": {
+      "description": "Path of the registry key the list is in.",
+      "example": "Software\\Microsoft\\Windows\\CurrentVersion\\CloudStore\\Store\\Cache\\DefaultAccount\\$$windows.data.taskflow.shellactivities\\Current"
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "artifact_id": "xprotect_events",
+  "row": "One row for each thing the Mac's built-in malware protection noted a program doing.",
+  "columns": {
+    "event_id": {
+      "description": "The row's number in the protection's table of events.",
+      "example": "12"
+    },
+    "time": {
+      "description": "When the event was noted. Text that could not be read as a date is given as it is.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "rule": {
+      "description": "The rule the program broke.",
+      "example": "macOS.Example.Rule"
+    },
+    "path": {
+      "description": "The full path of the program the event is about.",
+      "example": "/Users/ada/Downloads/tool"
+    },
+    "signing_id": {
+      "description": "The program's code signing identifier.",
+      "example": "com.example.tool"
+    },
+    "team_id": {
+      "description": "The developer team that signed the program.",
+      "example": "ABCDE12345"
+    },
+    "cdhash": {
+      "description": "The hash of the program's code signature.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "sha256": {
+      "description": "The SHA-256 of the program, as the record has it.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "notarized": {
+      "description": "True if the record says the program was notarized by Apple.",
+      "example": "false"
+    },
+    "responsible_path": {
+      "description": "The full path of the program that answers for it.",
+      "example": "/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal"
+    },
+    "responsible_signing_id": {
+      "description": "The responsible program's code signing identifier.",
+      "example": "com.apple.Terminal"
+    },
+    "responsible_team_id": {
+      "description": "The developer team that signed the responsible program.",
+      "example": "FGHIJ67890"
+    },
+    "responsible_cdhash": {
+      "description": "The hash of the responsible program's code signature.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "responsible_sha256": {
+      "description": "The SHA-256 of the responsible program, as the record has it.",
+      "example": "4444444444444444444444444444444444444444444444444444444444444444"
+    },
+    "responsible_notarized": {
+      "description": "True if the record says the responsible program was notarized by Apple.",
+      "example": "true"
+    },
+    "reported": {
+      "description": "True if the record says the event was reported to Apple.",
+      "example": "false"
+    },
+    "details": {
+      "description": "Every other column the record holds that is not empty, by name.",
+      "example": "profile: default"
+    }
+  }
+}

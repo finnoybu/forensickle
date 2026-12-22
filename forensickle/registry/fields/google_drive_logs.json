@@ -1,0 +1,114 @@
+{
+  "artifact_id": "google_drive_logs",
+  "row": "One row for each file or folder Google Drive for desktop knows of in an account's drive, and one for each entry of the program's own log.",
+  "columns": {
+    "account": {
+      "description": "The account's folder name, which is the account's number. Empty for a log row.",
+      "example": "100000000000000000001"
+    },
+    "record": {
+      "description": "`item` for a file or folder Drive knows of, `log` for a line of the program's log. Empty on a row that only reports an error.",
+      "example": "item"
+    },
+    "stable_id": {
+      "description": "Drive's number for the item on this machine.",
+      "example": "1042"
+    },
+    "cloud_id": {
+      "description": "The item's identifier in the cloud.",
+      "example": "1AbCdEfGhIjKlMnOpQrStUvWxYz012345"
+    },
+    "name": {
+      "description": "The item's name.",
+      "example": "budget.xlsx"
+    },
+    "path": {
+      "description": "The item's folders from the top of the drive down, ending in its name, joined by backslashes.",
+      "example": "My Drive\\Finance\\budget.xlsx"
+    },
+    "is_folder": {
+      "description": "True if the item is a folder.",
+      "example": "false"
+    },
+    "mime_type": {
+      "description": "The item's content type as Drive has it.",
+      "example": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    },
+    "size": {
+      "description": "The file's size in bytes.",
+      "example": "48213"
+    },
+    "modified": {
+      "description": "When the item was last modified, as Drive has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "viewed_by_me": {
+      "description": "When the account's owner last viewed the item.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "shared_with_me": {
+      "description": "When the item was shared with the account.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "trashed": {
+      "description": "True if the item is in the drive's bin.",
+      "example": "false"
+    },
+    "starred": {
+      "description": "True if the item is starred.",
+      "example": "false"
+    },
+    "is_owner": {
+      "description": "True if the account owns the item.",
+      "example": "true"
+    },
+    "is_tombstone": {
+      "description": "True if the row is a marker left for an item that has been removed.",
+      "example": "false"
+    },
+    "local_inserted": {
+      "description": "When this machine first learnt of the item.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "local_content_modified": {
+      "description": "When the item's content was changed on this machine.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "trashed_locally": {
+      "description": "True if the item was deleted on this machine.",
+      "example": "true"
+    },
+    "trashed_locally_name": {
+      "description": "The name the item was given in the bin when it was deleted on this machine.",
+      "example": "budget (1).xlsx"
+    },
+    "zone_identifier": {
+      "description": "The mark of origin Drive keeps for a file it downloaded, as stored.",
+      "example": "[ZoneTransfer]\nZoneId=3"
+    },
+    "timestamp": {
+      "description": "For a log row, the time written at the start of the line.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "level": {
+      "description": "For a log row, the letter for the level that follows the time.",
+      "example": "I"
+    },
+    "thread": {
+      "description": "For a log row, the thread named in square brackets.",
+      "example": "4242:NonCelloThread"
+    },
+    "location": {
+      "description": "For a log row, the place in the program's code: file, line and function.",
+      "example": "sync_engine.cc:117:Start"
+    },
+    "message": {
+      "description": "For a log row, the text. Lines with no time of their own are joined to the entry before.",
+      "example": "Sync started for account"
+    },
+    "error": {
+      "description": "Why a database or one of its tables could not be read. Empty otherwise.",
+      "example": "the table items could not be read"
+    }
+  }
+}

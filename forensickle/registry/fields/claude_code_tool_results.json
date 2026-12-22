@@ -1,0 +1,89 @@
+{
+  "artifact_id": "claude_code_tool_results",
+  "row": "One row for each tool output Claude Code kept whole in a session's `tool-results` folder, and each one a transcript records that is no longer there.",
+  "columns": {
+    "source": {
+      "description": "The output file's full path. For a `missing` row, the transcript that says the output was kept.",
+      "example": "/Users/ada/.claude/projects/-Users-ada-site/0a1b2c3d-0000-0000-0000-000000000001/tool-results/toolu_01.txt"
+    },
+    "path": {
+      "description": "Where the output is kept, or for a `missing` row where the transcript says it was put.",
+      "example": "/Users/ada/.claude/projects/-Users-ada-site/0a1b2c3d-0000-0000-0000-000000000001/tool-results/toolu_01.txt"
+    },
+    "state": {
+      "description": "`kept` (the file is there and a transcript names it), `kept_unnamed` (there, named by no transcript read) or `missing` (a transcript records it and it is not there).",
+      "example": "kept"
+    },
+    "project": {
+      "description": "The project folder the output is under, named for the folder worked in with other characters made dashes.",
+      "example": "-Users-ada-site"
+    },
+    "session_id": {
+      "description": "The session the output belongs to, from the folder it is under.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "name": {
+      "description": "The output file's name.",
+      "example": "toolu_01.txt"
+    },
+    "extension": {
+      "description": "The ending of the file's name after its last dot, in lower case.",
+      "example": "txt"
+    },
+    "tool_use_id": {
+      "description": "The tool call the output answers, from the transcript line that records where the output was put.",
+      "example": "toolu_0000000000000000000001"
+    },
+    "recorded_size": {
+      "description": "The size of the output in bytes, as that transcript line says it.",
+      "example": "48213"
+    },
+    "named_in": {
+      "description": "The transcript that names the file, by its full path.",
+      "example": "/Users/ada/.claude/projects/-Users-ada-site/0a1b2c3d-0000-0000-0000-000000000001.jsonl"
+    },
+    "line": {
+      "description": "The number of the transcript line that records the output, or else of the first line that names it, counted from 1.",
+      "example": "212"
+    },
+    "timestamp": {
+      "description": "The time that transcript line carries.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "times_named": {
+      "description": "How many transcript lines name the file.",
+      "example": "2"
+    },
+    "size": {
+      "description": "The size of the output file in bytes, counted from the bytes read when it was hashed.",
+      "example": "2048"
+    },
+    "created": {
+      "description": "When the output file was made, as the file system has it.",
+      "example": "2026-03-04 09:10:02 UTC"
+    },
+    "modified": {
+      "description": "When the output file was last written to, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "When the output file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "changed": {
+      "description": "When the output file's file system record was last changed, where the file system keeps that time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "sha256": {
+      "description": "The SHA-256 of the output file.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "is_text": {
+      "description": "True if the output's bytes are valid UTF-8 text, false if not.",
+      "example": "true"
+    },
+    "text": {
+      "description": "The whole output, where it is text."
+    }
+  }
+}

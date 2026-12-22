@@ -1,0 +1,46 @@
+{
+  "artifact_id": "applet_history",
+  "row": "One row for each entry in a list kept by the Management Console, Paint, WordPad or the Registry Editor, for each user.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if its transaction logs were applied first, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose registry hive the row was read from, taken from the name of its profile folder.",
+      "example": "ada"
+    },
+    "program": {
+      "description": "The program that kept the list: `Management Console`, `Paint`, `WordPad` or `Registry Editor`.",
+      "example": "Paint"
+    },
+    "list": {
+      "description": "Which list the entry is from: `recent_files`, or for the Registry Editor `last_key` (the key showing when it was last closed) or `favorites` (keys the user marked).",
+      "example": "recent_files"
+    },
+    "key_path": {
+      "description": "The registry key the list is kept in, from the hive's root.",
+      "example": "Software\\Microsoft\\Windows\\CurrentVersion\\Applets\\Paint\\Recent File List"
+    },
+    "key_last_write": {
+      "description": "When the registry key was last written. The registry keeps one time for a key, not one for each value.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "The name of the registry value holding the entry, as stored. For a Registry Editor favorite, the name the user gave it.",
+      "example": "File1"
+    },
+    "position": {
+      "description": "The number in the value's name, 1 being the most recent. Empty for `last_key` and `favorites`.",
+      "example": "1"
+    },
+    "path": {
+      "description": "The file that was opened, or for the Registry Editor the registry key.",
+      "example": "C:\\Users\\ada\\Pictures\\badge.png"
+    },
+    "last_used": {
+      "description": "The key's last write, given only for the most recent file of a list and for `last_key`. Empty for every other entry.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

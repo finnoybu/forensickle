@@ -1,0 +1,260 @@
+{
+  "artifact_id": "crash_reports",
+  "row": "One row for each crash or diagnostic report macOS wrote, and on Linux for each core file systemd-coredump kept and each apport report.",
+  "columns": {
+    "path": {
+      "description": "The report or core file this row was read from, by its full path on the machine.",
+      "example": "/Library/Logs/DiagnosticReports/notes-2026-03-04-091244.ips"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "notes-2026-03-04-091244.ips"
+    },
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the source file in bytes.",
+      "example": "48213"
+    },
+    "report_type": {
+      "description": "On macOS, the kind of report: `crash`, `hang`, `jetsam` (memory ran out), `diagnostic` (a program used too much of something), `panic` or `other`. Worked out from `bug_type` or the file's ending.",
+      "example": "crash"
+    },
+    "bug_type": {
+      "description": "On macOS, the number macOS gave the kind of report.",
+      "example": "309"
+    },
+    "time": {
+      "description": "When the crash or event happened. On Linux, from the core file's name, and empty for apport reports.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "launched": {
+      "description": "On macOS, when the program was started.",
+      "example": "2026-03-04 08:55:10 UTC"
+    },
+    "incident_id": {
+      "description": "On macOS, the identifier macOS gave the incident.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "os_version": {
+      "description": "On macOS, the version of macOS the report names.",
+      "example": "macOS 15.3 (24D60)"
+    },
+    "process_name": {
+      "description": "On macOS, the name of the program the report is about. For a jetsam report, the largest process.",
+      "example": "notes"
+    },
+    "process_path": {
+      "description": "On macOS, the full path of the program.",
+      "example": "/Applications/Notes.app/Contents/MacOS/notes"
+    },
+    "bundle_id": {
+      "description": "On macOS, the program's bundle identifier.",
+      "example": "com.example.notes"
+    },
+    "app_version": {
+      "description": "On macOS, the program's version.",
+      "example": "4.2"
+    },
+    "build_version": {
+      "description": "On macOS, the program's build number.",
+      "example": "1204"
+    },
+    "pid": {
+      "description": "The process number of the program the report is about.",
+      "example": "4242"
+    },
+    "user_id": {
+      "description": "On macOS, the numeric user the program ran as.",
+      "example": "501"
+    },
+    "parent_process": {
+      "description": "On macOS, the name of the process that started the program.",
+      "example": "launchd"
+    },
+    "parent_pid": {
+      "description": "On macOS, the process number of that parent.",
+      "example": "1"
+    },
+    "responsible_process": {
+      "description": "On macOS, the name of the process macOS holds to answer for the program.",
+      "example": "Terminal"
+    },
+    "responsible_pid": {
+      "description": "On macOS, the process number of the responsible process.",
+      "example": "812"
+    },
+    "exception_type": {
+      "description": "On macOS, the kind of exception that ended the program.",
+      "example": "EXC_BAD_ACCESS"
+    },
+    "exception_signal": {
+      "description": "On macOS, the signal that went with the exception.",
+      "example": "SIGSEGV"
+    },
+    "exception_codes": {
+      "description": "On macOS, the exception's codes as the report gives them.",
+      "example": "0x0000000000000001, 0x0000000000000010"
+    },
+    "crashed_thread": {
+      "description": "On macOS, the number of the thread the program ended in.",
+      "example": "3"
+    },
+    "termination": {
+      "description": "On macOS, why the program was ended: the namespace, what it said and, where given, the process that ended it.",
+      "example": "SIGNAL: Segmentation fault: 11, by exc handler"
+    },
+    "signing_id": {
+      "description": "On macOS, the program's code signing identifier.",
+      "example": "com.example.notes"
+    },
+    "team_id": {
+      "description": "On macOS, the developer team that signed the program.",
+      "example": "ABCDE12345"
+    },
+    "cpu_type": {
+      "description": "On macOS, the processor type the program ran as.",
+      "example": "ARM-64"
+    },
+    "translated": {
+      "description": "On macOS, true if the program ran under translation (Rosetta).",
+      "example": "false"
+    },
+    "event": {
+      "description": "On macOS, for a diagnostic report, what was used too much.",
+      "example": "cpu usage"
+    },
+    "action_taken": {
+      "description": "On macOS, for a diagnostic report, what macOS did about it.",
+      "example": "none"
+    },
+    "record": {
+      "description": "On Linux, `coredump` for a core file systemd-coredump kept, `apport` for an Ubuntu apport `.crash` report.",
+      "example": "coredump"
+    },
+    "program": {
+      "description": "On Linux, the name of the process that crashed, from the core file's name or its notes. For apport, the file name of `executable_path`.",
+      "example": "notesd"
+    },
+    "executable_path": {
+      "description": "On Linux, the program's path: the first file the core had mapped, or apport's `ExecutablePath`.",
+      "example": "/usr/bin/notesd"
+    },
+    "command_line": {
+      "description": "On Linux, the program's command line. From a core, only its first 80 bytes.",
+      "example": "/usr/bin/notesd --config /etc/notesd.conf"
+    },
+    "ppid": {
+      "description": "On Linux, the process number of the program's parent.",
+      "example": "1"
+    },
+    "uid": {
+      "description": "On Linux, the numeric user the program ran as.",
+      "example": "1000"
+    },
+    "gid": {
+      "description": "On Linux, the numeric group the program ran as.",
+      "example": "1000"
+    },
+    "boot_id": {
+      "description": "On Linux, the identifier of the boot the crash happened in, from the core file's name.",
+      "example": "0a1b2c3d000000000000000000000001"
+    },
+    "date_text": {
+      "description": "On Linux, an apport report's `Date` as written, which is in the machine's local time.",
+      "example": "Wed Mar  4 09:12:44 2026"
+    },
+    "signal": {
+      "description": "On Linux, the number of the signal that ended the program.",
+      "example": "11"
+    },
+    "signal_name": {
+      "description": "On Linux, the name of that signal.",
+      "example": "SIGSEGV"
+    },
+    "signal_code": {
+      "description": "On Linux, the signal's code from the core. Above 0 the kernel raised it for a fault, 0 or below another process sent it.",
+      "example": "1"
+    },
+    "fault_address": {
+      "description": "On Linux, the memory address that was touched, for a fault the kernel raised.",
+      "example": "0x7f0000001000"
+    },
+    "sender_pid": {
+      "description": "On Linux, the process number of the process that sent the signal, where one did.",
+      "example": "3310"
+    },
+    "sender_uid": {
+      "description": "On Linux, the numeric user of the process that sent the signal.",
+      "example": "0"
+    },
+    "compression": {
+      "description": "On Linux, how the core file is compressed: `zst`, `xz`, `lz4` or `none`. An `lz4` core is described from its name alone.",
+      "example": "zst"
+    },
+    "mapped_files": {
+      "description": "On Linux, every file the program had mapped into memory, each once, in the order first mapped.",
+      "example": "/usr/bin/notesd, /usr/lib/x86_64-linux-gnu/libc.so.6"
+    },
+    "problem_type": {
+      "description": "On Linux, an apport report's `ProblemType`.",
+      "example": "Crash"
+    },
+    "package": {
+      "description": "On Linux, the package apport says the program belongs to.",
+      "example": "notesd 1.4-2"
+    },
+    "core_included": {
+      "description": "On Linux, for an apport report, true if the report holds the core.",
+      "example": "true"
+    },
+    "report": {
+      "description": "On Linux, every other field of an apport report as written. Encoded fields such as the core are given as their size only."
+    },
+    "on_disk_found": {
+      "description": "True if the program named in `executable_path` was at its path when the agent looked, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size in bytes of the file found at that path.",
+      "example": "184320"
+    },
+    "on_disk_modified": {
+      "description": "When the contents of the file found at that path last changed.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found at that path was created.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found at that path was last read, as far as the file system records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found at that path last changed: contents, name, attributes or permissions.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 hash of the file found at that path. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 hash of the file found at that path. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 hash of the file found at that path. Empty if it could not be read.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "True if what the artifact recorded about the file still matches the file found. Empty here, since nothing recorded can be checked."
+    }
+  }
+}

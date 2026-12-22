@@ -1,0 +1,62 @@
+{
+  "artifact_id": "adobe_recent_files",
+  "row": "One row for each file in a user's Adobe Acrobat or Reader list of recently opened files.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose registry hive the row was read from.",
+      "example": "ada"
+    },
+    "product": {
+      "description": "The Adobe product the list belongs to, from the name of its registry key.",
+      "example": "Acrobat Reader"
+    },
+    "version": {
+      "description": "The product version the list is kept under, from the name of its registry key.",
+      "example": "DC"
+    },
+    "position": {
+      "description": "The entry's number in the list. 1 is the most recently opened.",
+      "example": "1"
+    },
+    "full_path": {
+      "description": "The file's path as Acrobat writes it, with forward slashes and the drive letter as a folder.",
+      "example": "/C/Users/ada/Documents/report.pdf"
+    },
+    "last_opened": {
+      "description": "When the file was last opened, worked out from `last_opened_text`. Empty for versions before Acrobat DC, which store no time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_opened_text": {
+      "description": "The last opened time as Acrobat stored it, in PDF date form with its time zone offset.",
+      "example": "D:20260304041244-05'00'"
+    },
+    "file_name": {
+      "description": "The file's name as Acrobat stored it.",
+      "example": "report.pdf"
+    },
+    "file_size": {
+      "description": "The file's size in bytes as Acrobat stored it.",
+      "example": "482113"
+    },
+    "file_source": {
+      "description": "Where Acrobat says the file came from, as stored.",
+      "example": "local"
+    },
+    "page_count": {
+      "description": "The number of pages in the document.",
+      "example": "12"
+    },
+    "key_path": {
+      "description": "The registry key the row was read from, by its path within the hive.",
+      "example": "Software\\Adobe\\Acrobat Reader\\DC\\AVGeneral\\cRecentFiles\\c1"
+    },
+    "key_last_write": {
+      "description": "When that registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

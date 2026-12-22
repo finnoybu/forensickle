@@ -1,0 +1,86 @@
+{
+  "artifact_id": "file_listing",
+  "row": "One row for each file, folder, link or other thing on the machine's own volumes, as the file system has it at collection.",
+  "columns": {
+    "path": {
+      "description": "Its full path.",
+      "example": "/Users/ada/Documents/report.pdf"
+    },
+    "name": {
+      "description": "Its own name, without the folder.",
+      "example": "report.pdf"
+    },
+    "kind": {
+      "description": "`file`, `folder`, `link`, `socket`, `pipe`, `device` or `other`.",
+      "example": "file"
+    },
+    "size": {
+      "description": "Its size in bytes. A folder's is the size of its own entry, not of what it holds.",
+      "example": "48211"
+    },
+    "created": {
+      "description": "When it was made, as the file system has it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When its contents were last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "When it was last read.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "changed": {
+      "description": "When its record in the file system last changed, which no ordinary program can set.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "owner_id": {
+      "description": "The owner's user number.",
+      "example": "501"
+    },
+    "owner": {
+      "description": "The owner's account name, where the number has one.",
+      "example": "ada"
+    },
+    "group_id": {
+      "description": "The group's number.",
+      "example": "20"
+    },
+    "group": {
+      "description": "The group's name, where the number has one.",
+      "example": "staff"
+    },
+    "mode": {
+      "description": "The permissions as four octal digits, with the set-user, set-group and sticky bits.",
+      "example": "0644"
+    },
+    "inode": {
+      "description": "Its inode number in the file system.",
+      "example": "12345678"
+    },
+    "link_target": {
+      "description": "For a link, what it leads to, as written in the link.",
+      "example": "../shared/report.pdf"
+    },
+    "flags": {
+      "description": "The file system's flags as words: `hidden`, `immutable`, `append_only`, `compressed`, `restricted`, `no_dump`, and `dot` for a name that begins with a dot.",
+      "example": "hidden, dot"
+    },
+    "program": {
+      "description": "True if the file begins as a program does (Mach-O, ELF or a Windows program). Empty otherwise.",
+      "example": "true"
+    },
+    "md5": {
+      "description": "The MD5 of a program. Empty for anything else, and for a program larger than 512 MiB.",
+      "example": "11111111111111111111111111111111"
+    },
+    "sha1": {
+      "description": "The SHA-1 of a program. Empty for anything else, and for a program larger than 512 MiB.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "sha256": {
+      "description": "The SHA-256 of a program. Empty for anything else, and for a program larger than 512 MiB.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    }
+  }
+}

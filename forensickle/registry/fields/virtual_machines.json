@@ -1,0 +1,221 @@
+{
+  "artifact_id": "virtual_machines",
+  "row": "One row for each thing libvirt or VirtualBox keeps about a virtual machine: the machine itself, a disk, a shared folder, a network adapter, a forwarded port, a snapshot, a network, an address given, or a line of a log.",
+  "columns": {
+    "path": {
+      "description": "The full path of the settings, status or log file the row was read from.",
+      "example": "/etc/libvirt/qemu/build-vm.xml"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "build-vm.xml"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "record": {
+      "description": "What the row is: `machine`, `disk`, `saved_state`, `shared_folder`, `adapter`, `port_forward`, `passthrough`, `snapshot`, `registration`, `network`, `lease` or `log`.",
+      "example": "disk"
+    },
+    "hypervisor": {
+      "description": "`libvirt` or `virtualbox`.",
+      "example": "libvirt"
+    },
+    "machine": {
+      "description": "The name of the virtual machine the row is about.",
+      "example": "build-vm"
+    },
+    "machine_uuid": {
+      "description": "The virtual machine's identifier.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "previous_copy": {
+      "description": "For VirtualBox, true where the row comes from the copy of a file kept from before its last change (`-prev`).",
+      "example": "false"
+    },
+    "registered": {
+      "description": "For a VirtualBox `machine`, true if its person's list of machines still names it, false if it was taken off the list and left on disk.",
+      "example": "true"
+    },
+    "os_type": {
+      "description": "For a `machine`, the kind of system it is set up for. For libvirt, the architecture, machine type and type of its `os` setting.",
+      "example": "x86_64 pc-q35-10.0 hvm"
+    },
+    "memory_mb": {
+      "description": "For a `machine`, the memory it is given, in mebibytes.",
+      "example": "4096"
+    },
+    "cpus": {
+      "description": "For a `machine`, how many processors it is given.",
+      "example": "2"
+    },
+    "state": {
+      "description": "The machine's state, as the file gives it: of a libvirt machine now, of a machine when a snapshot was taken, or in a `log` row `starting`, `shutting down` or the state VirtualBox changed to.",
+      "example": "running"
+    },
+    "reason": {
+      "description": "Why the machine is in that state, as libvirt gives it. For a log's `shutting down` row, the reason given, such as `destroyed`, `shutdown` or `saved`.",
+      "example": "destroyed"
+    },
+    "process_id": {
+      "description": "For a libvirt machine that is running, the id of its process.",
+      "example": "4312"
+    },
+    "description": {
+      "description": "The description written for a machine or a snapshot.",
+      "example": "Before the upgrade"
+    },
+    "settings_file": {
+      "description": "For a `registration`, the path of the machine's settings file as the VirtualBox list names it.",
+      "example": "/home/ada/VirtualBox VMs/build-vm/build-vm.vbox"
+    },
+    "disk_path": {
+      "description": "For a `disk`, the path of the disk image, made whole where it was written relative to the settings. For a `saved_state`, the file of the machine's saved memory.",
+      "example": "/var/lib/libvirt/images/build-vm.qcow2"
+    },
+    "disk_format": {
+      "description": "For a `disk`, the format of the image, as written.",
+      "example": "qcow2"
+    },
+    "device": {
+      "description": "For a `disk`, where it is attached. For an `adapter`, the interface or bridge it is joined to. For a `passthrough`, the device given to the virtual machine.",
+      "example": "disk vda"
+    },
+    "read_only": {
+      "description": "For a `disk`, true if the virtual machine cannot write to it.",
+      "example": "false"
+    },
+    "host_path": {
+      "description": "For a `shared_folder`, the folder of this machine the virtual one can reach.",
+      "example": "/home/ada/shared"
+    },
+    "guest_name": {
+      "description": "For a `shared_folder`, what the guest calls it. For a `lease`, the host name the guest gave.",
+      "example": "shared"
+    },
+    "writable": {
+      "description": "For a `shared_folder`, true if the virtual machine can write to it.",
+      "example": "true"
+    },
+    "mac": {
+      "description": "The network hardware address of an `adapter`, or the one a `lease` was given to.",
+      "example": "52:54:00:12:34:56"
+    },
+    "network": {
+      "description": "For an `adapter`, what it is joined to: `nat`, `bridged`, a libvirt network's name and the like. For a `network`, its name.",
+      "example": "default"
+    },
+    "bridge": {
+      "description": "For a libvirt `network`, the name of its bridge.",
+      "example": "virbr0"
+    },
+    "forward_mode": {
+      "description": "For a libvirt `network`, how it forwards traffic, as written. `nat` where forwarding is set and no mode is named.",
+      "example": "nat"
+    },
+    "address_range": {
+      "description": "For a `network`, its address and mask and the range its DHCP server gives out.",
+      "example": "192.0.2.1/255.255.255.0, DHCP 192.0.2.100 to 192.0.2.200"
+    },
+    "protocol": {
+      "description": "For a `port_forward`, the protocol.",
+      "example": "tcp"
+    },
+    "host_ip": {
+      "description": "For a `port_forward`, the address of this machine the port is on.",
+      "example": "127.0.0.1"
+    },
+    "host_port": {
+      "description": "For a `port_forward`, the port of this machine.",
+      "example": "2222"
+    },
+    "guest_ip": {
+      "description": "For a `port_forward`, the virtual machine's address the port is passed to.",
+      "example": "10.0.2.15"
+    },
+    "guest_port": {
+      "description": "For a `port_forward`, the virtual machine's port.",
+      "example": "22"
+    },
+    "ip_address": {
+      "description": "For a `lease`, the address libvirt's DHCP server gave.",
+      "example": "192.0.2.123"
+    },
+    "expires": {
+      "description": "For a `lease`, when it runs out.",
+      "example": "2026-03-04 10:12:44 UTC"
+    },
+    "snapshot": {
+      "description": "For a `snapshot`, its name.",
+      "example": "before-upgrade"
+    },
+    "time": {
+      "description": "For a `snapshot`, when it was taken. For a VirtualBox `machine`, when its state last changed. For a `log` row, when the line was written, where that can be told.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_text": {
+      "description": "For VirtualBox, that time as written: the stamp in the settings, or in a log how long after the log was opened the line was written.",
+      "example": "00:00:25.567931"
+    },
+    "line": {
+      "description": "For a `log` row, the line's number in the file, counted from 1.",
+      "example": "88"
+    },
+    "text": {
+      "description": "For a `log` row, the line as written, with the command's lines for a start. For a `lease`, the lease as the file has it.",
+      "example": "2026-03-04 09:12:44.120+0000: shutting down, reason=destroyed"
+    },
+    "command_line": {
+      "description": "For a libvirt log's `starting` row, the command QEMU was started with.",
+      "example": "/usr/bin/qemu-system-x86_64 -name guest=build-vm -m 4096"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at the path in `disk_path` now, false if not. Empty if nobody looked.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "That file's size in bytes, as it is now.",
+      "example": "18288"
+    },
+    "on_disk_modified": {
+      "description": "When that file's contents last changed.",
+      "example": "2025-10-11 07:20:03 UTC"
+    },
+    "on_disk_created": {
+      "description": "When that file was created.",
+      "example": "2025-10-11 07:20:03 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When that file was last read.",
+      "example": "2026-03-04 03:15:00 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When that file's record in the file system last changed: contents, name, attributes or permissions.",
+      "example": "2025-10-11 07:20:04 UTC"
+    },
+    "on_disk_md5": {
+      "description": "That file's MD5 hash. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "That file's SHA-1 hash. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "That file's SHA-256 hash. Empty if it could not be read.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "Whether what the row recorded of the file still matches it. Empty here, as the settings record nothing of the file to check."
+    }
+  }
+}

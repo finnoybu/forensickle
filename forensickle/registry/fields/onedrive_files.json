@@ -1,0 +1,122 @@
+{
+  "artifact_id": "onedrive_files",
+  "row": "One row for each file, folder, synced library and service request in an account's OneDrive sync database. `record` says which.",
+  "columns": {
+    "account": {
+      "description": "The name of the account's settings folder, such as `Personal` or `Business1`.",
+      "example": "Business1"
+    },
+    "record": {
+      "description": "`file` or `folder` for an item OneDrive syncs, `scope` for a synced library, `operation` for a request made of the service. Empty on a row that only reports an error.",
+      "example": "file"
+    },
+    "resource_id": {
+      "description": "OneDrive's identifier for the file or folder.",
+      "example": "0A1B2C3D0A1B2C3D!1042"
+    },
+    "parent_resource_id": {
+      "description": "OneDrive's identifier for the folder the item is in.",
+      "example": "0A1B2C3D0A1B2C3D!101"
+    },
+    "name": {
+      "description": "The file's or folder's name.",
+      "example": "budget.xlsx"
+    },
+    "path": {
+      "description": "Where the item is on this machine, worked out from its folders and the folder its library is synced to. From the library down where that folder is unknown.",
+      "example": "C:\\Users\\ada\\OneDrive\\Finance\\budget.xlsx"
+    },
+    "size": {
+      "description": "The file's size in bytes. Files only.",
+      "example": "48213"
+    },
+    "last_change": {
+      "description": "When the file last changed, as OneDrive has it. Files only.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "etag": {
+      "description": "OneDrive's version mark for the item.",
+      "example": "\"{0A1B2C3D-0000-0000-0000-000000000001},3\""
+    },
+    "status": {
+      "description": "The item's state, as the number OneDrive keeps.",
+      "example": "2"
+    },
+    "shared": {
+      "description": "True if OneDrive marks the item as shared.",
+      "example": "false"
+    },
+    "locally_deleted": {
+      "description": "True if OneDrive marks the item as deleted on this machine.",
+      "example": "false"
+    },
+    "server_deleted": {
+      "description": "True if OneDrive marks the item as deleted in the cloud.",
+      "example": "false"
+    },
+    "local_hash": {
+      "description": "The hash OneDrive took of the file, in hex. Files only.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "created_by": {
+      "description": "Who created the file, as the service names them.",
+      "example": "Ada Example"
+    },
+    "modified_by": {
+      "description": "Who last modified the file, as the service names them.",
+      "example": "Grace Example"
+    },
+    "first_hydration": {
+      "description": "When a cloud-only file's content was first brought down to this machine.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_hydration": {
+      "description": "When a cloud-only file's content was last brought down to this machine.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "hydration_count": {
+      "description": "How many times the file's content was brought down.",
+      "example": "2"
+    },
+    "scope_id": {
+      "description": "The identifier of a synced library, on a `scope` row and on the `operation` rows made for it.",
+      "example": "0a1b2c3d00000000000000000000000001"
+    },
+    "web_url": {
+      "description": "For a `scope` row, the library's address.",
+      "example": "https://example.sharepoint.com/sites/finance/Shared Documents"
+    },
+    "local_folder": {
+      "description": "For a `scope` row, the folder on this machine the library is synced to.",
+      "example": "C:\\Users\\ada\\OneDrive - Example"
+    },
+    "timestamp": {
+      "description": "For an `operation` row, when the request was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "operation": {
+      "description": "For an `operation` row, the name of the request.",
+      "example": "DownloadFile"
+    },
+    "result_code": {
+      "description": "For an `operation` row, the number the request was answered with.",
+      "example": "0"
+    },
+    "bytes": {
+      "description": "For an `operation` row, the size in bytes the request records.",
+      "example": "48213"
+    },
+    "scenario": {
+      "description": "For an `operation` row, the name of the scenario the request was part of.",
+      "example": "FullFileDownload"
+    },
+    "resync_state": {
+      "description": "The item's `resyncState` number, as OneDrive keeps it.",
+      "example": "0"
+    },
+    "error": {
+      "description": "Why a database or one of its tables could not be read. Empty otherwise.",
+      "example": "the table od_ClientFile_Records could not be read"
+    }
+  }
+}

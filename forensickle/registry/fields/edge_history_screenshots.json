@@ -1,0 +1,38 @@
+{
+  "artifact_id": "edge_history_screenshots",
+  "row": "One row for each picture Edge took of a page visited, kept in its `History` database.",
+  "columns": {
+    "browser": {
+      "description": "The browser the file belongs to: `chrome`, `edge`, `brave` or `opera`.",
+      "example": "edge"
+    },
+    "profile": {
+      "description": "The browser profile the file is in, by its folder name.",
+      "example": "Default"
+    },
+    "visit_id": {
+      "description": "The number of the visit the picture is of, in Edge's history.",
+      "example": "1042"
+    },
+    "visit_time": {
+      "description": "When that visit was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "url": {
+      "description": "The address of the page visited.",
+      "example": "https://www.example.com/news"
+    },
+    "title": {
+      "description": "The page's title.",
+      "example": "Example News"
+    },
+    "image_size": {
+      "description": "The size of the picture, in bytes.",
+      "example": "48211"
+    },
+    "image_sha256": {
+      "description": "The SHA-256 of the picture.",
+      "example": "2222222222222222222222222222222222222222222222222222222222222222"
+    }
+  }
+}

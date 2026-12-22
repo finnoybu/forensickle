@@ -1,0 +1,34 @@
+{
+  "artifact_id": "antigravity_history",
+  "row": "One row for each line of Antigravity CLI's prompt history, `history.jsonl`: one thing typed at the prompt.",
+  "columns": {
+    "line": {
+      "description": "The line's number in the history file, counting from 1.",
+      "example": "14"
+    },
+    "timestamp": {
+      "description": "When the line was typed, from its `timestamp`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "display": {
+      "description": "What was typed, as the file keeps it.",
+      "example": "add a contact page"
+    },
+    "workspace": {
+      "description": "The folder the program was working in when the line was typed.",
+      "example": "/Users/ada/work/site"
+    },
+    "conversation_id": {
+      "description": "The conversation the line was typed into, where the file says.",
+      "example": "3f2a0000-0000-0000-0000-000000000001"
+    },
+    "type": {
+      "description": "The kind of line, where the file says, such as `slash_command`.",
+      "example": "slash_command"
+    },
+    "raw": {
+      "description": "The line as written, given when it is not JSON or holds more than the columns here.",
+      "example": "{\"display\":\"/quit\",\"timestamp\":1772615564000,\"new\":1}"
+    }
+  }
+}

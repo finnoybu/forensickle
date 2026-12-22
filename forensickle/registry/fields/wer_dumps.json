@@ -1,0 +1,145 @@
+{
+  "artifact_id": "wer_dumps",
+  "row": "One row for each file Windows Error Reporting kept: a report, its metadata file, a memory dump, or anything else kept with a report.",
+  "columns": {
+    "file_accessed": {
+      "description": "When the file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "size": {
+      "description": "The size of the file in bytes.",
+      "example": "18233"
+    },
+    "record": {
+      "description": "What the file is: `report` for a `Report.wer`, `metadata` for a `WERInternalMetadata.xml`, `dump` for a memory dump, `file` for anything else.",
+      "example": "report"
+    },
+    "store": {
+      "description": "Where the file was kept: `archive`, `queue`, `temp`, `crash dumps` or `minidump`.",
+      "example": "archive"
+    },
+    "folder": {
+      "description": "For a file in the archive or the queue, the report's own folder, whose name gives the kind of event, the program and the report.",
+      "example": "AppCrash_example.exe_1111111111111111111111111111111111111111_0a1b2c3d"
+    },
+    "event_time": {
+      "description": "When the crash or hang happened.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "event_type": {
+      "description": "Windows' name for the kind of event, such as `APPCRASH`, `AppHangB1`, `MoAppCrash` or `BEX64`.",
+      "example": "APPCRASH"
+    },
+    "friendly_event_name": {
+      "description": "The kind of event in words, in the system's language.",
+      "example": "Stopped working"
+    },
+    "app_name": {
+      "description": "The program the report is about. On a `metadata` row, the name of its image file.",
+      "example": "example.exe"
+    },
+    "app_path": {
+      "description": "The file the program ran from.",
+      "example": "C:\\Users\\ada\\AppData\\Local\\Example\\example.exe"
+    },
+    "original_filename": {
+      "description": "The file name the program was built with.",
+      "example": "example.exe"
+    },
+    "application_identity": {
+      "description": "Windows' identifier for the program, as the report writes it.",
+      "example": "0000a1b2c3d4e5f60718293a4b5c6d7e8f90"
+    },
+    "sha1": {
+      "description": "The SHA-1 of the program file, taken from the target app identifier where Windows recorded one.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "target_app_id": {
+      "description": "The report's target app identifier, as Windows wrote it.",
+      "example": "W:0000a1b2c3d4e5f6!00001111111111111111111111111111111111111111!example.exe"
+    },
+    "target_app_version": {
+      "description": "The report's target app version, as Windows wrote it.",
+      "example": "2026//03//01:10:00:00!1a2b3!example.exe"
+    },
+    "report_id": {
+      "description": "The report's identifier.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "bucket_id": {
+      "description": "The identifier of the group Microsoft's service put the report in.",
+      "example": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    "report_type": {
+      "description": "The report's type, as the number recorded.",
+      "example": "2"
+    },
+    "report_status": {
+      "description": "The report's status, as the number recorded.",
+      "example": "268435456"
+    },
+    "upload_time": {
+      "description": "When the report was sent to Microsoft, as recorded.",
+      "example": "2026-03-04 09:14:02 UTC"
+    },
+    "is_fatal": {
+      "description": "True where the report says the event was fatal.",
+      "example": "true"
+    },
+    "fault_module": {
+      "description": "For a crash, the library or program it failed in.",
+      "example": "ntdll.dll"
+    },
+    "fault_module_version": {
+      "description": "The version of that library or program.",
+      "example": "10.0.22621.3155"
+    },
+    "exception_code": {
+      "description": "For a crash, the code of the exception.",
+      "example": "c0000005"
+    },
+    "exception_offset": {
+      "description": "For a crash, how far into the fault module it failed.",
+      "example": "000000000001a2b3"
+    },
+    "signature": {
+      "description": "Every value the report is identified by, by name.",
+      "example": "Application Name=example.exe, Fault Module Name=ntdll.dll"
+    },
+    "dynamic_signature": {
+      "description": "The further values the report carries about the system, by name.",
+      "example": "OS Version=10.0.22621.2.0.0.256.48, Locale ID=2057"
+    },
+    "loaded_modules": {
+      "description": "The path of every library the program had loaded.",
+      "example": "C:\\Windows\\System32\\ntdll.dll, C:\\Windows\\System32\\kernel32.dll"
+    },
+    "pid": {
+      "description": "On a `metadata` row, the number of the process that failed.",
+      "example": "4812"
+    },
+    "parent_image": {
+      "description": "On a `metadata` row, the image name of the process's parent.",
+      "example": "explorer.exe"
+    },
+    "parent_pid": {
+      "description": "On a `metadata` row, the number of the process's parent.",
+      "example": "3320"
+    },
+    "ancestors": {
+      "description": "On a `metadata` row, the chain of processes above it, each with its image and number.",
+      "example": "explorer.exe 3320, userinit.exe 3104"
+    },
+    "other": {
+      "description": "Every value of the file that is not given a column of its own, by name."
+    },
+    "dump_format": {
+      "description": "On a `dump` row, the kind of dump: `minidump`, `kernel dump, 64-bit` or `kernel dump, 32-bit`.",
+      "example": "minidump"
+    },
+    "dump_time": {
+      "description": "On a `dump` row, when a minidump says it was written.",
+      "example": "2026-03-04 09:12:45 UTC"
+    }
+  }
+}

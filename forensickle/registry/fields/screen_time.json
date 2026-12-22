@@ -1,0 +1,62 @@
+{
+  "artifact_id": "screen_time",
+  "row": "One row for each program or site in each stretch of time Screen Time counted.",
+  "columns": {
+    "application": {
+      "description": "The bundle identifier of the program the time was spent in.",
+      "example": "com.example.notes"
+    },
+    "domain": {
+      "description": "The site the time was spent on, where the row is for a site.",
+      "example": "example.com"
+    },
+    "category": {
+      "description": "The identifier of the usage category Screen Time put the program or site in.",
+      "example": "DH1003"
+    },
+    "seconds": {
+      "description": "The time spent in the program or on the site during the stretch, in seconds.",
+      "example": "1260"
+    },
+    "block_start": {
+      "description": "When the stretch of time began.",
+      "example": "2026-03-04 09:00:00 UTC"
+    },
+    "block_end": {
+      "description": "When the last event of the stretch was recorded.",
+      "example": "2026-03-04 09:58:31 UTC"
+    },
+    "notifications": {
+      "description": "How many notifications were counted for the program in the stretch.",
+      "example": "4"
+    },
+    "pickups": {
+      "description": "How many pickups of the device were counted for the program in the stretch.",
+      "example": "2"
+    },
+    "device_name": {
+      "description": "The name of the device the usage was on.",
+      "example": "Ada's MacBook Pro"
+    },
+    "device_identifier": {
+      "description": "Screen Time's identifier for that device.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "apple_id": {
+      "description": "The Apple ID of the person the usage belongs to.",
+      "example": "ada@example.com"
+    },
+    "given_name": {
+      "description": "That person's first name.",
+      "example": "Ada"
+    },
+    "family_name": {
+      "description": "That person's family name.",
+      "example": "Example"
+    },
+    "family_member_type": {
+      "description": "That person's place in the family sharing group, as Screen Time stores it.",
+      "example": "Adult"
+    }
+  }
+}

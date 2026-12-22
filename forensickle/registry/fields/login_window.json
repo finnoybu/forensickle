@@ -1,0 +1,85 @@
+{
+  "artifact_id": "login_window",
+  "row": "One row for each login window settings file: the machine's, and each user's.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/Library/Preferences/com.apple.loginwindow.plist"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "com.apple.loginwindow.plist"
+    },
+    "file_accessed": {
+      "description": "When the settings file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the settings file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the settings file, in bytes.",
+      "example": "1842"
+    },
+    "scope": {
+      "description": "`machine` for the machine's settings file, `user` for one in a user's folder.",
+      "example": "machine"
+    },
+    "last_user_name": {
+      "description": "The short name of the account that signed in last (`lastUserName`).",
+      "example": "ada"
+    },
+    "last_user": {
+      "description": "What the machine was doing when the file was written (`lastUser`): `loggedIn`, `Restart` or `Shutdown`.",
+      "example": "loggedIn"
+    },
+    "auto_login_user": {
+      "description": "The account signed in automatically at start-up, if one is set.",
+      "example": "ada"
+    },
+    "guest_enabled": {
+      "description": "True if the guest account may sign in.",
+      "example": "false"
+    },
+    "login_hook": {
+      "description": "The program set to run as root at each sign-in.",
+      "example": "/Users/ada/bin/login.sh"
+    },
+    "logout_hook": {
+      "description": "The program set to run as root at each sign-out.",
+      "example": "/Users/ada/bin/logout.sh"
+    },
+    "show_full_name": {
+      "description": "True if the window asks for a name and password and does not list the accounts.",
+      "example": "false"
+    },
+    "hide_local_users": {
+      "description": "The `Hide500Users` setting, true or false: whether local accounts are kept out of the window's list.",
+      "example": "false"
+    },
+    "hidden_users": {
+      "description": "The accounts kept out of the window's list (`HiddenUsersList`).",
+      "example": "support"
+    },
+    "recent_users": {
+      "description": "The accounts the window listed last (`RecentUsers`).",
+      "example": "ada, grace"
+    },
+    "login_window_text": {
+      "description": "The message the login window shows.",
+      "example": "Property of Example Corp"
+    },
+    "relaunch_apps": {
+      "description": "The applications to open again at the next sign-in, as written in the file."
+    },
+    "logout_reason": {
+      "description": "Why the last session ended, where the file says (`TALLogoutReason`).",
+      "example": "Shut Down"
+    },
+    "other_keys": {
+      "description": "The names of the file's keys that are not read into the columns here.",
+      "example": "OptimizerLastRunForBuild, MiniBuddyLaunch"
+    }
+  }
+}

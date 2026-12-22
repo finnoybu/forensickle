@@ -1,0 +1,240 @@
+{
+  "artifact_id": "services",
+  "row": "One row for each service or driver key under `Services`, in each control set of the SYSTEM hive.",
+  "columns": {
+    "hive_state": {
+      "description": "How the hive was read: `clean`, `logs_replayed` where its transaction logs were applied, or `logs_missing` where they were needed and not all found.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "The number N of the `ControlSet00N` the key is in.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "True if that control set is the one the system was using.",
+      "example": "true"
+    },
+    "deleted": {
+      "description": "True if the key is no longer in the hive and was recovered from space the hive has not yet reused. Its values may be missing or wrong.",
+      "example": "false"
+    },
+    "state": {
+      "description": "For a service in the control set in use, its state when collected, asked of the service manager: `stopped`, `running`, `start pending`, `stop pending`, `paused` and so on. Empty if it does not know the service.",
+      "example": "running"
+    },
+    "process_id": {
+      "description": "The number of the process the service is running in, if it is running.",
+      "example": "1284"
+    },
+    "controls_accepted": {
+      "description": "Which requests the running service takes, such as stop and pause, as the number of Windows' flags.",
+      "example": "5"
+    },
+    "name": {
+      "description": "The name of the key, which is the service's name.",
+      "example": "ExampleUpdater"
+    },
+    "key_last_write": {
+      "description": "When the service's key was last written. It moves when the service is created or reconfigured.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "display_name": {
+      "description": "The display name as stored, which is often a reference into a file and not text.",
+      "example": "@%SystemRoot%\\system32\\example.dll,-100"
+    },
+    "display_name_text": {
+      "description": "The display name in words: the stored text, what a reference carries after a semicolon, or what Windows resolves the reference to.",
+      "example": "Example Updater Service"
+    },
+    "description": {
+      "description": "The description as stored, which is often a reference into a file and not text.",
+      "example": "@%SystemRoot%\\system32\\example.dll,-101"
+    },
+    "description_text": {
+      "description": "The description in words, worked out the same way as `display_name_text`.",
+      "example": "Keeps Example software up to date."
+    },
+    "start": {
+      "description": "When the service starts, as the number stored: 0 to 4.",
+      "example": "2"
+    },
+    "start_name": {
+      "description": "When the service starts, in words: `boot`, `system`, `automatic`, `manual` or `disabled`.",
+      "example": "automatic"
+    },
+    "start_override": {
+      "description": "For some drivers, a second start setting that Windows uses in place of `start`. Empty if there is none.",
+      "example": "3"
+    },
+    "start_override_name": {
+      "description": "That second setting in the same words as `start_name`.",
+      "example": "manual"
+    },
+    "delayed_start": {
+      "description": "True if an automatic service waits until after startup. Empty if the key does not say.",
+      "example": "false"
+    },
+    "type": {
+      "description": "What kind of service or driver it is, as the number stored.",
+      "example": "16"
+    },
+    "type_name": {
+      "description": "The kind in words: `kernel driver`, `file system driver`, `own process`, `shared process` and so on, with `per user`, `instance` and `interactive` where they apply.",
+      "example": "own process"
+    },
+    "error_control": {
+      "description": "What Windows does if the service fails to start, as the number stored: 0 to 3.",
+      "example": "1"
+    },
+    "image_path": {
+      "description": "The command or driver file the service runs, as stored.",
+      "example": "\"C:\\Program Files\\Example\\updater.exe\" --service"
+    },
+    "service_dll": {
+      "description": "For a service hosted in a shared process, the library that is the service, from its `Parameters` key.",
+      "example": "%SystemRoot%\\System32\\example.dll"
+    },
+    "key_service_dll": {
+      "description": "A `ServiceDll` value in the service's own key, which a few services have as well or instead.",
+      "example": "%SystemRoot%\\System32\\example.dll"
+    },
+    "service_main": {
+      "description": "The entry point in the library, where one is named.",
+      "example": "ServiceMain"
+    },
+    "parameters_last_write": {
+      "description": "When the service's `Parameters` key was last written. A changed `ServiceDll` moves this and not `key_last_write`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "binary": {
+      "description": "The file that is the service's own code, worked out as an ordinary path: the service library if there is one, otherwise the program in `image_path` without its arguments.",
+      "example": "C:\\Program Files\\Example\\updater.exe"
+    },
+    "host_program": {
+      "description": "For a service that is a library, the program it runs inside, from `image_path`. Empty otherwise.",
+      "example": "C:\\Windows\\System32\\svchost.exe"
+    },
+    "account": {
+      "description": "The account the service runs as.",
+      "example": "LocalSystem"
+    },
+    "group": {
+      "description": "The service's load order group.",
+      "example": "NetworkProvider"
+    },
+    "depends_on_services": {
+      "description": "The services that must start first, separated by `; `.",
+      "example": "RpcSs; Tcpip"
+    },
+    "depends_on_groups": {
+      "description": "The load order groups that must start first, separated by `; `.",
+      "example": "NDIS"
+    },
+    "required_privileges": {
+      "description": "The privileges the service asks for, separated by `; `.",
+      "example": "SeChangeNotifyPrivilege; SeImpersonatePrivilege"
+    },
+    "sid_type": {
+      "description": "The service's SID type as a number: 0 none, 1 unrestricted, 3 restricted.",
+      "example": "1"
+    },
+    "launch_protected": {
+      "description": "How the service is protected as a number: 0 none, 1 Windows, 2 Windows light, 3 antimalware light.",
+      "example": "0"
+    },
+    "failure_reset_seconds": {
+      "description": "How long without a failure, in seconds, before the count of failures starts again.",
+      "example": "86400"
+    },
+    "failure_actions": {
+      "description": "What Windows does on the first, second and later failures, each with its delay.",
+      "example": "restart after 60000 ms; none"
+    },
+    "failure_command": {
+      "description": "The command run when the service fails, if one is set.",
+      "example": "C:\\Program Files\\Example\\recover.cmd"
+    },
+    "value_names": {
+      "description": "The name of every value the key holds, separated by `; `.",
+      "example": "DisplayName; ImagePath; ObjectName; Start; Type"
+    },
+    "on_disk_found": {
+      "description": "True if the file `binary` names is there now, false if not. Empty if nobody looked.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size of that file in bytes.",
+      "example": "184320"
+    },
+    "on_disk_modified": {
+      "description": "When that file's contents last changed.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_created": {
+      "description": "When that file was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When that file was last read, as far as Windows records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When that file's record in the file system last changed.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 of that file. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 of that file. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 of that file. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "on_disk_unchanged": {
+      "description": "Always empty in this table: the hive records nothing about the file `binary` names that could be checked against it."
+    },
+    "host_found": {
+      "description": "True if the file `host_program` names is there now, false if not. Empty if nobody looked.",
+      "example": "true"
+    },
+    "host_size": {
+      "description": "The size of the host program in bytes.",
+      "example": "57528"
+    },
+    "host_modified": {
+      "description": "When the host program's contents last changed.",
+      "example": "2025-09-10 03:14:00 UTC"
+    },
+    "host_created": {
+      "description": "When the host program's file was made.",
+      "example": "2025-09-10 03:14:00 UTC"
+    },
+    "host_accessed": {
+      "description": "When the host program was last read, as far as Windows records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "host_changed": {
+      "description": "When the host program's record in the file system last changed.",
+      "example": "2025-09-10 03:14:00 UTC"
+    },
+    "host_md5": {
+      "description": "The MD5 of the host program. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "host_sha1": {
+      "description": "The SHA-1 of the host program. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "host_sha256": {
+      "description": "The SHA-256 of the host program. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "host_unchanged": {
+      "description": "Always empty in this table: the hive records nothing about the host program that could be checked against it."
+    }
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "artifact_id": "messages",
+  "row": "One row for each message in the Messages database, and one for each thing that happened in a group such as a member being added or the group being renamed.",
+  "columns": {
+    "message_id": {
+      "description": "The message's row number in the Messages database.",
+      "example": "4812"
+    },
+    "guid": {
+      "description": "The message's own identifier.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "time": {
+      "description": "When the message was sent or received.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_read": {
+      "description": "When the message was read.",
+      "example": "2026-03-04 09:13:20 UTC"
+    },
+    "time_delivered": {
+      "description": "When the message was delivered.",
+      "example": "2026-03-04 09:12:46 UTC"
+    },
+    "from_me": {
+      "description": "True for a message the person sent, false for one they received.",
+      "example": "false"
+    },
+    "handle": {
+      "description": "The other party: a phone number or an address.",
+      "example": "grace@example.com"
+    },
+    "service": {
+      "description": "The service the message went by, as stored: `iMessage`, `SMS` or `RCS`.",
+      "example": "iMessage"
+    },
+    "chat": {
+      "description": "The identifier of the conversation the message is in.",
+      "example": "chat123456789012345678"
+    },
+    "chat_name": {
+      "description": "The conversation's name, where a group was given one.",
+      "example": "Project team"
+    },
+    "text": {
+      "description": "What was written. Taken from the message's archived body where its plain text is empty.",
+      "example": "Running ten minutes late"
+    },
+    "is_read": {
+      "description": "True if the message is marked as read.",
+      "example": "true"
+    },
+    "attachments": {
+      "description": "Each file sent with the message: its `filename`, `name` as sent, `mime_type`, `uti`, `size`, `created`, `outgoing` and `sticker`.",
+      "example": "filename: ~/Library/Messages/Attachments/0a/10/photo.jpg, mime_type: image/jpeg, size: 482113"
+    },
+    "account": {
+      "description": "Which of the person's own accounts the message went through.",
+      "example": "E:ada@example.com"
+    },
+    "sent_to": {
+      "description": "Which of the person's own numbers or addresses the message was sent to.",
+      "example": "ada@example.com"
+    },
+    "chat_kind": {
+      "description": "`group` for a group conversation, `one_to_one` for a conversation of two.",
+      "example": "one_to_one"
+    },
+    "chat_service": {
+      "description": "The service of the conversation, as stored.",
+      "example": "iMessage"
+    },
+    "chat_members": {
+      "description": "The number or address of everyone else in the conversation.",
+      "example": "grace@example.com, +15555550100"
+    },
+    "chat_filtered": {
+      "description": "True if the conversation was set aside as from an unknown sender.",
+      "example": "false"
+    },
+    "chat_archived": {
+      "description": "True if the conversation was archived.",
+      "example": "false"
+    },
+    "time_edited": {
+      "description": "When the message was last edited. Empty on versions of macOS before 13.",
+      "example": "2026-03-04 09:14:02 UTC"
+    },
+    "time_unsent": {
+      "description": "When the message was taken back (unsent).",
+      "example": "2026-03-04 09:14:30 UTC"
+    },
+    "time_recovered": {
+      "description": "When the message was brought back from Recently Deleted.",
+      "example": "2026-03-06 10:00:00 UTC"
+    },
+    "time_deleted": {
+      "description": "When the message was put in Recently Deleted, for one that is still there.",
+      "example": "2026-03-05 18:22:10 UTC"
+    },
+    "edits": {
+      "description": "For an edited message, each wording it has had, first as sent and last as it stands: the `part` of the message, the `time` and the `text`.",
+      "example": "part 0, 2026-03-04 09:12:44 UTC, Running late; part 0, 2026-03-04 09:14:02 UTC, Running ten minutes late"
+    },
+    "reply_to": {
+      "description": "The identifier of the message this one answers.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000002"
+    },
+    "thread": {
+      "description": "The identifier of the message that began the thread this one is in.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000002"
+    },
+    "reaction": {
+      "description": "For a tapback, what it says: `loved`, `liked`, `disliked`, `laughed`, `emphasized`, `questioned`, `emoji` or `sticker`, with `removed_` before it where it was taken off.",
+      "example": "liked"
+    },
+    "reaction_type": {
+      "description": "For a tapback, the number Messages keeps for it: 2000 and up put one on, 3000 and up take it off.",
+      "example": "2001"
+    },
+    "reaction_to": {
+      "description": "For a tapback, the message it is on, as Messages keeps the reference.",
+      "example": "p:0/0A1B2C3D-0000-0000-0000-000000000002"
+    },
+    "reaction_emoji": {
+      "description": "For an emoji tapback, the emoji.",
+      "example": "👍"
+    },
+    "is_sent": {
+      "description": "True if the message's own flags say it was sent.",
+      "example": "true"
+    },
+    "is_delivered": {
+      "description": "True if the message's own flags say it was delivered.",
+      "example": "true"
+    },
+    "is_spam": {
+      "description": "True if the message is flagged as spam.",
+      "example": "false"
+    },
+    "downgraded": {
+      "description": "True for a message sent as a text message after it could not go as an iMessage.",
+      "example": "false"
+    },
+    "audio_message": {
+      "description": "True for an audio message.",
+      "example": "false"
+    },
+    "by_satellite": {
+      "description": "True if the message was sent or received by satellite.",
+      "example": "false"
+    },
+    "subject": {
+      "description": "The message's subject line, where it has one.",
+      "example": "Friday"
+    },
+    "schedule_type": {
+      "description": "For a message set to be sent later, the schedule type as the number Messages keeps. Empty when 0.",
+      "example": "2"
+    },
+    "schedule_state": {
+      "description": "For a message set to be sent later, the schedule state as the number Messages keeps. Empty when 0.",
+      "example": "1"
+    },
+    "event": {
+      "description": "For a row that is not a message, what happened: `members_changed`, `renamed`, `group_action`, `location_sharing`, `audio_kept` or `facetime`.",
+      "example": "members_changed"
+    },
+    "event_action": {
+      "description": "For such a row, the number Messages keeps for the group action.",
+      "example": "0"
+    },
+    "event_party": {
+      "description": "For such a row, the number or address of the person it was done to, such as the member added or removed.",
+      "example": "+15555550100"
+    },
+    "group_title": {
+      "description": "The group's name as the row has it, for a rename the new name.",
+      "example": "Project team"
+    }
+  }
+}

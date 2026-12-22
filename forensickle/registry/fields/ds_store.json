@@ -1,0 +1,125 @@
+{
+  "artifact_id": "ds_store",
+  "row": "One row for each file or folder name a .DS_Store file holds records for.",
+  "columns": {
+    "source": {
+      "description": "The .DS_Store file this row was read from, by its full path.",
+      "example": "/Users/ada/Documents/.DS_Store"
+    },
+    "username": {
+      "description": "The account whose home folder the .DS_Store file is in.",
+      "example": "ada"
+    },
+    "file_modified": {
+      "description": "When the .DS_Store file was last written to.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "folder": {
+      "description": "The folder the .DS_Store file is in, which is the folder it describes.",
+      "example": "/Users/ada/Documents"
+    },
+    "name": {
+      "description": "The file or folder the records are for. `.` is the folder itself.",
+      "example": "plan.txt"
+    },
+    "path": {
+      "description": "`folder` and `name` joined into a full path.",
+      "example": "/Users/ada/Documents/plan.txt"
+    },
+    "records": {
+      "description": "The four-letter code of each record kept for the name.",
+      "example": "Iloc, cmmt"
+    },
+    "icon_x": {
+      "description": "The horizontal position of its icon in the Finder window.",
+      "example": "120"
+    },
+    "icon_y": {
+      "description": "The vertical position of its icon in the Finder window.",
+      "example": "64"
+    },
+    "original_folder": {
+      "description": "For an item in the Trash, the folder it was put there from, written from the top of the volume.",
+      "example": "Users/ada/Documents/"
+    },
+    "original_name": {
+      "description": "For an item in the Trash, the name it had before it was put there.",
+      "example": "plan.txt"
+    },
+    "original_path": {
+      "description": "For an item in the Trash, `original_folder` and `original_name` joined into a path from the top of the volume.",
+      "example": "/Users/ada/Documents/plan.txt"
+    },
+    "comment": {
+      "description": "Its Finder comment.",
+      "example": "Draft for review"
+    },
+    "logical_size": {
+      "description": "A folder's size in bytes as the Finder last worked it out.",
+      "example": "1048576"
+    },
+    "physical_size": {
+      "description": "The space a folder takes on disk, in bytes, as the Finder last worked it out.",
+      "example": "1060864"
+    },
+    "modified": {
+      "description": "A folder's modified time as the Finder last saw it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "view_style": {
+      "description": "How the folder was shown: `icon`, `list`, `column` or `gallery`. Another style is given as its four-letter code.",
+      "example": "list"
+    },
+    "expanded": {
+      "description": "True if the folder was opened out in a list view.",
+      "example": "true"
+    },
+    "has_window_settings": {
+      "description": "True if a window position and size are kept for it, meaning the folder was opened in a window of its own.",
+      "example": "true"
+    },
+    "error": {
+      "description": "Why the .DS_Store file could not be read, or what damage was found in it. Empty otherwise.",
+      "example": "the file does not begin as a .DS_Store does"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at `path` now, false if not. Empty if nobody looked.",
+      "example": "false"
+    },
+    "on_disk_size": {
+      "description": "The size in bytes of the file now at `path`.",
+      "example": "2048"
+    },
+    "on_disk_modified": {
+      "description": "When the contents of the file now at `path` last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file now at `path` was created.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file now at `path` was last read.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system record of the file now at `path` last changed: contents, name, attributes or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 of the file now at `path`. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 of the file now at `path`. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 of the file now at `path`. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "on_disk_unchanged": {
+      "description": "Whether the file still matches what the artifact recorded of it. Empty here, since a .DS_Store records nothing that can be checked."
+    }
+  }
+}

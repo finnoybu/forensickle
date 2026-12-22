@@ -1,0 +1,113 @@
+{
+  "artifact_id": "grok_build_conversations",
+  "row": "One row for each conversation the editor's own database holds.",
+  "columns": {
+    "composer_id": {
+      "description": "The conversation's identifier, from its key in the database.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "name": {
+      "description": "The conversation's name. The conversation's `name` value, as stored.",
+      "example": "Fix the login redirect"
+    },
+    "subtitle": {
+      "description": "The line shown under the name. The conversation's `subtitle` value, as stored.",
+      "example": "Edited auth.py, routes.py"
+    },
+    "created_at": {
+      "description": "When the conversation began.",
+      "example": "2026-03-04 08:55:10 UTC"
+    },
+    "last_updated_at": {
+      "description": "When the conversation last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "status": {
+      "description": "The conversation's `status` value, as stored.",
+      "example": "completed"
+    },
+    "unified_mode": {
+      "description": "The conversation's `unifiedMode` value, as stored.",
+      "example": "agent"
+    },
+    "force_mode": {
+      "description": "The conversation's `forceMode` value, as stored.",
+      "example": "edit"
+    },
+    "is_agentic": {
+      "description": "The conversation's `isAgentic` value, as stored, true or false.",
+      "example": "true"
+    },
+    "is_draft": {
+      "description": "The conversation's `isDraft` value, as stored, true or false.",
+      "example": "false"
+    },
+    "model": {
+      "description": "The name of the model set for the conversation.",
+      "example": "example-model-1"
+    },
+    "context_tokens_used": {
+      "description": "How many tokens of the model's context were in use. The conversation's `contextTokensUsed` value, as stored.",
+      "example": "48210"
+    },
+    "context_token_limit": {
+      "description": "The most tokens the context could hold. The conversation's `contextTokenLimit` value, as stored.",
+      "example": "200000"
+    },
+    "total_lines_added": {
+      "description": "How many lines the conversation added. The conversation's `totalLinesAdded` value, as stored.",
+      "example": "126"
+    },
+    "total_lines_removed": {
+      "description": "How many lines the conversation removed. The conversation's `totalLinesRemoved` value, as stored.",
+      "example": "41"
+    },
+    "files_changed_count": {
+      "description": "How many files the conversation changed. The conversation's `filesChangedCount` value, as stored.",
+      "example": "3"
+    },
+    "added_files": {
+      "description": "The conversation's `addedFiles` value, as stored.",
+      "example": "2"
+    },
+    "removed_files": {
+      "description": "The conversation's `removedFiles` value, as stored.",
+      "example": "0"
+    },
+    "newly_created_files": {
+      "description": "The files the conversation made. The conversation's `newlyCreatedFiles` value, as stored.",
+      "example": "/Users/ada/projects/site/auth_test.py"
+    },
+    "workspace_id": {
+      "description": "The identifier of the workspace the conversation was in.",
+      "example": "9f8e7d6c5b4a39281706f5e4d3c2b1a0"
+    },
+    "workspace_uri": {
+      "description": "The folder that workspace is of, as the editor writes it.",
+      "example": "file:///Users/ada/projects/site"
+    },
+    "draft_text": {
+      "description": "What was typed into the conversation and not yet sent.",
+      "example": "also update the tests"
+    },
+    "bubbles": {
+      "description": "How many messages the conversation lists.",
+      "example": "38"
+    },
+    "sub_composer_ids": {
+      "description": "The identifiers of conversations under this one. The conversation's `subComposerIds` value, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "subagent_composer_ids": {
+      "description": "The identifiers of the conversations of its subagents. The conversation's `subagentComposerIds` value, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "todos": {
+      "description": "The conversation's list of things to do. The conversation's `todos` value, as stored.",
+      "example": "[{\"content\": \"Update tests\", \"status\": \"pending\"}]"
+    },
+    "other": {
+      "description": "Whatever else the conversation holds, by name, as stored. The model's settings, the workspace and the list of messages are here whole."
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "artifact_id": "antigravity_steps",
+  "row": "One row for each line of a conversation's transcript: one step of the conversation.",
+  "columns": {
+    "conversation_id": {
+      "description": "The conversation, from the name of the folder under `brain` the transcript is in.",
+      "example": "3f2a0000-0000-0000-0000-000000000001"
+    },
+    "line": {
+      "description": "The line's number in the transcript file, counting from 1.",
+      "example": "3"
+    },
+    "step_index": {
+      "description": "The step's number in the conversation, as the transcript gives it.",
+      "example": "2"
+    },
+    "type": {
+      "description": "The kind of step, as written: `USER_INPUT`, `PLANNER_RESPONSE`, `GENERIC`, `ERROR_MESSAGE` and so on.",
+      "example": "PLANNER_RESPONSE"
+    },
+    "origin": {
+      "description": "Who the step came from, from the line's `source`: `USER_EXPLICIT`, `MODEL` or `SYSTEM`, as written.",
+      "example": "MODEL"
+    },
+    "status": {
+      "description": "The step's status, as written.",
+      "example": "DONE"
+    },
+    "created_at": {
+      "description": "When the step was made, from its `created_at`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "model": {
+      "description": "The model named on the step.",
+      "example": "example-model-1"
+    },
+    "text": {
+      "description": "The step's `content`: what was asked, or what the model answered.",
+      "example": "add a contact page"
+    },
+    "thinking": {
+      "description": "The model's thinking for the step, where the transcript keeps it.",
+      "example": "The site has no contact page yet."
+    },
+    "step_error": {
+      "description": "The step's own `error`, as written in the transcript.",
+      "example": "refused"
+    },
+    "tool_calls": {
+      "description": "Each tool the step called: its name and the arguments it was given."
+    },
+    "commands": {
+      "description": "The `CommandLine` argument of each tool call: the command lines the step ran.",
+      "example": "ls -la"
+    },
+    "file_paths": {
+      "description": "The `Path` argument of each tool call: the files the step named.",
+      "example": "/Users/ada/work/site/contact.html"
+    },
+    "input_tokens": {
+      "description": "The number of input tokens the step records.",
+      "example": "1040"
+    },
+    "output_tokens": {
+      "description": "The number of output tokens the step records.",
+      "example": "212"
+    },
+    "cache_read_tokens": {
+      "description": "The number of tokens read from cache that the step records.",
+      "example": "896"
+    },
+    "cut_short": {
+      "description": "True if the row is from `transcript.jsonl`, whose long fields are cut short. That file is read only where there is no `transcript_full.jsonl`.",
+      "example": "false"
+    },
+    "truncated_fields": {
+      "description": "The names of the fields the transcript says were cut short.",
+      "example": "content"
+    },
+    "raw": {
+      "description": "The line as written, given when it is not JSON or holds more than the columns here.",
+      "example": "{\"step_index\":2,\"type\":\"GENERIC\",\"something_new\":1}"
+    }
+  }
+}

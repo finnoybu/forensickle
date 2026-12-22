@@ -1,0 +1,42 @@
+{
+  "artifact_id": "browser_autofill",
+  "row": "One row for each value typed into a form field that a browser kept to offer again.",
+  "columns": {
+    "browser": {
+      "description": "The browser the row is from, worked out from the file's folder: `chrome`, `edge`, `brave`, `opera`, `firefox`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The browser profile the file belongs to, by the name of its folder.",
+      "example": "Default"
+    },
+    "entry_id": {
+      "description": "The entry's number in Firefox's form history. Empty for the Chromium browsers, which give none.",
+      "example": "42"
+    },
+    "guid": {
+      "description": "The entry's identifier in Firefox's form history. Empty for the Chromium browsers.",
+      "example": "aB3dE6gH9jK2mN5p"
+    },
+    "field_name": {
+      "description": "The name of the form field, as the page named it.",
+      "example": "email"
+    },
+    "value": {
+      "description": "What was typed into the field.",
+      "example": "ada@example.com"
+    },
+    "times_used": {
+      "description": "How many times the browser counts the value as used in that field.",
+      "example": "3"
+    },
+    "first_used": {
+      "description": "When the value was first typed into the field.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "last_used": {
+      "description": "When the value was last used in the field.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

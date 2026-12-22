@@ -1,0 +1,30 @@
+{
+  "artifact_id": "claude_desktop_logs",
+  "row": "One row for each line of the Claude desktop app's log files that is not blank.",
+  "columns": {
+    "log": {
+      "description": "The log file's name.",
+      "example": "main.log"
+    },
+    "line": {
+      "description": "The line's number in the file, counted from 1.",
+      "example": "310"
+    },
+    "time_written": {
+      "description": "The date and time the line begins with, as written. The logs do not say what zone it is in, so it is not turned into UTC.",
+      "example": "2026-03-04 09:12:44"
+    },
+    "level": {
+      "description": "The first word in square brackets after the time.",
+      "example": "info"
+    },
+    "component": {
+      "description": "The second word in square brackets after the time, the part of the app that wrote the line.",
+      "example": "updater"
+    },
+    "text": {
+      "description": "The whole line, as written.",
+      "example": "2026-03-04 09:12:44 [info] [updater] Checking for update"
+    }
+  }
+}

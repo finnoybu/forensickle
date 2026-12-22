@@ -1,0 +1,58 @@
+{
+  "artifact_id": "known_hosts",
+  "row": "One row for each line of a known_hosts file that is not blank or a comment: a host key SSH has kept.",
+  "columns": {
+    "path": {
+      "description": "The full path of the known_hosts file the row was read from.",
+      "example": "/Users/ada/.ssh/known_hosts"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "known_hosts"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "line": {
+      "description": "The line's number in the file, counted from 1.",
+      "example": "12"
+    },
+    "marker": {
+      "description": "`@revoked` or `@cert-authority`, where the line begins with one. Empty otherwise.",
+      "example": "@cert-authority"
+    },
+    "hosts": {
+      "description": "The host names and addresses the key is for, as written. Where they are kept as hashes, the hash.",
+      "example": "git.example.com, 192.0.2.10"
+    },
+    "hashed": {
+      "description": "True where the host names are kept as hashes (the field begins `|1|`).",
+      "example": "false"
+    },
+    "key_type": {
+      "description": "The kind of key, as written.",
+      "example": "ssh-ed25519"
+    },
+    "key": {
+      "description": "The host's public key, in base64 as written.",
+      "example": "AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "comment": {
+      "description": "What follows the key on the line. Empty if nothing does.",
+      "example": "added by ada"
+    },
+    "fingerprint": {
+      "description": "The key's SHA-256 fingerprint, written as `ssh-keygen -l` prints it.",
+      "example": "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  }
+}

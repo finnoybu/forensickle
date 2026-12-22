@@ -1,0 +1,74 @@
+{
+  "artifact_id": "launchd_services",
+  "row": "One row for each service launchd holds, or has an enabled or disabled setting for, in the system domain and each signed-in user's domains.",
+  "columns": {
+    "domain": {
+      "description": "The launchd domain the service is in: `system`, or a user's such as `gui/501` or `user/501`.",
+      "example": "gui/501"
+    },
+    "label": {
+      "description": "The service's label, the name launchd knows it by.",
+      "example": "com.example.updater"
+    },
+    "loaded": {
+      "description": "True if launchd holds the service. False if it only has an enabled or disabled setting for it.",
+      "example": "true"
+    },
+    "running": {
+      "description": "True if the service had a process when launchd was asked.",
+      "example": "true"
+    },
+    "pid": {
+      "description": "The process ID of the running service. Empty if it is not running.",
+      "example": "612"
+    },
+    "last_exit_status": {
+      "description": "The exit status launchd's list of services shows for it. Empty for one that has not ended.",
+      "example": "0"
+    },
+    "setting": {
+      "description": "`enabled` or `disabled`, where someone has set the service one way or the other. Empty otherwise.",
+      "example": "disabled"
+    },
+    "path": {
+      "description": "The file launchd loaded the service from.",
+      "example": "/Users/ada/Library/LaunchAgents/com.example.updater.plist"
+    },
+    "service_type": {
+      "description": "The kind of service as launchd names it, such as `LaunchDaemon`, `LaunchAgent`, `XPCService` or `App`.",
+      "example": "LaunchAgent"
+    },
+    "state": {
+      "description": "The service's state in launchd's words, such as `running` or `not running`.",
+      "example": "running"
+    },
+    "program": {
+      "description": "The program the service runs.",
+      "example": "/Users/ada/Library/Updater/updater"
+    },
+    "run_as_user": {
+      "description": "The account the service runs as.",
+      "example": "ada"
+    },
+    "run_as_group": {
+      "description": "The group the service runs as.",
+      "example": "staff"
+    },
+    "runs": {
+      "description": "How many times launchd has started the service.",
+      "example": "3"
+    },
+    "last_exit": {
+      "description": "How the service last ended, in launchd's words.",
+      "example": "(never exited)"
+    },
+    "started_for": {
+      "description": "Why launchd last started the service, in launchd's words.",
+      "example": "speculative"
+    },
+    "error": {
+      "description": "What went wrong asking launchd for the details of this service. Empty when nothing did.",
+      "example": "launchctl print gui/501/com.example.updater: could not be run"
+    }
+  }
+}

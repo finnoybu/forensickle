@@ -1,0 +1,46 @@
+{
+  "artifact_id": "bitlocker_policy",
+  "row": "One row for each registry value set for BitLocker, under the policy key of the SOFTWARE hive or a control set's `Control\\BitLocker`.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if some it needed were not there.",
+      "example": "clean"
+    },
+    "hive": {
+      "description": "`SOFTWARE` or `SYSTEM`: the hive the value is in.",
+      "example": "SOFTWARE"
+    },
+    "control_set": {
+      "description": "Number of the control set, for a value from the SYSTEM hive.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "True if that control set is the one the system was using. Empty for the SOFTWARE hive.",
+      "example": "true"
+    },
+    "key_path": {
+      "description": "The key holding the value, from the root of the hive.",
+      "example": "Policies\\Microsoft\\FVE"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "The value's name.",
+      "example": "EncryptionMethodWithXtsOs"
+    },
+    "value_type": {
+      "description": "The value's registry type.",
+      "example": "REG_DWORD"
+    },
+    "value": {
+      "description": "The value's data: text as it is, a number in decimal, anything else in hex.",
+      "example": "7"
+    },
+    "meaning": {
+      "description": "What the value sets, in words, for the settings on cipher, TPM, saving recovery information and preventing encryption. Empty for others.",
+      "example": "cipher: XTS-AES 256"
+    }
+  }
+}

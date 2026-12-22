@@ -1,0 +1,53 @@
+{
+  "artifact_id": "saved_application_state",
+  "row": "One row for each window listed in an application's saved state.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/Users/ada/Library/Saved Application State/com.example.editor.savedState/windows.plist"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "windows.plist"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's metadata was last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "412"
+    },
+    "bundle_id": {
+      "description": "The application the window belongs to, from the saved state folder's name or the mapping file beside it.",
+      "example": "com.example.editor"
+    },
+    "team_id": {
+      "description": "The application's developer team identifier, where the mapping file gives one.",
+      "example": "A1B2C3D4E5"
+    },
+    "window_id": {
+      "description": "The window's number, as the list has it.",
+      "example": "4127"
+    },
+    "title": {
+      "description": "The window's title, commonly the document, folder, page or conversation open in it.",
+      "example": "report.docx"
+    },
+    "frame": {
+      "description": "Where the window was on the screen and how big, as the list keeps it.",
+      "example": "120 240 1280 800 0 0 2560 1415"
+    },
+    "minimized": {
+      "description": "True if the window was minimized to the Dock.",
+      "example": "false"
+    },
+    "values": {
+      "description": "What else the list says of the window, by key. The key to its encrypted saved contents is left out."
+    }
+  }
+}

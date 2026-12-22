@@ -1,0 +1,109 @@
+{
+  "artifact_id": "unified_log",
+  "row": "One row for each record in the unified log's trace files.",
+  "columns": {
+    "source": {
+      "description": "The trace file (.tracev3) this row was read from, by its full path.",
+      "example": "/private/var/db/diagnostics/Persist/0000000000000a1b.tracev3"
+    },
+    "store": {
+      "description": "The folder under diagnostics the trace file is in, such as `Persist`, `Special`, `Signpost` or `HighVolume`.",
+      "example": "Persist"
+    },
+    "time": {
+      "description": "When the record was logged.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "mach_time": {
+      "description": "The same moment as the record has it: ticks since the machine started.",
+      "example": "184213771456"
+    },
+    "boot_uuid": {
+      "description": "The identifier of the start of the machine that `mach_time` is counted from.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "event_type": {
+      "description": "The kind of record: `log`, `activity`, `signpost`, `state`, `trace` or `loss`.",
+      "example": "log"
+    },
+    "level": {
+      "description": "For a log: `Default`, `Info`, `Debug`, `Error` or `Fault`. For a signpost: `event`, `begin` or `end`.",
+      "example": "Default"
+    },
+    "pid": {
+      "description": "The process ID of the process that logged.",
+      "example": "490"
+    },
+    "user_id": {
+      "description": "The user ID the process ran as.",
+      "example": "501"
+    },
+    "process": {
+      "description": "The path of the program that logged.",
+      "example": "/usr/sbin/sshd"
+    },
+    "process_uuid": {
+      "description": "The identifier (UUID) of that program's binary.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000002"
+    },
+    "sender": {
+      "description": "The program or library the message's wording comes from.",
+      "example": "/usr/lib/libexample.dylib"
+    },
+    "sender_uuid": {
+      "description": "The identifier (UUID) of that program or library.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000003"
+    },
+    "subsystem": {
+      "description": "The subsystem the program filed the record under.",
+      "example": "com.example.notes"
+    },
+    "category": {
+      "description": "The category the program filed the record under.",
+      "example": "network"
+    },
+    "thread_id": {
+      "description": "The ID of the thread that logged.",
+      "example": "20481"
+    },
+    "activity_id": {
+      "description": "The activity the record was logged within. For an activity record, its own number.",
+      "example": "53712"
+    },
+    "message": {
+      "description": "The wording with its values put in, as `log show` writes it. A value the system did not keep reads `<private>`.",
+      "example": "Connection to example.com established"
+    },
+    "format": {
+      "description": "The wording as the program wrote it, before its values were put in.",
+      "example": "Connection to %{public}s established"
+    },
+    "state": {
+      "description": "For a state record, what the program gave: its kind (`plist`, `protobuf` or `custom`) and its values or data."
+    },
+    "error": {
+      "description": "Why a file, or a record's wording, could not be read. Empty otherwise.",
+      "example": "the wording's file is not among those collected"
+    },
+    "signpost_id": {
+      "description": "For a signpost, the number that pairs a begin with its end.",
+      "example": "17302938471"
+    },
+    "parent_activity_id": {
+      "description": "For an activity, the activity it was begun within.",
+      "example": "53700"
+    },
+    "time_to_live_days": {
+      "description": "How many days the program asked for the record to be kept, where the record says.",
+      "example": "7"
+    },
+    "signpost_name": {
+      "description": "For a signpost, the name the program gave it.",
+      "example": "FetchDocument"
+    },
+    "signpost_scope": {
+      "description": "For a signpost, what its number is unique within: `process`, `system` or `thread`.",
+      "example": "process"
+    }
+  }
+}

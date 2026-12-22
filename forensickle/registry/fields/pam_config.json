@@ -1,0 +1,50 @@
+{
+  "artifact_id": "pam_config",
+  "row": "One row for each line of a PAM configuration file that names a module or includes another file.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/etc/pam.d/sudo"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "sudo"
+    },
+    "file_accessed": {
+      "description": "When the configuration file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the configuration file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the configuration file, in bytes.",
+      "example": "1842"
+    },
+    "service": {
+      "description": "The service the line is for: the file's name, or in `/etc/pam.conf` the line's first word.",
+      "example": "sudo"
+    },
+    "line": {
+      "description": "The line's number in the file, counting from 1.",
+      "example": "3"
+    },
+    "type": {
+      "description": "`auth`, `account`, `password` or `session`. On Linux, `include` for an `@include` line.",
+      "example": "auth"
+    },
+    "control": {
+      "description": "What is done with the module's answer: `required`, `sufficient`, `optional` and so on, or a list in square brackets.",
+      "example": "sufficient"
+    },
+    "module": {
+      "description": "The module asked. For an `include` row, the file brought in.",
+      "example": "pam_opendirectory.so"
+    },
+    "arguments": {
+      "description": "The words that follow the module on the line.",
+      "example": "try_first_pass"
+    }
+  }
+}

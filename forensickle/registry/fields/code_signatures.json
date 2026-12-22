@@ -1,0 +1,94 @@
+{
+  "artifact_id": "code_signatures",
+  "row": "One row for each application in the applications folders, each person's own included, and for each privileged helper tool.",
+  "columns": {
+    "path": {
+      "description": "Full path of the application bundle or helper program.",
+      "example": "/Applications/Example.app"
+    },
+    "name": {
+      "description": "Its file name.",
+      "example": "Example.app"
+    },
+    "kind": {
+      "description": "`application` or `privileged_helper`.",
+      "example": "application"
+    },
+    "username": {
+      "description": "Whose folder the application is in, for one under a person's own `Applications`. Empty otherwise.",
+      "example": "ada"
+    },
+    "signed": {
+      "description": "True if the program carries a signature.",
+      "example": "true"
+    },
+    "identifier": {
+      "description": "The signature's identifier, usually the bundle identifier.",
+      "example": "com.example.app"
+    },
+    "team_id": {
+      "description": "The signing team, as Apple assigned it. Empty where none is set.",
+      "example": "ABCDE12345"
+    },
+    "signer": {
+      "description": "Who signed it: the name on the first certificate of the chain.",
+      "example": "Developer ID Application: Example Ltd (ABCDE12345)"
+    },
+    "authorities": {
+      "description": "The certificate chain, signer first.",
+      "example": "Developer ID Application: Example Ltd (ABCDE12345), Developer ID Certification Authority, Apple Root CA"
+    },
+    "format": {
+      "description": "What was signed, as `codesign` describes it.",
+      "example": "app bundle with Mach-O universal (x86_64 arm64)"
+    },
+    "architectures": {
+      "description": "The processor architectures of the signed code.",
+      "example": "x86_64, arm64"
+    },
+    "flags": {
+      "description": "The code directory's flags in words, such as `runtime` for the hardened runtime, `library-validation`, `adhoc`.",
+      "example": "runtime"
+    },
+    "flags_hex": {
+      "description": "The same flags as the number, in hex.",
+      "example": "0x10000"
+    },
+    "cdhash": {
+      "description": "The hash that stands for the signed code.",
+      "example": "5555555555555555555555555555555555555555"
+    },
+    "hash_type": {
+      "description": "The kind of hash the signature uses.",
+      "example": "sha256"
+    },
+    "signed_text": {
+      "description": "When it was signed, as `codesign` writes it, from a timestamp authority where there was one.",
+      "example": "Nov 6, 2025 at 12:00:15 PM"
+    },
+    "runtime_version": {
+      "description": "The macOS version the hardened runtime is for.",
+      "example": "15.0.0"
+    },
+    "sealed_files": {
+      "description": "How many files the signature seals.",
+      "example": "167"
+    },
+    "info_plist_entries": {
+      "description": "How many entries the sealed Info.plist has.",
+      "example": "30"
+    },
+    "validity": {
+      "description": "`valid`, `invalid` or `unsigned`, from checking the program on disk against its signature. `unchecked` if the check did not finish in 60 seconds.",
+      "example": "valid"
+    },
+    "validity_detail": {
+      "description": "What `codesign` said was wrong with an invalid signature.",
+      "example": "a sealed resource is missing or invalid"
+    },
+    "requirement_met": {
+      "description": "True if the program meets its own designated requirement. Empty for an unsigned program.",
+      "example": "true"
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "artifact_id": "running_applications",
+  "row": "One row for each application running in each signed-in person's session at the moment of collection, as Launch Services lists them.",
+  "columns": {
+    "username": {
+      "description": "The person whose session the application runs in.",
+      "example": "ada"
+    },
+    "uid": {
+      "description": "That person's numeric user ID.",
+      "example": "501"
+    },
+    "name": {
+      "description": "The application's name, as Launch Services shows it.",
+      "example": "Notes"
+    },
+    "bundle_id": {
+      "description": "The application's bundle identifier.",
+      "example": "com.example.notes"
+    },
+    "bundle_path": {
+      "description": "The full path of the application's bundle.",
+      "example": "/Applications/Notes.app"
+    },
+    "executable_path": {
+      "description": "The full path of the program inside the bundle that is running.",
+      "example": "/Applications/Notes.app/Contents/MacOS/Notes"
+    },
+    "pid": {
+      "description": "The application's process number.",
+      "example": "590"
+    },
+    "kind": {
+      "description": "`Foreground` (shown in the Dock), `UIElement` (a window or menu bar item with no Dock tile) or `BackgroundOnly`.",
+      "example": "Foreground"
+    },
+    "frontmost": {
+      "description": "True for the one application in front on the person's screen.",
+      "example": "true"
+    },
+    "sandboxed": {
+      "description": "True if Launch Services marks the application as sandboxed.",
+      "example": "true"
+    },
+    "version": {
+      "description": "The application's version, as Launch Services gives it.",
+      "example": "13.8"
+    },
+    "file_type": {
+      "description": "The application's four-letter file type code.",
+      "example": "APPL"
+    },
+    "creator": {
+      "description": "The application's four-letter creator code. `????` where it has none.",
+      "example": "????"
+    },
+    "architecture": {
+      "description": "The processor architecture the application runs as.",
+      "example": "arm64"
+    },
+    "checked_in_text": {
+      "description": "When the application checked in with Launch Services, as given, which is in the machine's local time.",
+      "example": "2026/03/04 09:12:44"
+    },
+    "flags": {
+      "description": "What else the record says of the application, such as `no window server connection` or `not signalled`.",
+      "example": "no window server connection, not signalled"
+    },
+    "serial": {
+      "description": "The application's serial number in the session, as Launch Services numbers it.",
+      "example": "0x0-0x28028"
+    },
+    "error": {
+      "description": "Why a person's list of applications could not be read. Empty when it was.",
+      "example": "lsappinfo list as user 502 ended with exit status: 1"
+    }
+  }
+}

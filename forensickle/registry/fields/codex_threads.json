@@ -1,0 +1,164 @@
+{
+  "artifact_id": "codex_threads",
+  "row": "One row for each session in the `threads` table of Codex's state database.",
+  "columns": {
+    "thread_id": {
+      "description": "The session's ID, from the table's `id` column.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "name": {
+      "description": "The session's name, as stored.",
+      "example": "Site"
+    },
+    "title": {
+      "description": "The session's title, as stored.",
+      "example": "Add a contact page"
+    },
+    "preview": {
+      "description": "The `threads` table's `preview` column, as stored."
+    },
+    "first_user_message": {
+      "description": "The first message the user sent in the session, as stored.",
+      "example": "Add a contact page with a form"
+    },
+    "created_at": {
+      "description": "When the session was made, from the table's millisecond column where it has one, else its seconds column.",
+      "example": "2026-03-04 09:10:02 UTC"
+    },
+    "updated_at": {
+      "description": "When the session was last updated, read the same way.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "recency_at": {
+      "description": "The table's `recency_at` time, read the same way.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "cwd": {
+      "description": "The folder the session was run in.",
+      "example": "C:\\Users\\ada\\work\\site"
+    },
+    "rollout_path": {
+      "description": "The full path of the session's transcript file.",
+      "example": "C:\\Users\\ada\\.codex\\sessions\\2026\\03\\04\\rollout-2026-03-04T09-10-02-0a1b2c3d-0000-0000-0000-000000000001.jsonl"
+    },
+    "session_source": {
+      "description": "The table's `source` column, as stored: where the session was started from, or a JSON value for a helper.",
+      "example": "vscode"
+    },
+    "thread_source": {
+      "description": "The `threads` table's `thread_source` column, as stored."
+    },
+    "originator": {
+      "description": "The `threads` table's `originator` column, as stored."
+    },
+    "cli_version": {
+      "description": "The version of Codex that made the session, as stored.",
+      "example": "0.98.0"
+    },
+    "model_provider": {
+      "description": "The provider of the model used, as stored.",
+      "example": "openai"
+    },
+    "model": {
+      "description": "The model used, as stored.",
+      "example": "gpt-5"
+    },
+    "reasoning_effort": {
+      "description": "The `threads` table's `reasoning_effort` column, as stored.",
+      "example": "medium"
+    },
+    "approval_mode": {
+      "description": "How commands were approved in the session, as stored.",
+      "example": "on-request"
+    },
+    "sandbox_policy": {
+      "description": "What the sandbox allowed in the session, as stored."
+    },
+    "memory_mode": {
+      "description": "The `threads` table's `memory_mode` column, as stored."
+    },
+    "history_mode": {
+      "description": "The `threads` table's `history_mode` column, as stored."
+    },
+    "tokens_used": {
+      "description": "The count of tokens the session used, as stored.",
+      "example": "1200"
+    },
+    "has_user_event": {
+      "description": "True where the table's `has_user_event` column is not zero.",
+      "example": "true"
+    },
+    "archived": {
+      "description": "True where the session is marked archived.",
+      "example": "false"
+    },
+    "archived_at": {
+      "description": "When the session was archived. Empty where it was not.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "is_pinned": {
+      "description": "True where the table's `is_pinned` column is not zero.",
+      "example": "false"
+    },
+    "git_sha": {
+      "description": "The commit of the repository the session was run in, as stored.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "git_branch": {
+      "description": "The branch of that repository, as stored.",
+      "example": "main"
+    },
+    "git_origin_url": {
+      "description": "The address of the repository's origin, as stored.",
+      "example": "https://example.com/ada/site.git"
+    },
+    "agent_nickname": {
+      "description": "The `threads` table's `agent_nickname` column, as stored."
+    },
+    "agent_role": {
+      "description": "The `threads` table's `agent_role` column, as stored.",
+      "example": "reviewer"
+    },
+    "agent_path": {
+      "description": "The `threads` table's `agent_path` column, as stored."
+    },
+    "parent_thread_id": {
+      "description": "The session that started this one as a helper, from the `thread_spawn_edges` table. Empty where none did.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000009"
+    },
+    "spawn_status": {
+      "description": "That table's `status` for the helper, as stored.",
+      "example": "completed"
+    },
+    "attached_thread_parent_id": {
+      "description": "The `threads` table's `attached_thread_parent_id` column, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000009"
+    },
+    "project_id": {
+      "description": "The `threads` table's `project_id` column, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000003"
+    },
+    "thread_section_id": {
+      "description": "The `threads` table's `thread_section_id` column, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000004"
+    },
+    "section_position": {
+      "description": "The `threads` table's `section_position` column, as stored.",
+      "example": "2"
+    },
+    "section_entered_at": {
+      "description": "The time in the table's `section_entered_at_ms` column.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "daybreak_enabled": {
+      "description": "True where the table's `daybreak_enabled` column is not zero.",
+      "example": "false"
+    },
+    "creator_user_id": {
+      "description": "The `threads` table's `creator_user_id` column, as stored."
+    },
+    "creator_account_id": {
+      "description": "The `threads` table's `creator_account_id` column, as stored."
+    }
+  }
+}

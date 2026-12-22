@@ -1,0 +1,38 @@
+{
+  "artifact_id": "remote_management",
+  "row": "One row for each setting in a screen sharing or remote management file, and one for each file whose presence alone is the finding.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/Library/Preferences/com.apple.RemoteManagement.plist"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "com.apple.RemoteManagement.plist"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's contents or details last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "1256"
+    },
+    "key": {
+      "description": "The setting's name. `vnc_password` marks the screen sharing password file, `enabled` the file whose presence switches the service on.",
+      "example": "ARD_AllLocalUsers"
+    },
+    "value": {
+      "description": "The setting's value. For `enabled`, the text of the file. Empty for `vnc_password`.",
+      "example": "true"
+    },
+    "withheld": {
+      "description": "True for the screen sharing password file, whose content is not given. False otherwise.",
+      "example": "false"
+    }
+  }
+}

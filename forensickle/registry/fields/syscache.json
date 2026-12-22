@@ -1,0 +1,58 @@
+{
+  "artifact_id": "syscache",
+  "row": "One row for each file the application compatibility service hashed, from the object table of Syscache.hve.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "key_name": {
+      "description": "The name of the file's key in the object table.",
+      "example": "5a1b2c"
+    },
+    "key_path": {
+      "description": "The registry key the row was read from, by its path within the hive.",
+      "example": "DefaultObjectStore\\ObjectTable\\5a1b2c"
+    },
+    "key_last_write": {
+      "description": "When that registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "object_id": {
+      "description": "The key's `_ObjectId_` value, a number.",
+      "example": "5905196"
+    },
+    "object_lru": {
+      "description": "The key's `_ObjectLru_` value, a number.",
+      "example": "131842"
+    },
+    "file_id": {
+      "description": "The file's reference number as stored: its file table entry and sequence number in one.",
+      "example": "562949953463212"
+    },
+    "mft_entry": {
+      "description": "The file's entry number in the file table (MFT), from the low 48 bits of `file_id`.",
+      "example": "41900"
+    },
+    "mft_sequence": {
+      "description": "The entry's sequence number, from the high 16 bits of `file_id`.",
+      "example": "2"
+    },
+    "usn": {
+      "description": "The change journal (USN) position the hash was taken at.",
+      "example": "148032512"
+    },
+    "usn_journal_id": {
+      "description": "The identifier of the change journal `usn` belongs to.",
+      "example": "132537248000000000"
+    },
+    "sha1": {
+      "description": "The file's SHA-1, in lower case.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "program_id": {
+      "description": "The identifier of the program the file was taken to belong to.",
+      "example": "0000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0000ffff"
+    }
+  }
+}

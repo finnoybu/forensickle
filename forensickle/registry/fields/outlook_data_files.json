@@ -1,0 +1,54 @@
+{
+  "artifact_id": "outlook_data_files",
+  "row": "One row for each Outlook data file (`.pst`, `.ost` or `.nst`) found under a user's profile folder.",
+  "columns": {
+    "path": {
+      "description": "The data file, by its full path.",
+      "example": "C:\\Users\\ada\\Documents\\Outlook Files\\archive.pst"
+    },
+    "extension": {
+      "description": "How the file's name ends: `pst`, `ost` or `nst`.",
+      "example": "pst"
+    },
+    "size": {
+      "description": "The file's size in bytes.",
+      "example": "2147483648"
+    },
+    "created": {
+      "description": "When the file was created, as the file system has it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the file was last written to, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "When the file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "kind": {
+      "description": "What the file's header says it is: `PST` or `OST`. Empty if it says neither.",
+      "example": "PST"
+    },
+    "format": {
+      "description": "The file's layout, from its version number: `ANSI`, `Unicode`, or `Unicode, 4K pages`.",
+      "example": "Unicode"
+    },
+    "format_version": {
+      "description": "The version number in the header that says which layout it is.",
+      "example": "23"
+    },
+    "encoding": {
+      "description": "How the contents are encoded, from the header: `none`, `compressible` or `high`. Another value is given in hex.",
+      "example": "compressible"
+    },
+    "recorded_size": {
+      "description": "The size in bytes the header records for the file.",
+      "example": "2147483648"
+    },
+    "error": {
+      "description": "Why the file's size and times, or its header, could not be read. Empty when nothing went wrong.",
+      "example": "it could not be opened: Access is denied."
+    }
+  }
+}

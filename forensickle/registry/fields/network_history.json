@@ -1,0 +1,293 @@
+{
+  "artifact_id": "network_history",
+  "row": "One row for each network the machine knows or knew, each saved Wi-Fi profile, each access point it has been on, and each address a DHCP server gave it.",
+  "columns": {
+    "record": {
+      "description": "What the row is of. On Windows `network` or `wifi profile`, on macOS `network`, `access_point` or `settings`, on Linux `connection`, `access_point`, `lease` or `wifi_network`.",
+      "example": "network"
+    },
+    "path": {
+      "description": "On macOS and Linux, the full path of the file the row was read from.",
+      "example": "/Library/Preferences/com.apple.wifi.known-networks.plist"
+    },
+    "name": {
+      "description": "On Windows, the network's name. On Linux, the name of the file the row was read from, without its folder.",
+      "example": "Example Guest"
+    },
+    "ssid": {
+      "description": "The Wi-Fi network's name as it is broadcast. On Windows, for a `wifi profile` only.",
+      "example": "Example Guest"
+    },
+    "security": {
+      "description": "On macOS and Linux, how the Wi-Fi network is secured, as the system writes it, such as `wpa-psk` or `sae`.",
+      "example": "wpa-psk"
+    },
+    "connection_type": {
+      "description": "On Windows, `ESS` for an access point, `IBSS` for another computer, `AP` for a hotspot this machine offered. On Linux, the kind of connection: `wifi`, `ethernet`, `vpn`, `wireguard` and the like.",
+      "example": "ESS"
+    },
+    "last_connected": {
+      "description": "On Linux, when NetworkManager last used the connection. On macOS, when the network was last joined, in the older file that says only that.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "bssid": {
+      "description": "On macOS and Linux, the hardware address of an access point the machine has been on.",
+      "example": "00:00:5e:00:53:01"
+    },
+    "dhcp_server": {
+      "description": "The address of the DHCP server that gave the machine its address: on macOS for an access point, on Linux for a lease.",
+      "example": "192.0.2.1"
+    },
+    "file_created": {
+      "description": "On Windows, when a Wi-Fi profile's file was made, as the file system has it. Empty for a `network`. On Linux, of the file the row was read from.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "file_modified": {
+      "description": "When the file the row was read from was last written to. On Windows, given for a `wifi profile` only.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "profile_guid": {
+      "description": "On Windows, for a `network`, the identifier of its profile in the registry.",
+      "example": "{0A1B2C3D-0000-0000-0000-000000000001}"
+    },
+    "description": {
+      "description": "On Windows, for a `network`, the profile's description, usually the name again.",
+      "example": "Example Guest"
+    },
+    "kind": {
+      "description": "On Windows, for a `network`, the kind of network, from `name_type`: `wired`, `wireless`, `VPN` or `mobile broadband`.",
+      "example": "wireless"
+    },
+    "name_type": {
+      "description": "On Windows, for a `network`, Windows' number for the kind of network: 6 wired, 23 VPN, 71 wireless, 243 mobile broadband.",
+      "example": "71"
+    },
+    "category": {
+      "description": "On Windows, for a `network`, `public`, `private` or `domain`.",
+      "example": "private"
+    },
+    "managed": {
+      "description": "On Windows, for a `network`, true if it is a domain's network.",
+      "example": "false"
+    },
+    "first_connected_local": {
+      "description": "On Windows, when the network was first connected, in the machine's own time zone at the time, which the registry does not name. Not UTC.",
+      "example": "2025-11-02T19:30:01.000"
+    },
+    "last_connected_local": {
+      "description": "On Windows, when the network was last connected, in the machine's own time zone at the time. Not UTC.",
+      "example": "2026-03-04T10:12:44.000"
+    },
+    "gateway_mac": {
+      "description": "On Windows, for a `network`, the hardware address of the gateway there, from the network's signature.",
+      "example": "00:00:5e:00:53:01"
+    },
+    "dns_suffix": {
+      "description": "On Windows, for a `network`, the DNS suffix handed out there.",
+      "example": "corp.example.com"
+    },
+    "first_network": {
+      "description": "On Windows, for a `network`, the name it first had.",
+      "example": "Example Guest"
+    },
+    "key_last_write": {
+      "description": "On Windows, for a `network`, when the profile's registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "interface_guid": {
+      "description": "On Windows, for a `wifi profile`, the wireless adapter it is saved on, from the folder the file is in.",
+      "example": "{0A1B2C3D-0000-0000-0000-000000000002}"
+    },
+    "ssid_hex": {
+      "description": "On Windows, for a `wifi profile`, the broadcast name as the bytes it is, in hexadecimal.",
+      "example": "4578616D706C65204775657374"
+    },
+    "connection_mode": {
+      "description": "On Windows, for a `wifi profile`, the profile's connection mode as written: `auto` if the network is joined without asking.",
+      "example": "auto"
+    },
+    "authentication": {
+      "description": "On Windows, for a `wifi profile`, how sign-in to the network is secured, such as `open`, `WPA2PSK` or `WPA3SAE`.",
+      "example": "WPA2PSK"
+    },
+    "encryption": {
+      "description": "On Windows, for a `wifi profile`, how its traffic is encrypted, such as `none` or `AES`.",
+      "example": "AES"
+    },
+    "one_x": {
+      "description": "On Windows, for a `wifi profile`, true if it signs in with 802.1X.",
+      "example": "false"
+    },
+    "key_type": {
+      "description": "On Windows, for a `wifi profile`, the kind of key saved, if any. The key itself is never given.",
+      "example": "passPhrase"
+    },
+    "key_protected": {
+      "description": "On Windows, for a `wifi profile`, true if the saved key is stored encrypted.",
+      "example": "true"
+    },
+    "non_broadcast": {
+      "description": "On Windows, for a `wifi profile`, true if the network hides its name.",
+      "example": "false"
+    },
+    "auto_switch": {
+      "description": "On Windows, for a `wifi profile`, true if Windows may leave it for a preferred network.",
+      "example": "false"
+    },
+    "mac_randomization": {
+      "description": "On Windows, for a `wifi profile`, true if a random hardware address is used on that network.",
+      "example": "false"
+    },
+    "add_reason": {
+      "description": "On macOS, how the network came to be known, such as `WiFi Menu`, `Setup Assistant` or `Cloud Sync`.",
+      "example": "WiFi Menu"
+    },
+    "added": {
+      "description": "On macOS, when the network was first known.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "updated": {
+      "description": "On macOS, when the network's record was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "joined_by_user": {
+      "description": "On macOS, when the user last chose the network.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "joined_by_system": {
+      "description": "On macOS, when macOS last joined the network by itself.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_discovered": {
+      "description": "On macOS, when the network was last seen in the air, where the file says.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "system_mode": {
+      "description": "On macOS, true if the network is known to the whole machine and not to one person.",
+      "example": "true"
+    },
+    "last_disconnect": {
+      "description": "On macOS, when the network was last left.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_disconnect_reason": {
+      "description": "On macOS, the system's number for why the network was last left.",
+      "example": "2"
+    },
+    "hidden": {
+      "description": "On macOS, true if the network hides its name.",
+      "example": "false"
+    },
+    "captive": {
+      "description": "On macOS, true if the network sits behind a sign-in page.",
+      "example": "false"
+    },
+    "personal_hotspot": {
+      "description": "On macOS, true if the network is a phone's hotspot.",
+      "example": "false"
+    },
+    "private_mac_address": {
+      "description": "On macOS, the hardware address the Mac shows this network in place of its own.",
+      "example": "02:00:5e:00:53:0a"
+    },
+    "channel": {
+      "description": "On macOS, for an `access_point`, the Wi-Fi channel it was on.",
+      "example": "36"
+    },
+    "last_associated": {
+      "description": "On macOS, for an `access_point`, when the Mac was last on it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "latitude": {
+      "description": "On macOS, for an `access_point`, the latitude where macOS took the Mac to be when on it.",
+      "example": "51.5000"
+    },
+    "longitude": {
+      "description": "On macOS, for an `access_point`, the longitude where macOS took the Mac to be when on it.",
+      "example": "-0.1200"
+    },
+    "location_accuracy": {
+      "description": "On macOS, how close that position is taken to be, in metres.",
+      "example": "35.0"
+    },
+    "location_time": {
+      "description": "On macOS, when that position was taken.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "network_signature": {
+      "description": "On macOS, what the system knows the network behind the access point by: the router's address and its hardware address.",
+      "example": "IPv4.Router=192.0.2.1;IPv4.RouterHardwareAddress=00:00:5e:00:53:01"
+    },
+    "device_uuid": {
+      "description": "On macOS, for a `settings` row, the identifier of the Wi-Fi device.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000003"
+    },
+    "wifi_enabled": {
+      "description": "On macOS, for a `settings` row, true if Wi-Fi is switched on.",
+      "example": "true"
+    },
+    "file_accessed": {
+      "description": "On Linux, when the file the row was read from was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "On Linux, when that file's file system record was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "On Linux, the size of that file in bytes.",
+      "example": "412"
+    },
+    "connection_id": {
+      "description": "On Linux, the name NetworkManager gives the connection.",
+      "example": "Example Guest"
+    },
+    "uuid": {
+      "description": "On Linux, NetworkManager's identifier for the connection.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000004"
+    },
+    "interface": {
+      "description": "On Linux, the network device the connection or lease is for.",
+      "example": "wlan0"
+    },
+    "password": {
+      "description": "On Linux, the Wi-Fi network's password or key, as stored in the file.",
+      "example": "correct horse battery staple"
+    },
+    "autoconnect": {
+      "description": "On Linux, true if the network is joined by itself: false only where the file says not to.",
+      "example": "true"
+    },
+    "address": {
+      "description": "On Linux, for a `lease`, the address the DHCP server gave the machine.",
+      "example": "192.0.2.57"
+    },
+    "subnet_mask": {
+      "description": "On Linux, for a `lease`, the subnet mask given.",
+      "example": "255.255.255.0"
+    },
+    "router": {
+      "description": "On Linux, for a `lease`, the router's address given.",
+      "example": "192.0.2.1"
+    },
+    "dns_servers": {
+      "description": "On Linux, for a `lease`, the DNS servers given.",
+      "example": "192.0.2.53, 192.0.2.54"
+    },
+    "domain": {
+      "description": "On Linux, for a `lease`, the domain name given.",
+      "example": "example.com"
+    },
+    "lease_seconds": {
+      "description": "On Linux, for a `lease`, how long the address was given for, in seconds.",
+      "example": "86400"
+    },
+    "lease_time": {
+      "description": "On Linux, meant for when the lease was taken. No lease read sets it, so it is empty. dhclient's `renew` and `expire` times are in `settings`."
+    },
+    "settings": {
+      "description": "On Linux, every setting the file holds, as written: by `section.key` for a connection, by name for a lease or a wpa_supplicant network.",
+      "example": "{\"ipv4.method\": \"auto\"}"
+    }
+  }
+}

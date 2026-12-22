@@ -1,0 +1,41 @@
+{
+  "artifact_id": "claude_desktop_scheduled_tasks",
+  "row": "One row for each scheduled task's instructions (a SKILL.md file), and one for each task in a list of scheduled tasks the app keeps.",
+  "columns": {
+    "record": {
+      "description": "`skill` for a task's instructions, a SKILL.md in a folder named for the task. `schedule` for one task of a file's `scheduledTasks` list.",
+      "example": "skill"
+    },
+    "task_name": {
+      "description": "For a `skill`, the name of the folder the SKILL.md is in.",
+      "example": "morning-brief"
+    },
+    "front_matter": {
+      "description": "For a `skill`, the `name: value` lines at the head of the file between two lines of `---`, by name.",
+      "example": "{\"name\": \"morning-brief\", \"description\": \"Summarise the day\"}"
+    },
+    "text": {
+      "description": "For a `skill`, the whole file, as written."
+    },
+    "task": {
+      "description": "For a `schedule`, the task as the list stores it.",
+      "example": "{\"id\": \"task-1\", \"cron\": \"0 8 * * 1-5\", \"enabled\": true}"
+    },
+    "size": {
+      "description": "For a `skill`, the file's size in bytes. Empty for a `schedule`.",
+      "example": "1420"
+    },
+    "created": {
+      "description": "When the file was made: the SKILL.md, or for a `schedule` the file that holds the list.",
+      "example": "2026-02-10 14:02:11 UTC"
+    },
+    "modified": {
+      "description": "When the file was last written to: the SKILL.md, or for a `schedule` the file that holds the list.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "sha256": {
+      "description": "For a `skill`, the SHA-256 hash of the file. Empty for a `schedule`.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "artifact_id": "sticky_notes",
+  "row": "One row for each note in an account's Sticky Notes database.",
+  "columns": {
+    "note_id": {
+      "description": "The note's identifier in the database.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "parent_id": {
+      "description": "The identifier of the note's parent in the database, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "text": {
+      "description": "The note's text, as stored, with its formatting marks.",
+      "example": "\\id=0a1b2c3d Call Grace about Friday"
+    },
+    "theme": {
+      "description": "The note's colour theme, as stored.",
+      "example": "Yellow"
+    },
+    "type": {
+      "description": "The note's type, as stored.",
+      "example": "Text"
+    },
+    "window_position": {
+      "description": "Where the note's window was on the screen, as stored.",
+      "example": "ManagedPosition=DeviceId:\\\\.\\DISPLAY1;Position=200,150;Size=320,320"
+    },
+    "is_open": {
+      "description": "True if the note was open on the desktop.",
+      "example": "true"
+    },
+    "is_always_on_top": {
+      "description": "True if the note was set to stay above other windows.",
+      "example": "false"
+    },
+    "created_at": {
+      "description": "When the note was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "updated_at": {
+      "description": "When the note was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "deleted_at": {
+      "description": "When the note was deleted. Empty for a note not deleted.",
+      "example": "2026-03-05 11:00:00 UTC"
+    },
+    "remote_id": {
+      "description": "The note's identifier on the service it syncs with, where it has one.",
+      "example": "AAMkAGExample0000"
+    },
+    "last_server_version": {
+      "description": "The last version of the note the sync service sent, as stored."
+    }
+  }
+}

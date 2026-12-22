@@ -1,0 +1,81 @@
+{
+  "artifact_id": "amcache_device_containers",
+  "row": "One row for each device container under `Root\\InventoryDeviceContainer` in the Amcache hive.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "key_name": {
+      "description": "Name of the device's registry key.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000001}"
+    },
+    "key_last_write": {
+      "description": "When the device's registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "friendly_name": {
+      "description": "The device's name as shown to people.",
+      "example": "Example Headset"
+    },
+    "model_name": {
+      "description": "The model name, as Windows recorded it.",
+      "example": "Headset 100"
+    },
+    "model_number": {
+      "description": "The model number, as Windows recorded it.",
+      "example": "H100"
+    },
+    "model_id": {
+      "description": "The model identifier, as Windows recorded it.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000002}"
+    },
+    "manufacturer": {
+      "description": "The maker, as Windows recorded it.",
+      "example": "Example Corp"
+    },
+    "primary_category": {
+      "description": "The main category Windows put the device in.",
+      "example": "Audio"
+    },
+    "categories": {
+      "description": "Every category Windows put the device in.",
+      "example": "Audio.Headphone"
+    },
+    "discovery_method": {
+      "description": "How Windows found the device, as it recorded it.",
+      "example": "Bluetooth"
+    },
+    "icon": {
+      "description": "The icon Windows shows for the device, as recorded.",
+      "example": "C:\\Windows\\System32\\DDORes.dll,-2001"
+    },
+    "is_active": {
+      "description": "True if Windows recorded the device as active.",
+      "example": "true"
+    },
+    "is_connected": {
+      "description": "True if Windows recorded the device as connected.",
+      "example": "false"
+    },
+    "is_machine_container": {
+      "description": "True if the container is the machine itself.",
+      "example": "false"
+    },
+    "is_networked": {
+      "description": "True if Windows recorded the device as reached over a network.",
+      "example": "false"
+    },
+    "is_paired": {
+      "description": "True if Windows recorded the device as paired.",
+      "example": "true"
+    },
+    "state": {
+      "description": "The `State` number Windows recorded for the device.",
+      "example": "0"
+    },
+    "other": {
+      "description": "Any value on the key that has no column of its own, by name, and any date that could not be read, as Windows stored it."
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "artifact_id": "browser_favicons",
+  "row": "One row for each page a site picture was shown for, and one for each picture kept for no page still listed.",
+  "columns": {
+    "browser": {
+      "description": "The browser the file belongs to, from its folder: `chrome`, `edge`, `brave`, `opera`, `firefox` or `safari`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The browser profile, named by the folder the file is in. For Safari, the profile's identifier, or `Default`.",
+      "example": "Default"
+    },
+    "page_url": {
+      "description": "The page the picture was shown for. Empty for a picture kept for no listed page.",
+      "example": "https://example.com/account/login"
+    },
+    "via_redirect": {
+      "description": "True where the page redirected to the one the picture came from. Chromium browsers only.",
+      "example": "false"
+    },
+    "icon_url": {
+      "description": "The address the picture was fetched from.",
+      "example": "https://example.com/favicon.ico"
+    },
+    "icon_type": {
+      "description": "`favicon`, `touch_icon`, `touch_precomposed_icon` or `web_manifest_icon`. Firefox: `favicon` or `site_root`. Safari: `favicon`, or `rejected` for a picture it asked for and would not use.",
+      "example": "favicon"
+    },
+    "sizes": {
+      "description": "The sizes the picture is kept in, as width by height. `any` for a drawing that can be any size.",
+      "example": "16x16, 32x32"
+    },
+    "icon_updated": {
+      "description": "When the picture was last fetched. Empty for Firefox.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "icon_requested": {
+      "description": "When the picture was last asked for to show. Chromium browsers only.",
+      "example": "2026-03-05 11:02:10 UTC"
+    },
+    "icon_expires": {
+      "description": "When Firefox would fetch the picture again. Firefox only.",
+      "example": "2026-03-11 09:12:44 UTC"
+    },
+    "icon_id": {
+      "description": "The browser's own number for the picture. Empty for Safari.",
+      "example": "42"
+    },
+    "mapping_id": {
+      "description": "The browser's own number for the link between the page and the picture. Chromium browsers only.",
+      "example": "118"
+    }
+  }
+}

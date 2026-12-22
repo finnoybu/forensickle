@@ -1,0 +1,156 @@
+{
+  "artifact_id": "codex_events",
+  "row": "One row for each line of each Codex session file.",
+  "columns": {
+    "line": {
+      "description": "The line's number in the session file, counted from 1.",
+      "example": "17"
+    },
+    "timestamp": {
+      "description": "When the line was written, as the line itself records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "record": {
+      "description": "The line's kind as stored, such as `session_meta`, `turn_context`, `response_item` or `event_msg`.",
+      "example": "response_item"
+    },
+    "kind": {
+      "description": "The kind of the line's payload as stored, such as `message`, `function_call`, `exec_command_end` or `patch_apply_end`.",
+      "example": "function_call"
+    },
+    "item_type": {
+      "description": "In a newer Codex, the type of the item the line carries, such as `UserMessage`, `AgentMessage` or `Reasoning`.",
+      "example": "AgentMessage"
+    },
+    "session_id": {
+      "description": "The session's identifier, taken from the `session_meta` line that begins the file.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "turn_id": {
+      "description": "The identifier of the turn the line belongs to, where the line has one.",
+      "example": "turn-0007"
+    },
+    "call_id": {
+      "description": "The identifier of the tool call the line belongs to, which ties a call to its answer.",
+      "example": "call_0000000000000001"
+    },
+    "role": {
+      "description": "Who a message is from, as stored: `user`, `assistant` or another role.",
+      "example": "user"
+    },
+    "injected": {
+      "description": "On a message written as the user: true if it opens with a tag Codex uses for its own text, false if not. Empty on other lines.",
+      "example": "false"
+    },
+    "text": {
+      "description": "The words of the line: a message's text, the summary of the model's reasoning, or the text an event carries.",
+      "example": "add a retry to the upload function"
+    },
+    "name": {
+      "description": "The name of the tool called.",
+      "example": "shell_command"
+    },
+    "arguments": {
+      "description": "What the tool was given, as stored: JSON in text for most tools, plain text for tools that take text.",
+      "example": "{\"command\": \"cargo test\"}"
+    },
+    "output": {
+      "description": "What came back from the tool, or a command's combined output.",
+      "example": "test result: ok. 12 passed"
+    },
+    "command": {
+      "description": "The command, as a list of words or one line: from the event that says it ended, or from what the tool was given.",
+      "example": "cargo, test"
+    },
+    "command_source": {
+      "description": "What ran the command, as stored. Set only on an `exec_command_end` line.",
+      "example": "agent"
+    },
+    "cwd": {
+      "description": "The folder the session or the command was in.",
+      "example": "/Users/ada/dev/website"
+    },
+    "exit_code": {
+      "description": "The command's exit code: from the event or item, or read from the tool's output where that states one.",
+      "example": "0"
+    },
+    "status": {
+      "description": "The status the line or its item states, as stored.",
+      "example": "completed"
+    },
+    "stdout": {
+      "description": "The command's standard output, on a line that records it.",
+      "example": "test result: ok. 12 passed"
+    },
+    "stderr": {
+      "description": "The command's standard error, on a line that records it.",
+      "example": "warning: unused variable"
+    },
+    "duration_ms": {
+      "description": "How long the command took, in milliseconds.",
+      "example": "1840"
+    },
+    "changes": {
+      "description": "The files a patch changed, each with its `path`, `type`, `move_path`, `unified_diff` and `content`. Empty on other lines."
+    },
+    "success": {
+      "description": "Whether a patch applied, on the line that records one ending.",
+      "example": "true"
+    },
+    "model": {
+      "description": "The model the line names.",
+      "example": "gpt-example-1"
+    },
+    "cli_version": {
+      "description": "The version of Codex that wrote the session.",
+      "example": "0.50.0"
+    },
+    "originator": {
+      "description": "How Codex was started, as stored: `codex-tui` in a terminal, `codex_vscode` in VS Code.",
+      "example": "codex-tui"
+    },
+    "session_source": {
+      "description": "On the line that begins the file, where the session came from, as stored. `subagent` for a helper.",
+      "example": "cli"
+    },
+    "parent_session_id": {
+      "description": "On the line that begins a helper's file, the session that started the helper.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "git_branch": {
+      "description": "The git branch the line names for the session's folder.",
+      "example": "main"
+    },
+    "git_commit": {
+      "description": "The git commit hash the line names for the session's folder.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "git_repository": {
+      "description": "The address of the git repository the line names.",
+      "example": "https://example.com/ada/website.git"
+    },
+    "approval_policy": {
+      "description": "The setting for when Codex must ask before acting, as stored: a word in an older Codex, a set of answers in a newer one.",
+      "example": "on-request"
+    },
+    "thread_name": {
+      "description": "The name given to the conversation, on the line that sets it.",
+      "example": "Fix upload retries"
+    },
+    "encrypted": {
+      "description": "True if the line holds content stored encrypted, as the model's reasoning is.",
+      "example": "false"
+    },
+    "agent_role": {
+      "description": "On the line that begins a helper's file, the part the helper was given.",
+      "example": "reviewer"
+    },
+    "session_file_id": {
+      "description": "The session file's name without its extension, which holds when the session began and its identifier.",
+      "example": "rollout-2026-03-04T09-12-44-0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "raw": {
+      "description": "The line as stored, given for a kind not known to the parser and for a line that is not JSON. Empty otherwise."
+    }
+  }
+}

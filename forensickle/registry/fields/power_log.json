@@ -1,0 +1,54 @@
+{
+  "artifact_id": "power_log",
+  "row": "One row for each row of the tables read from a Mac's power log database.",
+  "columns": {
+    "record": {
+      "description": "Which kind of row it is, by the table it came from: `process_start`, `process_exit`, `app_lifecycle`, `frontmost_app`, `power_state`, `power_assertion`, `network_use`, `time_offset` and others.",
+      "example": "process_start"
+    },
+    "table": {
+      "description": "The name of the database table the row was read from.",
+      "example": "PLProcessMonitorAgent_EventForward_ProcessID"
+    },
+    "row_id": {
+      "description": "The row's number in that table.",
+      "example": "18342"
+    },
+    "time": {
+      "description": "When the row was stamped, put right by the difference the log records between its own clock and the system's.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_end": {
+      "description": "For a row about a stretch of time, when the stretch ended, put right the same way.",
+      "example": "2026-03-04 09:13:44 UTC"
+    },
+    "time_offset_seconds": {
+      "description": "The difference in seconds that was added to the row's times. Empty for a `time_offset` row and where the log records none.",
+      "example": "-2.418"
+    },
+    "process": {
+      "description": "The name of the program the row is about, from its `ProcessName` column.",
+      "example": "Safari"
+    },
+    "pid": {
+      "description": "The process id the row gives.",
+      "example": "4321"
+    },
+    "bundle_id": {
+      "description": "The bundle identifier of the application the row is about, from its `BundleID` or `BundleName` column.",
+      "example": "com.apple.Safari"
+    },
+    "name": {
+      "description": "The row's `Name` or `AssertName` column: for a power assertion, the name the program gave its request.",
+      "example": "Playing audio"
+    },
+    "event": {
+      "description": "The row's `Event` or `Action` column, a number whose meaning is the system's own and is not told.",
+      "example": "1"
+    },
+    "values": {
+      "description": "The row's other columns that are not empty, by the names the system gives them. A `power_state` row has its wake reasons added as `DriverWakeReasons`.",
+      "example": "{\"State\": 2, \"Reason\": \"Software Sleep pid=227\"}"
+    }
+  }
+}

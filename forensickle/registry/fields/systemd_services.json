@@ -1,0 +1,66 @@
+{
+  "artifact_id": "systemd_services",
+  "row": "One row for each setting in each service, socket or path unit file, drop-in or enabling link.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/etc/systemd/system/example-sync.service"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "example-sync.service"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's metadata was last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "412"
+    },
+    "unit": {
+      "description": "The unit the file is for. For a drop-in, the unit it changes, or the bare type for one that changes every unit of that type.",
+      "example": "example-sync.service"
+    },
+    "unit_type": {
+      "description": "`service`, `socket` or `path`.",
+      "example": "service"
+    },
+    "role": {
+      "description": "`unit` for the unit's own file, `drop_in` for a file that changes it, or `wants`, `requires` or `upholds` for a link that enables it.",
+      "example": "unit"
+    },
+    "started_with": {
+      "description": "For an enabling link, the unit this one is started with.",
+      "example": "multi-user.target"
+    },
+    "scope": {
+      "description": "`system`, or `user` for a unit of a user's own manager.",
+      "example": "system"
+    },
+    "location": {
+      "description": "Who put the file there, by its folder: `admin`, `runtime`, `transient`, `generated`, `local`, `vendor` or `home`.",
+      "example": "admin"
+    },
+    "line": {
+      "description": "The line of the file the setting starts on.",
+      "example": "6"
+    },
+    "section": {
+      "description": "The section of the file the setting is in, such as `Unit`, `Service`, `Timer` or `Install`.",
+      "example": "Service"
+    },
+    "key": {
+      "description": "The setting's name, as written. Empty for a file with no settings.",
+      "example": "ExecStart"
+    },
+    "value": {
+      "description": "The setting's value, as written. A value continued over several lines is given as one.",
+      "example": "/usr/local/bin/example-sync --daemon"
+    }
+  }
+}

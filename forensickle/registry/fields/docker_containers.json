@@ -1,0 +1,188 @@
+{
+  "artifact_id": "docker_containers",
+  "row": "One row for each container, one for each line a container wrote to its log, and one for each name an image is known by.",
+  "columns": {
+    "path": {
+      "description": "The file the row was read from, by its full path: a container's `config.v2.json`, a log file, or `repositories.json`.",
+      "example": "/var/lib/docker/containers/1111111111111111111111111111111111111111111111111111111111111111/config.v2.json"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "config.v2.json"
+    },
+    "file_accessed": {
+      "description": "When the file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's inode last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": "4312"
+    },
+    "record": {
+      "description": "What the row is: `container`, `log` or `image`.",
+      "example": "container"
+    },
+    "container_id": {
+      "description": "The container's full identifier. On a `log` row, the name of the folder the log is in.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "container_name": {
+      "description": "The container's name, without the slash Docker writes before it.",
+      "example": "web_frontend"
+    },
+    "image": {
+      "description": "On a `container` row, the image as it was asked for when the container was made.",
+      "example": "nginx:1.27"
+    },
+    "image_id": {
+      "description": "The image's identifier, a digest. On an `image` row, the image the name stands for.",
+      "example": "sha256:2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "image_name": {
+      "description": "On an `image` row, a name and tag, or name and digest, the image is known by.",
+      "example": "nginx:1.27"
+    },
+    "created": {
+      "description": "On a `container` row, when the container was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "started": {
+      "description": "On a `container` row, when it was last started. Empty if it never was.",
+      "example": "2026-03-04 09:12:45 UTC"
+    },
+    "finished": {
+      "description": "On a `container` row, when it last stopped. Empty if it has not.",
+      "example": "2026-03-05 02:00:10 UTC"
+    },
+    "running": {
+      "description": "On a `container` row, true where the engine's files say it was running.",
+      "example": "true"
+    },
+    "pid": {
+      "description": "On a `container` row, the host's process number of the container's first process, 0 when not running.",
+      "example": "48213"
+    },
+    "exit_code": {
+      "description": "On a `container` row, the exit code of its last run.",
+      "example": "0"
+    },
+    "state_error": {
+      "description": "On a `container` row, the error the engine recorded for its state. Empty where there is none.",
+      "example": "OCI runtime create failed: exec: \"serve\": executable file not found in $PATH"
+    },
+    "oom_killed": {
+      "description": "On a `container` row, true where it was stopped for running out of memory.",
+      "example": "false"
+    },
+    "restart_count": {
+      "description": "On a `container` row, how many times the engine has restarted it.",
+      "example": "2"
+    },
+    "command": {
+      "description": "On a `container` row, the program the container runs, followed by its arguments.",
+      "example": "nginx, -g, daemon off;"
+    },
+    "entrypoint": {
+      "description": "On a `container` row, the entry point set for it, as a list.",
+      "example": "/docker-entrypoint.sh"
+    },
+    "user": {
+      "description": "On a `container` row, the user its process is set to run as. Empty text means the image's default.",
+      "example": "www-data"
+    },
+    "working_dir": {
+      "description": "On a `container` row, the folder its process starts in.",
+      "example": "/usr/share/nginx/html"
+    },
+    "hostname": {
+      "description": "On a `container` row, the host name given to the container.",
+      "example": "111111111111"
+    },
+    "env": {
+      "description": "On a `container` row, its environment variables as set, any secrets in them included.",
+      "example": "PATH=/usr/local/sbin:/usr/local/bin:/usr/bin, NGINX_VERSION=1.27.0"
+    },
+    "labels": {
+      "description": "On a `container` row, the labels set on it, by name.",
+      "example": "maintainer=ada@example.com"
+    },
+    "privileged": {
+      "description": "On a `container` row, true where it runs with all of the host's privileges.",
+      "example": "false"
+    },
+    "network_mode": {
+      "description": "On a `container` row, the network it is attached to, such as `bridge` or `host`.",
+      "example": "bridge"
+    },
+    "pid_mode": {
+      "description": "On a `container` row, whose processes it can see. `host` means the host's own.",
+      "example": "host"
+    },
+    "cap_add": {
+      "description": "On a `container` row, the capabilities added to it.",
+      "example": "NET_ADMIN, SYS_PTRACE"
+    },
+    "security_opt": {
+      "description": "On a `container` row, its security options, such as a seccomp or AppArmor profile switched off.",
+      "example": "seccomp=unconfined"
+    },
+    "devices": {
+      "description": "On a `container` row, the host's devices passed in to it, as `hostconfig.json` lists them.",
+      "example": "/dev/fuse"
+    },
+    "binds": {
+      "description": "On a `container` row, the host's folders bound into it, each as host path, container path and mode.",
+      "example": "/srv/www:/usr/share/nginx/html:ro"
+    },
+    "port_bindings": {
+      "description": "On a `container` row, the container's ports published on the host, as `hostconfig.json` writes them.",
+      "example": "80/tcp to 0.0.0.0:8080"
+    },
+    "restart_policy": {
+      "description": "On a `container` row, when the engine restarts it, with its name and retry count.",
+      "example": "unless-stopped"
+    },
+    "mounts": {
+      "description": "On a `container` row, each mount with its source, destination, whether it is written to, kind and name.",
+      "example": "/srv/www to /usr/share/nginx/html, bind, read only"
+    },
+    "networks": {
+      "description": "On a `container` row, each network it is on with its name, address, hardware address and gateway.",
+      "example": "bridge, 172.17.0.2, 02:42:ac:11:00:02, gateway 172.17.0.1"
+    },
+    "log_path": {
+      "description": "On a `container` row, where the engine writes the container's log.",
+      "example": "/var/lib/docker/containers/1111111111111111111111111111111111111111111111111111111111111111/1111111111111111111111111111111111111111111111111111111111111111-json.log"
+    },
+    "config": {
+      "description": "On a `container` row, the whole of `config.v2.json`."
+    },
+    "host_config": {
+      "description": "On a `container` row, the whole of `hostconfig.json`."
+    },
+    "line": {
+      "description": "On a `log` row, the number of the line in its log file, counted from 1.",
+      "example": "128"
+    },
+    "stream": {
+      "description": "On a `log` row, where the container wrote the line: `stdout` or `stderr`.",
+      "example": "stdout"
+    },
+    "time": {
+      "description": "On a `log` row, when the line was written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_text": {
+      "description": "On a `log` row, the time as the log writes it, to the nanosecond.",
+      "example": "2026-03-04T09:12:44.123456789Z"
+    },
+    "message": {
+      "description": "On a `log` row, what the container wrote, without the line's ending. A line that is not JSON is given as it is.",
+      "example": "192.0.2.10 - - \"GET / HTTP/1.1\" 200 612"
+    }
+  }
+}

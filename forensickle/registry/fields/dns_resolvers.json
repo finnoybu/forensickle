@@ -1,0 +1,29 @@
+{
+  "artifact_id": "dns_resolvers",
+  "row": "One row for each set of name servers in effect at the moment of collection: the global set and one for each network service that has its own.",
+  "columns": {
+    "scope": {
+      "description": "`global` for the set the system uses first, `service` for a set belonging to one network service.",
+      "example": "service"
+    },
+    "service_id": {
+      "description": "The identifier of the network service the set belongs to. Empty for the global set.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "servers": {
+      "description": "The addresses of the name servers, in the order the system holds them.",
+      "example": "192.0.2.1, 192.0.2.2"
+    },
+    "search_domains": {
+      "description": "The domains added to a short name when it is looked up.",
+      "example": "example.org"
+    },
+    "domain_name": {
+      "description": "The domain name set for this resolver.",
+      "example": "example.org"
+    },
+    "details": {
+      "description": "The whole record the system holds for this set of name servers, with every key it has."
+    }
+  }
+}

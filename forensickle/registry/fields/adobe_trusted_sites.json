@@ -1,0 +1,42 @@
+{
+  "artifact_id": "adobe_trusted_sites",
+  "row": "One row for each site a user told Adobe Acrobat or Reader to always allow or always block when a PDF asks to open it.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose registry hive the row was read from.",
+      "example": "ada"
+    },
+    "product": {
+      "description": "The Adobe product the setting belongs to, from the name of its registry key.",
+      "example": "Acrobat Reader"
+    },
+    "version": {
+      "description": "The product version the setting is kept under, from the name of its registry key.",
+      "example": "DC"
+    },
+    "website": {
+      "description": "The site the choice was made for.",
+      "example": "example.com"
+    },
+    "choice": {
+      "description": "The number Acrobat stored for the site.",
+      "example": "2"
+    },
+    "choice_meaning": {
+      "description": "`allow` when `choice` is 2, `block` when it is 3. Empty for any other number.",
+      "example": "allow"
+    },
+    "key_path": {
+      "description": "The registry key the row was read from, by its path within the hive.",
+      "example": "Software\\Adobe\\Acrobat Reader\\DC\\TrustManager\\cDefaultLaunchURLPerms"
+    },
+    "key_last_write": {
+      "description": "When that registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

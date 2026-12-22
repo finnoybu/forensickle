@@ -1,0 +1,58 @@
+{
+  "artifact_id": "apfs_volumes",
+  "row": "One row for each APFS volume the kernel has at the moment of collection.",
+  "columns": {
+    "name": {
+      "description": "The volume's full name, as the registry of devices gives it.",
+      "example": "Macintosh HD"
+    },
+    "device": {
+      "description": "The volume's BSD device name.",
+      "example": "disk3s5"
+    },
+    "uuid": {
+      "description": "The volume's own identifier.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "group_uuid": {
+      "description": "The identifier of the volume group, which a system volume and its data volume share.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000009"
+    },
+    "roles": {
+      "description": "What the volume is for, as a list: `System`, `Data`, `Preboot`, `Recovery`, `VM` and the like.",
+      "example": "Data"
+    },
+    "encrypted": {
+      "description": "True where the volume is encrypted by FileVault. A volume that says nothing of encryption is given as false.",
+      "example": "true"
+    },
+    "locked": {
+      "description": "True where the volume is encrypted and has not been unlocked. False where the volume does not say.",
+      "example": "false"
+    },
+    "sealed": {
+      "description": "True where the volume's content is sealed by Apple, false where it is not. Empty where the volume does not say.",
+      "example": "true"
+    },
+    "size": {
+      "description": "The size of the volume in bytes, as the registry of devices gives it.",
+      "example": "494384795648"
+    },
+    "case_sensitive": {
+      "description": "True where file names on the volume differ by upper and lower case. Empty where the volume does not say.",
+      "example": "false"
+    },
+    "writable": {
+      "description": "True where the volume can be written to. Empty where the volume does not say.",
+      "example": "true"
+    },
+    "removable": {
+      "description": "True where the volume is on removable media. Empty where the volume does not say.",
+      "example": "false"
+    },
+    "status": {
+      "description": "The state the kernel reports for the volume, as text.",
+      "example": "Online"
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "artifact_id": "core_analytics",
+  "row": "One row for each count kept over a period, each event kept as it came, and each fact about the machine or a report file.",
+  "columns": {
+    "record": {
+      "description": "`count` for a tally, `event` for an event kept as it came, `fact` for something noted about the machine or the file.",
+      "example": "count"
+    },
+    "name": {
+      "description": "The definition's name, or the fact's. The definition's identifier where its name is not known.",
+      "example": "com.apple.example.AppLaunch"
+    },
+    "definition": {
+      "description": "The identifier of Apple's definition the count or event was made by.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001_3"
+    },
+    "events": {
+      "description": "The events the definition takes in.",
+      "example": "com.apple.example.launch"
+    },
+    "period": {
+      "description": "The period it is counted over, where the definition says.",
+      "example": "Daily"
+    },
+    "session_id": {
+      "description": "The identifier of the period being counted over.",
+      "example": "session.daily.1"
+    },
+    "session_start": {
+      "description": "When the period began.",
+      "example": "2026-03-04 00:00:00 UTC"
+    },
+    "session_end": {
+      "description": "When the period ended, or for a report file when the file was written. Empty for a period still open.",
+      "example": "2026-03-05 00:00:00 UTC"
+    },
+    "first_counted": {
+      "description": "When the thing was first counted in the period.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "event_count": {
+      "description": "How many events went into all the counts of the thing in the period together.",
+      "example": "9"
+    },
+    "dimensions": {
+      "description": "The values this count is for, by name, or by position where the definition was not found.",
+      "example": "{\"bundle_id\": \"com.example.app\", \"result\": \"ok\"}"
+    },
+    "measures": {
+      "description": "The counts themselves, by name, or by position where the definition was not found.",
+      "example": "{\"count\": 9}"
+    },
+    "fields": {
+      "description": "A kept event's values, or a fact's.",
+      "example": "{\"network\": \"wifi\"}"
+    },
+    "time": {
+      "description": "When a kept event came, when a fact was last asked for, or when a report file was written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "sampling": {
+      "description": "For a line of a report file, the sampling number it carries, as written.",
+      "example": "100"
+    },
+    "labelled": {
+      "description": "True if the names are Apple's, false if the definition was not found and numbers stand for them.",
+      "example": "true"
+    }
+  }
+}

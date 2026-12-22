@@ -1,0 +1,109 @@
+{
+  "artifact_id": "browser_cache",
+  "row": "One row for each thing kept in a browser's cache, for every browser profile.",
+  "columns": {
+    "browser": {
+      "description": "The browser, such as `Chrome`, `Edge`, `Brave`, `Opera` or `Firefox`.",
+      "example": "Chrome"
+    },
+    "profile": {
+      "description": "The browser profile the cache belongs to.",
+      "example": "Default"
+    },
+    "url": {
+      "description": "The address the thing was fetched from.",
+      "example": "https://example.com/images/logo.png"
+    },
+    "top_site": {
+      "description": "The site in the address bar when it was fetched.",
+      "example": "https://example.com"
+    },
+    "frame_site": {
+      "description": "The site of the part of the page that asked for it. Chromium browsers only.",
+      "example": "https://example.com"
+    },
+    "method": {
+      "description": "How it was asked for, where that is known.",
+      "example": "GET"
+    },
+    "status": {
+      "description": "The server's answer, as a number.",
+      "example": "200"
+    },
+    "content_type": {
+      "description": "The kind of thing the server said the body is.",
+      "example": "image/png"
+    },
+    "content_encoding": {
+      "description": "The compression the server said the body has, if any.",
+      "example": "gzip"
+    },
+    "content_length": {
+      "description": "The body's length in bytes, as the server said.",
+      "example": "48213"
+    },
+    "body_size": {
+      "description": "How much of the body is kept, in bytes. For something in pieces, what the pieces come to.",
+      "example": "48213"
+    },
+    "body_sha256": {
+      "description": "SHA-256 of the body as it is kept. Where it is kept compressed, the hash is of the compressed body.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "in_pieces": {
+      "description": "True for something fetched in parts, as a film is.",
+      "example": "false"
+    },
+    "recompressed": {
+      "description": "True where the browser compressed the body itself.",
+      "example": "false"
+    },
+    "request_time": {
+      "description": "When it was asked for. Chromium browsers only. Asking again whether it had changed moves it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "response_time": {
+      "description": "When it was answered. Chromium browsers only. Asking again whether it had changed moves it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_used": {
+      "description": "When the browser last took it from the cache.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "entry_modified": {
+      "description": "When the cache entry was last written. Firefox only.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "expiry_time": {
+      "description": "When the browser takes it to be out of date. Firefox only.",
+      "example": "2026-03-11 09:12:44 UTC"
+    },
+    "fetch_count": {
+      "description": "How often it was used. Firefox only.",
+      "example": "3"
+    },
+    "server_date": {
+      "description": "The time by the server's clock when it answered.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_modified": {
+      "description": "When the server says the thing last changed.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "server_address": {
+      "description": "Address of the server it came from, or of the proxy.",
+      "example": "192.0.2.10"
+    },
+    "server_port": {
+      "description": "Port of that server or proxy.",
+      "example": "443"
+    },
+    "response_headers": {
+      "description": "Everything the server said of it, one line each. A cookie is said to be there and is not given."
+    },
+    "cache_key": {
+      "description": "What the browser keeps the entry under.",
+      "example": "1/0/_dk_https://example.com https://example.com https://example.com/images/logo.png"
+    }
+  }
+}

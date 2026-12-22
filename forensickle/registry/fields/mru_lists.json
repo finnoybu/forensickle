@@ -1,0 +1,78 @@
+{
+  "artifact_id": "mru_lists",
+  "row": "One row for each entry of a most-recently-used list Explorer keeps in a user's hive: a command run, a file or folder opened or saved, or a program that showed an Open or Save dialog.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed nothing from its logs, `logs_replayed` if changes waiting in its logs were applied, `logs_missing` if they were needed and not all there.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "Whose hive the list is in, by the name of their profile folder.",
+      "example": "ada"
+    },
+    "list": {
+      "description": "Which list: `run` (typed into the Run box), `recent_docs` (opened through Explorer), `open_save` (chosen in an Open or Save dialog), `last_visited`, `dialog_size` or `first_folder` (programs that showed such a dialog).",
+      "example": "open_save"
+    },
+    "key_path": {
+      "description": "The registry key the list is in, from the hive's root.",
+      "example": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\ComDlg32\\OpenSavePidlMRU\\pdf"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "The name of the value the entry is stored in, a number or a letter.",
+      "example": "3"
+    },
+    "mru_position": {
+      "description": "The entry's place in the list's order of last use. 0 is the most recent. Empty for an entry the order does not name.",
+      "example": "0"
+    },
+    "extension": {
+      "description": "For `recent_docs` and `open_save`, the file extension the key is for. `*` is every kind, `Folder` is folders.",
+      "example": "pdf"
+    },
+    "name": {
+      "description": "The command typed (`run`), the file or folder (`recent_docs`, `open_save`), or the program (`last_visited`, `dialog_size`, `first_folder`).",
+      "example": "report.pdf"
+    },
+    "path": {
+      "description": "The full path of the file or folder, for `open_save`. For `last_visited` and `first_folder`, the folder the program's dialog was in.",
+      "example": "C:\\Users\\ada\\Documents\\report.pdf"
+    },
+    "shortcut": {
+      "description": "For `recent_docs`, the name of the shortcut in the user's Recent folder that goes with the entry.",
+      "example": "report.lnk"
+    },
+    "item_created": {
+      "description": "When the file or folder was made, as the file system had it when the entry was written, to two seconds.",
+      "example": "2026-02-20 10:04:12 UTC"
+    },
+    "item_modified": {
+      "description": "When the file or folder was last written to, as the file system had it when the entry was written, to two seconds.",
+      "example": "2026-03-01 16:30:08 UTC"
+    },
+    "item_accessed": {
+      "description": "When the file or folder was last read, as the file system had it when the entry was written, to two seconds.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "item_size": {
+      "description": "The file's size in bytes, as it was when the entry was written.",
+      "example": "248112"
+    },
+    "mft_entry": {
+      "description": "The number of the file's record in the volume's file table.",
+      "example": "184223"
+    },
+    "mft_sequence": {
+      "description": "How many times that record in the file table had been used.",
+      "example": "4"
+    },
+    "last_used": {
+      "description": "The key's last write time, given for the most recent entry of a list only: the one time that can be tied to an entry.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

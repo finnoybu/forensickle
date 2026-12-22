@@ -1,0 +1,207 @@
+{
+  "artifact_id": "containerd_containers",
+  "row": "One row for each container, pod sandbox and image name in containerd's files, and one for each line a pod's containers wrote to their logs.",
+  "columns": {
+    "path": {
+      "description": "Full path of the file the row was read from on the machine.",
+      "example": "/var/lib/containerd/io.containerd.metadata.v1.bolt/meta.db"
+    },
+    "name": {
+      "description": "File name of the file the row was read from.",
+      "example": "meta.db"
+    },
+    "file_accessed": {
+      "description": "When the file the row was read from was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the file the row was read from last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "Size of the file the row was read from in bytes.",
+      "example": "4096"
+    },
+    "record": {
+      "description": "`container`, `sandbox` (a pod's own container), `image` or `log` (a line a container wrote).",
+      "example": "container"
+    },
+    "namespace": {
+      "description": "The containerd namespace: `k8s.io` for Kubernetes, `moby` for Docker, `default` for `ctr`.",
+      "example": "k8s.io"
+    },
+    "container_id": {
+      "description": "The container's identifier. On a log line, given where the container is still in the database.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "container_name": {
+      "description": "For a Kubernetes container, the name the kubelet gave it.",
+      "example": "web"
+    },
+    "attempt": {
+      "description": "For a Kubernetes container, how many times it had been restarted.",
+      "example": "0"
+    },
+    "pod_id": {
+      "description": "Identifier of the pod's sandbox.",
+      "example": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "pod_name": {
+      "description": "Name of the pod.",
+      "example": "web-7d9f8c6b5-x2k4q"
+    },
+    "pod_namespace": {
+      "description": "The Kubernetes namespace the pod is in.",
+      "example": "default"
+    },
+    "pod_uid": {
+      "description": "The pod's UID in Kubernetes.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "image": {
+      "description": "The image the container was made from, as asked for.",
+      "example": "registry.example.com/web:1.4"
+    },
+    "image_id": {
+      "description": "For a Kubernetes container, the image reference the kubelet recorded.",
+      "example": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "image_name": {
+      "description": "For an `image` row, the image's name.",
+      "example": "registry.example.com/web:1.4"
+    },
+    "digest": {
+      "description": "For an `image` row, the digest the name points to.",
+      "example": "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "created": {
+      "description": "When it was created. For a Kubernetes container, as the runtime interface has it, a moment after containerd's.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "updated": {
+      "description": "When containerd last updated its record of the container or image.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "started": {
+      "description": "For a Kubernetes container, when it started, from its state file.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "finished": {
+      "description": "For a Kubernetes container, when it stopped, from its state file.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "state": {
+      "description": "For a Kubernetes container, `created`, `running` or `exited`, as last written. A machine switched off leaves its last state.",
+      "example": "exited"
+    },
+    "pid": {
+      "description": "For a Kubernetes container, its process id, from its state file.",
+      "example": "4312"
+    },
+    "exit_code": {
+      "description": "For a Kubernetes container, the code it exited with.",
+      "example": "0"
+    },
+    "reason": {
+      "description": "For a Kubernetes container, why it stopped, as written in its state file.",
+      "example": "OOMKilled"
+    },
+    "status_message": {
+      "description": "For a Kubernetes container, the message written with its state.",
+      "example": "failed to start: exec format error"
+    },
+    "command": {
+      "description": "The program and arguments the container ran, from its runtime spec.",
+      "example": "nginx, -g, daemon off;"
+    },
+    "user": {
+      "description": "The user and group it ran as, as `uid:gid`.",
+      "example": "0:0"
+    },
+    "working_dir": {
+      "description": "The folder it was started in.",
+      "example": "/app"
+    },
+    "hostname": {
+      "description": "The container's or pod's host name.",
+      "example": "web-7d9f8c6b5-x2k4q"
+    },
+    "env": {
+      "description": "The environment variables as set, secrets included.",
+      "example": "PATH=/usr/local/bin:/usr/bin, APP_MODE=production"
+    },
+    "labels": {
+      "description": "The labels on the container, sandbox or image."
+    },
+    "annotations": {
+      "description": "The Kubernetes annotations on the container or pod."
+    },
+    "applied_configuration": {
+      "description": "For a `sandbox`, the pod as `kubectl apply` was given it, where it was."
+    },
+    "privileged": {
+      "description": "For Kubernetes, true if the container or pod was privileged.",
+      "example": "false"
+    },
+    "network_mode": {
+      "description": "`host` where it shares the host's network, `shared` where it joins another's (a pod's), `own` where it has its own.",
+      "example": "shared"
+    },
+    "pid_mode": {
+      "description": "`host` where it shares the host's processes, `shared` where it joins another's, `own` where it has its own.",
+      "example": "own"
+    },
+    "capabilities": {
+      "description": "The capabilities the container had (the effective set of its runtime spec).",
+      "example": "CAP_CHOWN, CAP_NET_BIND_SERVICE"
+    },
+    "mounts": {
+      "description": "What was mounted into it, each with source, destination and options."
+    },
+    "runtime": {
+      "description": "The runtime containerd ran it with.",
+      "example": "io.containerd.runc.v2"
+    },
+    "snapshotter": {
+      "description": "The snapshotter that holds its file system.",
+      "example": "overlayfs"
+    },
+    "log_path": {
+      "description": "For a Kubernetes container, its log's path. For a `sandbox`, the pod's log folder.",
+      "example": "/var/log/pods/default_web-7d9f8c6b5-x2k4q_0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "line": {
+      "description": "For a `log` row, the line's number in its log file, counted from 1.",
+      "example": "57"
+    },
+    "stream": {
+      "description": "For a `log` row, `stdout` or `stderr`.",
+      "example": "stdout"
+    },
+    "time": {
+      "description": "For a `log` row, when the line was written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_text": {
+      "description": "For a `log` row, the time as written, to the nanosecond.",
+      "example": "2026-03-04T09:12:44.123456789Z"
+    },
+    "partial": {
+      "description": "For a `log` row, true if the line goes on in the next row.",
+      "example": "false"
+    },
+    "message": {
+      "description": "For a `log` row, the text the container wrote.",
+      "example": "listening on port 8080"
+    },
+    "config": {
+      "description": "What the kubelet asked for, whole, for a Kubernetes container or sandbox."
+    },
+    "spec": {
+      "description": "The runtime spec the container was started with, whole."
+    },
+    "status": {
+      "description": "The state file containerd keeps for a Kubernetes container, whole."
+    }
+  }
+}

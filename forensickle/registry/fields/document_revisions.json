@@ -1,0 +1,42 @@
+{
+  "artifact_id": "document_revisions",
+  "row": "One row for each earlier version of a document that macOS has kept.",
+  "columns": {
+    "generation_id": {
+      "description": "The version store's own number for this kept version.",
+      "example": "214"
+    },
+    "storage_id": {
+      "description": "The number the document's versions are kept under. Versions of one document share it.",
+      "example": "37"
+    },
+    "path": {
+      "description": "The full path of the document the version is of.",
+      "example": "/Users/ada/Documents/report.pages"
+    },
+    "file_name": {
+      "description": "The document's file name.",
+      "example": "report.pages"
+    },
+    "inode": {
+      "description": "The document's file number in the file system.",
+      "example": "8654321"
+    },
+    "last_seen": {
+      "description": "When the system last saw the document.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "added": {
+      "description": "When this version was kept.",
+      "example": "2026-03-02 15:41:09 UTC"
+    },
+    "generation_path": {
+      "description": "Where the kept version is stored, as the version store records it.",
+      "example": "PerUID/501/25/com.apple.documentVersions/0A1B2C3D-0000-0000-0000-000000000001.pages"
+    },
+    "size": {
+      "description": "The size of the kept version in bytes.",
+      "example": "482113"
+    }
+  }
+}

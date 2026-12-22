@@ -1,0 +1,50 @@
+{
+  "artifact_id": "port_proxy",
+  "row": "One row for each port forwarding rule set with `netsh interface portproxy`, in each control set.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if some it needed were not there.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "Number of the control set the rule is in.",
+      "example": "1"
+    },
+    "current": {
+      "description": "True if that control set is the one the system was using.",
+      "example": "true"
+    },
+    "proxy_type": {
+      "description": "Which kinds of address the rule joins, as the key is named.",
+      "example": "v4tov4"
+    },
+    "protocol": {
+      "description": "The protocol forwarded, as the key is named.",
+      "example": "tcp"
+    },
+    "listen": {
+      "description": "The address and port this machine listens on.",
+      "example": "0.0.0.0:8080"
+    },
+    "destination": {
+      "description": "The address and port connections are passed on to.",
+      "example": "192.0.2.10:3389"
+    },
+    "key_path": {
+      "description": "The key, from the root of the hive.",
+      "example": "ControlSet001\\Services\\PortProxy\\v4tov4\\tcp"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "The registry value's name as stored: the listening address and port.",
+      "example": "0.0.0.0/8080"
+    },
+    "value": {
+      "description": "The registry value's data as stored: the destination.",
+      "example": "192.0.2.10/3389"
+    }
+  }
+}

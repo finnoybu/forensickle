@@ -1,0 +1,97 @@
+{
+  "artifact_id": "amcache_driver_binaries",
+  "row": "One row for each driver file under `Root\\InventoryDriverBinary` in the Amcache hive.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "key_name": {
+      "description": "Name of the driver's registry key, which is the driver file's path.",
+      "example": "c:/windows/system32/drivers/example.sys"
+    },
+    "key_last_write": {
+      "description": "When the driver's registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "name": {
+      "description": "The driver's file name (`DriverName`).",
+      "example": "example.sys"
+    },
+    "sha1": {
+      "description": "SHA-1 of the driver file as Windows recorded it, taken from `driver_id`.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "driver_id": {
+      "description": "The identifier Windows gave the driver: its SHA-1 behind four zeros.",
+      "example": "00001111111111111111111111111111111111111111"
+    },
+    "service": {
+      "description": "The service that runs the driver.",
+      "example": "example"
+    },
+    "version": {
+      "description": "The driver's version.",
+      "example": "1.2.3.0"
+    },
+    "company": {
+      "description": "The company named in the driver.",
+      "example": "Example Corp"
+    },
+    "product": {
+      "description": "The product named in the driver.",
+      "example": "Example Device Driver"
+    },
+    "product_version": {
+      "description": "The product version named in the driver.",
+      "example": "1.2.3.0"
+    },
+    "link_time": {
+      "description": "When the driver was linked (built), from the `DriverTimeStamp` Windows recorded.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "last_write_time": {
+      "description": "When the driver file was last written, as Windows recorded it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "image_size": {
+      "description": "The `ImageSize` number Windows recorded for the driver.",
+      "example": "65536"
+    },
+    "checksum": {
+      "description": "The `DriverCheckSum` number Windows recorded.",
+      "example": "81234"
+    },
+    "driver_type": {
+      "description": "The `DriverType` number Windows recorded.",
+      "example": "4194338"
+    },
+    "in_box": {
+      "description": "True if Windows recorded the driver as one that comes with Windows.",
+      "example": "false"
+    },
+    "is_kernel_mode": {
+      "description": "True if Windows recorded the driver as running in kernel mode.",
+      "example": "true"
+    },
+    "signed": {
+      "description": "True if Windows recorded the driver as signed.",
+      "example": "true"
+    },
+    "inf": {
+      "description": "The setup file (INF) the driver was installed from.",
+      "example": "oem12.inf"
+    },
+    "driver_package_strong_name": {
+      "description": "Full name of the driver package the driver came from.",
+      "example": "example.inf_amd64_0000000000000001"
+    },
+    "wdf_version": {
+      "description": "The Windows Driver Frameworks version Windows recorded for the driver.",
+      "example": "1.15"
+    },
+    "other": {
+      "description": "Any value on the key that has no column of its own, by name, and any date that could not be read, as Windows stored it."
+    }
+  }
+}

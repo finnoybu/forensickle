@@ -1,0 +1,46 @@
+{
+  "artifact_id": "antigravity_step_outputs",
+  "row": "One row for each `output.txt` file kept for a step of an Antigravity CLI conversation: what the step's tool gave back.",
+  "columns": {
+    "conversation_id": {
+      "description": "The conversation, from the name of the folder under `brain` the file is in.",
+      "example": "3f2a0000-0000-0000-0000-000000000001"
+    },
+    "step_index": {
+      "description": "The step's number, from the name of the folder the file is in.",
+      "example": "12"
+    },
+    "size": {
+      "description": "The size of the output in bytes, as read.",
+      "example": "2048"
+    },
+    "created": {
+      "description": "When the output file was made, as the file system has it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the output file was last written to.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "When the output file was last read.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "changed": {
+      "description": "When the output file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "sha256": {
+      "description": "The SHA-256 of the output file.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "is_text": {
+      "description": "True if the output is valid UTF-8 text, false if it is not.",
+      "example": "true"
+    },
+    "text": {
+      "description": "The whole output, where it is text.",
+      "example": "index.html\ncontact.html"
+    }
+  }
+}

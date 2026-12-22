@@ -1,0 +1,106 @@
+{
+  "artifact_id": "ntfs_boot",
+  "row": "One row for each NTFS volume's `$Boot` file: the volume's boot sector.",
+  "columns": {
+    "source": {
+      "description": "The `$Boot` file the row was read from.",
+      "example": "C:\\$Boot"
+    },
+    "entry_point": {
+      "description": "The first three bytes of the sector, in hex: the jump to the boot code.",
+      "example": "EB 52 90"
+    },
+    "oem_id": {
+      "description": "The eight-character OEM ID. `NTFS` and four spaces on a volume Windows made.",
+      "example": "NTFS    "
+    },
+    "bytes_per_sector": {
+      "description": "The size of a sector in bytes.",
+      "example": "512"
+    },
+    "sectors_per_cluster": {
+      "description": "How many sectors make a cluster.",
+      "example": "8"
+    },
+    "cluster_size": {
+      "description": "The size of a cluster in bytes.",
+      "example": "4096"
+    },
+    "reserved_sectors": {
+      "description": "The reserved sector count, as the boot sector gives it.",
+      "example": "0"
+    },
+    "media_descriptor": {
+      "description": "The media descriptor byte, in hex.",
+      "example": "0xF8"
+    },
+    "sectors_per_track": {
+      "description": "Sectors per track, as the boot sector gives it.",
+      "example": "63"
+    },
+    "heads": {
+      "description": "The number of heads, as the boot sector gives it.",
+      "example": "255"
+    },
+    "hidden_sectors": {
+      "description": "The number of sectors before the volume, as the boot sector gives it.",
+      "example": "2048"
+    },
+    "total_sectors": {
+      "description": "The volume's length in sectors.",
+      "example": "1000212479"
+    },
+    "volume_size": {
+      "description": "The volume's size in bytes: total sectors times bytes per sector.",
+      "example": "512108789248"
+    },
+    "mft_cluster": {
+      "description": "The cluster the file table ($MFT) starts at.",
+      "example": "786432"
+    },
+    "mft_mirror_cluster": {
+      "description": "The cluster the file table's mirror starts at.",
+      "example": "2"
+    },
+    "file_record_size": {
+      "description": "The size of a file record in bytes.",
+      "example": "1024"
+    },
+    "index_record_size": {
+      "description": "The size of an index record in bytes.",
+      "example": "4096"
+    },
+    "volume_serial": {
+      "description": "The volume's serial number as `vol` and `dir` show it.",
+      "example": "1A2B-3C4D"
+    },
+    "volume_serial_64": {
+      "description": "All 64 bits of the serial number as stored, in hex.",
+      "example": "0x0A1B2C3D1A2B3C4D"
+    },
+    "checksum": {
+      "description": "The boot sector's checksum field as stored, in hex. NTFS does not use it.",
+      "example": "0x00000000"
+    },
+    "sector_signature": {
+      "description": "The last two bytes of the first sector, in hex. They should be `55 AA`.",
+      "example": "55 AA"
+    },
+    "signature_valid": {
+      "description": "True if those two bytes are `55 AA`.",
+      "example": "true"
+    },
+    "boot_code_sha256": {
+      "description": "The SHA-256 of the boot code that follows the layout, to the end of the file.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "size": {
+      "description": "The length of the `$Boot` file read, in bytes.",
+      "example": "8192"
+    },
+    "note": {
+      "description": "Anything out of the ordinary, in words: a file too short, a bad signature, an unexpected OEM ID. Empty otherwise.",
+      "example": "the first sector does not end in 55 AA"
+    }
+  }
+}

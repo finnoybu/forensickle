@@ -1,0 +1,81 @@
+{
+  "artifact_id": "browser_payment_cards",
+  "row": "One row for each payment card a browser knows of, from its `Web Data` database. The card's number is never read.",
+  "columns": {
+    "browser": {
+      "description": "The browser the file belongs to: `chrome`, `edge`, `brave` or `opera`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The browser profile the file is in, by its folder name.",
+      "example": "Default"
+    },
+    "table": {
+      "description": "`credit_cards` for a card saved in the browser, `masked_credit_cards` for one from the account with the browser's maker.",
+      "example": "masked_credit_cards"
+    },
+    "id": {
+      "description": "The card's identifier in `masked_credit_cards`. Empty for a card saved in the browser.",
+      "example": "1000000000001"
+    },
+    "guid": {
+      "description": "The browser's identifier for a card saved in the browser. Empty for a card from the account.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "name_on_card": {
+      "description": "The name on the card.",
+      "example": "Ada Example"
+    },
+    "nickname": {
+      "description": "The nickname given to the card.",
+      "example": "Travel card"
+    },
+    "network": {
+      "description": "The card's network, as stored. Only for a card from the account.",
+      "example": "VISA"
+    },
+    "last_four": {
+      "description": "The last four digits of the card's number. Only for a card from the account.",
+      "example": "0000"
+    },
+    "exp_month": {
+      "description": "The month the card expires.",
+      "example": "11"
+    },
+    "exp_year": {
+      "description": "The year the card expires.",
+      "example": "2028"
+    },
+    "status": {
+      "description": "The card's status, as stored. Only for a card from the account."
+    },
+    "bank_name": {
+      "description": "The name of the bank, as stored. Only for a card from the account.",
+      "example": "Example Bank"
+    },
+    "card_issuer": {
+      "description": "The card issuer, as the browser stores it, usually a number. Only for a card from the account.",
+      "example": "0"
+    },
+    "instrument_id": {
+      "description": "The account's identifier for the card. Only for a card from the account.",
+      "example": "1000000000001"
+    },
+    "number_encrypted": {
+      "description": "True where the browser stores an encrypted card number. Always false for a card from the account.",
+      "example": "true"
+    },
+    "use_count": {
+      "description": "How many times the card was used to fill a form. Only for a card saved in the browser.",
+      "example": "3"
+    },
+    "use_date": {
+      "description": "When the card was last used to fill a form. Only for a card saved in the browser.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "date_modified": {
+      "description": "When the saved card was last changed. Only for a card saved in the browser.",
+      "example": "2025-11-02 18:30:01 UTC"
+    }
+  }
+}

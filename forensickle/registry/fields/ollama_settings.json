@@ -1,0 +1,93 @@
+{
+  "artifact_id": "ollama_settings",
+  "row": "One row for each row of the settings table in the Ollama app's database, normally one, with the signed-in account added.",
+  "columns": {
+    "device_id": {
+      "description": "The identifier the app keeps for this device.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "selected_model": {
+      "description": "The model chosen in the app.",
+      "example": "llama3.2:latest"
+    },
+    "models": {
+      "description": "The `models` setting as stored: where the app is set to keep its models.",
+      "example": "/Users/ada/.ollama/models"
+    },
+    "working_dir": {
+      "description": "The `working_dir` setting as stored: the folder the app is set to work in.",
+      "example": "/Users/ada/projects"
+    },
+    "remote": {
+      "description": "The `remote` setting as stored.",
+      "example": "https://ollama.example.com"
+    },
+    "expose": {
+      "description": "True if the server is set to answer other machines on the network.",
+      "example": "false"
+    },
+    "browser": {
+      "description": "The `browser` setting, as true or false: whether the app may browse.",
+      "example": "false"
+    },
+    "agent": {
+      "description": "The `agent` setting, as true or false.",
+      "example": "false"
+    },
+    "tools": {
+      "description": "The `tools` setting, as true or false: whether models may use tools.",
+      "example": "true"
+    },
+    "airplane_mode": {
+      "description": "The `airplane_mode` setting, as true or false.",
+      "example": "false"
+    },
+    "turbo_enabled": {
+      "description": "The `turbo_enabled` setting, as true or false.",
+      "example": "false"
+    },
+    "websearch_enabled": {
+      "description": "The `websearch_enabled` setting, as true or false.",
+      "example": "true"
+    },
+    "think_enabled": {
+      "description": "The `think_enabled` setting, as true or false.",
+      "example": "true"
+    },
+    "think_level": {
+      "description": "The `think_level` setting as stored.",
+      "example": "medium"
+    },
+    "auto_update_enabled": {
+      "description": "The `auto_update_enabled` setting, as true or false.",
+      "example": "true"
+    },
+    "context_length": {
+      "description": "The `context_length` setting, as stored.",
+      "example": "4096"
+    },
+    "schema_version": {
+      "description": "The settings table's schema version number, as stored.",
+      "example": "12"
+    },
+    "account_name": {
+      "description": "The name of the account the app is signed in to.",
+      "example": "ada"
+    },
+    "account_email": {
+      "description": "The email address of the account the app is signed in to.",
+      "example": "ada@example.com"
+    },
+    "account_plan": {
+      "description": "The plan of the account the app is signed in to.",
+      "example": "free"
+    },
+    "account_cached_at": {
+      "description": "When the app last saved the account's details.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "other": {
+      "description": "The rest of the settings row, as stored, by column name."
+    }
+  }
+}

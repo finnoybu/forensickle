@@ -1,0 +1,50 @@
+{
+  "artifact_id": "network_usage",
+  "row": "One row for each count the system keeps of a program's network traffic, and one for each program noted with no count.",
+  "columns": {
+    "process_name": {
+      "description": "The program's name as the system noted it.",
+      "example": "example-sync"
+    },
+    "bundle_name": {
+      "description": "The bundle the program belongs to, where the database names one.",
+      "example": "com.example.sync"
+    },
+    "first_seen": {
+      "description": "When the program was first noted.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "last_seen": {
+      "description": "When the program was last noted.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "counted_at": {
+      "description": "When this count was last added to. Empty for a program with no count.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "wifi_in": {
+      "description": "Bytes the program received over Wi-Fi.",
+      "example": "48211200"
+    },
+    "wifi_out": {
+      "description": "Bytes the program sent over Wi-Fi.",
+      "example": "5120044"
+    },
+    "wired_in": {
+      "description": "Bytes the program received over a wired network.",
+      "example": "0"
+    },
+    "wired_out": {
+      "description": "Bytes the program sent over a wired network.",
+      "example": "0"
+    },
+    "cellular_in": {
+      "description": "Bytes the program received over a cellular network.",
+      "example": "0"
+    },
+    "cellular_out": {
+      "description": "Bytes the program sent over a cellular network.",
+      "example": "0"
+    }
+  }
+}

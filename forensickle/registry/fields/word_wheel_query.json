@@ -1,0 +1,38 @@
+{
+  "artifact_id": "word_wheel_query",
+  "row": "One row for each term a user searched for in Explorer's search box, as the registry keeps them.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no logs, `logs_replayed` if its transaction logs were applied, `logs_missing` if they were needed and not all there.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose hive the row was read from.",
+      "example": "ada"
+    },
+    "key_path": {
+      "description": "The registry key, from the hive's root.",
+      "example": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\WordWheelQuery"
+    },
+    "key_last_write": {
+      "description": "When the key was last written. The registry keeps one time for the key, not one for each value.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "The value's name, as stored.",
+      "example": "3"
+    },
+    "mru_position": {
+      "description": "The entry's place in the key's `MRUListEx`: 0 is the most recent. Empty for an entry the list does not name.",
+      "example": "0"
+    },
+    "term": {
+      "description": "What was searched for in Explorer's search box.",
+      "example": "invoice 2026"
+    },
+    "last_used": {
+      "description": "The key's last write time, on the most recent entry (`mru_position` 0) only. Empty on the others.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

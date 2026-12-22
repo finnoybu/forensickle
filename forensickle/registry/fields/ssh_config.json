@@ -1,0 +1,46 @@
+{
+  "artifact_id": "ssh_config",
+  "row": "One row for each setting, a line that is not blank or a comment, of an SSH client or server configuration file.",
+  "columns": {
+    "path": {
+      "description": "The full path of the configuration file the row was read from.",
+      "example": "/Users/ada/.ssh/config"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "config"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "scope": {
+      "description": "`server` for a file whose path has `sshd_config` in it, `client` for any other.",
+      "example": "client"
+    },
+    "line": {
+      "description": "The line's number in the file, counted from 1.",
+      "example": "7"
+    },
+    "block": {
+      "description": "The `Host` or `Match` line the setting is under. Empty for a setting above the first one, and for a `Host` or `Match` line itself.",
+      "example": "Host build.example.com"
+    },
+    "keyword": {
+      "description": "The setting's name, as written.",
+      "example": "ProxyJump"
+    },
+    "value": {
+      "description": "The rest of the line after the name.",
+      "example": "bastion.example.com"
+    }
+  }
+}

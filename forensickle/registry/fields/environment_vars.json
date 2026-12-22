@@ -1,0 +1,82 @@
+{
+  "artifact_id": "environment_vars",
+  "row": "One row for each variable in each place it is set: on Windows a registry value, on macOS and Linux a line of a start-up or settings file that sets, exports or removes a variable or hands the matter to another file or command.",
+  "columns": {
+    "source": {
+      "description": "The file the row was read from, by its full path: the hive on Windows, the start-up or settings file on macOS and Linux.",
+      "example": "/Users/ada/.zshrc"
+    },
+    "username": {
+      "description": "On macOS and Linux, whose file it is, from the home folder it is in. Empty for the machine's files.",
+      "example": "ada"
+    },
+    "hive_state": {
+      "description": "On Windows, how the hive was read: `clean`, `logs_replayed` where its transaction logs were applied, or `logs_missing` where they were needed and not all found.",
+      "example": "clean"
+    },
+    "scope": {
+      "description": "Whose the variable is: `machine` or `user`. On Windows also `user session`, for what was set for a user's session under `Volatile Environment`.",
+      "example": "user"
+    },
+    "user": {
+      "description": "On Windows, for a user's variable, the account whose hive it is.",
+      "example": "ada"
+    },
+    "user_sid": {
+      "description": "On Windows, for a user's variable, that account's security identifier, from the machine's list of profiles.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "control_set": {
+      "description": "On Windows, for a machine variable, the number N of the `ControlSet00N` it is in.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "On Windows, for a machine variable, true where that control set is the one the system was using.",
+      "example": "true"
+    },
+    "key_path": {
+      "description": "On Windows, the registry key the variable is in.",
+      "example": "ControlSet001\\Control\\Session Manager\\Environment"
+    },
+    "key_last_write": {
+      "description": "On Windows, when that key was last written, which is when any variable in it was last set or removed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "name": {
+      "description": "The variable's name. On macOS and Linux, `PATH` or `MANPATH` for an entry of a list of folders.",
+      "example": "PATH"
+    },
+    "value": {
+      "description": "What the variable is set to, as stored or written. A reference to another variable, such as `%SystemRoot%` or `$PATH`, is not followed.",
+      "example": "/opt/tools/bin:$PATH"
+    },
+    "value_type": {
+      "description": "On Windows, the value's registry type: `REG_SZ`, or `REG_EXPAND_SZ` where references in it are followed when it is used.",
+      "example": "REG_EXPAND_SZ"
+    },
+    "deleted": {
+      "description": "On Windows, true for a variable that was removed and whose record is still in the hive. Its value may have been written over.",
+      "example": "false"
+    },
+    "shell": {
+      "description": "On macOS and Linux, what reads the file: `zsh`, `bash`, `sh`, `csh`, `fish`, `launchd`, `path_helper`, or on Linux `pam` or `systemd`.",
+      "example": "zsh"
+    },
+    "line": {
+      "description": "On macOS and Linux, the number of the line in the file.",
+      "example": "14"
+    },
+    "action": {
+      "description": "On macOS and Linux, what the line does: `set`, `export`, `unset`, `path entry`, `reads file` or `runs command`. In PAM's and systemd's files also `set by default` and `ignored`.",
+      "example": "set"
+    },
+    "exported": {
+      "description": "On macOS and Linux, true where the line passes the variable on to programs started from the shell. Empty where the line does not say.",
+      "example": "true"
+    },
+    "statement": {
+      "description": "On macOS and Linux, the line as written.",
+      "example": "export PATH=/opt/tools/bin:$PATH"
+    }
+  }
+}

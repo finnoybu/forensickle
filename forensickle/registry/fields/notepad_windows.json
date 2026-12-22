@@ -1,0 +1,50 @@
+{
+  "artifact_id": "notepad_windows",
+  "row": "One row for each file Notepad keeps for a window in its `WindowState` folder.",
+  "columns": {
+    "source": {
+      "description": "The window file this row was read from, by its full path.",
+      "example": "C:\\Users\\ada\\AppData\\Local\\Packages\\Microsoft.WindowsNotepad_8wekyb3d8bbwe\\LocalState\\WindowState\\0a1b2c3d-0000-0000-0000-0000000000aa.0.bin"
+    },
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "user": {
+      "description": "The account whose profile the file is in, taken from its path.",
+      "example": "ada"
+    },
+    "sequence": {
+      "description": "A count Notepad raises each time it rewrites the file.",
+      "example": "12"
+    },
+    "tabs": {
+      "description": "The identifiers of the window's tabs, in order. They match `tab_id` in the Notepad Tabs table.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001, 0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "active_tab": {
+      "description": "Which of the window's tabs was in front, counted from 0.",
+      "example": "1"
+    },
+    "top_left": {
+      "description": "The screen position of the window's top left corner, as two numbers.",
+      "example": "120, 80"
+    },
+    "bottom_right": {
+      "description": "The screen position of the window's bottom right corner, as two numbers.",
+      "example": "1320, 880"
+    },
+    "size": {
+      "description": "The window's width and height, as two numbers.",
+      "example": "1200, 800"
+    },
+    "checksum_ok": {
+      "description": "True if the file's own checksum matches its contents.",
+      "example": "true"
+    },
+    "error": {
+      "description": "Where the file stopped making sense, in words. What was read before that point is still given.",
+      "example": "a tab's identifier runs past the end of the file at 40"
+    }
+  }
+}

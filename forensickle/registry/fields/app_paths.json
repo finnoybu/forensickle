@@ -1,0 +1,50 @@
+{
+  "artifact_id": "app_paths",
+  "row": "One row for each program under an `App Paths` key, the machine's and each user's, including deleted keys the hive still holds.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "hive": {
+      "description": "`SOFTWARE` for the machine's hive, `NTUSER` for a user's.",
+      "example": "SOFTWARE"
+    },
+    "user": {
+      "description": "The account whose hive the row is from: its profile folder's name, or `SYSTEM`. Empty for the machine's hive.",
+      "example": "ada"
+    },
+    "wow64": {
+      "description": "True if the key is in the 32-bit view (`WOW6432Node`) of SOFTWARE.",
+      "example": "false"
+    },
+    "program": {
+      "description": "The program name the key is for, which is the key's name.",
+      "example": "report.exe"
+    },
+    "file": {
+      "description": "The file Windows starts for that name: the key's default value.",
+      "example": "C:\\Program Files\\Example Report\\report.exe"
+    },
+    "folder": {
+      "description": "The key's `Path` value: folders added to the program's search path when it starts.",
+      "example": "C:\\Program Files\\Example Report"
+    },
+    "other_values": {
+      "description": "Any other values of the key, each as name=value, separated by `; `.",
+      "example": "UseUrl=1"
+    },
+    "key_path": {
+      "description": "Path of the program's key in the hive.",
+      "example": "Microsoft\\Windows\\CurrentVersion\\App Paths\\report.exe"
+    },
+    "key_last_write": {
+      "description": "When the program's key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "deleted": {
+      "description": "True if the key had been deleted and was recovered from the hive.",
+      "example": "false"
+    }
+  }
+}

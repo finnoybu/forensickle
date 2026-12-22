@@ -1,0 +1,150 @@
+{
+  "artifact_id": "auditd",
+  "row": "One row for each record (line) of the audit log. One event is often several records, which share the same serial.",
+  "columns": {
+    "path": {
+      "description": "The full path of the audit log the row was read from.",
+      "example": "/var/log/audit/audit.log"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "audit.log"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "line": {
+      "description": "The record's line number in the file, counted from 1.",
+      "example": "1482"
+    },
+    "time": {
+      "description": "When the event happened, from the record's own stamp.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "serial": {
+      "description": "The event's number. Every record of the same event carries the same one.",
+      "example": "20417"
+    },
+    "node": {
+      "description": "The machine's name, where the log is set to write one at the start of each record.",
+      "example": "web01"
+    },
+    "type": {
+      "description": "The kind of record, as written: `SYSCALL`, `EXECVE`, `PATH`, `USER_LOGIN` and so on.",
+      "example": "EXECVE"
+    },
+    "pid": {
+      "description": "The id of the process the record is about.",
+      "example": "4312"
+    },
+    "ppid": {
+      "description": "The id of that process's parent.",
+      "example": "4301"
+    },
+    "audit_uid": {
+      "description": "The numeric id of the user who signed in (`auid`), which `sudo` and `su` do not change. `4294967295` means no one.",
+      "example": "1000"
+    },
+    "uid": {
+      "description": "The numeric id of the user the process runs as.",
+      "example": "0"
+    },
+    "audit_user": {
+      "description": "The name of the user who signed in, where the log's enriched format gives it.",
+      "example": "ada"
+    },
+    "user": {
+      "description": "The name of the user the process runs as, where the log's enriched format gives it.",
+      "example": "root"
+    },
+    "session": {
+      "description": "The number of the sign-in session (`ses`).",
+      "example": "14"
+    },
+    "process": {
+      "description": "The process's short name (`comm`).",
+      "example": "curl"
+    },
+    "program": {
+      "description": "The path of the program file the process runs (`exe`).",
+      "example": "/usr/bin/curl"
+    },
+    "command_line": {
+      "description": "What was run: an `EXECVE` record's arguments joined with spaces, a `PROCTITLE` record's title, or the command `sudo` logged.",
+      "example": "curl -o /tmp/a.sh https://example.com/a.sh"
+    },
+    "arguments": {
+      "description": "An `EXECVE` record's arguments, each on its own.",
+      "example": "curl, -o, /tmp/a.sh, https://example.com/a.sh"
+    },
+    "working_directory": {
+      "description": "The folder the process was working in (`cwd`).",
+      "example": "/home/ada"
+    },
+    "target": {
+      "description": "The file a `PATH` record names.",
+      "example": "/etc/passwd"
+    },
+    "operation": {
+      "description": "What was being done (`op`), such as `login` or `add_rule`.",
+      "example": "login"
+    },
+    "account": {
+      "description": "The account the action was for (`acct`). For a failed sign-in, the name that was tried.",
+      "example": "grace"
+    },
+    "address": {
+      "description": "The network address the record gives (`addr`).",
+      "example": "192.0.2.10"
+    },
+    "host": {
+      "description": "The host name the record gives (`hostname`).",
+      "example": "client.example.com"
+    },
+    "terminal": {
+      "description": "The terminal the record gives (`terminal` or `tty`).",
+      "example": "pts/0"
+    },
+    "syscall": {
+      "description": "The number of the system call.",
+      "example": "59"
+    },
+    "syscall_name": {
+      "description": "The system call's name, where the log's enriched format gives it.",
+      "example": "execve"
+    },
+    "success": {
+      "description": "True where the record's `success` or `res` field says the call or action succeeded, false where it says it failed.",
+      "example": "true"
+    },
+    "exit": {
+      "description": "The value the system call returned.",
+      "example": "0"
+    },
+    "key": {
+      "description": "The name of the audit rule that matched. Several are separated by commas.",
+      "example": "passwd_changes"
+    },
+    "fields": {
+      "description": "Every other field of the record, by name, as written.",
+      "example": "{\"arch\": \"c000003e\", \"items\": \"2\"}"
+    },
+    "names": {
+      "description": "Every other name the enriched format adds, by the field it is for.",
+      "example": "{\"GID\": \"root\", \"ARCH\": \"x86_64\"}"
+    },
+    "unparsed": {
+      "description": "Words of the record that are not `name=value` fields, or the whole line where it is not an audit record.",
+      "example": "audit log rotated"
+    }
+  }
+}

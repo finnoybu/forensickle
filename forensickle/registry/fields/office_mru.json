@@ -1,0 +1,74 @@
+{
+  "artifact_id": "office_mru",
+  "row": "One row for each entry in an Office program's recent lists in a user's hive, and one for each Word reading location.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose hive the row is from: the name of its profile folder, or `SYSTEM` for the system account's hive.",
+      "example": "ada"
+    },
+    "office_version": {
+      "description": "The Office version number the key is under. `16.0` for Office 2016 and every one since.",
+      "example": "16.0"
+    },
+    "application": {
+      "description": "The Office program the key is under.",
+      "example": "Word"
+    },
+    "list": {
+      "description": "`files` for documents opened, `places` for folders opened from or saved to, `templates`, or `reading_locations` for where Word documents were left.",
+      "example": "files"
+    },
+    "account": {
+      "description": "The Office account the list is kept for, as its key names it. Empty for the list kept for no account.",
+      "example": "ADAL_0000000000000000000000000000000000000000000000000000000000000001"
+    },
+    "key_path": {
+      "description": "Path of the registry key the row was read from.",
+      "example": "Software\\Microsoft\\Office\\16.0\\Word\\File MRU"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "Name of the registry value the row was read from. `File Path` for a reading location.",
+      "example": "Item 1"
+    },
+    "position": {
+      "description": "The number in the value's name, `Item 1` the most recent. For a reading location, the number of its key.",
+      "example": "1"
+    },
+    "path": {
+      "description": "The document or folder: a path or an address.",
+      "example": "C:\\Users\\ada\\Documents\\proposal.docx"
+    },
+    "last_opened": {
+      "description": "When it was last opened, from the time the list entry itself carries.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "flags": {
+      "description": "The entry's flags, as stored in hexadecimal.",
+      "example": "00000001"
+    },
+    "pinned": {
+      "description": "True if the user pinned it to the list (the lowest bit of `flags`).",
+      "example": "false"
+    },
+    "closed_local": {
+      "description": "For a Word document, when it was last closed as Word wrote it: the machine's own time of day, to the minute, with no zone.",
+      "example": "2026-03-04T10:12"
+    },
+    "closed": {
+      "description": "When Word last wrote the document's reading location, which is when it was closed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "reading_position": {
+      "description": "Where in the document the user was when it was closed, as Word's numbers.",
+      "example": "0 1245"
+    }
+  }
+}

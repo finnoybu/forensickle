@@ -1,0 +1,62 @@
+{
+  "artifact_id": "location_services",
+  "row": "One row for each program in the location service's list of those that asked where the Mac is, and one for each of the service's own settings.",
+  "columns": {
+    "record_type": {
+      "description": "`program` for a program in the list, `setting` for one of the service's own settings.",
+      "example": "program"
+    },
+    "client": {
+      "description": "The name the location service keeps the program under.",
+      "example": "com.example.maps:"
+    },
+    "bundle_id": {
+      "description": "The program's bundle identifier.",
+      "example": "com.example.maps"
+    },
+    "bundle_path": {
+      "description": "The path of the program's bundle.",
+      "example": "/Applications/Maps Example.app"
+    },
+    "executable": {
+      "description": "The path of the program's executable file, where the list gives one.",
+      "example": "/usr/local/bin/locate-example"
+    },
+    "authorized": {
+      "description": "True if the program may know where the Mac is, false if not, where the list says.",
+      "example": "true"
+    },
+    "authorization": {
+      "description": "The same permission as a number, as the service gives it.",
+      "example": "2"
+    },
+    "registered": {
+      "description": "Whether the program is set up to ask. On macOS 12 the list keeps a text here, which is given in `details`.",
+      "example": "true"
+    },
+    "last_started": {
+      "description": "When the service last began telling the program where the Mac is.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_stopped": {
+      "description": "When the service last stopped telling it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "times": {
+      "description": "Every started and stopped time the list has for the program, by name.",
+      "example": "{\"LocationTimeStarted\": \"2026-03-04 09:12:44 UTC\"}"
+    },
+    "key": {
+      "description": "For a `setting`, its name. `LocationServicesEnabled` is whether the service is on at all.",
+      "example": "LocationServicesEnabled"
+    },
+    "value": {
+      "description": "For a `setting`, its value, as stored.",
+      "example": "1"
+    },
+    "details": {
+      "description": "Whatever else the list says of a program, by name, as stored.",
+      "example": "{\"Whitelisted\": false}"
+    }
+  }
+}

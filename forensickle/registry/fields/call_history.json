@@ -1,0 +1,50 @@
+{
+  "artifact_id": "call_history",
+  "row": "One row for each telephone or FaceTime call the Mac has a record of.",
+  "columns": {
+    "time": {
+      "description": "When the call was made or came in.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "duration": {
+      "description": "How long the call lasted, in seconds.",
+      "example": "184.5"
+    },
+    "direction": {
+      "description": "`outgoing` for a call the person made, `incoming` for one they received.",
+      "example": "incoming"
+    },
+    "answered": {
+      "description": "True if the call was answered.",
+      "example": "true"
+    },
+    "address": {
+      "description": "The other party's number or address. Where the call's own record has none, the parties from the table newer versions keep, separated by commas.",
+      "example": "+1 555 0100"
+    },
+    "contact_name": {
+      "description": "The other party's name, as the Mac knew it.",
+      "example": "Grace Example"
+    },
+    "call_type": {
+      "description": "`phone`, `facetime_video` or `facetime_audio`. Any other kind is given as `type_` and its number.",
+      "example": "facetime_audio"
+    },
+    "service_provider": {
+      "description": "The service that carried the call, as stored.",
+      "example": "com.apple.FaceTime"
+    },
+    "country_code": {
+      "description": "The country code kept with the call, two letters.",
+      "example": "us"
+    },
+    "location": {
+      "description": "The place kept with the call, as stored.",
+      "example": "Springfield"
+    },
+    "unique_id": {
+      "description": "The call's own identifier.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    }
+  }
+}

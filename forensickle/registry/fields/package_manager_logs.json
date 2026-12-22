@@ -1,0 +1,166 @@
+{
+  "artifact_id": "package_manager_logs",
+  "row": "One row for each thing a package manager's log or history records: a package changed in a run or transaction, or a line of a log.",
+  "columns": {
+    "path": {
+      "description": "The full path of the log or history the row was read from.",
+      "example": "/var/log/dpkg.log"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "dpkg.log"
+    },
+    "file_accessed": {
+      "description": "When that file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When that file's file system record was last changed, where the file system keeps that time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of that file in bytes.",
+      "example": "204800"
+    },
+    "log": {
+      "description": "Which log the row is from: `apt_history`, `dpkg`, `dnf_history`, `dnf5_history`, `yum_history`, `zypp_history`, `yum`, `dnf`, `dnf_rpm`, `dnf5` or `other`.",
+      "example": "dpkg"
+    },
+    "line": {
+      "description": "The number of the line in the file, counted from 1. For `apt_history`, the line its run starts on. Empty for the database histories.",
+      "example": "1042"
+    },
+    "time": {
+      "description": "When the thing was done, where the log gives a time with a zone or in UTC. Empty for apt, dpkg and zypper, which write local time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_local": {
+      "description": "The time as the machine's own clock had it, with no zone, for apt, dpkg and zypper. For apt it is the run's start.",
+      "example": "2026-03-04 10:12:44"
+    },
+    "time_text": {
+      "description": "The time exactly as the log writes it. The only time for yum's log, which writes no year.",
+      "example": "Mar 04 10:12:44"
+    },
+    "end_local": {
+      "description": "For `apt_history`, when the run ended, by the machine's own clock.",
+      "example": "2026-03-04 10:13:20"
+    },
+    "action": {
+      "description": "What was done: `install`, `upgrade`, `downgrade`, `reinstall`, `remove`, `purge` and the like, in each tool's own words. dpkg also has `configure`, `trigproc`, `status`, `startup`, `conffile`.",
+      "example": "install"
+    },
+    "package": {
+      "description": "The package the row is about.",
+      "example": "openssh-server"
+    },
+    "architecture": {
+      "description": "The processor architecture of the package, where the log gives it.",
+      "example": "amd64"
+    },
+    "old_version": {
+      "description": "The version the package had before, where the log gives it. For a removal, the version removed.",
+      "example": "1:9.6p1-2"
+    },
+    "version": {
+      "description": "The version the package has after.",
+      "example": "1:9.6p1-3"
+    },
+    "automatic": {
+      "description": "True if the package was brought in as a dependency and not asked for by name. Empty where the log does not say.",
+      "example": "false"
+    },
+    "state": {
+      "description": "The state the log gives: dpkg's package state on a `status` line, the package's state in a dnf or yum transaction (`done`, `error`, `not_done`, `skipped`), or a zypper patch's new state.",
+      "example": "installed"
+    },
+    "conffile": {
+      "description": "For a dpkg `conffile` line, the settings file it is about.",
+      "example": "/etc/ssh/sshd_config"
+    },
+    "command_line": {
+      "description": "The command that was run. yum writes it without its own name. For zypper, the last `command` line before the row.",
+      "example": "apt-get install openssh-server"
+    },
+    "requested_by": {
+      "description": "Who ran it: for apt `name (uid)`, for dnf and yum the user's number, for zypper `user@machine`.",
+      "example": "ada (1000)"
+    },
+    "run_error": {
+      "description": "The error apt wrote for the run, or the errors yum kept for the transaction.",
+      "example": "Sub-process /usr/bin/dpkg returned an error code (1)"
+    },
+    "text": {
+      "description": "The line or lines as written. For `apt_history`, every line of the run.",
+      "example": "2026-03-04 10:12:44 install openssh-server:amd64 <none> 1:9.6p1-3"
+    },
+    "level": {
+      "description": "The level of a line of the yum and dnf logs, as written.",
+      "example": "INFO"
+    },
+    "transaction": {
+      "description": "The transaction's number in the dnf or yum history.",
+      "example": "57"
+    },
+    "end_time": {
+      "description": "When a dnf or yum transaction ended.",
+      "example": "2026-03-04 09:13:20 UTC"
+    },
+    "transaction_state": {
+      "description": "How a dnf or yum transaction ended, such as `done`, `ok`, `error` or `started`. For yum, `unfinished` where no end was written.",
+      "example": "done"
+    },
+    "comment": {
+      "description": "The comment kept with a dnf transaction, where there is one.",
+      "example": "monthly patching"
+    },
+    "reason": {
+      "description": "Why dnf or yum has the package: `user`, `dependency`, `weak_dependency`, `group`, `clean` or `unknown`.",
+      "example": "user"
+    },
+    "repository": {
+      "description": "The repository the package came from. For a zypper repository line, the repository it is about.",
+      "example": "baseos"
+    },
+    "output": {
+      "description": "What the tool or the package's scripts printed, where the history kept it. Such a row is of its own, with no package.",
+      "example": "Created symlink /etc/systemd/system/sshd.service"
+    },
+    "process_id": {
+      "description": "The process id a line of `dnf5.log` carries.",
+      "example": "4321"
+    },
+    "return_code": {
+      "description": "The code a yum transaction ended with.",
+      "example": "0"
+    },
+    "checksum": {
+      "description": "The package's checksum, as yum's or zypper's history has it.",
+      "example": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "url": {
+      "description": "For zypper's `radd` and `rurl` lines, the repository's address.",
+      "example": "https://download.example.com/repo/oss/"
+    },
+    "old_repository": {
+      "description": "For zypper's `ralias` line, the name the repository had before it was renamed.",
+      "example": "repo-oss"
+    },
+    "severity": {
+      "description": "For a zypper `patch` line, the patch's severity.",
+      "example": "important"
+    },
+    "category": {
+      "description": "For a zypper `patch` line, the patch's category.",
+      "example": "security"
+    },
+    "old_state": {
+      "description": "For a zypper `patch` line, the state the patch had before.",
+      "example": "needed"
+    },
+    "user_data": {
+      "description": "The last part of a zypper history line, after its other parts, as written. Empty where the line has none.",
+      "example": "weekly-update"
+    }
+  }
+}

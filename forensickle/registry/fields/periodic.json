@@ -1,0 +1,53 @@
+{
+  "artifact_id": "periodic",
+  "row": "One row for each setting of the daily, weekly and monthly scripts, and one for each run recorded in the files of what they printed.",
+  "columns": {
+    "path": {
+      "description": "The full path of the settings file or output file the row was read from.",
+      "example": "/var/log/daily.out"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "daily.out"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "record": {
+      "description": "`setting` for a line of /etc/defaults/periodic.conf or /etc/periodic.conf, `run` for one run in daily.out, weekly.out or monthly.out.",
+      "example": "run"
+    },
+    "schedule": {
+      "description": "For a `run`, which scripts ran, from the file's name: `daily`, `weekly` or `monthly`.",
+      "example": "daily"
+    },
+    "line": {
+      "description": "The line's number in the file, counted from 1. For a `run`, the line the run begins on.",
+      "example": "212"
+    },
+    "setting": {
+      "description": "For a `setting`, its name.",
+      "example": "daily_clean_tmps_enable"
+    },
+    "value": {
+      "description": "For a `setting`, its value, without the quotes around it.",
+      "example": "YES"
+    },
+    "time_text": {
+      "description": "For a `run`, the date line it printed as it began, as written, in the machine's own clock time. Empty where none was printed.",
+      "example": "Wed Mar  4 03:15:00 EST 2026"
+    },
+    "text": {
+      "description": "For a `run`, everything it printed after that line."
+    }
+  }
+}

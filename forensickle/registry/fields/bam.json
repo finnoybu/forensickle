@@ -1,0 +1,89 @@
+{
+  "artifact_id": "bam",
+  "row": "One row for each program an account ran, in each control set, as the Background or Desktop Activity Moderator recorded it.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if some it needed were not there.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "Number of the control set the row is in.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "True if that control set is the one the system was using.",
+      "example": "true"
+    },
+    "service": {
+      "description": "`bam` or `dam`: which of the two services kept the record.",
+      "example": "bam"
+    },
+    "user_sid": {
+      "description": "The account that ran the program, from the name of the key the record is under.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "key_path": {
+      "description": "The account's key, from the root of the hive.",
+      "example": "ControlSet001\\Services\\bam\\State\\UserSettings\\S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "key_last_write": {
+      "description": "When the account's key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "program": {
+      "description": "The program as stored: a path beginning with its volume's device name, or a package name for a packaged app.",
+      "example": "\\Device\\HarddiskVolume3\\Windows\\System32\\cmd.exe"
+    },
+    "path": {
+      "description": "The same path with a drive letter, filled in by the agent on the machine. Empty for a packaged app or a hive read elsewhere.",
+      "example": "C:\\Windows\\System32\\cmd.exe"
+    },
+    "last_run": {
+      "description": "When the program last ran.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "data_size": {
+      "description": "Size in bytes of the stored value, 24 as a rule.",
+      "example": "24"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder was at `path` when the agent looked, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "Size in bytes of the file found there. Empty for a folder.",
+      "example": "48213"
+    },
+    "on_disk_modified": {
+      "description": "When the file found there was last written to.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "MD5 of the file found there, as it is now.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "SHA-1 of the file found there, as it is now.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "SHA-256 of the file found there, as it is now.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "Whether the file found still matches what the table recorded of it. Always empty here, as the table records nothing to compare."
+    }
+  }
+}

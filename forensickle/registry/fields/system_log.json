@@ -1,0 +1,58 @@
+{
+  "artifact_id": "system_log",
+  "row": "One row for each message in /var/log/system.log or one of its older, compressed parts.",
+  "columns": {
+    "path": {
+      "description": "The full path of the log file the row was read from.",
+      "example": "/var/log/system.log.0.gz"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "system.log.0.gz"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "line": {
+      "description": "The number of the line the message begins on, counted from 1.",
+      "example": "1042"
+    },
+    "time": {
+      "description": "When the message was written, given only where the line has a full time with its distance from UTC. The usual line does not.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_text": {
+      "description": "The time at the start of the line, as written. The usual form has no year and no zone.",
+      "example": "Mar  4 09:12:44"
+    },
+    "time_local": {
+      "description": "That time with the year worked out from when the file was last written. The machine's own clock time, not UTC. Empty where it cannot be worked out.",
+      "example": "2026-03-04 09:12:44"
+    },
+    "host": {
+      "description": "The machine's name as the line gives it.",
+      "example": "adas-mac"
+    },
+    "process": {
+      "description": "The name of the program that wrote the message.",
+      "example": "sshd"
+    },
+    "pid": {
+      "description": "That program's process id, where the line gives one.",
+      "example": "4312"
+    },
+    "message": {
+      "description": "What was written. Lines that do not begin with a time are joined to the message before them.",
+      "example": "Accepted publickey for ada from 192.0.2.10 port 50022 ssh2"
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "artifact_id": "installer_products",
+  "row": "One row for each product key Windows Installer keeps, in the machine's per-account install records, the machine's advertised products, or a user's own.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "hive": {
+      "description": "The hive the row came from: `SOFTWARE` for the machine's, `NTUSER` for a user's.",
+      "example": "SOFTWARE"
+    },
+    "user": {
+      "description": "For a row from a user's hive, the account the hive belongs to. Empty for rows from SOFTWARE.",
+      "example": "ada"
+    },
+    "place": {
+      "description": "Where the product key was found: `user_data` (the machine's record of installs by account), `classes` (advertised to every user) or `user` (a user's own hive).",
+      "example": "user_data"
+    },
+    "installed_for_sid": {
+      "description": "For `user_data` rows, the SID of the account the package was installed for. `S-1-5-18` means the whole machine.",
+      "example": "S-1-5-18"
+    },
+    "product_key": {
+      "description": "The product key's name: the product code with its digits rearranged, as Windows Installer stores it.",
+      "example": "1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D"
+    },
+    "product_code": {
+      "description": "The product code in its usual form, worked out from `product_key`.",
+      "example": "{D4C3B2A1-F6E5-B8A7-C9D0-E1F2A3B4C5D6}"
+    },
+    "key_path": {
+      "description": "The registry key the row was read from, by its path within the hive.",
+      "example": "Microsoft\\Windows\\CurrentVersion\\Installer\\UserData\\S-1-5-18\\Products\\1A2B3C4D5E6F7A8B9C0D1E2F3A4B5C6D"
+    },
+    "key_last_write": {
+      "description": "When the product's key was last written. For `user_data` rows, when its InstallProperties key was.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "display_name": {
+      "description": "The product's name as shown in the list of installed programs. `user_data` rows only.",
+      "example": "Example Viewer"
+    },
+    "display_version": {
+      "description": "The product's version as shown. `user_data` rows only.",
+      "example": "4.2.1"
+    },
+    "publisher": {
+      "description": "The publisher the package names. `user_data` rows only.",
+      "example": "Example Software"
+    },
+    "install_date": {
+      "description": "The install date as stored, usually eight digits (YYYYMMDD). `user_data` rows only.",
+      "example": "20260304"
+    },
+    "installed_on": {
+      "description": "`install_date` written as YYYY-MM-DD, when it is a valid eight-digit date.",
+      "example": "2026-03-04"
+    },
+    "language": {
+      "description": "The product's language identifier, a number.",
+      "example": "1033"
+    },
+    "install_location": {
+      "description": "The folder the product was installed to. `user_data` rows only.",
+      "example": "C:\\Program Files\\Example Viewer\\"
+    },
+    "install_source": {
+      "description": "The folder the package was installed from. `user_data` rows only.",
+      "example": "C:\\Users\\ada\\Downloads\\"
+    },
+    "local_package": {
+      "description": "The path of the copy of the package Windows kept. `user_data` rows only.",
+      "example": "C:\\Windows\\Installer\\1a2b3c.msi"
+    },
+    "comments": {
+      "description": "The package's comments text. `user_data` rows only.",
+      "example": "Example Viewer installer"
+    },
+    "product_name": {
+      "description": "The product's name. `classes` and `user` rows only.",
+      "example": "Example Viewer"
+    },
+    "package_name": {
+      "description": "The file name of the product's package. `classes` and `user` rows only.",
+      "example": "viewer.msi"
+    },
+    "last_used_source": {
+      "description": "Where the product was last installed from, as stored in its source list. `classes` and `user` rows only.",
+      "example": "n;1;C:\\Users\\ada\\Downloads\\"
+    }
+  }
+}

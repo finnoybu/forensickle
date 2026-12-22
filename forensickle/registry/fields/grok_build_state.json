@@ -1,0 +1,34 @@
+{
+  "artifact_id": "grok_build_state",
+  "row": "One row for each key of the editor's databases that is not a conversation or a message.",
+  "columns": {
+    "workspace_id": {
+      "description": "The name of the folder a workspace's database is in. Empty for the database of all the editor's windows.",
+      "example": "9f8e7d6c5b4a39281706f5e4d3c2b1a0"
+    },
+    "table": {
+      "description": "The table the key is in: `ItemTable` or `cursorDiskKV`.",
+      "example": "ItemTable"
+    },
+    "key": {
+      "description": "The key, as stored.",
+      "example": "workbench.panel.lastActive"
+    },
+    "size": {
+      "description": "The size of the value in bytes.",
+      "example": "214"
+    },
+    "sha256": {
+      "description": "The SHA-256 hash of the value as stored.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "is_text": {
+      "description": "True if the value is text, false if not.",
+      "example": "true"
+    },
+    "value": {
+      "description": "The value, where it is text. One that is not text is left in the database.",
+      "example": "{\"id\": \"terminal\"}"
+    }
+  }
+}

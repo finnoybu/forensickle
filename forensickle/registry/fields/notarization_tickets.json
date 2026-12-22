@@ -1,0 +1,50 @@
+{
+  "artifact_id": "notarization_tickets",
+  "row": "One row for each notarization ticket macOS has stored, and one for each setting of the tickets database.",
+  "columns": {
+    "record": {
+      "description": "The kind of row: `ticket` or `setting`.",
+      "example": "ticket"
+    },
+    "ticket_id": {
+      "description": "The ticket's number in the database.",
+      "example": "42"
+    },
+    "hash": {
+      "description": "The hash the ticket is stored under, in hex.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "hash_type": {
+      "description": "The kind of hash, as the number macOS keeps.",
+      "example": "2"
+    },
+    "time": {
+      "description": "When the ticket was stored.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_access": {
+      "description": "When the ticket was last looked up.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "flags": {
+      "description": "The ticket's flags, as a number.",
+      "example": "0"
+    },
+    "hash_count": {
+      "description": "How many code hashes the ticket covers.",
+      "example": "2"
+    },
+    "hashes": {
+      "description": "The hashes of the code the ticket covers, in hex.",
+      "example": "1111111111111111111111111111111111111111, 2222222222222222222222222222222222222222"
+    },
+    "name": {
+      "description": "For a `setting` row, the setting's name.",
+      "example": "version"
+    },
+    "value": {
+      "description": "For a `setting` row, the setting's value.",
+      "example": "3"
+    }
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "artifact_id": "codex_sessions",
+  "row": "One row for each Codex session file.",
+  "columns": {
+    "session_id": {
+      "description": "The session's identifier, from the `session_meta` line that begins the file.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "session_file_id": {
+      "description": "The session file's name without its extension, which holds when the session began and its identifier.",
+      "example": "rollout-2026-03-04T09-12-44-0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "is_helper": {
+      "description": "True if the file is a helper's, one that names a session that started it.",
+      "example": "false"
+    },
+    "parent_session_id": {
+      "description": "For a helper, the session that started it.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "agent_role": {
+      "description": "For a helper, the part it was given.",
+      "example": "reviewer"
+    },
+    "cwds": {
+      "description": "Every folder the session's lines name as its working folder.",
+      "example": "/Users/ada/dev/website"
+    },
+    "cli_versions": {
+      "description": "Every version of Codex the file's lines name.",
+      "example": "0.50.0"
+    },
+    "originators": {
+      "description": "Every way of starting Codex the file names, such as `codex-tui` in a terminal or `codex_vscode` in VS Code.",
+      "example": "codex-tui"
+    },
+    "models": {
+      "description": "Every model the file's lines name.",
+      "example": "gpt-example-1"
+    },
+    "git_branch": {
+      "description": "The git branch named by the file's `session_meta` lines.",
+      "example": "main"
+    },
+    "git_commit": {
+      "description": "The git commit hash named by the file's `session_meta` lines.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "git_repository": {
+      "description": "The address of the git repository named by the file's `session_meta` lines.",
+      "example": "https://example.com/ada/website.git"
+    },
+    "first_time": {
+      "description": "The earliest time on any line of the file.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_time": {
+      "description": "The latest time on any line of the file.",
+      "example": "2026-03-04 10:02:10 UTC"
+    },
+    "lines": {
+      "description": "How many lines the file has, those that could not be read included.",
+      "example": "318"
+    },
+    "user_messages": {
+      "description": "How many requests a person made, counted from events or, where there are none, from items. Always 0 for a helper.",
+      "example": "6"
+    },
+    "agent_messages": {
+      "description": "How many replies the model gave, counted from events or, where there are none, from items.",
+      "example": "6"
+    },
+    "written_as_user": {
+      "description": "How many messages Codex itself wrote as the user. For a helper, what it was asked is counted here.",
+      "example": "4"
+    },
+    "tool_calls": {
+      "description": "How many calls to tools the file holds.",
+      "example": "41"
+    },
+    "commands_requested": {
+      "description": "How many calls to a command-running tool carried a command, whether or not it then ran.",
+      "example": "23"
+    },
+    "commands_run": {
+      "description": "How many commands the file records as having run to an end, each counted once by its call.",
+      "example": "22"
+    },
+    "commands_failed": {
+      "description": "How many of `commands_run` ended with an exit code other than 0.",
+      "example": "3"
+    },
+    "patches_applied": {
+      "description": "How many patches the file records as applied successfully.",
+      "example": "5"
+    },
+    "thread_name": {
+      "description": "The name last given to the conversation.",
+      "example": "Fix upload retries"
+    },
+    "records": {
+      "description": "How many lines the file has of each kind, by record and payload type.",
+      "example": "event_msg: agent_message: 6, response_item: message: 14"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "artifact_id": "process_environment",
+  "row": "One row for each environment variable of each running process, as it was when the process started.",
+  "columns": {
+    "pid": {
+      "description": "The ID of the process.",
+      "example": "612"
+    },
+    "process_name": {
+      "description": "The name of the process.",
+      "example": "example-sync"
+    },
+    "variable": {
+      "description": "The variable's name. Text with no `=` in it is given whole here, with no `value`.",
+      "example": "HTTPS_PROXY"
+    },
+    "value": {
+      "description": "The variable's value as the process was given it.",
+      "example": "http://192.0.2.10:8080"
+    },
+    "error": {
+      "description": "Why the kernel would not give a process's environment. Such a process has one row with only this.",
+      "example": "permission denied"
+    }
+  }
+}

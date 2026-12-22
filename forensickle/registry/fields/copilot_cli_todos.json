@@ -1,0 +1,38 @@
+{
+  "artifact_id": "copilot_cli_todos",
+  "row": "One row for each task in the list Copilot's coding agent kept for a session, from the session's session.db.",
+  "columns": {
+    "session_id": {
+      "description": "The session's identifier, which is the name of its folder under session-state.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "todo_id": {
+      "description": "The task's identifier.",
+      "example": "add-tests"
+    },
+    "title": {
+      "description": "The task's title.",
+      "example": "Add tests for the parser"
+    },
+    "description": {
+      "description": "The task's fuller description.",
+      "example": "Cover empty input and malformed lines."
+    },
+    "status": {
+      "description": "The task's state as stored.",
+      "example": "done"
+    },
+    "created_written": {
+      "description": "When the task was created, as text exactly as stored. The database does not say what time zone it is in.",
+      "example": "2026-03-04 09:12:44"
+    },
+    "updated_written": {
+      "description": "When the task was last updated, as text exactly as stored. The database does not say what time zone it is in.",
+      "example": "2026-03-04 09:40:02"
+    },
+    "depends_on": {
+      "description": "The identifiers of the tasks this one waits on.",
+      "example": "write-parser, add-fixtures"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "artifact_id": "copilot_cli_sessions",
+  "row": "One row for each session of Copilot's coding agent, gathered from the files in the session's folder.",
+  "columns": {
+    "session_id": {
+      "description": "The session's identifier, which is the name of its folder under session-state.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "name": {
+      "description": "The session's name, from workspace.yaml.",
+      "example": "Fix failing tests"
+    },
+    "user_named": {
+      "description": "True if the person gave the session its name, from workspace.yaml.",
+      "example": "false"
+    },
+    "summary": {
+      "description": "The session's summary, from workspace.yaml.",
+      "example": "Ran the test suite and fixed two failing tests."
+    },
+    "summary_count": {
+      "description": "The `summary_count` number in workspace.yaml.",
+      "example": "2"
+    },
+    "cwd": {
+      "description": "The working folder of the session, from workspace.yaml.",
+      "example": "/Users/ada/project"
+    },
+    "git_root": {
+      "description": "The top folder of the git repository the session was in, from workspace.yaml.",
+      "example": "/Users/ada/project"
+    },
+    "branch": {
+      "description": "The git branch, from workspace.yaml.",
+      "example": "main"
+    },
+    "created_at": {
+      "description": "When the session was created, from workspace.yaml.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "updated_at": {
+      "description": "When the session was last updated, from workspace.yaml.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "first_user_message": {
+      "description": "The first thing the person asked, from vscode.metadata.json where the session was held in VS Code.",
+      "example": "Run the tests and fix what fails."
+    },
+    "origin": {
+      "description": "The `origin` value in vscode.metadata.json, as stored.",
+      "example": "vscode"
+    },
+    "archived": {
+      "description": "The `archived` value in vscode.metadata.json: true if the session was archived.",
+      "example": "false"
+    },
+    "events": {
+      "description": "The number of lines in the session's events.jsonl that could be read.",
+      "example": "128"
+    },
+    "user_messages": {
+      "description": "The number of `user.message` events.",
+      "example": "6"
+    },
+    "assistant_messages": {
+      "description": "The number of `assistant.message` events.",
+      "example": "21"
+    },
+    "tool_calls": {
+      "description": "The number of `tool.execution_start` events.",
+      "example": "34"
+    },
+    "commands_run": {
+      "description": "The number of tool calls that were started with a command line.",
+      "example": "12"
+    },
+    "first_time": {
+      "description": "The earliest time among the session's events.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_time": {
+      "description": "The latest time among the session's events.",
+      "example": "2026-03-04 10:02:19 UTC"
+    },
+    "models": {
+      "description": "Each model named in the session's events.",
+      "example": "gpt-5, claude-sonnet-4.5"
+    },
+    "copilot_versions": {
+      "description": "Each version of the Copilot program named in the session's events.",
+      "example": "1.0.4"
+    },
+    "error": {
+      "description": "Why workspace.yaml could not be read. Empty otherwise.",
+      "example": "the file could not be opened"
+    }
+  }
+}

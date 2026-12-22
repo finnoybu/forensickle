@@ -1,0 +1,66 @@
+{
+  "artifact_id": "diagnostic_data_events",
+  "row": "One row for each diagnostic event kept in `EventTranscript.db`.",
+  "columns": {
+    "sid": {
+      "description": "The security identifier of the account the event was raised under.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "timestamp": {
+      "description": "When the event was recorded.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "full_event_name": {
+      "description": "The event's full name, provider first.",
+      "example": "Example.Provider.AppLaunch"
+    },
+    "full_event_name_hash": {
+      "description": "The number the database makes from the event's name and files it under.",
+      "example": "1111111111111111111"
+    },
+    "event_keywords": {
+      "description": "The event's keywords, as the number stored.",
+      "example": "140737488355328"
+    },
+    "tags": {
+      "description": "The kinds of data Windows says the event holds, by name. A tag with no name is given as `tag` and its number.",
+      "example": "Product and Service Usage, Browsing History"
+    },
+    "producer_id": {
+      "description": "The number of the event's producer.",
+      "example": "1"
+    },
+    "producer": {
+      "description": "The name of that producer, from the database's own list.",
+      "example": "Windows"
+    },
+    "provider_group_id": {
+      "description": "The number of the provider group the event belongs to.",
+      "example": "3"
+    },
+    "provider_group_guid": {
+      "description": "The GUID of that provider group, from the database's own list.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "logging_binary_name": {
+      "description": "The program that logged the event.",
+      "example": "example.exe"
+    },
+    "friendly_logging_binary_name": {
+      "description": "The same program under the readable name the database keeps for it.",
+      "example": "Example App"
+    },
+    "is_core": {
+      "description": "True if the event is marked as core diagnostic data.",
+      "example": "true"
+    },
+    "compressed_payload_size": {
+      "description": "The size of the event's payload when compressed, as stored.",
+      "example": "512"
+    },
+    "payload": {
+      "description": "The event as Windows recorded it, as stored. Where it is not text, a note of its size in bytes.",
+      "example": "{\"ver\":\"4.0\",\"name\":\"Example.Provider.AppLaunch\",\"data\":{}}"
+    }
+  }
+}

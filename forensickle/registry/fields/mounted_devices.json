@@ -1,0 +1,54 @@
+{
+  "artifact_id": "mounted_devices",
+  "row": "One row for each value of the MountedDevices key in the SYSTEM hive: a drive letter or a volume, and the volume it stands for.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed nothing from its logs, `logs_replayed` if changes waiting in its logs were applied, `logs_missing` if they were needed and not all there.",
+      "example": "clean"
+    },
+    "key_last_write": {
+      "description": "When the MountedDevices key was last written. The same for every row of one hive.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "name": {
+      "description": "The value's name, as stored.",
+      "example": "\\DosDevices\\E:"
+    },
+    "drive_letter": {
+      "description": "The drive letter, for a value named `\\DosDevices\\X:`.",
+      "example": "E:"
+    },
+    "volume_guid": {
+      "description": "The volume's identifier, for a value named `\\??\\Volume{...}`.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000001}"
+    },
+    "kind": {
+      "description": "How the value identifies the volume: `device_path` (the device's name, for removable media), `mbr` (a disk signature and where the partition starts), `gpt` (the partition's own identifier) or `unknown`.",
+      "example": "device_path"
+    },
+    "device_path": {
+      "description": "The device's name, for kind `device_path`.",
+      "example": "_??_USBSTOR#Disk&Ven_Example&Prod_Flash_Disk&Rev_1.00#0123456789AB&0#{53f56307-b6bf-11d0-94f2-00a0c91efb8b}"
+    },
+    "device_record_present": {
+      "description": "For a device path that names a USB storage device: true if that device still has its key under Enum\\USBSTOR in the control set in use, false if not. Empty for any other value.",
+      "example": "true"
+    },
+    "disk_signature": {
+      "description": "The disk's signature as eight hex digits, for kind `mbr`.",
+      "example": "1a2b3c4d"
+    },
+    "partition_offset": {
+      "description": "Where the partition starts, in bytes from the start of the disk, for kind `mbr`.",
+      "example": "1048576"
+    },
+    "partition_guid": {
+      "description": "The partition's own identifier, for kind `gpt`.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000002}"
+    },
+    "data": {
+      "description": "The value as stored, as hex.",
+      "example": "4d3c2b1a0000100000000000"
+    }
+  }
+}

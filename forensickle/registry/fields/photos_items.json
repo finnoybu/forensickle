@@ -1,0 +1,62 @@
+{
+  "artifact_id": "photos_items",
+  "row": "One row for each picture or video in the Photos app's index.",
+  "columns": {
+    "file_name": {
+      "description": "The file's name.",
+      "example": "IMG_0042.jpg"
+    },
+    "folder": {
+      "description": "The path of the folder the file was in, from the database's list of folders.",
+      "example": "C:\\Users\\ada\\Pictures\\Holiday"
+    },
+    "file_size": {
+      "description": "The file's size in bytes.",
+      "example": "3482112"
+    },
+    "width": {
+      "description": "The picture's width in pixels.",
+      "example": "4032"
+    },
+    "height": {
+      "description": "The picture's height in pixels.",
+      "example": "3024"
+    },
+    "latitude": {
+      "description": "The latitude the picture was taken at, where it records one.",
+      "example": "51.5007"
+    },
+    "longitude": {
+      "description": "The longitude the picture was taken at, where it records one.",
+      "example": "-0.1246"
+    },
+    "application_name": {
+      "description": "The program the file says made it.",
+      "example": "Example Camera 2.1"
+    },
+    "camera_manufacturer": {
+      "description": "The camera's maker, as the file records it.",
+      "example": "Example Corp"
+    },
+    "camera_model": {
+      "description": "The camera's model, as the file records it.",
+      "example": "Example Phone 12"
+    },
+    "date_taken": {
+      "description": "When the picture was taken.",
+      "example": "2025-08-14 15:02:11 UTC"
+    },
+    "date_created": {
+      "description": "When the file was made.",
+      "example": "2025-08-20 18:30:01 UTC"
+    },
+    "date_modified": {
+      "description": "When the file was last changed.",
+      "example": "2025-08-20 18:30:01 UTC"
+    },
+    "date_ingested": {
+      "description": "When the Photos app added the file to its index.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

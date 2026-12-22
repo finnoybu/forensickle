@@ -1,0 +1,30 @@
+{
+  "artifact_id": "psreadline",
+  "row": "One row for each line of a user's PSReadLine history file: a line typed at the PowerShell console.",
+  "columns": {
+    "line": {
+      "description": "The line's number in the history file, counting from 1.",
+      "example": "57"
+    },
+    "command": {
+      "description": "The line as typed. Empty for a blank line. A command typed over several lines is several rows, each but the last ending in a backtick.",
+      "example": "Get-ChildItem C:\\Users\\ada\\Documents"
+    },
+    "path": {
+      "description": "The history file the row was read from, by its full path.",
+      "example": "C:\\Users\\ada\\AppData\\Roaming\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt"
+    },
+    "file_accessed": {
+      "description": "When the history file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the history file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the history file in bytes.",
+      "example": "18420"
+    }
+  }
+}

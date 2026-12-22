@@ -1,0 +1,74 @@
+{
+  "artifact_id": "sudo_timestamps",
+  "row": "One row for each record in each of sudo's timestamp files.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/var/db/sudo/ts/ada"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "ada"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's metadata was last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "412"
+    },
+    "file_modified": {
+      "description": "When the timestamp file was last written, which is when that user last used sudo.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "sudo_user": {
+      "description": "The user the timestamp file is for, from the file's name. On Linux it may be the user's number.",
+      "example": "ada"
+    },
+    "record_type": {
+      "description": "`global`, `tty`, `ppid` or `lock`, or `type_` and a number for a kind not known.",
+      "example": "tty"
+    },
+    "disabled": {
+      "description": "True if the record's disabled flag is set.",
+      "example": "false"
+    },
+    "any_user": {
+      "description": "True if the record's any-user flag is set.",
+      "example": "false"
+    },
+    "auth_user_id": {
+      "description": "The numeric ID of the user who gave the password.",
+      "example": "501"
+    },
+    "session_id": {
+      "description": "The ID of the terminal session the password was given in.",
+      "example": "4312"
+    },
+    "session_started": {
+      "description": "On macOS, when that session's first process started. Empty on Linux.",
+      "example": "2026-03-04 08:55:10 UTC"
+    },
+    "authenticated": {
+      "description": "On macOS, when the password was last given in that session. Empty on Linux and for a `lock` record.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "terminal_or_parent": {
+      "description": "For a `tty` record, the terminal's device number. For a `ppid` record, the parent process ID. Empty otherwise.",
+      "example": "268435459"
+    },
+    "session_started_since_boot": {
+      "description": "On Linux, when the session's first process started, in milliseconds since the machine started. Empty on macOS.",
+      "example": "5421000"
+    },
+    "authenticated_since_boot": {
+      "description": "On Linux, when the password was last given, in milliseconds since the machine started. Empty on macOS.",
+      "example": "5490000"
+    }
+  }
+}

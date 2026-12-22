@@ -1,0 +1,81 @@
+{
+  "artifact_id": "time_machine",
+  "row": "One row for each Time Machine setting, each place backups go, and each backup a destination holds.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/Library/Preferences/com.apple.TimeMachine.plist"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "com.apple.TimeMachine.plist"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's metadata was last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "412"
+    },
+    "record": {
+      "description": "`setting` for a setting, `destination` for a place backups go, `backup` for one backup a destination holds.",
+      "example": "destination"
+    },
+    "setting": {
+      "description": "For a `setting` row, the setting's name as the file has it.",
+      "example": "AutoBackup"
+    },
+    "value": {
+      "description": "For a `setting` row, the setting's value.",
+      "example": "true"
+    },
+    "destination_id": {
+      "description": "The identifier of the backup destination. Set on `destination` and `backup` rows.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "volume_name": {
+      "description": "The destination volume's name as last known.",
+      "example": "Backup Disk"
+    },
+    "encryption_state": {
+      "description": "The destination's encryption state as last known, as the file words it.",
+      "example": "Encrypted"
+    },
+    "bytes_used": {
+      "description": "How many bytes of the destination were in use.",
+      "example": "412316860416"
+    },
+    "bytes_available": {
+      "description": "How many bytes of the destination were free.",
+      "example": "587683139584"
+    },
+    "snapshots": {
+      "description": "How many backups the destination holds.",
+      "example": "48"
+    },
+    "first_snapshot": {
+      "description": "When the earliest backup on the destination was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "last_snapshot": {
+      "description": "When the latest backup on the destination was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_result": {
+      "description": "The result code of the last backup to the destination: 0 for one that ended well.",
+      "example": "0"
+    },
+    "backup_date": {
+      "description": "For a `backup` row, when that backup was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "details": {
+      "description": "For a `destination` row, everything else the file says of the destination, by key."
+    }
+  }
+}

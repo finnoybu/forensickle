@@ -1,0 +1,141 @@
+{
+  "artifact_id": "prefetch",
+  "row": "One row for each prefetch file, which Windows keeps for a program run from one place.",
+  "columns": {
+    "file_created": {
+      "description": "When the prefetch file was made. Close to the first time the program ran from that place, unless the file was dropped and made anew.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "file_modified": {
+      "description": "When the prefetch file was last written, which is close to the program's last run.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When the prefetch file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the prefetch file's file system record was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the prefetch file on disk, in bytes.",
+      "example": "9216"
+    },
+    "name_matches": {
+      "description": "True if the file is named for the program and hash it holds inside, false for a file that was renamed.",
+      "example": "true"
+    },
+    "executable_name": {
+      "description": "The program's name as Windows wrote it: upper case, and cut to 29 characters.",
+      "example": "NOTEPAD.EXE"
+    },
+    "hash": {
+      "description": "The hash Windows made of where the program was started from, as eight hex digits.",
+      "example": "D8414F97"
+    },
+    "format_version": {
+      "description": "The version of the prefetch format: 17 Windows XP and 2003, 23 Vista and 7, 26 Windows 8, 30 Windows 10 and 11, 31 Windows 11.",
+      "example": "30"
+    },
+    "compressed": {
+      "description": "True if the file was stored compressed, as Windows 10 and later do.",
+      "example": "true"
+    },
+    "size": {
+      "description": "The size of the file's contents in bytes, as the file itself states it.",
+      "example": "41822"
+    },
+    "run_count": {
+      "description": "How many times the program ran from that place, as the file counts.",
+      "example": "14"
+    },
+    "last_run": {
+      "description": "When the program last ran.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "previous_runs": {
+      "description": "The runs before the last, newest first: up to seven on Windows 8 and later, none before.",
+      "example": "2026-03-03 16:02:10 UTC, 2026-03-01 08:44:31 UTC"
+    },
+    "executable_path": {
+      "description": "The program's own file among the files it loaded, as Windows recorded it with the volume's device and no drive letter. Empty if none has its name.",
+      "example": "\\VOLUME{01d9a1b2c3d4e5f6-1a2b3c4d}\\WINDOWS\\SYSTEM32\\NOTEPAD.EXE"
+    },
+    "path_validated": {
+      "description": "True if hashing `executable_path` gives the file's `hash`, so the program certainly ran from there. False is common for programs that host others and is no sign of anything wrong.",
+      "example": "true"
+    },
+    "executable_file": {
+      "description": "That path with a drive letter, where the volume was found on the machine by its serial number at collection. Empty if the volume is not there.",
+      "example": "C:\\WINDOWS\\SYSTEM32\\NOTEPAD.EXE"
+    },
+    "volume_count": {
+      "description": "How many volumes the program read from.",
+      "example": "1"
+    },
+    "volumes": {
+      "description": "Each volume the program read from: its device path, serial number in hex, when it was made, and how many folders and file references it lists.",
+      "example": "[{\"device_path\": \"\\\\VOLUME{01d9a1b2c3d4e5f6-1a2b3c4d}\", \"serial\": \"1A2B3C4D\", \"directory_count\": 6, \"file_reference_count\": 42}]"
+    },
+    "directory_count": {
+      "description": "How many folders the program read from.",
+      "example": "6"
+    },
+    "directories": {
+      "description": "The folders the program read from, as Windows recorded them.",
+      "example": "\\VOLUME{01d9a1b2c3d4e5f6-1a2b3c4d}\\WINDOWS, \\VOLUME{01d9a1b2c3d4e5f6-1a2b3c4d}\\WINDOWS\\SYSTEM32"
+    },
+    "file_count": {
+      "description": "How many files the program loaded.",
+      "example": "42"
+    },
+    "files_loaded": {
+      "description": "The files the program loaded in its first seconds, in the order it first touched them.",
+      "example": "\\VOLUME{01d9a1b2c3d4e5f6-1a2b3c4d}\\WINDOWS\\SYSTEM32\\NTDLL.DLL, \\VOLUME{01d9a1b2c3d4e5f6-1a2b3c4d}\\WINDOWS\\SYSTEM32\\KERNEL32.DLL"
+    },
+    "error": {
+      "description": "What could not be read of the prefetch file, in words. A row with an error still holds whatever could be read.",
+      "example": "the list of volumes is outside the file"
+    },
+    "on_disk_found": {
+      "description": "True if the file at `executable_file`, which may be a later version of the program, was on the machine when it was collected, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size of that file in bytes, as found at collection.",
+      "example": "183296"
+    },
+    "on_disk_modified": {
+      "description": "When that file's contents last changed, as found at collection.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_created": {
+      "description": "When that file was made, as found at collection.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When that file was last read, as found at collection.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When that file's file system record last changed, as found at collection.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 of that file, as found at collection. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 of that file, as found at collection. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 of that file, as found at collection. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "on_disk_unchanged": {
+      "description": "Always empty here: the artifact records nothing about the file that could be checked against it."
+    }
+  }
+}

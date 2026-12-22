@@ -1,0 +1,146 @@
+{
+  "artifact_id": "claude_desktop_sessions",
+  "row": "One row for each file the Claude desktop app keeps for an agent session, or for a session of its Code tab.",
+  "columns": {
+    "session_id": {
+      "description": "The session's identifier. The file's `sessionId` value, as stored.",
+      "example": "local_0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "cli_session_id": {
+      "description": "The identifier of the Claude Code transcript that goes with the session. The file's `cliSessionId` value, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "title": {
+      "description": "The session's title. The file's `title` value, as stored.",
+      "example": "Tidy the downloads folder"
+    },
+    "initial_message": {
+      "description": "The first request made in the session. The file's `initialMessage` value, as stored.",
+      "example": "Sort the files in Downloads by type"
+    },
+    "created_at": {
+      "description": "When the session was created, from the file's `createdAt` value.",
+      "example": "2026-03-04 09:00:02 UTC"
+    },
+    "last_activity_at": {
+      "description": "When the session was last active, from the file's `lastActivityAt` value.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "cwd": {
+      "description": "The working folder of the session. The file's `cwd` value, as stored.",
+      "example": "/Users/ada/Downloads"
+    },
+    "model": {
+      "description": "The model the session used. The file's `model` value, as stored.",
+      "example": "claude-example-1"
+    },
+    "session_type": {
+      "description": "The kind of session. The file's `sessionType` value, as stored.",
+      "example": "agent"
+    },
+    "account_name": {
+      "description": "The name of the account the session ran under. The file's `accountName` value, as stored.",
+      "example": "Ada Example"
+    },
+    "email_address": {
+      "description": "The email address of that account. The file's `emailAddress` value, as stored.",
+      "example": "ada@example.com"
+    },
+    "is_archived": {
+      "description": "Whether the session was archived. The file's `isArchived` value, as stored.",
+      "example": "false"
+    },
+    "scheduled_task_id": {
+      "description": "The scheduled task the session was run for, where there was one. The file's `scheduledTaskId` value, as stored.",
+      "example": "morning-brief"
+    },
+    "process_name": {
+      "description": "The file's `processName` value, as stored.",
+      "example": "session-0a1b2c3d"
+    },
+    "vm_process_name": {
+      "description": "The file's `vmProcessName` value, as stored.",
+      "example": "vm-session-0a1b2c3d"
+    },
+    "user_selected_folders": {
+      "description": "The folders the person chose for the session. The file's `userSelectedFolders` value, as stored.",
+      "example": "/Users/ada/Downloads"
+    },
+    "user_approved_file_access_paths": {
+      "description": "The paths the person approved the session's access to. The file's `userApprovedFileAccessPaths` value, as stored.",
+      "example": "/Users/ada/Documents/notes"
+    },
+    "file_delete_approved_mounts": {
+      "description": "The file's `fileDeleteApprovedMounts` value, as stored: the folders given to the session in which deleting files was approved.",
+      "example": "Downloads"
+    },
+    "folder_mount_names": {
+      "description": "The file's `folderMountNames` value, as stored: the names the session's folders were given.",
+      "example": "{\"/Users/ada/Downloads\": \"Downloads\"}"
+    },
+    "resolved_folder_kinds": {
+      "description": "The file's `resolvedFolderKinds` value, as stored.",
+      "example": "{\"/Users/ada/Downloads\": \"local\"}"
+    },
+    "egress_allowed_domains": {
+      "description": "The sites the session was allowed to reach. The file's `egressAllowedDomains` value, as stored.",
+      "example": "example.com, api.example.com"
+    },
+    "web_fetch_allowed_urls": {
+      "description": "The addresses the session was allowed to fetch. The file's `webFetchAllowedUrls` value, as stored.",
+      "example": "https://example.com/docs"
+    },
+    "fs_detected_files": {
+      "description": "The files the app saw the session make. The file's `fsDetectedFiles` value, as stored."
+    },
+    "memory_enabled": {
+      "description": "Whether memory was switched on for the session. The file's `memoryEnabled` value, as stored.",
+      "example": "true"
+    },
+    "plugins_enabled": {
+      "description": "Whether plugins were switched on for the session. The file's `pluginsEnabled` value, as stored.",
+      "example": "true"
+    },
+    "skills_enabled": {
+      "description": "Whether skills were switched on for the session. The file's `skillsEnabled` value, as stored.",
+      "example": "true"
+    },
+    "host_loop_mode": {
+      "description": "The file's `hostLoopMode` value, as stored.",
+      "example": "false"
+    },
+    "chrome_tab_group_id": {
+      "description": "The file's `chromeTabGroupId` value, as stored.",
+      "example": "1184"
+    },
+    "mcp_servers": {
+      "description": "Each connector set for the session, from the file's `remoteMcpServersConfig` value, as stored."
+    },
+    "enabled_tools": {
+      "description": "The names of the tools the file records as switched on.",
+      "example": "search_files, read_file"
+    },
+    "tool_switches": {
+      "description": "Every tool the file records, each with the true or false stored for it. A tool the file never lists is not here.",
+      "example": "{\"search_files\": true, \"delete_file\": false}"
+    },
+    "slash_commands": {
+      "description": "The slash commands of the session. The file's `slashCommands` value, as stored.",
+      "example": "/review, /deploy"
+    },
+    "system_prompt": {
+      "description": "The instructions the session ran under, as stored."
+    },
+    "system_prompt_length": {
+      "description": "The length of those instructions in bytes.",
+      "example": "18422"
+    },
+    "system_prompt_sha256": {
+      "description": "The SHA-256 hash of those instructions: of the text itself or, where they are not stored as text, of the JSON they were written as.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "other": {
+      "description": "Whatever else the file holds, by name, as stored."
+    }
+  }
+}

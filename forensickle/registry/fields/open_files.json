@@ -1,0 +1,50 @@
+{
+  "artifact_id": "open_files",
+  "row": "One row for each thing each running process has open at the time of collection.",
+  "columns": {
+    "pid": {
+      "description": "The ID of the process that has it open.",
+      "example": "612"
+    },
+    "process_name": {
+      "description": "The name of that process.",
+      "example": "example-sync"
+    },
+    "fd": {
+      "description": "Its number among the things the process has open (its file descriptor).",
+      "example": "7"
+    },
+    "fd_type": {
+      "description": "What it is. On Linux `file`, `socket`, `pipe`, `anon_inode` or `other`. On macOS also `kqueue`, `shared_memory`, `semaphore`, `fsevents` and others.",
+      "example": "file"
+    },
+    "path": {
+      "description": "A file's path. On Linux, what the kernel names any open thing, such as `socket:[inode]` or `pipe:[inode]`. On macOS, files only.",
+      "example": "/Users/ada/Documents/report.docx"
+    },
+    "deleted": {
+      "description": "On Linux only: true for a file removed while it is still open. Its path is given without the kernel's ` (deleted)`.",
+      "example": "false"
+    },
+    "access": {
+      "description": "How it was opened: `read`, `write` or `read_write`.",
+      "example": "read_write"
+    },
+    "offset": {
+      "description": "How far into it the process is, in bytes.",
+      "example": "4096"
+    },
+    "size": {
+      "description": "For a file, its length in bytes.",
+      "example": "20480"
+    },
+    "inode": {
+      "description": "For a file, its number on its volume.",
+      "example": "8675309"
+    },
+    "device": {
+      "description": "For a file, the number of the device or volume it is on.",
+      "example": "16777234"
+    }
+  }
+}

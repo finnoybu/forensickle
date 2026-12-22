@@ -1,0 +1,58 @@
+{
+  "artifact_id": "trash_items",
+  "row": "One row for each thing at the top of a Trash. What is inside a folder there is counted, not listed.",
+  "columns": {
+    "trash": {
+      "description": "The Trash folder the item is in, by its path.",
+      "example": "/Users/ada/.Trash"
+    },
+    "name": {
+      "description": "The item's name.",
+      "example": "old-notes.txt"
+    },
+    "path": {
+      "description": "The item's full path in the Trash.",
+      "example": "/Users/ada/.Trash/old-notes.txt"
+    },
+    "item_type": {
+      "description": "`file`, `folder` or `symbolic_link`.",
+      "example": "file"
+    },
+    "size": {
+      "description": "A file's or link's size in bytes. Empty for a folder.",
+      "example": "2048"
+    },
+    "contained_files": {
+      "description": "For a folder, how many files are in it at any depth.",
+      "example": "37"
+    },
+    "contained_bytes": {
+      "description": "For a folder, what those files come to, in bytes.",
+      "example": "5242880"
+    },
+    "contained_partial": {
+      "description": "For a folder, true if counting stopped at the limit of 200,000 files, so the two counts are short.",
+      "example": "false"
+    },
+    "created": {
+      "description": "When the item was made, as the file system has it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the item's contents were last written.",
+      "example": "2026-02-20 08:15:00 UTC"
+    },
+    "accessed": {
+      "description": "When the item was last read.",
+      "example": "2026-03-04 09:12:40 UTC"
+    },
+    "changed": {
+      "description": "When the item's record in the file system last changed, which moving it to the Trash does.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "owner_uid": {
+      "description": "The user number of the item's owner.",
+      "example": "501"
+    }
+  }
+}

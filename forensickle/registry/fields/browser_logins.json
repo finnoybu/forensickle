@@ -1,0 +1,106 @@
+{
+  "artifact_id": "browser_logins",
+  "row": "One row for each sign-in a browser saved, each site it was told never to save one for, and each site where the offer to save was turned down.",
+  "columns": {
+    "browser": {
+      "description": "The browser the file belongs to, from its folder: `chrome`, `edge`, `brave`, `opera` or `firefox`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The browser profile, named by the folder the file is in.",
+      "example": "Default"
+    },
+    "record": {
+      "description": "`login` for a saved sign-in, `never_save` for a site the user asked never to save one for, `save_declined` for a site where the offer to save was turned down.",
+      "example": "login"
+    },
+    "login_id": {
+      "description": "The browser's own number for the saved sign-in.",
+      "example": "17"
+    },
+    "guid": {
+      "description": "Firefox's own identifier for the saved sign-in. Empty for the Chromium browsers.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000001}"
+    },
+    "url": {
+      "description": "The page the sign-in is for. For Firefox the site's address, and for `save_declined` the site only.",
+      "example": "https://example.com/login"
+    },
+    "action_url": {
+      "description": "The address the sign-in form sent its values to.",
+      "example": "https://example.com/session"
+    },
+    "realm": {
+      "description": "The site the sign-in belongs to. For a sign-in the site itself asked for, the site and the name it gave. For Firefox, only that name.",
+      "example": "https://example.com/"
+    },
+    "account": {
+      "description": "The user name signed in with. Empty for Firefox, which stores it encrypted.",
+      "example": "ada"
+    },
+    "account_encrypted": {
+      "description": "True where the user name is stored encrypted, as Firefox does. False for the Chromium browsers.",
+      "example": "false"
+    },
+    "username_field": {
+      "description": "The name of the page's field the user name was typed into.",
+      "example": "email"
+    },
+    "password_field": {
+      "description": "The name of the page's field the password was typed into.",
+      "example": "password"
+    },
+    "password_saved": {
+      "description": "True if a password is stored for the row. It is stored encrypted and is not read.",
+      "example": "true"
+    },
+    "form_kind": {
+      "description": "How the site asked for the sign-in: `form`, `basic`, `digest`, `other` or `username_only`. For Firefox, `form` or `http_authentication`.",
+      "example": "form"
+    },
+    "how_saved": {
+      "description": "How the sign-in came to be saved: `form_submission`, `generated`, `api`, `manually_added`, `imported` or `received_via_sharing`. Chromium browsers only.",
+      "example": "form_submission"
+    },
+    "display_name": {
+      "description": "For a sign-in made through another site, the name shown for the account. Chromium browsers only.",
+      "example": "Ada Example"
+    },
+    "federation_url": {
+      "description": "For a sign-in made through another site, that site's address. Chromium browsers only.",
+      "example": "https://accounts.example.com"
+    },
+    "created": {
+      "description": "When the sign-in was saved.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "last_used": {
+      "description": "When the sign-in was last used. For `save_declined`, when the count of refusals was last updated.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_filled": {
+      "description": "When the browser last filled the sign-in into a page. Chromium browsers only.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "password_changed": {
+      "description": "When the saved password was last changed.",
+      "example": "2026-01-15 08:00:00 UTC"
+    },
+    "times_used": {
+      "description": "How many times the sign-in has been used.",
+      "example": "12"
+    },
+    "insecure": {
+      "description": "What the browser found wrong with the password: any of `leaked`, `phished`, `weak`, `reused`. Chromium browsers only.",
+      "example": "leaked, reused"
+    },
+    "dismissals": {
+      "description": "For `save_declined`, how many times the offer to save was turned down.",
+      "example": "2"
+    },
+    "account_store": {
+      "description": "True for a sign-in saved to the user's online account, read from `Login Data For Account`.",
+      "example": "false"
+    }
+  }
+}

@@ -1,0 +1,273 @@
+{
+  "artifact_id": "local_accounts",
+  "row": "One row for each of the machine's own accounts. On Linux an account found in only one of `/etc/passwd` and `/etc/shadow` has a row of its own.",
+  "columns": {
+    "username": {
+      "description": "On Windows, the account's name as the SAM hive has it. On macOS, taken from the path of the file read, which gives the file's name (`ada.plist`). Empty on Linux.",
+      "example": "ada"
+    },
+    "hive_state": {
+      "description": "On Windows, how the hive was read: `clean`, `logs_replayed` where its transaction logs were applied, or `logs_missing` where they were needed and not all found.",
+      "example": "clean"
+    },
+    "rid": {
+      "description": "On Windows, the account's number: 500 is the built-in administrator, 501 the guest, and accounts made on the machine start at 1000.",
+      "example": "1001"
+    },
+    "sid": {
+      "description": "On Windows, the account's security identifier: the machine's SID with the account's number after it.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "full_name": {
+      "description": "The person's full name as kept with the account. On Linux, the first part of the comment field.",
+      "example": "Ada Example"
+    },
+    "comment": {
+      "description": "On Windows, the description set on the account.",
+      "example": "Built-in account for administering the computer"
+    },
+    "user_comment": {
+      "description": "On Windows, the account's second comment field, the user comment.",
+      "example": "Night shift operator"
+    },
+    "created": {
+      "description": "When the account was made. On Windows, when the key of its name was written. On macOS, from the account's policy data.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "last_logon": {
+      "description": "On Windows, when the account last signed in. Empty where Windows has recorded none.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_password_change": {
+      "description": "On Windows, when the account's password was last set.",
+      "example": "2026-01-15 08:02:11 UTC"
+    },
+    "last_failed_logon": {
+      "description": "On Windows, when a sign-in to the account last failed.",
+      "example": "2026-03-03 23:41:07 UTC"
+    },
+    "expires": {
+      "description": "When the account expires. Empty where it never does. On Windows and Linux only.",
+      "example": "2026-12-31 00:00:00 UTC"
+    },
+    "logon_count": {
+      "description": "On Windows, how many times the account has signed in, as Windows counts. A sign-in with a Microsoft account or a PIN is often not counted.",
+      "example": "214"
+    },
+    "failed_logon_count": {
+      "description": "On Windows, the count of failed sign-ins Windows keeps for the account.",
+      "example": "0"
+    },
+    "disabled": {
+      "description": "On Windows, true where the account is disabled.",
+      "example": "false"
+    },
+    "locked_out": {
+      "description": "On Windows, true where the account is locked out.",
+      "example": "false"
+    },
+    "password_not_required": {
+      "description": "On Windows, true where the account may have no password.",
+      "example": "false"
+    },
+    "password_never_expires": {
+      "description": "On Windows, true where the account's password never expires.",
+      "example": "true"
+    },
+    "flags": {
+      "description": "On Windows, every account flag that is set, by name, such as `normal_account`, `disabled`, `password_never_expires`.",
+      "example": "normal_account, password_never_expires"
+    },
+    "groups": {
+      "description": "On Windows, the names of the local groups the account is a member of.",
+      "example": "Administrators, Users"
+    },
+    "has_lm_hash": {
+      "description": "On Windows, true where an LM hash of the password is stored. The hash itself is not given.",
+      "example": "false"
+    },
+    "has_nt_hash": {
+      "description": "On Windows, true where an NT hash of the password is stored. The hash itself is not given.",
+      "example": "true"
+    },
+    "password_hint": {
+      "description": "The hint set for the account's password. On Windows and macOS only.",
+      "example": "first pet"
+    },
+    "home_directory": {
+      "description": "The account's home folder as its record gives it. On Windows this is often empty.",
+      "example": "/Users/ada"
+    },
+    "home_drive": {
+      "description": "On Windows, the drive letter the home folder is connected as.",
+      "example": "H:"
+    },
+    "script_path": {
+      "description": "On Windows, the logon script set for the account.",
+      "example": "logon.cmd"
+    },
+    "profile_path": {
+      "description": "On Windows, the profile path set for the account.",
+      "example": "\\\\fileserver.example.com\\profiles\\ada"
+    },
+    "internet_user_name": {
+      "description": "On Windows, the Microsoft account the local account signs in with.",
+      "example": "ada@example.com"
+    },
+    "given_name": {
+      "description": "On Windows, the first name the Microsoft account gives.",
+      "example": "Ada"
+    },
+    "surname": {
+      "description": "On Windows, the family name the Microsoft account gives.",
+      "example": "Example"
+    },
+    "reset_data": {
+      "description": "On Windows, the questions set for resetting the password, as Windows stores them.",
+      "example": "{\"Version\":1,\"Questions\":[{\"Question\":\"First pet?\"}]}"
+    },
+    "key_path": {
+      "description": "On Windows, the account's registry key in the SAM hive.",
+      "example": "SAM\\Domains\\Account\\Users\\000003E9"
+    },
+    "key_last_write": {
+      "description": "On Windows, when the account's key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "path": {
+      "description": "On macOS and Linux, the file the row was read from, by its full path.",
+      "example": "/var/db/dslocal/nodes/Default/users/ada.plist"
+    },
+    "name": {
+      "description": "On macOS and Linux, the name of that file, without its folder.",
+      "example": "ada.plist"
+    },
+    "file_accessed": {
+      "description": "On macOS and Linux, when the file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "On macOS and Linux, when the file's inode last changed, as the file system has it.",
+      "example": "2026-01-15 08:02:11 UTC"
+    },
+    "file_size": {
+      "description": "On macOS and Linux, the size of the file in bytes.",
+      "example": "3120"
+    },
+    "account_name": {
+      "description": "On macOS and Linux, the account's short name.",
+      "example": "ada"
+    },
+    "aliases": {
+      "description": "On macOS, any other names the account answers to.",
+      "example": "ada.example"
+    },
+    "uid": {
+      "description": "On macOS and Linux, the account's user number.",
+      "example": "501"
+    },
+    "gid": {
+      "description": "On macOS and Linux, the number of the account's primary group.",
+      "example": "20"
+    },
+    "shell": {
+      "description": "On macOS and Linux, the shell the account is given when it signs in.",
+      "example": "/bin/zsh"
+    },
+    "generated_uid": {
+      "description": "On macOS, the identifier the system made for the account.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "hidden": {
+      "description": "On macOS, true if the account is kept off the login window.",
+      "example": "false"
+    },
+    "system_account": {
+      "description": "True for one of the system's own accounts. On macOS, a number under 500 or a name beginning with `_`. On Linux, a number under 1000 or 65534.",
+      "example": "false"
+    },
+    "has_password": {
+      "description": "On macOS, false where the password field says no password will ever match (`*`), true otherwise.",
+      "example": "true"
+    },
+    "has_password_hash": {
+      "description": "On macOS, true where a password hash is kept for the account. The hash itself is not given.",
+      "example": "true"
+    },
+    "hash_types": {
+      "description": "On macOS, the kinds of password hash kept for the account.",
+      "example": "SALTED-SHA512-PBKDF2"
+    },
+    "authentication_authority": {
+      "description": "On macOS, how the account is signed in to, as the list its record keeps.",
+      "example": ";ShadowHash;HASHLIST:<SALTED-SHA512-PBKDF2>"
+    },
+    "password_last_set": {
+      "description": "When the account's password was last set. On macOS from its policy data, on Linux from the days field of `/etc/shadow`.",
+      "example": "2026-01-15 00:00:00 UTC"
+    },
+    "last_failed_login": {
+      "description": "On macOS, when a sign-in to the account last failed, from its policy data.",
+      "example": "2026-03-03 23:41:07 UTC"
+    },
+    "failed_login_count": {
+      "description": "On macOS, the count of failed sign-ins in the account's policy data.",
+      "example": "0"
+    },
+    "has_linked_identity": {
+      "description": "On macOS, true if the account is tied to an online account.",
+      "example": "true"
+    },
+    "apple_id": {
+      "description": "On macOS, the Apple account the account is tied to, by the name that account is signed in to with.",
+      "example": "ada@example.com"
+    },
+    "apple_account": {
+      "description": "On macOS, what the record keeps of that tie: each linked identity with its name, full name, principal and when it was made."
+    },
+    "other_keys": {
+      "description": "On macOS, the names of what else the account's file holds.",
+      "example": "jpegphoto, picture, record_daemon_version"
+    },
+    "gecos": {
+      "description": "On Linux, the comment field of `/etc/passwd` as written.",
+      "example": "Ada Example,Room 12,555-0100"
+    },
+    "password_state": {
+      "description": "On Linux, how the password stands: `set`, `locked`, `none` (no password will match), `empty` (none is asked for) or `in_passwd` (the hash is in `/etc/passwd`).",
+      "example": "set"
+    },
+    "password_hash": {
+      "description": "On Linux, the password hash as stored, without a locking `!`.",
+      "example": "$y$j9T$1111111111111111111111$2222222222222222222222222222222222222222222"
+    },
+    "hash_type": {
+      "description": "On Linux, the kind of hash, from its prefix: `yescrypt`, `sha512crypt`, `sha256crypt`, `bcrypt`, `md5crypt`, `scrypt`, `gost-yescrypt` or `des`.",
+      "example": "yescrypt"
+    },
+    "min_days": {
+      "description": "On Linux, the fewest days that must pass between changes of the password.",
+      "example": "0"
+    },
+    "max_days": {
+      "description": "On Linux, the most days a password may be kept before it must be changed.",
+      "example": "99999"
+    },
+    "warn_days": {
+      "description": "On Linux, how many days before the password runs out the person is warned.",
+      "example": "7"
+    },
+    "inactive_days": {
+      "description": "On Linux, how many days after the password runs out the account is still let in.",
+      "example": "30"
+    },
+    "in_passwd": {
+      "description": "On Linux, true where the account is in `/etc/passwd`.",
+      "example": "true"
+    },
+    "in_shadow": {
+      "description": "On Linux, true where the account is in `/etc/shadow`.",
+      "example": "true"
+    }
+  }
+}

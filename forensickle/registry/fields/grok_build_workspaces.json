@@ -1,0 +1,18 @@
+{
+  "artifact_id": "grok_build_workspaces",
+  "row": "One row for each of the editor's workspace stores, from the workspace.json in it.",
+  "columns": {
+    "workspace_id": {
+      "description": "The name of the folder the workspace.json is in, which is how the editor names the workspace.",
+      "example": "9f8e7d6c5b4a39281706f5e4d3c2b1a0"
+    },
+    "folder": {
+      "description": "The folder the workspace is of, as the editor writes it.",
+      "example": "file:///Users/ada/projects/site"
+    },
+    "content": {
+      "description": "The whole file, where it holds more than the folder. Empty otherwise.",
+      "example": "{\"workspace\": \"file:///Users/ada/site.code-workspace\"}"
+    }
+  }
+}

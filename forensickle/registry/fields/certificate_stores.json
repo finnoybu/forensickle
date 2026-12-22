@@ -1,0 +1,114 @@
+{
+  "artifact_id": "certificate_stores",
+  "row": "One row for each certificate in a certificate store kept in the registry, the machine's or a user's.",
+  "columns": {
+    "hive_state": {
+      "description": "How the hive was read: `clean`, `logs_replayed` where its transaction logs were applied, or `logs_missing` where they were needed and not all found.",
+      "example": "clean"
+    },
+    "hive": {
+      "description": "The hive the store is in: `SOFTWARE` for the machine's, `NTUSER` for a user's.",
+      "example": "SOFTWARE"
+    },
+    "user": {
+      "description": "For a store in a user's hive, the account whose hive it is. Empty for the machine's stores.",
+      "example": "ada"
+    },
+    "user_sid": {
+      "description": "For a store in a user's hive, that account's security identifier. Empty for the machine's stores.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "location": {
+      "description": "Which set of stores: `machine`, `policy` (put there by Group Policy), `enterprise` (published from the directory), `user` or `user policy`.",
+      "example": "machine"
+    },
+    "store": {
+      "description": "The store's name as its key has it, such as `ROOT`, `AuthRoot`, `CA`, `TrustedPublisher`, `Disallowed` or `My`.",
+      "example": "ROOT"
+    },
+    "thumbprint": {
+      "description": "The name of the certificate's key, which is its SHA-1 thumbprint.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "key_path": {
+      "description": "The certificate's registry key, from the top of the hive.",
+      "example": "Microsoft\\SystemCertificates\\ROOT\\Certificates\\1111111111111111111111111111111111111111"
+    },
+    "key_last_write": {
+      "description": "When the certificate's key was last written, which is when it was put in the store or last touched there.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "sha1": {
+      "description": "The SHA-1 thumbprint the store's record itself carries, in hex.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "sha256": {
+      "description": "The SHA-256 of the certificate, worked out from its bytes.",
+      "example": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "friendly_name": {
+      "description": "The name given to the certificate in the store. Empty where it has none.",
+      "example": "Example Root CA"
+    },
+    "subject": {
+      "description": "Whom the certificate names, written with the most particular part first.",
+      "example": "CN=Example Root CA, O=Example Works, C=GB"
+    },
+    "issuer": {
+      "description": "Who signed the certificate, written the same way.",
+      "example": "CN=Example Root CA, O=Example Works, C=GB"
+    },
+    "self_signed": {
+      "description": "True where the subject and the issuer are the same, as they are for a root.",
+      "example": "true"
+    },
+    "serial_number": {
+      "description": "The certificate's serial number, in hex.",
+      "example": "01a23b"
+    },
+    "not_before": {
+      "description": "The start of the time the certificate is valid for.",
+      "example": "2020-01-01 00:00:00 UTC"
+    },
+    "not_after": {
+      "description": "The end of the time the certificate is valid for.",
+      "example": "2040-01-01 00:00:00 UTC"
+    },
+    "is_ca": {
+      "description": "True where the certificate says it may sign other certificates. False where it does not say.",
+      "example": "true"
+    },
+    "key_usage": {
+      "description": "What the certificate says its key may be used for, such as `digital signature`, `key encipherment`, `certificate signing`, `CRL signing`.",
+      "example": "certificate signing, CRL signing"
+    },
+    "extended_key_usage": {
+      "description": "The further purposes the certificate names, such as `server authentication` or `code signing`. A purpose with no known name is given as its number.",
+      "example": "server authentication, client authentication"
+    },
+    "signature_algorithm": {
+      "description": "The algorithm the certificate was signed with.",
+      "example": "SHA256-RSA"
+    },
+    "public_key_algorithm": {
+      "description": "The kind of public key the certificate holds.",
+      "example": "RSA"
+    },
+    "key_bits": {
+      "description": "The length of the public key in bits: the modulus of an RSA key, the curve of an elliptic one.",
+      "example": "2048"
+    },
+    "subject_key_id": {
+      "description": "The identifier of the certificate's own key, in hex.",
+      "example": "3333333333333333333333333333333333333333"
+    },
+    "authority_key_id": {
+      "description": "The identifier of the key that signed the certificate, in hex.",
+      "example": "3333333333333333333333333333333333333333"
+    },
+    "error": {
+      "description": "What of the store's record or the certificate could not be read. Empty when all of it was.",
+      "example": "the record holds no certificate"
+    }
+  }
+}

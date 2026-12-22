@@ -1,0 +1,154 @@
+{
+  "artifact_id": "exec_policy",
+  "row": "One row for each row of a table in the ExecPolicy database. `record` says which table.",
+  "columns": {
+    "record": {
+      "description": "The kind of row: `scan`, `provenance`, `measurement`, `scan_target`, `malware_block`, `gatekeeper_override`, `script_override` or `setting`.",
+      "example": "scan"
+    },
+    "time": {
+      "description": "The row's own time: when a program was assessed, noted or measured, or when something was blocked or let past.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "program_path": {
+      "description": "The program's path, for a scan kept by path, a provenance row or a scan target. Most scans keep no path.",
+      "example": "/Applications/Notes Example.app"
+    },
+    "responsible_path": {
+      "description": "For a scan target, the program that loaded the file.",
+      "example": "/Applications/Notes Example.app/Contents/MacOS/Notes Example"
+    },
+    "bundle_id": {
+      "description": "The program's bundle identifier.",
+      "example": "com.example.notes"
+    },
+    "bundle_version": {
+      "description": "The bundle's version, on measurement rows.",
+      "example": "4.2.1"
+    },
+    "team_id": {
+      "description": "The developer team identifier from the program's signature.",
+      "example": "ABCDE12345"
+    },
+    "signing_id": {
+      "description": "The signing identifier from the program's signature.",
+      "example": "com.example.notes"
+    },
+    "cdhash": {
+      "description": "The code directory hash of the program's signature, in hex.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "executable_hash": {
+      "description": "The hash of the main executable on a measurement row, or of the script on a script override row, in hex.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "file_identifier": {
+      "description": "The identifier the measurements table gives the file, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "responsible_file_identifier": {
+      "description": "The file identifier of the program responsible for a measured file, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "volume_uuid": {
+      "description": "The identifier of the volume a scanned file is on.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "object_id": {
+      "description": "The scanned file's number on that volume, which with `volume_uuid` says which file.",
+      "example": "9001"
+    },
+    "fs_type": {
+      "description": "The name of the file system the scanned file is on.",
+      "example": "apfs"
+    },
+    "policy_match": {
+      "description": "The policy the scan matched, as the number macOS keeps.",
+      "example": "9"
+    },
+    "top_policy_match": {
+      "description": "The top-level policy the scan matched, as the number macOS keeps.",
+      "example": "7"
+    },
+    "malware_result": {
+      "description": "The result of the malware check, as the number macOS keeps.",
+      "example": "0"
+    },
+    "flags": {
+      "description": "The row's flags, as the number macOS keeps.",
+      "example": "512"
+    },
+    "matched_rule": {
+      "description": "The name of the rule the scan matched, where one is stored.",
+      "example": "Notarized Developer ID"
+    },
+    "scan_version": {
+      "description": "The version number stored with the scan.",
+      "example": "3"
+    },
+    "file_time": {
+      "description": "When the program file was last changed, as macOS recorded it at the scan or measurement.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The measured file's size in bytes.",
+      "example": "482113"
+    },
+    "revocation_checked": {
+      "description": "When the program's signature was last checked for revocation.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_used": {
+      "description": "When the scan's cached answer was last used.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "miss_count": {
+      "description": "How many times the scan's answer was not at hand and had to be worked out again.",
+      "example": "2"
+    },
+    "last_miss": {
+      "description": "When the answer last had to be worked out again.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "is_signed": {
+      "description": "True if the measured file is signed.",
+      "example": "true"
+    },
+    "is_valid": {
+      "description": "True if the measured file's signature is valid.",
+      "example": "true"
+    },
+    "is_library": {
+      "description": "True if the file is a library and not a main program.",
+      "example": "false"
+    },
+    "is_used": {
+      "description": "The `is_used` flag macOS keeps for a measured file or scan target, as true or false.",
+      "example": "true"
+    },
+    "is_quarantined": {
+      "description": "True if the measured file carried the quarantine mark.",
+      "example": "false"
+    },
+    "measured": {
+      "description": "When a measurement was reported, or when a scan target was measured.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "deferrals": {
+      "description": "For a scan target, how many times its measurement was put off.",
+      "example": "1"
+    },
+    "link": {
+      "description": "For a provenance row, the number of the row it came from.",
+      "example": "12"
+    },
+    "name": {
+      "description": "For a `setting` row, the setting's name.",
+      "example": "version"
+    },
+    "value": {
+      "description": "For a `setting` row, the setting's value.",
+      "example": "3"
+    }
+  }
+}

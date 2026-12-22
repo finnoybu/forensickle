@@ -1,0 +1,64 @@
+{
+  "artifact_id": "program_hijacks",
+  "row": "One row for each registry value that can make Windows start another program in place of, or beside, the one asked for.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if some it needed were not there.",
+      "example": "clean"
+    },
+    "hive": {
+      "description": "`SOFTWARE` for the machine's settings, `NTUSER` for a user's.",
+      "example": "SOFTWARE"
+    },
+    "user": {
+      "description": "For a user's setting, the account whose hive it is from, by the name of its profile folder.",
+      "example": "ada"
+    },
+    "control_set": {
+      "description": "Always empty in this table, whose settings are not in a control set."
+    },
+    "current": {
+      "description": "Always empty in this table, whose settings are not in a control set."
+    },
+    "area": {
+      "description": "Which place the value is in: `image_file_execution_options`, `silent_process_exit`, `wow64` or `command_processor`.",
+      "example": "image_file_execution_options"
+    },
+    "program": {
+      "description": "The program the setting is for, in the first two areas. Empty in the others.",
+      "example": "sethc.exe"
+    },
+    "key_path": {
+      "description": "The key, from the root of the hive.",
+      "example": "Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\sethc.exe"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "The value's name.",
+      "example": "Debugger"
+    },
+    "value_type": {
+      "description": "The value's registry type.",
+      "example": "REG_SZ"
+    },
+    "value": {
+      "description": "The value's data: text as it is, a number in decimal, anything else in hex.",
+      "example": "C:\\Windows\\System32\\cmd.exe"
+    },
+    "notable": {
+      "description": "True where the value is set so that another program is started or loaded, such as any `Debugger`, a non-empty `AutoRun`, or a Wow64 library that is not Windows' own.",
+      "example": "true"
+    },
+    "meaning": {
+      "description": "What the value does, in words.",
+      "example": "run in place of the program"
+    },
+    "wow64": {
+      "description": "True if the value is under `WOW6432Node`, the settings for 32-bit programs. Empty for a user's setting and in the `wow64` area.",
+      "example": "false"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "artifact_id": "mount_points",
+  "row": "One row for each key under a user's MountPoints2 in NTUSER.DAT: a volume, drive letter or network share that user had mounted.",
+  "columns": {
+    "source": {
+      "description": "The NTUSER.DAT hive the row was read from, by its full path.",
+      "example": "C:\\Users\\ada\\NTUSER.DAT"
+    },
+    "hive_state": {
+      "description": "`clean`, `logs_replayed` or `logs_missing`: whether the hive's transaction logs had to be replayed to read it.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "Whose hive it is, from the profile folder's name.",
+      "example": "ada"
+    },
+    "key_path": {
+      "description": "The key, from the top of the hive.",
+      "example": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\MountPoints2\\##fileserver#projects"
+    },
+    "key_last_write": {
+      "description": "When the key was last written: the last time that user had it mounted.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "name": {
+      "description": "The key's name.",
+      "example": "##fileserver#projects"
+    },
+    "kind": {
+      "description": "`volume`, `drive_letter`, `network_share` or `other`, from the form of the key's name.",
+      "example": "network_share"
+    },
+    "volume_guid": {
+      "description": "For a volume, its identifier, the same one MountedDevices uses.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000001}"
+    },
+    "drive_letter": {
+      "description": "For a drive letter, the letter and a colon.",
+      "example": "E:"
+    },
+    "share": {
+      "description": "For a network share, the share as `\\\\server\\share`.",
+      "example": "\\\\fileserver\\projects"
+    },
+    "label": {
+      "description": "The label Explorer kept for it (`_LabelFromReg`), where it kept one.",
+      "example": "PROJECTS"
+    }
+  }
+}

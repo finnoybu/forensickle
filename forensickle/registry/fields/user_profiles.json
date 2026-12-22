@@ -1,0 +1,62 @@
+{
+  "artifact_id": "user_profiles",
+  "row": "One row for each account with a profile on the machine, from the profile list in the SOFTWARE hive.",
+  "columns": {
+    "hive_state": {
+      "description": "How the hive was read: `clean`, `logs_replayed` where its transaction logs were applied, or `logs_missing` where they were needed and not all found.",
+      "example": "clean"
+    },
+    "sid": {
+      "description": "The account's security identifier, which is the name of its key without any `.bak` ending.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "set_aside": {
+      "description": "True where the key's name ends in `.bak`: a profile Windows set aside, as a rule because it could not be loaded.",
+      "example": "false"
+    },
+    "profile_path": {
+      "description": "The profile's folder.",
+      "example": "C:\\Users\\ada"
+    },
+    "user": {
+      "description": "The last part of the profile's folder, which is the account's name when the profile was made.",
+      "example": "ada"
+    },
+    "account": {
+      "description": "For an account every Windows machine has, such as the system's own, its usual name. Empty for others.",
+      "example": "NT AUTHORITY\\SYSTEM"
+    },
+    "state": {
+      "description": "The profile's `State` value, as the number Windows keeps.",
+      "example": "0"
+    },
+    "flags": {
+      "description": "The profile's `Flags` value, as the number Windows keeps.",
+      "example": "0"
+    },
+    "full_profile": {
+      "description": "The profile's `FullProfile` value, as the number Windows keeps.",
+      "example": "1"
+    },
+    "ref_count": {
+      "description": "The profile's `RefCount` value, as the number Windows keeps.",
+      "example": "0"
+    },
+    "last_loaded": {
+      "description": "When the profile was last loaded, which is near enough a sign-in.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_unloaded": {
+      "description": "When the profile was last let go, which is near enough a sign-out.",
+      "example": "2026-03-04 17:45:10 UTC"
+    },
+    "key_path": {
+      "description": "The profile's registry key, from the top of the hive.",
+      "example": "Microsoft\\Windows NT\\CurrentVersion\\ProfileList\\S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "key_last_write": {
+      "description": "When the profile's key was last written.",
+      "example": "2026-03-04 17:45:10 UTC"
+    }
+  }
+}

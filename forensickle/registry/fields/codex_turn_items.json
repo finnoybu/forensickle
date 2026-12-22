@@ -1,0 +1,80 @@
+{
+  "artifact_id": "codex_turn_items",
+  "row": "One row for each item of a turn in the `thread_items` table of Codex's history database.",
+  "columns": {
+    "thread_id": {
+      "description": "The session the item belongs to.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "turn_id": {
+      "description": "The turn the item belongs to.",
+      "example": "turn-0001"
+    },
+    "item_id": {
+      "description": "The item's own ID.",
+      "example": "item-0003"
+    },
+    "item_type": {
+      "description": "What kind of item it is, as stored.",
+      "example": "commandExecution"
+    },
+    "rollout_ordinal": {
+      "description": "The table's `rollout_ordinal` number for the item, as stored.",
+      "example": "14"
+    },
+    "updated_at_ordinal": {
+      "description": "The table's `updated_at_ordinal` number for the item, as stored.",
+      "example": "15"
+    },
+    "created_at": {
+      "description": "When the item was made.",
+      "example": "2026-03-04 09:10:02 UTC"
+    },
+    "started_at": {
+      "description": "When the item was started.",
+      "example": "2026-03-04 09:10:02 UTC"
+    },
+    "completed_at": {
+      "description": "When the item was finished.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "text": {
+      "description": "The item's words: its own `text`, or the text parts of its `content`, one to a line.",
+      "example": "The page is added."
+    },
+    "phase": {
+      "description": "For a reply, the item's `phase`, as stored."
+    },
+    "command": {
+      "description": "For a command run, the command.",
+      "example": "npm test"
+    },
+    "cwd": {
+      "description": "For a command run, the folder it was run in.",
+      "example": "C:\\Users\\ada\\work\\site"
+    },
+    "command_source": {
+      "description": "For a command run, the item's `source` value, as stored.",
+      "example": "agent"
+    },
+    "status": {
+      "description": "The item's `status`, as stored.",
+      "example": "completed"
+    },
+    "exit_code": {
+      "description": "For a command run, the code it ended with.",
+      "example": "0"
+    },
+    "duration_ms": {
+      "description": "For a command run, how long it took, in milliseconds.",
+      "example": "1840"
+    },
+    "output": {
+      "description": "For a command run, everything it printed, from the item's `aggregatedOutput`.",
+      "example": "12 tests passed"
+    },
+    "item": {
+      "description": "The item whole, as Codex wrote it: read as JSON where it is JSON, else given as stored."
+    }
+  }
+}

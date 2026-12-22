@@ -1,0 +1,74 @@
+{
+  "artifact_id": "usn_journal_system",
+  "row": "One row for each record in the change journal of the drive Windows is on: one change, or several gathered, made to one file.",
+  "columns": {
+    "offset": {
+      "description": "Where the record starts, in bytes, within the part of the journal that was collected.",
+      "example": "1048576"
+    },
+    "usn": {
+      "description": "The record's number: its place in the whole journal.",
+      "example": "1284505600"
+    },
+    "timestamp": {
+      "description": "When the change was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "name": {
+      "description": "The file's name at the time, without its folder.",
+      "example": "report.docx"
+    },
+    "extension": {
+      "description": "The extension of that name, with its dot.",
+      "example": ".docx"
+    },
+    "entry": {
+      "description": "The number of the file's record in the file table.",
+      "example": "48213"
+    },
+    "sequence": {
+      "description": "How many times that record had been used. With `entry` it identifies one file.",
+      "example": "3"
+    },
+    "parent_entry": {
+      "description": "The record number of the folder the file was in.",
+      "example": "1904"
+    },
+    "parent_sequence": {
+      "description": "The sequence number of that folder's record.",
+      "example": "2"
+    },
+    "reasons": {
+      "description": "What was done, in words, such as `file_create`, `data_extend`, `rename_new_name`, `file_delete`, `security_change`. `close` marks the last record of one use of the file.",
+      "example": "data_extend, file_create, close"
+    },
+    "reason_flags": {
+      "description": "The same reasons as the number stored.",
+      "example": "2147483906"
+    },
+    "attributes": {
+      "description": "The file's attributes at the time, in words.",
+      "example": "hidden, archive"
+    },
+    "attribute_flags": {
+      "description": "The same attributes as the number stored.",
+      "example": "34"
+    },
+    "source_info": {
+      "description": "Set when the change came from Windows itself or a replication service: `data_management`, `auxiliary_data`, `replication_management`, `client_replication_management`. Otherwise empty.",
+      "example": "data_management"
+    },
+    "security_id": {
+      "description": "The number of the volume's security descriptor that applied to the file.",
+      "example": "673"
+    },
+    "version": {
+      "description": "The layout the record is written in: `2.0` as a rule, `3.0` where the volume uses 128-bit file identifiers.",
+      "example": "2.0"
+    },
+    "length": {
+      "description": "The record's size in bytes.",
+      "example": "88"
+    }
+  }
+}

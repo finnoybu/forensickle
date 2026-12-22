@@ -1,0 +1,137 @@
+{
+  "artifact_id": "installed_apps",
+  "row": "One row for each application found, each installer receipt, and each line of the installer's history.",
+  "columns": {
+    "path": {
+      "description": "The full path of the property list the row was read from.",
+      "example": "/Applications/Example.app/Contents/Info.plist"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "Info.plist"
+    },
+    "file_accessed": {
+      "description": "When that file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When that file's file system record was last changed, where the file system keeps that time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of that file in bytes.",
+      "example": "1824"
+    },
+    "username": {
+      "description": "The account the property list is under. Empty unless the application is in a user's own `Applications` folder.",
+      "example": "ada"
+    },
+    "record": {
+      "description": "`application` for an application's `Info.plist`, `receipt` for an installer receipt, `install` for a line of `InstallHistory.plist`.",
+      "example": "application"
+    },
+    "app_name": {
+      "description": "The application's name as shown, or else its bundle's name. For an `install`, the name the history gives what was installed.",
+      "example": "Example"
+    },
+    "bundle_path": {
+      "description": "The full path of the application's bundle. `application` rows only.",
+      "example": "/Applications/Example.app"
+    },
+    "bundle_identifier": {
+      "description": "The application's `CFBundleIdentifier`.",
+      "example": "com.example.app"
+    },
+    "version": {
+      "description": "The version as shown (`CFBundleShortVersionString`). For a receipt, the package's version. For an `install`, the version the history gives.",
+      "example": "4.2.1"
+    },
+    "build": {
+      "description": "The application's build (`CFBundleVersion`).",
+      "example": "4210"
+    },
+    "executable": {
+      "description": "The name of the file the application runs (`CFBundleExecutable`).",
+      "example": "Example"
+    },
+    "executable_path": {
+      "description": "The full path of that file, in the bundle's `Contents/MacOS` folder.",
+      "example": "/Applications/Example.app/Contents/MacOS/Example"
+    },
+    "minimum_system_version": {
+      "description": "The oldest macOS the application says it runs on.",
+      "example": "13.0"
+    },
+    "category": {
+      "description": "The application's category, as it states it.",
+      "example": "public.app-category.productivity"
+    },
+    "copyright": {
+      "description": "The application's copyright line, as it states it.",
+      "example": "Copyright 2026 Example Software. All rights reserved."
+    },
+    "package_identifiers": {
+      "description": "The package a receipt is for, or the packages one installation put in.",
+      "example": "com.example.app.pkg"
+    },
+    "package_file_name": {
+      "description": "For a receipt, the package file it was made from.",
+      "example": "Example-4.2.1.pkg"
+    },
+    "install_date": {
+      "description": "When the package or the software was installed, from the receipt or the history.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "install_prefix_path": {
+      "description": "For a receipt, where the package was installed to.",
+      "example": "/"
+    },
+    "install_process_name": {
+      "description": "What ran the installation, such as `installer`, `appstored`, `softwareupdated` or an application's own updater.",
+      "example": "installer"
+    },
+    "content_type": {
+      "description": "For an `install`, the kind of thing it brought, where the history says. `config-data` is the system's own lists and rules.",
+      "example": "config-data"
+    },
+    "on_disk_found": {
+      "description": "True if the file at `executable_path` was on the machine when it was collected, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size of that file in bytes, as found at collection.",
+      "example": "183296"
+    },
+    "on_disk_modified": {
+      "description": "When that file's contents last changed, as found at collection.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_created": {
+      "description": "When that file was made, as found at collection.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When that file was last read, as found at collection.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When that file's file system record last changed, as found at collection.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 of that file, as found at collection. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 of that file, as found at collection. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 of that file, as found at collection. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "on_disk_unchanged": {
+      "description": "Always empty here: the property list records nothing about the file that could be checked against it."
+    }
+  }
+}

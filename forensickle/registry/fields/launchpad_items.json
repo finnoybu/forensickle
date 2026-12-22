@@ -1,0 +1,82 @@
+{
+  "artifact_id": "launchpad_items",
+  "row": "One row for each application, application being downloaded, folder or other item in a person's Launchpad database.",
+  "columns": {
+    "temporary_folder": {
+      "description": "The temporary folder the database is under, which the person's processes name as `TMPDIR`.",
+      "example": "/var/folders/ab/c1d2e3f4g5h6/0"
+    },
+    "record": {
+      "description": "`app`, `downloading_app`, `folder`, `widget` (the Dashboard's, on older versions), or `item` for a kind not known.",
+      "example": "app"
+    },
+    "item_id": {
+      "description": "Launchpad's number for the item.",
+      "example": "142"
+    },
+    "uuid": {
+      "description": "Launchpad's identifier for the item.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000002"
+    },
+    "item_type": {
+      "description": "The item's kind as Launchpad numbers it: 2 folder, 4 application, 5 downloading application, 6 widget.",
+      "example": "4"
+    },
+    "title": {
+      "description": "The name shown under the icon, or a folder's name.",
+      "example": "Example Reader"
+    },
+    "bundle_identifier": {
+      "description": "The application's bundle identifier.",
+      "example": "com.example.reader"
+    },
+    "store_id": {
+      "description": "The App Store's number for the application, if it came from there.",
+      "example": "1000000001"
+    },
+    "category": {
+      "description": "The kind of application, as the App Store sorts them.",
+      "example": "public.app-category.productivity"
+    },
+    "modified": {
+      "description": "When the application was last changed, as Launchpad noted it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "flags": {
+      "description": "The item's flags, as Launchpad stores them.",
+      "example": "0"
+    },
+    "parent_id": {
+      "description": "Launchpad's number for the page or folder page the item is on.",
+      "example": "12"
+    },
+    "folder": {
+      "description": "Name of the folder the item is in, if any.",
+      "example": "Utilities"
+    },
+    "page": {
+      "description": "Which page of Launchpad: the first shown is 1, and 0 holds items not yet placed. For an item in a folder, the folder's page.",
+      "example": "1"
+    },
+    "position": {
+      "description": "The item's place on its page, counted from 0.",
+      "example": "7"
+    },
+    "path": {
+      "description": "Where the application was, from Launchpad's bookmark of it.",
+      "example": "/Applications/Example Reader.app"
+    },
+    "volume_name": {
+      "description": "Name of the volume the application was on, from the bookmark.",
+      "example": "Macintosh HD"
+    },
+    "volume_uuid": {
+      "description": "Identifier of that volume, from the bookmark.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000003"
+    },
+    "install_path": {
+      "description": "Of an application being downloaded, where it will be.",
+      "example": "/Applications/Example Reader.app"
+    }
+  }
+}

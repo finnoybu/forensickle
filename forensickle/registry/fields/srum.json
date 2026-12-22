@@ -1,0 +1,122 @@
+{
+  "artifact_id": "srum",
+  "row": "One row for each program under each account for each period SRUM recorded, about an hour long, with what the program used in it.",
+  "columns": {
+    "source": {
+      "description": "The SRUM database (`SRUDB.dat`) the row was read from.",
+      "example": "C:\\Windows\\System32\\sru\\SRUDB.dat"
+    },
+    "database_state": {
+      "description": "`clean`, or `dirty` if the database was copied while Windows still had changes in its log files, in which case the newest rows may be missing.",
+      "example": "dirty"
+    },
+    "table": {
+      "description": "The name of the provider's table in the database the row came from, which is a GUID in braces.",
+      "example": "{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}"
+    },
+    "id": {
+      "description": "The row's number in its table.",
+      "example": "48213"
+    },
+    "timestamp": {
+      "description": "When Windows wrote the row, which is the end of the period it covers.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "app_id": {
+      "description": "The number SRUM gives the program the row is about.",
+      "example": "312"
+    },
+    "app": {
+      "description": "What SRUM's ID map says that number stands for: a program's path, a service's name, a packaged app, or for the newer providers a volume or an adapter.",
+      "example": "\\Device\\HarddiskVolume3\\Program Files\\Example\\notes.exe"
+    },
+    "app_description": {
+      "description": "The description from the program's file, which Windows notes for a program it has no path for.",
+      "example": "Example Notes"
+    },
+    "app_timestamp": {
+      "description": "When the program's file says it was built, noted by Windows for a program it has no path for.",
+      "example": "2025-06-10 19:18:00 UTC"
+    },
+    "app_type": {
+      "description": "The kind of thing `app` is: `application`, `service`, `packaged_app` or `object`.",
+      "example": "application"
+    },
+    "user_id": {
+      "description": "The number SRUM gives the account the row is about.",
+      "example": "7"
+    },
+    "user_sid": {
+      "description": "The security identifier SRUM's ID map gives for that account.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "user_name": {
+      "description": "The name of that account's profile folder, looked up in the SOFTWARE hive. Empty where the hive has no profile for it.",
+      "example": "ada"
+    },
+    "foreground_cycle_time": {
+      "description": "Processor cycles the program used in the foreground during the period, as Windows counts them.",
+      "example": "184220113"
+    },
+    "background_cycle_time": {
+      "description": "Processor cycles the program used in the background during the period, as Windows counts them.",
+      "example": "9120456"
+    },
+    "face_time": {
+      "description": "Windows' `FaceTime` figure for the program in the period, as stored. The code gives it without a unit.",
+      "example": "36000000000"
+    },
+    "foreground_context_switches": {
+      "description": "Context switches counted while the program was in the foreground.",
+      "example": "15230"
+    },
+    "background_context_switches": {
+      "description": "Context switches counted while the program was in the background.",
+      "example": "880"
+    },
+    "foreground_bytes_read": {
+      "description": "Bytes the program read from disk while in the foreground.",
+      "example": "10485760"
+    },
+    "foreground_bytes_written": {
+      "description": "Bytes the program wrote to disk while in the foreground.",
+      "example": "2097152"
+    },
+    "foreground_num_read_operations": {
+      "description": "How many read operations the program made while in the foreground.",
+      "example": "412"
+    },
+    "foreground_num_write_operations": {
+      "description": "How many write operations the program made while in the foreground.",
+      "example": "97"
+    },
+    "foreground_number_of_flushes": {
+      "description": "How many times the program flushed writes to disk while in the foreground.",
+      "example": "3"
+    },
+    "background_bytes_read": {
+      "description": "Bytes the program read from disk while in the background.",
+      "example": "524288"
+    },
+    "background_bytes_written": {
+      "description": "Bytes the program wrote to disk while in the background.",
+      "example": "131072"
+    },
+    "background_num_read_operations": {
+      "description": "How many read operations the program made while in the background.",
+      "example": "36"
+    },
+    "background_num_write_operations": {
+      "description": "How many write operations the program made while in the background.",
+      "example": "12"
+    },
+    "background_number_of_flushes": {
+      "description": "How many times the program flushed writes to disk while in the background.",
+      "example": "0"
+    },
+    "error": {
+      "description": "Why the database or one of its tables could not be read, in words. Rows read before that point are still given.",
+      "example": "the table ends in the middle of a page"
+    }
+  }
+}

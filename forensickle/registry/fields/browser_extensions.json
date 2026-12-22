@@ -1,0 +1,102 @@
+{
+  "artifact_id": "browser_extensions",
+  "row": "One row for each extension installed in a browser profile.",
+  "columns": {
+    "browser": {
+      "description": "The browser the row is from, worked out from the file's folder: `chrome`, `edge`, `brave`, `opera`, `firefox`, or on macOS `safari`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The browser profile the file belongs to, by the name of its folder.",
+      "example": "Default"
+    },
+    "extension_id": {
+      "description": "The extension's ID. For Safari, its identifier.",
+      "example": "abcdefghijklmnopabcdefghijklmnop"
+    },
+    "kind": {
+      "description": "`extension`, `theme` or `app` for a Chromium browser, from what the manifest holds. For Firefox, the type it gives. Always `extension` for Safari.",
+      "example": "extension"
+    },
+    "name": {
+      "description": "The extension's name, from its manifest. A placeholder name is looked up in the extension's own language files. Empty for most Safari extensions.",
+      "example": "Tab Tidy"
+    },
+    "version": {
+      "description": "The extension's version, as it states it.",
+      "example": "1.4.2"
+    },
+    "description": {
+      "description": "The extension's description of itself, from its manifest.",
+      "example": "Groups open tabs by site."
+    },
+    "author": {
+      "description": "The author the extension names. For Safari, the developer's team identifier.",
+      "example": "Example Software"
+    },
+    "manifest_version": {
+      "description": "The version of the manifest format the extension is written to.",
+      "example": "3"
+    },
+    "permissions": {
+      "description": "What the extension is allowed to do, as a list of the browser's permission names.",
+      "example": "tabs, storage, cookies"
+    },
+    "host_permissions": {
+      "description": "The sites the extension may act on, as a list of patterns.",
+      "example": "https://*.example.com/*"
+    },
+    "update_url": {
+      "description": "The address the extension is updated from, where it gives one.",
+      "example": "https://updates.example.com/service/update2/crx"
+    },
+    "homepage_url": {
+      "description": "The extension's home page, where it gives one.",
+      "example": "https://example.com/tab-tidy"
+    },
+    "enabled": {
+      "description": "True if the extension is switched on. Empty where the profile's settings do not say.",
+      "example": "true"
+    },
+    "disable_reasons": {
+      "description": "Why the extension is off, as the browser records it. For Firefox, any of `user`, `app`, `soft`, `embedder`. Empty when it is on.",
+      "example": "user"
+    },
+    "location": {
+      "description": "How it came to be installed. For Chromium `internal`, `unpacked`, `component`, `command_line`, `external_registry`, `external_policy` and the like, for Firefox as it says, for Safari `app_extension`, `web_extension` or `extension_file`.",
+      "example": "internal"
+    },
+    "from_webstore": {
+      "description": "True if the browser took the extension from its store. Chromium browsers only.",
+      "example": "true"
+    },
+    "install_time": {
+      "description": "When the extension was installed.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "update_time": {
+      "description": "When the extension was last updated. For Safari, when it was last switched on or off.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "extension_path": {
+      "description": "The folder the extension runs from.",
+      "example": "C:\\Users\\ada\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Extensions\\abcdefghijklmnopabcdefghijklmnop\\1.4.2_0"
+    },
+    "source_url": {
+      "description": "For Firefox, the address the extension was installed from.",
+      "example": "https://addons.example.com/downloads/tab-tidy-1.4.2.xpi"
+    },
+    "signed_state": {
+      "description": "For Firefox, its number for whether the extension is signed.",
+      "example": "2"
+    },
+    "has_manifest": {
+      "description": "True if the extension's own `manifest.json` was among the files read. False for one known only from the profile's settings. Empty for Firefox.",
+      "example": "true"
+    },
+    "in_preferences": {
+      "description": "True if the profile's settings name the extension, false if it is only a folder on disk. Empty where no settings could be read.",
+      "example": "true"
+    }
+  }
+}

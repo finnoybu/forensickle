@@ -1,0 +1,142 @@
+{
+  "artifact_id": "shim_databases",
+  "row": "One row for each custom shim database and for each program, layer, shim and patch in it, and one for each database the registry records whose file was not read. `record` says which.",
+  "columns": {
+    "source": {
+      "description": "The shim database file this row was read from. For a `registered` row, the SOFTWARE hive.",
+      "example": "C:\\Windows\\AppPatch\\CustomSDB\\{11111111-2222-3333-4444-555555555555}.sdb"
+    },
+    "record": {
+      "description": "The kind of row: `database`, `program`, `layer`, `shim`, `patch`, or `registered` for a database the registry records whose file was not among those read.",
+      "example": "program"
+    },
+    "database_name": {
+      "description": "The name the database gives itself.",
+      "example": "Example Fixes"
+    },
+    "database_id": {
+      "description": "The database's identifier (GUID).",
+      "example": "{11111111-2222-3333-4444-555555555555}"
+    },
+    "compiled": {
+      "description": "When the database was made, as the database says.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "compiler_version": {
+      "description": "The version of the tool that made the database.",
+      "example": "3.0.0.9"
+    },
+    "platform": {
+      "description": "The kind of program the database is for, such as `x86` or `x64`, as the database says.",
+      "example": "x64"
+    },
+    "file_created": {
+      "description": "When the database file was made, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_modified": {
+      "description": "When the database file was last written to, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "installed": {
+      "description": "True where the registry records the database as installed.",
+      "example": "true"
+    },
+    "install_time": {
+      "description": "When the database was installed, as the registry has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "registered_path": {
+      "description": "Where the registry says the database file is.",
+      "example": "C:\\Windows\\AppPatch\\CustomSDB\\{11111111-2222-3333-4444-555555555555}.sdb"
+    },
+    "registered_description": {
+      "description": "The database's description as the registry has it.",
+      "example": "Example Fixes"
+    },
+    "database_type": {
+      "description": "The database's type as the registry has it, Windows' own number.",
+      "example": "65536"
+    },
+    "runtime_platform": {
+      "description": "The platform the database runs on as the registry has it, Windows' own number.",
+      "example": "4"
+    },
+    "registry_last_write": {
+      "description": "When the database's registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "name": {
+      "description": "The program's file name on a `program` row, or the name of the layer, shim or patch.",
+      "example": "viewer.exe"
+    },
+    "app_name": {
+      "description": "What the database calls the program.",
+      "example": "Example Viewer"
+    },
+    "vendor": {
+      "description": "The vendor the database names for the program.",
+      "example": "Example Software"
+    },
+    "exe_id": {
+      "description": "The identifier the database gives the program entry.",
+      "example": "{aaaaaaaa-0000-0000-0000-000000000001}"
+    },
+    "app_id": {
+      "description": "The identifier the database gives the application.",
+      "example": "{bbbbbbbb-0000-0000-0000-000000000002}"
+    },
+    "fixes": {
+      "description": "The fixes the program or layer gets, by name. A fix given a command line has it after the name.",
+      "example": "InjectDll, RedirectEXE C:\\Users\\ada\\tool.exe"
+    },
+    "layers": {
+      "description": "The layers the program gets, by name.",
+      "example": "WinXPSP3"
+    },
+    "patches": {
+      "description": "The patches the program gets, by name.",
+      "example": "ExamplePatch"
+    },
+    "flags": {
+      "description": "The flags the program gets, by name.",
+      "example": "NoPaddedBorder"
+    },
+    "matching": {
+      "description": "What a file must match to be taken for the program: each file's name and the properties asked of it.",
+      "example": "viewer.exe: COMPANY_NAME=Example Software"
+    },
+    "blocked": {
+      "description": "True where the database stops the program from running or shows the user a message about it.",
+      "example": "false"
+    },
+    "problem_severity": {
+      "description": "How hard the block is, as the database's number: 1 is a message the user can pass, 2 stops the program.",
+      "example": "2"
+    },
+    "registered_for_program": {
+      "description": "When the registry recorded the database against this program's name.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "dll_file": {
+      "description": "For a `shim` row, the library the fix is in.",
+      "example": "examplefix.dll"
+    },
+    "description": {
+      "description": "A shim's or layer's description.",
+      "example": "Loads the example helper library"
+    },
+    "size": {
+      "description": "For a `patch` row, the size of its bytes.",
+      "example": "64"
+    },
+    "sha256": {
+      "description": "For a `patch` row, the SHA-256 of its bytes.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "error": {
+      "description": "Why the file could not be read as a shim database. What was read before the damage is still given.",
+      "example": "the file does not begin as a shim database does"
+    }
+  }
+}

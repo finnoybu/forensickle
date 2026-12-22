@@ -1,0 +1,66 @@
+{
+  "artifact_id": "at_jobs",
+  "row": "One row for each job file in the at queue: a command set to run once at a later time.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/var/spool/cron/atjobs/a0000a01c2cca8"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "a0000a01c2cca8"
+    },
+    "file_accessed": {
+      "description": "When the job file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the job file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the job file, in bytes.",
+      "example": "1842"
+    },
+    "queue": {
+      "description": "The job's queue, the first letter of the file's name.",
+      "example": "a"
+    },
+    "job_number": {
+      "description": "The job's number, from the file's name.",
+      "example": "10"
+    },
+    "run_at": {
+      "description": "When the job is set to run, to the minute, from the file's name.",
+      "example": "2026-03-04 09:12:00 UTC"
+    },
+    "user_id": {
+      "description": "The user number the job runs as, from the `uid=` in its header.",
+      "example": "501"
+    },
+    "group_id": {
+      "description": "The group number the job runs as, from the `gid=` in its header.",
+      "example": "20"
+    },
+    "mail_user": {
+      "description": "The user who is mailed what the job prints, from the file's `# mail` line.",
+      "example": "ada"
+    },
+    "umask": {
+      "description": "The umask the job sets before it runs.",
+      "example": "22"
+    },
+    "working_directory": {
+      "description": "The folder the job changes to before it runs: the folder it was scheduled from.",
+      "example": "/Users/ada/work"
+    },
+    "variables": {
+      "description": "The names of the environment variables the job file exports. Their values are not given.",
+      "example": "HOME, PATH, SHELL"
+    },
+    "command": {
+      "description": "What the job runs: the lines after the file's preamble.",
+      "example": "/Users/ada/bin/backup.sh"
+    }
+  }
+}

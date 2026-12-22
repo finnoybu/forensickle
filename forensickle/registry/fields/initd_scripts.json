@@ -1,0 +1,90 @@
+{
+  "artifact_id": "initd_scripts",
+  "row": "One row for each SysV init script, and one for each link in an `rc<N>.d` folder that starts or stops a script at a runlevel.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/etc/init.d/example"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "example"
+    },
+    "file_accessed": {
+      "description": "When the script or link was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the script or link's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the script or link, in bytes.",
+      "example": "1842"
+    },
+    "record": {
+      "description": "`script` for an init script, `rc_link` for a link in an `rc<N>.d` folder.",
+      "example": "script"
+    },
+    "interpreter": {
+      "description": "For a script, the program that runs it, from its first line.",
+      "example": "/bin/sh"
+    },
+    "provides": {
+      "description": "For a script, the `Provides` line of its LSB header, as written.",
+      "example": "example"
+    },
+    "required_start": {
+      "description": "For a script, the `Required-Start` line of its LSB header, as written.",
+      "example": "$network $remote_fs"
+    },
+    "required_stop": {
+      "description": "For a script, the `Required-Stop` line of its LSB header, as written.",
+      "example": "$network $remote_fs"
+    },
+    "should_start": {
+      "description": "For a script, the `Should-Start` line of its LSB header, as written.",
+      "example": "$syslog"
+    },
+    "should_stop": {
+      "description": "For a script, the `Should-Stop` line of its LSB header, as written.",
+      "example": "$syslog"
+    },
+    "default_start": {
+      "description": "For a script, the runlevels its LSB header says it starts in, as written.",
+      "example": "2 3 4 5"
+    },
+    "default_stop": {
+      "description": "For a script, the runlevels its LSB header says it stops in, as written.",
+      "example": "0 1 6"
+    },
+    "short_description": {
+      "description": "For a script, the `Short-Description` line of its LSB header.",
+      "example": "Example daemon"
+    },
+    "description": {
+      "description": "For a script, the `Description` of its LSB header, as written.",
+      "example": "Starts the example daemon at boot"
+    },
+    "text": {
+      "description": "For a script, the whole script.",
+      "example": "#!/bin/sh\n### BEGIN INIT INFO\n# Provides: example"
+    },
+    "runlevel": {
+      "description": "For a link, the runlevel of the folder it is in: `0` to `6`, or `S` for boot.",
+      "example": "3"
+    },
+    "action": {
+      "description": "For a link, `start` where its name begins with `S`, `stop` where it begins with `K`.",
+      "example": "start"
+    },
+    "order": {
+      "description": "For a link, the number in its name. A lower number runs first.",
+      "example": "20"
+    },
+    "script": {
+      "description": "For a link, the name of the script it runs, from the link's name.",
+      "example": "example"
+    }
+  }
+}

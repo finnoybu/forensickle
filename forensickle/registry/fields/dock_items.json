@@ -1,0 +1,73 @@
+{
+  "artifact_id": "dock_items",
+  "row": "One row for each thing in a person's Dock.",
+  "columns": {
+    "path": {
+      "description": "The full path of the Dock's settings file the row was read from.",
+      "example": "/Users/ada/Library/Preferences/com.apple.dock.plist"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "com.apple.dock.plist"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "section": {
+      "description": "`persistent-apps` for the applications kept in the Dock, `persistent-others` for the folders and files beside the Trash, `recent-apps` for applications lately used.",
+      "example": "persistent-apps"
+    },
+    "position": {
+      "description": "The item's place in its section, counted from 0.",
+      "example": "4"
+    },
+    "label": {
+      "description": "The name shown for the item.",
+      "example": "Notes Example"
+    },
+    "bundle_identifier": {
+      "description": "The application's bundle identifier, where the item is an application.",
+      "example": "com.example.notes"
+    },
+    "tile_type": {
+      "description": "The kind of tile, as the Dock names it.",
+      "example": "file-tile"
+    },
+    "file_type": {
+      "description": "The kind of thing the item is, as the Dock numbers it.",
+      "example": "41"
+    },
+    "guid": {
+      "description": "The item's own number in the Dock.",
+      "example": "1184220731"
+    },
+    "target": {
+      "description": "The application, folder or file the item opens, as a URL.",
+      "example": "file:///Applications/Notes%20Example.app/"
+    },
+    "target_modified": {
+      "description": "When the target was last changed, as the Dock noted it.",
+      "example": "2026-01-15 11:20:00 UTC"
+    },
+    "parent_modified": {
+      "description": "When the folder the target is in was last changed, as the Dock noted it.",
+      "example": "2026-01-15 11:20:00 UTC"
+    },
+    "dock_extra": {
+      "description": "True if the tile is one a program added for itself, as the Dock's `dock-extra` flag says.",
+      "example": "false"
+    },
+    "bookmark": {
+      "description": "The Dock's own record of where the item is, as kept, in base64. It still names a file that has since moved."
+    }
+  }
+}

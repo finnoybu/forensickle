@@ -1,0 +1,98 @@
+{
+  "artifact_id": "spotlight_store",
+  "row": "One row for each item in a Spotlight store: a file on the volume, or a thing a person's programs described to Spotlight.",
+  "columns": {
+    "store": {
+      "description": "`volume` for a volume's store of its files, `user` for a person's store of what their programs gave Spotlight.",
+      "example": "volume"
+    },
+    "item_id": {
+      "description": "The item's number in the store. For a file, its number on the volume (inode).",
+      "example": "8812345"
+    },
+    "parent_id": {
+      "description": "The number of the folder the item is in, given the same way.",
+      "example": "8812001"
+    },
+    "path": {
+      "description": "For a file in a volume's store, its path, worked out from the folders above it as far as the store has them. It begins with `/` only where the chain reaches the top.",
+      "example": "/Users/ada/Documents/report.pdf"
+    },
+    "flags": {
+      "description": "The flags byte the store keeps at the head of the item, as a number.",
+      "example": "0"
+    },
+    "store_item_id": {
+      "description": "The second identifier the store keeps at the head of the item.",
+      "example": "1184220731"
+    },
+    "last_updated": {
+      "description": "When Spotlight last wrote the item.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "name": {
+      "description": "The item's file name.",
+      "example": "report.pdf"
+    },
+    "display_name": {
+      "description": "The name shown for the item. Where it is kept in several languages, the first.",
+      "example": "report.pdf"
+    },
+    "content_type": {
+      "description": "The item's type identifier, as Spotlight has it.",
+      "example": "com.adobe.pdf"
+    },
+    "kind": {
+      "description": "The kind of thing the item is, in words, as Finder shows it.",
+      "example": "PDF document"
+    },
+    "size": {
+      "description": "The item's size in bytes.",
+      "example": "248112"
+    },
+    "physical_size": {
+      "description": "The space the item takes on disk, in bytes.",
+      "example": "249856"
+    },
+    "created": {
+      "description": "When the item's content was made.",
+      "example": "2026-02-20 10:04:12 UTC"
+    },
+    "modified": {
+      "description": "When the item's content was last changed.",
+      "example": "2026-03-01 16:30:08 UTC"
+    },
+    "changed": {
+      "description": "When the item was last changed, as Spotlight's content change date has it.",
+      "example": "2026-03-01 16:30:08 UTC"
+    },
+    "added": {
+      "description": "When the item was added, as Spotlight's date-added attribute has it.",
+      "example": "2026-02-20 10:04:12 UTC"
+    },
+    "last_used": {
+      "description": "When the item was last opened.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "downloaded": {
+      "description": "When the item was downloaded.",
+      "example": "2026-02-20 10:04:10 UTC"
+    },
+    "use_count": {
+      "description": "How many times the item was opened.",
+      "example": "6"
+    },
+    "used_dates": {
+      "description": "The days on which the item was opened.",
+      "example": "2026-03-01 00:00:00 UTC, 2026-03-04 00:00:00 UTC"
+    },
+    "where_froms": {
+      "description": "The addresses the item was downloaded from.",
+      "example": "https://example.com/files/report.pdf, https://example.com/files/"
+    },
+    "values": {
+      "description": "The item's other attributes, by Spotlight's own names. Left out are those that only repeat a date in parts or rank the item for searching.",
+      "example": "{\"kMDItemAuthors\": [\"Ada Example\"], \"kMDItemNumberOfPages\": 12}"
+    }
+  }
+}

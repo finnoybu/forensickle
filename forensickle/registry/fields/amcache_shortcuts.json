@@ -1,0 +1,37 @@
+{
+  "artifact_id": "amcache_shortcuts",
+  "row": "One row for each Start menu shortcut under `Root\\InventoryApplicationShortcut` in the Amcache hive.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "key_name": {
+      "description": "Name of the shortcut's registry key.",
+      "example": "a1b2c3d4e5f60718"
+    },
+    "key_last_write": {
+      "description": "When the shortcut's registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "path": {
+      "description": "Path of the shortcut file.",
+      "example": "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\Example Report.lnk"
+    },
+    "target_path": {
+      "description": "Path of what the shortcut starts.",
+      "example": "C:\\Program Files\\Example Report\\report.exe"
+    },
+    "aumid": {
+      "description": "The application identifier (AUMID) the shortcut starts.",
+      "example": "Example.Report"
+    },
+    "program_id": {
+      "description": "Identifier of the program the shortcut belongs to.",
+      "example": "0000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "other": {
+      "description": "Any value on the key that has no column of its own, by name, and any date that could not be read, as Windows stored it."
+    }
+  }
+}

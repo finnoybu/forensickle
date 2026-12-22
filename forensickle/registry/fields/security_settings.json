@@ -1,0 +1,85 @@
+{
+  "artifact_id": "security_settings",
+  "row": "One row for each security setting found: on Windows a registry value in each control set or user's hive, on macOS a protection asked of the running system.",
+  "columns": {
+    "hive_state": {
+      "description": "On Windows, how the hive was read: `clean`, `logs_replayed` where its transaction logs were applied, or `logs_missing` where they were needed and not all found.",
+      "example": "clean"
+    },
+    "hive": {
+      "description": "On Windows, the hive the value is in: `SYSTEM`, or `NTUSER` for a user's Outlook setting.",
+      "example": "SYSTEM"
+    },
+    "user": {
+      "description": "On Windows, the account whose hive the value is in. Empty for a value from the machine's hive.",
+      "example": "ada"
+    },
+    "user_sid": {
+      "description": "On Windows, that account's security identifier. Empty for a value from the machine's hive.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "control_set": {
+      "description": "On Windows, the number of the control set the value is in. Empty for a value from a user's hive.",
+      "example": "1"
+    },
+    "current": {
+      "description": "On Windows, true where that control set is the one the machine starts with. Empty for a value from a user's hive.",
+      "example": "true"
+    },
+    "area": {
+      "description": "On Windows, which group of settings the value belongs to: `wdigest`, `lsa`, `backup_restore` or `outlook`.",
+      "example": "lsa"
+    },
+    "program": {
+      "description": "On Windows, for a `backup_restore` value, the name of the list it is in. Empty otherwise.",
+      "example": "FilesNotToBackup"
+    },
+    "key_path": {
+      "description": "On Windows, the registry key the value is in, from the top of the hive.",
+      "example": "ControlSet001\\Control\\Lsa"
+    },
+    "key_last_write": {
+      "description": "On Windows, when that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "On Windows, the name of the registry value.",
+      "example": "RunAsPPL"
+    },
+    "value_type": {
+      "description": "On Windows, the value's registry type, such as `REG_DWORD` or `REG_MULTI_SZ`.",
+      "example": "REG_DWORD"
+    },
+    "value": {
+      "description": "On Windows, the value's data: text as it is, a list joined by spaces, a number in decimal. On macOS, `enabled`, `disabled`, or the kernel value itself.",
+      "example": "0"
+    },
+    "notable": {
+      "description": "On Windows, true where the value is set the way that weakens the machine, false where it is not. Empty where the value is only a fact, such as a list of packages.",
+      "example": "true"
+    },
+    "meaning": {
+      "description": "What the setting does, in words. On Windows, which number weakens the machine and how.",
+      "example": "0 lets programs open the process that holds the secrets"
+    },
+    "wow64": {
+      "description": "Not filled for security settings, so always empty here. It is filled in the program hijacks table, which shares these columns."
+    },
+    "setting": {
+      "description": "On macOS, the protection's name: `system_integrity_protection`, `gatekeeper`, `filevault`, or the kernel's name for a value such as `kern.bootargs`.",
+      "example": "system_integrity_protection"
+    },
+    "raw": {
+      "description": "On macOS, the number behind the value: the bit mask of System Integrity Protection, 1 or 0 for a switch, the number of a kernel value.",
+      "example": "0"
+    },
+    "flags": {
+      "description": "On macOS, for System Integrity Protection, each part of it that is switched off, such as `allow_untrusted_kexts`. Empty for other settings.",
+      "example": "allow_untrusted_kexts, allow_unrestricted_fs"
+    },
+    "weakened": {
+      "description": "On macOS, true where the setting is set the way that weakens the machine, false where it is not. Empty where the value is only a fact.",
+      "example": "false"
+    }
+  }
+}

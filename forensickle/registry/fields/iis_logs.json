@@ -1,0 +1,118 @@
+{
+  "artifact_id": "iis_logs",
+  "row": "One row for each request logged by a web site, and for each request the HTTP service logged that never reached a site.",
+  "columns": {
+    "line": {
+      "description": "The line's number in the log file.",
+      "example": "5"
+    },
+    "log": {
+      "description": "`iis` for a site's log, `http errors` for the HTTP service's log of failed requests.",
+      "example": "iis"
+    },
+    "timestamp": {
+      "description": "When the request was logged.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "site": {
+      "description": "The site's name, where logged.",
+      "example": "W3SVC1"
+    },
+    "computer": {
+      "description": "The server's name, where logged.",
+      "example": "WEB01"
+    },
+    "server_ip": {
+      "description": "The address the request arrived at.",
+      "example": "192.0.2.10"
+    },
+    "server_port": {
+      "description": "The port the request arrived at.",
+      "example": "443"
+    },
+    "client_ip": {
+      "description": "The address the request came from.",
+      "example": "203.0.113.9"
+    },
+    "client_port": {
+      "description": "The port the request came from.",
+      "example": "51544"
+    },
+    "forwarded_for": {
+      "description": "The address a proxy says the request came from, where the site logs that.",
+      "example": "198.51.100.7"
+    },
+    "method": {
+      "description": "The request's method.",
+      "example": "POST"
+    },
+    "uri": {
+      "description": "The path asked for.",
+      "example": "/uploads/form.aspx"
+    },
+    "query": {
+      "description": "The request's query string.",
+      "example": "id=42"
+    },
+    "username": {
+      "description": "The account the request was made as, if it signed in.",
+      "example": "CORP\\ada"
+    },
+    "http_version": {
+      "description": "The HTTP version the client used.",
+      "example": "HTTP/1.1"
+    },
+    "host": {
+      "description": "The host name the client asked for.",
+      "example": "www.example.com"
+    },
+    "user_agent": {
+      "description": "The client's user agent as logged, with `+` where it had a space.",
+      "example": "Mozilla/5.0+(Windows+NT+10.0)"
+    },
+    "referer": {
+      "description": "The page the client says it came from, as logged.",
+      "example": "https://www.example.com/"
+    },
+    "cookie": {
+      "description": "The cookies the client sent, as logged.",
+      "example": "session=0a1b2c3d"
+    },
+    "status": {
+      "description": "The HTTP status the request was answered with.",
+      "example": "200"
+    },
+    "substatus": {
+      "description": "The IIS substatus of the answer.",
+      "example": "0"
+    },
+    "win32_status": {
+      "description": "The Windows status code of the answer.",
+      "example": "0"
+    },
+    "bytes_sent": {
+      "description": "Bytes the server sent.",
+      "example": "5120"
+    },
+    "bytes_received": {
+      "description": "Bytes the server received.",
+      "example": "412"
+    },
+    "time_taken_ms": {
+      "description": "How long the request took, in milliseconds.",
+      "example": "15"
+    },
+    "reason": {
+      "description": "In `http errors`, why the request failed.",
+      "example": "Timer_ConnectionIdle"
+    },
+    "queue": {
+      "description": "In `http errors`, the application pool the request was for.",
+      "example": "DefaultAppPool"
+    },
+    "other": {
+      "description": "Every logged column that has no column of its own here, by its name in the log.",
+      "example": "{\"x-custom\": \"hello\"}"
+    }
+  }
+}

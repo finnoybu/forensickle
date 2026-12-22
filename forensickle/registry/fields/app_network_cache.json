@@ -1,0 +1,62 @@
+{
+  "artifact_id": "app_network_cache",
+  "row": "One row for each response kept in an application's `Cache.db`.",
+  "columns": {
+    "application": {
+      "description": "The folder the cache is in, which is the application's identifier.",
+      "example": "com.example.reader"
+    },
+    "entry_id": {
+      "description": "The cache's number for the entry.",
+      "example": "57"
+    },
+    "url": {
+      "description": "The address that was fetched.",
+      "example": "https://example.com/api/v1/items"
+    },
+    "time": {
+      "description": "When the response was kept, from the cache's own timestamp.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "method": {
+      "description": "How it was asked for, such as `GET` or `POST`.",
+      "example": "GET"
+    },
+    "status": {
+      "description": "The HTTP status number of the answer.",
+      "example": "200"
+    },
+    "content_type": {
+      "description": "The answer's `Content-Type` header.",
+      "example": "application/json"
+    },
+    "expected_size": {
+      "description": "How long the answer said it would be, in bytes.",
+      "example": "5120"
+    },
+    "user_agent": {
+      "description": "The request's `User-Agent` header: what the application called itself.",
+      "example": "Reader/3.2 CFNetwork/1568.300.101 Darwin/24.2.0"
+    },
+    "partition": {
+      "description": "The site it was fetched for, where the cache keeps sites apart.",
+      "example": "https://example.com"
+    },
+    "storage_policy": {
+      "description": "The entry's storage policy, as the system numbers it.",
+      "example": "0"
+    },
+    "data_on_disk": {
+      "description": "True if what was fetched is kept in a file beside the database, false if in the database itself.",
+      "example": "true"
+    },
+    "data_file": {
+      "description": "Name of that file, in the `fsCachedData` folder.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "data_size": {
+      "description": "Size in bytes of what was fetched, where it is kept in the database itself.",
+      "example": "5120"
+    }
+  }
+}

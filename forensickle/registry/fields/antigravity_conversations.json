@@ -1,0 +1,84 @@
+{
+  "artifact_id": "antigravity_conversations",
+  "row": "One row for each conversation listed in Antigravity CLI's summaries database, `conversation_summaries.db`.",
+  "columns": {
+    "conversation_id": {
+      "description": "The conversation's identifier, as the database has it.",
+      "example": "3f2a0000-0000-0000-0000-000000000001"
+    },
+    "title": {
+      "description": "The conversation's title, as stored.",
+      "example": "Add a contact page"
+    },
+    "preview": {
+      "description": "The preview text stored for the conversation.",
+      "example": "add a page with a contact form"
+    },
+    "step_count": {
+      "description": "The number of steps the database counts in the conversation.",
+      "example": "27"
+    },
+    "last_modified_time": {
+      "description": "When the conversation was last changed, as the database has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_user_input_time": {
+      "description": "When something was last typed into the conversation, as the database has it.",
+      "example": "2026-03-04 09:10:02 UTC"
+    },
+    "last_user_input_step_index": {
+      "description": "The number of the step that holds the last thing typed.",
+      "example": "24"
+    },
+    "workspace_uris": {
+      "description": "The folders the conversation was held in, as the database stores them.",
+      "example": "file:///Users/ada/work/site"
+    },
+    "status": {
+      "description": "The conversation's status, as the database stores it."
+    },
+    "conversation_source": {
+      "description": "The database's own `source` column, as stored. Renamed here because `source` is the file the row was read from."
+    },
+    "project_id": {
+      "description": "The project identifier stored with the conversation.",
+      "example": "example-project-0001"
+    },
+    "agent_name": {
+      "description": "The agent name stored with the conversation.",
+      "example": "default"
+    },
+    "app_data_dir": {
+      "description": "The program's data folder, as stored with the conversation.",
+      "example": "/Users/ada/.gemini/antigravity-cli"
+    },
+    "parent_conversation_id": {
+      "description": "The identifier of the parent conversation, as stored. Empty where the row has none.",
+      "example": "3f2a0000-0000-0000-0000-000000000000"
+    },
+    "nesting_depth": {
+      "description": "The conversation's nesting depth, a number as stored.",
+      "example": "0"
+    },
+    "battle_id": {
+      "description": "The database's `battle_id` for the conversation, as stored.",
+      "example": "b0000000-0000-0000-0000-000000000001"
+    },
+    "winning_conversation_id": {
+      "description": "The database's `winning_conversation_id`, as stored.",
+      "example": "3f2a0000-0000-0000-0000-000000000001"
+    },
+    "not_fully_idle": {
+      "description": "The database's `not_fully_idle` flag, as true or false.",
+      "example": "false"
+    },
+    "killed": {
+      "description": "The database's `killed` flag, as true or false.",
+      "example": "false"
+    },
+    "other": {
+      "description": "Every other column of the row, by name, except those that hold packed data.",
+      "example": "extra: more"
+    }
+  }
+}

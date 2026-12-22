@@ -1,0 +1,69 @@
+{
+  "artifact_id": "phone_link_notifications",
+  "row": "One row for each notification of a linked phone kept in Phone Link's `notifications.db`.",
+  "columns": {
+    "device": {
+      "description": "The name of the folder Phone Link keeps this phone's databases in, which stands for the phone.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "id": {
+      "description": "The notification's number in the database.",
+      "example": "904"
+    },
+    "package_name": {
+      "description": "The package name of the phone app that raised it.",
+      "example": "com.example.chat"
+    },
+    "application": {
+      "description": "The app's name, from the notification's stored JSON.",
+      "example": "Example Chat"
+    },
+    "post_time": {
+      "description": "The notification's `postTime`: when the phone posted it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "timestamp": {
+      "description": "The notification's own `timestamp` value, as the phone app set it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "ticker_text": {
+      "description": "The short text the app gave for the status bar.",
+      "example": "Grace: Running late"
+    },
+    "title": {
+      "description": "The notification's title.",
+      "example": "Grace Example"
+    },
+    "big_text": {
+      "description": "The longer text shown when the notification is expanded.",
+      "example": "Running ten minutes late, start without me"
+    },
+    "text": {
+      "description": "The notification's main text.",
+      "example": "Running ten minutes late"
+    },
+    "sub_text": {
+      "description": "The smaller line of text under the main one.",
+      "example": "ada@example.com"
+    },
+    "is_clearable": {
+      "description": "True if the notification could be dismissed.",
+      "example": "true"
+    },
+    "is_group": {
+      "description": "True if the notification stands for a group of notifications.",
+      "example": "false"
+    },
+    "is_ongoing": {
+      "description": "True if the notification is an ongoing one, such as a call or music playing.",
+      "example": "false"
+    },
+    "category": {
+      "description": "The category the app gave the notification.",
+      "example": "msg"
+    },
+    "payload": {
+      "description": "The notification whole, as the JSON the database stores."
+    }
+  }
+}

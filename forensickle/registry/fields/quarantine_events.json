@@ -1,0 +1,53 @@
+{
+  "artifact_id": "quarantine_events",
+  "row": "One row for each file a downloading program saved and macOS noted in a user's quarantine database.",
+  "columns": {
+    "event_id": {
+      "description": "The event's own identifier, which the quarantine mark on the file also carries.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "time": {
+      "description": "When the file was saved.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "agent_bundle_identifier": {
+      "description": "Bundle identifier of the program that saved the file.",
+      "example": "com.example.browser"
+    },
+    "agent_name": {
+      "description": "Name of the program that saved the file.",
+      "example": "Browser"
+    },
+    "data_url": {
+      "description": "The address the file came from.",
+      "example": "https://example.com/files/tool.zip"
+    },
+    "origin_url": {
+      "description": "The page that led to the file.",
+      "example": "https://example.com/downloads"
+    },
+    "origin_title": {
+      "description": "The title of that page.",
+      "example": "Downloads"
+    },
+    "origin_alias": {
+      "description": "An alias to where the file came from, which older versions of macOS kept: its bytes in hex."
+    },
+    "sender_name": {
+      "description": "For an attachment, the name of who sent it.",
+      "example": "Grace"
+    },
+    "sender_address": {
+      "description": "For an attachment, the address of who sent it.",
+      "example": "grace@example.com"
+    },
+    "type_number": {
+      "description": "The kind of arrival, as the number macOS stores.",
+      "example": "0"
+    },
+    "type": {
+      "description": "The same in words: `web download`, `other download`, `email attachment`, `instant message attachment`, `calendar event attachment` or `other attachment`.",
+      "example": "web download"
+    }
+  }
+}

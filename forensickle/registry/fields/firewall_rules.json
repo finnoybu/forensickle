@@ -1,0 +1,205 @@
+{
+  "artifact_id": "firewall_rules",
+  "row": "One row for each firewall rule or setting. On Windows, a rule or a profile's setting from the registry. On macOS and Linux, a rule, setting or line from the firewall's files. `record` says which.",
+  "columns": {
+    "source": {
+      "description": "On Windows, the registry hive the row was read from. On Linux, the source address a rule is for, beginning with `!` where the rule negates it.",
+      "example": "C:\\Windows\\System32\\config\\SYSTEM"
+    },
+    "hive_state": {
+      "description": "On Windows, `clean`, `logs_replayed` or `logs_missing`: whether the hive's transaction logs had to be replayed to read it.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "On Windows, the number of the control set the row is from. Empty for what policy set in the SOFTWARE hive.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "On Windows, true if that control set is the one in use.",
+      "example": "true"
+    },
+    "record": {
+      "description": "What the row is. Windows: `rule` or `profile_setting`. macOS: `setting`, `service`, `exception`, `application`, `explicit_auth`, `pf_rule`. Linux: `chain`, `rule`, `ufw_rule`, `nft`, `setting`, `application`, `zone`, `zone_rule`, `definition`, `script_line`.",
+      "example": "rule"
+    },
+    "store": {
+      "description": "On Windows, where the rule is kept: `local`, `group_policy`, `mdm`, `app_isolation`, `service_static`, `service_configurable` or `hyper_v`.",
+      "example": "local"
+    },
+    "key_path": {
+      "description": "On Windows, the registry key the rule or setting is under.",
+      "example": "ControlSet001\\Services\\SharedAccess\\Parameters\\FirewallPolicy\\FirewallRules"
+    },
+    "key_last_write": {
+      "description": "On Windows, when that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "On Windows, the registry value's name. For a rule, that is the rule's ID.",
+      "example": "{0A1B2C3D-0000-0000-0000-000000000001}"
+    },
+    "version": {
+      "description": "On Windows, the version of the rule format, as stored at the start of the rule.",
+      "example": "v2.30"
+    },
+    "action": {
+      "description": "Windows: `Allow` or `Block`. Linux: what a rule jumps to (`ACCEPT`, `DROP`, a chain), or for ufw `allow`, `deny`, `reject`, `limit`.",
+      "example": "Allow"
+    },
+    "active": {
+      "description": "On Windows, true if the rule is switched on.",
+      "example": "true"
+    },
+    "direction": {
+      "description": "Windows: `in` or `out`. Linux, for a ufw rule: `in`, `out`, or with an interface, `in_eth0`.",
+      "example": "in"
+    },
+    "protocol": {
+      "description": "Windows: the protocol's number, empty for any protocol. Linux: the protocol as the rule names it.",
+      "example": "6"
+    },
+    "protocol_name": {
+      "description": "On Windows, the protocol's name where its number has a common one, such as `TCP` or `UDP`.",
+      "example": "TCP"
+    },
+    "profiles": {
+      "description": "On Windows, the profiles the rule applies in. None listed means all of them.",
+      "example": "Domain, Private"
+    },
+    "local_ports": {
+      "description": "On Windows, the local ports the rule covers, as stored. None listed means any.",
+      "example": "443"
+    },
+    "remote_ports": {
+      "description": "On Windows, the remote ports the rule covers, as stored. None listed means any.",
+      "example": "80, 443"
+    },
+    "local_addresses": {
+      "description": "On Windows, the local addresses the rule covers, as stored. None listed means any.",
+      "example": "192.0.2.10"
+    },
+    "remote_addresses": {
+      "description": "On Windows, the remote addresses the rule covers, as stored. None listed means any.",
+      "example": "192.0.2.0/24"
+    },
+    "program": {
+      "description": "Windows: the program the rule is for. macOS: the program a service, exception or application row is about, by path or bundle identifier.",
+      "example": "C:\\Program Files\\Example\\example.exe"
+    },
+    "service": {
+      "description": "On Windows, the service the rule is for.",
+      "example": "ExampleSvc"
+    },
+    "name": {
+      "description": "Windows: the rule's name as stored, which may begin with `@` and name text inside a Windows file. macOS and Linux: the name of the file the row was read from.",
+      "example": "Example App (TCP-In)"
+    },
+    "description": {
+      "description": "On Windows, the rule's description as stored.",
+      "example": "Allows Example App to receive connections"
+    },
+    "group": {
+      "description": "On Windows, the group the rule belongs to (`EmbedCtxt`), as stored.",
+      "example": "Example App"
+    },
+    "other": {
+      "description": "On Windows, every other part of the rule, each as `Name=Value`.",
+      "example": "LPort2_10=5000-5010, Edge=TRUE"
+    },
+    "raw": {
+      "description": "On Windows, the whole rule as the registry stores it.",
+      "example": "v2.30|Action=Allow|Active=TRUE|Dir=In|Protocol=6|LPort=443|Name=Example App (TCP-In)|"
+    },
+    "profile": {
+      "description": "On Windows, for a profile's setting: `domain`, `private` or `public`, or `all` for a setting of the firewall as a whole.",
+      "example": "public"
+    },
+    "setting": {
+      "description": "On Windows, the setting's name, as its registry value is named. One for logging begins `Logging\\`.",
+      "example": "EnableFirewall"
+    },
+    "value": {
+      "description": "Windows: what a profile's setting is set to. Linux: a setting's value, or the service or interface a zone rule names.",
+      "example": "1"
+    },
+    "path": {
+      "description": "On macOS and Linux, the file the row was read from, by its full path.",
+      "example": "/etc/iptables/rules.v4"
+    },
+    "file_accessed": {
+      "description": "On macOS and Linux, when the file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "On macOS and Linux, when the file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "On macOS and Linux, the size of the file in bytes.",
+      "example": "1842"
+    },
+    "rule_name": {
+      "description": "macOS: the name of a firewall switch or sharing service. Linux: a setting's name, a ufw application profile, or the kind of thing a firewalld zone rule is (`service`, `port`, `source`, `rule`).",
+      "example": "globalstate"
+    },
+    "state": {
+      "description": "macOS: the number the firewall stores for the switch, service or program. Linux: the connection states an iptables rule is for.",
+      "example": "RELATED,ESTABLISHED"
+    },
+    "line": {
+      "description": "On macOS and Linux, the number of the line in the file the row is from.",
+      "example": "12"
+    },
+    "text": {
+      "description": "On macOS and Linux, the line as written. On macOS that is a line of the packet filter's files, or the firewall's `version`.",
+      "example": "-A INPUT -p tcp --dport 22 -j ACCEPT"
+    },
+    "details": {
+      "description": "On macOS, everything the firewall stores for an `exception`, `application` or `explicit_auth` row."
+    },
+    "table": {
+      "description": "On Linux, the iptables table (`filter`, `nat`), or the family and name of an nftables table.",
+      "example": "filter"
+    },
+    "chain": {
+      "description": "On Linux, the chain a rule is in. For nftables also a set or map, for firewalld the zone or policy, for a `definition` row the file's name.",
+      "example": "INPUT"
+    },
+    "policy": {
+      "description": "On Linux, what a chain or zone does with what no rule covers: `ACCEPT`, `DROP`, `-` for a chain of one's own, `%%REJECT%%`.",
+      "example": "DROP"
+    },
+    "destination": {
+      "description": "On Linux, the destination address the rule is for, beginning with `!` where the rule negates it.",
+      "example": "192.0.2.10"
+    },
+    "source_port": {
+      "description": "On Linux, the source port the rule is for.",
+      "example": "1024:65535"
+    },
+    "destination_port": {
+      "description": "On Linux, the destination port the rule is for. For a ufw application profile, the ports it opens.",
+      "example": "22"
+    },
+    "in_interface": {
+      "description": "On Linux, the interface an iptables rule takes packets in on.",
+      "example": "eth0"
+    },
+    "out_interface": {
+      "description": "On Linux, the interface an iptables rule sends packets out on.",
+      "example": "eth1"
+    },
+    "comment": {
+      "description": "On Linux, the rule's comment. For ufw it is decoded from hex. For a firewalld zone, what the zone calls itself.",
+      "example": "allow ssh from office"
+    },
+    "service_file": {
+      "description": "On Linux, for a firewalld zone rule that names a service, the file that says what the service is. Empty where no collected file does.",
+      "example": "/usr/lib/firewalld/services/ssh.xml"
+    },
+    "service_ports": {
+      "description": "On Linux, what that service file covers: for each part the `service`, and its `port`, `source_port` or `protocol`, `helper` and `destination`.",
+      "example": "service: ssh, port: 22/tcp"
+    }
+  }
+}

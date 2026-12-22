@@ -1,0 +1,78 @@
+{
+  "artifact_id": "audit_rules",
+  "row": "One row for each line that says something in an audit rules file or in a settings file of the audit daemon and its plugins.",
+  "columns": {
+    "path": {
+      "description": "The rules or settings file this row was read from, by its full path.",
+      "example": "/etc/audit/rules.d/hardening.rules"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "hardening.rules"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the source file last changed, contents or metadata.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2310"
+    },
+    "record": {
+      "description": "`rule` for a line of a file whose name ends `.rules`, `setting` for a line of a settings file.",
+      "example": "rule"
+    },
+    "line": {
+      "description": "The line's number in the file, counted from 1. Blank lines and comments get no row.",
+      "example": "14"
+    },
+    "text": {
+      "description": "The line as written.",
+      "example": "-w /etc/passwd -p wa -k identity"
+    },
+    "rule_kind": {
+      "description": "For a rule: `watch` (`-w`), `remove_watch` (`-W`), `syscall` (`-a`, `-A`), `remove` (`-d`) or `control` (any other option).",
+      "example": "watch"
+    },
+    "watched": {
+      "description": "For a watch, the file or folder watched.",
+      "example": "/etc/passwd"
+    },
+    "permissions": {
+      "description": "For a watch, the kinds of access recorded (`-p`): `r` read, `w` write, `x` run, `a` attribute change. `rwxa` where none are given.",
+      "example": "wa"
+    },
+    "action": {
+      "description": "For a system call rule, the list and action given to `-a`, `-A` or `-d`, as written.",
+      "example": "always,exit"
+    },
+    "syscalls": {
+      "description": "The system calls the rule names with `-S`, each its own.",
+      "example": "openat, unlink"
+    },
+    "filters": {
+      "description": "The rule's conditions (`-F` and `-C`), each as written.",
+      "example": "arch=b64, auid>=1000"
+    },
+    "key": {
+      "description": "The key the rule files its events under (`-k`, or `-F key=`). Several are joined with commas.",
+      "example": "identity"
+    },
+    "option": {
+      "description": "For a control rule, the option, such as `-D`, `-b`, `-f`, `-e`. For a setting, its name.",
+      "example": "-b"
+    },
+    "value": {
+      "description": "The value given to that option or setting.",
+      "example": "8192"
+    },
+    "error": {
+      "description": "Words of a rule that were not read, after `not read:`, or why the file could not be read.",
+      "example": "not read: extra"
+    }
+  }
+}

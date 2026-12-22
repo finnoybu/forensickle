@@ -1,0 +1,30 @@
+{
+  "artifact_id": "recentfilecache",
+  "row": "One row for each program path in `RecentFileCache.bcf`.",
+  "columns": {
+    "file_created": {
+      "description": "When `RecentFileCache.bcf` was made, as the file system has it. The paths carry no times of their own.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "file_modified": {
+      "description": "When `RecentFileCache.bcf` was last written, which is when the last of its programs ran.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When `RecentFileCache.bcf` was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "index": {
+      "description": "The path's place in the file, counted from 0.",
+      "example": "7"
+    },
+    "offset": {
+      "description": "Where in the file the path's record begins, in bytes from its start.",
+      "example": "412"
+    },
+    "path": {
+      "description": "The full path of a program that ran, as the file holds it.",
+      "example": "c:\\users\\ada\\downloads\\setup.exe"
+    }
+  }
+}

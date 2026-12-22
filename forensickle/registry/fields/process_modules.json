@@ -1,0 +1,38 @@
+{
+  "artifact_id": "process_modules",
+  "row": "One row for each module loaded into each running process at the moment of collection, the program itself first. A process whose modules could not be listed has one row.",
+  "columns": {
+    "pid": {
+      "description": "The process's number.",
+      "example": "4242"
+    },
+    "process_name": {
+      "description": "The name of the process's program.",
+      "example": "editor.exe"
+    },
+    "order": {
+      "description": "The module's place in the process's list, from 0. The program itself is first.",
+      "example": "1"
+    },
+    "module_name": {
+      "description": "The module's file name.",
+      "example": "version.dll"
+    },
+    "module_path": {
+      "description": "Where the module was loaded from. On macOS, the file mapped into the process, which for Apple's own libraries is the shared cache.",
+      "example": "C:\\Program Files\\Example\\version.dll"
+    },
+    "base": {
+      "description": "The address the module is at in the process's memory, in hex.",
+      "example": "0x00007ffb20000000"
+    },
+    "size": {
+      "description": "How much memory the module takes, in bytes. On macOS, all its mapped parts together.",
+      "example": "73728"
+    },
+    "error": {
+      "description": "Why the process's modules could not be listed. Such a row has no module.",
+      "example": "Access is denied."
+    }
+  }
+}

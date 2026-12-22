@@ -1,0 +1,122 @@
+{
+  "artifact_id": "siri_sessions",
+  "row": "One row for each thing said in a session with Siri, one for each session nothing was said in, and one for each file or picture a session made or took.",
+  "columns": {
+    "record": {
+      "description": "What the row is: `event` for something said, `session` for a session with nothing said in it, `artifact` for a file or picture.",
+      "example": "event"
+    },
+    "session": {
+      "description": "The store's row number for the session the row belongs to.",
+      "example": "12"
+    },
+    "session_id": {
+      "description": "The session's identifier.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "internal_session_id": {
+      "description": "The session's second, internal identifier, as the store has it.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000002"
+    },
+    "title": {
+      "description": "The title the session was given.",
+      "example": "Train times to Leeds"
+    },
+    "summary": {
+      "description": "The summary kept of the session.",
+      "example": "Asked about morning trains and set a reminder."
+    },
+    "source_bundle_identifier": {
+      "description": "The bundle identifier of the program the session was started from.",
+      "example": "com.apple.siri"
+    },
+    "pinned": {
+      "description": "True where the session is pinned.",
+      "example": "false"
+    },
+    "session_created": {
+      "description": "When the session was started.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "session_modified": {
+      "description": "When the session was last changed.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "agent_selected": {
+      "description": "When the assistant that answers the session was set.",
+      "example": "2026-03-04 09:12:45 UTC"
+    },
+    "event_id": {
+      "description": "On an `event` row, the event's identifier.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000003"
+    },
+    "sequence_number": {
+      "description": "On an `event` row, its place in the order of the session.",
+      "example": "4"
+    },
+    "role": {
+      "description": "On an `event` row, who spoke: `user` or `assistant`.",
+      "example": "user"
+    },
+    "text": {
+      "description": "On an `event` row, the words that were said.",
+      "example": "When is the next train to Leeds?"
+    },
+    "agent": {
+      "description": "On an `event` row, the bundle identifier of the assistant that answered.",
+      "example": "com.apple.siri"
+    },
+    "external_provider": {
+      "description": "On an `event` row, the outside service the question was passed to. Empty where there was none.",
+      "example": "example-provider"
+    },
+    "user_turn_id": {
+      "description": "On an `event` row, the identifier of the person's turn it belongs to.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000004"
+    },
+    "previous_turn_id": {
+      "description": "On an `event` row, the identifier of the turn before it.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000005"
+    },
+    "sensitive": {
+      "description": "On an `event` row, true where the store marks it as a sensitive condition.",
+      "example": "false"
+    },
+    "time": {
+      "description": "When the thing was said, or on an `artifact` row when the file or picture was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "artifact_id": {
+      "description": "On an `artifact` row, the identifier of the file or picture.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000006"
+    },
+    "file_name": {
+      "description": "On an `artifact` row, the name of the file.",
+      "example": "timetable.png"
+    },
+    "content_kind": {
+      "description": "On an `artifact` row, the kind of content, as the store names it.",
+      "example": "image"
+    },
+    "content_type": {
+      "description": "On an `artifact` row, the type of the content, as the store names it.",
+      "example": "public.png"
+    },
+    "size": {
+      "description": "On an `artifact` row, the size of the file in bytes.",
+      "example": "48213"
+    },
+    "owned_path": {
+      "description": "On an `artifact` row, the path of the copy the store keeps.",
+      "example": "Artifacts/0A1B2C3D/timetable.png"
+    },
+    "last_accessed": {
+      "description": "On an `artifact` row, when the file or picture was last opened.",
+      "example": "2026-03-05 08:01:10 UTC"
+    },
+    "complete": {
+      "description": "On an `artifact` row, true where the store marks the file or picture as complete.",
+      "example": "true"
+    }
+  }
+}

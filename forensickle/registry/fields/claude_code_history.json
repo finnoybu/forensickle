@@ -1,0 +1,29 @@
+{
+  "artifact_id": "claude_code_history",
+  "row": "One row for each line of a user's Claude Code `history.jsonl`, which is one request typed.",
+  "columns": {
+    "line": {
+      "description": "The line's number in the file, counted from 1.",
+      "example": "42"
+    },
+    "timestamp": {
+      "description": "When the request was typed, as the line records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "project": {
+      "description": "The folder Claude Code was running in when the request was typed.",
+      "example": "/Users/ada/dev/website"
+    },
+    "session_id": {
+      "description": "The identifier of the session the request was typed in.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "display": {
+      "description": "The request as it was typed.",
+      "example": "fix the failing login test"
+    },
+    "pasted": {
+      "description": "Everything pasted into the request, each with its `id`, `type`, `content` and `content_hash`. Empty when nothing was pasted."
+    }
+  }
+}

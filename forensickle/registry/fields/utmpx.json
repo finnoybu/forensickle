@@ -1,0 +1,58 @@
+{
+  "artifact_id": "utmpx",
+  "row": "One row for each record in the utmpx file: a session, open or ended, or a system event such as a start.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/var/run/utmpx"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "utmpx"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's contents or details last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "1256"
+    },
+    "record_type": {
+      "description": "What the record is: `boot_time`, `user_process` (an open session), `dead_process` (an ended one), `login_process`, `init_process`, `run_level`, `old_time`, `new_time`, `accounting` or `shutdown_time`. The number if another.",
+      "example": "user_process"
+    },
+    "type_number": {
+      "description": "The number the file has for the record's type.",
+      "example": "7"
+    },
+    "user": {
+      "description": "The account that signed in.",
+      "example": "ada"
+    },
+    "line": {
+      "description": "Where the session is: `console` or a terminal name.",
+      "example": "console"
+    },
+    "id": {
+      "description": "The terminal's short name as the file has it, or its four bytes in hex when they are not text.",
+      "example": "s000"
+    },
+    "pid": {
+      "description": "The process ID the session began with.",
+      "example": "490"
+    },
+    "time": {
+      "description": "When the session began or ended, or when the event happened.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "host": {
+      "description": "The machine the session came from, for a session from another machine.",
+      "example": "192.0.2.10"
+    }
+  }
+}

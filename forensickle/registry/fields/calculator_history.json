@@ -1,0 +1,54 @@
+{
+  "artifact_id": "calculator_history",
+  "row": "One row for each sum or conversion kept in Calculator's history.",
+  "columns": {
+    "record_id": {
+      "description": "The identifier Calculator gave the entry.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "expression": {
+      "description": "What was keyed in, with each number written out plainly as Calculator shows it.",
+      "example": "42+1.5"
+    },
+    "result": {
+      "description": "What it came to, with each number written out plainly.",
+      "example": "43.5"
+    },
+    "expression_stored": {
+      "description": "What was keyed in as the store holds it, with numbers as digits and a power of ten. Filled only where that differs from `expression`.",
+      "example": "42E+0+15E-1"
+    },
+    "result_stored": {
+      "description": "The result as the store holds it. Filled only where that differs from `result`.",
+      "example": "435E-1"
+    },
+    "mode": {
+      "description": "Which of Calculator's faces the sum was done on, as the store names it.",
+      "example": "basic"
+    },
+    "input_unit": {
+      "description": "Of a conversion, the identifier of the unit or currency converted from.",
+      "example": "USD"
+    },
+    "result_unit": {
+      "description": "Of a conversion, the identifier of the unit or currency converted to.",
+      "example": "EUR"
+    },
+    "currency": {
+      "description": "True where the entry is a conversion of money.",
+      "example": "false"
+    },
+    "reverse_polish": {
+      "description": "True where the sum was done in reverse Polish notation.",
+      "example": "false"
+    },
+    "degrees": {
+      "description": "True where angles were taken as degrees.",
+      "example": "true"
+    },
+    "time": {
+      "description": "When the sum was done.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

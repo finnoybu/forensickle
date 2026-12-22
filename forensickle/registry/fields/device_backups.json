@@ -1,0 +1,98 @@
+{
+  "artifact_id": "device_backups",
+  "row": "One row for each backup of a phone or tablet kept on the Mac, put together from the three files that describe it.",
+  "columns": {
+    "source": {
+      "description": "The backup's folder, by its full path on the machine.",
+      "example": "/Users/ada/Library/Application Support/MobileSync/Backup/00008030-000A1B2C3D4E5F60"
+    },
+    "backup_id": {
+      "description": "The name of the backup's folder.",
+      "example": "00008030-000A1B2C3D4E5F60"
+    },
+    "device_name": {
+      "description": "The name of the device that was backed up.",
+      "example": "Ada's iPhone"
+    },
+    "product_name": {
+      "description": "The device's model, by its name.",
+      "example": "iPhone 14"
+    },
+    "product_type": {
+      "description": "The device's model identifier.",
+      "example": "iPhone14,7"
+    },
+    "product_version": {
+      "description": "The version of the system the device ran when backed up.",
+      "example": "18.3"
+    },
+    "build_version": {
+      "description": "The build of that system.",
+      "example": "22D63"
+    },
+    "serial_number": {
+      "description": "The device's serial number.",
+      "example": "C02AB1CDEF12"
+    },
+    "imei": {
+      "description": "The device's IMEI.",
+      "example": "350000000000001"
+    },
+    "meid": {
+      "description": "The device's MEID, where it has one.",
+      "example": "35000000000000"
+    },
+    "iccid": {
+      "description": "The number of the SIM card in the device.",
+      "example": "8944000000000000001"
+    },
+    "phone_number": {
+      "description": "The device's phone number.",
+      "example": "+44 20 7946 0000"
+    },
+    "guid": {
+      "description": "The identifier the backup's `Info.plist` gives as its GUID.",
+      "example": "0A1B2C3D4E5F60718293A4B5C6D7E8F9"
+    },
+    "last_backup": {
+      "description": "When the device was last backed up, from `Info.plist`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "manifest_date": {
+      "description": "The date in `Manifest.plist`.",
+      "example": "2026-03-04 09:10:02 UTC"
+    },
+    "status_date": {
+      "description": "The date in `Status.plist`.",
+      "example": "2026-03-04 09:12:40 UTC"
+    },
+    "full_backup": {
+      "description": "True where `Status.plist` says the backup is a full one.",
+      "example": "true"
+    },
+    "snapshot_state": {
+      "description": "The state of the backup's snapshot, as `Status.plist` writes it.",
+      "example": "finished"
+    },
+    "encrypted": {
+      "description": "True where the backup is encrypted.",
+      "example": "true"
+    },
+    "passcode_set": {
+      "description": "True where the device had a passcode set when it was backed up.",
+      "example": "true"
+    },
+    "itunes_version": {
+      "description": "The version of iTunes that made the backup, as `Info.plist` gives it.",
+      "example": "12.12.9"
+    },
+    "applications": {
+      "description": "The identifiers of the applications the device had.",
+      "example": "com.example.notes, com.example.maps"
+    },
+    "error": {
+      "description": "Which of the backup's three files could not be read, and why. Empty when all were.",
+      "example": "Status.plist could not be read: not a property list"
+    }
+  }
+}

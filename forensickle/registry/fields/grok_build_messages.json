@@ -1,0 +1,110 @@
+{
+  "artifact_id": "grok_build_messages",
+  "row": "One row for each message, and each part of a message, that the editor's own database holds.",
+  "columns": {
+    "composer_id": {
+      "description": "The identifier of the conversation the message is in, from its key in the database.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "bubble_id": {
+      "description": "The message's identifier, from its key in the database.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "part": {
+      "description": "What follows the message's identifier in the key, for a step or a tool call within the message. Empty for the message itself.",
+      "example": "tool-0"
+    },
+    "type": {
+      "description": "The kind of message, as the editor numbers it.",
+      "example": "2"
+    },
+    "role": {
+      "description": "`user` where the type is 1, `assistant` where it is 2. Empty for any other.",
+      "example": "assistant"
+    },
+    "created_at": {
+      "description": "When the message was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "started_at": {
+      "description": "When work on the message began.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "completed_at": {
+      "description": "When work on the message ended.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "text": {
+      "description": "The words of the message."
+    },
+    "thinking": {
+      "description": "The text of the model's thinking kept with the message."
+    },
+    "thinking_duration_ms": {
+      "description": "How long the thinking took, in milliseconds.",
+      "example": "4210"
+    },
+    "model": {
+      "description": "The name of the model that wrote the message.",
+      "example": "example-model-1"
+    },
+    "request_id": {
+      "description": "The message's `requestId` value, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000003"
+    },
+    "checkpoint_id": {
+      "description": "The message's `checkpointId` value, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000004"
+    },
+    "is_agentic": {
+      "description": "The message's `isAgentic` value, as stored, true or false.",
+      "example": "true"
+    },
+    "unified_mode": {
+      "description": "The message's `unifiedMode` value, as stored.",
+      "example": "2"
+    },
+    "input_tokens": {
+      "description": "The count of input tokens kept with the message.",
+      "example": "18240"
+    },
+    "output_tokens": {
+      "description": "The count of output tokens kept with the message.",
+      "example": "612"
+    },
+    "tool_name": {
+      "description": "For a tool call, the tool's name.",
+      "example": "run_terminal_cmd"
+    },
+    "tool_call_id": {
+      "description": "For a tool call, its identifier.",
+      "example": "call_0a1b2c3d"
+    },
+    "tool_index": {
+      "description": "For a tool call, its `toolIndex` value, as stored.",
+      "example": "0"
+    },
+    "tool_status": {
+      "description": "For a tool call, its status, as stored.",
+      "example": "completed"
+    },
+    "tool_params": {
+      "description": "For a tool call, what the tool was given, as stored.",
+      "example": "{\"command\": \"pytest -q\"}"
+    },
+    "tool_raw_args": {
+      "description": "For a tool call, the arguments as the model wrote them, as stored.",
+      "example": "{\"command\": \"pytest -q\"}"
+    },
+    "tool_result": {
+      "description": "For a tool call, what the tool gave back, as stored."
+    },
+    "tool_error": {
+      "description": "For a tool call, the error it ended in, as stored.",
+      "example": "command timed out"
+    },
+    "other": {
+      "description": "Whatever else the message holds, by name, as stored. A field that holds nothing is left out."
+    }
+  }
+}

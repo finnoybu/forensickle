@@ -1,0 +1,46 @@
+{
+  "artifact_id": "dns_cache",
+  "row": "One row for each record in the Windows DNS resolver cache, and one for each failed lookup it remembers.",
+  "columns": {
+    "entry": {
+      "description": "The name that was looked up.",
+      "example": "www.example.com"
+    },
+    "record_name": {
+      "description": "The name the record is for, which differs from `entry` along a CNAME chain.",
+      "example": "edge.example.net"
+    },
+    "record_type": {
+      "description": "The DNS record type as a number, such as 1 for A, 28 for AAAA and 5 for CNAME.",
+      "example": "1"
+    },
+    "record_type_name": {
+      "description": "The record type as text, such as `A`, `AAAA`, `CNAME` or `PTR`. The number if the type has no name here.",
+      "example": "A"
+    },
+    "record": {
+      "description": "The record's value: an address or a name. Empty for a failed lookup.",
+      "example": "192.0.2.34"
+    },
+    "time_to_live": {
+      "description": "The seconds the record had left in the cache when it was read.",
+      "example": "120"
+    },
+    "data_length": {
+      "description": "The size of the record's data in bytes.",
+      "example": "4"
+    },
+    "section": {
+      "description": "The part of the DNS answer the record came in: `Question`, `Answer`, `Authority` or `Additional`.",
+      "example": "Answer"
+    },
+    "status": {
+      "description": "0 for a record. Otherwise the resolver's error code for a failed lookup.",
+      "example": "0"
+    },
+    "status_name": {
+      "description": "`Success`, `NotExist` (the name does not exist) or `NoRecords` (the name has no record of this type). Another error is given as its number.",
+      "example": "Success"
+    }
+  }
+}

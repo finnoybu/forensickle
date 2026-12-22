@@ -1,0 +1,42 @@
+{
+  "artifact_id": "browser_session_storage",
+  "row": "One row for each value in each tab's session storage, as the browser's store last had it.",
+  "columns": {
+    "source": {
+      "description": "The folder of the profile's `Session Storage` store. A store is several files, so the folder is given.",
+      "example": "C:\\Users\\ada\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Session Storage"
+    },
+    "browser": {
+      "description": "The browser, told from the path: `chrome`, `edge`, `brave`, `opera`, `arc` or `vivaldi`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The name of the browser profile's folder, the one the store is in.",
+      "example": "Default"
+    },
+    "session": {
+      "description": "The id of the browsing session the value's map belongs to. Several where sessions were cloned from one another, empty where no session names the map any longer.",
+      "example": "0a1b2c3d_0000_0000_0000_000000000001"
+    },
+    "site": {
+      "description": "The origin the value belongs to.",
+      "example": "https://shop.example.com/"
+    },
+    "map": {
+      "description": "The number of the map the value is in, as the store numbers its maps.",
+      "example": "42"
+    },
+    "name": {
+      "description": "The value's name, as the page set it.",
+      "example": "basket"
+    },
+    "value": {
+      "description": "The value, as the page set it.",
+      "example": "{\"items\":2}"
+    },
+    "sequence": {
+      "description": "The record's place in the store's order of writing. A higher number was written later.",
+      "example": "18233"
+    }
+  }
+}

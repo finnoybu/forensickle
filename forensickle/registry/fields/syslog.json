@@ -1,0 +1,58 @@
+{
+  "artifact_id": "syslog",
+  "row": "One row for each message in the system log (`syslog` or `messages`) and its older, rotated parts.",
+  "columns": {
+    "path": {
+      "description": "The log file this row was read from, by its full path.",
+      "example": "/var/log/syslog"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "syslog"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the source file last changed, contents or metadata.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "204800"
+    },
+    "line": {
+      "description": "The number of the line the message begins on, counted from 1.",
+      "example": "1287"
+    },
+    "time": {
+      "description": "When the message was written. Filled only where the line gives a full time with its offset from UTC.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_text": {
+      "description": "The time exactly as the line writes it. The usual form has no year and no zone.",
+      "example": "Mar  4 09:12:44"
+    },
+    "time_local": {
+      "description": "For a time written without a year, that time with the year worked out from when the file was last written. The machine's own clock time, not UTC.",
+      "example": "2026-03-04 09:12:44"
+    },
+    "host": {
+      "description": "The machine's name as the line gives it.",
+      "example": "web01"
+    },
+    "process": {
+      "description": "The program that wrote the message.",
+      "example": "cron"
+    },
+    "pid": {
+      "description": "That program's process number, where the line gives one.",
+      "example": "2291"
+    },
+    "message": {
+      "description": "What was written. Following lines that do not begin with a time are joined to it.",
+      "example": "(ada) CMD (/usr/local/bin/backup.sh)"
+    }
+  }
+}

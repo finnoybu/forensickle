@@ -1,0 +1,58 @@
+{
+  "artifact_id": "grok_build_ai_code",
+  "row": "One row for each piece of code the editor notes its AI wrote, and one for each file it notes the AI deleted.",
+  "columns": {
+    "record": {
+      "description": "`code_hash` for a piece of code written by the AI, `deleted_file` for a file it deleted.",
+      "example": "code_hash"
+    },
+    "hash": {
+      "description": "For a `code_hash`, the hash the editor keeps of the piece of code.",
+      "example": "1a2b3c4d"
+    },
+    "origin": {
+      "description": "For a `code_hash`, where the code came from, as the editor's `source` column has it.",
+      "example": "composer"
+    },
+    "file_name": {
+      "description": "For a `code_hash`, the file the code was written into.",
+      "example": "/Users/ada/projects/site/app.py"
+    },
+    "file_extension": {
+      "description": "For a `code_hash`, that file's extension.",
+      "example": "py"
+    },
+    "request_id": {
+      "description": "For a `code_hash`, the identifier of the request the code was written for.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000003"
+    },
+    "conversation_id": {
+      "description": "The identifier of the conversation the code was written, or the file deleted, in.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "model": {
+      "description": "The model that wrote the code or deleted the file.",
+      "example": "example-model-1"
+    },
+    "timestamp": {
+      "description": "For a `code_hash`, the time the editor's `timestamp` column gives.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "created_at": {
+      "description": "For a `code_hash`, when the editor made the record.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "git_path": {
+      "description": "For a `deleted_file`, the path of the file that was deleted.",
+      "example": "src/old_module.py"
+    },
+    "composer_id": {
+      "description": "For a `deleted_file`, the identifier the editor's `composerId` column gives, which is how it names a conversation.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "deleted_at": {
+      "description": "For a `deleted_file`, when the file was deleted.",
+      "example": "2026-03-04 09:15:02 UTC"
+    }
+  }
+}

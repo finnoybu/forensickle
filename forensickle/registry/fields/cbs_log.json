@@ -1,0 +1,86 @@
+{
+  "artifact_id": "cbs_log",
+  "row": "One row for each feature whose state was set and each package change reported in the servicing log.",
+  "columns": {
+    "source": {
+      "description": "The log file, or the cabinet file an older log was unpacked from.",
+      "example": "C:\\Windows\\Logs\\CBS\\CBS.log"
+    },
+    "record": {
+      "description": "`feature_change` for a feature whose state was set, `package_change` for a reported change to a package.",
+      "example": "feature_change"
+    },
+    "line": {
+      "description": "The line's number in the log, counted from 1.",
+      "example": "20412"
+    },
+    "time_local": {
+      "description": "The line's time as written, by the machine's clock, with no time zone.",
+      "example": "2026-03-04 09:15:00"
+    },
+    "feature": {
+      "description": "The feature whose state was set.",
+      "example": "TelnetClient"
+    },
+    "previous_state": {
+      "description": "The feature's state before the change.",
+      "example": "Staged"
+    },
+    "new_state": {
+      "description": "The feature's state after the change.",
+      "example": "Installed"
+    },
+    "remove_payload": {
+      "description": "True if the feature's files were to be removed too.",
+      "example": "false"
+    },
+    "package": {
+      "description": "The package changed, or the package the feature belongs to.",
+      "example": "Microsoft-Windows-TelnetClient-Package~31bf3856ad364e35~amd64~~10.0.22621.1"
+    },
+    "client": {
+      "description": "What asked for the change. For a feature, the client of the last session begun before the line. For a package, as the line says.",
+      "example": "DISM Package Manager Provider"
+    },
+    "session": {
+      "description": "For a feature, the identifier of that session.",
+      "example": "31091234_1111"
+    },
+    "session_result": {
+      "description": "For a feature, how that session ended, as written.",
+      "example": "0x00000000 - S_OK"
+    },
+    "reboot_required": {
+      "description": "Whether a restart was needed, as written: by the session's end for a feature, by the line for a package.",
+      "example": "no"
+    },
+    "start_state": {
+      "description": "For a package, the state it started in.",
+      "example": "Staged"
+    },
+    "target_state": {
+      "description": "For a package, the state it was to reach.",
+      "example": "Installed"
+    },
+    "current_state": {
+      "description": "For a package, the state it is in now.",
+      "example": "Installed"
+    },
+    "status": {
+      "description": "For a package, the result reported.",
+      "example": "0x0"
+    },
+    "failure_source": {
+      "description": "For a package, where a failure came from, as the line gives it.",
+      "example": "Not Applicable"
+    },
+    "release_type": {
+      "description": "For a package, its kind of release, as the line gives it.",
+      "example": "Feature Pack"
+    },
+    "execution_sequence": {
+      "description": "For a package, the execution sequence number the line gives.",
+      "example": "412"
+    }
+  }
+}

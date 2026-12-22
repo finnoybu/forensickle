@@ -1,0 +1,50 @@
+{
+  "artifact_id": "launchd_overrides",
+  "row": "One row for each job named in one of launchd's override lists.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/private/var/db/com.apple.xpc.launchd/disabled.501.plist"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "disabled.501.plist"
+    },
+    "file_accessed": {
+      "description": "When the list file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the list file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the list file, in bytes.",
+      "example": "1842"
+    },
+    "list": {
+      "description": "Which list the file is, from the first part of its name: `disabled` or `loginitems`.",
+      "example": "disabled"
+    },
+    "domain": {
+      "description": "`user` where the file's name carries a user's number, `system` where it does not.",
+      "example": "user"
+    },
+    "user_id": {
+      "description": "That user's number, from the file's name. Empty for a system list.",
+      "example": "501"
+    },
+    "label": {
+      "description": "The label of the job the list names.",
+      "example": "com.example.updater"
+    },
+    "disabled": {
+      "description": "In a `disabled` list, true if the job is kept from loading and false if it is turned on though its own file says disabled.",
+      "example": "true"
+    },
+    "value": {
+      "description": "What the list holds for the job, where that is not a true or false in a `disabled` list.",
+      "example": "1"
+    }
+  }
+}

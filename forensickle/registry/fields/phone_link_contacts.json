@@ -1,0 +1,78 @@
+{
+  "artifact_id": "phone_link_contacts",
+  "row": "One row for each contact Phone Link copied from a linked phone.",
+  "columns": {
+    "device": {
+      "description": "The name of the folder Phone Link keeps this phone's databases in, which stands for the phone.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "contact_id": {
+      "description": "The contact's number in the database.",
+      "example": "311"
+    },
+    "display_name": {
+      "description": "The contact's name as shown.",
+      "example": "Grace Example"
+    },
+    "nickname": {
+      "description": "The contact's nickname.",
+      "example": "Gracie"
+    },
+    "company": {
+      "description": "The company recorded for the contact.",
+      "example": "Example Ltd"
+    },
+    "job_title": {
+      "description": "The job title recorded for the contact.",
+      "example": "Engineer"
+    },
+    "notes": {
+      "description": "The notes kept on the contact.",
+      "example": "Met at the March conference"
+    },
+    "name_prefix": {
+      "description": "The title before the name.",
+      "example": "Dr"
+    },
+    "given_name": {
+      "description": "The contact's first name.",
+      "example": "Grace"
+    },
+    "middle_name": {
+      "description": "The contact's middle name.",
+      "example": "B"
+    },
+    "family_name": {
+      "description": "The contact's surname.",
+      "example": "Example"
+    },
+    "name_suffix": {
+      "description": "What follows the name.",
+      "example": "Jr"
+    },
+    "last_updated_time": {
+      "description": "When the contact was last updated.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "phone_numbers": {
+      "description": "The contact's phone numbers, each with its `number`, `display`, `type`, `type_name` and `label`.",
+      "example": "+15550100 (mobile)"
+    },
+    "emails": {
+      "description": "The contact's email addresses, each with its `address`, `type`, `type_name` and `label`.",
+      "example": "grace@example.com (work)"
+    },
+    "addresses": {
+      "description": "The contact's postal addresses, each with street, city, region, postal code, country code, `type`, `type_name` and `label`.",
+      "example": "1 Example Street, Exampleton (home)"
+    },
+    "urls": {
+      "description": "The contact's web addresses, each with its `address`, `type`, `type_name` and `label`.",
+      "example": "https://example.com/grace (home_page)"
+    },
+    "dates": {
+      "description": "The dates kept for the contact, each with its `date`, `type`, `type_name` such as `birthday` or `anniversary`, and `label`.",
+      "example": "1990-12-09 (birthday)"
+    }
+  }
+}

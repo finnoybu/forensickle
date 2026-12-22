@@ -1,0 +1,60 @@
+{
+  "artifact_id": "ollama_models",
+  "row": "One row for each model manifest file under Ollama's models folder, which is one model fetched to the machine.",
+  "columns": {
+    "store": {
+      "description": "The folder under models the file is in.",
+      "example": "manifests"
+    },
+    "registry": {
+      "description": "The site the model came from, taken from the file's path.",
+      "example": "registry.ollama.ai"
+    },
+    "namespace": {
+      "description": "The namespace the model is under at that site, taken from the file's path.",
+      "example": "library"
+    },
+    "model": {
+      "description": "The model's name, taken from the file's path.",
+      "example": "llama3.2"
+    },
+    "tag": {
+      "description": "The model's tag, which is the file's name.",
+      "example": "latest"
+    },
+    "schema_version": {
+      "description": "The manifest's schema version number.",
+      "example": "2"
+    },
+    "media_type": {
+      "description": "The manifest's media type.",
+      "example": "application/vnd.docker.distribution.manifest.v2+json"
+    },
+    "config_digest": {
+      "description": "The digest (SHA-256) of the model's configuration part.",
+      "example": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "layers": {
+      "description": "Each part of the model: its media type, its SHA-256 digest and its size in bytes."
+    },
+    "total_size": {
+      "description": "The sizes of the parts added up, in bytes.",
+      "example": "2019393189"
+    },
+    "created": {
+      "description": "When the manifest file was made, which is when the model was fetched.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "modified": {
+      "description": "When the manifest file was last written to, which is when the model was last fetched again.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "other": {
+      "description": "Whatever else the manifest holds, as stored."
+    },
+    "error": {
+      "description": "Why the manifest could not be read, such as `not a JSON object`. Empty otherwise.",
+      "example": "not a JSON object"
+    }
+  }
+}

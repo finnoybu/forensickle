@@ -1,0 +1,90 @@
+{
+  "artifact_id": "xdg_autostart",
+  "row": "One row for each `.desktop` file in an autostart folder: a program a desktop session starts as a person signs in.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/home/ada/.config/autostart/example.desktop"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "example.desktop"
+    },
+    "file_accessed": {
+      "description": "When the `.desktop` file was last read, as the file system has it.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "file_changed": {
+      "description": "When the `.desktop` file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the `.desktop` file, in bytes.",
+      "example": "1842"
+    },
+    "scope": {
+      "description": "`system` or `user`. A user's file replaces the system's of the same name, for that user.",
+      "example": "user"
+    },
+    "type": {
+      "description": "The entry's `Type`, as written. `Application` for one that runs something.",
+      "example": "Application"
+    },
+    "entry_name": {
+      "description": "The entry's `Name`, in no one language.",
+      "example": "Example Sync"
+    },
+    "comment": {
+      "description": "The entry's `Comment`, in no one language.",
+      "example": "Keeps files in sync"
+    },
+    "exec": {
+      "description": "The command run (`Exec`).",
+      "example": "/usr/bin/example-sync --background"
+    },
+    "try_exec": {
+      "description": "A program that has to be there for the entry to start (`TryExec`).",
+      "example": "/usr/bin/example-sync"
+    },
+    "working_folder": {
+      "description": "The folder the command is run in (`Path`).",
+      "example": "/home/ada"
+    },
+    "hidden": {
+      "description": "The entry's `Hidden`, as written. `true` means the file is treated as if it were not there.",
+      "example": "false"
+    },
+    "no_display": {
+      "description": "The entry's `NoDisplay`, as written. `true` leaves it out of menus, but it still starts.",
+      "example": "true"
+    },
+    "only_show_in": {
+      "description": "The desktops the entry starts in (`OnlyShowIn`), as written.",
+      "example": "GNOME;XFCE;"
+    },
+    "not_show_in": {
+      "description": "The desktops the entry does not start in (`NotShowIn`), as written.",
+      "example": "KDE;"
+    },
+    "condition": {
+      "description": "GNOME's `AutostartCondition` for the entry, as written.",
+      "example": "GSettings org.example.sync enabled"
+    },
+    "gnome_enabled": {
+      "description": "GNOME's own on or off setting for the entry, as written. `false` means turned off for GNOME.",
+      "example": "true"
+    },
+    "delay": {
+      "description": "The number of seconds GNOME waits before starting it.",
+      "example": "10"
+    },
+    "earlier_values": {
+      "description": "Where one of these settings is written more than once, the lines before the last. The columns give the last.",
+      "example": "Exec=/usr/bin/other-program"
+    },
+    "text": {
+      "description": "The whole file, as written.",
+      "example": "[Desktop Entry]\nType=Application\nName=Example Sync\nExec=/usr/bin/example-sync --background"
+    }
+  }
+}

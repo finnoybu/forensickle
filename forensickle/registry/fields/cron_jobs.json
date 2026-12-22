@@ -1,0 +1,121 @@
+{
+  "artifact_id": "cron_jobs",
+  "row": "One row for each job and each setting in a cron table, and one for each script in the folders cron runs daily, weekly, monthly or hourly.",
+  "columns": {
+    "path": {
+      "description": "The full path of the cron table or script the row was read from.",
+      "example": "/etc/cron.d/backup"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "backup"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "kind": {
+      "description": "`job` for a line that runs a command, `variable` for a setting such as `PATH=...` or `MAILTO=...`, `script` for a file in a folder of scheduled scripts.",
+      "example": "job"
+    },
+    "line": {
+      "description": "The line's number in the table, counted from 1. Empty for a script.",
+      "example": "4"
+    },
+    "owner": {
+      "description": "Whose table it is, from the file's name, for a user's own table. Empty for a table of the machine's and for a script.",
+      "example": "ada"
+    },
+    "run_as": {
+      "description": "The user the job runs as: the one the line names in a table of the machine's, otherwise the table's owner. `root` for a script.",
+      "example": "root"
+    },
+    "schedule": {
+      "description": "When the job runs, as written: five fields, or a word such as `@reboot`. For a script, `daily`, `weekly`, `monthly` or `hourly`, by its folder.",
+      "example": "30 2 * * 1"
+    },
+    "minute": {
+      "description": "The first of the five schedule fields, as written.",
+      "example": "30"
+    },
+    "hour": {
+      "description": "The second of the five schedule fields, as written.",
+      "example": "2"
+    },
+    "day_of_month": {
+      "description": "The third of the five schedule fields, as written.",
+      "example": "*"
+    },
+    "month": {
+      "description": "The fourth of the five schedule fields, as written.",
+      "example": "*"
+    },
+    "day_of_week": {
+      "description": "The fifth of the five schedule fields, as written.",
+      "example": "1"
+    },
+    "command": {
+      "description": "What is run, as written. For a line cron could not read, the whole line.",
+      "example": "/usr/local/bin/backup.sh --full"
+    },
+    "binary": {
+      "description": "The program: the command's first word where it is a full path, or for a script the script's own path.",
+      "example": "/usr/local/bin/backup.sh"
+    },
+    "variable_name": {
+      "description": "For a `variable`, the setting's name.",
+      "example": "MAILTO"
+    },
+    "variable_value": {
+      "description": "For a `variable`, its value, without the quotes around it.",
+      "example": "ada@example.com"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at the path in `binary` now, false if not. Empty if nobody looked.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "That file's size in bytes, as it is now.",
+      "example": "18288"
+    },
+    "on_disk_modified": {
+      "description": "When that file's contents last changed.",
+      "example": "2025-10-11 07:20:03 UTC"
+    },
+    "on_disk_created": {
+      "description": "When that file was created.",
+      "example": "2025-10-11 07:20:03 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When that file was last read.",
+      "example": "2026-03-04 03:15:00 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When that file's record in the file system last changed: contents, name, attributes or permissions.",
+      "example": "2025-10-11 07:20:04 UTC"
+    },
+    "on_disk_md5": {
+      "description": "That file's MD5 hash. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "That file's SHA-1 hash. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "That file's SHA-256 hash. Empty if it could not be read.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "Whether what the row recorded of the file still matches it. Empty here, as a cron table records nothing of the file to check."
+    }
+  }
+}

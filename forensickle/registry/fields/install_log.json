@@ -1,0 +1,50 @@
+{
+  "artifact_id": "install_log",
+  "row": "One row for each message written to the install log.",
+  "columns": {
+    "path": {
+      "description": "Full path of the log file.",
+      "example": "/var/log/install.log"
+    },
+    "line": {
+      "description": "The line the message begins on, counted from 1.",
+      "example": "1042"
+    },
+    "time": {
+      "description": "When the message was written. Empty for the older form of line, which gives no year or zone.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_text": {
+      "description": "The time as written in the log.",
+      "example": "2026-03-04 04:12:44-05"
+    },
+    "host": {
+      "description": "The machine's name as it was then.",
+      "example": "adas-mac"
+    },
+    "process": {
+      "description": "The program that wrote the message.",
+      "example": "installd"
+    },
+    "pid": {
+      "description": "That program's process number.",
+      "example": "612"
+    },
+    "message": {
+      "description": "What it wrote, over several lines where it had them.",
+      "example": "PackageKit: ----- Begin install -----"
+    },
+    "event": {
+      "description": "For a message that marks a step of an install: `opened_from`, `package_opened`, `install_begin`, `package_extracted`, `script`, `installed`, `bundle_touched`, `bundle_registered`, `install_end`, `install_succeeded` or `install_failed`.",
+      "example": "installed"
+    },
+    "subject": {
+      "description": "What the step was about: the package, script or bundle named.",
+      "example": "Example Tool"
+    },
+    "version": {
+      "description": "For `installed`, the version of the package.",
+      "example": "2.1.0"
+    }
+  }
+}

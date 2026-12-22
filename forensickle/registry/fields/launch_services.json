@@ -1,0 +1,150 @@
+{
+  "artifact_id": "launch_services",
+  "row": "One row for each application, claim, chosen handler, volume or plugin that Launch Services has registered, for each person signed in.",
+  "columns": {
+    "record": {
+      "description": "`application`, `claim`, `handler_preference`, `container` or `plugin`.",
+      "example": "application"
+    },
+    "uid": {
+      "description": "The user number of the person whose registration database the row is from.",
+      "example": "501"
+    },
+    "username": {
+      "description": "That person's account name.",
+      "example": "ada"
+    },
+    "record_id": {
+      "description": "The record's number in the store, in hex.",
+      "example": "0x198"
+    },
+    "name": {
+      "description": "The record's name, as the store gives it.",
+      "example": "Example"
+    },
+    "identifier": {
+      "description": "The bundle identifier of an application or plugin.",
+      "example": "com.example.app"
+    },
+    "path": {
+      "description": "Where the application or plugin is, or for a container the volume's path.",
+      "example": "/Applications/Example.app"
+    },
+    "directory": {
+      "description": "The folder the bundle is in.",
+      "example": "/Applications"
+    },
+    "executable": {
+      "description": "The bundle's program file, from inside the bundle.",
+      "example": "Contents/MacOS/Example"
+    },
+    "version": {
+      "description": "The bundle's version.",
+      "example": "518"
+    },
+    "display_version": {
+      "description": "The version shown to people.",
+      "example": "1.7"
+    },
+    "team_id": {
+      "description": "The signing team.",
+      "example": "ABCDE12345"
+    },
+    "uuids": {
+      "description": "The Mach-O UUIDs of the executable, one for each architecture.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001, 0A1B2C3D-0000-0000-0000-000000000002"
+    },
+    "class": {
+      "description": "The bundle's class, as the store names it.",
+      "example": "kLSBundleClassApplication"
+    },
+    "modified": {
+      "description": "When the bundle on disk was last changed.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "registered": {
+      "description": "When the record was made.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "record_modified": {
+      "description": "When the record last changed.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "container": {
+      "description": "The volume the bundle is on.",
+      "example": "/Volumes/Tools"
+    },
+    "mount_state": {
+      "description": "Whether that volume, or the container itself, is attached now, as the store says.",
+      "example": "not mounted"
+    },
+    "architectures": {
+      "description": "The architectures the executable is built for.",
+      "example": "x86_64, arm64e"
+    },
+    "min_version": {
+      "description": "The earliest macOS the bundle says it runs on.",
+      "example": "12.7"
+    },
+    "inode": {
+      "description": "The bundle's inode number, as the store has it.",
+      "example": "320739"
+    },
+    "flags": {
+      "description": "The store's flag words for the record, all its kinds of flags together.",
+      "example": "package, application, native-app"
+    },
+    "url_schemes": {
+      "description": "The address schemes the application claims.",
+      "example": "example, example-open"
+    },
+    "application": {
+      "description": "Of a claim: the name of the application that makes it.",
+      "example": "Example"
+    },
+    "application_path": {
+      "description": "Of a claim: where that application is.",
+      "example": "/Applications/Example.app"
+    },
+    "application_identifier": {
+      "description": "Of a claim: that application's bundle identifier.",
+      "example": "com.example.app"
+    },
+    "rank": {
+      "description": "Of a claim: `Owner`, `Default`, `Alternate` or `None`.",
+      "example": "Owner"
+    },
+    "roles": {
+      "description": "Of a claim: `Editor`, `Viewer`, `Shell` or `None`. Of a handler preference: the role the handler was chosen for, `all` for every role.",
+      "example": "Editor"
+    },
+    "bindings": {
+      "description": "Of a claim: the extensions, kinds of document or schemes it binds to. Of a handler preference: the kind of document.",
+      "example": ".exm, com.example.document"
+    },
+    "url_scheme": {
+      "description": "Of a handler preference: the address scheme.",
+      "example": "example"
+    },
+    "handler": {
+      "description": "Of a handler preference: the bundle identifier of the application chosen.",
+      "example": "com.example.app"
+    },
+    "disk_image": {
+      "description": "Of a container: the disk image it was attached from.",
+      "example": "/Users/ada/Downloads/Tools.dmg"
+    },
+    "parent": {
+      "description": "Of a plugin: the bundle it belongs to.",
+      "example": "Example"
+    },
+    "extension_point": {
+      "description": "Of a plugin: what it extends.",
+      "example": "com.apple.share-services"
+    },
+    "other_keys": {
+      "description": "What else the store wrote of the record that has no column here, by name, each value cut to 200 characters.",
+      "example": "{\"isOnRootVolume\": \"true\"}"
+    }
+  }
+}

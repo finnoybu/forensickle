@@ -1,0 +1,130 @@
+{
+  "artifact_id": "authkit",
+  "row": "One row for each thing the Apple account's sign-in daemon holds: an application signed in to with the account, a device on the account, a device removed from it, or a private address.",
+  "columns": {
+    "record": {
+      "description": "What the row is: `authorized_app`, `device`, `deleted_device` or `private_email`.",
+      "example": "authorized_app"
+    },
+    "client_id": {
+      "description": "Of an application signed in to with the Apple account, the identifier it signs in under.",
+      "example": "com.example.notes"
+    },
+    "client_name": {
+      "description": "The application's name as the database has it.",
+      "example": "Example Notes"
+    },
+    "team_id": {
+      "description": "The identifier of the developer team the application belongs to.",
+      "example": "A1B2C3D4E5"
+    },
+    "primary_client_id": {
+      "description": "The identifier of the application this one belongs with, where it is one of a group.",
+      "example": "com.example.notes"
+    },
+    "app_name": {
+      "description": "What the App Store calls the application, looked up by its own identifier or its primary one.",
+      "example": "Example Notes"
+    },
+    "app_developer_name": {
+      "description": "What the App Store calls the application's developer.",
+      "example": "Example Works Ltd"
+    },
+    "adam_id": {
+      "description": "The App Store's number for the application.",
+      "example": "1234567890"
+    },
+    "scopes": {
+      "description": "What the application was given of the account, such as the name and the email address, as the database writes it.",
+      "example": "name,email"
+    },
+    "credential_state": {
+      "description": "The state of the application's sign-in, as the database numbers it.",
+      "example": "1"
+    },
+    "transfer_state": {
+      "description": "The application's transfer state, as the database has it.",
+      "example": "none"
+    },
+    "origin": {
+      "description": "Where the sign-in came from, as the database has it.",
+      "example": "1"
+    },
+    "private_email": {
+      "description": "The address made for that developer in place of the person's own. On a `private_email` row, the address itself.",
+      "example": "a1b2c3d4e5@privaterelay.appleid.com"
+    },
+    "team_user_id": {
+      "description": "The identifier the person has with that developer's team.",
+      "example": "000123.0a1b2c3d4e5f60718293a4b5c6d7e8f9.0001"
+    },
+    "client_key": {
+      "description": "On a `private_email` row, the key the address is kept under.",
+      "example": "com.example.notes"
+    },
+    "created": {
+      "description": "When the application was first signed in to with the account.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "device_name": {
+      "description": "The name of a device signed in to the same account.",
+      "example": "Ada's iPhone"
+    },
+    "serial_number": {
+      "description": "The device's serial number.",
+      "example": "C02AB1CDEF12"
+    },
+    "model": {
+      "description": "The device's model identifier.",
+      "example": "iPhone15,2"
+    },
+    "os": {
+      "description": "The operating system the device runs.",
+      "example": "iOS"
+    },
+    "os_version": {
+      "description": "The version of the device's operating system.",
+      "example": "18.3"
+    },
+    "build_number": {
+      "description": "The build of the device's operating system.",
+      "example": "22D63"
+    },
+    "machine_id": {
+      "description": "The identifier the account knows the device by.",
+      "example": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    "trusted": {
+      "description": "True where the device is trusted for sign-ins to the account.",
+      "example": "true"
+    },
+    "circle_status": {
+      "description": "The device's standing in the account's circle of devices, as the database numbers it.",
+      "example": "0"
+    },
+    "services": {
+      "description": "What the device takes part in, as the database writes it.",
+      "example": "iCloud,FaceTime"
+    },
+    "additional_info": {
+      "description": "More the account sent about the device, given as text where it is text.",
+      "example": "{\"lastBackup\":\"2026-03-01\"}"
+    },
+    "last_updated": {
+      "description": "When the device's record last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "cache_updated": {
+      "description": "When the cached copy of the device's record was last updated.",
+      "example": "2026-03-04 09:12:50 UTC"
+    },
+    "deleted": {
+      "description": "On a `deleted_device` row, when the device was removed from the account.",
+      "example": "2026-02-11 17:40:02 UTC"
+    },
+    "delete_reason": {
+      "description": "On a `deleted_device` row, why it was removed, as the database numbers it.",
+      "example": "1"
+    }
+  }
+}

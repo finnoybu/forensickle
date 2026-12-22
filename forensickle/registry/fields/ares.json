@@ -1,0 +1,42 @@
+{
+  "artifact_id": "ares",
+  "row": "One row for each Ares setting found in a user's registry, and one for each kind of search with the terms searched for.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose registry hive the row was read from.",
+      "example": "ada"
+    },
+    "property": {
+      "description": "What the row holds, such as `Download folder`, `User nickname`, `Last connection time`, `Port number` or `Search history for 'audio'`.",
+      "example": "User nickname"
+    },
+    "value": {
+      "description": "The setting's value as text, decoded where Ares stores text as hex digits. For a search history, the terms joined by commas.",
+      "example": "ada_shares"
+    },
+    "time": {
+      "description": "For `Last connection time`, the time Ares last connected. Empty on other rows.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "terms": {
+      "description": "For a search history row, the list of terms searched for. Empty on other rows.",
+      "example": "jazz, live concert"
+    },
+    "value_name": {
+      "description": "The registry value the setting was read from. Empty for a search history row.",
+      "example": "Personal.Nickname"
+    },
+    "key_path": {
+      "description": "The registry key the row was read from, by its path within the hive.",
+      "example": "Software\\Ares"
+    },
+    "key_last_write": {
+      "description": "When that registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

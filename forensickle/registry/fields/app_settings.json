@@ -1,0 +1,58 @@
+{
+  "artifact_id": "app_settings",
+  "row": "One row for each value of each key in a packaged app's settings.dat, including deleted values still found in the file.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account the settings belong to, taken from the path of the settings file.",
+      "example": "ada"
+    },
+    "package": {
+      "description": "The app package the settings belong to, taken from the path of the settings file.",
+      "example": "Contoso.Notes_8wekyb3d8bbwe"
+    },
+    "key_path": {
+      "description": "The key the value is under, by its path within the settings file.",
+      "example": "LocalState\\Preferences"
+    },
+    "key_last_write": {
+      "description": "When that registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "The value's name.",
+      "example": "LastOpenedNote"
+    },
+    "value_type": {
+      "description": "The setting's type, such as `Int32`, `String`, `Boolean` or `ArrayByte`. For a value of an ordinary registry type, that type's name.",
+      "example": "String"
+    },
+    "value_type_number": {
+      "description": "The type as the number stored in the file.",
+      "example": "100000012"
+    },
+    "value": {
+      "description": "The value: a number, true or false, text, or a list. A composite value is given as its inner values by name. A date is the raw number stored.",
+      "example": "shopping list"
+    },
+    "value_hex": {
+      "description": "The value's bytes in hex, given for a composite value and for a value whose size does not fit its type.",
+      "example": "0a00000001000000"
+    },
+    "written": {
+      "description": "When the value was written, from the time stored at the end of each setting.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "deleted": {
+      "description": "True for a value removed from its key, or belonging to a deleted key, whose record is still in the file. Its content may have been overwritten.",
+      "example": "false"
+    },
+    "error": {
+      "description": "For a settings file that could not be read, or was damaged part way, why.",
+      "example": "the hive's base block is damaged"
+    }
+  }
+}

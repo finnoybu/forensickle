@@ -1,0 +1,102 @@
+{
+  "artifact_id": "app_sandboxes",
+  "row": "One row for each record of a sandbox container under a person's Library/Containers or Library/Group Containers.",
+  "columns": {
+    "path": {
+      "description": "The full path of the container's record, the property list the row was read from.",
+      "example": "/Users/ada/Library/Containers/com.example.notes/.com.apple.containermanagerd.metadata.plist"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": ".com.apple.containermanagerd.metadata.plist"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed, contents or metadata.",
+      "example": "2026-03-01 08:00:15 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "2048"
+    },
+    "container": {
+      "description": "The container's folder, the one the record is in.",
+      "example": "/Users/ada/Library/Containers/com.example.notes"
+    },
+    "container_kind": {
+      "description": "`data` for a program's own container, `group` for one under Group Containers, shared by a developer's programs.",
+      "example": "data"
+    },
+    "identifier": {
+      "description": "The container's identifier as the record gives it, a bundle identifier or a group's name. Where the record gives none, the container folder's name.",
+      "example": "com.example.notes"
+    },
+    "uuid": {
+      "description": "The identifier the container manager gave the container.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "content_class": {
+      "description": "The container's content class, as the container manager numbers it.",
+      "example": "2"
+    },
+    "schema_version": {
+      "description": "The version of the record's layout, as the container manager numbers it.",
+      "example": "1"
+    },
+    "info_version": {
+      "description": "The version number kept inside the record's sandbox information.",
+      "example": "36"
+    },
+    "uid": {
+      "description": "The numeric id of the user the container belongs to.",
+      "example": "501"
+    },
+    "bundle_path": {
+      "description": "The path of the application the sandbox was built for.",
+      "example": "/Applications/Notes Example.app"
+    },
+    "bundle_identifier": {
+      "description": "The bundle identifier of the application the sandbox was built for.",
+      "example": "com.example.notes"
+    },
+    "sandboxed": {
+      "description": "True if the entitlements turn the app sandbox on (`com.apple.security.app-sandbox`). Empty if the record does not list that entitlement.",
+      "example": "true"
+    },
+    "network_client": {
+      "description": "True if the entitlements let the program make network connections. Empty if the record does not list that entitlement.",
+      "example": "true"
+    },
+    "network_server": {
+      "description": "True if the entitlements let the program take incoming network connections. Empty if the record does not list that entitlement.",
+      "example": "false"
+    },
+    "entitlements": {
+      "description": "Every entitlement the sandbox was built from, each name with its value.",
+      "example": "{\"com.apple.security.app-sandbox\": true, \"com.apple.security.network.client\": true}"
+    },
+    "parameters": {
+      "description": "The other values the sandbox was built with, besides the application's path and identifier. Empty if there are none.",
+      "example": "{\"_HOME\": \"/Users/ada\"}"
+    },
+    "redirectable_paths": {
+      "description": "The paths the record lists as let through to the program.",
+      "example": "/Users/ada/Library/Preferences, /Users/ada/Downloads"
+    },
+    "redirected_paths": {
+      "description": "The paths the record lists as sent elsewhere by the sandbox.",
+      "example": "/Users/ada/Library/Caches"
+    },
+    "sandbox_build_uuid": {
+      "description": "The identifier of the build of the sandbox that made the profile.",
+      "example": "0A1B2C3D-0000-0000-0000-00000000000F"
+    },
+    "profile_size": {
+      "description": "The size in bytes of the compiled sandbox profile kept in the record.",
+      "example": "41872"
+    }
+  }
+}

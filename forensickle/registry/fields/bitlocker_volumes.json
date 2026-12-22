@@ -1,0 +1,57 @@
+{
+  "artifact_id": "bitlocker_volumes",
+  "row": "One row for each volume BitLocker could protect, as Windows reports it at the moment of collection.",
+  "columns": {
+    "device_id": {
+      "description": "The volume as Windows names it, by its volume GUID path.",
+      "example": "\\\\?\\Volume{0a1b2c3d-0000-0000-0000-000000000001}\\"
+    },
+    "drive_letter": {
+      "description": "The volume's drive letter. Empty where it has none.",
+      "example": "C:"
+    },
+    "persistent_volume_id": {
+      "description": "The identifier BitLocker gave the volume when it was first set up. Empty if it never was.",
+      "example": "{0A1B2C3D-0000-0000-0000-000000000002}"
+    },
+    "volume_type": {
+      "description": "The kind of volume as a number: 0, 1 or 2.",
+      "example": "0"
+    },
+    "volume_type_name": {
+      "description": "The kind of volume in words: `operating system volume`, `fixed data volume` or `removable data volume`.",
+      "example": "operating system volume"
+    },
+    "protection_status": {
+      "description": "Whether protection is on, as a number: 0 off, 1 on, 2 unknown.",
+      "example": "1"
+    },
+    "protection_status_name": {
+      "description": "Whether protection is on, in words: `off`, `on` or `unknown`, the last for a locked volume.",
+      "example": "on"
+    },
+    "conversion_status": {
+      "description": "How far the volume is encrypted, as a number from 0 to 5.",
+      "example": "1"
+    },
+    "conversion_status_name": {
+      "description": "How far the volume is encrypted: `fully decrypted`, `fully encrypted`, `encryption in progress`, `decryption in progress`, `encryption paused` or `decryption paused`.",
+      "example": "fully encrypted"
+    },
+    "encryption_method": {
+      "description": "The cipher as a number from 0 to 7.",
+      "example": "6"
+    },
+    "encryption_method_name": {
+      "description": "The cipher in words: `none`, `AES-128`, `AES-256`, either `with diffuser`, `hardware encryption`, `XTS-AES 128` or `XTS-AES 256`.",
+      "example": "XTS-AES 128"
+    },
+    "initialized_for_protection": {
+      "description": "True where BitLocker has been set up on the volume.",
+      "example": "true"
+    },
+    "other": {
+      "description": "Every other property Windows gave for the volume, by name."
+    }
+  }
+}

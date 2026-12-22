@@ -1,0 +1,70 @@
+{
+  "artifact_id": "anydesk",
+  "row": "One row for each line of AnyDesk's connection list, file transfer list and running logs.",
+  "columns": {
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "record": {
+      "description": "`connection` for a line of `connection_trace.txt`, `file_transfer` for a line of `file_transfer_trace.txt`, `log` for a line of `ad.trace` or `ad_svc.trace`.",
+      "example": "connection"
+    },
+    "direction": {
+      "description": "`Incoming` or `Outgoing`, the first word of a connection or file transfer line. Empty for log lines.",
+      "example": "Incoming"
+    },
+    "timestamp": {
+      "description": "When the connection or transfer was listed, or when the log line was written. AnyDesk writes these times in UTC.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "authentication": {
+      "description": "How a listed connection was let in: `User` (someone at the machine accepted), `Passwd`, `Token` or `REJECTED`.",
+      "example": "Passwd"
+    },
+    "remote_alias": {
+      "description": "The other side's AnyDesk address, from the connection list.",
+      "example": "ada@ad"
+    },
+    "remote_id": {
+      "description": "The other side's AnyDesk number, from the connection list, or picked out of a log line that names one.",
+      "example": "123456789"
+    },
+    "level": {
+      "description": "The log line's level, its first word.",
+      "example": "info"
+    },
+    "process": {
+      "description": "The part of AnyDesk that wrote the log line.",
+      "example": "gsvc"
+    },
+    "process_id": {
+      "description": "The number of the process that wrote the log line.",
+      "example": "4120"
+    },
+    "thread_id": {
+      "description": "The number of the thread that wrote the log line.",
+      "example": "5236"
+    },
+    "fiber": {
+      "description": "The fiber number, on log lines that have one between the thread and the component.",
+      "example": "3"
+    },
+    "component": {
+      "description": "The component of AnyDesk the log line names, the last word before its dash.",
+      "example": "anynet.any_socket"
+    },
+    "message": {
+      "description": "The text of a log line, with any following lines that have no time of their own. For a file transfer or unreadable list line, the whole line.",
+      "example": "Logged in from 192.0.2.10:52144 on relay 0a1b2c3d."
+    },
+    "remote_address": {
+      "description": "The address a connection came from, taken from a log line that says `Logged in from`.",
+      "example": "192.0.2.10:52144"
+    },
+    "external_address": {
+      "description": "This machine's own address as AnyDesk's servers saw it, taken from a log line that says `External address:`.",
+      "example": "198.51.100.7:6568"
+    }
+  }
+}

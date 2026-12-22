@@ -1,0 +1,169 @@
+{
+  "artifact_id": "safari_history",
+  "row": "One row for each visit to a page, each download Safari still lists, and each span of history that was cleared.",
+  "columns": {
+    "profile": {
+      "description": "`Default`, or the folder name of another Safari profile. For a download in another profile, the profile identifier Safari gives.",
+      "example": "Default"
+    },
+    "record": {
+      "description": "`visit`, `download` or `cleared`.",
+      "example": "visit"
+    },
+    "item_id": {
+      "description": "Safari's number for the page.",
+      "example": "412"
+    },
+    "url": {
+      "description": "The page's address. For a download, where the file came from. For cleared history, the one page removed, where Safari kept it.",
+      "example": "https://example.com/docs/setup"
+    },
+    "domain_expansion": {
+      "description": "The site's name without `www` and its ending.",
+      "example": "example"
+    },
+    "visit_count": {
+      "description": "Visits to the page, as Safari counts them.",
+      "example": "7"
+    },
+    "status_code": {
+      "description": "The server's status for the last load of the page, if kept.",
+      "example": "200"
+    },
+    "visit_id": {
+      "description": "Safari's number for the visit. Empty for a page with no visit left.",
+      "example": "1830"
+    },
+    "visit_time": {
+      "description": "When the page was opened.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "title": {
+      "description": "The page's title at that visit.",
+      "example": "Setup guide"
+    },
+    "load_successful": {
+      "description": "False if the page did not load.",
+      "example": "true"
+    },
+    "http_non_get": {
+      "description": "True if the page was the answer to a form sent, not a plain request.",
+      "example": "false"
+    },
+    "synthesized": {
+      "description": "True if Safari made the visit up itself.",
+      "example": "false"
+    },
+    "redirect_source": {
+      "description": "The number of the visit that redirected to this one.",
+      "example": "1829"
+    },
+    "redirect_source_url": {
+      "description": "The address of that visit's page.",
+      "example": "http://example.com/docs/setup"
+    },
+    "redirect_destination": {
+      "description": "The number of the visit this one redirected to.",
+      "example": "1831"
+    },
+    "redirect_destination_url": {
+      "description": "The address of that visit's page.",
+      "example": "https://example.com/docs/setup/"
+    },
+    "origin": {
+      "description": "0 for a visit made in this Safari. Another number for one brought from another device by iCloud.",
+      "example": "0"
+    },
+    "generation": {
+      "description": "The generation number Safari keeps for the visit or the clearing, as stored.",
+      "example": "12"
+    },
+    "attributes": {
+      "description": "The visit's attributes number, as Safari keeps it.",
+      "example": "0"
+    },
+    "score": {
+      "description": "The visit's score, as Safari keeps it.",
+      "example": "100"
+    },
+    "cleared_from": {
+      "description": "Start of the span of history that was cleared. Empty where everything up to the end was.",
+      "example": "2026-03-01 00:00:00 UTC"
+    },
+    "cleared_to": {
+      "description": "End of the span of history that was cleared.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "download_id": {
+      "description": "Safari's own identifier for the download.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "target_path": {
+      "description": "Where the file was saved, with `~` written out as the person's home.",
+      "example": "/Users/ada/Downloads/report.pdf"
+    },
+    "received_bytes": {
+      "description": "How many bytes were received.",
+      "example": "48213"
+    },
+    "total_bytes": {
+      "description": "How many bytes the file was to be.",
+      "example": "48213"
+    },
+    "start_time": {
+      "description": "When the download was added to Safari's list.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "end_time": {
+      "description": "When the download finished.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "remove_when_done": {
+      "description": "True if Safari was to drop the download from its list once done.",
+      "example": "false"
+    },
+    "sandbox_identifier": {
+      "description": "The sandbox identifier Safari keeps for the download, as stored.",
+      "example": "0A1B2C3D-0000-0000-0000-00000000000C"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder was at `target_path` when the agent looked, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "Size in bytes of the file found there. Empty for a folder.",
+      "example": "48213"
+    },
+    "on_disk_modified": {
+      "description": "When the file found there was last written to.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "MD5 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "SHA-1 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "SHA-256 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "Whether the file found still matches what the table recorded of it. Always empty here, as the table records nothing to compare."
+    }
+  }
+}

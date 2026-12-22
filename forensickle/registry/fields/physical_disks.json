@@ -1,0 +1,54 @@
+{
+  "artifact_id": "physical_disks",
+  "row": "One row for each disk drive attached to the machine at the moment of collection.",
+  "columns": {
+    "disk": {
+      "description": "The disk's name, as the partition table artifact names it.",
+      "example": "PhysicalDrive1"
+    },
+    "disk_index": {
+      "description": "The disk's number, as Windows counts its drives.",
+      "example": "1"
+    },
+    "model": {
+      "description": "The model Windows reports for the drive.",
+      "example": "Example Flash USB Device"
+    },
+    "manufacturer": {
+      "description": "The maker Windows reports for the drive.",
+      "example": "(Standard disk drives)"
+    },
+    "serial_number": {
+      "description": "The drive's serial number, as Windows reports it.",
+      "example": "0A1B2C3D"
+    },
+    "firmware": {
+      "description": "The drive's firmware revision.",
+      "example": "1B2QEXM7"
+    },
+    "interface_type": {
+      "description": "How the drive is connected, as Windows names it, such as `SCSI`, `USB` or `IDE`.",
+      "example": "USB"
+    },
+    "media_type": {
+      "description": "The kind of media Windows reports: fixed, removable or external.",
+      "example": "Removable Media"
+    },
+    "size": {
+      "description": "The drive's size in bytes, as Windows reports it.",
+      "example": "8052964864"
+    },
+    "partitions": {
+      "description": "How many partitions Windows counts on the drive.",
+      "example": "1"
+    },
+    "pnp_device_id": {
+      "description": "The device's identifier, as its records in the registry name it.",
+      "example": "USBSTOR\\DISK&VEN_EXAMPLE&PROD_FLASH\\0A1B2C3D&0"
+    },
+    "status": {
+      "description": "The drive's status as Windows reports it.",
+      "example": "OK"
+    }
+  }
+}

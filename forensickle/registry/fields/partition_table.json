@@ -1,0 +1,86 @@
+{
+  "artifact_id": "partition_table",
+  "row": "One row for each partition on each physical disk, and one for a disk with no partition table that can be read.",
+  "columns": {
+    "disk": {
+      "description": "The physical disk, as Windows names it.",
+      "example": "PhysicalDrive0"
+    },
+    "sector_size": {
+      "description": "The size of a sector in bytes, as the table shows it: 512 or 4096 for GPT, always 512 for MBR.",
+      "example": "512"
+    },
+    "scheme": {
+      "description": "The kind of partition table: `GPT` or `MBR`, or `none` for a disk that is one volume with no table before it.",
+      "example": "GPT"
+    },
+    "disk_id": {
+      "description": "The disk's identifier: a GUID for GPT, the eight hex digits of its signature for MBR.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "table_checksum_ok": {
+      "description": "For GPT, true if the checksums of the header and of the table both match what the header states.",
+      "example": "true"
+    },
+    "index": {
+      "description": "The partition's place in the table, counted from 1. In an MBR, logical partitions are numbered from 5.",
+      "example": "3"
+    },
+    "kind": {
+      "description": "For MBR, `primary` or `logical`. Empty for GPT.",
+      "example": "primary"
+    },
+    "type_id": {
+      "description": "The partition's type: a GUID for GPT, two hex digits for MBR.",
+      "example": "ebd0a0a2-b9e5-4433-87c0-68b6b72699c7"
+    },
+    "type_name": {
+      "description": "What that type is, where it is a known one, such as `Basic data` or `EFI system partition`.",
+      "example": "Basic data"
+    },
+    "partition_id": {
+      "description": "For GPT, the partition's own GUID.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "name": {
+      "description": "For GPT, the partition's name as the table gives it.",
+      "example": "Basic data partition"
+    },
+    "attributes": {
+      "description": "For GPT, the partition's attribute flags, in hexadecimal.",
+      "example": "0x0000000000000000"
+    },
+    "bootable": {
+      "description": "For MBR, true if the partition is marked active.",
+      "example": "false"
+    },
+    "start_sector": {
+      "description": "The sector the partition begins at.",
+      "example": "1026048"
+    },
+    "sectors": {
+      "description": "How long the partition is, in sectors.",
+      "example": "498069504"
+    },
+    "start_offset": {
+      "description": "Where the partition begins, in bytes from the start of the disk.",
+      "example": "525336576"
+    },
+    "size": {
+      "description": "The partition's size in bytes.",
+      "example": "255011586048"
+    },
+    "boot_signature": {
+      "description": "The eight characters in the partition's first sector that name its file system, such as `NTFS`, `-FVE-FS-`, `EXFAT` or `MSDOS5.0`.",
+      "example": "-FVE-FS-"
+    },
+    "content": {
+      "description": "What that first sector makes the partition, in words: `NTFS`, `BitLocker-encrypted volume`, `exFAT`, `FAT`, `ReFS`, or a note that it is all zeros.",
+      "example": "BitLocker-encrypted volume"
+    },
+    "hidden_sectors": {
+      "description": "For NTFS and FAT, how many sectors the boot sector says come before the partition, which should equal `start_sector`.",
+      "example": "1026048"
+    }
+  }
+}

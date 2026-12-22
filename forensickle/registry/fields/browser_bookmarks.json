@@ -1,0 +1,66 @@
+{
+  "artifact_id": "browser_bookmarks",
+  "row": "One row for each bookmark, folder or separator in each bookmarks file, backup copies included.",
+  "columns": {
+    "browser": {
+      "description": "The browser the file belongs to, told from its path, such as `chrome`, `edge`, `brave`, `opera`, `firefox` or `safari`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The name of the browser profile folder the file is in.",
+      "example": "Default"
+    },
+    "backup": {
+      "description": "True for `Bookmarks.bak` and Firefox's backup copies, which hold the bookmarks as they were before later changes.",
+      "example": "false"
+    },
+    "record": {
+      "description": "`bookmark`, `folder` or `separator`.",
+      "example": "bookmark"
+    },
+    "root": {
+      "description": "Which of the browser's own top folders it is under, such as `bookmark_bar`, `other`, `synced`, `toolbar`, `menu`, `unfiled`, `mobile` or `reading_list`.",
+      "example": "bookmark_bar"
+    },
+    "folder": {
+      "description": "The folders it is in, outermost first, with ` / ` between.",
+      "example": "Work / Reference"
+    },
+    "position": {
+      "description": "Its place among the items in the same folder, counted from 0.",
+      "example": "3"
+    },
+    "name": {
+      "description": "The title of the bookmark or folder.",
+      "example": "Example Docs"
+    },
+    "url": {
+      "description": "The address the bookmark points to. Empty for a folder.",
+      "example": "https://example.com/docs"
+    },
+    "date_added": {
+      "description": "When the bookmark or folder was made. Safari keeps it for reading list items only.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "date_modified": {
+      "description": "For a folder, when its contents last changed. For a Firefox bookmark, when it was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "date_last_used": {
+      "description": "When a Chromium bookmark was last opened from the bookmarks, empty if never. For Safari, when a reading list item was last read.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "visit_count": {
+      "description": "How many times the bookmark was visited, which only Edge keeps.",
+      "example": "12"
+    },
+    "guid": {
+      "description": "The browser's own unique identifier for the item.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "bookmark_id": {
+      "description": "The browser's own number for the item within its bookmarks.",
+      "example": "42"
+    }
+  }
+}

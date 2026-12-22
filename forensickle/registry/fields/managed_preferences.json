@@ -1,0 +1,46 @@
+{
+  "artifact_id": "managed_preferences",
+  "row": "One row for each setting in each managed preferences file a configuration profile put on the Mac.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/Library/Managed Preferences/com.example.app.plist"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "com.example.app.plist"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's metadata was last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "412"
+    },
+    "scope": {
+      "description": "`machine` for a setting of the whole Mac, `user` for one in a folder named for a user.",
+      "example": "machine"
+    },
+    "managed_user": {
+      "description": "For a `user` setting, the name of the folder it is in, which is the user it applies to. Empty for `machine`.",
+      "example": "ada"
+    },
+    "domain": {
+      "description": "The program the setting is for: the file's name without `.plist`.",
+      "example": "com.example.app"
+    },
+    "key": {
+      "description": "The setting's name.",
+      "example": "AutoUpdateEnabled"
+    },
+    "value": {
+      "description": "The setting's value, as the file holds it.",
+      "example": "false"
+    }
+  }
+}

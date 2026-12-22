@@ -1,0 +1,50 @@
+{
+  "artifact_id": "event_taps",
+  "row": "One row for each event tap the system lists at the time of collection.",
+  "columns": {
+    "tap_id": {
+      "description": "The system's number for the event tap.",
+      "example": "1804289383"
+    },
+    "enabled": {
+      "description": "True if the tap is switched on.",
+      "example": "true"
+    },
+    "tap_point": {
+      "description": "Where the tap sits: `hid` for events as they come from the device, `session` or `annotated_session`.",
+      "example": "session"
+    },
+    "listen_only": {
+      "description": "True if the tap only watches events, false if it may change them.",
+      "example": "true"
+    },
+    "events_mask": {
+      "description": "The kinds of event the tap asked for, as the number the system keeps.",
+      "example": "7168"
+    },
+    "events": {
+      "description": "The same kinds of event by name, such as `key_down`, `key_up`, `flags_changed` or `left_mouse_down`.",
+      "example": "key_down, key_up, flags_changed"
+    },
+    "keyboard": {
+      "description": "True if key presses or releases are among the events asked for.",
+      "example": "true"
+    },
+    "tapping_pid": {
+      "description": "The process ID of the program that holds the tap.",
+      "example": "612"
+    },
+    "tapping_process": {
+      "description": "The path of the program that holds the tap.",
+      "example": "/Applications/Example Keys.app/Contents/MacOS/Example Keys"
+    },
+    "tapped_pid": {
+      "description": "The process ID of the one program the tap listens to, or 0 for all programs.",
+      "example": "0"
+    },
+    "error": {
+      "description": "Why the system would not list the event taps. Empty when it did.",
+      "example": "the system would not list the event taps: error 1000"
+    }
+  }
+}

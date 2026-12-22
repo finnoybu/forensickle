@@ -1,0 +1,58 @@
+{
+  "artifact_id": "mail_messages",
+  "row": "One row for each message in Mail's index.",
+  "columns": {
+    "message_id": {
+      "description": "The number of the message's row in Mail's index.",
+      "example": "4812"
+    },
+    "subject": {
+      "description": "The subject of the message, with its prefix such as `Re: ` put in front.",
+      "example": "Re: Quarterly figures"
+    },
+    "summary": {
+      "description": "The first words of the message, where the index keeps them.",
+      "example": "Thanks Grace, the figures look right to me."
+    },
+    "sender": {
+      "description": "The address the message was sent from.",
+      "example": "grace@example.com"
+    },
+    "sender_name": {
+      "description": "The name kept beside the sender's address. Empty where there is none.",
+      "example": "Grace Example"
+    },
+    "recipients": {
+      "description": "The addresses the message was sent to, in the order the index keeps them.",
+      "example": "ada@example.com, alan@example.com"
+    },
+    "date_sent": {
+      "description": "When the message was sent.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "date_received": {
+      "description": "When the message was received.",
+      "example": "2026-03-04 09:12:51 UTC"
+    },
+    "mailbox": {
+      "description": "The address of the mailbox the message is filed in, as a URL.",
+      "example": "imap://0A1B2C3D-0000-0000-0000-000000000001/INBOX"
+    },
+    "read": {
+      "description": "True where the message is marked as read.",
+      "example": "true"
+    },
+    "flagged": {
+      "description": "True where the message is flagged.",
+      "example": "false"
+    },
+    "deleted": {
+      "description": "True where the message is marked as deleted.",
+      "example": "false"
+    },
+    "size": {
+      "description": "The size of the message in bytes.",
+      "example": "18233"
+    }
+  }
+}

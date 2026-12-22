@@ -1,0 +1,150 @@
+{
+  "artifact_id": "recent_items",
+  "row": "One row for each item in each recent items or Finder favourites list.",
+  "columns": {
+    "source": {
+      "description": "The list's file, by its full path.",
+      "example": "/Users/ada/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.RecentDocuments.sfl3"
+    },
+    "file_modified": {
+      "description": "When the list was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "list": {
+      "description": "Which list the item is in, from the file's name.",
+      "example": "RecentDocuments"
+    },
+    "list_app": {
+      "description": "For an application's own list of recent documents, the application's identifier.",
+      "example": "com.example.editor"
+    },
+    "list_limit": {
+      "description": "How many items the list is set to keep.",
+      "example": "10"
+    },
+    "position": {
+      "description": "The item's place in the list, counted from 0. The lists of recent things put the newest first.",
+      "example": "0"
+    },
+    "item_id": {
+      "description": "The list's own identifier for the item.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "name": {
+      "description": "The item's name, as the list has it.",
+      "example": "report.docx"
+    },
+    "path": {
+      "description": "The file or folder the item points to, from its bookmark.",
+      "example": "/Users/ada/Documents/report.docx"
+    },
+    "url": {
+      "description": "The address, for an item that is not a file: a server, a Finder tag, or one of the Finder's own places.",
+      "example": "smb://files.example.com/shared"
+    },
+    "display_name": {
+      "description": "The name the Finder showed for the item.",
+      "example": "report.docx"
+    },
+    "target_created": {
+      "description": "When the file or folder was made, as the bookmark records it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "inode": {
+      "description": "The file's number on its volume.",
+      "example": "8675309"
+    },
+    "volume_name": {
+      "description": "The name of the volume the file was on.",
+      "example": "Macintosh HD"
+    },
+    "volume_path": {
+      "description": "Where that volume was mounted.",
+      "example": "/"
+    },
+    "volume_uuid": {
+      "description": "The volume's unique identifier.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000002"
+    },
+    "volume_url": {
+      "description": "The volume's address, as the bookmark records it.",
+      "example": "file:///"
+    },
+    "volume_created": {
+      "description": "When the volume was made.",
+      "example": "2025-01-15 12:00:00 UTC"
+    },
+    "volume_size": {
+      "description": "The volume's size, as the number the bookmark records.",
+      "example": "494384795648"
+    },
+    "volume_is_boot": {
+      "description": "True if it was the volume the Mac started from.",
+      "example": "true"
+    },
+    "bookmark_user": {
+      "description": "The name of the account the bookmark was made by.",
+      "example": "ada"
+    },
+    "bookmark_uid": {
+      "description": "The numeric ID of the account the bookmark was made by.",
+      "example": "501"
+    },
+    "hidden": {
+      "description": "True if the list marks the item as hidden.",
+      "example": "false"
+    },
+    "pinned": {
+      "description": "True if the list marks the item as pinned.",
+      "example": "false"
+    },
+    "last_seen": {
+      "description": "When the Finder last saw a volume or server.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "special_item": {
+      "description": "The Finder's own name for one of its places, where the item is one.",
+      "example": "com.apple.LSSharedFileList.IsHome"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at `path` now, false if not. Empty if nobody looked, as when parsed away from the machine.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size in bytes of the file found there now.",
+      "example": "20480"
+    },
+    "on_disk_modified": {
+      "description": "When the contents of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed: contents, name, attributes or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 of the file found there now. Empty if it could not be read or was too large to hash.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 of the file found there now.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 of the file found there now.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "on_disk_unchanged": {
+      "description": "Whether what the list recorded about the file still matches it. Always empty here, as the list records nothing to compare.",
+      "example": "true"
+    }
+  }
+}

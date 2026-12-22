@@ -1,0 +1,161 @@
+{
+  "artifact_id": "scheduled_tasks",
+  "row": "One row for each action of each scheduled task, or one row for a task that has no actions.",
+  "columns": {
+    "task": {
+      "description": "The task as Task Scheduler names it: the file's place under the `Tasks` folder.",
+      "example": "\\Example\\Updater"
+    },
+    "uri": {
+      "description": "The name the task's file gives itself. It should be the same as `task`.",
+      "example": "\\Example\\Updater"
+    },
+    "author": {
+      "description": "The author the task names.",
+      "example": "DESKTOP-EXAMPLE\\ada"
+    },
+    "description": {
+      "description": "The task's description of itself.",
+      "example": "Keeps Example software up to date."
+    },
+    "version": {
+      "description": "The version of the task format, from the file's outermost element.",
+      "example": "1.4"
+    },
+    "registered": {
+      "description": "The date the task gives for its creation, exactly as written. One without a time zone is in the machine's local time.",
+      "example": "2026-03-04T10:12:44.1234567"
+    },
+    "registered_source": {
+      "description": "The source the task names for itself in its registration details, as written.",
+      "example": "Example Updater"
+    },
+    "security_descriptor": {
+      "description": "Who may read and run the task, in SDDL, where the file gives one.",
+      "example": "D:(A;;FA;;;BA)(A;;FA;;;SY)"
+    },
+    "enabled": {
+      "description": "False for a task that is switched off. True unless the file says otherwise.",
+      "example": "true"
+    },
+    "hidden": {
+      "description": "True for a task that Task Scheduler does not show unless asked to.",
+      "example": "false"
+    },
+    "user_id": {
+      "description": "The account the task runs as, as written: a SID or a name.",
+      "example": "S-1-5-18"
+    },
+    "group_id": {
+      "description": "The group the task runs as, as written: a SID or a name.",
+      "example": "S-1-5-32-545"
+    },
+    "logon_type": {
+      "description": "How the task signs in, as written, such as `Password`, `InteractiveToken` or `ServiceAccount`.",
+      "example": "InteractiveToken"
+    },
+    "run_level": {
+      "description": "The task's run level as written. `HighestAvailable` is a task that runs elevated.",
+      "example": "HighestAvailable"
+    },
+    "triggers": {
+      "description": "What sets the task off, one item each: the kind of trigger and everything the file says about it.",
+      "example": "logon: Enabled=true, daily: StartBoundary=2026-03-04T09:00:00"
+    },
+    "settings": {
+      "description": "The task's other settings, by name, as the file gives them.",
+      "example": "{\"MultipleInstancesPolicy\": \"IgnoreNew\", \"ExecutionTimeLimit\": \"PT72H\"}"
+    },
+    "action_index": {
+      "description": "Which of the task's actions this row is, counted from 1. Empty for a task with none.",
+      "example": "1"
+    },
+    "action_count": {
+      "description": "How many actions the task has.",
+      "example": "2"
+    },
+    "action_type": {
+      "description": "What the action does: `exec` (run a program), `com_handler` (call a registered component), `send_email` or `show_message`.",
+      "example": "exec"
+    },
+    "command": {
+      "description": "For `exec`, the program to run, as written.",
+      "example": "\"C:\\Program Files\\Example\\updater.exe\""
+    },
+    "arguments": {
+      "description": "For `exec`, the arguments the program is given, as written.",
+      "example": "/silent /check"
+    },
+    "working_directory": {
+      "description": "For `exec`, the folder the program is started in, as written.",
+      "example": "C:\\Program Files\\Example"
+    },
+    "binary": {
+      "description": "For `exec`, the program `command` names, as an ordinary full path.",
+      "example": "C:\\Program Files\\Example\\updater.exe"
+    },
+    "com_class_id": {
+      "description": "For `com_handler`, the component's class identifier, in lower case without braces.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "com_data": {
+      "description": "For `com_handler`, the data the component is handed.",
+      "example": "$(Arg0)"
+    },
+    "file_created": {
+      "description": "When the task's file was made, as the file system has it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "file_modified": {
+      "description": "When the task's file was last written, which is when the task was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the task file's file system record was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the task's file in bytes.",
+      "example": "3542"
+    },
+    "on_disk_found": {
+      "description": "True if the file at `binary` was on the machine when it was collected, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size of that file in bytes, as found at collection.",
+      "example": "183296"
+    },
+    "on_disk_modified": {
+      "description": "When that file's contents last changed, as found at collection.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_created": {
+      "description": "When that file was made, as found at collection.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When that file was last read, as found at collection.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When that file's file system record last changed, as found at collection.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 of that file, as found at collection. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 of that file, as found at collection. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 of that file, as found at collection. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "on_disk_unchanged": {
+      "description": "Always empty here: the artifact records nothing about the file that could be checked against it."
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "artifact_id": "local_groups",
+  "row": "One row for each of the machine's own groups. On Linux a group found in only one of `/etc/group` and `/etc/gshadow` has a row of its own.",
+  "columns": {
+    "hive_state": {
+      "description": "On Windows, how the hive was read: `clean`, `logs_replayed` where its transaction logs were applied, or `logs_missing` where they were needed and not all found.",
+      "example": "clean"
+    },
+    "domain": {
+      "description": "On Windows, where the group is kept: `Builtin` for the groups Windows comes with, `Account` for the rest.",
+      "example": "Builtin"
+    },
+    "rid": {
+      "description": "On Windows, the group's number: 544 is Administrators.",
+      "example": "544"
+    },
+    "sid": {
+      "description": "On Windows, the group's security identifier: `S-1-5-32-` and its number for a built-in group, the machine's SID and its number for another.",
+      "example": "S-1-5-32-544"
+    },
+    "name": {
+      "description": "On Windows, the group's name. On macOS and Linux, the name of the file the row was read from.",
+      "example": "Administrators"
+    },
+    "comment": {
+      "description": "The description kept with the group. On Windows and macOS only.",
+      "example": "Administrators have complete and unrestricted access to the computer"
+    },
+    "member_count": {
+      "description": "On Windows, how many members the group says it has.",
+      "example": "2"
+    },
+    "members": {
+      "description": "The group's members. On Windows, their SIDs in the order stored, joined by commas. On macOS and Linux, their short names.",
+      "example": "ada, grace"
+    },
+    "member_names": {
+      "description": "On Windows, the members by name where one is the machine's own account or one every Windows machine has, by SID otherwise.",
+      "example": "Administrator, ada"
+    },
+    "key_path": {
+      "description": "On Windows, the group's registry key in the SAM hive.",
+      "example": "SAM\\Domains\\Builtin\\Aliases\\00000220"
+    },
+    "key_last_write": {
+      "description": "On Windows, when the group's key was last written, which as a rule is when a member was added or removed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "machine_sid": {
+      "description": "On Windows, the machine's own SID, which its accounts' and groups' SIDs begin with.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333"
+    },
+    "path": {
+      "description": "On macOS and Linux, the file the row was read from, by its full path.",
+      "example": "/etc/group"
+    },
+    "file_accessed": {
+      "description": "On macOS and Linux, when the file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "On macOS and Linux, when the file's inode last changed, as the file system has it.",
+      "example": "2026-01-15 08:02:11 UTC"
+    },
+    "file_size": {
+      "description": "On macOS and Linux, the size of the file in bytes.",
+      "example": "912"
+    },
+    "group_name": {
+      "description": "On macOS and Linux, the group's name.",
+      "example": "staff"
+    },
+    "gid": {
+      "description": "On macOS and Linux, the group's number.",
+      "example": "20"
+    },
+    "full_name": {
+      "description": "On macOS, the group's longer name, as shown to people.",
+      "example": "Staff"
+    },
+    "generated_uid": {
+      "description": "On macOS, the identifier the system made for the group.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000014"
+    },
+    "member_uids": {
+      "description": "On macOS, the generated identifiers of the group's members.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "nested_groups": {
+      "description": "On macOS, the generated identifiers of the groups within this one.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000050"
+    },
+    "system_group": {
+      "description": "True for one of the system's own groups. On macOS, a number under 500 or a name beginning with `_`. On Linux, a number under 1000 or 65534.",
+      "example": "true"
+    },
+    "other_keys": {
+      "description": "On macOS, the names of what else the group's file holds.",
+      "example": "passwd, record_daemon_version"
+    },
+    "administrators": {
+      "description": "On Linux, the group's administrators, from `/etc/gshadow`.",
+      "example": "ada"
+    },
+    "password_state": {
+      "description": "On Linux, how the group's password stands, from `/etc/gshadow`: `set`, `locked`, `none` or `empty`.",
+      "example": "none"
+    },
+    "password_hash": {
+      "description": "On Linux, the group's password hash as stored, without a locking `!`.",
+      "example": "$6$1111111111111111$2222222222222222222222222222222222222222222"
+    },
+    "in_group": {
+      "description": "On Linux, true where the group is in `/etc/group`.",
+      "example": "true"
+    },
+    "in_gshadow": {
+      "description": "On Linux, true where the group is in `/etc/gshadow`.",
+      "example": "true"
+    }
+  }
+}

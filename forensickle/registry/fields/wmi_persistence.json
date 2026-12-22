@@ -1,0 +1,97 @@
+{
+  "artifact_id": "wmi_persistence",
+  "row": "One row for each WMI event filter, consumer, filter-to-consumer binding and timer found in any WMI namespace.",
+  "columns": {
+    "record": {
+      "description": "`binding`, `filter`, `consumer` or `timer`. A binding row also carries its filter's query and its consumer's action.",
+      "example": "binding"
+    },
+    "namespace": {
+      "description": "The WMI namespace the object is kept in.",
+      "example": "ROOT\\subscription"
+    },
+    "class": {
+      "description": "The object's WMI class. For a consumer it says what kind it is, such as `CommandLineEventConsumer` or `ActiveScriptEventConsumer`.",
+      "example": "CommandLineEventConsumer"
+    },
+    "name": {
+      "description": "The object's name, or a timer's ID. Empty for a binding, which has none of its own.",
+      "example": "Updater"
+    },
+    "path": {
+      "description": "The object's own path in WMI.",
+      "example": "\\\\ADA-PC\\ROOT\\subscription:CommandLineEventConsumer.Name=\"Updater\""
+    },
+    "creator_sid": {
+      "description": "The security identifier of the account that created the object.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "bound": {
+      "description": "For a filter or consumer, true if a binding uses it. Empty for bindings and timers.",
+      "example": "true"
+    },
+    "filter": {
+      "description": "For a binding, the name of the filter it joins.",
+      "example": "UpdaterFilter"
+    },
+    "filter_namespace": {
+      "description": "For a binding, the namespace that filter is in.",
+      "example": "ROOT\\subscription"
+    },
+    "consumer": {
+      "description": "For a binding, the name of the consumer it joins.",
+      "example": "Updater"
+    },
+    "consumer_class": {
+      "description": "For a binding, the class of that consumer.",
+      "example": "CommandLineEventConsumer"
+    },
+    "consumer_namespace": {
+      "description": "For a binding, the namespace that consumer is in.",
+      "example": "ROOT\\subscription"
+    },
+    "query": {
+      "description": "The filter's query: the question asked of the system that sets the consumer off.",
+      "example": "SELECT * FROM __InstanceModificationEvent WITHIN 60 WHERE TargetInstance ISA 'Win32_PerfFormattedData_PerfOS_System'"
+    },
+    "query_language": {
+      "description": "The language the filter's query is written in.",
+      "example": "WQL"
+    },
+    "event_namespace": {
+      "description": "The namespace the filter's query is asked of.",
+      "example": "root\\cimv2"
+    },
+    "command_line": {
+      "description": "For a command-line consumer, the command line it runs.",
+      "example": "powershell.exe -NoProfile -File C:\\ProgramData\\update.ps1"
+    },
+    "executable_path": {
+      "description": "For a command-line consumer, the program it names to run.",
+      "example": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+    },
+    "working_directory": {
+      "description": "For a command-line consumer, the folder the command is run in.",
+      "example": "C:\\ProgramData"
+    },
+    "script_engine": {
+      "description": "For a script consumer, the scripting engine that runs the script.",
+      "example": "VBScript"
+    },
+    "script_text": {
+      "description": "For a script consumer, the script itself.",
+      "example": "Set s = CreateObject(\"WScript.Shell\"): s.Run \"calc.exe\""
+    },
+    "script_file": {
+      "description": "For a script consumer, the file the script is in, where it is not given as text.",
+      "example": "C:\\ProgramData\\update.vbs"
+    },
+    "properties": {
+      "description": "Every property of the object as WMI gave it, by name, without the creator's identifier."
+    },
+    "error": {
+      "description": "For a binding, which of its filter and consumer was not found. Empty otherwise.",
+      "example": "not found: its consumer"
+    }
+  }
+}

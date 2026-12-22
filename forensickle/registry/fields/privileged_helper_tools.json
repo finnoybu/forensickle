@@ -1,0 +1,34 @@
+{
+  "artifact_id": "privileged_helper_tools",
+  "row": "One row for each program in the folder of privileged helper tools.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/Library/PrivilegedHelperTools/com.example.helper"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "com.example.helper"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's metadata was last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "412"
+    },
+    "kind": {
+      "description": "What kind of program the file is, by how it begins: `mach_o`, `universal`, `script` or `other`.",
+      "example": "mach_o"
+    },
+    "sha256": {
+      "description": "The SHA-256 of the whole file.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  }
+}

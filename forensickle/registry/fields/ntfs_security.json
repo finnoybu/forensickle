@@ -1,0 +1,90 @@
+{
+  "artifact_id": "ntfs_security",
+  "row": "One row for each security descriptor (set of file permissions) NTFS keeps in a drive's `$Secure:$SDS` store.",
+  "columns": {
+    "source": {
+      "description": "The `$Secure:$SDS` stream the descriptor was read from, which names its drive.",
+      "example": "C:\\$Secure:$SDS"
+    },
+    "offset": {
+      "description": "Where the descriptor's entry begins in the stream, in bytes from its start.",
+      "example": "1024"
+    },
+    "security_id": {
+      "description": "The descriptor's number, the one a file's record in the file table and the change journal refer to it by.",
+      "example": "268"
+    },
+    "hash": {
+      "description": "The hash NTFS stored with the descriptor, in hex.",
+      "example": "0x1a2b3c4d"
+    },
+    "hash_matches": {
+      "description": "True if that stored hash is the hash of the descriptor as read. False where the descriptor is not what was stored.",
+      "example": "true"
+    },
+    "copy_matches": {
+      "description": "True if the copy NTFS keeps of the entry is the same. Empty where the stream has no copy of it.",
+      "example": "true"
+    },
+    "read_from_copy": {
+      "description": "True where the entry itself could not be read and its copy was read in its place.",
+      "example": "false"
+    },
+    "length": {
+      "description": "The entry's length in bytes, with its 20-byte header.",
+      "example": "140"
+    },
+    "owner_sid": {
+      "description": "The security identifier of the descriptor's owner.",
+      "example": "S-1-5-18"
+    },
+    "owner_name": {
+      "description": "The owner's name, given only for the accounts every Windows machine has.",
+      "example": "NT AUTHORITY\\SYSTEM"
+    },
+    "group_sid": {
+      "description": "The security identifier of the descriptor's primary group.",
+      "example": "S-1-5-32-544"
+    },
+    "group_name": {
+      "description": "The group's name, given only for the accounts every Windows machine has.",
+      "example": "BUILTIN\\Administrators"
+    },
+    "control": {
+      "description": "The descriptor's control flags in words, such as `dacl_present`, `dacl_protected`, `dacl_auto_inherited`, `self_relative`.",
+      "example": "dacl_present, dacl_auto_inherited, self_relative"
+    },
+    "control_flags": {
+      "description": "The same control flags as the number stored.",
+      "example": "33796"
+    },
+    "dacl": {
+      "description": "Who may do what, one line per entry, in words. `no access control` where everyone is given every right. Empty where the descriptor has no such list.",
+      "example": "allow NT AUTHORITY\\SYSTEM (S-1-5-18): full control; applies to this folder, subfolders and files"
+    },
+    "dacl_entries": {
+      "description": "How many entries the `dacl` has.",
+      "example": "3"
+    },
+    "sacl": {
+      "description": "What is audited, and the integrity level, one line per entry, in words.",
+      "example": "integrity level Mandatory Label\\Low Mandatory Level (S-1-16-4096): no write up; applies to this object only"
+    },
+    "sacl_entries": {
+      "description": "How many entries the `sacl` has.",
+      "example": "1"
+    },
+    "sddl": {
+      "description": "The whole descriptor in Windows' own text form (SDDL), as `icacls /save` or `Get-Acl` give it. Empty where a part could not be read.",
+      "example": "O:SYG:BAD:PAI(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
+    },
+    "note": {
+      "description": "Anything in the descriptor that could not be read, in words. Empty when all of it was.",
+      "example": "the DACL runs past the end of the descriptor"
+    },
+    "descriptor_length": {
+      "description": "The length in bytes of the descriptor alone, without the entry's header.",
+      "example": "120"
+    }
+  }
+}

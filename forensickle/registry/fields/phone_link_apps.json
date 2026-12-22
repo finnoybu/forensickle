@@ -1,0 +1,38 @@
+{
+  "artifact_id": "phone_link_apps",
+  "row": "One row for each app on a linked phone, or one for each of its settings where it has several.",
+  "columns": {
+    "device": {
+      "description": "The name of the folder Phone Link keeps this phone's databases in, which stands for the phone.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "app_name": {
+      "description": "The app's name.",
+      "example": "Example Chat"
+    },
+    "package_name": {
+      "description": "The app's package name on the phone.",
+      "example": "com.example.chat"
+    },
+    "version": {
+      "description": "The app's version.",
+      "example": "4.2.1"
+    },
+    "setting_key": {
+      "description": "The key the setting is filed under, which is the app's package name. Empty for an app with no setting.",
+      "example": "com.example.chat"
+    },
+    "setting_group_id": {
+      "description": "The number of the group the setting belongs to, as stored.",
+      "example": "1"
+    },
+    "setting_type": {
+      "description": "The setting's type, as the number stored.",
+      "example": "0"
+    },
+    "setting_value": {
+      "description": "The setting's value, as stored.",
+      "example": "1"
+    }
+  }
+}

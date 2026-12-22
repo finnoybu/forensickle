@@ -1,0 +1,58 @@
+{
+  "artifact_id": "arp_cache",
+  "row": "One row for each neighbour in the machine's ARP (IPv4) and neighbour (IPv6) cache at the moment of collection.",
+  "columns": {
+    "interface_index": {
+      "description": "The number of the network interface the neighbour was seen on.",
+      "example": "12"
+    },
+    "interface_alias": {
+      "description": "On Windows, the name Windows shows for that interface.",
+      "example": "Ethernet"
+    },
+    "address": {
+      "description": "The neighbour's IP address.",
+      "example": "192.0.2.10"
+    },
+    "family": {
+      "description": "`ipv4` or `ipv6`.",
+      "example": "ipv4"
+    },
+    "mac": {
+      "description": "The neighbour's hardware address. Empty where none has been learned.",
+      "example": "00:00:5e:00:53:1a"
+    },
+    "state": {
+      "description": "On Windows, how fresh the entry is: `reachable`, `stale`, `delay`, `probe`, `incomplete`, `unreachable`, or `permanent` (set, never learned).",
+      "example": "reachable"
+    },
+    "is_router": {
+      "description": "True if the neighbour has said it routes traffic.",
+      "example": "false"
+    },
+    "is_unreachable": {
+      "description": "On Windows, true if Windows has marked the neighbour as not answering.",
+      "example": "false"
+    },
+    "last_reachable_ms_ago": {
+      "description": "On Windows, how many milliseconds before collection Windows last had word from the neighbour, or last failed to. Empty for a permanent entry.",
+      "example": "1500"
+    },
+    "interface": {
+      "description": "On macOS, the name of that interface.",
+      "example": "en0"
+    },
+    "permanent": {
+      "description": "On macOS, true for an entry that has no expiry time.",
+      "example": "false"
+    },
+    "expires": {
+      "description": "On macOS, when the kernel will drop the entry. Empty for a permanent one.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "flags": {
+      "description": "On macOS, the entry's route flags by name, such as `up`, `host`, `static`, `was_cloned`, `router`.",
+      "example": "up, host, was_cloned"
+    }
+  }
+}

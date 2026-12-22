@@ -1,0 +1,129 @@
+{
+  "artifact_id": "amcache_programs",
+  "row": "One row for each program under `Root\\InventoryApplication` in the Amcache hive.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "key_name": {
+      "description": "Name of the program's registry key.",
+      "example": "0000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "key_last_write": {
+      "description": "When the program's registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "program_id": {
+      "description": "The identifier Windows gave the program, which file rows refer to it by.",
+      "example": "0000aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "name": {
+      "description": "The program's name.",
+      "example": "Example Report Tool"
+    },
+    "version": {
+      "description": "The program's version.",
+      "example": "1.2.3"
+    },
+    "publisher": {
+      "description": "The program's publisher.",
+      "example": "Example Corp"
+    },
+    "install_date": {
+      "description": "The program's install date (`InstallDate`). A date alone is given as midnight.",
+      "example": "2026-03-04 00:00:00 UTC"
+    },
+    "msi_install_date": {
+      "description": "The install date Windows recorded as `MsiInstallDate`.",
+      "example": "2026-03-04 00:00:00 UTC"
+    },
+    "install_date_arp_last_modified": {
+      "description": "The install date Windows recorded as `InstallDateArpLastModified`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "install_date_msi": {
+      "description": "The install date Windows recorded as `InstallDateMsi`.",
+      "example": "2026-03-04 00:00:00 UTC"
+    },
+    "install_date_from_link_file": {
+      "description": "The install date Windows recorded as `InstallDateFromLinkFile`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "os_version_at_install_time": {
+      "description": "The Windows version when the program was installed, as recorded.",
+      "example": "10.0.0.26100"
+    },
+    "inventory_source": {
+      "description": "Where Windows' inventory found the program (its `Source` value).",
+      "example": "AddRemoveProgram"
+    },
+    "type": {
+      "description": "The `Type` value Windows recorded for the program.",
+      "example": "Application"
+    },
+    "store_app_type": {
+      "description": "The `StoreAppType` value Windows recorded, for a store app.",
+      "example": "Provisioned"
+    },
+    "language": {
+      "description": "The program's language number, as Windows recorded it.",
+      "example": "1033"
+    },
+    "hidden_arp": {
+      "description": "True or false, from the `HiddenArp` value Windows recorded.",
+      "example": "false"
+    },
+    "inbox_modern_app": {
+      "description": "True or false, from the `InboxModernApp` value Windows recorded.",
+      "example": "false"
+    },
+    "manufacturer": {
+      "description": "The `Manufacturer` value Windows recorded.",
+      "example": "Example Corp"
+    },
+    "msi_package_code": {
+      "description": "The package code of the program's Windows Installer package.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000005}"
+    },
+    "msi_product_code": {
+      "description": "The product code of the program's Windows Installer package.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000006}"
+    },
+    "package_full_name": {
+      "description": "Full name of the package, for a packaged app.",
+      "example": "Example.Report_1.2.3.0_x64__abcdefgh12345"
+    },
+    "manifest_path": {
+      "description": "Path of the package's manifest, as Windows recorded it.",
+      "example": "C:\\Program Files\\WindowsApps\\Example.Report_1.2.3.0_x64__abcdefgh12345\\AppxManifest.xml"
+    },
+    "bundle_manifest_path": {
+      "description": "Path of the bundle's manifest, as Windows recorded it.",
+      "example": "C:\\Program Files\\WindowsApps\\Example.Report_1.2.3.0_neutral_~_abcdefgh12345\\AppxMetadata\\AppxBundleManifest.xml"
+    },
+    "program_instance_id": {
+      "description": "The `ProgramInstanceId` value Windows recorded.",
+      "example": "0000bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "registry_key_path": {
+      "description": "The registry key Windows found the program's installation under.",
+      "example": "HKEY_LOCAL_MACHINE\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\ExampleReport"
+    },
+    "root_dir_path": {
+      "description": "The folder the program is installed in.",
+      "example": "C:\\Program Files\\Example Report"
+    },
+    "uninstall_string": {
+      "description": "The command that removes the program.",
+      "example": "\"C:\\Program Files\\Example Report\\uninstall.exe\""
+    },
+    "user_sid": {
+      "description": "The `UserSid` value Windows recorded for the program, not the owner of the hive.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "other": {
+      "description": "Any value on the key that has no column of its own, by name, and any date that could not be read, as Windows stored it."
+    }
+  }
+}

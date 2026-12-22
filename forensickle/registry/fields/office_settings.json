@@ -1,0 +1,26 @@
+{
+  "artifact_id": "office_settings",
+  "row": "One row for each value in Office's settings database on a Mac, and one for each key that has no value.",
+  "columns": {
+    "key": {
+      "description": "The key's path, its parts joined with `\\`.",
+      "example": "Software\\Microsoft\\Office\\16.0\\Word\\File MRU"
+    },
+    "key_modified": {
+      "description": "When the key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "The value's name. Empty for a key's default value, and on the row of a key with no value.",
+      "example": "Item 1"
+    },
+    "value_type": {
+      "description": "The value's type: `REG_SZ`, `REG_EXPAND_SZ`, `REG_BINARY`, `REG_DWORD`, `REG_MULTI_SZ`, `REG_QWORD`, or the number of another type.",
+      "example": "REG_SZ"
+    },
+    "value": {
+      "description": "The value: text as it is, a number as a number, bytes as hex (the first 256, then the count where there are more).",
+      "example": "/Users/ada/Documents/budget.docx"
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "artifact_id": "browser_cookies",
+  "row": "One row for each cookie a browser profile holds.",
+  "columns": {
+    "browser": {
+      "description": "The browser the row is from, worked out from the file's folder: `chrome`, `edge`, `brave`, `opera`, `firefox`, or on macOS `safari`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The browser profile the file belongs to, by the name of its folder.",
+      "example": "Default"
+    },
+    "cookie_id": {
+      "description": "The cookie's number in Firefox's database. Empty for the other browsers, which give none.",
+      "example": "42"
+    },
+    "host": {
+      "description": "The site the cookie is for. A leading dot means its subdomains too.",
+      "example": ".example.com"
+    },
+    "name": {
+      "description": "The cookie's name.",
+      "example": "session_id"
+    },
+    "path": {
+      "description": "The part of the site the cookie is sent to.",
+      "example": "/"
+    },
+    "value": {
+      "description": "What the cookie holds, where the browser stores it in the clear, as Firefox and Safari do. Empty where the Chromium browsers store it encrypted.",
+      "example": "a1b2c3d4"
+    },
+    "encrypted": {
+      "description": "True where the value is stored encrypted, which is not undone. Always false for Firefox and Safari.",
+      "example": "true"
+    },
+    "value_size": {
+      "description": "The size of the stored value in bytes: of the encrypted value where there is one, else of the plain value.",
+      "example": "83"
+    },
+    "created": {
+      "description": "When the cookie was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "last_accessed": {
+      "description": "When the cookie was last used. Empty for Safari.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_updated": {
+      "description": "When the cookie was last changed. Chromium browsers only.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "expires": {
+      "description": "When the cookie is due to expire.",
+      "example": "2027-03-04 09:12:44 UTC"
+    },
+    "secure": {
+      "description": "True if the cookie is sent only over HTTPS.",
+      "example": "true"
+    },
+    "http_only": {
+      "description": "True if the cookie is kept from scripts on the page.",
+      "example": "false"
+    },
+    "has_expires": {
+      "description": "True if the cookie has an expiry time. Empty for Firefox.",
+      "example": "true"
+    },
+    "persistent": {
+      "description": "False for a cookie meant to last only until the browser is closed. Chromium browsers only.",
+      "example": "true"
+    },
+    "same_site": {
+      "description": "The cookie's same-site rule: `unspecified`, `none`, `lax` or `strict`. Empty for Safari.",
+      "example": "lax"
+    },
+    "priority": {
+      "description": "The cookie's priority: `low`, `medium` or `high`. Chromium browsers only.",
+      "example": "medium"
+    },
+    "source_scheme": {
+      "description": "How the page that set the cookie was reached: `unset`, `http` or `https`. Chromium browsers only.",
+      "example": "https"
+    },
+    "source_port": {
+      "description": "The port of the page that set the cookie. Chromium browsers only.",
+      "example": "443"
+    },
+    "partition": {
+      "description": "The site the cookie is held apart for, where it is. For Firefox, the cookie's origin attributes, which name the container or the site.",
+      "example": "https://example.com"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "artifact_id": "notification_handlers",
+  "row": "One row for each app registered to raise notifications in an account's notification database.",
+  "columns": {
+    "record_id": {
+      "description": "The app's number in the database, which notifications name as their `handler_id`.",
+      "example": "58"
+    },
+    "application": {
+      "description": "The name the app is registered under.",
+      "example": "Example.MailApp_1a2b3c4d5e6f7!App"
+    },
+    "parent": {
+      "description": "The app this one belongs to, where it has one.",
+      "example": "Example.MailApp_1a2b3c4d5e6f7"
+    },
+    "handler_type": {
+      "description": "What kind of handler the app is registered as, as stored.",
+      "example": "app:immersive"
+    },
+    "wns_id": {
+      "description": "The app's identifier with the Windows push notification service.",
+      "example": "Example.MailApp_1a2b3c4d5e6f7"
+    },
+    "wnf_event_name": {
+      "description": "The Windows notification state name stored for the app, where it has one.",
+      "example": "41C64E6DA3BC0000"
+    },
+    "created_time": {
+      "description": "When the app was registered for notifications.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified_time": {
+      "description": "When the app's registration was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "channel_id": {
+      "description": "The identifier of the app's push channel, where it has one.",
+      "example": "1111111111111111111"
+    },
+    "channel_uri": {
+      "description": "The address a service sends the app's push notifications to.",
+      "example": "https://push.example.com/?token=AwYAAAB0000"
+    },
+    "channel_created": {
+      "description": "When the push channel was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "channel_expiry": {
+      "description": "When the push channel expires.",
+      "example": "2026-04-03 09:12:44 UTC"
+    }
+  }
+}

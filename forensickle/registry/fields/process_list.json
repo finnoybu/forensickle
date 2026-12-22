@@ -1,0 +1,242 @@
+{
+  "artifact_id": "process_list",
+  "row": "One row for each process running at the moment of collection.",
+  "columns": {
+    "pid": {
+      "description": "The process's number.",
+      "example": "4812"
+    },
+    "name": {
+      "description": "The process's name. On Linux the kernel cuts it at 15 characters.",
+      "example": "example-agent"
+    },
+    "path": {
+      "description": "The executable's full path. On macOS, the file the kernel is running, with any link followed. Empty for a Linux kernel thread.",
+      "example": "/usr/local/bin/example-agent"
+    },
+    "command_line": {
+      "description": "The command line the process was started with, quoting included.",
+      "example": "\"C:\\Program Files\\Example\\agent.exe\" --service"
+    },
+    "parent_pid": {
+      "description": "The number of the process's parent.",
+      "example": "612"
+    },
+    "parent": {
+      "description": "The parent's name, where the process with that number is still the one that started this one.",
+      "example": "launchd"
+    },
+    "user": {
+      "description": "The account that owns the process. On Windows as `DOMAIN\\name`.",
+      "example": "EXAMPLE\\ada"
+    },
+    "user_id": {
+      "description": "The owner's SID on Windows, its user number on macOS and Linux.",
+      "example": "501"
+    },
+    "session_id": {
+      "description": "The session the process belongs to.",
+      "example": "1"
+    },
+    "created": {
+      "description": "When the process started. On Linux to the nearest second.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "terminated": {
+      "description": "On Windows, when a process exited that is still listed because something holds a handle to it. Empty while it runs.",
+      "example": "2026-03-04 09:40:02 UTC"
+    },
+    "state": {
+      "description": "The process's state. On Windows always `running`. On macOS and Linux the kernel's state in lower case, `zombie` for one that has ended.",
+      "example": "running"
+    },
+    "memory": {
+      "description": "The process's resident memory, its working set, in bytes.",
+      "example": "48234496"
+    },
+    "threads": {
+      "description": "How many threads the process has.",
+      "example": "12"
+    },
+    "handles": {
+      "description": "On Windows, how many handles the process has open. On macOS, the count of files, sockets, pipes and the like it has open. Empty on Linux.",
+      "example": "311"
+    },
+    "cpu_time_ms": {
+      "description": "The processor time the process has used in all, in milliseconds.",
+      "example": "15420"
+    },
+    "user_time_ms": {
+      "description": "The part of that time spent in the process's own code, in milliseconds. On Windows and macOS only.",
+      "example": "11200"
+    },
+    "kernel_time_ms": {
+      "description": "The part of that time spent in the kernel on its behalf, in milliseconds. On Windows and macOS only.",
+      "example": "4220"
+    },
+    "bytes_read": {
+      "description": "The bytes the process has read in all.",
+      "example": "73400320"
+    },
+    "bytes_write": {
+      "description": "The bytes the process has written in all.",
+      "example": "10485760"
+    },
+    "read_operations": {
+      "description": "On Windows, how many read calls the process has made.",
+      "example": "5120"
+    },
+    "write_operations": {
+      "description": "On Windows, how many write calls the process has made.",
+      "example": "2048"
+    },
+    "elevated": {
+      "description": "On Windows, true where the process's token is elevated.",
+      "example": "false"
+    },
+    "integrity_level": {
+      "description": "On Windows, the token's integrity level: `untrusted`, `low`, `medium`, `medium_plus`, `high`, `system` or `protected`.",
+      "example": "medium"
+    },
+    "primary_group": {
+      "description": "On Windows, the SID of the token's primary group.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-513"
+    },
+    "profile_dir": {
+      "description": "On Windows, the profile folder of the account that owns the process.",
+      "example": "C:\\Users\\ada"
+    },
+    "groups": {
+      "description": "On Windows, the groups in the process's token, each with its SID, name and attributes.",
+      "example": "S-1-5-32-545 BUILTIN\\Users enabled"
+    },
+    "privileges": {
+      "description": "On Windows, the privileges in the process's token, each with its name and attributes.",
+      "example": "SeChangeNotifyPrivilege enabled"
+    },
+    "working_directory": {
+      "description": "On macOS and Linux, the folder the process is working in.",
+      "example": "/Users/ada/projects"
+    },
+    "root_directory": {
+      "description": "On macOS and Linux, the folder the process has as its root.",
+      "example": "/"
+    },
+    "group_id": {
+      "description": "On macOS and Linux, the number of the group the process runs as.",
+      "example": "20"
+    },
+    "effective_user_id": {
+      "description": "On macOS and Linux, the number of the user whose rights the process has.",
+      "example": "0"
+    },
+    "effective_group_id": {
+      "description": "On macOS and Linux, the number of the group whose rights the process has.",
+      "example": "20"
+    },
+    "saved_user_id": {
+      "description": "On macOS and Linux, the user number the process may go back to.",
+      "example": "501"
+    },
+    "saved_group_id": {
+      "description": "On macOS and Linux, the group number the process may go back to.",
+      "example": "20"
+    },
+    "process_group": {
+      "description": "On macOS and Linux, the number of the group of processes it was started in.",
+      "example": "4810"
+    },
+    "nice": {
+      "description": "On macOS and Linux, how far the process gives way to others, from -20 to 20.",
+      "example": "0"
+    },
+    "virtual_memory": {
+      "description": "On macOS and Linux, the size of the address space the process has, in bytes.",
+      "example": "420741120000"
+    },
+    "translated": {
+      "description": "On macOS, true where the process runs through Rosetta.",
+      "example": "false"
+    },
+    "cpu_type": {
+      "description": "On macOS, the kind of processor the executable was built for, such as `arm64` or `x86_64`.",
+      "example": "arm64"
+    },
+    "on_disk": {
+      "description": "On macOS and Linux, true where the executable is still where it was run from. On Linux, false too where another file has taken its place.",
+      "example": "true"
+    },
+    "unique_id": {
+      "description": "On macOS, a number given to the process and never given to another, as a pid is.",
+      "example": "918273"
+    },
+    "parent_unique_id": {
+      "description": "On macOS, the unique number of the process's parent.",
+      "example": "918001"
+    },
+    "executable_uuid": {
+      "description": "On macOS, the identifier built into the executable.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "cpu_subtype": {
+      "description": "On macOS, the kernel's number for which processor of that kind the executable was built for.",
+      "example": "2"
+    },
+    "wired_memory": {
+      "description": "On macOS, how much of the process's memory may not be paged out, in bytes.",
+      "example": "1048576"
+    },
+    "md5": {
+      "description": "The MD5 of the executable, when it can be read. On Linux, of the file that is running, though deleted or in a container.",
+      "example": "11111111111111111111111111111111"
+    },
+    "sha1": {
+      "description": "The SHA-1 of the executable, when it can be read.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "sha256": {
+      "description": "The SHA-256 of the executable, when it can be read.",
+      "example": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "signature_status": {
+      "description": "On Windows, whether Windows trusts the executable's Authenticode signature: `trusted` or `untrusted`.",
+      "example": "trusted"
+    },
+    "signature_error": {
+      "description": "On Windows, why the signature is not trusted, such as `no_signature`, `bad_digest`, `expired` or `untrusted_root`.",
+      "example": "no_signature"
+    },
+    "signer_subject": {
+      "description": "On Windows, the subject name of the signing certificate.",
+      "example": "CN=Example Works Ltd, O=Example Works Ltd, C=GB"
+    },
+    "signer_issuer": {
+      "description": "On Windows, the issuer name of the signing certificate.",
+      "example": "CN=Example Code Signing CA, O=Example Trust, C=GB"
+    },
+    "signer_serial": {
+      "description": "On Windows, the serial number of the signing certificate.",
+      "example": "0a1b2c3d4e5f60718293a4b5c6d7e8f9"
+    },
+    "signature_program_name": {
+      "description": "On Windows, what the publisher called the program in its signature.",
+      "example": "Example Agent"
+    },
+    "signature_publisher_link": {
+      "description": "On Windows, the publisher's link given in the signature.",
+      "example": "https://example.com"
+    },
+    "signature_more_info_link": {
+      "description": "On Windows, the further link given in the signature.",
+      "example": "https://example.com/agent"
+    },
+    "signature_timestamp": {
+      "description": "On Windows, when the signature was countersigned.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "signature_catalog": {
+      "description": "On Windows, the catalog file that vouches for the executable. Empty where it is signed itself or not at all.",
+      "example": "C:\\Windows\\System32\\CatRoot\\{F750E6C3-38EE-11D1-85E5-00C04FC295EE}\\example.cat"
+    }
+  }
+}

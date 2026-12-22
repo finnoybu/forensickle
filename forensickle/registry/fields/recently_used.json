@@ -1,0 +1,121 @@
+{
+  "artifact_id": "recently_used",
+  "row": "One row for each file in the GTK recently used list and each program that used it. A file no program is listed for has one row.",
+  "columns": {
+    "path": {
+      "description": "Full path of the recently used list.",
+      "example": "/home/ada/.local/share/recently-used.xbel"
+    },
+    "name": {
+      "description": "The list file's name.",
+      "example": "recently-used.xbel"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the source file last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "Size of the source file in bytes.",
+      "example": "20480"
+    },
+    "uri": {
+      "description": "The file's address as the list writes it.",
+      "example": "file:///home/ada/Documents/My%20report.odt"
+    },
+    "target_path": {
+      "description": "For a local file, the same as a path.",
+      "example": "/home/ada/Documents/My report.odt"
+    },
+    "title": {
+      "description": "The title kept for the file.",
+      "example": "My report"
+    },
+    "description": {
+      "description": "The description kept for the file.",
+      "example": "Quarterly figures"
+    },
+    "mime_type": {
+      "description": "The file's type.",
+      "example": "application/vnd.oasis.opendocument.text"
+    },
+    "added": {
+      "description": "When the file was added to the list.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the file's entry in the list was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "visited": {
+      "description": "When the file was last visited, as the list has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "application": {
+      "description": "Name of a program that used the file.",
+      "example": "LibreOffice"
+    },
+    "application_exec": {
+      "description": "The command that program is run with, as the list has it.",
+      "example": "'soffice %u'"
+    },
+    "application_count": {
+      "description": "How many times that program used the file.",
+      "example": "3"
+    },
+    "application_time": {
+      "description": "When that program last used the file.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "groups": {
+      "description": "The groups the file is filed under in the list.",
+      "example": "Office"
+    },
+    "private": {
+      "description": "True if the entry is marked private: shown only to the programs that added it.",
+      "example": "false"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder was at `target_path` when the agent looked, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "Size in bytes of the file found there. Empty for a folder.",
+      "example": "48213"
+    },
+    "on_disk_modified": {
+      "description": "When the file found there was last written to.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "MD5 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "SHA-1 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "SHA-256 of the file found there, as it is now. Empty for a file larger than 2 GiB, which is not hashed.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "Whether the file found still matches what the table recorded of it. Always empty here, as the table records nothing to compare."
+    }
+  }
+}

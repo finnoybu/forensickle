@@ -1,0 +1,182 @@
+{
+  "artifact_id": "claude_desktop_messages",
+  "row": "One row for each line of each record the Claude desktop app keeps of an agent session.",
+  "columns": {
+    "project_folder": {
+      "description": "The folder under `projects` that the transcript is in. Claude Code names it after the folder it was run in.",
+      "example": "-Users-ada-dev-webapp"
+    },
+    "line": {
+      "description": "The line's number in the file, counted from 1.",
+      "example": "214"
+    },
+    "record": {
+      "description": "The kind of line, as stored: `user`, `assistant`, `system`, or a kind the program keeps for itself.",
+      "example": "assistant"
+    },
+    "subtype": {
+      "description": "The line's `subtype`, as stored.",
+      "example": "compact_boundary"
+    },
+    "speaker": {
+      "description": "Who a line of the conversation is from, worked out: `human`, `slash_command`, `tool_result`, `assistant`, `assistant_helper`, `helper_task`, `notice`, `api_error` and others. The desktop app's second copy of a request is `replay`.",
+      "example": "human"
+    },
+    "timestamp": {
+      "description": "When the line was written, as the line itself says. Taken from `_audit_timestamp` where the usual field is absent.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "session_id": {
+      "description": "The session the line names. A helper's lines name the session that started it.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "uuid": {
+      "description": "The line's own identifier.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "parent_uuid": {
+      "description": "The identifier of the line this one follows in the conversation.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000003"
+    },
+    "is_sidechain": {
+      "description": "`isSidechain` as stored: true on lines of a helper the session started.",
+      "example": "false"
+    },
+    "agent_id": {
+      "description": "The helper's identifier, on lines of a helper the session started.",
+      "example": "a1b2c3d"
+    },
+    "is_meta": {
+      "description": "`isMeta` as stored. One of the marks `speaker` is worked out from.",
+      "example": "false"
+    },
+    "is_compact_summary": {
+      "description": "`isCompactSummary` as stored. One of the marks `speaker` is worked out from.",
+      "example": "false"
+    },
+    "origin_kind": {
+      "description": "The `kind` under the line's `origin`, as stored. One of the marks `speaker` is worked out from.",
+      "example": "task-notification"
+    },
+    "cwd": {
+      "description": "The folder the session was working in when the line was written.",
+      "example": "/Users/ada/dev/webapp"
+    },
+    "git_branch": {
+      "description": "The git branch that folder was on.",
+      "example": "main"
+    },
+    "version": {
+      "description": "The program's version.",
+      "example": "2.1.0"
+    },
+    "entrypoint": {
+      "description": "How the program was started: `cli` in a terminal, `claude-vscode` in VS Code, and so on.",
+      "example": "cli"
+    },
+    "role": {
+      "description": "The `role` of the line's message, as stored: `user` or `assistant`.",
+      "example": "assistant"
+    },
+    "model": {
+      "description": "The model that wrote the reply.",
+      "example": "claude-example-1"
+    },
+    "message_id": {
+      "description": "The identifier of the reply the line is part of. A reply is written one line to each of its parts.",
+      "example": "msg_0000000000000001"
+    },
+    "text": {
+      "description": "The words of the message, its text parts joined. For a system line, its `content`.",
+      "example": "Add a retry to the upload function."
+    },
+    "thinking": {
+      "description": "The model's reasoning, where the line keeps it."
+    },
+    "tool_calls": {
+      "description": "Each thing the model asked to do on this line: its `id`, `name` and the `input` it gave."
+    },
+    "commands": {
+      "description": "The commands among those tool calls, by themselves.",
+      "example": "npm test"
+    },
+    "file_paths": {
+      "description": "The files those tool calls name, by themselves.",
+      "example": "/Users/ada/dev/webapp/src/upload.js"
+    },
+    "tool_results": {
+      "description": "What came back from each tool: `tool_use_id`, `is_error`, `text`, and `content_types` for a result with no words."
+    },
+    "other_paths": {
+      "description": "A file the line names otherwise: one attached, or one the program kept a copy of before changing it.",
+      "example": "/Users/ada/dev/webapp/README.md"
+    },
+    "attachment_type": {
+      "description": "The kind of attachment the line is, on an attachment line.",
+      "example": "queued_command"
+    },
+    "stop_reason": {
+      "description": "The message's `stop_reason`, as stored.",
+      "example": "tool_use"
+    },
+    "request_id": {
+      "description": "`requestId` as stored on the line.",
+      "example": "req_0000000000000001"
+    },
+    "input_tokens": {
+      "description": "Input tokens the whole reply used. Every line of a reply repeats it, so summing over lines counts a reply several times.",
+      "example": "1840"
+    },
+    "output_tokens": {
+      "description": "Output tokens the whole reply used, repeated on every line of the reply.",
+      "example": "312"
+    },
+    "cache_read_tokens": {
+      "description": "Input tokens the reply read from the cache, repeated on every line of the reply.",
+      "example": "15200"
+    },
+    "cache_creation_tokens": {
+      "description": "Input tokens the reply wrote to the cache, repeated on every line of the reply.",
+      "example": "640"
+    },
+    "permission_source": {
+      "description": "Who decided on an action, from the line's permission decision: a rule (`config`) or the user.",
+      "example": "user"
+    },
+    "permission_decision": {
+      "description": "What was decided: `accept` or `reject`.",
+      "example": "accept"
+    },
+    "tool_denial_kind": {
+      "description": "`toolDenialKind` as stored: why an action was refused, where one was.",
+      "example": "user"
+    },
+    "permission_mode": {
+      "description": "`permissionMode` as stored on the line.",
+      "example": "auto"
+    },
+    "title": {
+      "description": "The session's title, on the line that holds it.",
+      "example": "Add retry to upload"
+    },
+    "last_prompt": {
+      "description": "The session's last request, on the line that holds it.",
+      "example": "now run the tests"
+    },
+    "pr_url": {
+      "description": "The address of a pull request the session opened, on the line that holds it.",
+      "example": "https://git.example.com/ada/webapp/pull/12"
+    },
+    "api_error": {
+      "description": "The error, on a line that is an error written as a reply.",
+      "example": "rate_limit_error"
+    },
+    "raw": {
+      "description": "The whole line as stored, for a kind other than `user`, `assistant` and `system`, for every `system` line, and for a line that is not JSON."
+    },
+    "error": {
+      "description": "Why the file or the line could not be read. Empty when nothing went wrong.",
+      "example": "not JSON: expected value at line 1 column 1"
+    }
+  }
+}

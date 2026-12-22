@@ -1,0 +1,26 @@
+{
+  "artifact_id": "hosts_file",
+  "row": "One row for each line of the hosts file that maps an address to one or more names.",
+  "columns": {
+    "line": {
+      "description": "The line's number in the file, counted from 1.",
+      "example": "12"
+    },
+    "ip": {
+      "description": "The address at the start of the line.",
+      "example": "192.0.2.10"
+    },
+    "hostnames": {
+      "description": "Every name the line maps to that address.",
+      "example": "intranet.example.com, intranet"
+    },
+    "comment": {
+      "description": "The text after a `#` on the line. Empty if there is none.",
+      "example": "added for testing"
+    },
+    "raw": {
+      "description": "The line as written, with the space around it trimmed.",
+      "example": "192.0.2.10 intranet.example.com intranet # added for testing"
+    }
+  }
+}

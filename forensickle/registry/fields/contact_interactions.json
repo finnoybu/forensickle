@@ -1,0 +1,172 @@
+{
+  "artifact_id": "contact_interactions",
+  "row": "One row for each interaction (a message, call, mail or share) and one for each person in the system's interactions database. `record` says which.",
+  "columns": {
+    "record": {
+      "description": "`interaction` or `contact`.",
+      "example": "interaction"
+    },
+    "interaction_id": {
+      "description": "The interaction's number in the database.",
+      "example": "1042"
+    },
+    "uuid": {
+      "description": "The interaction's identifier.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "bundle_identifier": {
+      "description": "The application the interaction went through, by its bundle identifier.",
+      "example": "com.apple.MobileSMS"
+    },
+    "target_bundle_identifier": {
+      "description": "For a share, the application it was handed to.",
+      "example": "com.apple.Notes"
+    },
+    "direction": {
+      "description": "The interaction's direction, as the database numbers it.",
+      "example": "1"
+    },
+    "direction_name": {
+      "description": "The word for `direction`: `incoming` for 0, `outgoing` for 1, empty for any other number.",
+      "example": "outgoing"
+    },
+    "mechanism": {
+      "description": "How the interaction was made, as the database numbers it.",
+      "example": "1"
+    },
+    "is_response": {
+      "description": "True if the interaction is a reply.",
+      "example": "false"
+    },
+    "recipient_count": {
+      "description": "How many recipients the database counts for the interaction.",
+      "example": "1"
+    },
+    "sender": {
+      "description": "Who sent it: the contact's display name, or failing that their address, number or Contacts identifier.",
+      "example": "Grace"
+    },
+    "recipients": {
+      "description": "Who received it, each named the same way as `sender`.",
+      "example": "Grace, +15550100"
+    },
+    "account": {
+      "description": "The account the interaction went through, as stored.",
+      "example": "E:ada@example.com"
+    },
+    "domain_identifier": {
+      "description": "The interaction's `ZDOMAINIDENTIFIER`, as the application stored it.",
+      "example": "sms"
+    },
+    "group_name": {
+      "description": "The name of the group conversation, where it has one.",
+      "example": "Plans"
+    },
+    "content_url": {
+      "description": "The address of the interaction's content, as stored.",
+      "example": "message:%3Cabc123@example.com%3E"
+    },
+    "location_uuid": {
+      "description": "The interaction's `ZLOCATIONUUID`, as stored.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000002"
+    },
+    "derived_intent_identifier": {
+      "description": "The interaction's `ZDERIVEDINTENTIDENTIFIER`, as stored.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000003"
+    },
+    "user_name": {
+      "description": "The interaction's `ZNSUSERNAME`, as stored: the account name the database recorded with it.",
+      "example": "ada"
+    },
+    "started": {
+      "description": "When the interaction began.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "ended": {
+      "description": "When the interaction ended.",
+      "example": "2026-03-04 09:12:45 UTC"
+    },
+    "created": {
+      "description": "When the database made its record of the interaction, or of the contact on a `contact` row.",
+      "example": "2026-03-04 09:12:45 UTC"
+    },
+    "updated": {
+      "description": "When the database last updated its record of the interaction.",
+      "example": "2026-03-04 09:12:46 UTC"
+    },
+    "attachments": {
+      "description": "Each attachment's `uti` (its kind), `size` in bytes, `content_url` and `created` time."
+    },
+    "keywords": {
+      "description": "The words the system attached to the interaction.",
+      "example": "holiday, flights"
+    },
+    "contact_id": {
+      "description": "On a `contact` row, the person's number in the database.",
+      "example": "7"
+    },
+    "display_name": {
+      "description": "On a `contact` row, the name the system shows for the person.",
+      "example": "Grace"
+    },
+    "identifier": {
+      "description": "On a `contact` row, the person's address or telephone number.",
+      "example": "grace@example.com"
+    },
+    "person_id": {
+      "description": "On a `contact` row, the identifier of the person's entry in Contacts.",
+      "example": "ABCD0000-0000-0000-0000-000000000001:ABPerson"
+    },
+    "custom_identifier": {
+      "description": "On a `contact` row, the `ZCUSTOMIDENTIFIER` stored for the person."
+    },
+    "display_type": {
+      "description": "On a `contact` row, the person's `ZDISPLAYTYPE`, as the database numbers it.",
+      "example": "0"
+    },
+    "person_id_type": {
+      "description": "On a `contact` row, the kind of `person_id`, as the database numbers it.",
+      "example": "1"
+    },
+    "contact_type": {
+      "description": "On a `contact` row, the person's `ZTYPE`, as the database numbers it.",
+      "example": "1"
+    },
+    "incoming_recipient_count": {
+      "description": "On a `contact` row, how many incoming interactions the person was a recipient of.",
+      "example": "2"
+    },
+    "incoming_sender_count": {
+      "description": "On a `contact` row, how many incoming interactions the person sent.",
+      "example": "14"
+    },
+    "outgoing_recipient_count": {
+      "description": "On a `contact` row, how many outgoing interactions were sent to the person.",
+      "example": "9"
+    },
+    "first_incoming_recipient": {
+      "description": "When the person was first a recipient of an incoming interaction.",
+      "example": "2025-06-01 10:00:00 UTC"
+    },
+    "first_incoming_sender": {
+      "description": "When the person first sent an incoming interaction.",
+      "example": "2025-06-02 11:30:00 UTC"
+    },
+    "first_outgoing_recipient": {
+      "description": "When an outgoing interaction was first sent to the person.",
+      "example": "2025-06-02 11:42:10 UTC"
+    },
+    "last_incoming_recipient": {
+      "description": "When the person was last a recipient of an incoming interaction.",
+      "example": "2026-02-20 08:15:00 UTC"
+    },
+    "last_incoming_sender": {
+      "description": "When the person last sent an incoming interaction.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_outgoing_recipient": {
+      "description": "When an outgoing interaction was last sent to the person.",
+      "example": "2026-03-03 17:05:31 UTC"
+    }
+  }
+}

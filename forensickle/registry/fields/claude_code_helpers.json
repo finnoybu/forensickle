@@ -1,0 +1,55 @@
+{
+  "artifact_id": "claude_code_helpers",
+  "row": "One row for each file Claude Code keeps beside a helper's transcript.",
+  "columns": {
+    "project": {
+      "description": "The project folder the helper's file is under, named for the folder worked in with other characters made dashes.",
+      "example": "-Users-ada-site"
+    },
+    "session_id": {
+      "description": "The session the helper belongs to, from the folder its file is under.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "name": {
+      "description": "The file's name.",
+      "example": "agent-a1b2c3d4.meta.json"
+    },
+    "agent_id": {
+      "description": "The helper's ID: the file's name before its first dot, without the leading `agent-`.",
+      "example": "a1b2c3d4"
+    },
+    "agent_type": {
+      "description": "The kind of helper, from the file's `agentType`.",
+      "example": "Explore"
+    },
+    "description": {
+      "description": "What the helper was asked to do, in short, from the file's `description`.",
+      "example": "Find the pages that link to the old address"
+    },
+    "tool_use_id": {
+      "description": "The call in the session's transcript that started the helper.",
+      "example": "toolu_0000000000000000000001"
+    },
+    "model": {
+      "description": "The file's `model` for the helper, as stored."
+    },
+    "finished": {
+      "description": "The file's `finished` value, as stored.",
+      "example": "true"
+    },
+    "is_built_in": {
+      "description": "The file's `isBuiltIn` value, as stored.",
+      "example": "true"
+    },
+    "spawn_depth": {
+      "description": "The file's `spawnDepth` number, as stored.",
+      "example": "1"
+    },
+    "spawn_mode": {
+      "description": "The file's `spawnMode` value, as stored."
+    },
+    "other": {
+      "description": "Whatever else the file holds that has no column of its own, as stored. Empty when there is nothing more."
+    }
+  }
+}

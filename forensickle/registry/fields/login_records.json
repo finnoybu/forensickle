@@ -1,0 +1,98 @@
+{
+  "artifact_id": "login_records",
+  "row": "One row for each record in a Linux sign-in log: a sign-in, a sign-out, a start of the machine, a failed attempt, or a user's last sign-in.",
+  "columns": {
+    "path": {
+      "description": "The full path of the sign-in log the row was read from.",
+      "example": "/var/log/wtmp"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "wtmp"
+    },
+    "file_accessed": {
+      "description": "When that file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When that file's file system record was last changed, where the file system keeps that time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of that file in bytes.",
+      "example": "38400"
+    },
+    "log": {
+      "description": "Which record of sign-ins the row is from: `wtmp`, `btmp` (failed sign-ins), `utmp` (who is signed in now), `lastlog`, `wtmpdb` or `lastlog2`.",
+      "example": "wtmp"
+    },
+    "index": {
+      "description": "The record's place in its file, counted from 0, or its row number in a database. In `lastlog` it is the user's number.",
+      "example": "17"
+    },
+    "type": {
+      "description": "What the record is of: `boot_time`, `user_process` (a sign-in), `dead_process` (its end), `login_process`, `init_process`, `run_level`, `new_time`, `old_time`, `accounting` or `empty`.",
+      "example": "user_process"
+    },
+    "user": {
+      "description": "The user name in the record. Empty in `lastlog`, which has only the number.",
+      "example": "ada"
+    },
+    "uid": {
+      "description": "The user's number, in `lastlog` only, from the record's place in the file.",
+      "example": "1000"
+    },
+    "terminal": {
+      "description": "The terminal the record is of, such as a console or a pseudo-terminal.",
+      "example": "pts/0"
+    },
+    "terminal_id": {
+      "description": "The short terminal ID the record holds, in the files of the `utmp` kind.",
+      "example": "ts/0"
+    },
+    "host": {
+      "description": "Where the sign-in came from, as the record has it.",
+      "example": "192.0.2.10"
+    },
+    "address": {
+      "description": "The IPv4 or IPv6 address the record holds, as text. Files of the `utmp` kind only.",
+      "example": "192.0.2.10"
+    },
+    "pid": {
+      "description": "The process id in the record. Files of the `utmp` kind only.",
+      "example": "4321"
+    },
+    "session": {
+      "description": "The session number in the record. Files of the `utmp` kind only.",
+      "example": "4321"
+    },
+    "termination": {
+      "description": "For a `dead_process` record, the termination status the record holds for the process, as stored.",
+      "example": "0"
+    },
+    "exit_status": {
+      "description": "For a `dead_process` record, the status the process ended with.",
+      "example": "0"
+    },
+    "time": {
+      "description": "When the record was made. For `wtmpdb`, when the user signed in. For `lastlog` and `lastlog2`, the user's last sign-in.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "logout_time": {
+      "description": "In `wtmpdb`, when the user signed out. Empty for the other logs, which keep a sign-out as a record of its own.",
+      "example": "2026-03-04 11:40:02 UTC"
+    },
+    "time_usec": {
+      "description": "The same time as `time`, in microseconds since 1970 as the file has it. Empty for `lastlog` and `lastlog2`, which keep seconds.",
+      "example": "1772615564120000"
+    },
+    "logout_time_usec": {
+      "description": "In `wtmpdb`, the sign-out time in microseconds since 1970, as stored.",
+      "example": "1772624402000000"
+    },
+    "service": {
+      "description": "The PAM service the sign-in came through, in `wtmpdb` and `lastlog2`.",
+      "example": "sshd"
+    }
+  }
+}

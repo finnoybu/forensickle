@@ -1,0 +1,309 @@
+{
+  "artifact_id": "jumplist",
+  "row": "One row for each file in a jump list: an entry of an automatic list's table, a shortcut in the list, or both together.",
+  "columns": {
+    "path": {
+      "description": "Full path of the jump list file on the machine.",
+      "example": "C:\\Users\\ada\\AppData\\Roaming\\Microsoft\\Windows\\Recent\\AutomaticDestinations\\1a2b3c4d5e6f7081.automaticDestinations-ms"
+    },
+    "name": {
+      "description": "File name of the jump list file.",
+      "example": "1a2b3c4d5e6f7081.automaticDestinations-ms"
+    },
+    "file_accessed": {
+      "description": "When the jump list file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the jump list file last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "Size of the jump list file in bytes.",
+      "example": "4096"
+    },
+    "list": {
+      "description": "`automatic` for a list Windows keeps, `custom` for one the program writes.",
+      "example": "automatic"
+    },
+    "app_id": {
+      "description": "The application, by the identifier in the jump list file's name.",
+      "example": "1a2b3c4d5e6f7081"
+    },
+    "entry": {
+      "description": "Which shortcut in the file: for an automatic list the name of its stream (the entry number in hexadecimal), for a custom list where it starts, as `0x...`.",
+      "example": "1f"
+    },
+    "destlist_version": {
+      "description": "Automatic lists: version of the list's table. 1 for Windows 7 and 8, 3 and up from Windows 10.",
+      "example": "4"
+    },
+    "entry_number": {
+      "description": "Automatic lists: the number the table gives the entry.",
+      "example": "31"
+    },
+    "mru_position": {
+      "description": "Automatic lists: 0 for the most recently used entry, counting up.",
+      "example": "0"
+    },
+    "last_used": {
+      "description": "Automatic lists: when the file was last opened with the program.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "interaction_count": {
+      "description": "Automatic lists: how many times it was opened, where the table counts (Windows 10 on).",
+      "example": "7"
+    },
+    "access_count": {
+      "description": "Automatic lists: the table's own running score for the entry.",
+      "example": "3.5"
+    },
+    "pinned": {
+      "description": "Automatic lists: true if the user pinned the entry to the list.",
+      "example": "false"
+    },
+    "pin_position": {
+      "description": "Automatic lists: where the entry is among the pinned ones, from 0. Empty if not pinned.",
+      "example": "0"
+    },
+    "hostname": {
+      "description": "Automatic lists: NetBIOS name of the machine the file was on.",
+      "example": "ada-laptop"
+    },
+    "entry_path": {
+      "description": "Automatic lists: the file's path as the table has it.",
+      "example": "C:\\Users\\ada\\Documents\\budget.xlsx"
+    },
+    "entry_volume_droid": {
+      "description": "Automatic lists: the volume's link tracking identifier, as the table has it.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000008}"
+    },
+    "entry_file_droid": {
+      "description": "Automatic lists: the file's link tracking identifier, as the table has it.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000009}"
+    },
+    "entry_volume_droid_birth": {
+      "description": "Automatic lists: the volume's link tracking identifier when first tracked, as the table has it.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000008}"
+    },
+    "entry_file_droid_birth": {
+      "description": "Automatic lists: the file's link tracking identifier when first tracked, as the table has it.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000009}"
+    },
+    "entry_mac_address": {
+      "description": "Automatic lists: the network card address in the table's file identifier.",
+      "example": "02:00:00:00:00:01"
+    },
+    "entry_created": {
+      "description": "Automatic lists: the time in the table's file identifier, when the file was given one.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "category": {
+      "description": "Custom lists: the category the shortcut is under, the name the program gave it or `frequent`, `recent`, `tasks`.",
+      "example": "tasks"
+    },
+    "target_path": {
+      "description": "Where the shortcut points, as a path: the local path, or the share's, or what the steps in `id_list_path` add up to.",
+      "example": "C:\\Users\\ada\\Documents\\budget.xlsx"
+    },
+    "target_created": {
+      "description": "When the target was created, as the file system said when the shortcut was last written.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "target_modified": {
+      "description": "When the target was last modified, as the file system said when the shortcut was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "target_accessed": {
+      "description": "When the target was last read, as the file system said when the shortcut was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "target_size": {
+      "description": "The target's size in bytes when the shortcut was last written. Only the low 32 bits of it are stored.",
+      "example": "48213"
+    },
+    "target_attributes": {
+      "description": "The target's file attributes when the shortcut was last written, by name.",
+      "example": "archive"
+    },
+    "flags": {
+      "description": "Which parts the shortcut has and how it behaves, as Windows names its flags, separated by commas.",
+      "example": "has_target_id_list, has_link_info, is_unicode"
+    },
+    "show_window": {
+      "description": "How the target's window opens: `normal`, `maximized` or `minimized`.",
+      "example": "normal"
+    },
+    "hotkey": {
+      "description": "The key combination that opens the shortcut, if one is set.",
+      "example": "Ctrl+Alt+F"
+    },
+    "icon_index": {
+      "description": "Which icon in the icon file the shortcut shows.",
+      "example": "0"
+    },
+    "description": {
+      "description": "The shortcut's description text.",
+      "example": "Quarterly budget"
+    },
+    "relative_path": {
+      "description": "The target's path relative to the shortcut, as stored.",
+      "example": "..\\..\\Documents\\budget.xlsx"
+    },
+    "working_directory": {
+      "description": "The folder the target is started in.",
+      "example": "C:\\Users\\ada\\Documents"
+    },
+    "arguments": {
+      "description": "The arguments the target is run with.",
+      "example": "--quiet"
+    },
+    "icon_location": {
+      "description": "The file the shortcut's icon is taken from.",
+      "example": "C:\\Windows\\System32\\shell32.dll"
+    },
+    "local_path": {
+      "description": "The target's path on the machine it was on.",
+      "example": "C:\\Users\\ada\\Documents\\budget.xlsx"
+    },
+    "common_path": {
+      "description": "The rest of the path below a share or a mapped drive's root.",
+      "example": "reports\\budget.xlsx"
+    },
+    "network_share": {
+      "description": "The share the target was reached through.",
+      "example": "\\\\fileserver\\finance"
+    },
+    "network_device": {
+      "description": "The drive letter the share was mapped to.",
+      "example": "Z:"
+    },
+    "network_provider": {
+      "description": "The kind of network the share is on, such as `lanman`, `dfs`, `webdav` or `nfs`.",
+      "example": "lanman"
+    },
+    "drive_type": {
+      "description": "The kind of drive the target was on: `fixed`, `removable`, `network`, `cdrom`, `ramdisk`, `no_root_directory` or `unknown`.",
+      "example": "fixed"
+    },
+    "volume_serial": {
+      "description": "Serial number of the volume the target was on, as `XXXX-XXXX`.",
+      "example": "1A2B-3C4D"
+    },
+    "volume_label": {
+      "description": "Label of the volume the target was on.",
+      "example": "Data"
+    },
+    "id_list_path": {
+      "description": "The steps Explorer took to the target, written as a path.",
+      "example": "My Computer\\C:\\Users\\ada\\Documents\\budget.xlsx"
+    },
+    "target_mft_entry": {
+      "description": "Number of the target's record in the volume's file table.",
+      "example": "84512"
+    },
+    "target_mft_sequence": {
+      "description": "Sequence number of that file table record.",
+      "example": "3"
+    },
+    "environment_path": {
+      "description": "The target written with environment variables.",
+      "example": "%USERPROFILE%\\Documents\\budget.xlsx"
+    },
+    "icon_environment_path": {
+      "description": "The icon file written with environment variables.",
+      "example": "%SystemRoot%\\System32\\shell32.dll"
+    },
+    "installer_id": {
+      "description": "For a shortcut Windows Installer manages, what identifies the product and feature."
+    },
+    "known_folder": {
+      "description": "Identifier of the Windows known folder the target is in.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000007}"
+    },
+    "special_folder": {
+      "description": "Number of the Windows special folder the target is in.",
+      "example": "5"
+    },
+    "machine_id": {
+      "description": "NetBIOS name of the machine the target was on.",
+      "example": "ada-laptop"
+    },
+    "volume_droid": {
+      "description": "The identifier link tracking gives the target's volume.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000008}"
+    },
+    "file_droid": {
+      "description": "The identifier link tracking gives the target file.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000009}"
+    },
+    "volume_droid_birth": {
+      "description": "The volume's link tracking identifier when the file was first tracked.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000008}"
+    },
+    "file_droid_birth": {
+      "description": "The file's link tracking identifier when it was first tracked.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000009}"
+    },
+    "mac_address": {
+      "description": "The network card address held in the file's link tracking identifier.",
+      "example": "02:00:00:00:00:01"
+    },
+    "tracker_created": {
+      "description": "The time held in the file's link tracking identifier: when it was given one.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "app_user_model_id": {
+      "description": "The application the shortcut belongs to, as the taskbar groups windows.",
+      "example": "Example.Report"
+    },
+    "properties": {
+      "description": "Every property the shortcut stores, as `{set}/number=value`, separated by `; `.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000010}/5=Example.Report"
+    },
+    "extra_blocks": {
+      "description": "The kinds of extra data the shortcut holds, separated by commas.",
+      "example": "special_folder, known_folder, tracker, property_store"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at `target_path` on the machine now, false if not. Empty if nobody looked.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "Size in bytes of the file found there now.",
+      "example": "204800"
+    },
+    "on_disk_modified": {
+      "description": "When the contents of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was created.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read, as far as Windows records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed: contents, name, attributes or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "MD5 of the file found there now. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "SHA-1 of the file found there now. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "SHA-256 of the file found there now. Empty if it could not be read.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "True if the size and modified time the shortcut recorded still match the file, false if not. Empty if nothing could be checked.",
+      "example": "true"
+    }
+  }
+}

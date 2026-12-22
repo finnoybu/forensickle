@@ -1,0 +1,94 @@
+{
+  "artifact_id": "recycle_bin",
+  "row": "One row for each `$I` file in a Recycle Bin, which is the record of one deletion.",
+  "columns": {
+    "path": {
+      "description": "The `$I` file, by its full path on the machine.",
+      "example": "C:\\$Recycle.Bin\\S-1-5-21-1111111111-2222222222-3333333333-1001\\$IAB12CD.docx"
+    },
+    "name": {
+      "description": "The name of the `$I` file, without its folder.",
+      "example": "$IAB12CD.docx"
+    },
+    "user_sid": {
+      "description": "The security identifier of the account that deleted the file, taken from the name of the folder the `$I` file is in.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "file_accessed": {
+      "description": "When the `$I` file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the `$I` file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the `$I` file in bytes.",
+      "example": "130"
+    },
+    "format": {
+      "description": "The version of the `$I` file: 1 for Windows Vista to 8.1, 2 for Windows 10 and later.",
+      "example": "2"
+    },
+    "deleted_path": {
+      "description": "The full path the file or folder had before it was deleted.",
+      "example": "C:\\Users\\ada\\Documents\\Budget 2026.docx"
+    },
+    "deleted_name": {
+      "description": "The name of the deleted file or folder, the last part of that path.",
+      "example": "Budget 2026.docx"
+    },
+    "deleted_size": {
+      "description": "The size of what was deleted, in bytes. For a folder, the size of everything in it.",
+      "example": "48213"
+    },
+    "deleted_time": {
+      "description": "When the file or folder was deleted.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "content_path": {
+      "description": "Where the deleted content would be: the `$R` file or folder beside the `$I` file.",
+      "example": "C:\\$Recycle.Bin\\S-1-5-21-1111111111-2222222222-3333333333-1001\\$RAB12CD.docx"
+    },
+    "content_found": {
+      "description": "True if the `$R` file or folder is at `content_path` now, false if it is no longer in the bin. Empty if nobody looked.",
+      "example": "true"
+    },
+    "content_size": {
+      "description": "The size of the `$R` file now, in bytes.",
+      "example": "48213"
+    },
+    "content_modified": {
+      "description": "When the content of the `$R` file last changed.",
+      "example": "2026-02-20 14:05:33 UTC"
+    },
+    "content_created": {
+      "description": "When the `$R` file was made.",
+      "example": "2026-01-12 10:00:00 UTC"
+    },
+    "content_accessed": {
+      "description": "When the `$R` file was last read, as far as Windows records it.",
+      "example": "2026-03-04 09:12:40 UTC"
+    },
+    "content_changed": {
+      "description": "When the `$R` file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "content_md5": {
+      "description": "The MD5 of the `$R` file. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "content_sha1": {
+      "description": "The SHA-1 of the `$R` file. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "content_sha256": {
+      "description": "The SHA-256 of the `$R` file. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "content_unchanged": {
+      "description": "True if the `$R` file's size still matches the size the `$I` file records, false if not.",
+      "example": "true"
+    }
+  }
+}

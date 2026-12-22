@@ -1,0 +1,85 @@
+{
+  "artifact_id": "quicklook_cache",
+  "row": "One row for each thumbnail in a person's Quick Look cache, and one for each file with no thumbnail left.",
+  "columns": {
+    "file_id": {
+      "description": "The file's number in the cache.",
+      "example": "214"
+    },
+    "folder": {
+      "description": "The folder of the file the thumbnail is of. Kept by the older cache only.",
+      "example": "/Users/ada/Documents"
+    },
+    "file_name": {
+      "description": "The name of the file the thumbnail is of. Kept by the older cache only.",
+      "example": "report.pdf"
+    },
+    "fs_id": {
+      "description": "The file as the file system knew it: the volume and the file's number, as the cache keeps them.",
+      "example": "16777234:8675309"
+    },
+    "inode": {
+      "description": "The file's number on its volume: taken from `fs_id` in the older cache, and the number the newer cache names the file by.",
+      "example": "8675309"
+    },
+    "version": {
+      "description": "The version of the file the thumbnail was made of, as the cache keeps it."
+    },
+    "file_size": {
+      "description": "The size in bytes of the file at that version. Kept by the newer cache only.",
+      "example": "204800"
+    },
+    "file_modified": {
+      "description": "When the file the thumbnail is of was last changed, at that version. Kept by the newer cache only.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "extension": {
+      "description": "The file's extension. Kept by the newer cache only.",
+      "example": "pdf"
+    },
+    "generator": {
+      "description": "What drew the thumbnail, as the cache names it. Kept by the newer cache only.",
+      "example": "com.apple.qlgenerator.pdf"
+    },
+    "file_provider": {
+      "description": "For a file kept by a cloud service, the service's identifier.",
+      "example": "com.example.cloud.fileprovider"
+    },
+    "item_id": {
+      "description": "For a file kept by a cloud service, that service's name for the file.",
+      "example": "item-0000000001"
+    },
+    "thumbnail_id": {
+      "description": "The thumbnail's number in the cache.",
+      "example": "931"
+    },
+    "size": {
+      "description": "The size the thumbnail was asked for at, in pixels.",
+      "example": "128"
+    },
+    "width": {
+      "description": "The thumbnail's width in pixels.",
+      "example": "128"
+    },
+    "height": {
+      "description": "The thumbnail's height in pixels.",
+      "example": "96"
+    },
+    "bitmap_location": {
+      "description": "Where the thumbnail's picture begins in `thumbnails.data`, in bytes.",
+      "example": "1048576"
+    },
+    "bitmap_length": {
+      "description": "How many bytes of `thumbnails.data` the picture takes.",
+      "example": "49152"
+    },
+    "hit_count": {
+      "description": "How many times the thumbnail was asked for.",
+      "example": "6"
+    },
+    "last_hit": {
+      "description": "When the thumbnail was last asked for.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

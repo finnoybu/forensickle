@@ -1,0 +1,98 @@
+{
+  "artifact_id": "icon_cache",
+  "row": "One row for each icon in a user's icon cache files, one for each identifier the index has with no icon left, and one for each path listed in `IconCache.db`.",
+  "columns": {
+    "file_accessed": {
+      "description": "When the cache file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "record": {
+      "description": "What the row is: `picture` for an icon in a cache file, `index` for an identifier with no icon left, `location` for a path in `IconCache.db`.",
+      "example": "location"
+    },
+    "cache_version": {
+      "description": "The version number the cache file says it is.",
+      "example": "32"
+    },
+    "size_name": {
+      "description": "Which of the cache files the icon is in, as the file's name has it: `16`, `32`, `48`, `256` and so on.",
+      "example": "48"
+    },
+    "offset": {
+      "description": "Where in the file the record begins, in bytes.",
+      "example": "4096"
+    },
+    "cache_id": {
+      "description": "The icon's identifier in the cache, as 16 hex digits.",
+      "example": "0a1b2c3d4e5f6071"
+    },
+    "name": {
+      "description": "The name the icon's record carries, which is usually the identifier again.",
+      "example": "0a1b2c3d4e5f6071"
+    },
+    "width": {
+      "description": "The icon's width in pixels, where the record says.",
+      "example": "48"
+    },
+    "height": {
+      "description": "The icon's height in pixels, where the record says.",
+      "example": "48"
+    },
+    "data_size": {
+      "description": "The size of the icon's image in bytes. 0 where the cache holds the identifier at this size and no image.",
+      "example": "2318"
+    },
+    "image_type": {
+      "description": "The format of the image: `bmp`, `png`, `jpeg` or `other`.",
+      "example": "png"
+    },
+    "data_sha256": {
+      "description": "The SHA-256 of the image's bytes.",
+      "example": "2222222222222222222222222222222222222222222222222222222222222222"
+    },
+    "data_checksum": {
+      "description": "The checksum of the image that the record carries, in hex. It is not checked.",
+      "example": "0a1b2c3d4e5f6071"
+    },
+    "header_checksum": {
+      "description": "The checksum of the record's header that the record carries, in hex. It is not checked.",
+      "example": "1f2e3d4c5b6a7980"
+    },
+    "indexed": {
+      "description": "True if the index points at this record, false if it does not, as for an icon replaced or let go of. Empty if no index was read with the file.",
+      "example": "true"
+    },
+    "index_flags": {
+      "description": "What the index keeps beside the identifier, in hex.",
+      "example": "0000000000000001"
+    },
+    "section": {
+      "description": "On a `location` row, which of the lists in `IconCache.db` the path is in, counted from 1.",
+      "example": "1"
+    },
+    "entry_flags": {
+      "description": "On a `location` row of the first list, the mark the path carries, as four hex digits.",
+      "example": "0001"
+    },
+    "path": {
+      "description": "On a `location` row, the program, library or shortcut whose icon Explorer showed.",
+      "example": "c:\\users\\ada\\downloads\\setup.exe"
+    },
+    "path_written": {
+      "description": "On a `location` row of the first list, the same path as it was first given, with its capitals.",
+      "example": "C:\\Users\\ada\\Downloads\\Setup.exe"
+    },
+    "icon_index": {
+      "description": "On a `location` row, the number kept with the path: for a library, which of its icons, negative for a resource number.",
+      "example": "-152"
+    },
+    "image_slot": {
+      "description": "On a `location` row of a later list, the icon's place in Explorer's own list of images.",
+      "example": "37"
+    },
+    "trailer": {
+      "description": "On a `location` row, the bytes that follow the path, in hex.",
+      "example": "00000000"
+    }
+  }
+}

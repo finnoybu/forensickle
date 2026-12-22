@@ -1,0 +1,102 @@
+{
+  "artifact_id": "shares",
+  "row": "One row for each thing the machine shares: on Windows each folder, printer, device and pipe, on macOS each shared folder plus one row for the file server's own settings.",
+  "columns": {
+    "name": {
+      "description": "On Windows, the share's name. On macOS, the name of the file the row was read from.",
+      "example": "Projects"
+    },
+    "path": {
+      "description": "On Windows, the folder or device the share leads to. On macOS, the full path of the file the row was read from.",
+      "example": "D:\\Projects"
+    },
+    "description": {
+      "description": "On Windows, the description given to the share, or its caption where it has none.",
+      "example": "Team files"
+    },
+    "share_type": {
+      "description": "On Windows, the share's type as the number Windows stores.",
+      "example": "0"
+    },
+    "share_type_name": {
+      "description": "On Windows, what is shared: `disk`, `print queue`, `device` or `pipe`.",
+      "example": "disk"
+    },
+    "administrative": {
+      "description": "On Windows, true for the hidden shares Windows makes itself, such as `ADMIN$`.",
+      "example": "false"
+    },
+    "status": {
+      "description": "On Windows, the share's status as Windows reports it.",
+      "example": "OK"
+    },
+    "allow_maximum": {
+      "description": "On Windows, true if any number of users may connect at once.",
+      "example": "false"
+    },
+    "maximum_allowed": {
+      "description": "On Windows, the most users that may connect at once, where a limit is set.",
+      "example": "5"
+    },
+    "install_date": {
+      "description": "On Windows, when the share was set up, where Windows gives a date.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "On macOS, when the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "On macOS, when the source file's record in the file system last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "On macOS, the size of the source file in bytes.",
+      "example": "512"
+    },
+    "record": {
+      "description": "On macOS, `share` for a shared folder, `server` for the file server's own settings.",
+      "example": "share"
+    },
+    "share_name": {
+      "description": "On macOS, the shared folder's name. For the `server` row, the name the Mac is known by on the network.",
+      "example": "Projects"
+    },
+    "share_path": {
+      "description": "On macOS, the folder that is shared.",
+      "example": "/Users/ada/Projects"
+    },
+    "smb_shared": {
+      "description": "On macOS, true if the folder is shared over SMB.",
+      "example": "true"
+    },
+    "smb_name": {
+      "description": "On macOS, the name the folder is shared under over SMB.",
+      "example": "Projects"
+    },
+    "smb_guest_access": {
+      "description": "On macOS, true if guests are let in over SMB.",
+      "example": "false"
+    },
+    "afp_shared": {
+      "description": "On macOS, true if the folder is shared over AFP.",
+      "example": "false"
+    },
+    "afp_name": {
+      "description": "On macOS, the name the folder is shared under over AFP.",
+      "example": "Projects"
+    },
+    "afp_guest_access": {
+      "description": "On macOS, true if guests are let in over AFP.",
+      "example": "false"
+    },
+    "comment": {
+      "description": "On macOS, for the `server` row, the server's description.",
+      "example": "Ada's Mac"
+    },
+    "other_keys": {
+      "description": "On macOS, the names of whatever else the record holds.",
+      "example": "sharepoint_account_uuid"
+    }
+  }
+}

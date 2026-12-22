@@ -1,0 +1,142 @@
+{
+  "artifact_id": "shimcache",
+  "row": "One row for each entry in the Application Compatibility Cache of each control set: an executable Windows looked at.",
+  "columns": {
+    "source": {
+      "description": "The SYSTEM hive the row was read from, by its full path.",
+      "example": "C:\\Windows\\System32\\config\\SYSTEM"
+    },
+    "hive_state": {
+      "description": "`clean`, `logs_replayed` or `logs_missing`: whether the hive's transaction logs had to be replayed to read it.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "The number of the control set the cache was read from.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "True if that control set is the one the system was using.",
+      "example": "true"
+    },
+    "cache_last_write": {
+      "description": "When the cache was last written to the hive, which Windows does at shutdown or restart.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "position": {
+      "description": "The entry's place in the cache, 0 first, the most recently seen file first. Empty for a slack entry that repeats one still in the cache.",
+      "example": "12"
+    },
+    "path": {
+      "description": "The path of the executable as Windows recorded it. For a packaged app, seven values separated by tabs.",
+      "example": "C:\\Users\\ada\\Downloads\\setup.exe"
+    },
+    "last_modified": {
+      "description": "The file's last-modified time when Windows saw it. Not when it was seen or run.",
+      "example": "2026-02-20 08:15:00 UTC"
+    },
+    "executed": {
+      "description": "True if Windows marked the file as run, false if not. Empty if the entry's data cannot be read.",
+      "example": "true"
+    },
+    "duplicate": {
+      "description": "True if the same path and time appear earlier in the same cache.",
+      "example": "false"
+    },
+    "from_slack": {
+      "description": "True if the entry is not in the cache as it stands but was recovered from the unused space after it.",
+      "example": "false"
+    },
+    "repeats_cache_entry": {
+      "description": "For an entry from slack, true if the cache still holds an entry with the same path and time.",
+      "example": "false"
+    },
+    "data_size": {
+      "description": "The size in bytes of the data Windows keeps with the entry.",
+      "example": "12"
+    },
+    "data": {
+      "description": "That data, as hex.",
+      "example": "000100000400000001000000"
+    },
+    "package_name": {
+      "description": "For a packaged (Store) app, the package's name. Empty for an ordinary file.",
+      "example": "Example.PhotoViewer"
+    },
+    "package_version": {
+      "description": "For a packaged app, the package's version.",
+      "example": "2.4.1.0"
+    },
+    "package_architecture": {
+      "description": "For a packaged app, `x64`, `x86`, `arm64` or `arm`.",
+      "example": "x64"
+    },
+    "package_publisher_id": {
+      "description": "For a packaged app, the publisher's ID.",
+      "example": "abcdefgh12345"
+    },
+    "package_resource_id": {
+      "description": "For a packaged app, the resource ID. Usually empty, `neutral` for some system apps.",
+      "example": "neutral"
+    },
+    "package_other_version": {
+      "description": "For a packaged app, a second version number, often a Windows version. Its meaning is not established.",
+      "example": "10.0.19041.0"
+    },
+    "package_flags": {
+      "description": "For a packaged app, the first of the seven values, a number in hex. Its meaning is not established.",
+      "example": "0x00000204"
+    },
+    "package_installed": {
+      "description": "For a packaged app, true if this version of the package is installed now, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "package_install_path": {
+      "description": "For a packaged app, the folder that version is installed in.",
+      "example": "C:\\Program Files\\WindowsApps\\Example.PhotoViewer_2.4.1.0_x64__abcdefgh12345"
+    },
+    "package_installed_versions": {
+      "description": "Every version of the package installed now, as their folders, separated by \"; \".",
+      "example": "C:\\Program Files\\WindowsApps\\Example.PhotoViewer_2.4.1.0_x64__abcdefgh12345"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at `path` now, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size of the file there now, in bytes.",
+      "example": "48211"
+    },
+    "on_disk_modified": {
+      "description": "When that file's contents last changed.",
+      "example": "2026-02-20 08:15:00 UTC"
+    },
+    "on_disk_created": {
+      "description": "When that file was created.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When that file was last read, as far as Windows records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When that file's record in the file system last changed: contents, name, attributes or permissions.",
+      "example": "2026-02-20 08:15:00 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 of that file. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 of that file. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 of that file. Empty if it could not be read.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "True if the file's modified time is still the one the cache recorded, false if not. Empty if nothing could be checked.",
+      "example": "true"
+    }
+  }
+}

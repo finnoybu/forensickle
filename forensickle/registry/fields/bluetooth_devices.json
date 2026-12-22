@@ -1,0 +1,89 @@
+{
+  "artifact_id": "bluetooth_devices",
+  "row": "One row for each Bluetooth device: on Windows each device key in each control set, on macOS each device the Bluetooth service has paired with or seen.",
+  "columns": {
+    "hive_state": {
+      "description": "On Windows. `clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if some it needed were not there.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "On Windows, the number of the control set the device's key is in.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "On Windows, true if that control set is the one the system was using.",
+      "example": "true"
+    },
+    "address": {
+      "description": "The device's address. On Windows twelve hex digits, the name of its key. On macOS as the database writes it, without its kind.",
+      "example": "a1b2c3d4e5f6"
+    },
+    "parent_address": {
+      "description": "On Windows, for a key found under a device's key, that device's address.",
+      "example": "a1b2c3d4e5f6"
+    },
+    "name": {
+      "description": "On Windows, the name the device gave, as stored.",
+      "example": "Ada's Headphones"
+    },
+    "last_seen": {
+      "description": "On Windows, when the device was last seen. On macOS the number kept, which is not a date and seems to count seconds from a start of the machine.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_connected": {
+      "description": "On Windows, when the device was last connected.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "class_of_device": {
+      "description": "On Windows, the kind of device it said it was, as the class of device number.",
+      "example": "2360324"
+    },
+    "key_path": {
+      "description": "On Windows, the device's key, from the root of the hive.",
+      "example": "ControlSet001\\Services\\BTHPORT\\Parameters\\Devices\\a1b2c3d4e5f6"
+    },
+    "key_last_write": {
+      "description": "On Windows, when that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "record": {
+      "description": "On macOS, `paired` for a device paired with the Mac, `seen` for another it has seen or connected to.",
+      "example": "paired"
+    },
+    "uuid": {
+      "description": "On macOS, the identifier macOS gave the device.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "device_name": {
+      "description": "On macOS, the device's name.",
+      "example": "Ada's Keyboard"
+    },
+    "name_origin": {
+      "description": "On macOS, the number kept for where the name came from.",
+      "example": "1"
+    },
+    "address_type": {
+      "description": "On macOS, `Public` for the address a device is made with, `Random` for one it makes up.",
+      "example": "Public"
+    },
+    "resolved_address": {
+      "description": "On macOS, the made address behind a made-up one, where macOS worked it out, as stored with its kind.",
+      "example": "Public AA:BB:CC:00:11:44"
+    },
+    "last_connection": {
+      "description": "On macOS, the number kept for the last connection. Like `last_seen` there, it is not a date.",
+      "example": "420"
+    },
+    "tags": {
+      "description": "On macOS, the device's tags, as stored."
+    },
+    "icloud_identifier": {
+      "description": "On macOS, the identifier iCloud knows the device by, as stored.",
+      "example": "0A1B2C3D-0000-0000-0000-00000000000A"
+    },
+    "properties": {
+      "description": "On macOS, what else is kept for the device, as the database's own JSON.",
+      "example": "{\"kind\": \"keyboard\"}"
+    }
+  }
+}

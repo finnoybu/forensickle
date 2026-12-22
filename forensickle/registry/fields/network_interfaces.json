@@ -1,0 +1,122 @@
+{
+  "artifact_id": "network_interfaces",
+  "row": "One row for each network interface the running system has at the moment of collection.",
+  "columns": {
+    "name": {
+      "description": "The interface's name. On Windows the connection's name, on macOS the kernel's name for it.",
+      "example": "en0"
+    },
+    "description": {
+      "description": "On Windows, the adapter's description.",
+      "example": "Intel(R) Ethernet Connection I219-V"
+    },
+    "interface_index": {
+      "description": "The system's number for the interface.",
+      "example": "4"
+    },
+    "guid": {
+      "description": "On Windows, the adapter's identifier, which names its settings in the registry.",
+      "example": "{0A1B2C3D-0000-0000-0000-000000000001}"
+    },
+    "mac_address": {
+      "description": "The interface's hardware address. Empty where it has none.",
+      "example": "02:00:5e:10:00:01"
+    },
+    "interface_type": {
+      "description": "The kind of interface as a number: 6 Ethernet, 24 loopback, on Windows 71 Wi-Fi and 131 tunnel. On macOS, 6 covers Wi-Fi too.",
+      "example": "6"
+    },
+    "interface_type_name": {
+      "description": "On Windows, the kind of interface in words, such as `Ethernet`, `Wi-Fi`, `loopback`, `tunnel`, `virtual`, `PPP` or `mobile broadband`.",
+      "example": "Ethernet"
+    },
+    "status": {
+      "description": "On Windows, the interface's state as a number from 1 to 7.",
+      "example": "1"
+    },
+    "status_name": {
+      "description": "On Windows, the state in words: `up`, `down`, `testing`, `unknown`, `dormant`, `not present` or `lower layer down`.",
+      "example": "up"
+    },
+    "speed": {
+      "description": "On Windows, the link's speed in bits a second. Empty where Windows does not know it.",
+      "example": "1000000000"
+    },
+    "mtu": {
+      "description": "The largest packet the interface sends, in bytes.",
+      "example": "1500"
+    },
+    "ip_addresses": {
+      "description": "Each address the interface has, IPv4 and IPv6.",
+      "example": "192.0.2.10, fe80::1c2d:3e4f:5a6b:7c8d"
+    },
+    "prefix_lengths": {
+      "description": "For each address, in the same order, how many bits of it name the network.",
+      "example": "24, 64"
+    },
+    "gateways": {
+      "description": "On Windows, the gateways the interface sends by.",
+      "example": "192.0.2.1"
+    },
+    "dns_servers": {
+      "description": "On Windows, the name servers the interface uses.",
+      "example": "192.0.2.53, 192.0.2.54"
+    },
+    "dns_suffix": {
+      "description": "On Windows, the DNS suffix of the interface's connection.",
+      "example": "corp.example.com"
+    },
+    "dhcp_enabled": {
+      "description": "On Windows, true where the interface takes its address from a DHCP server.",
+      "example": "true"
+    },
+    "dhcp_server": {
+      "description": "On Windows, the address of the DHCP server that gave the lease.",
+      "example": "192.0.2.1"
+    },
+    "dhcp_lease_obtained": {
+      "description": "On Windows, when the DHCP lease was obtained, from WMI. Empty for an adapter WMI does not know.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "dhcp_lease_expires": {
+      "description": "On Windows, when the DHCP lease runs out, from WMI. Empty for an adapter WMI does not know.",
+      "example": "2026-03-05 09:12:44 UTC"
+    },
+    "service_name": {
+      "description": "On Windows, the name of the adapter driver's service, from WMI.",
+      "example": "e1dexpress"
+    },
+    "flags": {
+      "description": "On macOS, the interface's flags by name, such as `up`, `broadcast`, `running`, `promiscuous`, `multicast`.",
+      "example": "up, broadcast, running, simplex, multicast"
+    },
+    "up": {
+      "description": "On macOS, true where the interface is switched on.",
+      "example": "true"
+    },
+    "running": {
+      "description": "On macOS, true where the interface is working, with its resources allocated.",
+      "example": "true"
+    },
+    "loopback": {
+      "description": "On macOS, true for a loopback interface.",
+      "example": "false"
+    },
+    "bytes_received": {
+      "description": "On macOS, bytes received since the machine started. The kernel keeps the count in 32 bits, so it wraps.",
+      "example": "1843200123"
+    },
+    "bytes_sent": {
+      "description": "On macOS, bytes sent since the machine started. The count wraps at 32 bits.",
+      "example": "220418733"
+    },
+    "packets_received": {
+      "description": "On macOS, packets received since the machine started. The count wraps at 32 bits.",
+      "example": "1620455"
+    },
+    "packets_sent": {
+      "description": "On macOS, packets sent since the machine started. The count wraps at 32 bits.",
+      "example": "904112"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "artifact_id": "archiver_history",
+  "row": "One row for each archive or folder in a list kept by 7-Zip, WinRAR or WinZip, for each user.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if its transaction logs were applied first, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose registry hive the row was read from, taken from the name of its profile folder.",
+      "example": "ada"
+    },
+    "program": {
+      "description": "The archiver that kept the list: `7-Zip`, `WinRAR` or `WinZip`.",
+      "example": "7-Zip"
+    },
+    "list": {
+      "description": "Which list the entry is from: `archives`, `archive_names`, `extraction_folders`, `folders`, `copy_destinations` or `panel`. A list of a kind not known carries its key's name.",
+      "example": "archives"
+    },
+    "key_path": {
+      "description": "The registry key the list is kept in, from the hive's root.",
+      "example": "Software\\7-Zip\\Compression"
+    },
+    "key_last_write": {
+      "description": "When the registry key was last written. The registry keeps one time for a key, not one for each value.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "The name of the registry value holding the entry, as stored. 7-Zip keeps a whole list in one value.",
+      "example": "ArcHistory"
+    },
+    "position": {
+      "description": "The entry's place in its list, the lowest number being the most recent. Empty where the list has no order, as for `panel`.",
+      "example": "0"
+    },
+    "path": {
+      "description": "The archive or folder, as the program kept it. For `archive_names`, the name typed for a new archive.",
+      "example": "C:\\Users\\ada\\Desktop\\reports.7z"
+    },
+    "last_used": {
+      "description": "The key's last write, given only for the first entry of a list that is the only list in its key. Empty for every other entry.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

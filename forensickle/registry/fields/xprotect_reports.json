@@ -1,0 +1,41 @@
+{
+  "artifact_id": "xprotect_reports",
+  "row": "One row for each XProtect report file in a diagnostic reports folder.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/Users/ada/Library/Logs/DiagnosticReports/XProtect_2019-03-04-091244_Mac.diag"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "XProtect_2019-03-04-091244_Mac.diag"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's metadata was last changed, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "412"
+    },
+    "malware_name": {
+      "description": "What was found, as the protection names it in the report.",
+      "example": "OSX.Example.A"
+    },
+    "user_action": {
+      "description": "What the person chose to do when warned, as the report records it.",
+      "example": "MoveToTrash"
+    },
+    "time": {
+      "description": "When the report says it happened. Where the report gives no time, when the report file was last written.",
+      "example": "2019-03-04 09:12:44 UTC"
+    },
+    "details": {
+      "description": "Every key of the report, by name."
+    }
+  }
+}

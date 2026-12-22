@@ -1,0 +1,188 @@
+{
+  "artifact_id": "launch_daemons",
+  "row": "One row for each launch daemon property list: a job launchd starts for the whole machine, whether or not anyone is signed in.",
+  "columns": {
+    "path": {
+      "description": "The property list this row was read from, by its full path.",
+      "example": "/Library/LaunchDaemons/com.example.helper.plist"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "com.example.helper.plist"
+    },
+    "username": {
+      "description": "The account whose own `Library` folder the property list is in. Empty for the machine's and the system's folders.",
+      "example": "ada"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the source file last changed, contents or metadata.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "612"
+    },
+    "scope": {
+      "description": "`user` for a user's own folder, `all_users` for `/Library`, `system` for those macOS ships in `/System/Library` or `/Library/Apple/System/Library`.",
+      "example": "all_users"
+    },
+    "label": {
+      "description": "`Label`: the job's name, which launchd knows it by.",
+      "example": "com.example.helper"
+    },
+    "disabled": {
+      "description": "`Disabled`: true if the file says not to load the job. launchd keeps later changes elsewhere, so this is only what the file says.",
+      "example": "false"
+    },
+    "program": {
+      "description": "`Program`: the file to run, where the job names it by itself.",
+      "example": "/Library/Application Support/Example/helper"
+    },
+    "program_arguments": {
+      "description": "`ProgramArguments`: the command line, as a list of words.",
+      "example": "/Library/Application Support/Example/helper, --serve"
+    },
+    "bundle_program": {
+      "description": "`BundleProgram`: a file to run inside the bundle of the application that installed the job.",
+      "example": "Contents/MacOS/helper"
+    },
+    "binary": {
+      "description": "What is run: `program`, or else the first of `program_arguments`.",
+      "example": "/Library/Application Support/Example/helper"
+    },
+    "run_at_load": {
+      "description": "`RunAtLoad`: true if the job is started as soon as it is loaded.",
+      "example": "true"
+    },
+    "keep_alive": {
+      "description": "`KeepAlive` as written: true or false, or the conditions under which the job is started again.",
+      "example": "{\"SuccessfulExit\": false}"
+    },
+    "on_demand": {
+      "description": "The older `OnDemand` key, where a file still has it.",
+      "example": "false"
+    },
+    "start_interval": {
+      "description": "`StartInterval`: the job is started every this many seconds.",
+      "example": "3600"
+    },
+    "start_calendar_interval": {
+      "description": "`StartCalendarInterval` as written: the times the job is started at, by `Hour`, `Minute`, `Weekday` and so on, one or a list.",
+      "example": "{\"Hour\": 3, \"Minute\": 15}"
+    },
+    "watch_paths": {
+      "description": "`WatchPaths`: the job is started when one of these paths changes.",
+      "example": "/etc/hosts"
+    },
+    "queue_directories": {
+      "description": "`QueueDirectories`: the job is started while one of these folders is not empty.",
+      "example": "/var/spool/example"
+    },
+    "start_on_mount": {
+      "description": "`StartOnMount`: true if the job is started whenever a volume is mounted.",
+      "example": "false"
+    },
+    "run_as_user": {
+      "description": "`UserName`: the account the job runs as.",
+      "example": "_example"
+    },
+    "run_as_group": {
+      "description": "`GroupName`: the group the job runs as.",
+      "example": "wheel"
+    },
+    "working_directory": {
+      "description": "`WorkingDirectory`, as the file names it.",
+      "example": "/Library/Application Support/Example"
+    },
+    "root_directory": {
+      "description": "`RootDirectory`, as the file names it.",
+      "example": "/var/empty"
+    },
+    "standard_in_path": {
+      "description": "`StandardInPath`, as the file names it.",
+      "example": "/dev/null"
+    },
+    "standard_out_path": {
+      "description": "`StandardOutPath`, as the file names it.",
+      "example": "/var/log/example-helper.log"
+    },
+    "standard_error_path": {
+      "description": "`StandardErrorPath`, as the file names it.",
+      "example": "/var/log/example-helper.err"
+    },
+    "environment_variables": {
+      "description": "`EnvironmentVariables` as written: the variables set for the program, with their values.",
+      "example": "{\"PATH\": \"/usr/bin:/bin\"}"
+    },
+    "mach_services": {
+      "description": "The names under `MachServices`: the services the job is started to answer.",
+      "example": "com.example.helper.xpc"
+    },
+    "sockets": {
+      "description": "The names under `Sockets`: the sockets the job is started to answer.",
+      "example": "Listeners"
+    },
+    "launch_events": {
+      "description": "`LaunchEvents` as written: the events the job is started by."
+    },
+    "session_types": {
+      "description": "`LimitLoadToSessionType`: the kinds of session the job loads in, such as `Aqua`, `Background`, `LoginWindow`.",
+      "example": "Aqua"
+    },
+    "process_type": {
+      "description": "`ProcessType`, or the older `POSIXSpawnType` where that is absent.",
+      "example": "Background"
+    },
+    "associated_bundle_identifiers": {
+      "description": "`AssociatedBundleIdentifiers`: the applications the job says it belongs to.",
+      "example": "com.example.app"
+    },
+    "other_keys": {
+      "description": "The names of the keys in the file that have no column of their own.",
+      "example": "ExitTimeOut, ThrottleInterval"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at `binary` at collection, false if not. Empty if nobody looked.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size in bytes of the file found there. Empty for a folder.",
+      "example": "184320"
+    },
+    "on_disk_modified": {
+      "description": "When the contents of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was created.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read, as far as the file system records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed: contents, name, attributes or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 of the file found there. Empty if it could not be read.",
+      "example": "33333333333333333333333333333333"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 of the file found there. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 of the file found there. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "on_disk_unchanged": {
+      "description": "Always empty in this table: nothing is recorded about the file that could be compared with what is there now."
+    }
+  }
+}

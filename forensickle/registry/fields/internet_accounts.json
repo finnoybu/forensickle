@@ -1,0 +1,46 @@
+{
+  "artifact_id": "internet_accounts",
+  "row": "One row for each account set up on the Mac for mail, calendars, contacts or one of Apple's services.",
+  "columns": {
+    "account_id": {
+      "description": "The number of the account's row in the accounts database.",
+      "example": "7"
+    },
+    "identifier": {
+      "description": "The identifier the system gave the account.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "account_type": {
+      "description": "What kind of account it is: the type's description, or its identifier where it has no description.",
+      "example": "iCloud"
+    },
+    "description": {
+      "description": "The name the account is shown under.",
+      "example": "Work mail"
+    },
+    "account_name": {
+      "description": "The name the account is signed in with.",
+      "example": "ada@example.com"
+    },
+    "created": {
+      "description": "The date kept with the account, which is when it was added.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "parent_id": {
+      "description": "The row number of the account this one is a part of. Empty where it stands alone.",
+      "example": "3"
+    },
+    "owning_bundle": {
+      "description": "The bundle identifier of the program that set the account up.",
+      "example": "com.apple.mail"
+    },
+    "active": {
+      "description": "True where the database marks the account as active.",
+      "example": "true"
+    },
+    "authenticated": {
+      "description": "True where the database marks the account as signed in.",
+      "example": "true"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "artifact_id": "codex_logs",
+  "row": "One row for each entry in the `logs` table of Codex's log database.",
+  "columns": {
+    "id": {
+      "description": "The entry's number in the `logs` table.",
+      "example": "10432"
+    },
+    "timestamp": {
+      "description": "When the entry was written, from the table's seconds and billionths of a second.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "level": {
+      "description": "The entry's level, as stored.",
+      "example": "INFO"
+    },
+    "target": {
+      "description": "The part of the program that wrote the entry, as stored.",
+      "example": "codex_core::codex"
+    },
+    "message": {
+      "description": "The entry's message, from the table's `feedback_log_body` column.",
+      "example": "session configured"
+    },
+    "module_path": {
+      "description": "The program module that wrote the entry, as stored.",
+      "example": "codex_core::codex"
+    },
+    "file": {
+      "description": "The program's source file that wrote the entry, as stored.",
+      "example": "core/src/codex.rs"
+    },
+    "line": {
+      "description": "The line of that source file, as stored.",
+      "example": "1284"
+    },
+    "thread_id": {
+      "description": "The session the entry concerns, where it names one.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "process_uuid": {
+      "description": "The identifier of the Codex process that wrote the entry, as stored.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "estimated_bytes": {
+      "description": "The table's `estimated_bytes` number for the entry, as stored.",
+      "example": "212"
+    }
+  }
+}

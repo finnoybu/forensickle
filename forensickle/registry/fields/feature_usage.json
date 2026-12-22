@@ -1,0 +1,38 @@
+{
+  "artifact_id": "feature_usage",
+  "row": "One row for each count Windows keeps under a user's `Explorer\\FeatureUsage` key.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose hive the row is from: the name of its profile folder, or `SYSTEM` for the system account's hive.",
+      "example": "ada"
+    },
+    "group": {
+      "description": "What is counted: `AppLaunch` (started from the taskbar), `AppSwitched`, `ShowJumpView` (jump list opened), `AppBadgeUpdated` or `TrayButtonClicked`.",
+      "example": "AppLaunch"
+    },
+    "name": {
+      "description": "The program counted, by its application identifier or path, or the notification area button.",
+      "example": "Microsoft.Windows.Explorer"
+    },
+    "count": {
+      "description": "How many times. Empty if the registry value is not a number.",
+      "example": "42"
+    },
+    "value": {
+      "description": "The registry value as it is, given only when it is not a number.",
+      "example": "0a00"
+    },
+    "key_path": {
+      "description": "Path of the group's registry key in the hive.",
+      "example": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FeatureUsage\\AppLaunch"
+    },
+    "key_last_write": {
+      "description": "When the group's key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

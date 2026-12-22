@@ -1,0 +1,50 @@
+{
+  "artifact_id": "rdp_cache",
+  "row": "One row for each tile of a remote screen in a user's Remote Desktop bitmap cache.",
+  "columns": {
+    "file_created": {
+      "description": "When the cache file was made: when a Remote Desktop session first wrote to it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "file_modified": {
+      "description": "When the cache file was last written to: when a session last wrote to it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When the cache file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "format": {
+      "description": "The kind of cache file: `bin` for current clients (`Cache0000.bin` and after), `bmc` for older ones.",
+      "example": "bin"
+    },
+    "index": {
+      "description": "The tile's place in the cache file, counted from 0.",
+      "example": "128"
+    },
+    "offset": {
+      "description": "Where in the cache file the tile's description begins, in bytes from its start.",
+      "example": "2101260"
+    },
+    "key": {
+      "description": "The client's own mark for the tile, as sixteen hex digits.",
+      "example": "1a2b3c4d5e6f7a8b"
+    },
+    "width": {
+      "description": "The tile's width in pixels.",
+      "example": "64"
+    },
+    "height": {
+      "description": "The tile's height in pixels.",
+      "example": "64"
+    },
+    "bytes": {
+      "description": "How many bytes of the cache file the tile's pixels take.",
+      "example": "16384"
+    },
+    "blank": {
+      "description": "True if every pixel of the tile is the same.",
+      "example": "false"
+    }
+  }
+}

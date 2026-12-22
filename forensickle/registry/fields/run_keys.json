@@ -1,0 +1,102 @@
+{
+  "artifact_id": "run_keys",
+  "row": "One row for each value in an autostart registry key, and one with no value for a key that is there but empty.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "hive": {
+      "description": "The kind of hive the row is from: `SOFTWARE`, `SYSTEM` or `NTUSER`.",
+      "example": "NTUSER"
+    },
+    "user": {
+      "description": "For `NTUSER`, the profile folder the hive is in, or `SYSTEM` for the system account's hive. Empty for the machine's hives.",
+      "example": "ada"
+    },
+    "user_sid": {
+      "description": "That account's SID, from the machine's list of profiles. Empty if SOFTWARE was not read or does not list the profile.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "key_path": {
+      "description": "The registry key, from the hive's root.",
+      "example": "Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+    },
+    "key_last_write": {
+      "description": "When the key was last written: the last time any value in it was added, changed or removed, not when this one was.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "wow64": {
+      "description": "True for a key under `WOW6432Node`, which 32-bit programs use.",
+      "example": "false"
+    },
+    "component": {
+      "description": "For an Active Setup entry, the component's name.",
+      "example": "Example Updater"
+    },
+    "value_name": {
+      "description": "The registry value's name. Empty on the row for a key that is there but holds nothing.",
+      "example": "ExampleUpdater"
+    },
+    "value_type": {
+      "description": "The value's registry type, such as `REG_SZ`, `REG_EXPAND_SZ` or `REG_BINARY`.",
+      "example": "REG_SZ"
+    },
+    "value": {
+      "description": "The value's data: text as it is, a list joined by spaces, a number in decimal, anything else as hex.",
+      "example": "\"C:\\Program Files\\Example\\updater.exe\" /background"
+    },
+    "binary": {
+      "description": "The program a command value runs, as an ordinary path with quotes and arguments removed and folder variables filled in. For rundll32, the library.",
+      "example": "C:\\Program Files\\Example\\updater.exe"
+    },
+    "enabled": {
+      "description": "False if the entry was switched off in Task Manager, true if switched on there, empty if nothing records either. On a `StartupApproved` value, what that value says.",
+      "example": "true"
+    },
+    "disabled_time": {
+      "description": "When the entry was switched off, where that is recorded.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at `binary` on the machine now, false if not. Empty if nobody looked.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "Size in bytes of the file found there now.",
+      "example": "204800"
+    },
+    "on_disk_modified": {
+      "description": "When the contents of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was created.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read, as far as the system records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed: contents, name, attributes or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "MD5 of the file found there now. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "SHA-1 of the file found there now. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "SHA-256 of the file found there now. Empty if it could not be read.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "Always empty here: the registry records nothing about the file that could be checked.",
+      "example": "true"
+    }
+  }
+}

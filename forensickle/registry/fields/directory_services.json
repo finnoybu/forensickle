@@ -1,0 +1,77 @@
+{
+  "artifact_id": "directory_services",
+  "row": "One row for each configuration file Open Directory keeps: a search policy, or a directory node the Mac is bound to.",
+  "columns": {
+    "path": {
+      "description": "Full path of the configuration file on the machine.",
+      "example": "/Library/Preferences/OpenDirectory/Configurations/Search.plist"
+    },
+    "name": {
+      "description": "File name of the configuration file.",
+      "example": "Search.plist"
+    },
+    "file_accessed": {
+      "description": "When the configuration file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the configuration file last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "Size of the configuration file in bytes.",
+      "example": "4096"
+    },
+    "node_name": {
+      "description": "The node, as `/Search`, `/Contacts` or `/Active Directory/<DOMAIN>`.",
+      "example": "/Active Directory/EXAMPLE"
+    },
+    "comment": {
+      "description": "What the configuration says of itself.",
+      "example": "Default search policy"
+    },
+    "search_policy": {
+      "description": "For a search node, which of its lists is in use.",
+      "example": "dsAttrTypeStandard:CSPSearchPath"
+    },
+    "search_paths": {
+      "description": "For a search node, the nodes looked in, in order.",
+      "example": "/Local/Default, /Active Directory/EXAMPLE/All Domains"
+    },
+    "module": {
+      "description": "The module the node uses: `search`, `ActiveDirectory` or `ldapv3`.",
+      "example": "ActiveDirectory"
+    },
+    "domain": {
+      "description": "For Active Directory, the domain the Mac is bound to.",
+      "example": "corp.example.com"
+    },
+    "forest": {
+      "description": "For Active Directory, the forest the domain is in.",
+      "example": "example.com"
+    },
+    "trust_account": {
+      "description": "The computer account the binding uses.",
+      "example": "ada-mac$"
+    },
+    "trust_kerberos_principal": {
+      "description": "The Kerberos principal the binding uses.",
+      "example": "ada-mac$@CORP.EXAMPLE.COM"
+    },
+    "trust_type": {
+      "description": "The binding's `trust type`, as stored.",
+      "example": "joined"
+    },
+    "allow_multi_domain": {
+      "description": "The binding's `allow multi-domain` setting.",
+      "example": "true"
+    },
+    "cache_last_user_logon": {
+      "description": "The binding's `cache last user logon` setting.",
+      "example": "true"
+    },
+    "options": {
+      "description": "Whatever else the node's module options hold, by module."
+    }
+  }
+}

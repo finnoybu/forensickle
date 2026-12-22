@@ -1,0 +1,130 @@
+{
+  "artifact_id": "bits_jobs",
+  "row": "One row for each BITS job and one for each file of a job, whether still a row of the service's database or found in the file's unused space.",
+  "columns": {
+    "record": {
+      "description": "What the row is: `job` or `file`. Empty on a row that only says a database could not be read.",
+      "example": "job"
+    },
+    "in_table": {
+      "description": "True where the record is a row of the database's table and so current. False where it was found by searching the file: an earlier copy or something since removed.",
+      "example": "true"
+    },
+    "job_exists": {
+      "description": "On a `job` row, true where a job with this identifier is still in the table, which holds also for an earlier copy of such a job.",
+      "example": "true"
+    },
+    "offset": {
+      "description": "Where in the database file the record begins, in bytes, for one found by searching the file. Empty for a row of the table.",
+      "example": "1318912"
+    },
+    "job_id": {
+      "description": "The job's identifier. On a `file` row, the job that lists the file, where one does.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "name": {
+      "description": "The name whoever made the job gave it. On a current `file` row, the name of the job that lists it.",
+      "example": "Example Updater"
+    },
+    "description": {
+      "description": "On a `job` row, the description whoever made the job gave it.",
+      "example": "Fetching update 1.2.3"
+    },
+    "type": {
+      "description": "On a `job` row, the kind of transfer: `download`, `upload` or `upload with reply`.",
+      "example": "download"
+    },
+    "state": {
+      "description": "On a `job` row, how it stands: `queued`, `connecting`, `transferring`, `suspended`, `error`, `transient error`, `transferred`, `acknowledged` or `cancelled`.",
+      "example": "suspended"
+    },
+    "priority": {
+      "description": "On a `job` row, its priority: `foreground`, `high`, `normal` or `low`.",
+      "example": "normal"
+    },
+    "notify_command": {
+      "description": "On a `job` row, the program BITS runs when the job finishes or fails.",
+      "example": "C:\\Users\\ada\\AppData\\Local\\Example\\update.exe"
+    },
+    "notify_arguments": {
+      "description": "On a `job` row, the arguments that program is given.",
+      "example": "update.exe /silent"
+    },
+    "notify_flags": {
+      "description": "On a `job` row, when the job tells whoever made it: any of `job transferred`, `job error`, `disabled`, `job modified`, `file transferred`.",
+      "example": "job transferred, job error"
+    },
+    "owner_sid": {
+      "description": "On a `job` row, the security identifier of the account whose job it is.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "created": {
+      "description": "When the job was made. On a `file` row, the time kept with the file's record.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "modified": {
+      "description": "On a `job` row, when the job was last changed.",
+      "example": "2026-03-04 09:13:10 UTC"
+    },
+    "expires": {
+      "description": "On a `job` row, when the job expires. A job not completed by then is cancelled.",
+      "example": "2026-06-02 09:12:44 UTC"
+    },
+    "error_count": {
+      "description": "On a `job` row, how many errors the job has had.",
+      "example": "0"
+    },
+    "transient_error_count": {
+      "description": "On a `job` row, how many passing errors the job has had.",
+      "example": "2"
+    },
+    "retry_delay": {
+      "description": "On a `job` row, how long BITS waits before trying again after a passing error, in seconds.",
+      "example": "600"
+    },
+    "no_progress_timeout": {
+      "description": "On a `job` row, how long the job may make no progress before it is given up, in seconds.",
+      "example": "1209600"
+    },
+    "file_ids": {
+      "description": "On a `job` row, the identifiers of the job's files.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "urls": {
+      "description": "On a current `job` row, the addresses of those of its files that are still in the table.",
+      "example": "https://example.com/update/1.2.3.cab"
+    },
+    "file_id": {
+      "description": "On a `file` row that is a row of the table, the row's identifier.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "url": {
+      "description": "On a `file` row, the address the file is fetched from or sent to.",
+      "example": "https://example.com/update/1.2.3.cab"
+    },
+    "destination": {
+      "description": "On a `file` row, where the file is put on this machine.",
+      "example": "C:\\Users\\ada\\AppData\\Local\\Example\\1.2.3.cab"
+    },
+    "temp_file": {
+      "description": "On a `file` row, the file the transfer is kept in until it is done.",
+      "example": "C:\\Users\\ada\\AppData\\Local\\Example\\BIT1A2B.tmp"
+    },
+    "bytes_total": {
+      "description": "On a `file` row, the size of the file in bytes. Empty where the size is not yet known.",
+      "example": "1048576"
+    },
+    "bytes_transferred": {
+      "description": "On a `file` row, how many bytes have been moved so far.",
+      "example": "524288"
+    },
+    "drive": {
+      "description": "On a `file` row, the drive of the destination.",
+      "example": "C:\\"
+    },
+    "volume": {
+      "description": "On a `file` row, the volume of the destination, as a volume GUID path.",
+      "example": "\\\\?\\Volume{0a1b2c3d-0000-0000-0000-000000000003}\\"
+    }
+  }
+}

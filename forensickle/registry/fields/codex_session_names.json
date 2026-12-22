@@ -1,0 +1,25 @@
+{
+  "artifact_id": "codex_session_names",
+  "row": "One row for each line of Codex's `session_index.jsonl`, which names a session.",
+  "columns": {
+    "line": {
+      "description": "The line's number in `session_index.jsonl`.",
+      "example": "12"
+    },
+    "thread_id": {
+      "description": "The session's ID, from the line's `id`.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "thread_name": {
+      "description": "The name Codex gives the session, from the line's `thread_name`.",
+      "example": "Add a contact page"
+    },
+    "updated_at": {
+      "description": "The time in the line's `updated_at`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "raw": {
+      "description": "The line as written, given only where it could not be read as JSON."
+    }
+  }
+}

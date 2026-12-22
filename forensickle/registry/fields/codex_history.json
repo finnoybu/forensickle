@@ -1,0 +1,22 @@
+{
+  "artifact_id": "codex_history",
+  "row": "One row for each line of a user's Codex `history.jsonl`, which is one request typed.",
+  "columns": {
+    "line": {
+      "description": "The line's number in the file, counted from 1.",
+      "example": "42"
+    },
+    "timestamp": {
+      "description": "When the request was typed, as the line records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "session_id": {
+      "description": "The identifier of the session the request was typed in.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "text": {
+      "description": "The request as it was typed.",
+      "example": "add a retry to the upload function"
+    }
+  }
+}

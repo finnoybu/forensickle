@@ -1,0 +1,101 @@
+{
+  "artifact_id": "zone_identifier",
+  "row": "One row for each Zone.Identifier stream found on a file in a user's Downloads or Desktop folder or in a recycle bin.",
+  "columns": {
+    "path": {
+      "description": "The stream that was read: the file's full path followed by `:Zone.Identifier`.",
+      "example": "C:\\Users\\ada\\Downloads\\setup.exe:Zone.Identifier"
+    },
+    "file_path": {
+      "description": "The full path of the file the stream is attached to.",
+      "example": "C:\\Users\\ada\\Downloads\\setup.exe"
+    },
+    "name": {
+      "description": "The name of the file the stream is attached to.",
+      "example": "setup.exe"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or attributes.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "stream_size": {
+      "description": "The size of the Zone.Identifier stream in bytes.",
+      "example": "128"
+    },
+    "zone_id": {
+      "description": "The number of the security zone the file came from, the stream's `ZoneId`.",
+      "example": "3"
+    },
+    "zone": {
+      "description": "The zone's name: `local_machine` (0), `intranet` (1), `trusted` (2), `internet` (3) or `restricted` (4).",
+      "example": "internet"
+    },
+    "referrer_url": {
+      "description": "The page that linked to the download, the stream's `ReferrerUrl`.",
+      "example": "https://example.com/downloads"
+    },
+    "host_url": {
+      "description": "The address the file was downloaded from, the stream's `HostUrl`.",
+      "example": "https://example.com/files/setup.exe"
+    },
+    "host_ip_address": {
+      "description": "The address of the machine the file came from, where Windows recorded one.",
+      "example": "192.0.2.10"
+    },
+    "last_writer_package": {
+      "description": "The family name of the packaged app that wrote the file, if one did.",
+      "example": "Microsoft.MicrosoftEdge_8wekyb3d8bbwe"
+    },
+    "app_zone_id": {
+      "description": "A zone number an application set for itself, the stream's `AppZoneId`.",
+      "example": "4"
+    },
+    "contents": {
+      "description": "The stream's whole text.",
+      "example": "[ZoneTransfer] ZoneId=3 ReferrerUrl=https://example.com/downloads HostUrl=https://example.com/files/setup.exe"
+    },
+    "on_disk_found": {
+      "description": "True if the file at `file_path` was at its path when the agent looked, false if not. Empty if it was not looked for.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size in bytes of the file found at that path.",
+      "example": "184320"
+    },
+    "on_disk_modified": {
+      "description": "When the contents of the file found at that path last changed.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found at that path was created.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found at that path was last read, as far as the file system records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found at that path last changed: contents, name, attributes or permissions.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 hash of the file found at that path. Empty if it could not be read or is larger than 2 GiB.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 hash of the file found at that path. Empty if it could not be read or is larger than 2 GiB.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 hash of the file found at that path. Empty if it could not be read or is larger than 2 GiB.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "True if what the artifact recorded about the file still matches the file found. Empty here, since nothing recorded can be checked."
+    }
+  }
+}

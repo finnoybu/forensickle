@@ -1,0 +1,102 @@
+{
+  "artifact_id": "notepad_tabs",
+  "row": "One row for each file Notepad keeps for a tab in its `TabState` folder: the tab's main file, and its two smaller state files where it has them.",
+  "columns": {
+    "source": {
+      "description": "The tab file this row was read from, by its full path.",
+      "example": "C:\\Users\\ada\\AppData\\Local\\Packages\\Microsoft.WindowsNotepad_8wekyb3d8bbwe\\LocalState\\TabState\\0a1b2c3d-0000-0000-0000-000000000001.bin"
+    },
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "user": {
+      "description": "The account whose profile the file is in, taken from its path.",
+      "example": "ada"
+    },
+    "tab_id": {
+      "description": "The tab's identifier, taken from the file's name.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "kind": {
+      "description": "`unsaved` for a tab whose text was never saved to a file, `saved` for a tab of a file on disk, `state` for one of the tab's two smaller files (`.0.bin`, `.1.bin`).",
+      "example": "unsaved"
+    },
+    "sequence": {
+      "description": "A count Notepad raises each time it rewrites the file.",
+      "example": "4"
+    },
+    "file_path": {
+      "description": "For a saved tab, the full path of the file the tab is of.",
+      "example": "C:\\Users\\ada\\Documents\\notes.txt"
+    },
+    "saved_time": {
+      "description": "For a saved tab, when its file was last written, as Notepad recorded it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "saved_length": {
+      "description": "For a saved tab, the length of the file's text in characters.",
+      "example": "1520"
+    },
+    "saved_sha256": {
+      "description": "For a saved tab, the SHA-256 Notepad recorded for the file.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "encoding": {
+      "description": "For a saved tab, the file's encoding: `ANSI`, `UTF-16 LE`, `UTF-16 BE`, `UTF-8 BOM` or `UTF-8`.",
+      "example": "UTF-8"
+    },
+    "line_ending": {
+      "description": "For a saved tab, the file's line ending: `CRLF`, `CR` or `LF`.",
+      "example": "CRLF"
+    },
+    "selection_start": {
+      "description": "Where the cursor or the start of the selection was, as a character position.",
+      "example": "118"
+    },
+    "selection_end": {
+      "description": "Where the selection ended. The same as `selection_start` where nothing was selected.",
+      "example": "118"
+    },
+    "word_wrap": {
+      "description": "True if word wrap was on for the tab.",
+      "example": "true"
+    },
+    "right_to_left": {
+      "description": "True if the tab was set to read right to left.",
+      "example": "false"
+    },
+    "show_unicode": {
+      "description": "True if the tab was set to show Unicode control characters.",
+      "example": "false"
+    },
+    "content": {
+      "description": "The text in the tab. For an unsaved tab, all of it. For a saved tab, the text with changes not yet saved.",
+      "example": "server 192.0.2.10, ask grace for the key"
+    },
+    "content_length": {
+      "description": "The length of `content` in characters.",
+      "example": "39"
+    },
+    "unsaved": {
+      "description": "True if the tab had changes not saved to a file.",
+      "example": "true"
+    },
+    "changes": {
+      "description": "What was typed or deleted after `content` was written, in order: each change's `position`, the number of characters `deleted`, the text `added` and its `checksum_ok`.",
+      "example": "position 39, deleted 0, added \" today\", checksum_ok true"
+    },
+    "checksum_ok": {
+      "description": "True if the file's own checksum matches its contents.",
+      "example": "true"
+    },
+    "bin_size": {
+      "description": "For a state file, the size it records for the tab's main file.",
+      "example": "186"
+    },
+    "error": {
+      "description": "Where the file stopped making sense, in words. What was read before that point is still given.",
+      "example": "the text runs past the end of the file at 212"
+    }
+  }
+}

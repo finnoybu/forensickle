@@ -1,0 +1,26 @@
+{
+  "artifact_id": "photos_folders",
+  "row": "One row for each folder in the Photos app's index.",
+  "columns": {
+    "path": {
+      "description": "The folder's full path.",
+      "example": "C:\\Users\\ada\\Pictures\\Holiday"
+    },
+    "display_name": {
+      "description": "The folder's name as the Photos app shows it.",
+      "example": "Holiday"
+    },
+    "item_count": {
+      "description": "How many items the Photos app counted in the folder.",
+      "example": "128"
+    },
+    "date_created": {
+      "description": "When the folder was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "date_modified": {
+      "description": "When the folder was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "artifact_id": "sharing_settings",
+  "row": "One row for each sharing service on the Mac, and one for the screen lock.",
+  "columns": {
+    "service": {
+      "description": "The service: `screen_sharing`, `remote_management`, `file_sharing`, `remote_login`, `remote_apple_events`, `disc_sharing`, `printer_sharing`, `internet_sharing`, `bluetooth_sharing`, `content_caching` or `screen_lock`.",
+      "example": "remote_login"
+    },
+    "enabled": {
+      "description": "True if the service is switched on. Empty where the system could not be asked, with the reason in `error`.",
+      "example": "true"
+    },
+    "label": {
+      "description": "The launchd service or services that provide it, for a service launchd starts.",
+      "example": "com.openssh.sshd"
+    },
+    "read_from": {
+      "description": "The command or files the answer was read from.",
+      "example": "launchctl print-disabled system; /System/Library/LaunchDaemons/ssh.plist"
+    },
+    "grace_period_seconds": {
+      "description": "For `screen_lock`, the seconds after the screen saver starts or the display sleeps before a password is asked for.",
+      "example": "300"
+    },
+    "note": {
+      "description": "Anything else that bears on the answer, such as remote management taking screen sharing over or a settings file never having existed.",
+      "example": "never set up: the file is not there"
+    },
+    "error": {
+      "description": "Why the system could not say whether the service is on. Empty otherwise.",
+      "example": "cupsctl did not say whether printers are shared"
+    }
+  }
+}

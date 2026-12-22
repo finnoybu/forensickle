@@ -1,0 +1,118 @@
+{
+  "artifact_id": "browser_sessions",
+  "row": "One row for each page of each tab: the page a tab was showing and, where the browser keeps them, the pages gone back and forward through in it.",
+  "columns": {
+    "browser": {
+      "description": "The browser, told from the path: `chrome`, `edge`, `brave`, `opera`, `firefox` or, on macOS, `safari`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The name of the browser profile the file belongs to.",
+      "example": "Default"
+    },
+    "session_file": {
+      "description": "The name of the file the row was read from.",
+      "example": "Session_13440687329220957"
+    },
+    "kind": {
+      "description": "`open` for a tab that was open, `closed_tab` for a tab closed or offered for reopening, `closed_window` for a tab of a closed window. For Safari also `other_device`, a tab open on another of the person's devices.",
+      "example": "open"
+    },
+    "session_started": {
+      "description": "When the browser run the file belongs to began. For Chromium browsers, the time in the file's name. Empty for Safari.",
+      "example": "2026-03-04 08:55:29 UTC"
+    },
+    "window_id": {
+      "description": "The window's number as the browser has it. For Firefox, counted from 1 in the order of the file. For Safari, its identifier.",
+      "example": "1736412001"
+    },
+    "window_active": {
+      "description": "True for the window that was in front.",
+      "example": "true"
+    },
+    "window_closed": {
+      "description": "When a closed window was closed.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "tab_id": {
+      "description": "The tab's number as the browser has it. For Firefox, counted from 1 in the order of the file. For Safari, its identifier.",
+      "example": "1736412007"
+    },
+    "tab_position": {
+      "description": "The tab's place in its window, counted from 0.",
+      "example": "3"
+    },
+    "pinned": {
+      "description": "True for a pinned tab.",
+      "example": "false"
+    },
+    "tab_last_active": {
+      "description": "When the tab was last the one shown.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "tab_closed": {
+      "description": "When a closed tab was closed.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "navigation_index": {
+      "description": "The page's place in the tab's back and forward list, counted from 0. Empty for Safari.",
+      "example": "2"
+    },
+    "current": {
+      "description": "True for the page the tab was showing. Always true for Safari, which keeps only that page.",
+      "example": "true"
+    },
+    "url": {
+      "description": "The page's address.",
+      "example": "https://www.example.com/orders/1001"
+    },
+    "title": {
+      "description": "The page's title.",
+      "example": "Order 1001"
+    },
+    "original_url": {
+      "description": "The address first asked for, where a redirect led elsewhere.",
+      "example": "https://example.com/o/1001"
+    },
+    "referrer": {
+      "description": "The address of the page that led to this one.",
+      "example": "https://www.example.com/orders"
+    },
+    "transition": {
+      "description": "How the page was reached, for Chromium browsers: `link`, `typed`, `auto_bookmark`, `auto_subframe`, `manual_subframe`, `generated`, `auto_toplevel`, `form_submit`, `reload`, `keyword` or `keyword_generated`.",
+      "example": "link"
+    },
+    "transition_qualifiers": {
+      "description": "What else a Chromium browser noted of how the page was reached: `forward_back`, `from_address_bar`, `home_page`, `from_api`, `chain_start`, `chain_end`, `client_redirect`, `server_redirect`.",
+      "example": "chain_start, chain_end"
+    },
+    "visit_time": {
+      "description": "When the page was loaded. Chromium browsers only.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "http_status": {
+      "description": "The status code the server answered with. Chromium browsers only.",
+      "example": "200"
+    },
+    "has_post_data": {
+      "description": "True if the page was reached by sending a form. Chromium browsers only.",
+      "example": "false"
+    },
+    "page_state_size": {
+      "description": "The size in bytes of what the browser kept of the page's own state, such as scroll position and form contents. Chromium browsers only.",
+      "example": "1184"
+    },
+    "tab_group": {
+      "description": "For Safari, the name of the group the tab is in. Safari's own groups are `pinned`, `privatePinned` and `recentlyClosed`.",
+      "example": "Research"
+    },
+    "private": {
+      "description": "For Safari, true if the tab or its window was a private one, where the file says.",
+      "example": "false"
+    },
+    "device": {
+      "description": "For a tab on another device, that device's name, or its identifier where no name is kept.",
+      "example": "Ada's iPhone"
+    }
+  }
+}

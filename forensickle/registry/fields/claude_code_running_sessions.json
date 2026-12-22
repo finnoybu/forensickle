@@ -1,0 +1,80 @@
+{
+  "artifact_id": "claude_code_running_sessions",
+  "row": "One row for each file under Claude Code's `sessions` folder, which it keeps one of, named by process id, for each session it has running.",
+  "columns": {
+    "pid": {
+      "description": "The process id of the session, from the file's `pid`.",
+      "example": "4321"
+    },
+    "session_id": {
+      "description": "The session's ID, from the file's `sessionId`.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "name": {
+      "description": "The session's name, from the file's `name`.",
+      "example": "Fix the sign-in page"
+    },
+    "name_source": {
+      "description": "The file's `nameSource` value, as stored."
+    },
+    "name_since": {
+      "description": "The time in the file's `nameSince`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "kind": {
+      "description": "The file's `kind` value, as stored.",
+      "example": "interactive"
+    },
+    "entrypoint": {
+      "description": "The file's `entrypoint` value, as stored."
+    },
+    "version": {
+      "description": "The version of Claude Code, from the file's `version`.",
+      "example": "2.1.0"
+    },
+    "cwd": {
+      "description": "The folder the session was working in.",
+      "example": "/Users/ada/site"
+    },
+    "status": {
+      "description": "The session's state, from the file's `status`, as stored.",
+      "example": "idle"
+    },
+    "status_updated_at": {
+      "description": "The time in the file's `statusUpdatedAt`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "started_at": {
+      "description": "When the session began, from the file's `startedAt`.",
+      "example": "2026-03-04 09:10:02 UTC"
+    },
+    "updated_at": {
+      "description": "The time in the file's `updatedAt`.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "proc_start": {
+      "description": "When the process began, from the file's `procStart`, as stored and not made a time.",
+      "example": "134170000000000000"
+    },
+    "pid_domain": {
+      "description": "The file's `pidDomain` value, as stored."
+    },
+    "messaging_socket_path": {
+      "description": "The file's `messagingSocketPath` value, as stored.",
+      "example": "/tmp/claude-501/4321.sock"
+    },
+    "peer_protocol": {
+      "description": "The file's `peerProtocol` value, as stored."
+    },
+    "peer_features": {
+      "description": "The file's `peerFeatures` list, as stored."
+    },
+    "asks_for_converted_skills": {
+      "description": "The file's `asksForConvertedSkills` value, as stored.",
+      "example": "false"
+    },
+    "other": {
+      "description": "Whatever else the file holds that has no column of its own, as stored. Empty when there is nothing more."
+    }
+  }
+}

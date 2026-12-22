@@ -1,0 +1,110 @@
+{
+  "artifact_id": "ntfs_indexes",
+  "row": "One row for each name found in a folder's index, including names left in unused space by files deleted or moved.",
+  "columns": {
+    "source": {
+      "description": "The volume's indexes as collected, named for the drive.",
+      "example": "C:\\$I30"
+    },
+    "directory": {
+      "description": "Full path of the folder whose index the name is in.",
+      "example": "C:\\Users\\ada\\Documents"
+    },
+    "directory_entry": {
+      "description": "The folder's record number in the file table.",
+      "example": "98214"
+    },
+    "directory_sequence": {
+      "description": "The folder's sequence number in the file table.",
+      "example": "3"
+    },
+    "location": {
+      "description": "`root` if the entry is in the folder's own record, `allocation` if in its index records.",
+      "example": "allocation"
+    },
+    "offset": {
+      "description": "Where the entry starts, in bytes: within the root, or within the folder's index records taken as one stream.",
+      "example": "4520"
+    },
+    "from_slack": {
+      "description": "True if found in the unused end of the root or of an index record: a name no longer in the folder.",
+      "example": "false"
+    },
+    "record_in_use": {
+      "description": "Whether the index record the entry is in is in use, by the folder's bitmap. Empty for the root.",
+      "example": "true"
+    },
+    "current": {
+      "description": "True for a name the folder has now: not from slack, and not in an index record out of use.",
+      "example": "true"
+    },
+    "entry": {
+      "description": "The file table record number the name is for. For a name from slack, only where what is left of the entry gives it.",
+      "example": "104233"
+    },
+    "sequence": {
+      "description": "The sequence number of that record.",
+      "example": "2"
+    },
+    "name": {
+      "description": "The file or folder name.",
+      "example": "report.docx"
+    },
+    "name_type": {
+      "description": "`windows` for a long name, `dos` for its short form, `windows_and_dos` for a name that is both, or `posix`.",
+      "example": "windows"
+    },
+    "path": {
+      "description": "The folder's path with the name added.",
+      "example": "C:\\Users\\ada\\Documents\\report.docx"
+    },
+    "parent_entry": {
+      "description": "The record number of the folder the entry itself says it is in.",
+      "example": "98214"
+    },
+    "parent_sequence": {
+      "description": "The sequence number of that folder.",
+      "example": "3"
+    },
+    "created": {
+      "description": "When the file was made, as written with the name.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the file's contents were last changed, as written with the name.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "record_changed": {
+      "description": "When the file's record in the file table last changed, as written with the name.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "When the file was last read, as written with the name.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "allocated_size": {
+      "description": "Bytes set aside on disk for the file, as written with the name.",
+      "example": "49152"
+    },
+    "size": {
+      "description": "The file's size in bytes, as written with the name.",
+      "example": "48213"
+    },
+    "attributes": {
+      "description": "The file's attributes in words, such as `hidden`, `system`, `archive`, `directory`.",
+      "example": "hidden, archive"
+    },
+    "attribute_flags": {
+      "description": "The same attributes as the number stored.",
+      "example": "34"
+    },
+    "note": {
+      "description": "Why something of the folder could not be read.",
+      "example": "the index records could not be read"
+    },
+    "parent_matches": {
+      "description": "True if the folder the entry says it is in is the folder whose index it was found in.",
+      "example": "true"
+    }
+  }
+}

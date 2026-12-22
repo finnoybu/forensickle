@@ -1,0 +1,114 @@
+{
+  "artifact_id": "phone_link_subscriptions",
+  "row": "One row for each SIM of a linked phone, from Phone Link's `phone.db`.",
+  "columns": {
+    "device": {
+      "description": "The name of the folder Phone Link keeps this phone's databases in, which stands for the phone.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "subscription_id": {
+      "description": "The phone's own number for the SIM subscription.",
+      "example": "1"
+    },
+    "sim_slot_index": {
+      "description": "Which SIM slot the SIM is in, as the phone numbers them.",
+      "example": "0"
+    },
+    "country_iso": {
+      "description": "The country code the SIM reports.",
+      "example": "gb"
+    },
+    "name": {
+      "description": "The name of the SIM's carrier or subscription.",
+      "example": "Example Mobile"
+    },
+    "number": {
+      "description": "The phone number of the SIM.",
+      "example": "+15550100"
+    },
+    "is_roaming": {
+      "description": "True if the SIM was roaming.",
+      "example": "false"
+    },
+    "is_mms_enabled": {
+      "description": "True if picture messaging (MMS) is enabled for the SIM.",
+      "example": "true"
+    },
+    "is_audio_attachment_allowed": {
+      "description": "True if audio attachments are allowed in messages on the SIM.",
+      "example": "true"
+    },
+    "is_multipart_sms_enabled": {
+      "description": "True if long texts may be sent as multipart SMS.",
+      "example": "true"
+    },
+    "is_group_mms_enabled": {
+      "description": "True if group MMS is enabled for the SIM.",
+      "example": "true"
+    },
+    "should_send_multipart_sms_as_separate_messages": {
+      "description": "True if the parts of a long text are to be sent as separate messages.",
+      "example": "false"
+    },
+    "is_default_data_subscription": {
+      "description": "True if this SIM is the phone's default for mobile data.",
+      "example": "true"
+    },
+    "is_default_sms_subscription": {
+      "description": "True if this SIM is the phone's default for text messages.",
+      "example": "true"
+    },
+    "is_default_subscription": {
+      "description": "True if this SIM is the phone's default subscription.",
+      "example": "true"
+    },
+    "is_default_voice_subscription": {
+      "description": "True if this SIM is the phone's default for calls.",
+      "example": "true"
+    },
+    "is_rcs_supported": {
+      "description": "True if RCS messaging is supported on the SIM.",
+      "example": "false"
+    },
+    "max_message_size": {
+      "description": "The largest message the SIM's settings allow, as the number stored.",
+      "example": "1048576"
+    },
+    "recipient_limit": {
+      "description": "The most recipients one message may have.",
+      "example": "20"
+    },
+    "max_image_height": {
+      "description": "The greatest height allowed for a picture in a message.",
+      "example": "1944"
+    },
+    "max_image_width": {
+      "description": "The greatest width allowed for a picture in a message.",
+      "example": "2592"
+    },
+    "sms_multipart_to_mms_text_threshold": {
+      "description": "The number of SMS parts past which a text is sent as MMS, as stored.",
+      "example": "4"
+    },
+    "sms_to_mms_text_length_threshold": {
+      "description": "The length of text past which an SMS is sent as MMS, as stored.",
+      "example": "1000"
+    },
+    "max_message_text_length": {
+      "description": "The greatest length of text allowed in a message, as stored.",
+      "example": "2000"
+    },
+    "max_subject_length": {
+      "description": "The greatest length allowed for a message's subject.",
+      "example": "40"
+    },
+    "max_rcs_message_size": {
+      "description": "The largest RCS message allowed, as the number stored.",
+      "example": "8000"
+    },
+    "max_rcs_file_size": {
+      "description": "The largest file allowed in an RCS message, as the number stored.",
+      "example": "104857600"
+    }
+  }
+}

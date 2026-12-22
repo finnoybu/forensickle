@@ -1,0 +1,110 @@
+{
+  "artifact_id": "automator_workflows",
+  "row": "One row for each workflow, one for each action inside a workflow, and one for each action installed for Automator to use.",
+  "columns": {
+    "path": {
+      "description": "Full path of the workflow document or action property list the row was read from.",
+      "example": "/Users/ada/Library/Services/Resize Images.workflow/Contents/document.wflow"
+    },
+    "name": {
+      "description": "File name of that source file.",
+      "example": "document.wflow"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the source file last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "Size of the source file in bytes.",
+      "example": "20480"
+    },
+    "record": {
+      "description": "`workflow`, `action` for an action inside a workflow, or `installed_action`.",
+      "example": "action"
+    },
+    "workflow": {
+      "description": "Name of the bundle the file is in: the nearest folder ending `.workflow`, `.app` or `.action`.",
+      "example": "Resize Images.workflow"
+    },
+    "kind": {
+      "description": "Of a workflow: `quick_action`, `folder_action`, `application`, `print_plugin`, `image_capture`, `dictation` or `workflow`. An unknown kind is given as Automator names it.",
+      "example": "quick_action"
+    },
+    "input_type": {
+      "description": "What a workflow takes as input, as Automator names the type.",
+      "example": "com.apple.Automator.fileSystemObject"
+    },
+    "output_type": {
+      "description": "What a workflow gives as output, as Automator names the type.",
+      "example": "com.apple.Automator.nothing"
+    },
+    "applications": {
+      "description": "Bundle identifiers of the applications a quick action is offered in.",
+      "example": "com.apple.finder"
+    },
+    "actions": {
+      "description": "How many actions the workflow holds.",
+      "example": "2"
+    },
+    "automator_version": {
+      "description": "Version of the Automator that saved the workflow.",
+      "example": "2.10"
+    },
+    "position": {
+      "description": "An action's place in its workflow, counted from 0.",
+      "example": "0"
+    },
+    "action_name": {
+      "description": "The action's name.",
+      "example": "Run Shell Script"
+    },
+    "action_bundle_id": {
+      "description": "The action's bundle identifier.",
+      "example": "com.apple.RunShellScript"
+    },
+    "action_version": {
+      "description": "The action's version.",
+      "example": "2.0.3"
+    },
+    "action_bundle_path": {
+      "description": "Where the workflow says the action's bundle is.",
+      "example": "/System/Library/Automator/Run Shell Script.action"
+    },
+    "command": {
+      "description": "The script a Run Shell Script, Run AppleScript or Run JavaScript action runs.",
+      "example": "sips -Z 1024 \"$@\""
+    },
+    "shell": {
+      "description": "The shell a shell script action is run with.",
+      "example": "/bin/zsh"
+    },
+    "parameters": {
+      "description": "The action's other settings, by name. For an installed action, its default settings.",
+      "example": "{\"inputMethod\": 1}"
+    },
+    "executable": {
+      "description": "Of an installed action: the name of its program file.",
+      "example": "Upload Files"
+    },
+    "principal_class": {
+      "description": "Of an installed action: the class its bundle loads first.",
+      "example": "UploadAction"
+    },
+    "application": {
+      "description": "Of an installed action: the applications it says it works with.",
+      "example": "Finder"
+    },
+    "description": {
+      "description": "Of an installed action: its maker's summary of what it does.",
+      "example": "Sends the chosen files to a server."
+    },
+    "other_keys": {
+      "description": "Names of the top-level keys in the source file that were not read into a column.",
+      "example": "state, variables"
+    }
+  }
+}

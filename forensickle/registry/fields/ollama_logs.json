@@ -1,0 +1,58 @@
+{
+  "artifact_id": "ollama_logs",
+  "row": "One row for each non-empty line of an Ollama app or server log.",
+  "columns": {
+    "log": {
+      "description": "The log file's name.",
+      "example": "server.log"
+    },
+    "line": {
+      "description": "The line's number in the file, counting from 1.",
+      "example": "204"
+    },
+    "timestamp": {
+      "description": "The line's time, for a line that gives its time with a time zone.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "time_written": {
+      "description": "The time exactly as written, for a request line, which gives no time zone.",
+      "example": "2026/03/04 - 09:12:44"
+    },
+    "level": {
+      "description": "The line's `level=` value, as written.",
+      "example": "INFO"
+    },
+    "origin": {
+      "description": "The line's `source=` value: the place in the program's code that wrote it.",
+      "example": "routes.go:1259"
+    },
+    "message": {
+      "description": "The line's `msg=` value, its message.",
+      "example": "Listening on 127.0.0.1:11434"
+    },
+    "http_status": {
+      "description": "For a request made of the server, the HTTP status it answered with.",
+      "example": "200"
+    },
+    "duration": {
+      "description": "For a request, how long the server took to answer, as written.",
+      "example": "1.5s"
+    },
+    "client": {
+      "description": "For a request, the address it came from.",
+      "example": "127.0.0.1"
+    },
+    "http_method": {
+      "description": "For a request, the HTTP method.",
+      "example": "POST"
+    },
+    "http_path": {
+      "description": "For a request, the path asked for.",
+      "example": "/api/chat"
+    },
+    "text": {
+      "description": "The whole line as written.",
+      "example": "[GIN] 2026/03/04 - 09:12:44 | 200 | 1.5s | 127.0.0.1 | POST \"/api/chat\""
+    }
+  }
+}

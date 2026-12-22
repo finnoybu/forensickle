@@ -1,0 +1,153 @@
+{
+  "artifact_id": "amcache_device_pnps",
+  "row": "One row for each plug and play device under `Root\\InventoryDevicePnp` in the Amcache hive.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "key_name": {
+      "description": "Name of the device's registry key.",
+      "example": "usb/vid_0000&pid_0000/000000000001"
+    },
+    "key_last_write": {
+      "description": "When the device's registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "description": {
+      "description": "The device's description, as Windows recorded it.",
+      "example": "USB Mass Storage Device"
+    },
+    "bus_reported_description": {
+      "description": "The description the device gave of itself over its bus.",
+      "example": "Example Flash Drive"
+    },
+    "model": {
+      "description": "The model, as Windows recorded it.",
+      "example": "USB Mass Storage Device"
+    },
+    "manufacturer": {
+      "description": "The maker, as Windows recorded it.",
+      "example": "Example Corp"
+    },
+    "class": {
+      "description": "The device's setup class.",
+      "example": "usb"
+    },
+    "class_guid": {
+      "description": "Identifier of that setup class.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000003}"
+    },
+    "enumerator": {
+      "description": "The bus or driver that found the device.",
+      "example": "usb"
+    },
+    "container_id": {
+      "description": "Identifier of the device container the device belongs to.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000001}"
+    },
+    "parent_id": {
+      "description": "Identifier of the device this one is attached to.",
+      "example": "usb/root_hub30/0&0000000&0&0"
+    },
+    "hardware_ids": {
+      "description": "The device's hardware identifiers (`HWID`), as Windows recorded them.",
+      "example": "usb/vid_0000&pid_0000"
+    },
+    "compatible_ids": {
+      "description": "The device's compatible identifiers (`COMPID`), as Windows recorded them.",
+      "example": "usb/class_08&subclass_06&prot_50"
+    },
+    "matching_id": {
+      "description": "The identifier the driver was matched to the device by.",
+      "example": "usb/class_08&subclass_06&prot_50"
+    },
+    "location_paths": {
+      "description": "Where the device is attached, as Windows recorded it.",
+      "example": "pciroot(0)#pci(1400)#usbroot(0)#usb(3)"
+    },
+    "device_interface_classes": {
+      "description": "The device interface classes Windows recorded for the device.",
+      "example": "{0a1b2c3d-0000-0000-0000-000000000004}"
+    },
+    "device_state": {
+      "description": "The `DeviceState` number Windows recorded.",
+      "example": "96"
+    },
+    "install_state": {
+      "description": "The `InstallState` number Windows recorded.",
+      "example": "0"
+    },
+    "problem_code": {
+      "description": "The `ProblemCode` number Windows recorded.",
+      "example": "0"
+    },
+    "install_date": {
+      "description": "The device's install date, as Windows recorded it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "first_install_date": {
+      "description": "The device's first install date, as Windows recorded it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "driver_name": {
+      "description": "File name of the device's driver.",
+      "example": "usbstor.sys"
+    },
+    "driver_id": {
+      "description": "Identifier of that driver, as Windows recorded it.",
+      "example": "00001111111111111111111111111111111111111111"
+    },
+    "driver_package_strong_name": {
+      "description": "Full name of the driver package the driver came from.",
+      "example": "usbstor.inf_amd64_0000000000000001"
+    },
+    "driver_date": {
+      "description": "The driver's date (`DriverVerDate`).",
+      "example": "2025-06-21 00:00:00 UTC"
+    },
+    "driver_version": {
+      "description": "The driver's version (`DriverVerVersion`).",
+      "example": "10.0.26100.1"
+    },
+    "inf": {
+      "description": "The setup file (INF) the driver was installed from.",
+      "example": "usbstor.inf"
+    },
+    "extended_infs": {
+      "description": "Any extension setup files applied to the device.",
+      "example": "oem12.inf"
+    },
+    "provider": {
+      "description": "The driver's provider.",
+      "example": "Example Corp"
+    },
+    "service": {
+      "description": "The service that runs the driver.",
+      "example": "usbstor"
+    },
+    "stack_id": {
+      "description": "The `STACKID` value Windows recorded.",
+      "example": "\\driver\\usbstor"
+    },
+    "upper_class_filters": {
+      "description": "Upper filter drivers set for the device's class.",
+      "example": "examplefilter"
+    },
+    "lower_class_filters": {
+      "description": "Lower filter drivers set for the device's class.",
+      "example": "examplefilter"
+    },
+    "upper_filters": {
+      "description": "Upper filter drivers set for the device.",
+      "example": "examplefilter"
+    },
+    "lower_filters": {
+      "description": "Lower filter drivers set for the device.",
+      "example": "examplefilter"
+    },
+    "other": {
+      "description": "Any value on the key that has no column of its own, by name, and any date that could not be read, as Windows stored it."
+    }
+  }
+}

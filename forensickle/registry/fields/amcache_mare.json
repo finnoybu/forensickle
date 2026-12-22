@@ -1,0 +1,38 @@
+{
+  "artifact_id": "amcache_mare",
+  "row": "One row for each key under Root\\Mare in the Amcache hive.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "key_name": {
+      "description": "The name of the key under Root\\Mare.",
+      "example": "0001"
+    },
+    "key_path": {
+      "description": "The registry key the row was read from, by its path within the hive.",
+      "example": "Root\\Mare\\0001"
+    },
+    "key_last_write": {
+      "description": "When that registry key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "restore": {
+      "description": "The key's `restore` value as stored.",
+      "example": "1|C:\\Users\\ada\\Downloads\\setup.exe"
+    },
+    "prefix": {
+      "description": "The part of `restore` before its last `|`.",
+      "example": "1"
+    },
+    "path": {
+      "description": "The part of `restore` after its last `|`, a file's path.",
+      "example": "C:\\Users\\ada\\Downloads\\setup.exe"
+    },
+    "other": {
+      "description": "Every other value of the key, by name.",
+      "example": "Flags: 0"
+    }
+  }
+}

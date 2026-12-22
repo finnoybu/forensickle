@@ -1,0 +1,176 @@
+{
+  "artifact_id": "login_items",
+  "row": "One row for each login item or background task in a list macOS keeps.",
+  "columns": {
+    "path": {
+      "description": "Full path of the list file the item was read from.",
+      "example": "/private/var/db/com.apple.backgroundtaskmanagement/BackgroundItems-v16.btm"
+    },
+    "store_version": {
+      "description": "The version in the list file's name. For the earlier per-user list, the version the file itself gives.",
+      "example": "16"
+    },
+    "user_identifier": {
+      "description": "Identifier of the user whose list the item is in. Not given for the earlier per-user list.",
+      "example": "FFFFEEEE-DDDD-CCCC-BBBB-AAAA000001F5"
+    },
+    "uid": {
+      "description": "The user id, where the identifier gives one: 0 for root, -2 for the items of the machine as a whole.",
+      "example": "501"
+    },
+    "list_last_used": {
+      "description": "When that user's list was last used. Recorded from macOS 27.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "uuid": {
+      "description": "The item's own identifier. In the earlier list, the identifier of its bookmark.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "name": {
+      "description": "The name the user is shown for the item.",
+      "example": "Example Updater"
+    },
+    "developer_name": {
+      "description": "The developer the item belongs to, as shown to the user.",
+      "example": "Example Corp"
+    },
+    "team_identifier": {
+      "description": "The signing team's identifier.",
+      "example": "A1B2C3D4E5"
+    },
+    "identifier": {
+      "description": "The service's name for the item: for most, a number for its kind, then a label or a bundle identifier.",
+      "example": "8.com.example.updater"
+    },
+    "kind_code": {
+      "description": "What the item is, as the number kept. In the earlier list the numbers differ and `kinds` is not given.",
+      "example": "8"
+    },
+    "kinds": {
+      "description": "What the item is, as names: `app`, `login_item`, `agent`, `daemon`, `developer`, `spotlight`, `quicklook`, `background_tasks`, `user_item`, with `legacy` or `curated`.",
+      "example": "agent, legacy"
+    },
+    "disposition_code": {
+      "description": "The item's state as the number kept, which `enabled`, `allowed`, `hidden` and `notified` are read from.",
+      "example": "11"
+    },
+    "enabled": {
+      "description": "True if the item is turned on.",
+      "example": "true"
+    },
+    "allowed": {
+      "description": "True if the item may run.",
+      "example": "true"
+    },
+    "hidden": {
+      "description": "True if the item is kept out of the list shown. In the earlier list, whether the application is opened hidden.",
+      "example": "false"
+    },
+    "notified": {
+      "description": "True if the user was told of the item.",
+      "example": "true"
+    },
+    "flags": {
+      "description": "More about the item, as the number kept.",
+      "example": "1"
+    },
+    "flag_names": {
+      "description": "The flags as names: `legacy`, `sandboxed`. A bit not known is given as its number.",
+      "example": "legacy"
+    },
+    "generation": {
+      "description": "The item's `generation` number, kept as it is.",
+      "example": "2"
+    },
+    "last_use": {
+      "description": "When the item was last used. Recorded from macOS 27.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "url": {
+      "description": "The application or the launch file, as an address.",
+      "example": "file:///Library/LaunchAgents/com.example.updater.plist"
+    },
+    "executable_path": {
+      "description": "Path of the program that is run.",
+      "example": "/Library/Application Support/Example/updater"
+    },
+    "program_arguments": {
+      "description": "The arguments the program is run with, in order.",
+      "example": "/Library/Application Support/Example/updater, --background"
+    },
+    "bundle_identifier": {
+      "description": "The item's bundle identifier.",
+      "example": "com.example.updater"
+    },
+    "associated_bundle_identifiers": {
+      "description": "Bundle identifiers of the applications the item belongs to.",
+      "example": "com.example.reader"
+    },
+    "container": {
+      "description": "Identifier of the item this one is under. In the earlier list, of the group it is in.",
+      "example": "2.com.example.reader"
+    },
+    "embedded_items": {
+      "description": "Identifiers of the items under this one.",
+      "example": "8.com.example.updater"
+    },
+    "modified": {
+      "description": "When the item's file was last changed, as the service saw it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "executable_modified": {
+      "description": "When the item's program was last changed, as the service saw it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "designated_requirement": {
+      "description": "The code signature the item must have.",
+      "example": "identifier \"com.example.updater\" and anchor apple generic"
+    },
+    "login_item_type": {
+      "description": "Of the earlier per-user list alone, kept as it is."
+    },
+    "user_election": {
+      "description": "Of the earlier per-user list alone, kept as it is."
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at `executable_path` on the machine now, false if not. Empty if nobody looked.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "Size in bytes of the file found there now.",
+      "example": "204800"
+    },
+    "on_disk_modified": {
+      "description": "When the contents of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was created.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read, as far as the system records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed: contents, name, attributes or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "MD5 of the file found there now. Empty if it could not be read.",
+      "example": "11111111111111111111111111111111"
+    },
+    "on_disk_sha1": {
+      "description": "SHA-1 of the file found there now. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "SHA-256 of the file found there now. Empty if it could not be read.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "on_disk_unchanged": {
+      "description": "Always empty here: the list records nothing about the file that is checked against it.",
+      "example": "true"
+    }
+  }
+}

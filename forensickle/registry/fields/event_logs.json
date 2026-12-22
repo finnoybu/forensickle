@@ -1,0 +1,157 @@
+{
+  "artifact_id": "event_logs",
+  "row": "One row for each event in each Windows event log file.",
+  "columns": {
+    "source": {
+      "description": "The event log file the event was read from.",
+      "example": "C:\\Windows\\System32\\winevt\\Logs\\Security.evtx"
+    },
+    "record_id": {
+      "description": "The event's number in its log, as the event itself gives it.",
+      "example": "48213"
+    },
+    "record_number": {
+      "description": "The number in the record that wraps the event, which is the same as `record_id` unless the file was altered.",
+      "example": "48213"
+    },
+    "timestamp": {
+      "description": "When the event happened.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "written": {
+      "description": "When the event was written to the log, which is later where events were held back or forwarded.",
+      "example": "2026-03-04 09:12:45 UTC"
+    },
+    "event_id": {
+      "description": "The number that says which kind of event it is, within its provider.",
+      "example": "4624"
+    },
+    "label": {
+      "description": "What the event is, in words, where Forensickle has a definition for it. Empty otherwise.",
+      "example": "Logon"
+    },
+    "activity": {
+      "description": "The kind of thing the event records, such as `logon`, `account`, `process`, `service` or `log_cleared`, where there is a definition.",
+      "example": "logon"
+    },
+    "subject_account": {
+      "description": "The account that did it, where a definition says which value holds it.",
+      "example": "EXAMPLE\\DESK-01$"
+    },
+    "target_account": {
+      "description": "The account it was done to or as, where a definition says. For a logon, the account that logged on.",
+      "example": "EXAMPLE\\ada"
+    },
+    "remote_host": {
+      "description": "The other machine, by name, address or both, where a definition says.",
+      "example": "DESK-02 (192.0.2.10)"
+    },
+    "program": {
+      "description": "The program, command, script or service file the event names, where a definition says.",
+      "example": "C:\\Windows\\System32\\svchost.exe"
+    },
+    "summary": {
+      "description": "The rest of what matters about the event, in one line, where there is a definition.",
+      "example": "Logon type: RemoteInteractive"
+    },
+    "version": {
+      "description": "The version of that event's layout.",
+      "example": "2"
+    },
+    "qualifiers": {
+      "description": "The upper half of the event number an older program logged with.",
+      "example": "16384"
+    },
+    "level": {
+      "description": "How serious, as a number: 0 always logged, 1 critical, 2 error, 3 warning, 4 information, 5 verbose.",
+      "example": "4"
+    },
+    "level_name": {
+      "description": "`level` in a word: `always`, `critical`, `error`, `warning`, `information` or `verbose`.",
+      "example": "information"
+    },
+    "task": {
+      "description": "The provider's own number for the task the event belongs to.",
+      "example": "12544"
+    },
+    "opcode": {
+      "description": "The provider's own number for the step within the task.",
+      "example": "0"
+    },
+    "keywords": {
+      "description": "The event's mask of keyword flags, in hexadecimal.",
+      "example": "0x8020000000000000"
+    },
+    "keywords_name": {
+      "description": "The standard keywords set in the mask, in words, such as `audit_success`, `audit_failure` or `classic`.",
+      "example": "audit_success"
+    },
+    "provider": {
+      "description": "The name of what logged the event.",
+      "example": "Microsoft-Windows-Security-Auditing"
+    },
+    "provider_guid": {
+      "description": "The provider's GUID, where it has one.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "event_source_name": {
+      "description": "The source name, where an older program logged through the classic interface.",
+      "example": "Example Service"
+    },
+    "channel": {
+      "description": "The log the event was written for, which a forwarded or archived event keeps.",
+      "example": "Security"
+    },
+    "computer": {
+      "description": "The machine that logged the event.",
+      "example": "DESK-01.example.com"
+    },
+    "process_id": {
+      "description": "The ID of the process that logged the event.",
+      "example": "712"
+    },
+    "thread_id": {
+      "description": "The ID of the thread that logged the event.",
+      "example": "4480"
+    },
+    "user_sid": {
+      "description": "The security identifier of the account the event was logged as, from the event itself.",
+      "example": "S-1-5-18"
+    },
+    "activity_id": {
+      "description": "An identifier that ties together the events of one operation.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000002"
+    },
+    "related_activity_id": {
+      "description": "The identifier of a related operation, where the event names one.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000003"
+    },
+    "chunk": {
+      "description": "Which 64 KB chunk of the file the event is in, counted from 0.",
+      "example": "12"
+    },
+    "recovered": {
+      "description": "True for an event no longer part of its log, read from a chunk the log has not yet written over.",
+      "example": "false"
+    },
+    "data_element": {
+      "description": "The element the event's own values came in: `EventData`, `UserData` or another.",
+      "example": "EventData"
+    },
+    "data": {
+      "description": "The event's own values, each under its name. Unnamed strings are a list under `Data` and binary data is hex under `Binary`.",
+      "example": "TargetUserName: ada, LogonType: 10"
+    },
+    "message": {
+      "description": "The event's message as the logging machine put it together, which only a forwarded or exported event carries in the log.",
+      "example": "An account was successfully logged on."
+    },
+    "rendering_info": {
+      "description": "Everything that came with that message, such as the level, task and keywords in words. Empty where the log carries no message."
+    },
+    "error": {
+      "description": "Why the record could not be read whole. The fields that could be read are still given.",
+      "example": "the event's template is gone"
+    }
+  }
+}

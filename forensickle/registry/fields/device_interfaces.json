@@ -1,0 +1,58 @@
+{
+  "artifact_id": "device_interfaces",
+  "row": "One row for each disk, volume, portable device, USB device or storage port registered as a device interface, in each control set.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if some it needed were not there.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "Number of the control set the key is in.",
+      "example": "1"
+    },
+    "current_control_set": {
+      "description": "True if that control set is the one the system was using.",
+      "example": "true"
+    },
+    "interface_class": {
+      "description": "The GUID of the interface class, as the hive stores it.",
+      "example": "{53f56307-b6bf-11d0-94f2-00a0c91efb8b}"
+    },
+    "class_name": {
+      "description": "Which class that is: `disk`, `volume`, `portable device`, `USB device` or `storage port`.",
+      "example": "disk"
+    },
+    "key_name": {
+      "description": "The name of the device's key, as stored.",
+      "example": "##?#USBSTOR#Disk&Ven_Example&Prod_Flash&Rev_1.00#0123456789AB&0#{53f56307-b6bf-11d0-94f2-00a0c91efb8b}"
+    },
+    "device_instance": {
+      "description": "The device it is, as its path under `Enum`. Can be empty for a deleted key.",
+      "example": "USBSTOR\\Disk&Ven_Example&Prod_Flash&Rev_1.00\\0123456789AB&0"
+    },
+    "device_type": {
+      "description": "The first part of the key's name: the kind of device.",
+      "example": "USBSTOR"
+    },
+    "name": {
+      "description": "The second part of the key's name: the device's name.",
+      "example": "Disk&Ven_Example&Prod_Flash&Rev_1.00"
+    },
+    "serial_number": {
+      "description": "The third part of the key's name: the device's serial number or instance.",
+      "example": "0123456789AB&0"
+    },
+    "key_path": {
+      "description": "The key, from the root of the hive.",
+      "example": "ControlSet001\\Control\\DeviceClasses\\{53f56307-b6bf-11d0-94f2-00a0c91efb8b}\\##?#USBSTOR#Disk&Ven_Example&Prod_Flash&Rev_1.00#0123456789AB&0#{53f56307-b6bf-11d0-94f2-00a0c91efb8b}"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "deleted": {
+      "description": "True for a key Windows has removed, read from space the hive has freed and not yet written over.",
+      "example": "false"
+    }
+  }
+}

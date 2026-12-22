@@ -1,0 +1,114 @@
+{
+  "artifact_id": "keychain",
+  "row": "One row for each item in a keychain: a password, key or certificate, described without its secret.",
+  "columns": {
+    "source": {
+      "description": "The keychain file or database the item was read from.",
+      "example": "/Users/ada/Library/Keychains/login.keychain-db"
+    },
+    "keychain": {
+      "description": "`file` for the older keychain file format, `database` for the newer keychain database (`keychain-2.db`).",
+      "example": "file"
+    },
+    "record_type": {
+      "description": "The kind of item: `generic_password`, `internet_password`, `appleshare_password`, `certificate`, `public_key`, `private_key` or `symmetric_key`. In the database kind, keys are all `key`.",
+      "example": "internet_password"
+    },
+    "record_number": {
+      "description": "The item's number in its table of the keychain.",
+      "example": "42"
+    },
+    "name": {
+      "description": "The item's display name. Keychain files only.",
+      "example": "example.com (ada)"
+    },
+    "account": {
+      "description": "The account name the item is kept for. Keychain files only.",
+      "example": "ada"
+    },
+    "service": {
+      "description": "The service a generic password is kept for. Keychain files only.",
+      "example": "Example Sync"
+    },
+    "server": {
+      "description": "The server an internet password is kept for. Keychain files only.",
+      "example": "example.com"
+    },
+    "security_domain": {
+      "description": "The security domain (realm) of an internet password. Keychain files only.",
+      "example": "Restricted Area"
+    },
+    "protocol": {
+      "description": "The protocol of an internet password, as its four-letter code. Keychain files only.",
+      "example": "htps"
+    },
+    "auth_type": {
+      "description": "The authentication type of an internet password, as stored. Keychain files only.",
+      "example": "form"
+    },
+    "port": {
+      "description": "The network port of an internet password, where one is set. Keychain files only.",
+      "example": "8443"
+    },
+    "path": {
+      "description": "The path on the server an internet password is kept for. Keychain files only.",
+      "example": "/login"
+    },
+    "description": {
+      "description": "The item's kind as described in the keychain. Keychain files only.",
+      "example": "Web form password"
+    },
+    "comment": {
+      "description": "The comment kept with the item. Keychain files only.",
+      "example": "work account"
+    },
+    "creator": {
+      "description": "The creator code of the program that made the item, as four letters or a number. Keychain files only.",
+      "example": "aapl"
+    },
+    "item_type": {
+      "description": "The item's type code, as four letters or a number. Keychain files only.",
+      "example": "note"
+    },
+    "created": {
+      "description": "When the item was made.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the item was last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "access_group": {
+      "description": "The group of programs the item belongs to. Keychain database only.",
+      "example": "com.apple.safari.credit-cards"
+    },
+    "protection": {
+      "description": "When the item can be read, such as `when unlocked`, `after first unlock` or `always`, with `, on this device only` where that applies. Keychain database only.",
+      "example": "after first unlock, on this device only"
+    },
+    "synchronised": {
+      "description": "True if the item is synchronised between devices. Keychain database only.",
+      "example": "true"
+    },
+    "removed": {
+      "description": "True if the row is the mark left by a removed item. Keychain database only.",
+      "example": "false"
+    },
+    "view": {
+      "description": "The view the item is synchronised in. Keychain database only.",
+      "example": "Passwords"
+    },
+    "uuid": {
+      "description": "The item's identifier. Keychain database only.",
+      "example": "0A1B2C3D-0000-0000-0000-000000000001"
+    },
+    "data_size": {
+      "description": "How many bytes the item's encrypted data comes to. The data itself is not read.",
+      "example": "48"
+    },
+    "values": {
+      "description": "The item's other attributes that have no column of their own, by name. For a key, what it is for and how long it is.",
+      "example": "kcls: 1, bsiz: 256, esiz: 256"
+    }
+  }
+}

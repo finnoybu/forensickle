@@ -1,0 +1,70 @@
+{
+  "artifact_id": "net_sessions",
+  "row": "One row for each session connected to the machine's file shares at collection, and one for each file open over the network.",
+  "columns": {
+    "record": {
+      "description": "`session` for a connection, `open file` for a file, pipe or device open over the network.",
+      "example": "session"
+    },
+    "client": {
+      "description": "Session: the machine connected, by name or address.",
+      "example": "192.0.2.10"
+    },
+    "username": {
+      "description": "The account the session is connected as, or that has the file open.",
+      "example": "grace"
+    },
+    "opens": {
+      "description": "Session: how many files, devices and pipes it has open.",
+      "example": "2"
+    },
+    "connected_seconds": {
+      "description": "Session: how long it has been connected, in seconds.",
+      "example": "1840"
+    },
+    "idle_seconds": {
+      "description": "Session: how long since it did anything, in seconds.",
+      "example": "35"
+    },
+    "connected_since": {
+      "description": "Session: when it connected, counted back from the time of collection.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_active": {
+      "description": "Session: when it last did anything, counted back from the time of collection.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "guest": {
+      "description": "Session: true if it signed in as a guest.",
+      "example": "false"
+    },
+    "unencrypted_password": {
+      "description": "Session: true if it signed in without password encryption.",
+      "example": "false"
+    },
+    "client_type": {
+      "description": "Session: what the client says it is.",
+      "example": "Windows 10 Pro 19045"
+    },
+    "transport": {
+      "description": "Session: what it is connected over, as the Server service names it.",
+      "example": "\\Device\\NetbiosSmb"
+    },
+    "file_id": {
+      "description": "Open file: the Server service's number for it.",
+      "example": "268435470"
+    },
+    "path": {
+      "description": "Open file: the file, pipe or device that is open.",
+      "example": "C:\\Shares\\finance\\budget.xlsx"
+    },
+    "permissions": {
+      "description": "Open file: how it was opened, any of `read`, `write`, `create`, separated by commas. Other bits follow as hex.",
+      "example": "read, write"
+    },
+    "locks": {
+      "description": "Open file: how many locks are held on it.",
+      "example": "0"
+    }
+  }
+}

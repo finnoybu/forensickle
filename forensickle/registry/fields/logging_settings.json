@@ -1,0 +1,66 @@
+{
+  "artifact_id": "logging_settings",
+  "row": "One row for each event log channel, each logging session that starts with Windows, each provider of a session and each key below a provider.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive needed no transaction logs, `logs_replayed` if its logs were applied, `logs_missing` if some it needed were not there.",
+      "example": "clean"
+    },
+    "record": {
+      "description": "`channel`, `session`, `provider`, or `filter` for a key below a provider.",
+      "example": "provider"
+    },
+    "control_set": {
+      "description": "Number of the control set, for a session, provider or filter.",
+      "example": "1"
+    },
+    "current": {
+      "description": "True if that control set is the one the system was using. Empty for a channel.",
+      "example": "true"
+    },
+    "name": {
+      "description": "The channel's or session's name. For a provider or filter, the provider's name where the machine lists it.",
+      "example": "Microsoft-Windows-PowerShell"
+    },
+    "session": {
+      "description": "The session a provider or filter belongs to, or the session itself.",
+      "example": "EventLog-Application"
+    },
+    "provider_guid": {
+      "description": "The provider's GUID.",
+      "example": "{a0c1853b-5c40-4b15-8766-3cf1c58f985a}"
+    },
+    "enabled": {
+      "description": "The `Enabled` value as stored. 0 is a channel or provider switched off. For a filter, 1 keeps the events it names out of the log.",
+      "example": "1"
+    },
+    "enabled_property": {
+      "description": "A provider's `EnableProperty` value, as stored.",
+      "example": "1"
+    },
+    "owning_publisher": {
+      "description": "A channel's `OwningPublisher` value: the GUID of the provider that owns it.",
+      "example": "{a0c1853b-5c40-4b15-8766-3cf1c58f985a}"
+    },
+    "channel_type": {
+      "description": "A channel's `Type` value, as stored.",
+      "example": "1"
+    },
+    "notable": {
+      "description": "True for a channel or provider with `Enabled` 0, or an `EventLog-` session with `Start` 0. Empty for filters and other sessions.",
+      "example": "false"
+    },
+    "key_path": {
+      "description": "The key, from the root of the hive.",
+      "example": "ControlSet001\\Control\\WMI\\Autologger\\EventLog-Application\\{a0c1853b-5c40-4b15-8766-3cf1c58f985a}"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "start": {
+      "description": "A session's `Start` value, as stored. 0 is a session that does not start with Windows.",
+      "example": "1"
+    }
+  }
+}

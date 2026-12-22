@@ -1,0 +1,54 @@
+{
+  "artifact_id": "rdp_connections",
+  "row": "One row for each machine a user connected to with the Remote Desktop client, from the list of the last ten, the key kept for each machine, or both.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if its transaction logs were applied first, `logs_missing` if logs were needed and not all could be applied.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose registry hive the row was read from, taken from the name of its profile folder.",
+      "example": "ada"
+    },
+    "key_path": {
+      "description": "The Remote Desktop client's registry key, from the hive's root. The same for every row.",
+      "example": "Software\\Microsoft\\Terminal Server Client"
+    },
+    "host": {
+      "description": "The machine connected to, by the name or address typed.",
+      "example": "fileserver01.example.com"
+    },
+    "value_name": {
+      "description": "The name of the value holding the machine in the list of the last ten, `MRU0` being the most recent. Empty for a machine no longer in that list.",
+      "example": "MRU0"
+    },
+    "mru_position": {
+      "description": "The number in `value_name`, 0 being the most recent. Empty for a machine no longer in the list of the last ten.",
+      "example": "0"
+    },
+    "username_hint": {
+      "description": "The user name last given for the machine, as the client kept it.",
+      "example": "EXAMPLE\\ada"
+    },
+    "cert_hash": {
+      "description": "The hash of the machine's certificate the client kept when the user chose to trust it, in hexadecimal.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "server_last_write": {
+      "description": "When the machine's own key under `Servers` was last written. Empty where the machine has no such key.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "list_last_write": {
+      "description": "When the list of the last ten machines was last written. Empty for a machine not in that list.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "last_used": {
+      "description": "The list's last write, given only for the most recent machine (`MRU0`). Empty for every other row.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "local_devices": {
+      "description": "The client's number for which of this machine's drives and devices the user agreed to share with that machine. Empty where none is kept.",
+      "example": "76"
+    }
+  }
+}

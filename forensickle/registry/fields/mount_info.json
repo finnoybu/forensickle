@@ -1,0 +1,130 @@
+{
+  "artifact_id": "mount_info",
+  "row": "On macOS, one row for each mounted volume. On Linux, one for each line of the kernel's mount table and of `/etc/fstab`.",
+  "columns": {
+    "mount_point": {
+      "description": "Where it is mounted.",
+      "example": "/Volumes/Backup"
+    },
+    "device": {
+      "description": "What is mounted there. On Linux, as written, `UUID=...` included.",
+      "example": "/dev/disk4s1"
+    },
+    "fs_type": {
+      "description": "The kind of file system, such as `apfs`, `exfat`, `smbfs`, `ext4` or `cifs`.",
+      "example": "apfs"
+    },
+    "read_only": {
+      "description": "On macOS, true if it is mounted read-only.",
+      "example": "false"
+    },
+    "flags": {
+      "description": "On macOS, how it is mounted, as the names of its mount flags, such as `local`, `journaled`, `no_suid`, `removable`.",
+      "example": "local, journaled, no_suid"
+    },
+    "flags_raw": {
+      "description": "On macOS, the mount flags as the number the kernel gives.",
+      "example": "75550728"
+    },
+    "block_size": {
+      "description": "On macOS, the size of one block in bytes.",
+      "example": "4096"
+    },
+    "total_bytes": {
+      "description": "On macOS, the volume's size in bytes.",
+      "example": "500107862016"
+    },
+    "free_bytes": {
+      "description": "On macOS, how many bytes are free.",
+      "example": "210453397504"
+    },
+    "available_bytes": {
+      "description": "On macOS, how many bytes are free to an ordinary user.",
+      "example": "208305913856"
+    },
+    "files": {
+      "description": "On macOS, how many files the volume can hold, as the kernel reports it.",
+      "example": "4882452880"
+    },
+    "free_files": {
+      "description": "On macOS, how many more files it can hold.",
+      "example": "4881000000"
+    },
+    "owner_id": {
+      "description": "On macOS, the user id of who mounted it.",
+      "example": "501"
+    },
+    "owner": {
+      "description": "On macOS, the name of who mounted it.",
+      "example": "ada"
+    },
+    "fs_id": {
+      "description": "On macOS, the kernel's identifier of the volume, as hex.",
+      "example": "0100001200000011"
+    },
+    "path": {
+      "description": "On Linux, full path of the file the line was read from.",
+      "example": "/proc/self/mountinfo"
+    },
+    "name": {
+      "description": "On Linux, that file's name.",
+      "example": "mountinfo"
+    },
+    "file_accessed": {
+      "description": "On Linux, when that file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "On Linux, when the file system's record of that file last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "On Linux, that file's size in bytes.",
+      "example": "2048"
+    },
+    "record": {
+      "description": "On Linux, `mounted` for a line of the kernel's table, `fstab` for a line of `/etc/fstab`.",
+      "example": "mounted"
+    },
+    "line": {
+      "description": "On Linux, the line's number in its file, counted from 1.",
+      "example": "3"
+    },
+    "options": {
+      "description": "On Linux, the mount options, as a list.",
+      "example": "rw, relatime"
+    },
+    "dump": {
+      "description": "On Linux, for `fstab`, the line's fifth field (dump).",
+      "example": "0"
+    },
+    "pass": {
+      "description": "On Linux, for `fstab`, the line's sixth field (the order of checking at start-up).",
+      "example": "1"
+    },
+    "mount_id": {
+      "description": "On Linux, for `mounted`, the kernel's number for the mount.",
+      "example": "29"
+    },
+    "parent_id": {
+      "description": "On Linux, for `mounted`, the number of the mount it is under.",
+      "example": "1"
+    },
+    "device_number": {
+      "description": "On Linux, for `mounted`, the device's major and minor numbers.",
+      "example": "8:2"
+    },
+    "root": {
+      "description": "On Linux, for `mounted`, the folder of the file system that is mounted. Not `/` for a folder mounted over another (a bind mount).",
+      "example": "/"
+    },
+    "propagation": {
+      "description": "On Linux, for `mounted`, how mounts under it are shared, as written.",
+      "example": "shared:1"
+    },
+    "fs_options": {
+      "description": "On Linux, for `mounted`, the file system's own options, as a list.",
+      "example": "rw, errors=remount-ro"
+    }
+  }
+}

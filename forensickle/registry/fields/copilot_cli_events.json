@@ -1,0 +1,160 @@
+{
+  "artifact_id": "copilot_cli_events",
+  "row": "One row for each line of a session's events.jsonl, which is one event of the session.",
+  "columns": {
+    "session_id": {
+      "description": "The session's identifier, which is the name of its folder under session-state.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000001"
+    },
+    "line": {
+      "description": "The line's number in the file, counting from 1.",
+      "example": "42"
+    },
+    "id": {
+      "description": "The event's own identifier.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000042"
+    },
+    "parent_id": {
+      "description": "The identifier of the event this one follows from.",
+      "example": "0a1b2c3d-0000-0000-0000-000000000041"
+    },
+    "timestamp": {
+      "description": "When the event happened, as the event records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "type": {
+      "description": "The kind of event as written, such as `user.message`, `assistant.message`, `tool.execution_start` or `session.start`.",
+      "example": "tool.execution_start"
+    },
+    "turn_id": {
+      "description": "The identifier of the turn the event belongs to.",
+      "example": "3"
+    },
+    "interaction_id": {
+      "description": "The identifier of the interaction the event belongs to.",
+      "example": "0a1b2c3d-0000-0000-0000-0000000000aa"
+    },
+    "message_id": {
+      "description": "The identifier of the message the event carries or refers to.",
+      "example": "0a1b2c3d-0000-0000-0000-0000000000bb"
+    },
+    "request_id": {
+      "description": "The identifier of the request to the model the event belongs to.",
+      "example": "0a1b2c3d-0000-0000-0000-0000000000cc"
+    },
+    "role": {
+      "description": "The role the event records for its message, as written.",
+      "example": "assistant"
+    },
+    "model": {
+      "description": "The model the event names: its model, current model or selected model.",
+      "example": "gpt-5"
+    },
+    "text": {
+      "description": "The event's words: what was asked or answered.",
+      "example": "Run the tests and fix what fails."
+    },
+    "transformed_text": {
+      "description": "A user's message as it was sent on to the model, with what the program added to it.",
+      "example": "<current_datetime>2026-03-04</current_datetime> Run the tests and fix what fails."
+    },
+    "tool_call_id": {
+      "description": "The identifier of the tool call the event starts or completes.",
+      "example": "call_0001"
+    },
+    "tool_name": {
+      "description": "The name of the tool called.",
+      "example": "bash"
+    },
+    "arguments": {
+      "description": "What the tool was given, as stored.",
+      "example": "{\"command\": \"npm test\"}"
+    },
+    "tool_requests": {
+      "description": "The tools a reply asked for: each one's name, identifier and arguments, as stored."
+    },
+    "commands": {
+      "description": "The command lines among the arguments, the event's own and those of each tool a reply asked for.",
+      "example": "npm test"
+    },
+    "file_paths": {
+      "description": "The file paths among the arguments, the event's own and those of each tool a reply asked for.",
+      "example": "/Users/ada/project/src/app.js"
+    },
+    "success": {
+      "description": "True if the tool finished without error, false if it failed.",
+      "example": "true"
+    },
+    "result_text": {
+      "description": "What the tool gave back.",
+      "example": "12 passing"
+    },
+    "result_detail": {
+      "description": "The fuller form of what the tool gave back, where one is stored.",
+      "example": "12 passing (340ms)\n0 failing"
+    },
+    "error_code": {
+      "description": "The code of the error the event records.",
+      "example": "timeout"
+    },
+    "error_message": {
+      "description": "The words of the error the event records.",
+      "example": "The command timed out after 120 seconds"
+    },
+    "output_tokens": {
+      "description": "The number of tokens in the model's reply.",
+      "example": "214"
+    },
+    "cwd": {
+      "description": "The working folder of the session, recorded when it started or resumed.",
+      "example": "/Users/ada/project"
+    },
+    "git_root": {
+      "description": "The top folder of the git repository the session was in.",
+      "example": "/Users/ada/project"
+    },
+    "branch": {
+      "description": "The git branch checked out.",
+      "example": "main"
+    },
+    "head_commit": {
+      "description": "The commit the repository was at.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "copilot_version": {
+      "description": "The version of the Copilot program that wrote the event.",
+      "example": "1.0.4"
+    },
+    "agent_mode": {
+      "description": "The agent mode the event records, as written.",
+      "example": "interactive"
+    },
+    "reasoning_effort": {
+      "description": "The reasoning effort setting the event records, as written.",
+      "example": "medium"
+    },
+    "hook_type": {
+      "description": "The kind of hook the event records, as written.",
+      "example": "preToolUse"
+    },
+    "shutdown_type": {
+      "description": "How the session ended, as written.",
+      "example": "routine"
+    },
+    "code_changes": {
+      "description": "At the end of a session, the files changed and the lines added and removed, as stored."
+    },
+    "other_fields": {
+      "description": "The names of whatever else the event's data holds. Their values are not given here and remain in the file.",
+      "example": "attachments, source"
+    },
+    "raw": {
+      "description": "The line as written, for a line that is not a JSON object.",
+      "example": "{\"type\": \"user.mess"
+    },
+    "error": {
+      "description": "Why a line could not be read as JSON. Empty otherwise.",
+      "example": "the line is not JSON"
+    }
+  }
+}

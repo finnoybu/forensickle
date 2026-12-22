@@ -1,0 +1,78 @@
+{
+  "artifact_id": "asl_log",
+  "row": "One row for each message in an Apple System Log file.",
+  "columns": {
+    "time": {
+      "description": "When the message was sent.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "message_id": {
+      "description": "The number the log gave the message.",
+      "example": "48213"
+    },
+    "level": {
+      "description": "The message's severity: `emergency`, `alert`, `critical`, `error`, `warning`, `notice`, `info` or `debug`.",
+      "example": "notice"
+    },
+    "flags": {
+      "description": "The record's flags, as a number.",
+      "example": "0"
+    },
+    "host": {
+      "description": "The name of the machine the message was logged on.",
+      "example": "adas-mac"
+    },
+    "sender": {
+      "description": "The program that sent the message.",
+      "example": "loginwindow"
+    },
+    "facility": {
+      "description": "The facility the message was sent under, a name such as `com.apple.system.lastlog` or `daemon`.",
+      "example": "com.apple.system.lastlog"
+    },
+    "message": {
+      "description": "The text of the message.",
+      "example": "USER_PROCESS: 490 console"
+    },
+    "pid": {
+      "description": "The process ID of the program that sent the message.",
+      "example": "490"
+    },
+    "uid": {
+      "description": "The user ID the sending program ran as.",
+      "example": "501"
+    },
+    "gid": {
+      "description": "The group ID the sending program ran as.",
+      "example": "20"
+    },
+    "ref_pid": {
+      "description": "The process ID of the program the message was sent on behalf of, where one is named.",
+      "example": "512"
+    },
+    "ref_process": {
+      "description": "The name of the program the message was sent on behalf of, where one is named.",
+      "example": "Finder"
+    },
+    "session": {
+      "description": "The session the message names, as stored.",
+      "example": "100005"
+    },
+    "read_uid": {
+      "description": "The user ID allowed to read the message. `-1` means anyone.",
+      "example": "-1"
+    },
+    "read_gid": {
+      "description": "The group ID allowed to read the message. `-1` means anyone.",
+      "example": "80"
+    },
+    "extra": {
+      "description": "Whatever else the message carries, as names and values.",
+      "example": "ut_user: ada, ut_line: console"
+    },
+    "error": {
+      "description": "Why a file could not be read as a system log, or that a message was cut short. Empty otherwise.",
+      "example": "a message is cut short"
+    }
+  }
+}

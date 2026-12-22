@@ -1,0 +1,125 @@
+{
+  "artifact_id": "scripting_additions",
+  "row": "One row for each scripting addition bundle found, from its `Info.plist`.",
+  "columns": {
+    "path": {
+      "description": "The bundle's `Info.plist`, which the row was read from, by its full path.",
+      "example": "/Library/ScriptingAdditions/Example.osax/Contents/Info.plist"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "Info.plist"
+    },
+    "file_accessed": {
+      "description": "When the source file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the source file last changed, contents or metadata.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The source file's size in bytes.",
+      "example": "1480"
+    },
+    "bundle_path": {
+      "description": "The bundle's folder: the path of its `Info.plist` without `/Contents/Info.plist` or `/Info.plist`.",
+      "example": "/Library/ScriptingAdditions/Example.osax"
+    },
+    "scope": {
+      "description": "`system` for a bundle under `/System`, `user` for one under `/Users` or `/var/root`, `all_users` for any other.",
+      "example": "all_users"
+    },
+    "bundle_identifier": {
+      "description": "`CFBundleIdentifier`: the bundle's identifier.",
+      "example": "com.example.osax"
+    },
+    "bundle_name": {
+      "description": "`CFBundleDisplayName`, or `CFBundleName` where that is absent.",
+      "example": "Example"
+    },
+    "version": {
+      "description": "`CFBundleShortVersionString`: the version shown to people.",
+      "example": "2.1.0"
+    },
+    "build": {
+      "description": "`CFBundleVersion`: the build number.",
+      "example": "210"
+    },
+    "bundle_type": {
+      "description": "`CFBundlePackageType`: the four-letter kind of bundle.",
+      "example": "osax"
+    },
+    "executable": {
+      "description": "`CFBundleExecutable`: the name of the program in the bundle.",
+      "example": "Example"
+    },
+    "executable_path": {
+      "description": "Where that program is: in the bundle's `Contents/MacOS`, or at its top for an older bundle. Worked out, not checked.",
+      "example": "/Library/ScriptingAdditions/Example.osax/Contents/MacOS/Example"
+    },
+    "get_info": {
+      "description": "`CFBundleGetInfoString`: what the bundle says of itself.",
+      "example": "Example 2.1.0, Example Corp"
+    },
+    "copyright": {
+      "description": "`NSHumanReadableCopyright`: the copyright line.",
+      "example": "Copyright 2025 Example Corp"
+    },
+    "minimum_system": {
+      "description": "`LSMinimumSystemVersion`: the oldest macOS the bundle says it runs on.",
+      "example": "11.0"
+    },
+    "principal_class": {
+      "description": "`NSPrincipalClass`: the class the bundle starts with.",
+      "example": "ExamplePlugin"
+    },
+    "libraries": {
+      "description": "The names under `OSBundleLibraries`: what a kernel extension links to. Empty for other bundles.",
+      "example": "com.apple.kpi.libkern, com.apple.kpi.iokit"
+    },
+    "personalities": {
+      "description": "The names under `IOKitPersonalities`: what a kernel extension matches devices by. Empty for other bundles.",
+      "example": "ExampleDriver"
+    },
+    "on_disk_found": {
+      "description": "True if a file or folder is at `executable_path` at collection, false if not. Empty if nobody looked.",
+      "example": "true"
+    },
+    "on_disk_size": {
+      "description": "The size in bytes of the file found there. Empty for a folder.",
+      "example": "184320"
+    },
+    "on_disk_modified": {
+      "description": "When the contents of the file found there last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_created": {
+      "description": "When the file found there was created.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "on_disk_accessed": {
+      "description": "When the file found there was last read, as far as the file system records it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_changed": {
+      "description": "When the file system's record of the file found there last changed: contents, name, attributes or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "on_disk_md5": {
+      "description": "The MD5 of the file found there. Empty if it could not be read.",
+      "example": "33333333333333333333333333333333"
+    },
+    "on_disk_sha1": {
+      "description": "The SHA-1 of the file found there. Empty if it could not be read.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "on_disk_sha256": {
+      "description": "The SHA-256 of the file found there. Empty if it could not be read.",
+      "example": "1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "on_disk_unchanged": {
+      "description": "Always empty in this table: nothing is recorded about the file that could be compared with what is there now."
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "artifact_id": "office_trusted_documents",
+  "row": "One row for each document a user chose to trust in an Office program, and one for each trusted folder.",
+  "columns": {
+    "hive_state": {
+      "description": "`clean` if the hive was read as it was, `logs_replayed` if changes held in its transaction logs were applied, `logs_missing` if it needed its logs and they could not be used.",
+      "example": "clean"
+    },
+    "user": {
+      "description": "The account whose hive the row is from: the name of its profile folder, or `SYSTEM` for the system account's hive.",
+      "example": "ada"
+    },
+    "office_version": {
+      "description": "The Office version number the key is under. `16.0` for Office 2016 and every one since.",
+      "example": "16.0"
+    },
+    "application": {
+      "description": "The Office program the key is under.",
+      "example": "Word"
+    },
+    "record": {
+      "description": "`document` for a document the user chose to trust, `location` for a folder whose documents are trusted without asking.",
+      "example": "document"
+    },
+    "key_path": {
+      "description": "Path of the registry key the row was read from.",
+      "example": "Software\\Microsoft\\Office\\16.0\\Word\\Security\\Trusted Documents\\TrustRecords"
+    },
+    "key_last_write": {
+      "description": "When that key was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "value_name": {
+      "description": "Name of the registry value the row was read from: the document as Office names it, or `Path` for a location.",
+      "example": "%USERPROFILE%/Downloads/invoice.docm"
+    },
+    "path": {
+      "description": "The document as Office names it (a path, with `%USERPROFILE%` for the user's folder, or an address), or the trusted folder.",
+      "example": "%USERPROFILE%/Downloads/invoice.docm"
+    },
+    "trusted_at": {
+      "description": "For a document, when the choice to trust it was made. Empty where Office kept no time.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "utc_offset_minutes": {
+      "description": "For a document, how far the machine's clock was from UTC then, in minutes.",
+      "example": "-300"
+    },
+    "action": {
+      "description": "For a document, `editing_enabled` or `macros_enabled`. Empty for any other value of `flags`.",
+      "example": "macros_enabled"
+    },
+    "flags": {
+      "description": "For a document, the stored number that says which: 1 for editing, 2147483647 for macros.",
+      "example": "2147483647"
+    },
+    "raw": {
+      "description": "For a document, the whole registry value as hex.",
+      "example": "00a0b1c2d3e4da0100b864d945000000a1b2c300ffffff7f"
+    },
+    "description": {
+      "description": "For a location, its description as stored.",
+      "example": "Shared templates"
+    },
+    "date": {
+      "description": "For a location, its date as stored, as text.",
+      "example": "2026-03-04 09:12"
+    },
+    "allow_subfolders": {
+      "description": "For a location, true if folders inside it are trusted too.",
+      "example": "false"
+    }
+  }
+}

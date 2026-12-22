@@ -1,0 +1,114 @@
+{
+  "artifact_id": "defender_quarantine",
+  "row": "One row for each thing a Defender detection removed, usually a file, and one for each set of kept contents that no detection record names.",
+  "columns": {
+    "source": {
+      "description": "The detection's record in the quarantine's `Entries` folder. For kept contents no record names, the contents file itself.",
+      "example": "C:\\ProgramData\\Microsoft\\Windows Defender\\Quarantine\\Entries\\{0A1B2C3D-0000-0000-0000-000000000001}"
+    },
+    "quarantine_id": {
+      "description": "The detection's ID, which its record is named with. Rows of one detection share it.",
+      "example": "{0A1B2C3D-0000-0000-0000-000000000001}"
+    },
+    "scan_id": {
+      "description": "The ID of the scan that found it.",
+      "example": "{0A1B2C3D-0000-0000-0000-000000000002}"
+    },
+    "quarantined": {
+      "description": "When Defender removed it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "threat_id": {
+      "description": "Defender's number for the threat it took the item for.",
+      "example": "2147735503"
+    },
+    "threat_name": {
+      "description": "Defender's name for the threat.",
+      "example": "Trojan:Win32/Example.A!ml"
+    },
+    "checksums_match": {
+      "description": "True if both parts of the record match the checksums the record carries for them.",
+      "example": "true"
+    },
+    "resource_count": {
+      "description": "How many things the detection removed.",
+      "example": "1"
+    },
+    "resource_type": {
+      "description": "What kind of thing this one is, as Defender names it, such as `file` or `regkey`.",
+      "example": "file"
+    },
+    "path": {
+      "description": "Where the removed item was.",
+      "example": "C:\\Users\\ada\\Downloads\\setup.exe"
+    },
+    "physical_path": {
+      "description": "The same location as Defender resolved it.",
+      "example": "C:\\Users\\ada\\Downloads\\setup.exe"
+    },
+    "resource_id": {
+      "description": "The name the removed file's contents are kept under in the quarantine's `ResourceData` folder.",
+      "example": "1111111111111111111111111111111111111111"
+    },
+    "file_size": {
+      "description": "The removed file's size in bytes when it was removed, as the record has it.",
+      "example": "184320"
+    },
+    "file_created": {
+      "description": "When the removed file was created, as recorded when it was removed.",
+      "example": "2026-03-01 14:20:05 UTC"
+    },
+    "file_accessed": {
+      "description": "When the removed file was last opened, as recorded when it was removed.",
+      "example": "2026-03-04 09:12:40 UTC"
+    },
+    "file_modified": {
+      "description": "When the removed file was last written to, as recorded when it was removed.",
+      "example": "2026-03-01 14:20:06 UTC"
+    },
+    "attributes": {
+      "description": "The removed file's attributes then, as Windows' number.",
+      "example": "32"
+    },
+    "detection_context": {
+      "description": "The record's detection context field as stored, in hex.",
+      "example": "0a1b2c3d00000000"
+    },
+    "other_fields": {
+      "description": "Every other field of the record, each as its number, kind and data in hex.",
+      "example": "0x03 (kind 4): 01000000"
+    },
+    "stored": {
+      "description": "True if the removed file's kept contents were among the files read, false if the record names contents that were not.",
+      "example": "true"
+    },
+    "stored_source": {
+      "description": "The file in `ResourceData` that holds the kept contents.",
+      "example": "C:\\ProgramData\\Microsoft\\Windows Defender\\Quarantine\\ResourceData\\11\\1111111111111111111111111111111111111111"
+    },
+    "content_size": {
+      "description": "The size in bytes of the removed file itself, from the kept contents.",
+      "example": "184320"
+    },
+    "content_sha256": {
+      "description": "The SHA-256 of the removed file itself, worked out from the kept contents.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "owner_sid": {
+      "description": "The security identifier of the account that owned the removed file, from the kept contents.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "streams": {
+      "description": "The names of any other data streams the removed file had.",
+      "example": ":Zone.Identifier:$DATA"
+    },
+    "zone_identifier": {
+      "description": "The text of the removed file's Zone.Identifier stream, if it had one, which for a download holds the address it came from.",
+      "example": "[ZoneTransfer] ZoneId=3 HostUrl=https://example.com/setup.exe"
+    },
+    "error": {
+      "description": "What could not be read of the record or the kept contents. What was read is still given.",
+      "example": "resource 2 of the record could not be read"
+    }
+  }
+}
