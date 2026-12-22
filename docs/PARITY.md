@@ -2107,6 +2107,7 @@ same package:
 | `wifi_intelligence` (joins) | WIFI_INTELLIGENCE | 2 | 2 | At parity |
 | `wifi_intelligence` (leaves) | WIFI_INTELLIGENCE | 1 | 1 | At parity |
 | `calculator_history` | CALCULATOR | 4 | 4 | At parity, after numbers were written out (below) |
+| `messages` | IMESSAGE | 20 | 20 | At parity (2026-12-22), every value equal |
 
 - mac_apt lists an application where the App Store's name for it is
   kept under its own identifier: 26. Forensickle lists every one signed
@@ -2122,6 +2123,18 @@ same package:
   where the two differ (`expression_stored`, `result_stored`). mac_apt
   keeps eight places after the point at most; Forensickle rounds
   nothing.
+- **Messages had never been set beside mac_apt.** When it was, mac_apt
+  gave two things Forensickle did not: the person's own account a
+  message went through, and a file's name as it was sent. Both are given
+  now (`account`, `sent_to`, and `name` on each file), with all 20
+  messages of that Mac equal on every value. mac_apt writes the account
+  as the address the message was sent to with the account in brackets;
+  Forensickle gives the two apart. Forensickle also gives now what was
+  done to a message afterwards (edited, taken back, deleted, recovered),
+  replies, tapbacks, the message's flags and what happened in a group.
+  On that Mac 8 replies and 1 tapback are read; no message there was
+  edited, taken back or deleted, so those fields are tested on made-up
+  data only.
 - Siri was asked a question on that Mac and the store still held no
   session: what is said to Siri in the ordinary way is not kept there.
   `less` was run and left a history with nothing in it, so there was

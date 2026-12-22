@@ -546,7 +546,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 | `biome` | Covered: `biome`. The values of some 30 streams are named; the rest are given by field number |
 | `crashreporter`, `xprotect` | Covered: `crash_reports`, `xprotect` |
 | `sudo_lastrun` | Covered: `sudo_timestamps` |
-| `callhistory`, `dockitems`, `imessage` | Covered: `call_history`, `dock_items`, `messages` |
+| `callhistory`, `dockitems`, `imessage` | Covered: `call_history`, `dock_items`, `messages`. `messages` is at parity with the plugin on the test Mac running macOS 27 (2026-12-22): 20 of 20, every value equal |
 | `netusage`, `notes`, `notifications` | Covered: `network_usage`, `notes`, `notifications` |
 | `facetime`, `iDevice_backups`, `inetaccounts` | Covered: `facetime_links`, `device_backups`, `internet_accounts` |
 | `asl` | Covered: `asl_log` |

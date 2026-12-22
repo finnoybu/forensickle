@@ -36,8 +36,43 @@
 //!   chat, chat_name       the conversation, and its name if a group
 //!   text                  what was written
 //!   is_read
-//!   attachments           each file sent with it: `filename`,
-//!                         `mime_type`, `size`
+//!   attachments           each file sent with it: `filename`, `name`
+//!                         (as it was sent), `mime_type`, `uti`, `size`,
+//!                         `created`, `outgoing`, `sticker`
+//!   account, sent_to      which of the person's own accounts the
+//!                         message went through, and which of their
+//!                         numbers or addresses it was sent to
+//!   chat_kind             `group` or `one_to_one`
+//!   chat_service, chat_members, chat_filtered, chat_archived
+//!                         of the conversation: its service, everyone in
+//!                         it, whether it was set aside as from an
+//!                         unknown sender, whether it was archived
+//!   time_edited, time_unsent, time_recovered, time_deleted
+//!                         what was done to it afterwards: changed,
+//!                         taken back, brought back from Recently
+//!                         Deleted, or put there (and still there)
+//!   reply_to, thread      the message it answers, and the one that
+//!                         began the thread, by their identifiers
+//!   reaction, reaction_type, reaction_to, reaction_emoji
+//!                         for a tapback: what it says (`liked`,
+//!                         `removed_liked`, ...), the number kept for
+//!                         it, and the message it is on, as kept
+//!   is_sent, is_delivered, is_spam, downgraded, audio_message,
+//!   by_satellite          as the message's own flags say; `downgraded`
+//!                         is one sent as a text message after it could
+//!                         not go as an iMessage
+//!   subject
+//!   schedule_type, schedule_state
+//!                         for a message set to be sent later, as kept
+//!   event, event_action, event_party, group_title
+//!                         for an entry that is no message but something
+//!                         that happened in a group: `members_changed`
+//!                         (with who), `renamed` (with the new name),
+//!                         `group_action`, and the number kept for it
+//!
+//! What was done to a message afterwards, the flags and the events come
+//! from columns later versions of macOS added (edits and taking back
+//! with macOS 13); on a version without one the field is empty.
 //!
 //! `call_history`: one entry for each call.
 //!   time, duration (seconds)
@@ -60,7 +95,7 @@ use crate::mac_databases::{blank, each_database};
 use crate::mac_startup::{begin, failed, text_of};
 use crate::plist::{self, mac_time, Plist};
 use crate::recent_items::bookmark;
-use crate::sqlite::{Database, Value as Cell};
+use crate::sqlite::{Database, Row, Value as Cell};
 use crate::{ParseError, Parser, SourceFile};
 
 macro_rules! fields {
@@ -375,8 +410,92 @@ const MESSAGE_FIELDS: &[&str] = &[
     "text",
     "is_read",
     "attachments",
+    "account",
+    "sent_to",
+    "chat_kind",
+    "chat_service",
+    "chat_members",
+    "chat_filtered",
+    "chat_archived",
+    "time_edited",
+    "time_unsent",
+    "time_recovered",
+    "time_deleted",
+    "reply_to",
+    "thread",
+    "reaction",
+    "reaction_type",
+    "reaction_to",
+    "reaction_emoji",
+    "is_sent",
+    "is_delivered",
+    "is_spam",
+    "downgraded",
+    "audio_message",
+    "by_satellite",
+    "subject",
+    "schedule_type",
+    "schedule_state",
+    "event",
+    "event_action",
+    "event_party",
+    "group_title",
     "error",
 ];
+
+/// What a tapback says, from the number Messages keeps for it: 2000 and
+/// up put one on, 3000 and up take the same one off.
+fn reaction(kind: i64) -> Option<String> {
+    let name = match kind % 1000 {
+        0 => "loved",
+        1 => "liked",
+        2 => "disliked",
+        3 => "laughed",
+        4 => "emphasized",
+        5 => "questioned",
+        6 => "emoji",
+        7 => "sticker",
+        _ => return None,
+    };
+    match kind / 1000 {
+        2 => Some(name.to_string()),
+        3 => Some(format!("removed_{name}")),
+        _ => None,
+    }
+}
+
+/// What an entry that is no message stands for, from its `item_type`.
+fn event(kind: i64) -> Option<&'static str> {
+    match kind {
+        1 => Some("members_changed"),
+        2 => Some("renamed"),
+        3 => Some("group_action"),
+        4 => Some("location_sharing"),
+        5 => Some("audio_kept"),
+        6 => Some("facetime"),
+        _ => None,
+    }
+}
+
+/// A flag a row may not have: true or false where the column is there.
+fn flag(row: &Row<'_>, column: &str) -> Option<bool> {
+    row.integer(column).map(|value| value != 0)
+}
+
+/// Text that is there and not empty.
+fn written(row: &Row<'_>, column: &str) -> Option<String> {
+    row.string(column).filter(|text| !text.is_empty())
+}
+
+struct Chat {
+    identifier: Option<String>,
+    name: Option<String>,
+    kind: Option<&'static str>,
+    service: Option<String>,
+    filtered: Option<bool>,
+    archived: Option<bool>,
+    members: Vec<String>,
+}
 
 pub struct Messages;
 
@@ -396,11 +515,51 @@ impl Messages {
                 Ok(())
             })?;
         }
-        let mut chats: HashMap<i64, (Option<String>, Option<String>)> = HashMap::new();
+        let mut chats: HashMap<i64, Chat> = HashMap::new();
         if database.has_table("chat") {
             database.rows("chat", &mut |number, row| {
-                let name = row.string("display_name").filter(|name| !name.is_empty());
-                chats.insert(number, (row.string("chat_identifier"), name));
+                chats.insert(
+                    number,
+                    Chat {
+                        identifier: row.string("chat_identifier"),
+                        name: written(row, "display_name"),
+                        // 43 is a group's, 45 a conversation of two.
+                        kind: match row.integer("style") {
+                            Some(43) => Some("group"),
+                            Some(45) => Some("one_to_one"),
+                            _ => None,
+                        },
+                        service: written(row, "service_name"),
+                        filtered: flag(row, "is_filtered"),
+                        archived: flag(row, "is_archived"),
+                        members: Vec::new(),
+                    },
+                );
+                Ok(())
+            })?;
+        }
+        if database.has_table("chat_handle_join") {
+            database.rows("chat_handle_join", &mut |_, row| {
+                if let (Some(chat), Some(handle)) = (
+                    row.integer("chat_id").and_then(|chat| chats.get_mut(&chat)),
+                    row.integer("handle_id")
+                        .and_then(|handle| handles.get(&handle)),
+                ) {
+                    chat.members.push(handle.clone());
+                }
+                Ok(())
+            })?;
+        }
+        // A message put in Recently Deleted, and when: it stays in the
+        // table of messages until it is cleared from there.
+        let mut deleted: HashMap<i64, i64> = HashMap::new();
+        if database.has_table("chat_recoverable_message_join") {
+            database.rows("chat_recoverable_message_join", &mut |_, row| {
+                if let (Some(message), Some(when)) =
+                    (row.integer("message_id"), row.integer("delete_date"))
+                {
+                    deleted.insert(message, when);
+                }
                 Ok(())
             })?;
         }
@@ -422,8 +581,13 @@ impl Messages {
                     number,
                     json!({
                         "filename": row.string("filename"),
+                        "name": written(row, "transfer_name"),
                         "mime_type": row.string("mime_type"),
+                        "uti": written(row, "uti"),
                         "size": row.integer("total_bytes"),
+                        "created": message_time(row.integer("created_date")),
+                        "outgoing": flag(row, "is_outgoing"),
+                        "sticker": flag(row, "is_sticker"),
                     }),
                 );
                 Ok(())
@@ -472,11 +636,99 @@ impl Messages {
                     .and_then(|handle| handles.get(&handle))),
             );
             entry.insert("service".into(), json!(row.string("service")));
-            entry.insert("chat".into(), json!(chat.and_then(|(id, _)| id.clone())));
+            entry.insert(
+                "chat".into(),
+                json!(chat.and_then(|chat| chat.identifier.clone())),
+            );
             entry.insert(
                 "chat_name".into(),
-                json!(chat.and_then(|(_, name)| name.clone())),
+                json!(chat.and_then(|chat| chat.name.clone())),
             );
+            entry.insert("chat_kind".into(), json!(chat.and_then(|chat| chat.kind)));
+            entry.insert(
+                "chat_service".into(),
+                json!(chat.and_then(|chat| chat.service.clone())),
+            );
+            entry.insert(
+                "chat_members".into(),
+                json!(chat
+                    .map(|chat| &chat.members)
+                    .filter(|members| !members.is_empty())),
+            );
+            entry.insert(
+                "chat_filtered".into(),
+                json!(chat.and_then(|chat| chat.filtered)),
+            );
+            entry.insert(
+                "chat_archived".into(),
+                json!(chat.and_then(|chat| chat.archived)),
+            );
+            entry.insert("account".into(), json!(written(row, "account")));
+            entry.insert(
+                "sent_to".into(),
+                json!(written(row, "destination_caller_id")),
+            );
+            for (field, column) in [
+                ("time_edited", "date_edited"),
+                ("time_unsent", "date_retracted"),
+                ("time_recovered", "date_recovered"),
+            ] {
+                entry.insert(field.into(), json!(message_time(row.integer(column))));
+            }
+            entry.insert(
+                "time_deleted".into(),
+                json!(message_time(deleted.get(&number).copied())),
+            );
+            entry.insert("reply_to".into(), json!(written(row, "reply_to_guid")));
+            entry.insert(
+                "thread".into(),
+                json!(written(row, "thread_originator_guid")),
+            );
+            // Nought is no tapback; the number is kept for one that is
+            // not among those named.
+            let tapback = row
+                .integer("associated_message_type")
+                .filter(|kind| *kind != 0);
+            entry.insert("reaction".into(), json!(tapback.and_then(reaction)));
+            entry.insert("reaction_type".into(), json!(tapback));
+            entry.insert(
+                "reaction_to".into(),
+                json!(written(row, "associated_message_guid")),
+            );
+            entry.insert(
+                "reaction_emoji".into(),
+                json!(written(row, "associated_message_emoji")),
+            );
+            for (field, column) in [
+                ("is_sent", "is_sent"),
+                ("is_delivered", "is_delivered"),
+                ("is_spam", "is_spam"),
+                ("downgraded", "was_downgraded"),
+                ("audio_message", "is_audio_message"),
+                ("by_satellite", "sent_or_received_off_grid"),
+            ] {
+                entry.insert(field.into(), json!(flag(row, column)));
+            }
+            entry.insert("subject".into(), json!(written(row, "subject")));
+            for column in ["schedule_type", "schedule_state"] {
+                entry.insert(
+                    column.into(),
+                    json!(row.integer(column).filter(|value| *value != 0)),
+                );
+            }
+            let kind = row.integer("item_type").filter(|kind| *kind != 0);
+            entry.insert("event".into(), json!(kind.and_then(event)));
+            entry.insert(
+                "event_action".into(),
+                json!(kind.and_then(|_| row.integer("group_action_type"))),
+            );
+            entry.insert(
+                "event_party".into(),
+                json!(kind
+                    .and_then(|_| row.integer("other_handle"))
+                    .and_then(|handle| handles.get(&handle))),
+            );
+            entry.insert("group_title".into(), json!(written(row, "group_title")));
             entry.insert("text".into(), json!(text));
             entry.insert(
                 "is_read".into(),
@@ -925,6 +1177,227 @@ mod tests {
         );
         assert_eq!(second["chat"], Value::Null);
         assert!(entries[2]["error"].is_string());
+    }
+
+    #[test]
+    fn what_was_done_to_a_message_and_what_it_answers_are_given() {
+        let nanos = 700_000_000_000_000_000i64;
+        let later = |seconds: i64| V::Integer(nanos + seconds * 1_000_000_000);
+        // One row of the table of messages, by what the test sets.
+        let message = |guid: &str, more: &[(&str, V)]| -> Vec<V> {
+            const COLUMNS: [&str; 24] = [
+                "ROWID",
+                "guid",
+                "text",
+                "handle_id",
+                "service",
+                "date",
+                "is_from_me",
+                "account",
+                "destination_caller_id",
+                "date_edited",
+                "date_retracted",
+                "date_recovered",
+                "reply_to_guid",
+                "thread_originator_guid",
+                "associated_message_type",
+                "associated_message_guid",
+                "associated_message_emoji",
+                "is_sent",
+                "is_delivered",
+                "was_downgraded",
+                "subject",
+                "item_type",
+                "group_action_type",
+                "other_handle",
+            ];
+            COLUMNS
+                .iter()
+                .map(|column| match *column {
+                    "guid" => t(guid),
+                    "date" => V::Integer(nanos),
+                    other => more
+                        .iter()
+                        .find(|(name, _)| *name == other)
+                        .map_or(V::Null, |(_, value)| value.clone()),
+                })
+                .collect()
+        };
+        let raw = database(&[
+            ("handle", "CREATE TABLE handle (ROWID INTEGER PRIMARY KEY, id TEXT)", vec![
+                (3, vec![V::Null, t("+15555550100")]),
+                (4, vec![V::Null, t("grace@example.com")]),
+            ]),
+            ("chat", "CREATE TABLE chat (ROWID INTEGER PRIMARY KEY, chat_identifier TEXT, display_name TEXT, style INTEGER, service_name TEXT, is_filtered INTEGER, is_archived INTEGER)", vec![
+                (7, vec![V::Null, t("chat123"), t("Plans"), V::Integer(43), t("iMessage"), V::Integer(1), V::Integer(0)]),
+            ]),
+            ("chat_handle_join", "CREATE TABLE chat_handle_join (chat_id INTEGER, handle_id INTEGER)", vec![
+                (1, vec![V::Integer(7), V::Integer(3)]),
+                (2, vec![V::Integer(7), V::Integer(4)]),
+            ]),
+            ("chat_message_join", "CREATE TABLE chat_message_join (chat_id INTEGER, message_id INTEGER)", vec![
+                (1, vec![V::Integer(7), V::Integer(11)]),
+            ]),
+            ("chat_recoverable_message_join", "CREATE TABLE chat_recoverable_message_join (chat_id INTEGER, message_id INTEGER, delete_date INTEGER)", vec![
+                (1, vec![V::Integer(7), V::Integer(12), later(90)]),
+            ]),
+            ("attachment", "CREATE TABLE attachment (ROWID INTEGER PRIMARY KEY, filename TEXT, mime_type TEXT, total_bytes INTEGER, transfer_name TEXT, uti TEXT, created_date INTEGER, is_outgoing INTEGER, is_sticker INTEGER)", vec![
+                (5, vec![V::Null, t("~/Library/Messages/Attachments/a/0001.pdf"), t("application/pdf"), V::Integer(2048), t("plan.pdf"), t("com.adobe.pdf"), V::Integer(700_000_010), V::Integer(1), V::Integer(0)]),
+            ]),
+            ("message_attachment_join", "CREATE TABLE message_attachment_join (message_id INTEGER, attachment_id INTEGER)", vec![
+                (1, vec![V::Integer(11), V::Integer(5)]),
+            ]),
+            (
+                "message",
+                "CREATE TABLE message (ROWID INTEGER PRIMARY KEY, guid TEXT, text TEXT, handle_id INTEGER, service TEXT, date INTEGER, is_from_me INTEGER, account TEXT, destination_caller_id TEXT, date_edited INTEGER, date_retracted INTEGER, date_recovered INTEGER, reply_to_guid TEXT, thread_originator_guid TEXT, associated_message_type INTEGER, associated_message_guid TEXT, associated_message_emoji TEXT, is_sent INTEGER, is_delivered INTEGER, was_downgraded INTEGER, subject TEXT, item_type INTEGER, group_action_type INTEGER, other_handle INTEGER)",
+                vec![
+                    (11, message("G-11", &[
+                        ("text", t("see the plan")),
+                        ("is_from_me", V::Integer(1)),
+                        ("account", t("E:ada@example.com")),
+                        ("destination_caller_id", t("+15555550199")),
+                        ("date_edited", later(30)),
+                        ("reply_to_guid", t("G-09")),
+                        ("thread_originator_guid", t("G-01")),
+                        ("associated_message_type", V::Integer(0)),
+                        ("is_sent", V::Integer(1)),
+                        ("is_delivered", V::Integer(0)),
+                        ("was_downgraded", V::Integer(1)),
+                        ("subject", t("Friday")),
+                        ("item_type", V::Integer(0)),
+                    ])),
+                    (12, message("G-12", &[
+                        ("date_retracted", later(60)),
+                        ("date_recovered", later(120)),
+                        ("associated_message_type", V::Integer(3001)),
+                        ("associated_message_guid", t("p:0/G-11")),
+                    ])),
+                    (13, message("G-13", &[
+                        ("associated_message_type", V::Integer(2006)),
+                        ("associated_message_emoji", t("+")),
+                        ("item_type", V::Integer(1)),
+                        ("group_action_type", V::Integer(1)),
+                        ("other_handle", V::Integer(4)),
+                    ])),
+                ],
+            ),
+        ]);
+        let entries = Messages
+            .parse(&[SourceFile::from_bytes(
+                "/Users/ada/Library/Messages/chat.db",
+                raw,
+            )])
+            .unwrap();
+        crate::assert_declared_fields("messages", Messages.fields(), &entries);
+        let first = &entries[0];
+        assert_eq!(
+            (&first["account"], &first["sent_to"]),
+            (&json!("E:ada@example.com"), &json!("+15555550199"))
+        );
+        assert_eq!(
+            (
+                &first["chat_kind"],
+                &first["chat_service"],
+                &first["chat_filtered"],
+                &first["chat_archived"]
+            ),
+            (
+                &json!("group"),
+                &json!("iMessage"),
+                &json!(true),
+                &json!(false)
+            )
+        );
+        assert_eq!(
+            first["chat_members"],
+            json!(["+15555550100", "grace@example.com"])
+        );
+        assert_eq!(first["time_edited"], json!(mac_time(700_000_030.0)));
+        assert_eq!(
+            (&first["time_unsent"], &first["time_deleted"]),
+            (&Value::Null, &Value::Null)
+        );
+        assert_eq!(
+            (
+                &first["reply_to"],
+                &first["thread"],
+                &first["reaction"],
+                &first["reaction_type"]
+            ),
+            (&json!("G-09"), &json!("G-01"), &Value::Null, &Value::Null)
+        );
+        assert_eq!(
+            (
+                &first["is_sent"],
+                &first["is_delivered"],
+                &first["downgraded"],
+                &first["subject"]
+            ),
+            (&json!(true), &json!(false), &json!(true), &json!("Friday"))
+        );
+        // A flag the database has no column for is not said to be false.
+        assert_eq!(
+            (&first["is_spam"], &first["event"]),
+            (&Value::Null, &Value::Null)
+        );
+        let file = &first["attachments"][0];
+        assert_eq!(
+            (
+                &file["name"],
+                &file["uti"],
+                &file["outgoing"],
+                &file["sticker"]
+            ),
+            (
+                &json!("plan.pdf"),
+                &json!("com.adobe.pdf"),
+                &json!(true),
+                &json!(false)
+            )
+        );
+        assert_eq!(file["created"], json!(mac_time(700_000_010.0)));
+
+        let second = &entries[1];
+        assert_eq!(second["time_unsent"], json!(mac_time(700_000_060.0)));
+        assert_eq!(second["time_recovered"], json!(mac_time(700_000_120.0)));
+        assert_eq!(second["time_deleted"], json!(mac_time(700_000_090.0)));
+        assert_eq!(
+            (
+                &second["reaction"],
+                &second["reaction_type"],
+                &second["reaction_to"]
+            ),
+            (&json!("removed_liked"), &json!(3001), &json!("p:0/G-11"))
+        );
+        // It is in no conversation the table of joins names.
+        assert_eq!(
+            (&second["chat_kind"], &second["chat_members"]),
+            (&Value::Null, &Value::Null)
+        );
+
+        let third = &entries[2];
+        assert_eq!(
+            (&third["reaction"], &third["reaction_emoji"]),
+            (&json!("emoji"), &json!("+"))
+        );
+        assert_eq!(
+            (
+                &third["event"],
+                &third["event_action"],
+                &third["event_party"]
+            ),
+            (
+                &json!("members_changed"),
+                &json!(1),
+                &json!("grace@example.com")
+            )
+        );
+        assert_eq!(reaction(2000), Some("loved".to_string()));
+        assert_eq!(reaction(3005), Some("removed_questioned".to_string()));
+        assert_eq!(
+            (reaction(1000), reaction(2099), reaction(3)),
+            (None, None, None)
+        );
     }
 
     #[test]

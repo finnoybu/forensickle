@@ -1,0 +1,68 @@
+{
+  "artifact_id": "messages",
+  "references": {
+    "mac_apt": {
+      "source": "mac_apt's IMESSAGE plugin, run on the database Forensickle collected",
+      "tool": "mac_apt IMESSAGE",
+      "key": [
+        "Source",
+        "MsgID",
+        "AttachmentPath"
+      ],
+      "explode_ours": "attachments",
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "rewrite_theirs": {
+        "Source": [
+          "^.*?/sources(?=/)",
+          ""
+        ],
+        "Account": [
+          "^.*\\((.*)\\)$",
+          "\\1"
+        ]
+      },
+      "fields": {
+        "Source": "source",
+        "MsgID": "message_id",
+        "Text": "text",
+        "ChatIdentifier": "chat",
+        "Contact": "handle",
+        "Account": "account",
+        "Date": "time",
+        "DateDelivered": "time_delivered",
+        "DateRead": "time_read",
+        "AttachmentPath": "attachments.filename",
+        "AttachmentName": "attachments.name",
+        "AttachmentSize": "attachments.size",
+        "Service": "service"
+      },
+      "compare": {
+        "Source": "exact",
+        "MsgID": "number",
+        "Text": "exact",
+        "ChatIdentifier": "exact",
+        "Contact": "exact",
+        "Account": "exact",
+        "Date": "time_seconds",
+        "DateDelivered": "time_seconds",
+        "DateRead": "time_seconds",
+        "AttachmentPath": "exact",
+        "AttachmentName": "exact",
+        "AttachmentSize": "number",
+        "Service": "exact"
+      },
+      "ignore": [
+        "User",
+        "ChatID",
+        "Direction"
+      ],
+      "notes": [
+        "mac_apt gives a message once for each file sent with it; Forensickle gives the message once with its files inside, and they are set side by side one file to a row.",
+        "mac_apt's ChatID is the conversation's number in the database, which Forensickle does not give, and its Direction is an arrow for what Forensickle gives as from_me.",
+        "mac_apt writes the account as the number or address the message was sent to, with the account after it in brackets where the two differ. Forensickle gives the two apart, as `sent_to` and `account`; for the comparison the account is taken out of the brackets.",
+        "Forensickle also gives the conversation's kind and members, replies and tapbacks, what was done to a message afterwards (edited, taken back, deleted, recovered) and its flags, none of which mac_apt reads."
+      ]
+    }
+  }
+}
