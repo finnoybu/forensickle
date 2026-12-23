@@ -731,6 +731,7 @@ mod tests {
         // files hold live sign-ins: full has them.
         let left = |id: &str| {
             id.starts_with("claude_code_")
+                || id == "certificate_stores"
                 || id.starts_with("codex_")
                 || id.starts_with("copilot_cli_")
                 || id.starts_with("ollama_")

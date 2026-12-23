@@ -46,9 +46,9 @@ Each item is one of:
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 34 | 0 | 8 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 27 | 0 | 3 | 31 |
-| osquery tables that Linux has (169) | 63 | 3 | 74 | 29 |
+| osquery tables that Linux has (169) | 64 | 2 | 74 | 29 |
 | UAC artifacts for Linux (350) | 125 | 13 | 186 | 26 |
-| ForensicArtifacts definitions for Linux (244) | 105 | 4 | 132 | 3 |
+| ForensicArtifacts definitions for Linux (244) | 106 | 3 | 132 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -87,8 +87,9 @@ In the order they are proposed:
    process's mapped files from `/proc/<pid>/maps`, and the USB devices
    attached, from `/sys`. Users' SSH public keys, AnyDesk's trace files,
    Codex and Copilot CLI sessions, and the packages npm and Python's
-   installer put in shared folders followed. Still to do: the CA
-   certificates the system trusts, and users' SSH private keys. The
+   installer put in shared folders followed, and the certificate
+   authorities the system trusts. Still to do: users' SSH private keys.
+   The
    sign-in database at `/var/lib/wtmpdb/wtmp.db`, where openSUSE keeps
    it, is read since the same day.
 2. **The file system's own marks on a file.** `file_listing` gives no
@@ -208,7 +209,7 @@ things that are not.
 | `Collection.History` | Covered in part: `shell_history`, `program_histories`, `less_history`, `shell_configs`. Not read: `~/.zhistory`, `~/.nano_history` |
 | `ExtractKthread` | Covered: `process_list`. A kernel thread has no path and descends from pid 2, so one that claims a kernel thread's name and has a path shows |
 | `Collection.NetworkConfig` | Covered in part: `dns_config`, `hosts_file`, `firewall_rules`, and the hostname in `system_info`. Not read: `/etc/hosts.allow` and `/etc/hosts.deny`, and the network settings under `/proc/sys/net` |
-| `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`. Not read: apt and yum sources and keys, CA certificates, the GRUB settings and initrd, sysctl settings, the cron and at allow and deny lists, the rsyslog, syslog-ng and journald settings, xinetd, Samba and NTP settings, the locate database, ACPI tables |
+| `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`, `certificate_stores`. Not read: apt and yum sources and keys, the GRUB settings and initrd, sysctl settings, the cron and at allow and deny lists, the rsyslog, syslog-ng and journald settings, xinetd, Samba and NTP settings, the locate database, ACPI tables |
 | `Collection.SysLogs` | Covered in part: `auth_log`, `syslog`, `auditd`, `systemd_journal`, `login_records`, `package_manager_logs`. Not read: sudo's session recordings (`/var/log/sudo-io`), Samba's logs, `ufw.log`, apt's `term.log` |
 | `Collection.UserConfig` | Covered in part: `shell_configs`, `environment_vars`, `authorized_keys`, `known_hosts`, `ssh_config`. Not read: `~/.rhosts`, Chrome's `Preferences`, Jupyter's settings, Signal's files, the Korn shell's files |
 | `Debian.GPGKeys` | Not covered, maybe. The keys apt trusts, which Velociraptor reads by running `gpg` |
@@ -218,7 +219,7 @@ things that are not.
 | `Forensics.EnvironmentVariables` | Covered: `environment_vars`, `shell_configs` |
 | `Forensics.ProcFD` | Covered: `open_files` |
 | `Forensics.RecentlyUsed` | Covered: `recently_used` |
-| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files. Not read: web server logs (Apache, nginx), udev rules, the GRUB settings and initrd, CA certificates, anacron, apt and yum sources and keys, netplan and `/etc/network/interfaces`, the rsyslog settings, `ufw.log` |
+| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files. Not read: web server logs (Apache, nginx), udev rules, the GRUB settings and initrd, anacron, apt and yum sources and keys, netplan and `/etc/network/interfaces`, the rsyslog settings, `ufw.log` |
 | `Network.NM.Connections` | Covered in part: `network_history`, each NetworkManager connection with when it was last used and the access points seen. The live state Velociraptor asks `nmcli` for (active connections, addresses, routes) is not read |
 | `Sys.APTHistory` | Covered: `package_manager_logs` |
 | `Sys.JournalCtl` | Covered: `systemd_journal`, read from the files rather than from `journalctl` |
@@ -308,7 +309,7 @@ tables are counted, though each needs its build option.
 | `arp_cache` | Covered: `arp_cache` (since 2026-12-23) |
 | `azure_instance_metadata`, `azure_instance_tags` | Not covered: maybe. Asked of the cloud's metadata service, not read from disk |
 | `carbon_black_info` | Not covered: low |
-| `certificates` | Windows only: `certificate_stores`. The CA bundles in `/etc/ssl/certs` and `/usr/local/share/ca-certificates` are not read |
+| `certificates` | Covered: `certificate_stores`, each certificate in the folders the trust is built from and in the bundles (since 2026-12-23) |
 | `chrome_extension_content_scripts`, `chrome_extensions` | Covered: `browser_extensions` (since 2026-12-23) |
 | `chrome_search_engines` | Not covered: maybe |
 | `cpu_info` | Covered in part: `system_info` (model, logical and physical counts). Not read: speed, sockets, cache sizes |
@@ -468,7 +469,7 @@ Out of scope:
   `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
   logging settings.
 
-Counts: Covered 63 (14 of them in part) / Windows or macOS only 3 /
+Counts: Covered 64 (14 of them in part) / Windows or macOS only 2 /
 Not covered 74 (8 worth adding, 27 maybe, 39 low) / Out of scope 29.
 
 ## UAC
@@ -844,7 +845,7 @@ covered, and are left out of the counts.
 | `LinuxAtJobsTemporaryOutputs` | Not covered, low: what at jobs wrote while running |
 | `LinuxAuditLogs` | Covered: `auditd` |
 | `LinuxAuthLogs` | Covered: `auth_log` |
-| `LinuxCACertificates` | Windows only: `certificate_stores`. The CA bundle and the certificates added under `/usr/local/share/ca-certificates` are not read |
+| `LinuxCACertificates` | Covered: `certificate_stores`, the bundles and the certificates added under `/usr/local/share/ca-certificates` and the other folders (since 2026-12-23) |
 | `LinuxCronLogs` | Covered: `syslog`, which reads `cron.log` |
 | `LinuxCronTabs` | Covered: `cron_jobs` reads `/etc/crontab`, `/etc/cron.d` and the users' crontabs where Debian (`/var/spool/cron/crontabs`), Red Hat (`/var/spool/cron`) and SUSE (`/var/spool/cron/tabs`) keep them (since 2026-12-23) |
 | `LinuxDaemonLogFiles` | Covered: `syslog`, which reads `daemon.log` |
@@ -1027,4 +1028,4 @@ Out of scope:
   are the record of exploitation, of web shells being used, and of
   data taken.
 
-Counts: Covered 105 (86 whole, 19 in part) / Windows or macOS only 4 / Not covered 132 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 106 (87 whole, 19 in part) / Windows or macOS only 3 / Not covered 132 / Out of scope 3. Groups, not counted: 24.

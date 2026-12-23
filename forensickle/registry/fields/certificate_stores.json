@@ -19,15 +19,15 @@
       "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
     },
     "location": {
-      "description": "Which set of stores: `machine`, `policy` (put there by Group Policy), `enterprise` (published from the directory), `user` or `user policy`.",
+      "description": "Which set of stores: `machine`, `policy` (put there by Group Policy), `enterprise` (published from the directory), `user` or `user policy`. On Linux always `machine`: the trust is the machine's, and programs that keep their own, such as Firefox, keep it elsewhere.",
       "example": "machine"
     },
     "store": {
-      "description": "The store's name as its key has it, such as `ROOT`, `AuthRoot`, `CA`, `TrustedPublisher`, `Disallowed` or `My`.",
+      "description": "The store's name as its key has it, such as `ROOT`, `AuthRoot`, `CA`, `TrustedPublisher`, `Disallowed` or `My`. On Linux, where the certificate was found: `system` (a folder the system's package fills), `added` (a folder where an administrator adds certificates), `blocklisted` (a folder of certificates refused) or `bundle` (only in the bundle the system uses, from none of those folders).",
       "example": "ROOT"
     },
     "thumbprint": {
-      "description": "The name of the certificate's key, which is its SHA-1 thumbprint.",
+      "description": "The name of the certificate's key, which is its SHA-1 thumbprint. On Linux, the SHA-1 of the certificate, in capitals as Windows writes it, so that the two can be matched.",
       "example": "1111111111111111111111111111111111111111"
     },
     "key_path": {
@@ -105,6 +105,17 @@
     "authority_key_id": {
       "description": "The identifier of the key that signed the certificate, in hex.",
       "example": "3333333333333333333333333333333333333333"
+    },
+    "trusted": {
+      "description": "Linux only. True if the certificate is in the bundle the system uses, false if it is not: one deselected in Debian's `/etc/ca-certificates.conf`, refused, or added without the bundle being built again. Empty when no bundle was found.",
+      "example": true
+    },
+    "trusted_for": {
+      "description": "Linux only. What the bundles the certificate is in are for: `tls` (websites and other servers), `email` and `code_signing`. Debian and Ubuntu build the first only; Red Hat's family and Arch build all three, so there a certificate can be trusted for code signing and not for websites.",
+      "example": [
+        "tls",
+        "email"
+      ]
     },
     "error": {
       "description": "What of the store's record or the certificate could not be read. Empty when all of it was.",

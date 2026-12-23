@@ -1,9 +1,10 @@
 {
   "artifact_id": "certificate_stores",
-  "summary": "Every certificate Windows keeps in the registry for the machine and each user. Together they decide which websites, programs and sign-ins are trusted.",
+  "summary": "Every certificate Windows keeps in the registry for the machine and each user, and on Linux the certificate authorities the machine trusts. Together they decide which websites, programs and sign-ins are trusted.",
   "what": [
     "A certificate is a digital proof of identity. Windows decides whether to trust a website, the signature on a program or a sign-in by checking it against lists of certificates it holds, called stores. There is a store for trusted root authorities, one for trusted software publishers, one for certificates that are specifically not allowed, and others. The machine has its own stores and so does each user.",
-    "Forensickle gives you one row for each certificate, with the store it is in, whom it names, who signed it, when it is valid, and when it was put in the store."
+    "Forensickle gives you one row for each certificate, with the store it is in, whom it names, who signed it, when it is valid, and when it was put in the store.",
+    "Linux trusts the certificates in one file, a bundle, which a tool builds from folders: those the system's package fills, those where an administrator adds certificates, and on most systems a folder of certificates to refuse. Forensickle gives you a row for each certificate in those folders, saying where it was found and whether it is in the bundle, and a row for any certificate in the bundle that came from none of them."
   ],
   "why": [
     "A certificate added to the trusted roots is believed about everything. Whoever holds its key can sign programs that Windows will accept, and can read secure web traffic by sitting in the middle of it. A certificate added to the disallowed store does the opposite, and can be used to make a security product stop being trusted.",
@@ -13,6 +14,8 @@
     "Most rows are ordinary. A healthy machine has many certificates from Microsoft and well-known authorities, and organisations often add their own.",
     "The time shown is when the certificate's entry was last written, which is usually when it was added but can be later.",
     "A user's personal certificates that have private keys are kept as files and are not in this table.",
-    "Windows fetches some trusted roots from Microsoft only when first needed, so a root that is trusted may not be listed yet."
+    "Windows fetches some trusted roots from Microsoft only when first needed, so a root that is trusted may not be listed yet.",
+    "On Linux, look first at the rows whose store is `added` or `bundle`. A certificate an administrator added is how a company's own authority, or an intercepting proxy, comes to be trusted. One that is only in the bundle was most likely written into it by hand, and is gone the next time the bundle is built.",
+    "On Linux these are the trust of programs that use the system's: most command-line tools, scripting languages and many applications. Firefox keeps its own, and Chrome on Linux keeps a store of its own in each person's `~/.pki/nssdb`, neither of which is read here."
   ]
 }

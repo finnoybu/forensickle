@@ -2556,6 +2556,24 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux CA certificates (2026-12-23)
+
+`certificate_stores` is read on Linux from the folders the system's trust
+is built from and the bundles built from them. On Ubuntu 24.04 a lab
+authority was added in `/usr/local/share/ca-certificates` and the bundle
+built again with `update-ca-certificates`, one of the system's
+certificates was deselected in `/etc/ca-certificates.conf`, and a second
+lab authority was written into the bundle by hand. The 113 certificates
+the collection gives as trusted are, by SHA-256, the 113 that openssl
+reads from the bundle. The deselected one is given as not trusted, the
+added one as `added`, and the one written by hand as only in the bundle.
+On Rocky 9, with the lab authority in `/etc/pki/ca-trust/source/anchors`
+and `update-ca-trust` run, the 399 certificates of the p11-kit file and
+the anchors agree with the three bundles Red Hat builds: 119 for
+websites, 88 for email and 302 for code signing. The one in none of them
+is listed by `trust list` in the category `other-entry`, not as an
+authority, which is why the tool leaves it out.
+
 ### Linux wtmpdb at openSUSE's place (2026-12-23)
 
 `login_records` names `/var/lib/wtmpdb/wtmp.db` as well as
