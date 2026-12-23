@@ -45,10 +45,10 @@ Each item is one of:
 | | Covered | Windows or macOS only | Not covered | Out of scope |
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
-| Velociraptor's exchange, Linux artifacts (61) | 27 | 0 | 3 | 31 |
+| Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 67 | 2 | 71 | 29 |
 | UAC artifacts for Linux (350) | 131 | 13 | 181 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 108 | 3 | 130 | 3 |
+| ForensicArtifacts definitions for Linux (244) | 109 | 3 | 129 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -101,8 +101,9 @@ In the order they are proposed:
    for set-user programs does not find.
 3. **Where packages come from.** apt, dnf, yum and zypper sources
    (`package_sources`) and the hooks apt, dnf and yum run before or after
-   each package operation (`package_hooks`), since 2026-12-23. Still to
-   do: the keys they trust. The files each package put in place, with
+   each package operation (`package_hooks`), and the keys they trust
+   (`package_keys`), since 2026-12-23. Still to do: the files each
+   package put in place, checked against their sums. The files each package put in place, with
    their sums (`/var/lib/dpkg/info/*.md5sums`, the RPM database), to show
    which system programs were replaced since install.
 4. **Places a program is started from that are not read.** udev rules
@@ -146,7 +147,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `Generic.System.Pstree`, `Generic.System.ProcessSiblings` | Covered: `process_list`. Each process names its parent |
 | `Applications.Chrome.Extensions`, `Applications.Chrome.Extensions.Upload` | Covered: `browser_extensions` (since 2026-12-23) |
 | `Applications.Docker.Info`, `Applications.Docker.Version` | Not covered, low. The engine's own summary, settings and version, asked of its socket. The containers and images themselves are read from the engine's files by `docker_containers` |
-| `Debian.AptSources` | Covered: `package_sources`, apt's one-line and `.sources` files and the `.repo` files of dnf, yum and zypper (since 2026-12-23). The keys are not yet read |
+| `Debian.AptSources` | Covered: `package_sources`, apt's one-line and `.sources` files and the `.repo` files of dnf, yum and zypper, and `package_keys`, the keys they trust (since 2026-12-23) |
 | `Debian.Packages` | Covered in part: `installed_packages`, from dpkg's status file and its older copies. Snap packages, which Velociraptor asks snapd for, are not read |
 | `Detection.AnomalousFiles` | Covered: `file_listing` (full profile) gives the size, the leading dot and the set-user bit of every file, which are what it filters on |
 | `Forensics.ImmutableFiles` | Covered: `file_listing` (full profile), the `immutable`, `append_only`, `no_dump` and `compressed` flags of each file and folder (since 2026-12-23) |
@@ -211,17 +212,17 @@ things that are not.
 | `Collection.History` | Covered in part: `shell_history`, `program_histories`, `less_history`, `shell_configs`. Not read: `~/.zhistory`, `~/.nano_history` |
 | `ExtractKthread` | Covered: `process_list`. A kernel thread has no path and descends from pid 2, so one that claims a kernel thread's name and has a path shows |
 | `Collection.NetworkConfig` | Covered in part: `dns_config`, `hosts_file`, `firewall_rules`, and the hostname in `system_info`. Not read: `/etc/hosts.allow` and `/etc/hosts.deny`, and the network settings under `/proc/sys/net` |
-| `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`, `certificate_stores`. Not read: apt and yum sources and keys, the GRUB settings and initrd, sysctl settings, the cron and at allow and deny lists, the rsyslog, syslog-ng and journald settings, xinetd, Samba and NTP settings, the locate database, ACPI tables |
+| `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`, `certificate_stores`, `package_sources`, `package_keys`. Not read: the GRUB settings and initrd, sysctl settings, the cron and at allow and deny lists, the rsyslog, syslog-ng and journald settings, xinetd, Samba and NTP settings, the locate database, ACPI tables |
 | `Collection.SysLogs` | Covered in part: `auth_log`, `syslog`, `auditd`, `systemd_journal`, `login_records`, `package_manager_logs`. Not read: sudo's session recordings (`/var/log/sudo-io`), Samba's logs, `ufw.log`, apt's `term.log` |
 | `Collection.UserConfig` | Covered in part: `shell_configs`, `environment_vars`, `authorized_keys`, `known_hosts`, `ssh_config`. Not read: `~/.rhosts`, Chrome's `Preferences`, Jupyter's settings, Signal's files, the Korn shell's files |
-| `Debian.GPGKeys` | Not covered, maybe. The keys apt trusts, which Velociraptor reads by running `gpg` |
+| `Debian.GPGKeys` | Covered: `package_keys`, read from the key files without running `gpg`, with RPM's imported keys too (since 2026-12-23) |
 | `Detection.IncorrectPermissions` | Covered: `file_listing` (full profile) gives every file's owner, group and mode, which are what it checks |
 | `Detection.MemFD` | Covered: `process_list`. A process run from `memfd_create` has `on_disk` false, and the file it runs is still hashed |
 | `Detection.SSHKeyFileCmd` | Covered in part: `authorized_keys` gives each key's options, `command=` among them. The public key files beside them (`~/.ssh/*.pub`) are not read on Linux |
 | `Forensics.EnvironmentVariables` | Covered: `environment_vars`, `shell_configs` |
 | `Forensics.ProcFD` | Covered: `open_files` |
 | `Forensics.RecentlyUsed` | Covered: `recently_used` |
-| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files. Not read: web server logs (Apache, nginx), udev rules, the GRUB settings and initrd, anacron, apt and yum sources and keys, netplan and `/etc/network/interfaces`, the rsyslog settings, `ufw.log` |
+| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files. Not read: web server logs (Apache, nginx), udev rules, the GRUB settings and initrd, anacron, netplan and `/etc/network/interfaces`, the rsyslog settings, `ufw.log` |
 | `Network.NM.Connections` | Covered in part: `network_history`, each NetworkManager connection with when it was last used and the access points seen. The live state Velociraptor asks `nmcli` for (active connections, addresses, routes) is not read |
 | `Sys.APTHistory` | Covered: `package_manager_logs` |
 | `Sys.JournalCtl` | Covered: `systemd_journal`, read from the files rather than from `journalctl` |
@@ -287,8 +288,8 @@ and `process_modules`, here Windows and macOS only at first, were given a
 Linux source on 2026-12-23.
 
 Counts. Velociraptor's own (63): Covered 38 / Windows or macOS only 0 /
-Not covered 4 / Out of scope 21. The exchange (61): Covered 27 / Windows
-or macOS only 0 / Not covered 3 / Out of scope 31.
+Not covered 4 / Out of scope 21. The exchange (61): Covered 28 / Windows
+or macOS only 0 / Not covered 2 / Out of scope 31.
 
 ## osquery
 
@@ -831,7 +832,7 @@ covered, and are left out of the counts.
 | `AnacronFiles` | Covered in part: `cron_jobs` reads the `cron.daily`, `cron.hourly`, `cron.weekly` and `cron.monthly` folders. Not read: `/etc/anacrontab` and anacron's last-run stamps in `/var/spool/anacron` |
 | `AptitudeLogFiles` | Not covered, low: aptitude's log, rarely present |
 | `APTSources` | Covered: `package_sources` (since 2026-12-23) |
-| `APTTrustKeys` | Not covered, maybe: keys APT trusts |
+| `APTTrustKeys` | Covered: `package_keys` (since 2026-12-23) |
 | `CronAtAllowDenyFiles` | Not covered, maybe: who may use cron and at |
 | `DebianPackagesLogFiles` | Covered in part: `package_manager_logs` reads `dpkg.log` and apt's `history.log`. apt's `term.log` is not read |
 | `DebianPackagesStatus` | Covered: `installed_packages` |
@@ -1032,4 +1033,4 @@ Out of scope:
   are the record of exploitation, of web shells being used, and of
   data taken.
 
-Counts: Covered 108 (89 whole, 19 in part) / Windows or macOS only 3 / Not covered 130 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 109 (90 whole, 19 in part) / Windows or macOS only 3 / Not covered 129 / Out of scope 3. Groups, not counted: 24.

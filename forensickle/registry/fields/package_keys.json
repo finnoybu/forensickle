@@ -1,0 +1,92 @@
+{
+  "artifact_id": "package_keys",
+  "row": "One row for each key a package manager trusts to sign packages.",
+  "columns": {
+    "path": {
+      "description": "The key file or RPM database this row was read from, by its full path on the machine.",
+      "example": "/etc/apt/trusted.gpg.d/debian-archive-trixie-stable.asc"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "debian-archive-trixie-stable.asc"
+    },
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the source file in bytes.",
+      "example": 1384
+    },
+    "trusted_for": {
+      "description": "What the key is trusted to sign. `all_apt_sources`: a key in `/etc/apt/trusted.gpg` or `trusted.gpg.d`, which apt accepts for every source. `apt_sources_naming_it`: a key in `/etc/apt/keyrings` or `/usr/share/keyrings`, accepted only for a source whose `signed-by` names the file. `all_rpm_packages`: a key imported into RPM's database, which every package is checked against. `repositories_naming_it`: a key file a repository's `gpgkey` may name, imported when first used.",
+      "example": "all_apt_sources"
+    },
+    "format": {
+      "description": "How the key was stored: `armored` (text), `binary`, `keybox` (GnuPG's own keyring format) or `rpm_database` (imported into RPM's database).",
+      "example": "armored"
+    },
+    "fingerprint": {
+      "description": "The key's fingerprint, in capitals as `gpg` prints it: SHA-1 for a version 4 key, SHA-256 for versions 5 and 6.",
+      "example": "41587F7DB8C774BCCF131416762F67A0B2C39DE4"
+    },
+    "key_id": {
+      "description": "The key's short identifier, the last 16 characters of a version 4 fingerprint, as `gpg` and RPM name keys (`gpg-pubkey-` and its last 8).",
+      "example": "762F67A0B2C39DE4"
+    },
+    "version": {
+      "description": "The version of the key's format: 4 for nearly all keys, 6 for the newest.",
+      "example": 4
+    },
+    "algorithm": {
+      "description": "The key's algorithm: `rsa`, `dsa`, `elgamal`, `ecdsa`, `eddsa`, `ecdh`, `ed25519`, `ed448` and the like.",
+      "example": "rsa"
+    },
+    "bits": {
+      "description": "The key's size in bits, as `gpg` gives it.",
+      "example": 4096
+    },
+    "curve": {
+      "description": "Of an elliptic-curve key, its curve: `ed25519`, `nistp256` and the like.",
+      "example": "ed25519"
+    },
+    "created": {
+      "description": "When the key was made, as the key says.",
+      "example": "2025-04-26 09:46:01 UTC"
+    },
+    "expires": {
+      "description": "When the key expires, from its latest self-signature. Empty if it never does.",
+      "example": "2033-04-24 09:46:01 UTC"
+    },
+    "revoked": {
+      "description": "True where the key carries its own revocation: its maker has said it must not be trusted any more.",
+      "example": false
+    },
+    "user_ids": {
+      "description": "Each name and address the key carries, as written.",
+      "example": [
+        "Debian Stable Release Key (13/trixie) <debian-release@lists.debian.org>"
+      ]
+    },
+    "subkeys": {
+      "description": "The fingerprint of each subkey, the keys that do the signing for many primary keys.",
+      "example": [
+        "225629DF75B188BD"
+      ]
+    },
+    "also_at": {
+      "description": "Other files with the same bytes, read once: on Debian each `.gpg` file in `/usr/share/keyrings` is a link to a `.pgp`.",
+      "example": [
+        "/usr/share/keyrings/debian-archive-keyring.pgp"
+      ]
+    },
+    "error": {
+      "description": "What could not be read. Empty when all of it was.",
+      "example": null
+    }
+  }
+}

@@ -320,27 +320,16 @@ fn package(entry: &mut Map<String, Value>, header: &Header<'_>) {
 
 /// An entry for each package of RPM's database: `rpmdb.sqlite`, or one of
 /// the files it was kept in before.
-pub(crate) fn packages(
+/// Each package's header in an RPM database, by its number, from
+/// `rpmdb.sqlite` or the older `Packages` and `Packages.db`. The outer
+/// error is a source that cannot be opened; the inner, one that cannot be
+/// read as a database.
+pub(crate) fn each_header(
     sources: &[SourceFile],
     source: &SourceFile,
-    entries: &mut Vec<Value>,
-) -> Result<(), ParseError> {
-    let start = || {
-        let mut entry = begin(source, PACKAGE_FIELDS);
-        entry.insert("database".into(), json!("rpm"));
-        entry
-    };
-    let mut give = |number: i64, held: Result<&[u8], String>| {
-        let mut entry = start();
-        match held.and_then(Header::read) {
-            Ok(header) => package(&mut entry, &header),
-            Err(why) => {
-                entry.insert("error".into(), json!(format!("package {number}: {why}")));
-            }
-        }
-        entries.push(Value::Object(entry));
-    };
-    let read = if source.original_path.ends_with(".sqlite") {
+    give: &mut dyn FnMut(i64, Result<&[u8], String>),
+) -> Result<Result<(), String>, ParseError> {
+    Ok(if source.original_path.ends_with(".sqlite") {
         open_beside(sources, source)?.and_then(|database| {
             database.rows("Packages", &mut |number, row| {
                 let held = row.blob("blob");
@@ -362,8 +351,56 @@ pub(crate) fn packages(
                 held.as_deref().map_err(|why| why.clone()),
             );
         })
+    })
+}
+
+/// The keys imported into an RPM database: each `gpg-pubkey` package's
+/// description, which is the key in armour, with the package's number.
+pub(crate) fn imported_keys(
+    sources: &[SourceFile],
+    source: &SourceFile,
+) -> Result<Result<Vec<(i64, Result<String, String>)>, String>, ParseError> {
+    let mut found = Vec::new();
+    let read = each_header(
+        sources,
+        source,
+        &mut |number, held| match held.and_then(Header::read) {
+            Ok(header) if header.text(1000).as_deref() == Some("gpg-pubkey") => {
+                found.push((
+                    number,
+                    header
+                        .text(1005)
+                        .ok_or_else(|| "the key's package holds no key".to_string()),
+                ));
+            }
+            Ok(_) => {}
+            Err(why) => found.push((number, Err(why))),
+        },
+    )?;
+    Ok(read.map(|()| found))
+}
+
+pub(crate) fn packages(
+    sources: &[SourceFile],
+    source: &SourceFile,
+    entries: &mut Vec<Value>,
+) -> Result<(), ParseError> {
+    let start = || {
+        let mut entry = begin(source, PACKAGE_FIELDS);
+        entry.insert("database".into(), json!("rpm"));
+        entry
     };
-    if let Err(why) = read {
+    let mut give = |number: i64, held: Result<&[u8], String>| {
+        let mut entry = start();
+        match held.and_then(Header::read) {
+            Ok(header) => package(&mut entry, &header),
+            Err(why) => {
+                entry.insert("error".into(), json!(format!("package {number}: {why}")));
+            }
+        }
+        entries.push(Value::Object(entry));
+    };
+    if let Err(why) = each_header(sources, source, &mut give)? {
         let mut entry = start();
         entry.insert("error".into(), json!(why));
         entries.push(Value::Object(entry));

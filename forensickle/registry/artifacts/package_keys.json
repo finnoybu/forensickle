@@ -1,0 +1,32 @@
+{
+  "artifact_id": "package_keys",
+  "display_name": "Package Keys",
+  "category": "System and Software",
+  "description": "The OpenPGP keys the machine's package managers trust to sign packages: apt's keys, those every source accepts and those only a source naming them does, the keys imported into RPM's database, and the key files repositories name. Each with its fingerprint, algorithm, when it was made, when it expires, whether it is revoked, and the names it carries. A key someone added is trusted to sign packages that are installed as root.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/apt/trusted.gpg",
+        "/etc/apt/trusted.gpg.d/*",
+        "/etc/apt/keyrings/*",
+        "/usr/share/keyrings/*",
+        "/etc/pki/rpm-gpg/*",
+        "/usr/lib/rpm/gnupg/keys/*",
+        "/var/lib/rpm/rpmdb.sqlite",
+        "/var/lib/rpm/rpmdb.sqlite-wal",
+        "/var/lib/rpm/Packages",
+        "/var/lib/rpm/Packages.db"
+      ],
+      "module": "package_keys",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "system_state"
+  ]
+}

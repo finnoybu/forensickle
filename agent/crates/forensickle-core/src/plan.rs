@@ -103,6 +103,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "anydesk",
     "software_packages",
     "package_sources",
+    "package_keys",
     "systemd_journal",
     "syslog",
     "auth_log",

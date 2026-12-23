@@ -1,0 +1,17 @@
+{
+  "artifact_id": "package_keys",
+  "summary": "The keys a Linux machine's package managers trust to sign the software they install.",
+  "what": [
+    "Package managers check that each package was signed by a key they trust before installing it. apt keeps its keys as files under `/etc/apt` and `/usr/share/keyrings`; RPM, used by dnf, yum and zypper, imports keys into its database.",
+    "Forensickle gives you one row for each key: its fingerprint, what it is trusted to sign, its algorithm and size, when it was made and expires, whether it has been revoked, and the names it carries."
+  ],
+  "why": [
+    "A package signed by a trusted key is installed without question, as root. A key someone added, together with a source of their own in Package Sources, lets them put any program on the machine as an ordinary update.",
+    "A key in `trusted.gpg.d` is trusted for every apt source, which is why current advice is to keep keys in `/etc/apt/keyrings` and name them per source."
+  ],
+  "notes": [
+    "Most rows are the distribution's own keys, including keys of older releases kept for upgrades.",
+    "Revoked and expired keys are listed too. A package signed by one is refused.",
+    "On RPM machines the key files in `/etc/pki/rpm-gpg` are only candidates until imported; the keys RPM trusts are the rows from its database."
+  ]
+}

@@ -2558,6 +2558,23 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux package keys (2026-12-23)
+
+`package_keys` reads the OpenPGP keys apt and RPM trust, from the key
+files (armoured, binary, or GnuPG's keybox) and from the `gpg-pubkey`
+packages in RPM's database, without running `gpg`. On Debian 13, the 92
+keys of the 32 key files agree with `gpg --show-keys --with-colons` on
+fingerprint, creation, expiry, revocation, size and the count of user
+IDs. Debian's archive keys carry later signatures over the key itself
+with no expiry after the user ID's, which sets one; the expiry is read
+as `gpg` reads it, from the user ID's signature for a version 4 key. Each
+`.gpg` in `/usr/share/keyrings` is a link to a `.pgp`, and is read once.
+A keybox written to `/etc/apt/trusted.gpg` gives the two keys `gpg`
+lists from it. On Rocky 9 the one imported key agrees with
+`rpm -q gpg-pubkey`, and the key files with `gpg`, but for Rocky's
+post-quantum key (version 6), which that `gpg` cannot read and whose
+fingerprint is given here.
+
 ### Linux package sources and package manager hooks (2026-12-23)
 
 Two new Linux artifacts. `package_sources` reads apt's sources (the
