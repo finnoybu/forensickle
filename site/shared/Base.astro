@@ -30,6 +30,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <body>
 <header class="site-header">
 <div class="wide bar">
+<div class="start">
 <div class="brand">
 <a class="home" href={`${www}/`} aria-label="Forensickle home">
 <img class="logo-dark" src="/logo_white.svg" alt="Forensickle">
@@ -43,6 +44,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <input type="search" name="q" placeholder="Search by artifact, file name, path or column" aria-label="Search the docs">
 </form>
 )}
+</div>
 <nav aria-label="Main" id="site-nav">
 {site === 'www' ? (
 <>
@@ -60,6 +62,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 </>
 )}
 </nav>
+<div class="end">
 <button class="theme" type="button" aria-label="Switch between dark and light" data-theme-switch>
 <svg class="to-light" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
 <svg class="to-dark" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
@@ -68,6 +71,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <svg class="open" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
 <svg class="shut" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
 </button>
+</div>
 </div>
 </header>
 <slot />
@@ -80,7 +84,6 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <a href={`${www}/security/`}>Security and privacy</a>
 <a href={`${docs}/`}>Docs</a>
 <a href={`${www}/`}>forensickle.com</a>
-<span style="margin-left:auto">These sites keep nothing about you.</span>
 </div>
 </footer>
 <script is:inline>
