@@ -24,6 +24,8 @@
     "linux": {
       "source_paths": [
         "/var/spool/cron/crontabs/*",
+        "/var/spool/cron/*",
+        "/var/spool/cron/tabs/*",
         "/etc/crontab",
         "/etc/cron.d/*",
         "/etc/cron.daily/*",

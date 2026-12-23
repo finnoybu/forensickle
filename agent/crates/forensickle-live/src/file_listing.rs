@@ -202,9 +202,23 @@ fn is_program(head: &[u8]) -> bool {
 }
 
 /// Whether a file is worth opening to see if it is a program: it may be
-/// run, or is named as a library or a Windows program is.
+/// run, or is named as a library or a Windows program is. A library
+/// with its version after the name (`libssl.so.3`) is one too: Linux
+/// keeps most libraries so, and without leave to run them.
 fn may_be_program(path: &Path, mode: u32) -> bool {
     if mode & 0o111 != 0 {
+        return true;
+    }
+    let versioned_library = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .and_then(|n| n.split_once(".so."))
+        .is_some_and(|(_, version)| {
+            version
+                .split('.')
+                .all(|part| !part.is_empty() && part.bytes().all(|c| c.is_ascii_digit()))
+        });
+    if versioned_library {
         return true;
     }
     let extension = path
@@ -638,5 +652,9 @@ mod tests {
         assert_eq!(flag_words(0, ".x"), ["dot"]);
         assert!(may_be_program(Path::new("/a/lib.dylib"), 0o644));
         assert!(!may_be_program(Path::new("/a/notes.txt"), 0o644));
+        assert!(may_be_program(Path::new("/usr/lib/libssl.so.3"), 0o644));
+        assert!(may_be_program(Path::new("/usr/lib/libc.so.6.1"), 0o644));
+        assert!(!may_be_program(Path::new("/etc/ld.so.conf"), 0o644));
+        assert!(!may_be_program(Path::new("/a/notes.so.txt"), 0o644));
     }
 }

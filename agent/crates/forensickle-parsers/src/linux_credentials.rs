@@ -184,12 +184,13 @@ impl Parser for CredentialFiles {
     }
 }
 
-/// Which tool keeps a file, by where it is.
+/// Which tool keeps a file, by where it is: by the tool's own folder in
+/// the home, so that an account named `gh` or `gcloud` is not taken for it.
 fn tool(path: &str) -> Option<&'static str> {
     let name = file_name(path);
     Some(if path.contains("/.aws/") {
         "aws"
-    } else if path.contains("/gcloud/") {
+    } else if path.contains("/.config/gcloud/") {
         "gcloud"
     } else if path.contains("/.azure/") {
         "azure"
@@ -213,7 +214,7 @@ fn tool(path: &str) -> Option<&'static str> {
         "pypi"
     } else if path.contains("/.cargo/") {
         "cargo"
-    } else if path.contains("/gh/") {
+    } else if path.contains("/.config/gh/") {
         "gh"
     } else if path.contains("/.gnupg/") {
         "gnupg"
@@ -1140,6 +1141,17 @@ mod tests {
     use super::*;
     use crate::sqlite::build::database;
     use crate::sqlite::Value as Cell;
+
+    #[test]
+    fn the_tool_is_told_by_its_own_folder_not_an_account_name() {
+        assert_eq!(tool("/home/gh/.kube/config"), Some("kubectl"));
+        assert_eq!(tool("/home/gcloud/.gnupg/pubring.kbx"), Some("gnupg"));
+        assert_eq!(tool("/home/ada/.config/gh/hosts.yml"), Some("gh"));
+        assert_eq!(
+            tool("/home/ada/.config/gcloud/credentials.db"),
+            Some("gcloud")
+        );
+    }
 
     fn read(files: &[(&str, Vec<u8>)]) -> Vec<Value> {
         let sources: Vec<SourceFile> = files

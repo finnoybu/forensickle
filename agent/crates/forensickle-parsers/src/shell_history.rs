@@ -64,12 +64,17 @@ const FIELDS: [&str; 15] = [
     "elapsed_seconds",
 ];
 
-/// Whose folder a path is in: the name after `Users` or `home`, or
-/// `root` for root's own.
+/// Whose folder a path is in: the name after `Users` or `home` (or
+/// `/var/home`, where Fedora's atomic editions keep homes), or `root` for
+/// root's own.
 pub(crate) fn unix_user(path: &str) -> Option<&str> {
     if path.starts_with("/var/root/") || path.starts_with("/root/") {
         return Some("root");
     }
+    let path = path
+        .strip_prefix("/var")
+        .filter(|rest| rest.starts_with("/home/"))
+        .unwrap_or(path);
     let mut parts = path.split('/').skip(1);
     match parts.next()? {
         "Users" | "home" => parts.next().filter(|name| !name.is_empty()),
@@ -306,6 +311,15 @@ impl Parser for ShellHistory {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_account_is_found_in_each_place_homes_are_kept() {
+        assert_eq!(unix_user("/home/ada/.bash_history"), Some("ada"));
+        assert_eq!(unix_user("/var/home/ada/.bash_history"), Some("ada"));
+        assert_eq!(unix_user("/Users/ada/.zsh_history"), Some("ada"));
+        assert_eq!(unix_user("/root/.bash_history"), Some("root"));
+        assert_eq!(unix_user("/var/lib/postgresql/.bash_history"), None);
+    }
 
     fn read(path: &str, content: &[u8]) -> Vec<Value> {
         let entries = ShellHistory

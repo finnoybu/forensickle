@@ -504,6 +504,16 @@ pub static CODEX_LOGS: AppDatabase = AppDatabase {
     streamed: true,
 };
 
+/// The slash a path is written with: `\\` for a Windows path, `/` for the
+/// others.
+fn separator(path: &str) -> &'static str {
+    if path.contains('\\') {
+        "\\"
+    } else {
+        "/"
+    }
+}
+
 /// A path with one kind of slash and one case, to be compared.
 pub(crate) fn plain(path: &str) -> String {
     path.replace('/', "\\").to_lowercase()
@@ -1051,6 +1061,9 @@ impl Parser for ClaudeCodeToolResults {
                 .push((name, plain(&source.original_path)));
         }
         let mut said: BTreeMap<String, Mention> = BTreeMap::new();
+        // Each recorded path as the transcript wrote it, by its plain form,
+        // for the row of an output that is not there.
+        let mut as_written: HashMap<String, String> = HashMap::new();
         for (index, source) in sources.iter().enumerate() {
             let Some(key) = transcript_of(&source.original_path) else {
                 continue;
@@ -1066,7 +1079,13 @@ impl Parser for ClaudeCodeToolResults {
                         .get("toolUseResult")
                         .and_then(|result| result.get("persistedOutputPath"))
                         .and_then(Value::as_str)
-                        .map(plain);
+                        .map(|written| {
+                            let key = plain(written);
+                            as_written
+                                .entry(key.clone())
+                                .or_insert_with(|| written.to_string());
+                            key
+                        });
                     if let Some(path) = &recorded {
                         let mention =
                             name_it(&mut said, path.clone(), transcript, number, timestamp, true);
@@ -1130,7 +1149,7 @@ impl Parser for ClaudeCodeToolResults {
                 continue;
             }
             let mut entry = blank(&sources[mention.from], &TOOL_RESULT_FIELDS);
-            Self::place(&mut entry, path);
+            Self::place(&mut entry, as_written.get(path).unwrap_or(path));
             put(&mut entry, "state", json!("missing"));
             Self::mention(&mut entry, mention);
             sink(Value::Object(entry))?;
@@ -1574,7 +1593,7 @@ impl Parser for ClaudeCodeMemory {
             let within = parts
                 .iter()
                 .position(|part| part.eq_ignore_ascii_case("memory"))
-                .map(|at| parts[at + 1..].join("\\"));
+                .map(|at| parts[at + 1..].join(separator(&source.original_path)));
             put(
                 &mut entry,
                 "name",
@@ -2229,6 +2248,26 @@ mod tests {
     }
 
     #[test]
+    fn a_missing_output_is_given_as_the_transcript_wrote_it() {
+        let folder = "/home/ada/.claude/projects/-home-ada-Site/Session-A";
+        let talk = SourceFile::from_bytes(
+            format!("{folder}.jsonl"),
+            lines(&[json!({"type": "user", "timestamp": AT,
+                   "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "call-1", "content": "too long"}]},
+                   "toolUseResult": {"persistedOutputPath": format!("{folder}/tool-results/Out-1.txt"), "persistedOutputSize": 5}})]),
+        );
+        let entries = ClaudeCodeToolResults.parse(&[talk]).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["state"], "missing");
+        assert_eq!(
+            entries[0]["path"],
+            format!("{folder}/tool-results/Out-1.txt")
+        );
+        assert_eq!(entries[0]["name"], "Out-1.txt");
+        assert_eq!(entries[0]["session_id"], "Session-A");
+    }
+
+    #[test]
     fn a_kept_output_is_joined_to_the_line_that_names_it() {
         let folder = format!("{HOME}\\projects\\D--work-site\\session-1\\tool-results");
         let talk = SourceFile::from_bytes(
@@ -2505,6 +2544,14 @@ mod tests {
             .unwrap()
             .ends_with("Use two columns.\n"));
         assert_eq!(notes[1]["name"], "old\\MEMORY.md");
+        // On Linux and macOS the folders are joined with `/`.
+        let unix = ClaudeCodeMemory
+            .parse(&[SourceFile::from_bytes(
+                "/home/ada/.claude/projects/-home-ada-site/memory/old/MEMORY.md",
+                b"# Index\n".to_vec(),
+            )])
+            .unwrap();
+        assert_eq!(unix[0]["name"], "old/MEMORY.md");
         assert_eq!(notes[1]["front_matter"], Value::Null);
         assert_eq!(notes[1]["size"], 8);
 

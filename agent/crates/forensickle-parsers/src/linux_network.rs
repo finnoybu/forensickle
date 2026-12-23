@@ -136,6 +136,15 @@ impl Parser for LinuxNetworkHistory {
                 }
             } else if path.starts_with("/var/lib/dhcpcd/") || path.contains("/dhcpcd/") {
                 entries.push(Value::Object(dhcpcd_lease(source, &bytes)));
+            } else if name == "dhcpd.leases" || name == "dhcpd6.leases" {
+                // A DHCP server's record of the addresses it gave to other
+                // machines, which is not this machine's own.
+                let mut entry = begin(source);
+                entry.insert(
+                    "error".into(),
+                    json!("the leases a DHCP server on this machine gave to others, which are not read here"),
+                );
+                entries.push(Value::Object(entry));
             } else if name.contains("dhclient") || name.ends_with(".leases") {
                 entries.extend(dhclient_leases(source, &text()));
             } else if name.ends_with(".lease") || path.contains("/netif/leases/") {
@@ -536,6 +545,20 @@ mod tests {
 
     fn source(path: &str, bytes: &[u8]) -> SourceFile {
         SourceFile::from_bytes(path, bytes.to_vec())
+    }
+
+    #[test]
+    fn a_dhcp_servers_leases_are_not_taken_for_this_machines() {
+        let text = b"lease 192.0.2.50 {\n  hardware ethernet 52:54:00:00:00:01;\n}\n";
+        let entries = LinuxNetworkHistory
+            .parse(&[source("/var/lib/dhcp/dhcpd.leases", text)])
+            .unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["record"], Value::Null);
+        assert!(entries[0]["error"]
+            .as_str()
+            .unwrap()
+            .contains("DHCP server"));
     }
 
     /// A DHCP reply as dhcpcd keeps it, with the options given.

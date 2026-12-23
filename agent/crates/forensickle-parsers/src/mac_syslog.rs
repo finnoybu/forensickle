@@ -245,10 +245,11 @@ fn each_message(source: &SourceFile, sink: &mut Sink<'_>) -> Result<u64, ParseEr
     source
         .open()
         .map_err(io)?
-        .take(3)
+        .take(6)
         .read_to_end(&mut head)
         .map_err(io)?;
     let packed = head.starts_with(&[0x1f, 0x8b]);
+    let xz = head.starts_with(&[0xfd, b'7', b'z', b'X', b'Z', 0]);
     if head.starts_with(b"BZh") {
         sink(failed(
             source,
@@ -260,6 +261,19 @@ fn each_message(source: &SourceFile, sink: &mut Sink<'_>) -> Result<u64, ParseEr
     let opened = source.open().map_err(io)?;
     let reader: Box<dyn BufRead + '_> = if packed {
         Box::new(BufReader::new(flate2::read::MultiGzDecoder::new(opened)))
+    } else if xz {
+        // xz is undone whole; the logs it is used for are the older,
+        // rotated parts, which are small.
+        let mut plain = Vec::new();
+        if let Err(error) = lzma_rs::xz_decompress(&mut BufReader::new(opened), &mut plain) {
+            sink(failed(
+                source,
+                SYSLOG_FIELDS,
+                &format!("its xz compression could not be undone: {error}"),
+            ))?;
+            return Ok(1);
+        }
+        Box::new(std::io::Cursor::new(plain))
     } else {
         Box::new(BufReader::new(opened))
     };
@@ -721,6 +735,23 @@ mod tests {
             (&json!("kernel"), &Value::Null)
         );
         assert!(entries[1]["error"].as_str().unwrap().contains("bzip2"));
+
+        // A part compressed with xz is read too, and a broken one is said.
+        let mut xz = Vec::new();
+        lzma_rs::xz_compress(
+            &mut &b"Mar  1 09:31:00 adas-mac kernel[0]: again\n"[..],
+            &mut xz,
+        )
+        .unwrap();
+        let entries = SystemLog
+            .parse(&[
+                SourceFile::from_bytes("/var/log/system.log.2.xz", xz.clone()),
+                SourceFile::from_bytes("/var/log/system.log.3.xz", xz[..12].to_vec()),
+            ])
+            .unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["message"], "again");
+        assert!(entries[1]["error"].as_str().unwrap().contains("xz"));
     }
 
     #[test]

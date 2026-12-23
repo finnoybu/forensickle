@@ -892,7 +892,12 @@ impl Parser for Sudoers {
                 }
                 let includes = ["#include", "@include"];
                 let included = includes.iter().any(|word| whole.starts_with(word));
-                if whole.is_empty() || (whole.starts_with('#') && !included) {
+                // `#` and digits name a user by number (`#0` is root), and
+                // begin a rule, not a comment.
+                let by_number = whole
+                    .strip_prefix('#')
+                    .is_some_and(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
+                if whole.is_empty() || (whole.starts_with('#') && !included && !by_number) {
                     continue;
                 }
                 let mut words = whole.split_whitespace();
@@ -1336,7 +1341,8 @@ mod tests {
     #[test]
     fn sudoers_lines_are_told_apart_and_carried_lines_joined() {
         let text = "# a comment\nDefaults env_reset\nUser_Alias ADMINS = ada, grace\n\
-            root ALL = (ALL) ALL\n%admin ALL = (ALL) \\\n    NOPASSWD: ALL\n\n#includedir /private/etc/sudoers.d\n";
+            root ALL = (ALL) ALL\n%admin ALL = (ALL) \\\n    NOPASSWD: ALL\n\n#includedir /private/etc/sudoers.d\n\
+            #1000 ALL=(ALL) NOPASSWD: ALL\n#1 is not a user name here\n";
         let entries = Sudoers
             .parse(&[SourceFile::from_bytes(
                 "/etc/sudoers",
@@ -1355,9 +1361,14 @@ mod tests {
                 (3, "alias"),
                 (4, "rule"),
                 (5, "rule"),
-                (8, "include")
+                (8, "include"),
+                (9, "rule"),
+                (10, "rule")
             ]
         );
+        // A user by number is a rule: sudo reads `#1000` as uid 1000.
+        assert_eq!(entries[5]["subject"], "#1000");
+        assert_eq!(entries[5]["no_password"], true);
         assert_eq!(entries[1]["subject"], "ADMINS");
         assert_eq!(entries[2]["subject"], "root");
         assert_eq!(entries[2]["no_password"], false);

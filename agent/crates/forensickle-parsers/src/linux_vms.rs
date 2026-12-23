@@ -1007,7 +1007,11 @@ fn virtualbox_machine(
                 .join(":")
         });
         set(&mut entry, "mac", mac.clone());
-        let joined = adapter.children().find(|n| n.is_element());
+        // VirtualBox keeps the settings of the modes not in use under
+        // `DisabledModes`, before the one that is.
+        let joined = adapter
+            .children()
+            .find(|n| n.is_element() && !n.has_tag_name("DisabledModes"));
         set(
             &mut entry,
             "network",
@@ -1019,7 +1023,8 @@ fn virtualbox_machine(
             joined.and_then(|n| n.attribute("name")),
         );
         entries.push(Value::Object(entry));
-        for forward in elements(adapter, "Forwarding") {
+        let in_use = |n: &roxmltree::Node| !n.ancestors().any(|a| a.has_tag_name("DisabledModes"));
+        for forward in elements(adapter, "Forwarding").filter(in_use) {
             let mut entry = new("port_forward");
             set(&mut entry, "mac", mac.clone());
             set(&mut entry, "description", forward.attribute("name"));
@@ -1325,7 +1330,7 @@ char device redirected to /dev/pts/0 (label charserial0)\n\
       <Memory RAMSize="512"/>
       <Network>
         <Adapter slot="0" enabled="true" MACAddress="080027000001"><NAT><Forwarding name="ssh" proto="1" hostip="127.0.0.1" hostport="2522" guestport="22"/></NAT></Adapter>
-        <Adapter slot="1" enabled="true" MACAddress="080027000002"><BridgedInterface name="eth0"/></Adapter>
+        <Adapter slot="1" enabled="true" MACAddress="080027000002"><DisabledModes><NAT><Forwarding name="old" proto="1" hostport="2523" guestport="22"/></NAT></DisabledModes><BridgedInterface name="eth0"/></Adapter>
         <Adapter slot="2" enabled="false" MACAddress="080027000003"/>
       </Network>
       <SharedFolders>
@@ -1402,6 +1407,8 @@ char device redirected to /dev/pts/0 (label charserial0)\n\
             (&adapters[1]["network"], &adapters[1]["device"]),
             (&json!("bridgedinterface"), &json!("eth0"))
         );
+        // The rule kept for a mode not in use is not one.
+        assert_eq!(of(&entries, "port_forward").len(), 1);
         let forward = of(&entries, "port_forward")[0];
         assert_eq!(
             (
