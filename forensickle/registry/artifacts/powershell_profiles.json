@@ -1,0 +1,29 @@
+{
+  "artifact_id": "powershell_profiles",
+  "display_name": "PowerShell Profile Scripts",
+  "category": "Persistence",
+  "description": "The scripts PowerShell runs each time it starts, before anything is typed: the ones for all users in PowerShell's own folder and each user's own, for Windows PowerShell and for PowerShell 7, with which hosts run each, its times and SHA-256, and the file kept.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\WindowsPowerShell\\v1.0\\*profile.ps1",
+        "%SYSTEMROOT%\\SysWOW64\\WindowsPowerShell\\v1.0\\*profile.ps1",
+        "%PROGRAMFILES%\\PowerShell\\*\\*profile.ps1",
+        "%USERPROFILE%\\Documents\\WindowsPowerShell\\*profile.ps1",
+        "%USERPROFILE%\\Documents\\PowerShell\\*profile.ps1",
+        "%USERPROFILE%\\OneDrive*\\Documents\\WindowsPowerShell\\*profile.ps1",
+        "%USERPROFILE%\\OneDrive*\\Documents\\PowerShell\\*profile.ps1"
+      ],
+      "module": "powershell_profiles",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution"
+  ]
+}

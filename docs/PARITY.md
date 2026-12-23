@@ -210,6 +210,8 @@ difference is a difference in parsing.
 | `jumplist` | JLECmd, automatic and custom lists | 37 of 37 and 24 of 24 | At parity on both: 5,691 and 193 entries; three record numbers on an exFAT drive differ |
 | `recycle_bin` | RBCmd | 4 of 4 | At parity: 42 of 42 records, every compared value equal |
 | `startup_folders` | Velociraptor, Windows.Sys.StartupItems | 5 of 5 | At parity: 3 of 3 files |
+| `powershell_profiles` | Velociraptor, Windows.Persistence.PowershellProfile | 7 of 7 | Not yet compared. Velociraptor looks in fewer folders (not the 32-bit one, PowerShell 7's or a Documents folder in OneDrive) |
+| `powershell_module_cache` | Velociraptor, Windows.System.Powershell.ModuleAnalysisCache | 4 of 4 | Not yet compared. Checked against a reading written from PowerShell's own source on two caches PowerShell wrote (102 and 118 modules, every byte read). Velociraptor's reader steps over a module's types unread and its dates are fifteen days off, so it is expected to differ |
 | `zone_identifier` | Velociraptor, Windows.Analysis.EvidenceOfDownload | 9 of 9 | At parity: 1,023 of 1,023 streams, every compared value equal |
 | `chrome_history` | SQLECmd, visits, downloads and searches | 12, 21 and 7 | At parity on all three: 21,840 visits, 7,958 downloads, 526 searches |
 | `edge_history` | SQLECmd, the same three maps | 12, 21 and 7 | At parity on all three: 532, 21 and 24 |

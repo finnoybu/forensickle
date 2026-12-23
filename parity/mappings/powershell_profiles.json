@@ -1,0 +1,41 @@
+{
+  "artifact_id": "powershell_profiles",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.Persistence.PowershellProfile",
+      "notes": [
+        "Velociraptor looks in System32's folder and each user's Documents folder only: not the 32-bit folder, PowerShell 7's own folder or a Documents folder moved into OneDrive. Profiles Forensickle finds in those places have no reference.",
+        "Velociraptor gives each profile's text; Forensickle keeps the file in the package and gives its SHA-256, which is compared."
+      ],
+      "key": [
+        "OSPath"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "OSPath": "path",
+        "Size": "file_size",
+        "Hash.SHA256": "sha256",
+        "Timestamps.Mtime": "file_modified",
+        "Timestamps.Btime": "file_created",
+        "Timestamps.Ctime": "file_changed",
+        "Timestamps.Atime": "file_accessed"
+      },
+      "compare": {
+        "OSPath": "path",
+        "Size": "number",
+        "Hash.SHA256": "text",
+        "Timestamps.Mtime": "time",
+        "Timestamps.Btime": "time",
+        "Timestamps.Ctime": "time",
+        "Timestamps.Atime": "skip"
+      },
+      "ignore": [
+        "_Source",
+        "Content",
+        "Hash.MD5",
+        "Hash.SHA1"
+      ]
+    }
+  }
+}

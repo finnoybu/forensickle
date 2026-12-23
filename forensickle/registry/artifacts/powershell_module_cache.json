@@ -1,0 +1,24 @@
+{
+  "artifact_id": "powershell_module_cache",
+  "display_name": "PowerShell Module Cache",
+  "category": "Program Execution",
+  "description": "The cache PowerShell keeps of the modules it has looked into and the commands each makes available, for Windows PowerShell and for PowerShell 7. It can name a module, and the commands it gave, that has since been removed from the disk. Times are as the machine's clock showed them.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\Microsoft\\Windows\\PowerShell\\ModuleAnalysisCache*",
+        "%LOCALAPPDATA%\\Microsoft\\PowerShell\\ModuleAnalysisCache*"
+      ],
+      "module": "powershell_module_cache",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "anti_forensics"
+  ]
+}

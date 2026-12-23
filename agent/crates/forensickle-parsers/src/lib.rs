@@ -138,6 +138,7 @@ mod ollama;
 mod onedrive;
 mod plist;
 mod podman;
+mod powershell;
 mod prefetch;
 mod psreadline;
 mod quarantine;
@@ -770,6 +771,8 @@ static PARSERS: &[&dyn Parser] = &[
     &user_history::AppletHistory,
     &shellbags::Shellbags,
     &hosts_file::HostsFile,
+    &powershell::PowerShellProfiles,
+    &powershell::PowerShellModuleCache,
     &psreadline::PsReadLine,
     &accounts::LocalAccounts,
     &machine::MachineInfo,

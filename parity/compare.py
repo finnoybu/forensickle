@@ -641,6 +641,11 @@ COMPARATORS = {
     # Names in a list joined with commas or semicolons, in their order.
     "ordered_list": lambda v: (tuple(part.strip() for part in re.split(r"[;,]", str(v))
                                      if part.strip()) or None),
+    # The names in a list of commands, in any order, without the kind
+    # Forensickle writes after each name ("Get-Thing (Cmdlet)").
+    "command_names": lambda v: tuple(sorted(
+        re.sub(r"\s*\([^()]*\)$", "", str(name)).strip().casefold()
+        for name in (v if isinstance(v, list) else [v]) if str(name).strip())),
     # A time written after a label ("Timestamp: 2024-03-01 00:00:00"), to
     # the second.
     "prefixed_time_seconds": lambda v: epoch_ms(re.sub(r"^[^:]*:\s*", "", v)

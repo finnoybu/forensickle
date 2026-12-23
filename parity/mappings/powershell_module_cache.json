@@ -1,0 +1,34 @@
+{
+  "artifact_id": "powershell_module_cache",
+  "references": {
+    "velociraptor": {
+      "source": "Windows.System.Powershell.ModuleAnalysisCache",
+      "notes": [
+        "Velociraptor reads only Windows PowerShell's cache; PowerShell 7's is compared on Forensickle's side alone.",
+        "Velociraptor's reader steps over a module's count of types without reading the types, so a module that defines types throws off every module after it in the same cache. Caches with such a module are expected to differ for that reason.",
+        "Velociraptor turns the module's time into a date with a constant fifteen days larger than the one for .NET ticks, and treats the result as UTC though PowerShell wrote the machine's local time. The time is not compared."
+      ],
+      "key": [
+        "OSPath",
+        "ModuleName"
+      ],
+      "record_tolerance": 0.0,
+      "value_tolerance": 0.0,
+      "fields": {
+        "OSPath": "source",
+        "ModuleName": "module_path",
+        "Functions": "commands",
+        "Timestamp": "time_local"
+      },
+      "compare": {
+        "OSPath": "path",
+        "ModuleName": "path",
+        "Functions": "command_names",
+        "Timestamp": "skip"
+      },
+      "ignore": [
+        "_Source"
+      ]
+    }
+  }
+}
