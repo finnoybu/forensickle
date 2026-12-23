@@ -1,0 +1,74 @@
+{
+  "artifact_id": "binfmt_handlers",
+  "row": "One row for each binfmt_misc handler, registered in the kernel or written to register at start.",
+  "columns": {
+    "path": {
+      "description": "The file the handler was read from: its file in `/proc/sys/fs/binfmt_misc`, or the `binfmt.d` file that registers it.",
+      "example": "/proc/sys/fs/binfmt_misc/qemu-aarch64"
+    },
+    "name": {
+      "description": "That file's name, without its folder.",
+      "example": "qemu-aarch64"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed. For a file of `/proc`, when the kernel made it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes. Files of `/proc` give 0.",
+      "example": 0
+    },
+    "source": {
+      "description": "`registered`: in the kernel now. `config`: a line of a `binfmt.d` file, which systemd registers at each start.",
+      "example": "registered"
+    },
+    "line": {
+      "description": "Of a `config` row, the line of the file, from 1.",
+      "example": 3
+    },
+    "handler": {
+      "description": "The handler's name.",
+      "example": "qemu-aarch64"
+    },
+    "enabled": {
+      "description": "Of a registered handler, whether it is on.",
+      "example": true
+    },
+    "match_type": {
+      "description": "How a file is matched: `magic` (its bytes) or `extension` (its name).",
+      "example": "magic"
+    },
+    "offset": {
+      "description": "Where in the file the bytes are compared, from the start.",
+      "example": 0
+    },
+    "magic": {
+      "description": "The bytes compared, in hex.",
+      "example": "7f454c460201010000000000000000000200b700"
+    },
+    "mask": {
+      "description": "The mask applied to the file's bytes before they are compared, in hex.",
+      "example": "ffffffffffffff00fffffffffffffffffeffffff"
+    },
+    "extension": {
+      "description": "The extension matched, without its dot.",
+      "example": "jar"
+    },
+    "interpreter": {
+      "description": "The program run, with the file as its argument.",
+      "example": "/usr/libexec/qemu-binfmt/aarch64-binfmt-P"
+    },
+    "flags": {
+      "description": "As written: `P` (the program is given the name the file was started by), `O` (it is given the file open), `C` (it runs with the file's rights, set-user ones included), `F` (the kernel opened it when the handler was registered, so it works in a container or after it is deleted).",
+      "example": "POCF"
+    },
+    "error": {
+      "description": "What could not be read. Empty when all of it was.",
+      "example": null
+    }
+  }
+}

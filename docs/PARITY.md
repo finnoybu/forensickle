@@ -2558,6 +2558,18 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux binfmt_misc handlers (2026-12-23)
+
+`binfmt_handlers` reads the handlers registered in the kernel
+(`/proc/sys/fs/binfmt_misc`) and the lines of the `binfmt.d` files
+systemd registers at start. On Debian 13, three made-up lines (one with
+`\x` escapes and a mask, one at an offset, one by extension) and
+Debian's own `python3.13.conf` were registered by `systemd-binfmt`; for
+each, the type, offset, magic, mask, extension, interpreter and flags
+read from the file are those the kernel gives for the handler it made.
+The kernel's `register` file, which can only be written, is passed over
+by the collector, as is any file of `/proc` or `/sys` no one can read.
+
 ### Linux account copies, SSH sign-in files, Kubernetes manifests (2026-12-23)
 
 `local_accounts` and `local_groups` read the copies `/etc/passwd-`,

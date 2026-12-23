@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 67 | 2 | 71 | 29 |
-| UAC artifacts for Linux (350) | 134 | 13 | 178 | 25 |
+| UAC artifacts for Linux (350) | 135 | 13 | 177 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 111 | 3 | 127 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -113,8 +113,9 @@ In the order they are proposed:
    copies of the account files kept before the last change
    (`/etc/shadow-` and the like). Done so far, on 2026-12-23: the copies
    of the account files (`local_accounts`, `local_groups`), the SSH
-   sign-in files (`shell_configs`), and static pods and k3s's manifests
-   (`kubernetes_manifests`).
+   sign-in files (`shell_configs`), static pods and k3s's manifests
+   (`kubernetes_manifests`), and `binfmt_misc` handlers
+   (`binfmt_handlers`).
 5. **Server logs.** Apache, nginx and Tomcat, the usual record of a
    break-in to a Linux server; and the logs of the AWS and Azure agents,
    which keep the commands run on the machine from the cloud's console.
@@ -632,7 +633,7 @@ or a database, but that is not counted as covering anything here.
 | `storage/zpool` | Not covered, maybe: `zpool history` keeps the commands run on each pool |
 | `system/aa-status`, `system/getenforce`, `system/sestatus` | macOS and Windows only: `security_settings`. AppArmor and SELinux are not read |
 | `system/auditctl` | Covered in part: `audit_rules` reads the rules files. The rules the kernel has now and its audit status are not read |
-| `system/binfmt_misc` | Not covered, worth adding |
+| `system/binfmt_misc` | Covered: `binfmt_handlers`, the handlers in the kernel and those the `binfmt.d` files register at start (since 2026-12-23) |
 | `system/bpftool`, `system/ebpf` | Not covered, worth adding |
 | `system/chkconfig`, `system/runlevel`, `system/service` | Covered in part: `initd_scripts`, the scripts and their runlevel links. Which run now is not read |
 | `system/coredump` | Covered in part: `crash_reports` reads systemd-coredump's files. `core_pattern`, which can hand each crash to a program, is not read |
@@ -749,6 +750,7 @@ Out of scope:
 - **binfmt_misc** (`system/binfmt_misc`): `/proc/sys/fs/binfmt_misc/*`,
   `/etc/binfmt.d`, `/usr/lib/binfmt.d`. A handler registered here runs a
   program of the intruder's whenever a file of a given kind is run.
+  Done: `binfmt_handlers` since 2026-12-23.
 - **eBPF programs** (`system/bpftool`, `system/ebpf`): the kernel's list
   of loaded programs, and `/sys/fs/bpf`. eBPF is how current Linux
   rootkits and backdoors hide and listen.
@@ -765,7 +767,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 134 (58 of them in part) / Windows or macOS only 13 / Not covered 178 / Out of scope 25.
+Counts (350 items): Covered 135 (58 of them in part) / Windows or macOS only 13 / Not covered 177 / Out of scope 25.
 
 ## ForensicArtifacts
 

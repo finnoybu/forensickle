@@ -2010,6 +2010,7 @@ fn run_sources(
             .map(|target| target.display().to_string());
         let unread = match path.metadata() {
             Ok(m) if m.is_dir() => continue,
+            Ok(m) if write_only_kernel_file(path, &m) => continue,
             Ok(m) if cfg!(windows) && !m.is_file() => continue,
             Ok(m) => special_kind(&m),
             Err(e) if e.kind() == io::ErrorKind::NotFound && link_target.is_some() => {
@@ -2591,6 +2592,22 @@ fn ntfs_finish(
 #[allow(clippy::too_many_arguments)]
 /// What a path that is neither a folder nor an ordinary file is, for its
 /// record; nothing for an ordinary file.
+/// A file of the kernel's that no one can read, only write to, such as
+/// `/proc/sys/fs/binfmt_misc/register`: a wildcard matches it, but it is
+/// a way to give the kernel orders, with nothing in it to read.
+#[cfg(unix)]
+fn write_only_kernel_file(path: &Path, metadata: &std::fs::Metadata) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    (path.starts_with("/proc") || path.starts_with("/sys"))
+        && metadata.is_file()
+        && metadata.permissions().mode() & 0o444 == 0
+}
+
+#[cfg(not(unix))]
+fn write_only_kernel_file(_: &Path, _: &std::fs::Metadata) -> bool {
+    false
+}
+
 fn special_kind(metadata: &std::fs::Metadata) -> Option<&'static str> {
     if metadata.is_file() || metadata.is_dir() {
         return None;

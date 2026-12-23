@@ -34,6 +34,7 @@ mod browser_session_storage;
 mod browser_traces;
 mod cabinet;
 mod certificates;
+mod linux_binfmt;
 mod linux_certificates;
 mod linux_package_config;
 mod linux_package_keys;
@@ -818,6 +819,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_package_config::PackageHooks,
     &linux_package_keys::PackageKeys,
     &kubernetes_manifests::KubernetesManifests,
+    &linux_binfmt::BinfmtHandlers,
     &app_databases::WINDOWS_NOTIFICATIONS,
     &app_databases::NOTIFICATION_HANDLERS,
     &app_databases::DIAGNOSTIC_DATA_EVENTS,

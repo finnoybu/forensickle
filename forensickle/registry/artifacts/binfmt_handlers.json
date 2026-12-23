@@ -1,0 +1,28 @@
+{
+  "artifact_id": "binfmt_handlers",
+  "display_name": "binfmt_misc Handlers",
+  "category": "Persistence",
+  "description": "The interpreters the Linux kernel runs a file with, chosen by the file's first bytes or its extension (binfmt_misc): those registered in the kernel now, from /proc/sys/fs/binfmt_misc, and those systemd registers at each start, from the binfmt.d folders. A handler someone adds runs their program each time a matching file is started.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 60,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/proc/sys/fs/binfmt_misc/*",
+        "/etc/binfmt.d/*",
+        "/run/binfmt.d/*",
+        "/usr/lib/binfmt.d/*",
+        "/usr/local/lib/binfmt.d/*",
+        "/lib/binfmt.d/*"
+      ],
+      "module": "binfmt_handlers",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "configuration"
+  ]
+}

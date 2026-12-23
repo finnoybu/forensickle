@@ -1,0 +1,16 @@
+{
+  "artifact_id": "binfmt_handlers",
+  "summary": "The programs the Linux kernel runs other files with, chosen by what the file starts with or is named.",
+  "what": [
+    "binfmt_misc lets a program be named as the interpreter of any file that starts with certain bytes or has a certain extension. QEMU uses it to run programs built for other processors, Wine to run Windows programs, and Java for `.jar` files.",
+    "Forensickle gives you each handler the kernel has now and each one written in a `binfmt.d` file to be registered at start: what it matches, the program it runs and its flags."
+  ],
+  "why": [
+    "A handler someone registers runs their program whenever a matching file is started, whoever starts it. With the `C` flag the program runs with the file's rights, so a handler for a set-user program's bytes gives root.",
+    "With the `F` flag the kernel holds the program open, so it keeps working after the file is deleted from disk; the handler in `/proc` is then the only trace on the running machine."
+  ],
+  "notes": [
+    "Most machines have none, or QEMU's and Wine's. One whose interpreter is in `/tmp`, `/dev/shm` or a home folder is worth a look.",
+    "Handlers registered live and not written to a `binfmt.d` file are gone after a restart; read the `registered` rows on the running machine."
+  ]
+}
