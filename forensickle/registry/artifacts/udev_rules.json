@@ -1,0 +1,27 @@
+{
+  "artifact_id": "udev_rules",
+  "display_name": "udev Rules",
+  "category": "Persistence",
+  "description": "The rules udev applies as devices appear and go, from /etc/udev/rules.d, /run/udev/rules.d and the folders packages install to: what each rule matches, what it sets, the programs it runs as root (RUN, PROGRAM, IMPORT{program}), and which file replaces another of the same name.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 60,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/udev/rules.d/*.rules",
+        "/run/udev/rules.d/*.rules",
+        "/usr/local/lib/udev/rules.d/*.rules",
+        "/usr/lib/udev/rules.d/*.rules",
+        "/lib/udev/rules.d/*.rules"
+      ],
+      "module": "udev_rules",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "configuration"
+  ]
+}

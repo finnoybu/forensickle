@@ -1,0 +1,16 @@
+{
+  "artifact_id": "udev_rules",
+  "summary": "The rules udev follows as devices come and go, with the programs they run as root.",
+  "what": [
+    "udev names devices, sets who may use them and runs programs when they appear. It follows rules from files packages install and files an administrator writes in `/etc/udev/rules.d`.",
+    "Forensickle gives you a row for each rule: what it matches, what it sets, the programs it runs, and whether another file of the same name replaces its file."
+  ],
+  "why": [
+    "A rule with `RUN+=` runs a program as root each time a matching device appears, and devices appear at every start, so it keeps a program running on the machine. Known malware has used it.",
+    "A rule can also open a device to everyone (`MODE=\"0666\"`), and an empty file in `/etc/udev/rules.d` turns off a rule a package ships, such as one that limits access."
+  ],
+  "notes": [
+    "Look first at files in `/etc/udev/rules.d` and `/run/udev/rules.d`, and at `runs` and `programs` naming anything outside `/usr/lib/udev`, `/lib/udev` and the system's own folders.",
+    "udev kills a program `RUN` starts if it is still running after a while, so a backdoor started this way usually starts another program that stays: look at what it runs, then at Processes."
+  ]
+}

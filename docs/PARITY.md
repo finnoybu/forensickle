@@ -2558,6 +2558,20 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux udev rules (2026-12-23)
+
+`udev_rules` gives each rule of each udev rules file, with what it
+matches and sets, the programs it runs, and which file of the same name
+replaces another. On Ubuntu 24.04, with a made-up rule added in
+`/etc/udev/rules.d`, it reads 2437 rules in 106 files, the 106 files
+`udevadm verify` checks (which fails 5 of them for style only: spacing
+and commas, which udev accepts). `udevadm test` run on 60 devices (USB,
+network, block, terminal and input) cites 61 rule lines; each is a rule
+here, of a file in effect. Each of the 18 programs and builtins it would
+run is one of the rules' `runs` with its `%k` and like fields filled in.
+A first reading failed on `ENV{.md.newdevice} = "$result"`, with spaces
+around the operator, which udev allows; they are allowed here too.
+
 ### Linux binfmt_misc handlers (2026-12-23)
 
 `binfmt_handlers` reads the handlers registered in the kernel

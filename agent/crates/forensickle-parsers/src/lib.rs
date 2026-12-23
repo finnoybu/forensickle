@@ -36,6 +36,7 @@ mod cabinet;
 mod certificates;
 mod linux_binfmt;
 mod linux_certificates;
+mod linux_udev;
 mod linux_package_config;
 mod linux_package_keys;
 mod cfb;
@@ -820,6 +821,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_package_keys::PackageKeys,
     &kubernetes_manifests::KubernetesManifests,
     &linux_binfmt::BinfmtHandlers,
+    &linux_udev::UdevRules,
     &app_databases::WINDOWS_NOTIFICATIONS,
     &app_databases::NOTIFICATION_HANDLERS,
     &app_databases::DIAGNOSTIC_DATA_EVENTS,

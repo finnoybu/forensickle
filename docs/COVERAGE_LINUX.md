@@ -47,8 +47,8 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 67 | 2 | 71 | 29 |
-| UAC artifacts for Linux (350) | 135 | 13 | 177 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 111 | 3 | 127 | 3 |
+| UAC artifacts for Linux (350) | 136 | 13 | 176 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 112 | 3 | 126 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -114,8 +114,8 @@ In the order they are proposed:
    (`/etc/shadow-` and the like). Done so far, on 2026-12-23: the copies
    of the account files (`local_accounts`, `local_groups`), the SSH
    sign-in files (`shell_configs`), static pods and k3s's manifests
-   (`kubernetes_manifests`), and `binfmt_misc` handlers
-   (`binfmt_handlers`).
+   (`kubernetes_manifests`), `binfmt_misc` handlers (`binfmt_handlers`),
+   and udev rules (`udev_rules`).
 5. **Server logs.** Apache, nginx and Tomcat, the usual record of a
    break-in to a Linux server; and the logs of the AWS and Azure agents,
    which keep the commands run on the machine from the cloud's console.
@@ -225,7 +225,7 @@ things that are not.
 | `Forensics.EnvironmentVariables` | Covered: `environment_vars`, `shell_configs` |
 | `Forensics.ProcFD` | Covered: `open_files` |
 | `Forensics.RecentlyUsed` | Covered: `recently_used` |
-| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files. Not read: web server logs (Apache, nginx), udev rules, the GRUB settings and initrd, anacron, netplan and `/etc/network/interfaces`, the rsyslog settings, `ufw.log` |
+| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files. Not read: web server logs (Apache, nginx), the GRUB settings and initrd, anacron, netplan and `/etc/network/interfaces`, the rsyslog settings, `ufw.log` |
 | `Network.NM.Connections` | Covered in part: `network_history`, each NetworkManager connection with when it was last used and the access points seen. The live state Velociraptor asks `nmcli` for (active connections, addresses, routes) is not read |
 | `Sys.APTHistory` | Covered: `package_manager_logs` |
 | `Sys.JournalCtl` | Covered: `systemd_journal`, read from the files rather than from `journalctl` |
@@ -578,7 +578,7 @@ or a database, but that is not counted as covering anything here.
 | `files/system/systemd` | Covered in part: `systemd_services`, `systemd_timers`, the units that run programs and the links that enable them, from every folder. Not read: systemd's own settings files, `~/.local/share/systemd`, and logind's sessions in `/run/systemd/sessions` |
 | `files/system/tmp`, `files/system/var_tmp` | Covered in part: `file_listing` (full profile) lists them with the hashes of any program, where they are on the machine's own volumes; a `/tmp` that is a volume of its own (tmpfs) is not listed. The files are not taken |
 | `files/system/trash`, `files/system/trash_info` | Covered: `freedesktop_trash` |
-| `files/system/udev` | Not covered, worth adding |
+| `files/system/udev` | Covered: `udev_rules`, each rule of each file, with the programs it runs and which file replaces another (since 2026-12-23) |
 | `files/system/upstart` | Not covered, maybe |
 | `files/system/utmp` | Covered: `login_records` |
 | `files/system/var_spool` | Covered in part: `cron_jobs`, `at_jobs`. Mail and print spools are not read |
@@ -739,7 +739,7 @@ Out of scope:
 - **udev rules** (`files/system/udev`): `/etc/udev/rules.d`,
   `/usr/lib/udev/rules.d`, `/run/udev/rules.d`. A `RUN+=` rule runs a
   program as root when a device appears, a known way of staying on the
-  machine.
+  machine. Done: `udev_rules` since 2026-12-23.
 - **Shared memory folders** (`files/system/dev_shm`,
   `files/system/run_shm`): `/dev/shm`, `/run/shm`, and `/tmp` where it is
   tmpfs. Where intruders put programs so as to leave nothing on disk; a
@@ -767,7 +767,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 135 (58 of them in part) / Windows or macOS only 13 / Not covered 177 / Out of scope 25.
+Counts (350 items): Covered 136 (58 of them in part) / Windows or macOS only 13 / Not covered 176 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -905,7 +905,7 @@ covered, and are left out of the counts.
 | `LinuxSystemdTimers` | Covered: `systemd_timers`, for every system and user unit folder and their drop-ins. `system.control` and `system.attached` are not read; `systemctl set-property` does not apply to timers |
 | `LinuxSysVInit` | Covered: `initd_scripts` |
 | `LinuxTimezoneFile` | Covered: `system_info`, as `time_zone` |
-| `LinuxUdevRules` | Not covered, worth adding: rules that run a program when a device event comes in |
+| `LinuxUdevRules` | Covered: `udev_rules` (since 2026-12-23) |
 | `LinuxUtmpFiles` | Covered: `login_records` |
 | `LinuxXinetd` | Not covered, maybe: services xinetd starts on a connection |
 | `ListProcessesPsCommand` | Covered: `process_list` |
@@ -1036,7 +1036,7 @@ Out of scope:
 - `LinuxUdevRules`: `/etc/udev/rules.d/*`, `/usr/lib/udev/rules.d/*`
   (and `/lib/udev/rules.d`, `/run/udev/rules.d`). A rule with `RUN+=`
   runs a program as root on a device event, at every start: a known
-  place for persistence.
+  place for persistence. Done: `udev_rules`.
 - `UnixShadowBackupFile`: `/etc/shadow-`, with `/etc/passwd-`,
   `/etc/group-` and `/etc/gshadow-` beside it. The copies kept before
   the last change to accounts; set against the current files they show
@@ -1049,4 +1049,4 @@ Out of scope:
   are the record of exploitation, of web shells being used, and of
   data taken.
 
-Counts: Covered 111 (92 whole, 19 in part) / Windows or macOS only 3 / Not covered 127 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 112 (93 whole, 19 in part) / Windows or macOS only 3 / Not covered 126 / Out of scope 3. Groups, not counted: 24.

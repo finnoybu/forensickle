@@ -1,0 +1,82 @@
+{
+  "artifact_id": "udev_rules",
+  "row": "One row for each rule of each udev rules file, and one for each empty file that turns another off.",
+  "columns": {
+    "path": {
+      "description": "The rules file, by its full path.",
+      "example": "/etc/udev/rules.d/99-lab.rules"
+    },
+    "name": {
+      "description": "The file's name, without its folder. udev reads the files of all its folders in the order of their names.",
+      "example": "99-lab.rules"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes. 0 for an empty file, or a link to `/dev/null`, which turns off the file of the same name in a later folder.",
+      "example": 214
+    },
+    "line": {
+      "description": "The line the rule starts on, from 1. A rule continued with `\\` takes the lines after it.",
+      "example": 12
+    },
+    "matches": {
+      "description": "Each comparison of the rule, as written: the rule applies to a device for which all of them hold.",
+      "example": [
+        "ACTION==\"add\"",
+        "SUBSYSTEM==\"usb\""
+      ]
+    },
+    "actions": {
+      "description": "Each assignment of the rule, as written: names, permissions, owners and settings it gives the device, and what it runs.",
+      "example": [
+        "MODE=\"0666\"",
+        "RUN+=\"/usr/local/bin/x %k\""
+      ]
+    },
+    "runs": {
+      "description": "What `RUN` asks for: a program run as root after the device's event is handled, with `%k` and the like filled in; with `{builtin}` before it, one of udev's own.",
+      "example": [
+        "/usr/local/bin/x %k"
+      ]
+    },
+    "programs": {
+      "description": "What `PROGRAM` and `IMPORT{program}` run, as root, while the rule is tested.",
+      "example": [
+        "/usr/lib/udev/lab-id %k"
+      ]
+    },
+    "label": {
+      "description": "A `LABEL` the rule sets, for `GOTO` to jump to.",
+      "example": "lab_end"
+    },
+    "goto": {
+      "description": "The `LABEL` the rule jumps to, passing over the rules between.",
+      "example": "lab_end"
+    },
+    "overridden_by": {
+      "description": "The file of the same name in a folder udev gives more weight that replaces this one: `/etc/udev/rules.d`, then `/run/udev/rules.d`, then `/usr/local/lib`, then `/usr/lib`. Empty for a file in effect.",
+      "example": "/etc/udev/rules.d/50-udev-default.rules"
+    },
+    "overrides": {
+      "description": "Of an empty file, the files of the same name it turns off.",
+      "example": [
+        "/usr/lib/udev/rules.d/50-udev-default.rules"
+      ]
+    },
+    "text": {
+      "description": "The rule as written, continued lines joined.",
+      "example": "ACTION==\"add\", SUBSYSTEM==\"usb\", RUN+=\"/usr/local/bin/x %k\""
+    },
+    "error": {
+      "description": "What could not be read. Empty when all of it was.",
+      "example": null
+    }
+  }
+}
