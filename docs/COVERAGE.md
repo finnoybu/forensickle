@@ -59,8 +59,9 @@ The gaps that matter most, in the order they are planned:
    (`notepad_tabs`, `notepad_windows`) and the servicing logs (`cbs_log`,
    `dism_log`), BitLocker's state and policy (`bitlocker_volumes`,
    `bitlocker_policy`), the partition table of every disk
-   (`partition_table`) and Outlook's data files (`outlook_data_files`).
-   Still to do: PowerShell's module cache and profile scripts.
+   (`partition_table`), Outlook's data files (`outlook_data_files`), and
+   PowerShell's module cache and profile scripts
+   (`powershell_module_cache`, `powershell_profiles`).
 5. **More of the running system.** Read since 2026-12-06: network
    interfaces (`network_interfaces`), the modules each process has loaded
    (`process_modules`), shares (`shares`), the audit policy
@@ -99,12 +100,11 @@ tools' own lists of what they read:
 - **SQLECmd maps:** 33 of 73, all for other vendors' programs: Dropbox
   (11), the older Google Drive client (4), Bitdefender (4), TeraCopy (2)
   and one each for twelve more.
-- **Velociraptor:** 19 of 205 not covered and 1 raw only. Memory (4:
+- **Velociraptor:** 17 of 205 not covered and 1 raw only. Memory (4:
   acquisition, threads, the memory map of a process, physical memory
   ranges). Recovering what was deleted (3: deleted files, change journal
-  records carved from free space, searching shadow copies). PowerShell's
-  module cache and profile scripts (2). Package managers and one sync
-  client (3: Chocolatey, WinGet, MegaSync). Office macros, NTFS extended
+  records carved from free space, searching shadow copies). Package
+  managers and one sync client (3: Chocolatey, WinGet, MegaSync). Office macros, NTFS extended
   attributes, catalog files, the domain role, Recall, UEFI and two
   views of event tracing (one each).
 - **Forensickle's own artifacts collected and not parsed:** 6.
@@ -113,8 +113,7 @@ tools' own lists of what they read:
 
 Recommended for what is left, 2026-12-06. Nothing here is decided:
 
-- **Next.** Small, and squarely a collector's work: PowerShell's module
-  cache and profile scripts; parsing `wmi_repository`,
+- **Next.** Small, and squarely a collector's work: parsing `wmi_repository`,
   `defender_support_logs` and `av_logs`; the domain role; NTFS extended
   attributes; WinGet and Chocolatey. `dpapi_keys` to stay unparsed,
   since nothing is decrypted.
@@ -797,7 +796,7 @@ listed at the end, by group, as out of scope.
 | System.Services | Covered: `services` |
 | System.TaskScheduler | Covered: `scheduled_tasks` |
 | System.Powershell.PSReadline | Covered: `psreadline` |
-| System.Powershell.ModuleAnalysisCache | Not covered |
+| System.Powershell.ModuleAnalysisCache | Covered: `powershell_module_cache` |
 | System.DLLs | Covered: `process_modules`. The modules are not hashed or checked for a signature |
 | System.Threads, System.VAD | Not covered |
 | System.Shares | Covered: `shares` |
@@ -816,7 +815,7 @@ listed at the end, by group, as out of scope.
 | Network.ArpCache | Covered: `arp_cache` |
 | Network.Netstat, Network.NetstatEnriched, Network.ListeningPorts | Covered: `network_connections` |
 | Persistence.PermanentWMIEvents | Covered: `wmi_persistence` |
-| Persistence.PowershellProfile | Not covered |
+| Persistence.PowershellProfile | Covered: `powershell_profiles` |
 | Memory.ProcessInfo | Covered in part: `process_list` gives each process's command line and working details. Its environment is not read |
 | Memory.Acquisition | Not covered |
 | ETW.ViewSessions, ETW.DotNetRundown | Not covered |
