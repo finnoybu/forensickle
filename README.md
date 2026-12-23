@@ -11,13 +11,13 @@ It is built for people who need forensic data without a forensics department: so
 
 Forensickle is a forensics tool only. It does not monitor endpoints, block threats, or replace an EDR or XDR product.
 
-> **Status: early development.** On Windows the collector parses nearly every artifact it defines and produces verified packages today. On macOS it parses 212 of the 214 artifacts it defines. It has been run on macOS 12 to 27, on Apple silicon and on Intel (two Macs, and virtual machines of macOS 13, 14, 15 and 26), and checked against mac_apt, osquery and Velociraptor, and the unified log against Apple's own command. Where each artifact is kept was checked on every one of those versions (see `docs/COVERAGE_MACOS.md`). On Linux it parses all 71 artifacts it defines, checked on Debian, Ubuntu, Rocky Linux, CentOS, Fedora and openSUSE against the systems' own commands and other tools (see `docs/PARITY.md`). The server side is a prototype. Expect things to change.
+> **Where it stands.** On Windows it parses 233 of the 240 artifacts it defines, each compared with Eric Zimmerman's tools, Velociraptor or Autopsy. On macOS it parses 212 of the 214 artifacts it defines. It has been run on macOS 12 to 27, on Apple silicon and on Intel (two Macs, and virtual machines of macOS 13, 14, 15 and 26), and checked against mac_apt, osquery and Velociraptor, and the unified log against Apple's own command. Where each artifact is kept was checked on every one of those versions (see `docs/COVERAGE_MACOS.md`). On Linux it parses all 71 artifacts it defines, checked on Debian, Ubuntu, Rocky Linux, CentOS, Fedora and openSUSE against the systems' own commands and other tools (see `docs/PARITY.md`). The server side is a prototype.
 
 ## Get Started Quick
 
 Want to try it before reading about it? On a Windows machine, this takes you from nothing to a report in about ten minutes. For a Mac, see [On a Mac](#on-a-mac) below, and for Linux, [On Linux](#on-linux).
 
-> **This is alpha software.** It is being tested, not released. It only reads from the machine it runs on, but run it on a machine you are free to experiment with, and expect rough edges. Windows is the platform that is furthest along; macOS and Linux work and are newer.
+> **It only reads.** A collection changes nothing on the machine it runs on: it writes the package where you choose, with working files beside it that it removes when it ends (see [Design Principles](#design-principles)).
 
 1. **Install Rust.** Get it from [rustup.rs](https://rustup.rs/) and accept the defaults. On Windows the installer also sets up the Microsoft C++ build tools if they are missing.
 2. **Get the code.** Clone this repository, or download it as a zip and unpack it.
@@ -79,10 +79,10 @@ The standard Linux build is one file with everything it needs inside it. Build i
 
 It has been run on Debian 13, Ubuntu 24.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6. It is for the command line and has no window.
 
-Two things to know before you share what it produces:
+Two things to know:
 
 - **A package holds sensitive data.** Browser history, account names, event logs and more from the machine it ran on. Treat it as you would the machine itself.
-- **Tell us what breaks.** Open an issue with what you ran and what happened. That is what an alpha is for.
+- **Report a problem** by opening an issue with what you ran and what happened.
 
 The sections below say how it works, what it collects and how each artifact was checked.
 
