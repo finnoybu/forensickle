@@ -23,7 +23,7 @@
       "example": "02:00:5e:10:00:01"
     },
     "interface_type": {
-      "description": "The kind of interface as a number: 6 Ethernet, 24 loopback, on Windows 71 Wi-Fi and 131 tunnel. On macOS, 6 covers Wi-Fi too.",
+      "description": "The kind of interface as a number: 6 Ethernet, 24 loopback, on Windows 71 Wi-Fi and 131 tunnel. On macOS, 6 covers Wi-Fi too. Linux has its own numbers: 1 Ethernet and Wi-Fi, 772 loopback, 65534 an interface with no hardware, such as a tunnel.",
       "example": "6"
     },
     "interface_type_name": {
@@ -87,7 +87,7 @@
       "example": "examplenet"
     },
     "flags": {
-      "description": "On macOS, the interface's flags by name, such as `up`, `broadcast`, `running`, `promiscuous`, `multicast`.",
+      "description": "On macOS and Linux, the interface's flags by name, such as `up`, `broadcast`, `running`, `promiscuous`, `multicast`, and on Linux `lower_up` for one whose cable or link is connected.",
       "example": "up, broadcast, running, simplex, multicast"
     },
     "up": {
@@ -103,7 +103,7 @@
       "example": "false"
     },
     "bytes_received": {
-      "description": "On macOS, bytes received since the machine started. The kernel keeps the count in 32 bits, so it wraps.",
+      "description": "On macOS and Linux, bytes received since the machine started. A Mac keeps the count in 32 bits, so it wraps; Linux does not.",
       "example": "1843200123"
     },
     "bytes_sent": {
@@ -117,6 +117,10 @@
     "packets_sent": {
       "description": "On macOS, packets sent since the machine started. The count wraps at 32 bits.",
       "example": "904112"
+    },
+    "operational_state": {
+      "description": "On Linux, the kernel's word for the interface's state: `up`, `down`, `dormant`, `lowerlayerdown`, `notpresent` or `unknown`.",
+      "example": "up"
     }
   }
 }

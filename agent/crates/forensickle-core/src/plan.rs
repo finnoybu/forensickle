@@ -65,6 +65,8 @@ const STANDARD_EXTRA: &[&str] = &[
 const LINUX_TRIAGE: &[&str] = &[
     "process_list",
     "network_connections",
+    "arp_cache",
+    "network_interfaces",
     "hosts_file",
     "system_info",
     "login_records",
@@ -93,6 +95,7 @@ const LINUX_TRIAGE: &[&str] = &[
 ];
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[
+    "routing_table",
     "systemd_journal",
     "syslog",
     "auth_log",

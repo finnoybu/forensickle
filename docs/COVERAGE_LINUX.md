@@ -44,11 +44,11 @@ Each item is one of:
 
 | | Covered | Windows or macOS only | Not covered | Out of scope |
 |---|---|---|---|---|
-| Velociraptor's own Linux artifacts (63) | 31 | 3 | 8 | 21 |
+| Velociraptor's own Linux artifacts (63) | 33 | 1 | 8 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 27 | 0 | 3 | 31 |
-| osquery tables that Linux has (169) | 52 | 14 | 74 | 29 |
-| UAC artifacts for Linux (350) | 115 | 23 | 186 | 26 |
-| ForensicArtifacts definitions for Linux (244) | 98 | 11 | 132 | 3 |
+| osquery tables that Linux has (169) | 57 | 9 | 74 | 29 |
+| UAC artifacts for Linux (350) | 118 | 20 | 186 | 26 |
+| ForensicArtifacts definitions for Linux (244) | 99 | 10 | 132 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -81,10 +81,10 @@ In the order they are proposed:
    Edge's own records, from each browser's folder and its snap and
    Flatpak copies. Firefox 153 also makes a `logins.db` beside
    `logins.json`; it was empty on the test machine and is not read. If
-   Firefox begins to keep sign-ins there, it will need a reader. Still to
-   do: the ARP table, the routing table and the network interfaces from
-   `/proc`; each
-   process's mapped files (`/proc/<pid>/maps`); USB devices from
+   Firefox begins to keep sign-ins there, it will need a reader. The ARP
+   and neighbour table, the routing table and the network interfaces were
+   added the same day, from `/sys`, `/proc` and the kernel. Still to do:
+   each process's mapped files (`/proc/<pid>/maps`); USB devices from
    `/sys`; the CA certificates the system trusts; users' SSH private
    keys; AnyDesk's trace file; Codex and Copilot CLI sessions; pip and
    npm packages. openSUSE keeps the sign-in database at
@@ -135,7 +135,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `Generic.Applications.Chrome.Cache` | Covered: `browser_cache` (since 2026-12-23) |
 | `Generic.Applications.Chrome.SessionStorage` | Covered: `browser_session_storage`, for Chrome, Brave, Edge, Vivaldi and Opera |
 | `Generic.Client.Info` | Covered: `system_info` |
-| `Generic.Network.InterfaceAddresses` | Windows and macOS only: `network_interfaces` |
+| `Generic.Network.InterfaceAddresses` | Covered: `network_interfaces` (since 2026-12-23) |
 | `Generic.System.EfiSignatures` | Not covered, maybe. The Secure Boot variables (PK, KEK, db, dbx) under `/sys/firmware/efi/efivars` |
 | `Generic.System.HostsFile` | Covered: `hosts_file` |
 | `Generic.System.Pstree`, `Generic.System.ProcessSiblings` | Covered: `process_list`. Each process names its parent |
@@ -148,7 +148,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `Forensics.Journal`, `Forensics.Journal.Fields` | Covered: `systemd_journal`, every entry with every field it has, read from the files. The list of field names and values follows from them |
 | `Mounts` | Covered: `mount_info`, from `/proc/self/mountinfo`, which holds what `/proc/mounts` does, and `fstab` |
 | `Network.Netstat`, `Network.NetstatEnriched` | Covered: `network_connections`, each socket with its process |
-| `Proc.Arp` | Windows and macOS only: `arp_cache` |
+| `Proc.Arp` | Covered: `arp_cache`, IPv4 and IPv6 (since 2026-12-23) |
 | `Proc.Modules` | Covered: `kernel_modules`, its `loaded` records |
 | `RHEL.Packages` | Covered: `installed_packages`, from the RPM database. Velociraptor asks `dnf` or `yum` |
 | `Ssh.AuthorizedKeys` | Covered: `authorized_keys` |
@@ -205,7 +205,7 @@ things that are not.
 | `Collection.DBConfig` | Not covered, maybe. The settings and logs of MySQL, PostgreSQL, MongoDB, Redis and OpenSearch |
 | `Collection.History` | Covered in part: `shell_history`, `program_histories`, `less_history`, `shell_configs`. Not read: `~/.zhistory`, `~/.nano_history` |
 | `ExtractKthread` | Covered: `process_list`. A kernel thread has no path and descends from pid 2, so one that claims a kernel thread's name and has a path shows |
-| `Collection.NetworkConfig` | Covered in part: `dns_config`, `hosts_file`, `firewall_rules`, and the hostname in `system_info`. Not read: `/etc/hosts.allow` and `/etc/hosts.deny`, the network settings under `/proc/sys/net`, and the ARP table |
+| `Collection.NetworkConfig` | Covered in part: `dns_config`, `hosts_file`, `firewall_rules`, and the hostname in `system_info`. Not read: `/etc/hosts.allow` and `/etc/hosts.deny`, and the network settings under `/proc/sys/net` |
 | `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`. Not read: apt and yum sources and keys, CA certificates, the GRUB settings and initrd, sysctl settings, the cron and at allow and deny lists, the rsyslog, syslog-ng and journald settings, xinetd, Samba and NTP settings, the locate database, ACPI tables |
 | `Collection.SysLogs` | Covered in part: `auth_log`, `syslog`, `auditd`, `systemd_journal`, `login_records`, `package_manager_logs`. Not read: sudo's session recordings (`/var/log/sudo-io`), Samba's logs, `ufw.log`, apt's `term.log` |
 | `Collection.UserConfig` | Covered in part: `shell_configs`, `environment_vars`, `authorized_keys`, `known_hosts`, `ssh_config`. Not read: `~/.rhosts`, Chrome's `Preferences`, Jupyter's settings, Signal's files, the Korn shell's files |
@@ -277,11 +277,12 @@ Out of scope:
   for set-user programs does not find. It can be read with the file's
   extended attributes during `file_listing`, or over the program folders.
 
-The Windows and macOS only rows are Linux gaps too: `arp_cache`,
-`network_interfaces` and `process_modules` have no Linux source.
+The Windows and macOS only rows are Linux gaps too: `process_modules`
+has no Linux source. `arp_cache` and `network_interfaces` were given one
+on 2026-12-23.
 `browser_extensions` and `browser_cache` were given one on 2026-12-23.
 
-Counts. Velociraptor's own (63): Covered 31 / Windows or macOS only 3 /
+Counts. Velociraptor's own (63): Covered 33 / Windows or macOS only 1 /
 Not covered 8 / Out of scope 21. The exchange (61): Covered 27 / Windows
 or macOS only 0 / Not covered 3 / Out of scope 31.
 
@@ -303,7 +304,7 @@ tables are counted, though each needs its build option.
 | Table | Status |
 |---|---|
 | `ai_agent_skills` | Not covered: worth adding |
-| `arp_cache` | Windows and macOS only: `arp_cache` |
+| `arp_cache` | Covered: `arp_cache` (since 2026-12-23) |
 | `azure_instance_metadata`, `azure_instance_tags` | Not covered: maybe. Asked of the cloud's metadata service, not read from disk |
 | `carbon_black_info` | Not covered: low |
 | `certificates` | Windows only: `certificate_stores`. The CA bundles in `/etc/ssl/certs` and `/usr/local/share/ca-certificates` are not read |
@@ -317,7 +318,7 @@ tables are counted, though each needs its build option.
 | `firefox_addons` | Covered: `browser_extensions` (since 2026-12-23) |
 | `gpu_info` | Not covered: low |
 | `groups` | Covered: `local_groups` |
-| `interface_addresses`, `interface_details` | Windows and macOS only: `network_interfaces` |
+| `interface_addresses`, `interface_details` | Covered: `network_interfaces` (since 2026-12-23) |
 | `jetbrains_plugins` | Not covered: maybe |
 | `kernel_info` | Covered in part: `system_info` (kernel release and version). Not read: the boot command line (`/proc/cmdline`) and the kernel image path |
 | `listening_ports` | Covered in part: `network_connections`, TCP and UDP. Unix sockets are not listed |
@@ -330,7 +331,7 @@ tables are counted, though each needs its build option.
 | `process_open_sockets` | Covered in part: `network_connections`, TCP and UDP with the owning process. Unix sockets are not listed |
 | `processes` | Covered: `process_list` |
 | `python_packages` | macOS only: `software_packages` |
-| `routes` | macOS only: `routing_table` |
+| `routes` | Covered in part: `routing_table` (since 2026-12-23), the main table. The routes of other tables are not read |
 | `secureboot` | Not covered: maybe |
 | `ssh_configs` | Covered: `ssh_config` |
 | `startup_items` | Covered: `xdg_autostart`, `systemd_services` |
@@ -392,7 +393,7 @@ tables are counted, though each needs its build option.
 | `docker_volume_labels`, `docker_volumes` | Not covered: low |
 | `extended_attributes` | Not covered: maybe. `file_listing` gives the file system's flags (immutable, append only), not extended attributes such as `security.capability` |
 | `homebrew_packages` | macOS only: `software_packages` |
-| `interface_ipv6` | Windows and macOS only: `network_interfaces` |
+| `interface_ipv6` | Covered: `network_interfaces` (since 2026-12-23) |
 | `known_hosts` | Covered: `known_hosts` |
 | `last` | Covered: `login_records` (`wtmp`, `btmp`, `lastlog`, `wtmpdb`) |
 | `memory_array_mapped_addresses`, `memory_arrays`, `memory_device_mapped_addresses`, `memory_error_info` | Not covered: low |
@@ -466,7 +467,7 @@ Out of scope:
   `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
   logging settings.
 
-Counts: Covered 52 (11 of them in part) / Windows or macOS only 14 /
+Counts: Covered 57 (12 of them in part) / Windows or macOS only 9 /
 Not covered 74 (8 worth adding, 27 maybe, 39 low) / Out of scope 29.
 
 ## UAC
@@ -584,11 +585,11 @@ or a database, but that is not counted as covering anything here.
 | `hardware/hwinfo`, `hardware/lshw`, `hardware/lspci` | Not covered, low: hardware |
 | `hardware/lsscsi` | Windows only: `scsi_devices` |
 | `hardware/lsusb` | macOS and Windows only: `usb_devices` |
-| `network/arp` | macOS and Windows only: `arp_cache` |
+| `network/arp` | Covered: `arp_cache` (since 2026-12-23) |
 | `network/conntrack` | Not covered, worth adding |
 | `network/firewall-cmd`, `network/iptables`, `network/ip6tables`, `network/nft`, `network/ufw` | Covered in part: `firewall_rules` reads the rules the machine loads as it starts (iptables' saved sets, nftables, firewalld, ufw). The rules in the kernel now are not read |
 | `network/hostname` | Covered: `system_info` |
-| `network/ifconfig`, `network/ip` | macOS and Windows only: `network_interfaces`, `arp_cache`, and on macOS `routing_table`. Not read on Linux: addresses, links and tunnels, neighbours, routes, policy rules and IPsec state. NetworkManager's saved profiles are in `network_history` |
+| `network/ifconfig`, `network/ip` | Covered in part: `network_interfaces`, `arp_cache` and `routing_table` (since 2026-12-23). Not read: the routes of tables other than the main one, policy rules, the details of tunnels, and IPsec state. NetworkManager's saved profiles are in `network_history` |
 | `network/lsof` | Covered: `open_files`, `network_connections`. A UNIX socket is given by its inode, not its path |
 | `network/netstat`, `network/ss` | Covered in part: `network_connections`, each TCP and UDP socket with its process. Not read: UNIX, raw and packet sockets (`ss -0` shows the packet sockets sniffers and some backdoors use), routes and interface counts |
 | `network/nfsstat` | Not covered, low |
@@ -746,7 +747,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   `file_listing` already walks every file and gives flags on macOS.
 
-Counts (350 items): Covered 115 (56 of them in part) / Windows or macOS only 23 / Not covered 186 / Out of scope 26.
+Counts (350 items): Covered 118 (58 of them in part) / Windows or macOS only 20 / Not covered 186 / Out of scope 26.
 
 ## ForensicArtifacts
 
@@ -911,7 +912,7 @@ covered, and are left out of the counts.
 | `YumSources` | Not covered, worth adding: package sources |
 | `ZeitgeistDatabase` | Not covered, maybe: files and applications a user opened, with times, on desktops that run Zeitgeist |
 | `LinuxASLREnabled`, `LinuxIgnoreICMPBroadcasts`, `LinuxKernelBootloader`, `LinuxKernelModuleRestrictions`, `LinuxKernelModuleTaintStatus`, `LinuxNetworkIpForwardingState`, `LinuxNetworkPathFilteringSettings`, `LinuxNetworkRedirectState` | Not covered, maybe: kernel settings read from `/proc/sys` |
-| `LinuxProcArp` | Windows and macOS only: `arp_cache` |
+| `LinuxProcArp` | Covered: `arp_cache` (since 2026-12-23) |
 | `LinuxProcMounts` | Covered: `mount_info`, from `/proc/self/mountinfo`, the fuller form of the same table |
 | `LinuxProcSysHardeningSettings` | Group: none of its members is read on Linux |
 | `LinuxRestrictedDmesgReadPrivileges`, `LinuxRestrictedKernelPointerReadPrivileges`, `LinuxSecureFsLinks`, `LinuxSecureSuidCoreDumps`, `LinuxSyncookieState`, `LinuxSysctlCmd` | Not covered, maybe: kernel settings read from `/proc/sys` |
@@ -1025,4 +1026,4 @@ Out of scope:
   are the record of exploitation, of web shells being used, and of
   data taken.
 
-Counts: Covered 98 (80 whole, 18 in part) / Windows or macOS only 11 / Not covered 132 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 99 (81 whole, 18 in part) / Windows or macOS only 10 / Not covered 132 / Out of scope 3. Groups, not counted: 24.

@@ -15,7 +15,7 @@
       "example": "24"
     },
     "gateway": {
-      "description": "The address traffic is sent by way of. For what is reached directly, its hardware address or `link#` and the interface's number.",
+      "description": "The address traffic is sent by way of. For what is reached directly, on macOS its hardware address or `link#` and the interface's number, and on Linux empty.",
       "example": "192.0.2.1"
     },
     "interface_index": {
@@ -27,7 +27,7 @@
       "example": "en0"
     },
     "flags": {
-      "description": "The route's flags by name, such as `up`, `gateway`, `host`, `static`, `cloning`, `link_info`, `local`, `interface_scope`.",
+      "description": "The route's flags by name. On macOS such as `up`, `gateway`, `host`, `static`, `cloning`, `link_info`, `local`, `interface_scope`. On Linux such as `up`, `gateway`, `host`, `dynamic`, `default`, `address_configured`, `expires`, `cache`.",
       "example": "up, gateway, static"
     },
     "flags_raw": {
@@ -35,16 +35,20 @@
       "example": "2051"
     },
     "mtu": {
-      "description": "The largest packet sent along the route, in bytes.",
+      "description": "The largest packet sent along the route, in bytes. On Linux, empty unless the route has a limit of its own.",
       "example": "1500"
     },
     "expires": {
-      "description": "When the kernel will drop the route. Empty for one that does not expire.",
+      "description": "On macOS, when the kernel will drop the route. Empty for one that does not expire, and always empty on Linux, where these files do not give it.",
       "example": "2026-03-04 09:32:44 UTC"
     },
     "use_count": {
-      "description": "The route's use count, as the kernel keeps it.",
+      "description": "The route's use count, as the kernel keeps it. Recent Linux kernels do not count it for IPv4, and give 0.",
       "example": "128"
+    },
+    "metric": {
+      "description": "On Linux, the route's cost. Of two routes to the same place, the one with the lower metric is used.",
+      "example": 100
     }
   }
 }

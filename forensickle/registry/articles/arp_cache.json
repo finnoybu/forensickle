@@ -13,6 +13,7 @@
     "It is a memory of minutes, not days. Entries that are not used again are dropped, so it shows only the time just before collection.",
     "Only devices on the same local network appear. A server out on the internet is reached through the router and never shows here.",
     "Some rows are not real devices. Broadcast and multicast addresses appear as permanent entries that the system worked out for itself.",
-    "Windows and the Mac describe an entry differently, so some columns are filled on one system and empty on the other."
+    "Windows and the Mac describe an entry differently, so some columns are filled on one system and empty on the other.",
+    "On Linux the table is asked of the kernel directly, so IPv6 neighbours are listed as well as IPv4 ones, with each entry's state (`reachable`, `stale`, `failed` and so on). Linux keeps no time at which an entry will go; it keeps how long ago each was last used, confirmed and changed, which are given as times."
   ]
 }

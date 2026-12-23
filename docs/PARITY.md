@@ -2558,6 +2558,35 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux network interfaces, neighbours and routes (2026-12-23)
+
+`network_interfaces`, `arp_cache` and `routing_table` were read on
+macOS and Windows only. On Linux they are read with no command run: the
+interfaces from `/sys/class/net`, with their addresses and live flags
+from `getifaddrs`; the neighbours, IPv4 and IPv6, asked of the kernel
+over netlink; the routes from `/proc/net/route` and
+`/proc/net/ipv6_route`. osquery and Velociraptor read the neighbours from
+`/proc/net/arp`, which has no IPv6 ones.
+
+Each was collected as root and set beside `ip` run straight after:
+
+| | Debian 13 (kernel 6.12) | CentOS 7 (kernel 3.10) |
+|---|---|---|
+| Neighbours, with MAC and state | 18 of 18 the same as `ip neigh show nud all` | 9 of 9 |
+| Routes | 12 of 12 (`ip route show table main`, `ip -6 route show table all`) | 18 of 18 |
+| Interfaces, with index, MAC, MTU, state and addresses | 3 of 3 (`ip addr`) | 2 of 2 |
+
+- `ip neigh` leaves out the entries that need no lookup (multicast
+  addresses, and those on the loopback) unless asked for `nud all`. They
+  are in the kernel's table and are given, marked `no_arp`.
+- `/proc/net/ipv6_route` lists the kernel's root entry, an unreachable
+  `::/0` on `lo` with the highest metric. It is not a route anyone set,
+  newer `ip` does not show it, and it is left out.
+- Linux keeps no time at which a neighbour entry goes. It keeps how long
+  ago each was used, confirmed and changed, given as times.
+- The IPv4 routes' use counts are 0 on both kernels: Linux has not
+  counted them since 3.6.
+
 ### The rest of the browsers on Linux (2026-12-23)
 
 Seventeen browser artifacts read on Windows and macOS were given their

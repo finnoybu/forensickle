@@ -1,18 +1,19 @@
 {
   "artifact_id": "routing_table",
-  "summary": "The Mac's list of where to send network traffic, read at the moment of collection. It shows which path each destination takes.",
+  "summary": "The machine's list of where to send network traffic, read at the moment of collection. It shows which path each destination takes.",
   "what": [
-    "When a Mac sends anything over the network, it looks at its routing table to decide where to send it. Each line, called a route, says that traffic for a certain range of addresses goes out through a certain interface, and often by way of a certain gateway. A gateway is the device, usually a router, that passes traffic on. One route, the default, covers everything that no other route matches.",
-    "Forensickle reads the table from the running Mac and gives you one row for each route, with its destination, gateway, interface and flags."
+    "When a machine sends anything over the network, it looks at its routing table to decide where to send it. Each line, called a route, says that traffic for a certain range of addresses goes out through a certain interface, and often by way of a certain gateway. A gateway is the device, usually a router, that passes traffic on. One route, the default, covers everything that no other route matches.",
+    "Forensickle reads the table from the running system and gives you one row for each route, with its destination, gateway, interface and flags."
   ],
   "why": [
-    "The routes show how the Mac's traffic was really flowing. If a VPN or another kind of tunnel was active, its routes show here, and they say which destinations were being sent through it. A route added by hand shows here too.",
+    "The routes show how the machine's traffic was really flowing. If a VPN or another kind of tunnel was active, its routes show here, and they say which destinations were being sent through it. A route added by hand shows here too.",
     "That can help with questions such as whether traffic was going through a tunnel, or whether traffic for some addresses was being sent somewhere unusual. A route nobody can explain is worth a closer look."
   ],
   "notes": [
-    "This is a picture of one moment. Routes change whenever the Mac joins a network or a tunnel starts or stops.",
+    "This is a picture of one moment. Routes change whenever the machine joins a network or a tunnel starts or stops.",
     "Many rows are routes to single nearby devices that the system adds for itself. A long table is normal.",
     "The table does not say who added a route. The `static` flag marks one that was added by hand or by software, as opposed to one the system learned.",
-    "It is read from the running system, so it is empty when Forensickle is working from files taken from a disk."
+    "It is read from the running system, so it is empty when Forensickle is working from files taken from a disk.",
+    "On Linux the routes are read from `/proc/net/route` and `/proc/net/ipv6_route`, which give the main table, the one `ip route` shows. A machine set up to choose among several tables by rule has routes in the others that are not here."
   ]
 }

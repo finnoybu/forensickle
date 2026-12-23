@@ -12,6 +12,11 @@
       "source_paths": [],
       "module": "routing_table",
       "source_type": "live_data"
+    },
+    "linux": {
+      "source_paths": [],
+      "module": "routing_table",
+      "source_type": "live_data"
     }
   },
   "investigative_tags": [

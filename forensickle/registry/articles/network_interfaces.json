@@ -13,6 +13,7 @@
     "This is a picture of one moment. Addresses change when the machine moves between networks, and earlier ones are not here.",
     "Windows gives more detail than the Mac, so several columns are empty on a Mac.",
     "On a Mac the traffic counters start again each time the machine starts, and they wrap round to zero after a few gigabytes, so do not read them as totals.",
-    "It is read from the running system, so it is empty when Forensickle is working from files taken from a disk."
+    "It is read from the running system, so it is empty when Forensickle is working from files taken from a disk.",
+    "On Linux each interface is read from `/sys/class/net`, with its addresses asked of the kernel. Interfaces with no address, such as a bridge for containers or a tunnel, are listed too. An interface in `promiscuous` mode is receiving everything on its network, as a program capturing traffic sets it to."
   ]
 }

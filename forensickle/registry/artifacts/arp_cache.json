@@ -17,6 +17,11 @@
       "source_paths": [],
       "module": "arp_cache",
       "source_type": "live_data"
+    },
+    "linux": {
+      "source_paths": [],
+      "module": "arp_cache",
+      "source_type": "live_data"
     }
   },
   "investigative_tags": [
