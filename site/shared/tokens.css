@@ -105,6 +105,7 @@ html { scroll-padding-top: 88px; }
 .site-footer .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px 32px; padding-block: 28px; font-size: 14px; color: var(--text-quiet); }
 .site-footer .about { margin: 0; }
 .site-footer .copy { margin: 0; text-align: center; white-space: nowrap; }
+.site-footer .copy .version { display: block; font-size: 12px; margin-top: 2px; }
 .site-footer .links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 24px; }
 .site-footer .links a { white-space: nowrap; }
 @media (max-width: 860px) {

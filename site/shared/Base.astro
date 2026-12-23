@@ -77,8 +77,8 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <slot />
 <footer class="site-footer">
 <div class="wide bar">
-<p class="about">Forensickle is a forensic artifact harvester. Free software under the AGPL, version 3.{version && <> Version {version}.</>}</p>
-<p class="copy">&copy; {new Date().getFullYear()} forensickle.com</p>
+<p class="about">Licensed to use under <a href="https://github.com/finnoybu/forensickle/blob/main/LICENSE">the AGPL, version 3</a></p>
+<p class="copy">&copy; {new Date().getFullYear()} forensickle.com{version && <span class="version">Version {version}</span>}</p>
 <nav class="links" aria-label="Footer">
 <a href={`${www}/security/`}>Security &amp; Privacy</a>
 <a href="https://github.com/finnoybu/forensickle">Source</a>
