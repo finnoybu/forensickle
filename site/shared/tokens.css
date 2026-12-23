@@ -83,6 +83,9 @@ table.t td.col { font-family: var(--mono); color: var(--good-fg); white-space: n
   :root:not([data-theme]) .brand .logo-dark { display: none; }
   :root:not([data-theme]) .brand .logo-light { display: block; }
 }
+.brand .home { display: block; }
+.brand a.sub { text-decoration: none; }
+.brand a.sub:hover { color: var(--link); }
 .brand .sub { font-size: 14px; font-weight: 600; color: var(--text-quiet); border-left: 1px solid var(--line); padding-left: 12px; }
 .search { flex: 1 1 260px; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 9px 14px; color: var(--text-quiet); }
 .search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--text); font: inherit; font-size: 15px; }

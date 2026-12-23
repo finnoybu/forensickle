@@ -30,11 +30,13 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <body>
 <header class="site-header">
 <div class="wide bar">
-<a class="brand" href={site === 'docs' ? '/' : `${www}/`}>
+<div class="brand">
+<a class="home" href={`${www}/`} aria-label="Forensickle home">
 <img class="logo-dark" src="/logo_white.svg" alt="Forensickle">
 <img class="logo-light" src="/logo_black.svg" alt="Forensickle">
-{site === 'docs' && <span class="sub">Docs</span>}
 </a>
+{site === 'docs' && <a class="sub" href="/">Docs</a>}
+</div>
 {site === 'docs' && (
 <form class="search" role="search" action="/search/" method="get">
 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
@@ -55,7 +57,6 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <a href="/systems/windows/">Windows</a>
 <a href="/systems/macos/">macOS</a>
 <a href="/systems/linux/">Linux</a>
-<a href={`${www}/`}>forensickle.com</a>
 </>
 )}
 </nav>
