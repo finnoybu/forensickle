@@ -1,0 +1,17 @@
+{
+  "artifact_id": "package_sources",
+  "summary": "The repositories a Linux machine installs its software from, and whether their packages' signatures are checked.",
+  "what": [
+    "Linux machines install and update software from repositories, servers that hold packages. Each package manager keeps a list of them: apt on Debian and Ubuntu, dnf and yum on Red Hat's family, zypper on openSUSE.",
+    "Forensickle gives you one row for each repository on those lists, with where it fetches from, whether it is enabled, the keys its packages must be signed with, and whether the signatures are checked."
+  ],
+  "why": [
+    "Whatever a repository offers is installed as root at the next update. A repository someone added, especially one on a bare IP address or one that does not check signatures, is a way to put any program on the machine and keep it there.",
+    "The list also says where each installed package could have come from, which matters when a package is not what the distribution ships."
+  ],
+  "notes": [
+    "Most rows are the distribution's own. Look at the ones that are not, and at any with `signature_check` false.",
+    "A source whose `signed_by` is empty accepts packages signed by any key the package manager trusts. See Package Keys for those keys.",
+    "Settings that apply to all of a manager's repositories, such as `gpgcheck` in `dnf.conf`'s `[main]`, are not repeated on each row."
+  ]
+}

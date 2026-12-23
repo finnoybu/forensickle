@@ -1,0 +1,36 @@
+{
+  "artifact_id": "package_hooks",
+  "display_name": "Package Manager Hooks",
+  "category": "Persistence",
+  "description": "The commands and plugins a package manager runs, as root, around each of its operations: apt's `Pre-Invoke`, `Post-Invoke` and `Pre-Install-Pkgs` commands, the actions of dnf's and yum's post-transaction plugin and of dnf5's, the plugins dnf and yum load and whether each is enabled, and zypper's plugin programs. A command added here runs each time software is installed or updated.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 60,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/apt/apt.conf",
+        "/etc/apt/apt.conf.d/*",
+        "/etc/dnf/plugins/*.conf",
+        "/etc/dnf/plugins/post-transaction-actions.d/*.action",
+        "/etc/dnf/libdnf5-plugins/*.conf",
+        "/etc/dnf/libdnf5-plugins/actions.d/*.actions",
+        "/usr/lib/python3*/site-packages/dnf-plugins/*.py",
+        "/usr/lib64/libdnf5/plugins/*.so",
+        "/etc/yum/pluginconf.d/*.conf",
+        "/etc/yum/post-actions/*.action",
+        "/usr/lib/yum-plugins/*.py",
+        "/usr/share/yum-plugins/*.py",
+        "/usr/lib/zypp/plugins/commit/*",
+        "/usr/lib/zypp/plugins/system/*"
+      ],
+      "module": "package_hooks",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "configuration"
+  ]
+}

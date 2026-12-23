@@ -44,11 +44,11 @@ Each item is one of:
 
 | | Covered | Windows or macOS only | Not covered | Out of scope |
 |---|---|---|---|---|
-| Velociraptor's own Linux artifacts (63) | 37 | 0 | 5 | 21 |
+| Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 27 | 0 | 3 | 31 |
-| osquery tables that Linux has (169) | 65 | 2 | 73 | 29 |
-| UAC artifacts for Linux (350) | 128 | 13 | 184 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 106 | 3 | 132 | 3 |
+| osquery tables that Linux has (169) | 67 | 2 | 71 | 29 |
+| UAC artifacts for Linux (350) | 131 | 13 | 181 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 108 | 3 | 130 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -99,9 +99,10 @@ In the order they are proposed:
    root cannot remove it, and file capabilities (the
    `security.capability` attribute), a way back to root that a search
    for set-user programs does not find.
-3. **Where packages come from.** apt, dnf, yum and zypper sources with
-   the keys they trust, and the hooks apt and dnf run before or after
-   each package operation. The files each package put in place, with
+3. **Where packages come from.** apt, dnf, yum and zypper sources
+   (`package_sources`) and the hooks apt, dnf and yum run before or after
+   each package operation (`package_hooks`), since 2026-12-23. Still to
+   do: the keys they trust. The files each package put in place, with
    their sums (`/var/lib/dpkg/info/*.md5sums`, the RPM database), to show
    which system programs were replaced since install.
 4. **Places a program is started from that are not read.** udev rules
@@ -145,7 +146,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `Generic.System.Pstree`, `Generic.System.ProcessSiblings` | Covered: `process_list`. Each process names its parent |
 | `Applications.Chrome.Extensions`, `Applications.Chrome.Extensions.Upload` | Covered: `browser_extensions` (since 2026-12-23) |
 | `Applications.Docker.Info`, `Applications.Docker.Version` | Not covered, low. The engine's own summary, settings and version, asked of its socket. The containers and images themselves are read from the engine's files by `docker_containers` |
-| `Debian.AptSources` | Not covered, worth adding |
+| `Debian.AptSources` | Covered: `package_sources`, apt's one-line and `.sources` files and the `.repo` files of dnf, yum and zypper (since 2026-12-23). The keys are not yet read |
 | `Debian.Packages` | Covered in part: `installed_packages`, from dpkg's status file and its older copies. Snap packages, which Velociraptor asks snapd for, are not read |
 | `Detection.AnomalousFiles` | Covered: `file_listing` (full profile) gives the size, the leading dot and the set-user bit of every file, which are what it filters on |
 | `Forensics.ImmutableFiles` | Covered: `file_listing` (full profile), the `immutable`, `append_only`, `no_dump` and `compressed` flags of each file and folder (since 2026-12-23) |
@@ -285,8 +286,8 @@ Out of scope:
 and `process_modules`, here Windows and macOS only at first, were given a
 Linux source on 2026-12-23.
 
-Counts. Velociraptor's own (63): Covered 37 / Windows or macOS only 0 /
-Not covered 5 / Out of scope 21. The exchange (61): Covered 27 / Windows
+Counts. Velociraptor's own (63): Covered 38 / Windows or macOS only 0 /
+Not covered 4 / Out of scope 21. The exchange (61): Covered 27 / Windows
 or macOS only 0 / Not covered 3 / Out of scope 31.
 
 ## osquery
@@ -346,7 +347,7 @@ tables are counted, though each needs its build option.
 | `vscode_extensions` | Not covered: worth adding |
 | `ycloud_instance_metadata` | Not covered: maybe. Asked of the cloud's metadata service |
 | `apparmor_profiles` | Not covered: maybe |
-| `apt_sources` | Not covered: worth adding |
+| `apt_sources` | Covered: `package_sources` (since 2026-12-23) |
 | `containerd_container_envs`, `containerd_container_labels`, `containerd_container_specs`, `containerd_containers` | Covered: `containerd_containers`, read from containerd's own database, so stopped containers are included |
 | `containerd_image_labels`, `containerd_images` | Covered: `containerd_containers` (`image` records, with labels) |
 | `containerd_namespace_labels` | Not covered: low |
@@ -376,7 +377,7 @@ tables are counted, though each needs its build option.
 | `shared_memory` | Not covered: low |
 | `snap_packages` | Not covered: maybe |
 | `systemd_units` | Covered in part: `systemd_services`, `systemd_timers` (unit files for services, sockets, paths and timers, with drop-ins and enabling links). Not read: other unit types, and each unit's running state |
-| `yum_sources` | Not covered: worth adding |
+| `yum_sources` | Covered: `package_sources` (since 2026-12-23) |
 | `acpi_tables` | Not covered: low |
 | `authorized_keys` | Covered: `authorized_keys` |
 | `block_devices` | Windows only: `physical_disks` |
@@ -470,8 +471,8 @@ Out of scope:
   `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
   logging settings.
 
-Counts: Covered 65 (14 of them in part) / Windows or macOS only 2 /
-Not covered 73 (8 worth adding, 26 maybe, 39 low) / Out of scope 29.
+Counts: Covered 67 (14 of them in part) / Windows or macOS only 2 /
+Not covered 71 (6 worth adding, 26 maybe, 39 low) / Out of scope 29.
 
 ## UAC
 
@@ -533,7 +534,7 @@ or a database, but that is not counted as covering anything here.
 | `files/logs/var_adm` | Not covered, low: `/var/adm` is rarely used on Linux |
 | `files/logs/var_log` | Covered in part: `syslog`, `auth_log`, `auditd`, `login_records`, `package_manager_logs`, `systemd_journal`, `crash_reports` and the libvirt logs in `virtual_machines`. Not the rest of `/var/log` |
 | `files/logs/wazuh` | Not covered, maybe |
-| `files/packages/apt`, `files/packages/dnf`, `files/packages/yum` | Not covered, worth adding: the hooks and plugins package managers run |
+| `files/packages/apt`, `files/packages/dnf`, `files/packages/yum` | Covered: `package_hooks`, the commands and plugins package managers run, and `package_sources` (since 2026-12-23) |
 | `files/packages/dpkg` | Covered: `installed_packages`, `package_manager_logs` |
 | `files/shell/ash` | Not covered, maybe: `.ash_history` (BusyBox and Alpine) |
 | `files/shell/bash` | Covered in part: `shell_history`, `shell_configs`, `environment_vars`. Not read: the rotated and backup copies of the history (`.bash_history~`, `.bash_history.*`), `.bash_sessions`, `.bash_aliases`, and a history kept elsewhere by `HISTFILE` |
@@ -752,7 +753,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 128 (59 of them in part) / Windows or macOS only 13 / Not covered 184 / Out of scope 25.
+Counts (350 items): Covered 131 (59 of them in part) / Windows or macOS only 13 / Not covered 181 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -829,7 +830,7 @@ covered, and are left out of the counts.
 | `LinuxWtmp` | Covered: `login_records` |
 | `AnacronFiles` | Covered in part: `cron_jobs` reads the `cron.daily`, `cron.hourly`, `cron.weekly` and `cron.monthly` folders. Not read: `/etc/anacrontab` and anacron's last-run stamps in `/var/spool/anacron` |
 | `AptitudeLogFiles` | Not covered, low: aptitude's log, rarely present |
-| `APTSources` | Not covered, worth adding: package sources |
+| `APTSources` | Covered: `package_sources` (since 2026-12-23) |
 | `APTTrustKeys` | Not covered, maybe: keys APT trusts |
 | `CronAtAllowDenyFiles` | Not covered, maybe: who may use cron and at |
 | `DebianPackagesLogFiles` | Covered in part: `package_manager_logs` reads `dpkg.log` and apt's `history.log`. apt's `term.log` is not read |
@@ -914,7 +915,7 @@ covered, and are left out of the counts.
 | `UFWLogFile` | Not covered, maybe: what UFW blocked or let through (also in `kern.log`, which `syslog` reads) |
 | `Viminfo`, `WgetHSTSdatabase` | Covered: `program_histories` |
 | `XDGAutostartEntries` | Covered: `xdg_autostart` |
-| `YumSources` | Not covered, worth adding: package sources |
+| `YumSources` | Covered: `package_sources` (since 2026-12-23) |
 | `ZeitgeistDatabase` | Not covered, maybe: files and applications a user opened, with times, on desktops that run Zeitgeist |
 | `LinuxASLREnabled`, `LinuxIgnoreICMPBroadcasts`, `LinuxKernelBootloader`, `LinuxKernelModuleRestrictions`, `LinuxKernelModuleTaintStatus`, `LinuxNetworkIpForwardingState`, `LinuxNetworkPathFilteringSettings`, `LinuxNetworkRedirectState` | Not covered, maybe: kernel settings read from `/proc/sys` |
 | `LinuxProcArp` | Covered: `arp_cache` (since 2026-12-23) |
@@ -1031,4 +1032,4 @@ Out of scope:
   are the record of exploitation, of web shells being used, and of
   data taken.
 
-Counts: Covered 106 (87 whole, 19 in part) / Windows or macOS only 3 / Not covered 132 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 108 (89 whole, 19 in part) / Windows or macOS only 3 / Not covered 130 / Out of scope 3. Groups, not counted: 24.

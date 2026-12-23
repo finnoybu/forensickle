@@ -1,0 +1,58 @@
+{
+  "artifact_id": "package_hooks",
+  "row": "One row for each command, action or plugin a package manager runs around its operations.",
+  "columns": {
+    "path": {
+      "description": "The file this row was read from, by its full path on the machine.",
+      "example": "/etc/apt/apt.conf.d/20listchanges"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "20listchanges"
+    },
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the source file in bytes.",
+      "example": 412
+    },
+    "line": {
+      "description": "The line of the command or action, counted from 1. Empty for a plugin.",
+      "example": 3
+    },
+    "manager": {
+      "description": "`apt`, `dnf`, `yum` or `zypper`.",
+      "example": "apt"
+    },
+    "kind": {
+      "description": "`command` (an apt setting that runs a command), `action` (a line of dnf's, yum's or dnf5's actions files), `plugin` (a plugin's settings file) or `plugin_code` (a file of plugin code, or a zypper plugin program).",
+      "example": "command"
+    },
+    "hook": {
+      "description": "When it runs. For apt, the setting, such as `DPkg::Post-Invoke` (after dpkg runs), `APT::Update::Pre-Invoke` (before the package lists are fetched) or `DPkg::Pre-Install-Pkgs` (given the packages about to be installed). For an action, `in`, `out` or `any` (packages installed, removed, or either), and for dnf5 when in the transaction. For a plugin, its name.",
+      "example": "DPkg::Post-Invoke"
+    },
+    "package_glob": {
+      "description": "Of an action, the packages it runs for, as a pattern.",
+      "example": "openssh-server"
+    },
+    "command": {
+      "description": "What is run, as written.",
+      "example": "if [ -x /usr/bin/apt-listchanges ]; then ... fi"
+    },
+    "enabled": {
+      "description": "Of a plugin, whether its settings file enables it. Empty where it does not say.",
+      "example": true
+    },
+    "error": {
+      "description": "What could not be read. Empty when all of it was.",
+      "example": null
+    }
+  }
+}

@@ -92,6 +92,7 @@ const LINUX_TRIAGE: &[&str] = &[
     "kernel_modules",
     "firewall_rules",
     "audit_rules",
+    "package_hooks",
 ];
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[
@@ -101,6 +102,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "ssh_keys",
     "anydesk",
     "software_packages",
+    "package_sources",
     "systemd_journal",
     "syslog",
     "auth_log",

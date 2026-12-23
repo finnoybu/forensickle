@@ -1,0 +1,15 @@
+{
+  "artifact_id": "package_hooks",
+  "summary": "The commands Linux package managers run, as root, each time software is installed or updated.",
+  "what": [
+    "Package managers can be told to run commands before or after their work: apt runs the commands of its `Pre-Invoke` and `Post-Invoke` settings around every operation, and dnf and yum run plugins, including one whose action files name a command for packages being installed or removed.",
+    "Forensickle gives you one row for each such command and action, each plugin's settings, and each file of plugin code in the folders the managers load it from."
+  ],
+  "why": [
+    "A command added to these settings runs as root whenever anyone updates the machine, which on a server can be every day. It is a quiet way to stay on a machine: nothing looks like a service or a scheduled job."
+  ],
+  "notes": [
+    "A Debian or Ubuntu machine has several commands here from its own packages, such as clearing apt's caches or noticing a needed reboot. Look for commands that fetch from the network, run from `/tmp` or a home folder, or come from a file no package owns.",
+    "Plugin code is listed by file. Its contents are not read; when the profile keeps copies of files, they are in the package."
+  ]
+}

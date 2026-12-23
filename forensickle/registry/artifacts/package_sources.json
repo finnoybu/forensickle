@@ -1,0 +1,29 @@
+{
+  "artifact_id": "package_sources",
+  "display_name": "Package Sources",
+  "category": "System and Software",
+  "description": "The repositories the machine's package managers install from: apt's sources, the `.repo` files of dnf and yum, and zypper's. Each with where it fetches from, whether it is enabled, the keys its packages must be signed with, and whether signatures are checked at all. A source someone added, or one that does not check signatures, puts its packages on the machine as root with every update.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 60,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/apt/sources.list",
+        "/etc/apt/sources.list.d/*.list",
+        "/etc/apt/sources.list.d/*.sources",
+        "/etc/yum.repos.d/*.repo",
+        "/etc/yum.conf",
+        "/etc/dnf/dnf.conf",
+        "/etc/zypp/repos.d/*.repo"
+      ],
+      "module": "package_sources",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "system_state"
+  ]
+}

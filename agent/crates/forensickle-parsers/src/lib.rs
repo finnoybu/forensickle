@@ -35,6 +35,7 @@ mod browser_traces;
 mod cabinet;
 mod certificates;
 mod linux_certificates;
+mod linux_package_config;
 mod cfb;
 mod claude_desktop;
 mod claude_desktop_conversations;
@@ -811,6 +812,8 @@ static PARSERS: &[&dyn Parser] = &[
     &servicing_logs::DismLog,
     &certificates::CertificateStores,
     &linux_certificates::LinuxCertificates,
+    &linux_package_config::PackageSources,
+    &linux_package_config::PackageHooks,
     &app_databases::WINDOWS_NOTIFICATIONS,
     &app_databases::NOTIFICATION_HANDLERS,
     &app_databases::DIAGNOSTIC_DATA_EVENTS,

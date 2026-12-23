@@ -2558,6 +2558,21 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux package sources and package manager hooks (2026-12-23)
+
+Two new Linux artifacts. `package_sources` reads apt's sources (the
+one-line `.list` form and the newer `.sources` stanzas) and the `.repo`
+files of dnf, yum and zypper. `package_hooks` reads the commands apt runs
+around its operations (`Pre-Invoke`, `Post-Invoke`, `Pre-Install-Pkgs`),
+the actions of dnf's and yum's post-transaction plugin and of dnf5's,
+the plugins' settings and the files of plugin code. On Debian 13, with a
+lab source marked `trusted=yes` and two lab hooks added, the 4 commands
+are the 4 that `apt-config dump` gives, and the 4 sources give the 6
+suites that `apt-get update --print-uris` would fetch. On Rocky 9, with a
+lab repository with `gpgcheck=0` and a lab action added, the 40
+repositories agree with `dnf repolist all` by name and by whether each
+is enabled, and the plugin files with the folders they are in.
+
 ### SSH private keys (2026-12-23)
 
 `ssh_keys` reads every file of each person's `.ssh` folder that holds a

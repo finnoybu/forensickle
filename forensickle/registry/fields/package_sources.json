@@ -1,0 +1,93 @@
+{
+  "artifact_id": "package_sources",
+  "row": "One row for each repository a package manager is set to install from.",
+  "columns": {
+    "path": {
+      "description": "The sources file this row was read from, by its full path on the machine.",
+      "example": "/etc/apt/sources.list.d/debian.sources"
+    },
+    "name": {
+      "description": "The name of that file, without its folder.",
+      "example": "debian.sources"
+    },
+    "file_accessed": {
+      "description": "When the source file was last opened, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the source file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the source file in bytes.",
+      "example": 412
+    },
+    "line": {
+      "description": "The line the source starts on, counted from 1.",
+      "example": 1
+    },
+    "manager": {
+      "description": "Which package manager the source is for: `apt`, `yum` (the `.repo` files in `/etc/yum.repos.d`, which dnf and yum both read), `dnf` (`dnf.conf`) or `zypper`.",
+      "example": "apt"
+    },
+    "repo_id": {
+      "description": "Of a `.repo` file, the section's name in brackets, by which the package manager knows the repository.",
+      "example": "epel"
+    },
+    "repo_name": {
+      "description": "Of a `.repo` file, the repository's `name=`.",
+      "example": "Extra Packages for Enterprise Linux 9"
+    },
+    "enabled": {
+      "description": "False where the source is turned off: apt's `Enabled: no`, a `.repo` file's `enabled=0`. A line commented out in apt's one-line form is not a source and gives no row.",
+      "example": true
+    },
+    "types": {
+      "description": "apt's `deb` (packages) and `deb-src` (source code); zypper's `type=`.",
+      "example": [
+        "deb",
+        "deb-src"
+      ]
+    },
+    "uris": {
+      "description": "Where packages are fetched from: apt's addresses, and a `.repo` file's `baseurl`, `mirrorlist` and `metalink`. Variables such as `$releasever` are given as written.",
+      "example": [
+        "https://deb.debian.org/debian"
+      ]
+    },
+    "suites": {
+      "description": "apt's suites, the release the packages are for.",
+      "example": [
+        "trixie",
+        "trixie-updates"
+      ]
+    },
+    "components": {
+      "description": "apt's components, the parts of the release.",
+      "example": [
+        "main",
+        "contrib"
+      ]
+    },
+    "signed_by": {
+      "description": "The keys the source's packages must be signed with: apt's `signed-by` (key files or fingerprints, or a key written into the stanza, kept whole), a `.repo` file's `gpgkey`. Empty where the source names none, and apt then accepts any key it trusts.",
+      "example": [
+        "/usr/share/keyrings/debian-archive-keyring.gpg"
+      ]
+    },
+    "signature_check": {
+      "description": "False where the packages' signatures are not checked: apt's `trusted=yes` or `allow-insecure=yes`, a `.repo` file's `gpgcheck=0`. True where a `.repo` file sets `gpgcheck=1`. Empty where the source does not say, and the manager's own default applies.",
+      "example": false
+    },
+    "options": {
+      "description": "Every other setting of the source, as written.",
+      "example": {
+        "arch": "amd64"
+      }
+    },
+    "error": {
+      "description": "What could not be read. Empty when all of it was.",
+      "example": null
+    }
+  }
+}
