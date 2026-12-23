@@ -5,7 +5,7 @@ import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import './tokens.css';
 const { title, description, site = 'docs', version } = Astro.props;
-const WWW = import.meta.env.PUBLIC_WWW_URL || 'https://www.forensickle.com';
+const WWW = import.meta.env.PUBLIC_WWW_URL || 'https://forensickle.com';
 const DOCS = import.meta.env.PUBLIC_DOCS_URL || 'https://docs.forensickle.com';
 const www = site === 'www' ? '' : WWW;
 const docs = site === 'docs' ? '' : DOCS;

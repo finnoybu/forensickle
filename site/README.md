@@ -4,7 +4,7 @@ Two static sites, built from this folder:
 
 | Folder | Site | What it is |
 | --- | --- | --- |
-| `www/` | www.forensickle.com | What Forensickle is, how it works and how to get it |
+| `www/` | forensickle.com | What Forensickle is, how it works and how to get it |
 | `docs/` | docs.forensickle.com | The reference: a page for every artifact, by category, by system, and every column |
 | `shared/` | both | The look they share: colours, type, the header and footer |
 | `scripts/` | | `build_data.py`, which gathers what the pages say |
