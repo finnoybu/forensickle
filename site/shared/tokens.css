@@ -69,7 +69,10 @@ table.t td.col { font-family: var(--mono); color: var(--good-fg); white-space: n
 .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 10px 20px; border-radius: 8px; font-weight: 600; text-decoration: none; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.primary:hover { color: var(--accent-ink); filter: brightness(1.08); }
-.site-header { border-bottom: 1px solid var(--line); }
+/* The header stays at the top as the page scrolls, so the way around is
+   always in reach. A place jumped to within a page stops below it. */
+.site-header { border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 50; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); }
+html { scroll-padding-top: 88px; }
 .site-header .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding-block: 14px; }
 .site-header nav { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 15px; font-weight: 500; }
 .site-header nav a { color: var(--text); text-decoration: none; padding-block: 10px; }
@@ -110,6 +113,7 @@ table.t td.col { font-family: var(--mono); color: var(--good-fg); white-space: n
 .menu .shut { display: none; }
 .site-header[data-open] .menu .open { display: none; }
 .site-header[data-open] .menu .shut { display: block; }
+@media (max-width: 860px) { html { scroll-padding-top: 132px; } }
 @media (max-width: 860px) {
   .site-header .bar { gap: 10px 12px; padding-block: 10px; }
   .site-header .brand { margin-right: auto; }
@@ -123,6 +127,7 @@ table.t td.col { font-family: var(--mono); color: var(--good-fg); white-space: n
 }
 @media print {
   .site-header, .site-footer, .side, .toc, .theme, .search { display: none !important; }
+  html { scroll-padding-top: 0; }
   body { background: #fff; color: #000; font-size: 11pt; }
   a { color: #000; text-decoration: underline; }
 }
