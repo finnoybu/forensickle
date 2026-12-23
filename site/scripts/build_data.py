@@ -159,8 +159,12 @@ def main() -> int:
         sys.exit(f"error: no agent at {args.agent}; build it first")
 
     version = ask(args.agent, "--version").split()[1]
-    # 0.4.324 is a build of 0.4: the sites speak of the release.
-    release = ".".join(version.split(".")[:2]) + ".0"
+    # The agent says 0.4.324, a build of 0.4 numbered by its commits. The
+    # sites speak of the release, which is the workspace's own version.
+    manifest = (ROOT / "agent" / "Cargo.toml").read_text(encoding="utf-8")
+    release = re.search(r'^version\s*=\s*"([^"]+)"', manifest, re.M).group(1)
+    if release.split(".")[:2] != version.split(".")[:2]:
+        sys.exit(f"error: the agent is a build of {version} and the workspace says {release}; build the agent again")
 
     schema = {p: json.loads(ask(args.agent, "schema", "--platform", p)) for p in PLATFORMS}
     profiles: dict[str, dict[str, str]] = {p: {} for p in PLATFORMS}
