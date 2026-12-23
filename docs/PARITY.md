@@ -2556,6 +2556,27 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux process modules (2026-12-23)
+
+`process_modules` is read on Linux from each process's
+`/proc/<pid>/maps`: one row for each file mapped into it, its parts put
+together as on a Mac. On Debian 13, two lab processes were started
+first: `sleep` with a copy of a system library preloaded and then
+deleted, and `sleep` run from a `memfd_create` file. The collection, as
+root, gave 1,307 rows for 45 processes, and the maps of each were then
+read again separately:
+
+- 41 processes had the same files. One differed: the `sudo` that ran the
+  check, which had become another program in between. Three had exited.
+- The preloaded library was given as `/tmp/libz-lab.so (deleted)`, and
+  the program run from memory as `/memfd:lab-payload (deleted)`. Its
+  process name was `3`, the number of the descriptor it was run through,
+  which is what the kernel keeps.
+- Ordinary deleted entries were there too: PostgreSQL's shared memory
+  (`/dev/zero (deleted)`, `/SYSV00060f00 (deleted)`) and udev's
+  database, replaced by an update while udev had it open.
+- Kernel threads, which have no memory of their own, give no rows.
+
 ### Linux network interfaces, neighbours and routes (2026-12-23)
 
 `network_interfaces`, `arp_cache` and `routing_table` were read on

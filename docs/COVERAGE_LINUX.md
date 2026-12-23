@@ -44,9 +44,9 @@ Each item is one of:
 
 | | Covered | Windows or macOS only | Not covered | Out of scope |
 |---|---|---|---|---|
-| Velociraptor's own Linux artifacts (63) | 33 | 1 | 8 | 21 |
+| Velociraptor's own Linux artifacts (63) | 34 | 0 | 8 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 27 | 0 | 3 | 31 |
-| osquery tables that Linux has (169) | 57 | 9 | 74 | 29 |
+| osquery tables that Linux has (169) | 58 | 8 | 74 | 29 |
 | UAC artifacts for Linux (350) | 118 | 20 | 186 | 26 |
 | ForensicArtifacts definitions for Linux (244) | 99 | 10 | 132 | 3 |
 
@@ -83,8 +83,9 @@ In the order they are proposed:
    `logins.json`; it was empty on the test machine and is not read. If
    Firefox begins to keep sign-ins there, it will need a reader. The ARP
    and neighbour table, the routing table and the network interfaces were
-   added the same day, from `/sys`, `/proc` and the kernel. Still to do:
-   each process's mapped files (`/proc/<pid>/maps`); USB devices from
+   added the same day, from `/sys`, `/proc` and the kernel, and each
+   process's mapped files from `/proc/<pid>/maps`. Still to do: USB
+   devices from
    `/sys`; the CA certificates the system trusts; users' SSH private
    keys; AnyDesk's trace file; Codex and Copilot CLI sessions; pip and
    npm packages. openSUSE keeps the sign-in database at
@@ -161,7 +162,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `Sys.Crontab` | Covered: `cron_jobs`, with users' crontabs under `/var/spool/cron/crontabs` (Debian), `/var/spool/cron` (Red Hat, Fedora) and `/var/spool/cron/tabs` (SUSE) since 2026-12-23. `/var/at/tabs` is BSD's |
 | `Sys.Groups` | Covered: `local_groups` |
 | `Sys.LastUserLogin` | Covered in part: `login_records`, wtmp and wtmpdb. wtmpdb is read at `/var/log/wtmp.db`; `/var/lib/wtmpdb/wtmp.db`, where openSUSE keeps it, is not read (on Debian 13 it is a link to the first) |
-| `Sys.Maps` | Windows and macOS only: `process_modules`. `open_files` gives each process's open files, not what is mapped into it |
+| `Sys.Maps` | Covered: `process_modules`, each file mapped into each process, with deleted and memory-only files marked (since 2026-12-23) |
 | `Sys.Pslist` | Covered: `process_list`, with the hashes of the file each process runs |
 | `Sys.SUID` | Covered: `file_listing` (full profile) gives every file's mode with the set-user and set-group bits. `setuid_programs`, which looks only in the program folders, is macOS only |
 | `Sys.Services` | Covered in part: `systemd_services`, the unit files and the links that enable them. What `systemctl` says of each now (loaded, active, running) is not given |
@@ -277,12 +278,11 @@ Out of scope:
   for set-user programs does not find. It can be read with the file's
   extended attributes during `file_listing`, or over the program folders.
 
-The Windows and macOS only rows are Linux gaps too: `process_modules`
-has no Linux source. `arp_cache` and `network_interfaces` were given one
-on 2026-12-23.
-`browser_extensions` and `browser_cache` were given one on 2026-12-23.
+`browser_extensions`, `browser_cache`, `arp_cache`, `network_interfaces`
+and `process_modules`, here Windows and macOS only at first, were given a
+Linux source on 2026-12-23.
 
-Counts. Velociraptor's own (63): Covered 33 / Windows or macOS only 1 /
+Counts. Velociraptor's own (63): Covered 34 / Windows or macOS only 0 /
 Not covered 8 / Out of scope 21. The exchange (61): Covered 27 / Windows
 or macOS only 0 / Not covered 3 / Out of scope 31.
 
@@ -327,7 +327,7 @@ tables are counted, though each needs its build option.
 | `npm_packages` | macOS only: `software_packages` |
 | `os_version` | Covered: `system_info` |
 | `platform_info` | Not covered: low (firmware vendor, version and date in `/sys/class/dmi/id/bios_*`) |
-| `process_memory_map` | Windows and macOS only: `process_modules` |
+| `process_memory_map` | Covered in part: `process_modules` (since 2026-12-23), the files mapped. Memory with no file behind it is not listed |
 | `process_open_sockets` | Covered in part: `network_connections`, TCP and UDP with the owning process. Unix sockets are not listed |
 | `processes` | Covered: `process_list` |
 | `python_packages` | macOS only: `software_packages` |
@@ -467,7 +467,7 @@ Out of scope:
   `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
   logging settings.
 
-Counts: Covered 57 (12 of them in part) / Windows or macOS only 9 /
+Counts: Covered 58 (13 of them in part) / Windows or macOS only 8 /
 Not covered 74 (8 worth adding, 27 maybe, 39 low) / Out of scope 29.
 
 ## UAC
@@ -611,7 +611,7 @@ or a database, but that is not counted as covering anything here.
 | `process/deleted` | Covered in part: `process_list` says when a running program is no longer on disk and hashes the file that runs; `open_files` marks deleted files held open. The program and the files are not copied out |
 | `process/hash_running_processes`, `process/ps`, `process/pstree`, `process/top` | Covered: `process_list` |
 | `process/lsof` | Covered: `open_files`, with files deleted while open marked |
-| `process/procfs_information` | Covered in part: `process_list` (program, working folder, command line, state), `open_files`, `process_environment`, and `/proc/modules` in `kernel_modules`. Not read: memory maps, each process's mounts, its stack, and the check for processes hidden from `ps` |
+| `process/procfs_information` | Covered in part: `process_list` (program, working folder, command line, state), `open_files`, `process_environment`, and `/proc/modules` in `kernel_modules`. Not read: each process's mounts, its stack, and the check for processes hidden from `ps` |
 | `storage/arcstat`, `storage/iscsiadm`, `storage/lvdisplay`, `storage/lvs`, `storage/mdadm`, `storage/pvdisplay`, `storage/pvesm`, `storage/pvs`, `storage/vgdisplay`, `storage/vgs`, `storage/zfs` | Not covered, low: volume managers and storage |
 | `storage/blkid`, `storage/fdisk`, `storage/ls_dev_disk`, `storage/lsblk` | Windows only: `physical_disks`, `partition_table` |
 | `storage/btrfs` | macOS only: `volume_snapshots`. Btrfs snapshots and deleted subvolumes are not read |

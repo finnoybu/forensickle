@@ -96,6 +96,7 @@ const LINUX_TRIAGE: &[&str] = &[
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[
     "routing_table",
+    "process_modules",
     "systemd_journal",
     "syslog",
     "auth_log",
