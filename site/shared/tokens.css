@@ -99,7 +99,18 @@ html { scroll-padding-top: 88px; }
 .search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--text); font: inherit; font-size: 15px; }
 .theme { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .site-footer { border-top: 1px solid var(--line); margin-top: 72px; }
-.site-footer .bar { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-block: 28px; font-size: 14px; color: var(--text-quiet); }
+/* The footer: what the site is at the left, its links at the right. On
+   a narrow screen the links come first, each on a line of its own
+   width, and the sentence beneath. */
+.site-footer .bar { display: flex; flex-direction: row-reverse; align-items: baseline; justify-content: space-between; gap: 16px 40px; padding-block: 28px; font-size: 14px; color: var(--text-quiet); }
+.site-footer .links { display: flex; flex-wrap: nowrap; flex: none; justify-content: flex-end; gap: 10px 24px; }
+.site-footer .links a { white-space: nowrap; }
+.site-footer .about { margin: 0; max-width: 44em; min-width: 0; }
+@media (max-width: 860px) {
+  .site-footer .bar { flex-direction: column; align-items: flex-start; gap: 18px; padding-block: 24px; }
+  .site-footer .links { flex-wrap: wrap; flex: initial; justify-content: flex-start; gap: 4px 22px; }
+  .site-footer .links a { padding-block: 8px; }
+}
 .crumbs { font-size: 14px; color: var(--text-quiet); display: flex; flex-wrap: wrap; gap: 8px; }
 .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-quiet); }
 /* The theme switch shows what a press gives: a sun while the page is
