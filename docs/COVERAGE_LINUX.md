@@ -48,7 +48,7 @@ Each item is one of:
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 67 | 2 | 71 | 29 |
 | UAC artifacts for Linux (350) | 136 | 13 | 176 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 112 | 3 | 126 | 3 |
+| ForensicArtifacts definitions for Linux (244) | 113 | 3 | 125 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -115,7 +115,8 @@ In the order they are proposed:
    of the account files (`local_accounts`, `local_groups`), the SSH
    sign-in files (`shell_configs`), static pods and k3s's manifests
    (`kubernetes_manifests`), `binfmt_misc` handlers (`binfmt_handlers`),
-   and udev rules (`udev_rules`).
+   udev rules (`udev_rules`), and the scripts network tools run as an
+   interface changes (`network_hook_scripts`).
 5. **Server logs.** Apache, nginx and Tomcat, the usual record of a
    break-in to a Linux server; and the logs of the AWS and Azure agents,
    which keep the commands run on the machine from the cloud's console.
@@ -873,7 +874,7 @@ covered, and are left out of the counts.
 | `LinuxFstab` | Covered: `mount_info` |
 | `LinuxGrubConfiguration` | Not covered, maybe: how the kernel is started, and with what options |
 | `LinuxHostnameFile` | Covered: `system_info` |
-| `LinuxIfUpDownScripts` | Not covered, worth adding: scripts run whenever an interface comes up or goes down |
+| `LinuxIfUpDownScripts` | Covered: `network_hook_scripts`, with NetworkManager's, networkd-dispatcher's, dhclient's and ppp's too (since 2026-12-23) |
 | `LinuxInitrdFiles` | Not covered, maybe: a whole image, nothing to parse without unpacking it |
 | `LinuxIssueFile` | Not covered, low |
 | `LinuxKerberosConfiguration` | Not covered, maybe: Kerberos settings |
@@ -1032,7 +1033,7 @@ Out of scope:
 - `LinuxIfUpDownScripts`: `/etc/network/if-up.d/*`,
   `/etc/network/if-down.d/*` (with `if-pre-up.d` and `if-post-down.d`).
   Run as root each time an interface comes up or goes down: a known
-  place for persistence.
+  place for persistence. Done: `network_hook_scripts`.
 - `LinuxUdevRules`: `/etc/udev/rules.d/*`, `/usr/lib/udev/rules.d/*`
   (and `/lib/udev/rules.d`, `/run/udev/rules.d`). A rule with `RUN+=`
   runs a program as root on a device event, at every start: a known
@@ -1049,4 +1050,4 @@ Out of scope:
   are the record of exploitation, of web shells being used, and of
   data taken.
 
-Counts: Covered 112 (93 whole, 19 in part) / Windows or macOS only 3 / Not covered 126 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 113 (94 whole, 19 in part) / Windows or macOS only 3 / Not covered 125 / Out of scope 3. Groups, not counted: 24.

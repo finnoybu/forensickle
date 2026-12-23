@@ -1,0 +1,16 @@
+{
+  "artifact_id": "network_hook_scripts",
+  "summary": "The scripts Linux runs as root each time a network interface or connection comes up or goes down.",
+  "what": [
+    "Each way Linux brings up its network can run scripts as it does: ifupdown on Debian and Ubuntu servers, NetworkManager on desktops and RHEL, networkd-dispatcher with systemd-networkd, dhclient when it gets an address, and ppp for dial-up and some VPNs.",
+    "Forensickle gives you each such script, with what runs it, on which event, whether its name is one the runner will run, and what it says."
+  ],
+  "why": [
+    "A script in one of these folders runs as root at every start and each time the network changes. It is a known place to keep a backdoor, and few people look there.",
+    "dhclient's hooks are read into its own shell, so one runs even if it is not executable."
+  ],
+  "notes": [
+    "Packages ship several of these (OpenSSH, Postfix, chrony, ethtool and others). Look first at scripts no package explains, at those changed recently, and at content that fetches or starts something.",
+    "Whether a script is executable is not given here; File Listing has each file's mode."
+  ]
+}

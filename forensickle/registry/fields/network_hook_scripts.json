@@ -1,0 +1,54 @@
+{
+  "artifact_id": "network_hook_scripts",
+  "row": "One row for each script a network tool runs when an interface or connection changes.",
+  "columns": {
+    "path": {
+      "description": "The script, by its full path.",
+      "example": "/etc/network/if-up.d/openssh-server"
+    },
+    "name": {
+      "description": "The script's name, without its folder.",
+      "example": "openssh-server"
+    },
+    "file_accessed": {
+      "description": "When the script was last opened, as the file system has it. A script that runs at every start is opened then.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the script's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the script in bytes.",
+      "example": 1124
+    },
+    "runner": {
+      "description": "What runs it: `ifupdown`, `networkmanager`, `networkd_dispatcher` (for systemd-networkd), `dhclient`, `ppp` or `network_scripts` (RHEL's older network service).",
+      "example": "ifupdown"
+    },
+    "event": {
+      "description": "When it runs, from its folder: `pre-up`, `up`, `down` and `post-down` for ifupdown; `any` (every event), `pre-up`, `pre-down` or `no-wait` for NetworkManager; the link's state for networkd-dispatcher (`routable`, `off` and the like); `enter` or `exit` for dhclient's hooks, `any` for RHEL's `dhclient.d`; the script's name for ppp.",
+      "example": "up"
+    },
+    "name_runs": {
+      "description": "False where the runner passes the file over for its name. For the files of a `.d` folder, run-parts, which ifupdown, ppp and Debian's dhclient use, runs only names made of letters, digits, `_` and `-`, so `x.sh` is not run. NetworkManager passes over hidden files and leftovers such as `.dpkg-old` and `.rpmnew`. RHEL's dhclient reads only the `.sh` files of `dhclient.d`. A runner also needs the file to be executable, except dhclient, which reads its hooks into its own shell; File Listing shows the mode.",
+      "example": true
+    },
+    "interpreter": {
+      "description": "The interpreter named on the script's first line.",
+      "example": "/bin/sh"
+    },
+    "lines": {
+      "description": "The number of lines that say something: not blank, not only a comment.",
+      "example": 14
+    },
+    "content": {
+      "description": "The script as written.",
+      "example": "#!/bin/sh\n..."
+    },
+    "error": {
+      "description": "What could not be read. Empty when all of it was.",
+      "example": null
+    }
+  }
+}

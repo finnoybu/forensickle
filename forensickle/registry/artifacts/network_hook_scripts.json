@@ -1,0 +1,54 @@
+{
+  "artifact_id": "network_hook_scripts",
+  "display_name": "Network Hook Scripts",
+  "category": "Persistence",
+  "description": "The scripts network tools run as root when an interface or connection changes: ifupdown's if-up.d and like folders, NetworkManager's dispatcher scripts, networkd-dispatcher's, dhclient's enter and exit hooks, ppp's ip-up and ip-down, and RHEL's ifup-local. Each with what runs it, on which event, whether its name is one the runner runs, and its content.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 60,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/network/if-pre-up.d/*",
+        "/etc/network/if-up.d/*",
+        "/etc/network/if-down.d/*",
+        "/etc/network/if-post-down.d/*",
+        "/etc/NetworkManager/dispatcher.d/*",
+        "/etc/NetworkManager/dispatcher.d/*/*",
+        "/usr/lib/NetworkManager/dispatcher.d/*",
+        "/usr/lib/NetworkManager/dispatcher.d/*/*",
+        "/etc/networkd-dispatcher/*/*",
+        "/usr/lib/networkd-dispatcher/*/*",
+        "/etc/dhcp/dhclient-enter-hooks.d/*",
+        "/etc/dhcp/dhclient-exit-hooks.d/*",
+        "/etc/dhcp/dhclient-enter-hooks",
+        "/etc/dhcp/dhclient-exit-hooks",
+        "/etc/dhcp/dhclient.d/*",
+        "/etc/ppp/ip-up",
+        "/etc/ppp/ip-down",
+        "/etc/ppp/ipv6-up",
+        "/etc/ppp/ipv6-down",
+        "/etc/ppp/ip-pre-up",
+        "/etc/ppp/ip-up.local",
+        "/etc/ppp/ip-down.local",
+        "/etc/ppp/ipv6-up.local",
+        "/etc/ppp/ipv6-down.local",
+        "/etc/ppp/ip-up.d/*",
+        "/etc/ppp/ip-down.d/*",
+        "/etc/ppp/ipv6-up.d/*",
+        "/etc/ppp/ipv6-down.d/*",
+        "/sbin/ifup-local",
+        "/sbin/ifdown-local",
+        "/usr/sbin/ifup-local",
+        "/usr/sbin/ifdown-local"
+      ],
+      "module": "network_hook_scripts",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "network"
+  ]
+}

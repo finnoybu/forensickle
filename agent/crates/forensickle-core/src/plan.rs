@@ -96,6 +96,7 @@ const LINUX_TRIAGE: &[&str] = &[
     "kubernetes_manifests",
     "binfmt_handlers",
     "udev_rules",
+    "network_hook_scripts",
 ];
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[

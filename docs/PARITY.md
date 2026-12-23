@@ -2558,6 +2558,21 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux network hook scripts (2026-12-23)
+
+`network_hook_scripts` gives the scripts ifupdown, NetworkManager,
+networkd-dispatcher, dhclient and ppp run as an interface or connection
+changes, and RHEL's `ifup-local`, with whether the runner runs a file of
+that name. On Debian 13 and Ubuntu 24.04, the scripts are those `find`
+lists in those folders, and for each folder run-parts runs, the scripts
+whose name runs and that are executable are those `run-parts --test`
+lists: a made-up `lab` in `if-up.d` is listed and `lab.sh` beside it is
+not. On Rocky 9 and CentOS 7 the scripts are those of NetworkManager's
+dispatcher, RHEL's `dhclient.d` and ppp's scripts. RHEL's own
+`run-parts` is another program, with other rules, but ifupdown, which
+the rule is for, is Debian's. ppp's `.local` files, which RHEL's
+`ip-up` and `ip-down` call, are read too.
+
 ### Linux udev rules (2026-12-23)
 
 `udev_rules` gives each rule of each udev rules file, with what it
