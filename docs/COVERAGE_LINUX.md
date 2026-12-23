@@ -46,8 +46,8 @@ Each item is one of:
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 34 | 0 | 8 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 27 | 0 | 3 | 31 |
-| osquery tables that Linux has (169) | 58 | 8 | 74 | 29 |
-| UAC artifacts for Linux (350) | 118 | 20 | 186 | 26 |
+| osquery tables that Linux has (169) | 59 | 7 | 74 | 29 |
+| UAC artifacts for Linux (350) | 119 | 19 | 186 | 26 |
 | ForensicArtifacts definitions for Linux (244) | 99 | 10 | 132 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -84,9 +84,8 @@ In the order they are proposed:
    Firefox begins to keep sign-ins there, it will need a reader. The ARP
    and neighbour table, the routing table and the network interfaces were
    added the same day, from `/sys`, `/proc` and the kernel, and each
-   process's mapped files from `/proc/<pid>/maps`. Still to do: USB
-   devices from
-   `/sys`; the CA certificates the system trusts; users' SSH private
+   process's mapped files from `/proc/<pid>/maps`, and the USB devices
+   attached, from `/sys`. Still to do: the CA certificates the system trusts; users' SSH private
    keys; AnyDesk's trace file; Codex and Copilot CLI sessions; pip and
    npm packages. openSUSE keeps the sign-in database at
    `/var/lib/wtmpdb/wtmp.db`, which `login_records` does not yet name.
@@ -409,7 +408,7 @@ tables are counted, though each needs its build option.
 | `suid_bin` | Covered: `file_listing` (full profile), whose `mode` keeps the set-user and set-group bits, with every program hashed |
 | `system_controls` | Not covered: worth adding |
 | `ulimit_info` | Not covered: low |
-| `usb_devices` | Windows and macOS only: `usb_devices` |
+| `usb_devices` | Covered: `usb_devices`, the devices attached now (since 2026-12-23) |
 | `intel_me_info` | Not covered: low |
 
 Out of scope:
@@ -467,7 +466,7 @@ Out of scope:
   `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
   logging settings.
 
-Counts: Covered 58 (13 of them in part) / Windows or macOS only 8 /
+Counts: Covered 59 (13 of them in part) / Windows or macOS only 7 /
 Not covered 74 (8 worth adding, 27 maybe, 39 low) / Out of scope 29.
 
 ## UAC
@@ -584,7 +583,7 @@ or a database, but that is not counted as covering anything here.
 | `hardware/dmidecode` | Covered in part: `system_info` gives the maker, model and hardware UUID. The rest of the tables are not read |
 | `hardware/hwinfo`, `hardware/lshw`, `hardware/lspci` | Not covered, low: hardware |
 | `hardware/lsscsi` | Windows only: `scsi_devices` |
-| `hardware/lsusb` | macOS and Windows only: `usb_devices` |
+| `hardware/lsusb` | Covered: `usb_devices` (since 2026-12-23) |
 | `network/arp` | Covered: `arp_cache` (since 2026-12-23) |
 | `network/conntrack` | Not covered, worth adding |
 | `network/firewall-cmd`, `network/iptables`, `network/ip6tables`, `network/nft`, `network/ufw` | Covered in part: `firewall_rules` reads the rules the machine loads as it starts (iptables' saved sets, nftables, firewalld, ufw). The rules in the kernel now are not read |
@@ -747,7 +746,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   `file_listing` already walks every file and gives flags on macOS.
 
-Counts (350 items): Covered 118 (58 of them in part) / Windows or macOS only 20 / Not covered 186 / Out of scope 26.
+Counts (350 items): Covered 119 (58 of them in part) / Windows or macOS only 19 / Not covered 186 / Out of scope 26.
 
 ## ForensicArtifacts
 

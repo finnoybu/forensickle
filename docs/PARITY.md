@@ -2556,6 +2556,19 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux USB devices (2026-12-23)
+
+`usb_devices` is read on Linux from `/sys/bus/usb/devices`: the devices
+attached at the moment of collection, as on a Mac. On Ubuntu 24.04
+(kernel 6.8), a USB controller, a made-up USB stick with the serial
+number `LAB0123456789` and a tablet were added to the running virtual
+machine. The collection gave 4 devices, the two buses' own hubs and the
+two added, and each agreed with `lsusb -v` on its vendor and product
+numbers, version, class, USB version, its own maker, product and serial
+strings, and with `lsusb -t` on its speed and driver (`usb-storage`,
+`usbhid`). The Debian 13 machine runs Debian's cloud kernel, which has no
+USB support and no `/sys/bus/usb` to read.
+
 ### Linux process modules (2026-12-23)
 
 `process_modules` is read on Linux from each process's

@@ -95,11 +95,11 @@
       "example": "2026-03-04 10:02:17 UTC"
     },
     "vendor_id": {
-      "description": "The device's vendor number, as four hex digits, in capitals on Windows and small letters on macOS. On Windows, empty for a hub or other key not named that way.",
+      "description": "The device's vendor number, as four hex digits, in capitals on Windows and small letters on macOS and Linux. On Windows, empty for a hub or other key not named that way.",
       "example": "1A2B"
     },
     "product_id": {
-      "description": "The device's product number, as four hex digits, in capitals on Windows and small letters on macOS. On Windows, empty for a hub or other key not named that way.",
+      "description": "The device's product number, as four hex digits, in capitals on Windows and small letters on macOS and Linux. On Windows, empty for a hub or other key not named that way.",
       "example": "3C4D"
     },
     "interface": {
@@ -111,48 +111,58 @@
       "example": "Port_#0003.Hub_#0001"
     },
     "product": {
-      "description": "On macOS, the product name the device gives.",
+      "description": "On macOS and Linux, the product name the device gives.",
       "example": "Example Disk"
     },
     "vendor": {
-      "description": "On macOS, the vendor name the device gives.",
+      "description": "On macOS and Linux, the vendor name the device gives.",
       "example": "Example Works"
     },
     "device_version": {
-      "description": "On macOS, the device's own version number, written out from binary-coded decimal.",
+      "description": "On macOS and Linux, the device's own version number, written out from binary-coded decimal.",
       "example": "1.02"
     },
     "device_class": {
-      "description": "On macOS, the device's USB class number. 0 means each interface says its own.",
+      "description": "On macOS and Linux, the device's USB class number. 0 means each interface says its own.",
       "example": "0"
     },
     "device_subclass": {
-      "description": "On macOS, the device's USB subclass number.",
+      "description": "On macOS and Linux, the device's USB subclass number.",
       "example": "0"
     },
     "device_protocol": {
-      "description": "On macOS, the device's USB protocol number.",
+      "description": "On macOS and Linux, the device's USB protocol number.",
       "example": "0"
     },
     "location_id": {
-      "description": "On macOS, where on the bus the device is, as eight hex digits. The same port gives the same number.",
+      "description": "On macOS, where on the bus the device is, as eight hex digits. The same port gives the same number. On Linux, the kernel's name for where the device is: the bus, then each port along the way (`1-1.2`), or `usb1` for a bus's own hub.",
       "example": "01120000"
     },
     "address": {
-      "description": "On macOS, the device's number on the bus.",
+      "description": "On macOS and Linux, the device's number on the bus.",
       "example": "4"
     },
     "speed": {
-      "description": "On macOS, the speed the device is attached at: `low`, `full`, `high`, `super` or `super_plus`.",
+      "description": "On macOS and Linux, the speed the device is attached at: `low`, `full`, `high`, `super` or `super_plus`.",
       "example": "super"
     },
     "usb_version": {
-      "description": "On macOS, the version of USB the device speaks.",
+      "description": "On macOS and Linux, the version of USB the device speaks.",
       "example": "3.20"
     },
     "session_id": {
       "description": "On macOS, the kernel's number for this attachment of the device.",
       "example": "123456789"
+    },
+    "removable": {
+      "description": "On Linux, whether the port is one a device can be taken from, as the kernel judges it from the machine's firmware: `removable`, `fixed` or `unknown`.",
+      "example": "removable"
+    },
+    "drivers": {
+      "description": "On Linux, the drivers the device's interfaces are bound to: `usb-storage` for storage, `usbhid` for a keyboard, mouse or other input, `hub` for a hub, and so on.",
+      "example": [
+        "usb-storage"
+      ]
     }
   }
 }
