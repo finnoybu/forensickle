@@ -4,6 +4,7 @@ description = "Forensickle artifact parsers: one implementation, run on the endp
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 forensickle-core = { path = "../forensickle-core" }

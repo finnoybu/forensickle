@@ -347,6 +347,8 @@ impl LiveCollector for OpenFiles {
                 let target = target.display().to_string();
                 let info = std::fs::read_to_string(format!("{base}/fdinfo/{fd}")).ok();
                 let metadata = std::fs::metadata(&link).ok();
+                // Added to on Unix only, where the metadata says more.
+                #[cfg_attr(not(unix), allow(unused_mut))]
                 let mut entry = open_entry(pid, name.as_deref(), fd, &target, info.as_deref());
                 if let Some(metadata) = metadata {
                     #[cfg(unix)]

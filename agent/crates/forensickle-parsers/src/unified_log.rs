@@ -705,7 +705,7 @@ impl Clock {
 }
 
 /// One value a record carries for its wording.
-enum Item {
+pub(crate) enum Item {
     /// A number, as its bytes.
     Number(Vec<u8>),
     Text(String),

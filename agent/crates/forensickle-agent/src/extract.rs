@@ -62,6 +62,8 @@ struct Listed {
     /// The times it had on the endpoint, in UTC epoch milliseconds.
     modified: Option<i64>,
     accessed: Option<i64>,
+    /// Set on Windows only: elsewhere a program cannot set it.
+    #[cfg_attr(not(windows), allow(dead_code))]
     created: Option<i64>,
 }
 

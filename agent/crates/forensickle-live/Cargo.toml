@@ -4,6 +4,7 @@ description = "Forensickle live-state collectors: data that only exists on a run
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
 
 [dependencies]
 forensickle-core = { path = "../forensickle-core" }

@@ -30,7 +30,7 @@
 //! The screen lock is asked of the system's keybag, as the Security
 //! settings do; a period as large as the system can hold means the
 //! lock is off.
-#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#![cfg_attr(not(target_os = "macos"), allow(dead_code, unused_imports))]
 
 use std::path::Path;
 

@@ -27,7 +27,9 @@ pub(crate) struct Bolt<'a> {
     data: &'a [u8],
     page_size: usize,
     root: u64,
-    /// The transaction the meta page in use was written by.
+    /// The transaction the meta page in use was written by. Nothing reads
+    /// it yet but the tests, which check the newer meta page is the one used.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(crate) txid: u64,
 }
 
