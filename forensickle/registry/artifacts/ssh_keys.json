@@ -2,7 +2,7 @@
   "artifact_id": "ssh_keys",
   "display_name": "SSH Keys Held",
   "category": "Remote Access",
-  "description": "The public keys in each person's .ssh folder, each with its fingerprint: a public key there says the person holds the private one. Private keys are not collected.",
+  "description": "The SSH keys in each person's `.ssh` folder. Each public key, with its type, comment and fingerprint. Each private key described, not given: its format, whether a passphrase protects it and how, and where the format keeps them in the open its type, fingerprint and comment. The key file itself is kept in the package when the profile asks for a copy.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -10,14 +10,14 @@
   "platforms": {
     "macos": {
       "source_paths": [
-        "~/.ssh/*.pub"
+        "~/.ssh/*"
       ],
       "module": "ssh_keys",
       "source_type": "file"
     },
     "linux": {
       "source_paths": [
-        "~/.ssh/*.pub"
+        "~/.ssh/*"
       ],
       "module": "ssh_keys",
       "source_type": "file"

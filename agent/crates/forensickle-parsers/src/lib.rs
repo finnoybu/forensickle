@@ -158,6 +158,7 @@ mod services;
 mod servicing_logs;
 mod sessions;
 mod shell_history;
+mod ssh_private;
 mod shellbags;
 mod shellitem;
 mod shim_databases;

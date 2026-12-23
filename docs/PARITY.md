@@ -2558,6 +2558,21 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### SSH private keys (2026-12-23)
+
+`ssh_keys` reads every file of each person's `.ssh` folder that holds a
+key, private keys included, on Linux and macOS. A private key is
+described and not given: its format, whether a passphrase protects it,
+its cipher and key derivation, and where OpenSSH's or PuTTY's format
+keeps them in the open, its type, fingerprint and comment. The key file
+is kept in the package when the profile asks. On Debian 13, four keys of
+a person (OpenSSH with and without a passphrase, an older PEM key and a
+PKCS #8 key from OpenSSL) and one of root's were made. Whether each has
+a passphrase agrees with `ssh-keygen -y -P ''`, which is UAC's test, and
+each fingerprint with `ssh-keygen -l`, including that of the key behind
+a passphrase. No result holds a private key's text; the key files are in
+the package's sources.
+
 ### Linux file flags and capabilities (2026-12-23)
 
 `file_listing` gives on Linux the flags `lsattr` shows (`immutable`,

@@ -22,10 +22,16 @@
 //! `volume_name` and `volume_uuid` say what it was called and which
 //! volume it was on.
 //!
-//! `ssh_keys`: one entry for each public key in a person's `.ssh`
-//! folder: `key_type`, `key`, `comment` and `fingerprint`. A public key
-//! there says the person holds the private one. Private keys are not
-//! collected.
+//! `ssh_keys`: one entry for each key in a person's `.ssh` folder, public
+//! or private (`kind`). Of a public key: `key_type`, `key`, `comment`
+//! and `fingerprint`. Of a private key, not the key itself, which the
+//! package keeps as a file when the profile asks; its `format`
+//! (`openssh`, `pem`, `pkcs8`, `putty`);
+//! whether it is `encrypted` with a passphrase, and the `cipher`, `kdf`
+//! and `kdf_rounds` that protect it; and where the format keeps them in
+//! the open, its type, public key, fingerprint and comment (see
+//! `ssh_private`). The folder's other files (`authorized_keys`,
+//! `known_hosts`, `config`) are other artifacts' and give nothing here.
 //!
 //! `messages`: one entry for each message in Messages.
 //!   message_id, guid      the message's number and identifier
@@ -303,7 +309,8 @@ impl Parser for FinderRecents {
     }
 }
 
-fields!(KEY_FIELDS: "key_type", "key", "comment", "fingerprint");
+fields!(KEY_FIELDS: "kind", "key_type", "key", "comment", "fingerprint", "format", "encrypted",
+    "cipher", "kdf", "kdf_rounds");
 
 pub struct SshKeys;
 
@@ -323,6 +330,36 @@ impl Parser for SshKeys {
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         let mut entries = Vec::new();
         for source in sources {
+            let name = source
+                .original_path
+                .rsplit(['/', '\\'])
+                .next()
+                .unwrap_or("");
+            if !name.ends_with(".pub") {
+                // Any other file of the folder may be a private key, by
+                // what it holds. One that cannot be read is said to be so
+                // where its name is a key's.
+                let bytes = match bytes_of(source) {
+                    Ok(bytes) => bytes,
+                    Err(why) if name.starts_with("id_") || name.ends_with(".ppk") => {
+                        let mut entry = begin(source, KEY_FIELDS);
+                        entry.insert("kind".into(), json!("private"));
+                        entry.insert("error".into(), json!(why.to_string()));
+                        entries.push(Value::Object(entry));
+                        continue;
+                    }
+                    Err(_) => continue,
+                };
+                let text = String::from_utf8_lossy(&bytes);
+                if crate::ssh_private::is_private_key(&text) {
+                    let mut entry = begin(source, KEY_FIELDS);
+                    if let Err(why) = crate::ssh_private::read(&text, &mut entry) {
+                        entry.insert("error".into(), json!(why));
+                    }
+                    entries.push(Value::Object(entry));
+                }
+                continue;
+            }
             let text = text_of(source)?;
             for line in text
                 .lines()
@@ -335,6 +372,7 @@ impl Parser for SshKeys {
                 let mut entry = begin(source, KEY_FIELDS);
                 match (kind, key) {
                     (Some(kind), Some(key)) => {
+                        entry.insert("kind".into(), json!("public"));
                         entry.insert("key_type".into(), json!(kind));
                         entry.insert("key".into(), json!(key));
                         entry.insert(
@@ -1101,6 +1139,112 @@ mod tests {
             (&json!("Plans"), &json!("Macintosh HD"))
         );
         assert!(entries[1]["error"].is_string());
+    }
+
+    /// Keys made for the test with `ssh-keygen`, for made-up names; the
+    /// second's passphrase is `lab-pass`.
+    const OPEN_KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
+QyNTUxOQAAACCJerRSqXwMQiDw/Wqqk2vFsiN+TAoaQIM+l1uvfaq7bwAAAJgRRbP6EUWz
++gAAAAtzc2gtZWQyNTUxOQAAACCJerRSqXwMQiDw/Wqqk2vFsiN+TAoaQIM+l1uvfaq7bw
+AAAECytPcjRQard/ic8D6uUqXkD4PjTkxObdGE+tnKk0Sld4l6tFKpfAxCIPD9aqqTa8Wy
+I35MChpAgz6XW699qrtvAAAAE2FkYUBleGFtcGxlLmludmFsaWQBAg==
+-----END OPENSSH PRIVATE KEY-----
+";
+    const LOCKED_KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABBT6b68Aq
+Km4t4M8y7E/jOOAAAAGAAAAAEAAABoAAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlz
+dHAyNTYAAABBBH95Lf5h8FGAP3zd3HzwaeGzzrIPsnWiIltDEurxUAjWsecxuHsFT3MYW+
+a4yo3k7ZCmpId48dKqIzCs2m3gthcAAACwgwd15BSy+0+qOwNHAI4XjEe3ru/vOQnAEPvA
+eOoQze5T8J9ojIbp/aC/qJGXZu6sCSbPgv+E5GipdOvtSeAXUsYJhcrcQ1xiVWvXj4roYn
+Ks7drh82mvvTiHYT0Jx+KJcsbQSA8kogU1znG3N1tC5Q5lYGxnAt3Mt6EEx89Kj+4hdWrq
+p50DGSaVC6N53rYD7uhvN+sKrmQTDFPHbnVErz5kdt1x+3aOVKrYxVGfzbI=
+-----END OPENSSH PRIVATE KEY-----
+";
+
+    #[test]
+    fn a_private_key_is_described_and_not_given() {
+        let file = |path: &str, text: &str| SourceFile {
+            original_path: path.into(),
+            content: crate::Content::Bytes(std::sync::Arc::new(text.as_bytes().to_vec())),
+            created: None,
+            modified: None,
+            accessed: None,
+            changed: None,
+            size: None,
+            user_sid: None,
+        };
+        let putty = "PuTTY-User-Key-File-3: ssh-ed25519\nEncryption: none\nComment: ada@example.invalid\nPublic-Lines: 2\nAAAAC3NzaC1lZDI1NTE5AAAAIIl6tFKpfAxCIPD9aqqTa8WyI35MChpAgz6XW699\nqrtv\nPrivate-Lines: 1\nAAAA\nPrivate-MAC: 00\n";
+        let entries = SshKeys
+            .parse(&[
+                file("/home/ada/.ssh/id_ed25519", OPEN_KEY),
+                file("/home/ada/.ssh/deploy", LOCKED_KEY),
+                file(
+                    "/home/ada/.ssh/old_rsa",
+                    "-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,00FF\n\nAAAA\n-----END RSA PRIVATE KEY-----\n",
+                ),
+                file("/home/ada/.ssh/cloud.pem", "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n"),
+                file("/home/ada/.ssh/lab.ppk", putty),
+                file("/home/ada/.ssh/known_hosts", "host.example.invalid ssh-ed25519 AAAA\n"),
+                file("/home/ada/.ssh/config", "Host lab\n"),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("ssh_keys", SshKeys.fields(), &entries);
+        assert_eq!(entries.len(), 5);
+        assert!(entries.iter().all(|e| e["kind"] == "private"));
+        let open = &entries[0];
+        assert_eq!(open["format"], "openssh");
+        assert_eq!(open["encrypted"], false);
+        assert_eq!(open["cipher"], "none");
+        assert_eq!(open["key_type"], "ssh-ed25519");
+        assert_eq!(open["comment"], "ada@example.invalid");
+        assert_eq!(
+            open["key"],
+            "AAAAC3NzaC1lZDI1NTE5AAAAIIl6tFKpfAxCIPD9aqqTa8WyI35MChpAgz6XW699qrtv"
+        );
+        // As `ssh-keygen -l` gives it.
+        assert_eq!(
+            open["fingerprint"],
+            "SHA256:lqP836kaRbYnFW0IgGUJyVn5OboIAFxihK+iLObKGKA"
+        );
+        let locked = &entries[1];
+        assert_eq!(locked["encrypted"], true);
+        assert_eq!(locked["cipher"], "aes256-ctr");
+        assert_eq!(locked["kdf"], "bcrypt");
+        assert_eq!(locked["kdf_rounds"], 24);
+        assert_eq!(locked["key_type"], "ecdsa-sha2-nistp256");
+        assert_eq!(
+            locked["fingerprint"],
+            "SHA256:EBmRsrle6T958TWKceo7RghFsUz8iI0u2n8Jq4WOYj8"
+        );
+        // The comment is behind the passphrase.
+        assert_eq!(locked["comment"], Value::Null);
+        assert_eq!(
+            (
+                &entries[2]["format"],
+                &entries[2]["encrypted"],
+                &entries[2]["cipher"]
+            ),
+            (&json!("pem"), &json!(true), &json!("AES-128-CBC"))
+        );
+        assert_eq!(entries[2]["key_type"], "ssh-rsa");
+        assert_eq!(
+            (&entries[3]["format"], &entries[3]["encrypted"]),
+            (&json!("pkcs8"), &json!(false))
+        );
+        let ppk = &entries[4];
+        assert_eq!(
+            (&ppk["format"], &ppk["encrypted"], &ppk["comment"]),
+            (
+                &json!("putty"),
+                &json!(false),
+                &json!("ada@example.invalid")
+            )
+        );
+        assert_eq!(ppk["fingerprint"], open["fingerprint"]);
+        // No entry carries the key's private part.
+        let all = serde_json::to_string(&entries).unwrap();
+        assert!(!all.contains("PRIVATE KEY") && !all.contains("b3BlbnNzaC1rZXktdjE"));
     }
 
     #[test]

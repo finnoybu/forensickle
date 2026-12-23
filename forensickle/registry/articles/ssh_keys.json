@@ -1,18 +1,19 @@
 {
   "artifact_id": "ssh_keys",
-  "summary": "The SSH public keys in each person's `.ssh` folder on a Mac or a Linux machine. Each one suggests the person holds the matching private key.",
+  "summary": "The SSH keys in each person's `.ssh` folder on a Mac or a Linux machine: the public keys, and the private keys with whether a passphrase protects each.",
   "what": [
     "SSH is the usual way to sign in to another machine and run commands on it. Instead of a password, a person can sign in with a key, which comes as a pair of files: a private one that stays with the person, and a public one that is handed to the machines they want to reach. Both are normally kept in a folder named `.ssh` in the person's home folder.",
-    "Forensickle reads the public key files there and gives you one row for each key, with the key's type, the comment written in it, and a short fingerprint that identifies it."
+    "Forensickle reads every file there that holds a key. A public key gives a row with its type, the comment written in it, and a short fingerprint that identifies it. A private key gives a row describing it: how the file is written, whether a passphrase protects it and how strongly, and, where the file keeps them in the open, its type, its fingerprint and its comment. The private key itself is not put in the results; when the profile keeps copies of files, the key file is in the package."
   ],
   "why": [
     "A key is a way in to other machines. The fingerprint lets you find where: if it matches a row in the Authorized Keys table of another machine, the holder of this key is allowed to sign in there.",
-    "The file's dates show when the key was made or copied in. A key that appeared recently and nobody recognises is worth a closer look."
+    "The file's dates show when the key was made or copied in. A key that appeared recently and nobody recognises is worth a closer look.",
+    "A private key with no passphrase can be used by anyone who copies the file, and that is what an intruder looks for. A private key whose fingerprint matches no public key on the machine, or one that appeared recently, is worth a closer look; so is a key found under root's home folder."
   ],
   "notes": [
-    "Private keys are not collected.",
+    "A private key's fingerprint is given for OpenSSH's own format and PuTTY's, which keep the public key in the open even behind a passphrase. For the older PEM and PKCS #8 files, the type where the header says it, and whether it is protected, are all that is given.",
     "A public key file here suggests the private key is held too, but the private half may have been moved or deleted.",
-    "A key kept under another name or in another folder, or a private key with no public file beside it, is not listed.",
+    "A key kept outside a person's `.ssh` folder is not listed.",
     "The comment is whatever was written when the key was made. Nothing checks it."
   ]
 }

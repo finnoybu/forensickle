@@ -3,7 +3,7 @@
   "row": "One row for each public key in a person's .ssh folder.",
   "columns": {
     "path": {
-      "description": "The full path of the public key file the row was read from.",
+      "description": "The full path of the key file the row was read from.",
       "example": "/Users/ada/.ssh/id_ed25519.pub"
     },
     "name": {
@@ -22,21 +22,45 @@
       "description": "The source file's size in bytes.",
       "example": "2048"
     },
+    "kind": {
+      "description": "`public` for a public key, `private` for a private key file.",
+      "example": "private"
+    },
     "key_type": {
-      "description": "The kind of key, as written.",
+      "description": "The kind of key, as written: `ssh-ed25519`, `ssh-rsa`, `ecdsa-sha2-nistp256`. Of a private key in the older PEM format, `ssh-rsa`, `ssh-dss` or `ecdsa` from its header; empty for PKCS #8, which does not say it outside the key.",
       "example": "ssh-ed25519"
     },
     "key": {
-      "description": "The public key itself, in base64 as written.",
+      "description": "The public key itself, in base64 as written. Of a private key, the public key OpenSSH and PuTTY store beside it in the open, so that it can be matched to `authorized_keys` on other machines; empty for the other formats.",
       "example": "AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
     },
     "comment": {
-      "description": "What follows the key on the line, most often a user and host. Empty if nothing does.",
+      "description": "Of a public key, what follows the key on the line, most often a user and host. Of a private key, the comment stored in it: in OpenSSH's format only when there is no passphrase, since it is kept behind it; in PuTTY's always.",
       "example": "ada@laptop"
     },
     "fingerprint": {
-      "description": "The key's SHA-256 fingerprint, written as `ssh-keygen -l` prints it.",
+      "description": "The key's SHA-256 fingerprint, written as `ssh-keygen -l` prints it. Given for a private key in OpenSSH's or PuTTY's format, passphrase or not.",
       "example": "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "format": {
+      "description": "Of a private key, how the file is written: `openssh` (what `ssh-keygen` writes since OpenSSH 7.8), `pem` (the older `BEGIN RSA PRIVATE KEY` and the like), `pkcs8` (`BEGIN PRIVATE KEY`, as cloud consoles and OpenSSL give keys) or `putty` (a `.ppk`).",
+      "example": "openssh"
+    },
+    "encrypted": {
+      "description": "Of a private key, true if a passphrase protects it. A key without one can be used by whoever has the file.",
+      "example": false
+    },
+    "cipher": {
+      "description": "Of a private key, the cipher its passphrase protects it with, `none` if there is no passphrase: `aes256-ctr`, `AES-128-CBC`. Not known for an encrypted PKCS #8 file, which says only that it is protected.",
+      "example": "aes256-ctr"
+    },
+    "kdf": {
+      "description": "Of a private key, how the passphrase is made into a key: `bcrypt` for OpenSSH's own format, `Argon2id` and the like for PuTTY's version 3, `none` without a passphrase.",
+      "example": "bcrypt"
+    },
+    "kdf_rounds": {
+      "description": "Of a private key, how many rounds of `kdf` are run (OpenSSH's `ssh-keygen -a`, PuTTY's passes). More rounds make a passphrase slower to guess.",
+      "example": 16
     }
   }
 }

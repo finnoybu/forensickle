@@ -44,10 +44,10 @@ Each item is one of:
 
 | | Covered | Windows or macOS only | Not covered | Out of scope |
 |---|---|---|---|---|
-| Velociraptor's own Linux artifacts (63) | 36 | 0 | 6 | 21 |
+| Velociraptor's own Linux artifacts (63) | 37 | 0 | 5 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 27 | 0 | 3 | 31 |
 | osquery tables that Linux has (169) | 65 | 2 | 73 | 29 |
-| UAC artifacts for Linux (350) | 127 | 13 | 184 | 26 |
+| UAC artifacts for Linux (350) | 128 | 13 | 184 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 106 | 3 | 132 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -88,7 +88,8 @@ In the order they are proposed:
    attached, from `/sys`. Users' SSH public keys, AnyDesk's trace files,
    Codex and Copilot CLI sessions, and the packages npm and Python's
    installer put in shared folders followed, and the certificate
-   authorities the system trusts. Still to do: users' SSH private keys.
+   authorities the system trusts, and users' SSH private keys, described
+   and not given, with whether a passphrase protects each.
    The
    sign-in database at `/var/lib/wtmpdb/wtmp.db`, where openSUSE keeps
    it, is read since the same day.
@@ -156,7 +157,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `RHEL.Packages` | Covered: `installed_packages`, from the RPM database. Velociraptor asks `dnf` or `yum` |
 | `Ssh.AuthorizedKeys` | Covered: `authorized_keys` |
 | `Ssh.KnownHosts` | Covered: `known_hosts` |
-| `Ssh.PrivateKeys` | Not covered, maybe. Private keys in `.ssh` and whether each is encrypted. `ssh_keys` reads the public keys and leaves the private ones |
+| `Ssh.PrivateKeys` | Covered: `ssh_keys`, each private key in `.ssh` with its format, whether a passphrase protects it and how, and its type and fingerprint where the format keeps them in the open (since 2026-12-23). The key itself is kept as a file when the profile asks, not given in the results |
 | `SuSE.Packages` | Covered: `installed_packages`, from the RPM database. Velociraptor asks `zypper` |
 | `Sys.ACPITables` | Not covered, low |
 | `Sys.BashHistory` | Covered: `shell_history`. Velociraptor greps the history files; its default pattern gives every line |
@@ -284,8 +285,8 @@ Out of scope:
 and `process_modules`, here Windows and macOS only at first, were given a
 Linux source on 2026-12-23.
 
-Counts. Velociraptor's own (63): Covered 36 / Windows or macOS only 0 /
-Not covered 6 / Out of scope 21. The exchange (61): Covered 27 / Windows
+Counts. Velociraptor's own (63): Covered 37 / Windows or macOS only 0 /
+Not covered 5 / Out of scope 21. The exchange (61): Covered 27 / Windows
 or macOS only 0 / Not covered 3 / Out of scope 31.
 
 ## osquery
@@ -340,7 +341,7 @@ tables are counted, though each needs its build option.
 | `system_info` | Covered in part: `system_info` (host name, vendor, model, hardware UUID, CPU, memory). Not read: serial numbers and board details |
 | `uptime` | Covered: `system_info` (`boot_time`) |
 | `user_groups` | Covered: `local_groups` (members), `local_accounts` (primary group) |
-| `user_ssh_keys` | Covered in part: `ssh_keys` reads the public key beside each private key; the private keys themselves and whether each is encrypted are not read (since 2026-12-23) |
+| `user_ssh_keys` | Covered: `ssh_keys`, the private keys and whether each is encrypted, with their type (since 2026-12-23) |
 | `users` | Covered: `local_accounts` |
 | `vscode_extensions` | Not covered: worth adding |
 | `ycloud_instance_metadata` | Not covered: maybe. Asked of the cloud's metadata service |
@@ -469,7 +470,7 @@ Out of scope:
   `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
   logging settings.
 
-Counts: Covered 65 (15 of them in part) / Windows or macOS only 2 /
+Counts: Covered 65 (14 of them in part) / Windows or macOS only 2 /
 Not covered 73 (8 worth adding, 26 maybe, 39 low) / Out of scope 29.
 
 ## UAC
@@ -652,13 +653,14 @@ or a database, but that is not counted as covering anything here.
 | `memory_dump/coredump` | Covered in part: `crash_reports` describes systemd-coredump's core files and apport's reports. ABRT's, kdump's and those in `/var/core` are not read, and the dumps themselves are not taken |
 | `system/getcap` | Covered: `file_listing`, `capabilities` (since 2026-12-23) |
 | `system/immutable_files` | Covered: `file_listing`, `flags` (since 2026-12-23) |
+| `ssh/private_keys_with_null_passphrases` | Covered: `ssh_keys`, `encrypted` false for a private key with no passphrase, and its public key where the format keeps it (since 2026-12-23) |
 | `system/suid`, `system/sgid` | Covered: `file_listing` (full profile), each file's mode with the set-user and set-group bits |
 
 Out of scope:
 
 - **Running another tool.** `chkrootkit/chkrootkit`, `osquery/osquery`.
 - **Hunting for a pattern.** `files/logs/advanced_log_search`,
-  `ssh/private_keys_with_null_passphrases`, `system/hidden_files`,
+  `system/hidden_files`,
   `system/hidden_directories`, `system/world_writable_files`,
   `system/world_writable_directories`, `system/group_writable_files`,
   `system/group_writable_directories`, `system/user_name_unknown_files`,
@@ -750,7 +752,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 127 (59 of them in part) / Windows or macOS only 13 / Not covered 184 / Out of scope 26.
+Counts (350 items): Covered 128 (59 of them in part) / Windows or macOS only 13 / Not covered 184 / Out of scope 25.
 
 ## ForensicArtifacts
 
