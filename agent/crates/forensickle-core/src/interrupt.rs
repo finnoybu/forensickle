@@ -30,10 +30,14 @@ pub fn watch() -> &'static AtomicBool {
 /// away when it does: the flag is also set when the console window is
 /// closed, and the process is then held for a few seconds, until
 /// `finished` is called, so that the putting away is done. Windows allows
-/// no longer than that; elsewhere closing the window is not seen.
+/// no longer than that. Elsewhere a terminal that closes hangs the process
+/// up, and that, or being asked to end, sets the flag the same way; the
+/// process is not ended for it, so it is not held.
 pub fn watch_with_close() -> &'static AtomicBool {
     CLOSE_WAITS.store(true, SeqCst);
-    watch()
+    let flag = watch();
+    imp::install_close();
+    flag
 }
 
 /// Says that what was to be done after the flag was set is done, to
@@ -91,6 +95,9 @@ mod imp {
             SetConsoleCtrlHandler(Some(handler), 1);
         }
     }
+
+    /// The handler above already sees the console closing.
+    pub fn install_close() {}
 }
 
 #[cfg(unix)]
@@ -110,7 +117,21 @@ mod imp {
         // SAFETY: `handler` is a function of the signature asked for, and
         // lives as long as the process.
         unsafe {
-            libc::signal(libc::SIGINT, handler as libc::sighandler_t);
+            libc::signal(libc::SIGINT, handler as *const () as libc::sighandler_t);
+        }
+    }
+
+    /// A hang-up (the terminal closed) or a request to end: the flag is
+    /// set, every time, and the process goes on to put its work away.
+    extern "C" fn closed(_: libc::c_int) {
+        super::ASKED.store(true, super::SeqCst);
+    }
+
+    pub fn install_close() {
+        // SAFETY: as in `install`.
+        unsafe {
+            libc::signal(libc::SIGHUP, closed as *const () as libc::sighandler_t);
+            libc::signal(libc::SIGTERM, closed as *const () as libc::sighandler_t);
         }
     }
 }
@@ -118,6 +139,7 @@ mod imp {
 #[cfg(not(any(unix, windows)))]
 mod imp {
     pub fn install() {}
+    pub fn install_close() {}
 }
 
 #[cfg(test)]

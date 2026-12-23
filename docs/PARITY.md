@@ -2555,6 +2555,31 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Version 0.4.1 on eight Linux systems (2026-12-23)
+
+The standard Linux build of 0.4.1 (`dev` `bd797a2`) was built on Debian 13,
+where the workspace's tests and the comparison tools' own tests pass, and
+run with each built-in profile as root on virtual machines of Debian 13,
+Ubuntu 24.04, Rocky Linux 8, 9 and 10, CentOS 7, openSUSE Leap 15.6 and
+Fedora 45: 24 packages.
+
+- Every collection ended with success, and no artifact failed or gave an
+  error entry. A full collection took 6 to 30 seconds.
+- Every entry was read back out of the packages, 1,224,604 of them, and
+  each artifact holds as many as its manifest says.
+  `parity/check_package.py` finds every kept source with the SHA-256 the
+  manifest records (triage keeps none, so there is nothing to check).
+- `view` wrote a report for each, and served the largest to a browser on
+  the same machine.
+
+What it found, and what was changed for it: the index `view` makes to
+serve a large package holds the package's entries and was left in the
+temporary folder when the terminal closed or the process was asked to
+end, where only Ctrl-C removed it; and it could be read by every account
+on the machine, the temporary folder on Linux being shared. A hang-up or a
+request to end now stops the serving as Ctrl-C does, and the index is
+removed; its files are made readable by their owner only.
+
 ### A Kubernetes cluster's store (`kubernetes_objects`, 2026-12-21)
 
 Checked on Ubuntu 24.04 running k3s 1.37 (its SQLite database, kine),

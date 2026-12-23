@@ -117,6 +117,24 @@ fn own_file(database: &Path, table: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
+/// Opens a database of the index, made first as a file only its owner may
+/// read: the index holds the package's entries, and the temporary folder
+/// it is in may be shared by everyone on the machine.
+fn open_private(path: &Path) -> rusqlite::Result<Connection> {
+    let made = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path);
+    #[cfg(unix)]
+    if made.is_ok() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let _ = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600));
+    }
+    drop(made);
+    Connection::open(path)
+}
+
 /// Every file an index is made of: the database, then each database beside
 /// it.
 fn index_files(database: &Path) -> Vec<PathBuf> {
@@ -509,7 +527,7 @@ fn index(
     for file in index_files(database) {
         let _ = std::fs::remove_file(file);
     }
-    let mut db = Connection::open(database).map_err(failed)?;
+    let mut db = open_private(database).map_err(failed)?;
     db.execute_batch(UNSAFE_BUT_QUICK).map_err(failed)?;
     db.execute_batch(
         "CREATE TABLE meta (artifact TEXT PRIMARY KEY, described TEXT NOT NULL,
@@ -637,7 +655,7 @@ fn index_large(
         .map_err(|e| format!("cannot open {}: {e}", package.display()))?;
     let mut archive = zip::ZipArchive::new(BufReader::new(file))
         .map_err(|e| format!("{} is not a Forensickle package: {e}", package.display()))?;
-    let mut db = Connection::open(own_file(database, &large.table))
+    let mut db = open_private(&own_file(database, &large.table))
         .map_err(|e| format!("the viewer's database: {e}"))?;
     db.execute_batch(UNSAFE_BUT_QUICK)
         .map_err(|e| format!("the viewer's database: {e}"))?;
@@ -2056,6 +2074,14 @@ mod tests {
             again("made-up-hash-of-another"),
             ["this package was indexed before; using that index"]
         );
+
+        // Only its owner may read the index: it holds the package's entries.
+        #[cfg(unix)]
+        for file in index_files(&database) {
+            use std::os::unix::fs::PermissionsExt as _;
+            let mode = std::fs::metadata(&file).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600, "{}", file.display());
+        }
 
         // One that has lost rows since it was made is made again.
         let table = &large_table;
