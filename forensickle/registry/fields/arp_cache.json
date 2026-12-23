@@ -27,7 +27,7 @@
       "example": "reachable"
     },
     "is_router": {
-      "description": "True if the neighbour has said it routes traffic.",
+      "description": "True if the neighbour has said it routes traffic. On Linux this is known for IPv6 neighbours only.",
       "example": "false"
     },
     "is_unreachable": {
@@ -43,16 +43,28 @@
       "example": "en0"
     },
     "permanent": {
-      "description": "On macOS, true for an entry that has no expiry time.",
+      "description": "On macOS, true for an entry that has no expiry time. On Linux, true for an entry set by hand, which the kernel keeps until it is removed.",
       "example": "false"
     },
     "expires": {
-      "description": "On macOS, when the kernel will drop the entry. Empty for a permanent one.",
+      "description": "On macOS, when the kernel will drop the entry. Empty for a permanent one, and always empty on Linux, which keeps no such time.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "flags": {
-      "description": "On macOS, the entry's route flags by name, such as `up`, `host`, `static`, `was_cloned`, `router`.",
+      "description": "On macOS, the entry's route flags by name, such as `up`, `host`, `static`, `was_cloned`, `router`. On Linux, the entry's state and flags by name: `reachable`, `stale`, `delay`, `probe`, `incomplete`, `failed`, `no_arp`, `permanent`, and `router` or `proxy`.",
       "example": "up, host, was_cloned"
+    },
+    "last_used": {
+      "description": "On Linux, when the entry was last used to send something, worked out from how long before the collection the kernel says it was.",
+      "example": 1798049100000
+    },
+    "last_confirmed": {
+      "description": "On Linux, when the neighbour was last confirmed to be there, worked out the same way.",
+      "example": 1798049090000
+    },
+    "last_updated": {
+      "description": "On Linux, when the entry last changed, worked out the same way.",
+      "example": 1798049000000
     }
   }
 }

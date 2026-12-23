@@ -18,6 +18,7 @@ pub mod event_messages;
 mod exe;
 mod file_listing;
 mod handles;
+mod linux_network;
 mod linux_state;
 mod mac_checks;
 mod mac_files;
@@ -253,6 +254,9 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &linux_state::SystemInfo,
     &linux_state::OpenFiles,
     &linux_state::ProcessEnvironment,
+    &linux_network::LinuxInterfaces,
+    &linux_network::LinuxNeighbours,
+    &linux_network::LinuxRoutes,
     &mac_network::MacInterfaces,
     &mac_network::MacNeighbours,
     &mac_network::RoutingTable,

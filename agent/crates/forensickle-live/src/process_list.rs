@@ -457,6 +457,7 @@ fn pid_info<T>(pid: u32, flavor: libc::c_int) -> Option<T> {
 
 /// The kernel's name for a kind of processor.
 #[cfg(any(target_os = "macos", test))]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn cpu_type_name(kind: i32) -> String {
     match kind {
         7 => "i386".into(),

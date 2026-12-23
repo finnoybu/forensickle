@@ -297,7 +297,7 @@ fn switch(setting: &str, on: bool, safe: bool, meaning: &str) -> Value {
 /// What the kernel's values say of its protections: each with its
 /// name, whether a number other than `safe` weakens the machine, and
 /// what it is.
-#[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const KERNEL_SETTINGS: [(&str, Option<i64>, &str); 6] = [
     (
         "kern.bootargs",
