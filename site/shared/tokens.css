@@ -114,6 +114,24 @@ html { scroll-padding-top: 88px; }
   .site-footer .about { order: 2; }
   .site-footer .copy { order: 3; padding-top: 14px; border-top: 1px solid var(--line-soft); }
 }
+.crumbs { font-size: 14px; color: var(--text-quiet); display: flex; flex-wrap: wrap; gap: 8px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--text-quiet); }
+/* The theme switch shows what a press gives: a sun while the page is
+   dark, a moon while it is light. */
+.theme .to-dark { display: none; }
+:root[data-theme="light"] .theme .to-light { display: none; }
+:root[data-theme="light"] .theme .to-dark { display: block; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .theme .to-light { display: none; }
+  :root:not([data-theme]) .theme .to-dark { display: block; }
+}
+/* The header on a narrow screen: the logo, the theme switch and a menu
+   button in one row, the docs' search beneath, and the links folded
+   away until the button is pressed. Without scripting they stay shown. */
+.menu { display: none; width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); align-items: center; justify-content: center; cursor: pointer; }
+.menu .shut { display: none; }
+.site-header[data-open] .menu .open { display: none; }
+.site-header[data-open] .menu .shut { display: block; }
 @media (max-width: 860px) { html { scroll-padding-top: 132px; } }
 @media (max-width: 860px) {
   .site-header .bar { display: flex; flex-wrap: wrap; gap: 10px 12px; padding-block: 10px; }
