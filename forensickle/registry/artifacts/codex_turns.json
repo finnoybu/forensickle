@@ -25,6 +25,15 @@
       ],
       "module": "codex_turns",
       "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.codex/thread_history_*.sqlite",
+        "~/.codex/thread_history_*.sqlite-journal",
+        "~/.codex/thread_history_*.sqlite-wal"
+      ],
+      "module": "codex_turns",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

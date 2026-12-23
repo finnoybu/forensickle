@@ -46,9 +46,9 @@ Each item is one of:
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 34 | 0 | 8 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 27 | 0 | 3 | 31 |
-| osquery tables that Linux has (169) | 59 | 7 | 74 | 29 |
-| UAC artifacts for Linux (350) | 119 | 19 | 186 | 26 |
-| ForensicArtifacts definitions for Linux (244) | 99 | 10 | 132 | 3 |
+| osquery tables that Linux has (169) | 63 | 3 | 74 | 29 |
+| UAC artifacts for Linux (350) | 125 | 13 | 186 | 26 |
+| ForensicArtifacts definitions for Linux (244) | 105 | 4 | 132 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -85,9 +85,10 @@ In the order they are proposed:
    and neighbour table, the routing table and the network interfaces were
    added the same day, from `/sys`, `/proc` and the kernel, and each
    process's mapped files from `/proc/<pid>/maps`, and the USB devices
-   attached, from `/sys`. Still to do: the CA certificates the system trusts; users' SSH private
-   keys; AnyDesk's trace file; Codex and Copilot CLI sessions; pip and
-   npm packages. openSUSE keeps the sign-in database at
+   attached, from `/sys`. Users' SSH public keys, AnyDesk's trace files,
+   Codex and Copilot CLI sessions, and the packages npm and Python's
+   installer put in shared folders followed. Still to do: the CA
+   certificates the system trusts, and users' SSH private keys. openSUSE keeps the sign-in database at
    `/var/lib/wtmpdb/wtmp.db`, which `login_records` does not yet name.
 2. **The file system's own marks on a file.** `file_listing` gives no
    flags on Linux beyond `dot`: the immutable and append-only flags
@@ -153,7 +154,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `RHEL.Packages` | Covered: `installed_packages`, from the RPM database. Velociraptor asks `dnf` or `yum` |
 | `Ssh.AuthorizedKeys` | Covered: `authorized_keys` |
 | `Ssh.KnownHosts` | Covered: `known_hosts` |
-| `Ssh.PrivateKeys` | Not covered, maybe. Private keys in `.ssh` and whether each is encrypted. `ssh_keys` (macOS only) reads the public keys and leaves the private ones |
+| `Ssh.PrivateKeys` | Not covered, maybe. Private keys in `.ssh` and whether each is encrypted. `ssh_keys` reads the public keys and leaves the private ones |
 | `SuSE.Packages` | Covered: `installed_packages`, from the RPM database. Velociraptor asks `zypper` |
 | `Sys.ACPITables` | Not covered, low |
 | `Sys.BashHistory` | Covered: `shell_history`. Velociraptor greps the history files; its default pattern gives every line |
@@ -323,13 +324,13 @@ tables are counted, though each needs its build option.
 | `listening_ports` | Covered in part: `network_connections`, TCP and UDP. Unix sockets are not listed |
 | `logged_in_users` | Covered: `login_records` (`utmp`) |
 | `memory_devices` | Not covered: low |
-| `npm_packages` | macOS only: `software_packages` |
+| `npm_packages` | Covered: `software_packages`, the packages npm installed for every user (since 2026-12-23) |
 | `os_version` | Covered: `system_info` |
 | `platform_info` | Not covered: low (firmware vendor, version and date in `/sys/class/dmi/id/bios_*`) |
 | `process_memory_map` | Covered in part: `process_modules` (since 2026-12-23), the files mapped. Memory with no file behind it is not listed |
 | `process_open_sockets` | Covered in part: `network_connections`, TCP and UDP with the owning process. Unix sockets are not listed |
 | `processes` | Covered: `process_list` |
-| `python_packages` | macOS only: `software_packages` |
+| `python_packages` | Covered: `software_packages`, the distributions in the shared folders, `~/.local` and pipx (since 2026-12-23) |
 | `routes` | Covered in part: `routing_table` (since 2026-12-23), the main table. The routes of other tables are not read |
 | `secureboot` | Not covered: maybe |
 | `ssh_configs` | Covered: `ssh_config` |
@@ -337,7 +338,7 @@ tables are counted, though each needs its build option.
 | `system_info` | Covered in part: `system_info` (host name, vendor, model, hardware UUID, CPU, memory). Not read: serial numbers and board details |
 | `uptime` | Covered: `system_info` (`boot_time`) |
 | `user_groups` | Covered: `local_groups` (members), `local_accounts` (primary group) |
-| `user_ssh_keys` | macOS only: `ssh_keys` |
+| `user_ssh_keys` | Covered in part: `ssh_keys` reads the public key beside each private key; the private keys themselves and whether each is encrypted are not read (since 2026-12-23) |
 | `users` | Covered: `local_accounts` |
 | `vscode_extensions` | Not covered: worth adding |
 | `ycloud_instance_metadata` | Not covered: maybe. Asked of the cloud's metadata service |
@@ -391,7 +392,7 @@ tables are counted, though each needs its build option.
 | `docker_version` | Not covered: low |
 | `docker_volume_labels`, `docker_volumes` | Not covered: low |
 | `extended_attributes` | Not covered: maybe. `file_listing` gives the file system's flags (immutable, append only), not extended attributes such as `security.capability` |
-| `homebrew_packages` | macOS only: `software_packages` |
+| `homebrew_packages` | Covered: `software_packages`, Homebrew on Linux under `/home/linuxbrew` (since 2026-12-23) |
 | `interface_ipv6` | Covered: `network_interfaces` (since 2026-12-23) |
 | `known_hosts` | Covered: `known_hosts` |
 | `last` | Covered: `login_records` (`wtmp`, `btmp`, `lastlog`, `wtmpdb`) |
@@ -466,7 +467,7 @@ Out of scope:
   `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
   logging settings.
 
-Counts: Covered 59 (13 of them in part) / Windows or macOS only 7 /
+Counts: Covered 63 (14 of them in part) / Windows or macOS only 3 /
 Not covered 74 (8 worth adding, 27 maybe, 39 low) / Out of scope 29.
 
 ## UAC
@@ -489,10 +490,10 @@ or a database, but that is not counted as covering anything here.
 | `chkrootkit/hidden_etc_ld_so_preload` | Covered in part: `ld_preload` reads `/etc/ld.so.preload` through the file system. UAC also reads it from the raw disk with `debugfs` or `xfs_db`, so a rootkit that hides the file cannot hide it; Forensickle does not |
 | `files/applications/ai_tools/amp`, `files/applications/ai_tools/codebuff`, `files/applications/ai_tools/cursor`, `files/applications/ai_tools/droid`, `files/applications/ai_tools/goose`, `files/applications/ai_tools/hermes`, `files/applications/ai_tools/kilo`, `files/applications/ai_tools/kimi`, `files/applications/ai_tools/kiro`, `files/applications/ai_tools/openclaw`, `files/applications/ai_tools/opencode`, `files/applications/ai_tools/pi_agent`, `files/applications/ai_tools/qwen` | Not covered, maybe: AI tools Forensickle reads on no platform |
 | `files/applications/ai_tools/claude_code` | Covered in part: the `claude_code_` artifacts (transcripts, sessions, prompt history, tool results, memory notes, plans, file history, shell snapshots, settings backups) and the sign-in in `ai_tool_credentials`. Not read: `settings.json` with its hooks, `~/.claude.json`, and the plugins folder with the plugins' hooks |
-| `files/applications/ai_tools/codex` | macOS and Windows only: the `codex_` artifacts. On Linux only `auth.json` is read, in `ai_tool_credentials` |
-| `files/applications/ai_tools/copilot` | macOS and Windows only: the `copilot_cli_` artifacts. Copilot Chat's transcripts in VS Code's storage are read on no platform |
+| `files/applications/ai_tools/codex` | Covered: the `codex_` artifacts (since 2026-12-23) |
+| `files/applications/ai_tools/copilot` | Covered in part: the `copilot_cli_` artifacts (since 2026-12-23). Copilot Chat's transcripts in VS Code's storage are read on no platform |
 | `files/applications/ai_tools/gemini` | Covered in part: `ai_tool_credentials` reads `~/.gemini/oauth_creds.json`. The chats, prompt history and checkpoints are not read |
-| `files/applications/anydesk` | macOS and Windows only: `anydesk` |
+| `files/applications/anydesk` | Covered: `anydesk`, the trace files in `~/.anydesk`, `/etc/anydesk` and `/var/log` (since 2026-12-23) |
 | `files/applications/ark`, `files/applications/dolphin`, `files/applications/dragon_player`, `files/applications/gwenview`, `files/applications/katesession`, `files/applications/okular`, `files/applications/kde_mru` | Not covered, maybe: the recent files of KDE programs |
 | `files/applications/aspera_connect`, `files/applications/filezilla`, `files/applications/synology_drive`, `files/applications/qnap_qsync` | Not covered, maybe: file transfer and sync |
 | `files/applications/atftp`, `files/applications/calc` | Not covered, low: history files of little-used programs |
@@ -545,7 +546,7 @@ or a database, but that is not counted as covering anything here.
 | `files/ssh/config` | Covered: `ssh_config` |
 | `files/ssh/environment`, `files/ssh/rc` | Not covered, worth adding |
 | `files/ssh/known_hosts` | Covered: `known_hosts` |
-| `files/ssh/public_keys` | macOS only: `ssh_keys`. On Linux only the machine's own keys are read, in `ssh_host_keys` |
+| `files/ssh/public_keys` | Covered: `ssh_keys` (since 2026-12-23). The machine's own keys are in `ssh_host_keys` |
 | `files/system/aws_ssm_agent`, `files/system/azure_vm_agent` | Not covered, worth adding: cloud agents that run commands sent from the cloud's console |
 | `files/system/boot` | Not covered, maybe: GRUB's settings and `/boot` |
 | `files/system/cloud_init` | Not covered, worth adding |
@@ -604,7 +605,7 @@ or a database, but that is not counted as covering anything here.
 | `packages/dnf`, `packages/yum`, `packages/zypper` | Covered: `installed_packages` from RPM's database; dnf and yum history and zypper's log in `package_manager_logs` |
 | `packages/dpkg` | Covered in part: `installed_packages`. `dpkg -V` checks every file of every package; Forensickle gives the hashes of the settings files only |
 | `packages/flatpak`, `packages/snap` | Not covered, maybe |
-| `packages/npm`, `packages/pip` | macOS only: `software_packages` |
+| `packages/npm`, `packages/pip` | Covered: `software_packages` (since 2026-12-23) |
 | `packages/package_owns_file` | Not covered, maybe: which package each program belongs to. dpkg's lists of each package's files are not read |
 | `packages/rpm` | Covered in part: `installed_packages`. `rpm -V` checks every file; the file hashes RPM keeps are not given |
 | `process/deleted` | Covered in part: `process_list` says when a running program is no longer on disk and hashes the file that runs; `open_files` marks deleted files held open. The program and the files are not copied out |
@@ -746,7 +747,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   `file_listing` already walks every file and gives flags on macOS.
 
-Counts (350 items): Covered 119 (58 of them in part) / Windows or macOS only 19 / Not covered 186 / Out of scope 26.
+Counts (350 items): Covered 125 (59 of them in part) / Windows or macOS only 13 / Not covered 186 / Out of scope 26.
 
 ## ForensicArtifacts
 
@@ -765,12 +766,12 @@ covered, and are left out of the counts.
 | `ClaudeCodeData` | Covered in part: the `claude_code_` artifacts (transcripts, prompt history, plans, memory notes, helpers, file history, tool results, running sessions, shell snapshots and backups) and `ai_tool_credentials`. Not read: `~/.claude.json` (settings, MCP servers, projects) and `settings.json` |
 | `ClineData`, `ContinueData`, `CursorIDEData` | Not covered, maybe: an AI tool Forensickle reads on no platform |
 | `GeminiCLIData` | Covered in part: `ai_tool_credentials`, the sign-in file only. Sessions, history and settings are not read |
-| `GitHubCopilotData` | Windows and macOS only: the `copilot_cli_` artifacts |
+| `GitHubCopilotData` | Covered in part: the `copilot_cli_` artifacts read `~/.copilot` (since 2026-12-23). Copilot Chat's sessions in VS Code's storage are read on no platform |
 | `GooseData`, `KiroData` | Not covered, maybe: an AI tool Forensickle reads on no platform |
-| `OpenAICodexData` | Windows and macOS only: the `codex_` artifacts. On Linux only `auth.json` and the sandbox secrets are read, in `ai_tool_credentials` |
+| `OpenAICodexData` | Covered: the `codex_` artifacts (since 2026-12-23), and `auth.json` and the sandbox secrets in `ai_tool_credentials` |
 | `OpenClawData`, `OpenCodeData`, `RooCodeData`, `WindsurfData`, `ZedEditorData` | Not covered, maybe: an AI tool Forensickle reads on no platform |
 | `CrowdstrikeAgentID` | Out of scope: asks another vendor's agent |
-| `AnyDeskLogFile` | Windows and macOS only: `anydesk`. Its Linux trace file (`~/.anydesk/anydesk.trace`) is not read |
+| `AnyDeskLogFile` | Covered: `anydesk` (since 2026-12-23) |
 | `GnomeEvolution` | Not covered, maybe: mail clients (`mail_messages` reads Apple Mail only) |
 | `NodeJSPackageManagerCacheFiles` | Not covered, low |
 | `MozillaThunderbird` | Not covered, maybe: mail clients (`mail_messages` reads Apple Mail only) |
@@ -803,9 +804,9 @@ covered, and are left out of the counts.
 | `GKEDockerContainerLogs` | Covered: `docker_containers`, each line of each container's log |
 | `HadoopAppLogs`, `HadoopAppRoot`, `HadoopYarnLogs` | Not covered, low |
 | `FlatpakAppPaths` | Not covered, maybe: what is installed besides the system's packages |
-| `NpmPackagesPath`, `PythonDistInfoPath` | macOS only: `software_packages` reads globally installed npm packages and Python distributions there; on Linux it has no source |
+| `NpmPackagesPath`, `PythonDistInfoPath` | Covered: `software_packages` (since 2026-12-23) |
 | `VSCodeExtensionsPath` | Not covered, maybe: extensions can run code and are a known way in |
-| `PythonDistInfo` | macOS only: `software_packages` reads globally installed npm packages and Python distributions there; on Linux it has no source |
+| `PythonDistInfo` | Covered: `software_packages` (since 2026-12-23) |
 | `PythonEggInfo`, `PythonWheelInfo`, `RubyGems` | Not covered, low |
 | `SignalApplicationContent`, `SignalDatabase` | Not covered, maybe: Signal's database is encrypted with a key kept beside it |
 | `XChatLogs`, `JavaCacheFiles` | Not covered, low |
@@ -1025,4 +1026,4 @@ Out of scope:
   are the record of exploitation, of web shells being used, and of
   data taken.
 
-Counts: Covered 99 (81 whole, 18 in part) / Windows or macOS only 10 / Not covered 132 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 105 (86 whole, 19 in part) / Windows or macOS only 4 / Not covered 132 / Out of scope 3. Groups, not counted: 24.

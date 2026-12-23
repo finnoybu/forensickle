@@ -21,6 +21,13 @@
       ],
       "module": "codex_sandbox_logs",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.codex/.sandbox/*.log"
+      ],
+      "module": "codex_sandbox_logs",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

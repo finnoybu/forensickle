@@ -14,6 +14,13 @@
       ],
       "module": "ssh_keys",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.ssh/*.pub"
+      ],
+      "module": "ssh_keys",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

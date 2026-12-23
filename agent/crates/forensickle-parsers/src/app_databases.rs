@@ -1356,7 +1356,11 @@ impl Parser for AppDatabase {
             "grok_build_",
             "ollama_",
         ];
-        if BOTH.iter().any(|tool| self.id.starts_with(tool)) {
+        // Codex and the Copilot CLI keep them on Linux too.
+        const LINUX_TOO: [&str; 2] = ["codex_", "copilot_cli_"];
+        if LINUX_TOO.iter().any(|tool| self.id.starts_with(tool)) {
+            &[Platform::Windows, Platform::Macos, Platform::Linux]
+        } else if BOTH.iter().any(|tool| self.id.starts_with(tool)) {
             &[Platform::Windows, Platform::Macos]
         } else {
             &[Platform::Windows]

@@ -25,6 +25,15 @@
       ],
       "module": "copilot_cli_sessions",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.copilot/session-state/*/workspace.yaml",
+        "~/.copilot/session-state/*/vscode.metadata.json",
+        "~/.copilot/session-state/*/events.jsonl"
+      ],
+      "module": "copilot_cli_sessions",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

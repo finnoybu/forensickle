@@ -2556,6 +2556,31 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux: SSH public keys, AnyDesk, Codex, Copilot CLI and packages (2026-12-23)
+
+Five readers that worked on a Mac or Windows were given their Linux
+places, on Ubuntu 24.04:
+
+- `ssh_keys`: two keys made with `ssh-keygen` (Ed25519 and RSA 3072).
+  Both rows give the same key type, fingerprint and comment as
+  `ssh-keygen -l`.
+- `software_packages`: a package installed with `pip install --user` and
+  one with `npm install -g`. npm's agrees with `npm ls -g`. The Python
+  rows agree with what Python itself lists (`importlib.metadata`): 78 of
+  78 distributions, by name and version, the system's own in
+  `/usr/lib/python3/dist-packages` included. 51 of those are kept the
+  older way, in `.egg-info`, a folder or a single file, which the Linux
+  places name as well as `.dist-info`.
+- `anydesk`: AnyDesk 8.1.1 from its own repository, as a service. It
+  writes its trace to `/var/log/anydesk.trace` and `/root/.anydesk`. The
+  301 rows are the 231 and 70 lines of the two traces that begin with a
+  level; the rest are blank lines and banners of asterisks.
+- The `codex_` and `copilot_cli_` artifacts: neither tool works without
+  signing in, so a session file of each was written by hand in the
+  layout the tests use, in `~/.codex` and `~/.copilot`. Each was read
+  from the Linux home folder, with the person's name, the session and
+  every event.
+
 ### Linux USB devices (2026-12-23)
 
 `usb_devices` is read on Linux from `/sys/bus/usb/devices`: the devices

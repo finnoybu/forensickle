@@ -13,6 +13,7 @@
     "An AnyDesk address identifies an installation of AnyDesk, not a person.",
     "The log is long and mostly routine. The connection rows are the place to start.",
     "These are plain text files that AnyDesk or anyone with access can delete or edit, so a missing record does not prove there was no connection.",
-    "If AnyDesk was never installed, this table is empty."
+    "If AnyDesk was never installed, this table is empty.",
+    "On Linux the service keeps its trace in `/var/log/anydesk.trace` and its settings and connection list in `/etc/anydesk`, and each person's AnyDesk keeps its own in `~/.anydesk`. The service's own copy is under root's home folder, `/root/.anydesk`."
   ]
 }

@@ -313,7 +313,7 @@ impl Parser for SshKeys {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {

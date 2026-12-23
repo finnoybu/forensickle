@@ -98,6 +98,9 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "routing_table",
     "process_modules",
     "usb_devices",
+    "ssh_keys",
+    "anydesk",
+    "software_packages",
     "systemd_journal",
     "syslog",
     "auth_log",
@@ -728,6 +731,8 @@ mod tests {
         // files hold live sign-ins: full has them.
         let left = |id: &str| {
             id.starts_with("claude_code_")
+                || id.starts_with("codex_")
+                || id.starts_with("copilot_cli_")
                 || id.starts_with("ollama_")
                 || id == "ai_tool_credentials"
                 || id == "credential_files"

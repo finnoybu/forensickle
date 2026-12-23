@@ -25,6 +25,15 @@
       ],
       "module": "copilot_cli_store",
       "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.copilot/session-store.db",
+        "~/.copilot/session-store.db-journal",
+        "~/.copilot/session-store.db-wal"
+      ],
+      "module": "copilot_cli_store",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

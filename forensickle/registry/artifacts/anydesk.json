@@ -30,6 +30,20 @@
       ],
       "module": "anydesk",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.anydesk/*.trace",
+        "~/.anydesk/*.txt",
+        "~/.anydesk/*.conf",
+        "/etc/anydesk/*.trace",
+        "/etc/anydesk/*.conf",
+        "/etc/anydesk/*.txt",
+        "/var/log/anydesk.trace",
+        "/var/log/anydesk*.trace"
+      ],
+      "module": "anydesk",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

@@ -21,6 +21,13 @@
       ],
       "module": "copilot_cli_logs",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.copilot/logs/process-*.log"
+      ],
+      "module": "copilot_cli_logs",
+      "source_type": "file"
     }
   },
   "investigative_tags": [
