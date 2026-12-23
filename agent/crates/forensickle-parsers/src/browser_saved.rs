@@ -963,8 +963,9 @@ impl Parser for BrowserSaved {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        // The files are the same on macOS; only the folder differs.
-        &[Platform::Windows, Platform::Macos]
+        // The files are the same on macOS and Linux; only the folder
+        // differs.
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {

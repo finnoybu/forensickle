@@ -44,11 +44,11 @@ Each item is one of:
 
 | | Covered | Windows or macOS only | Not covered | Out of scope |
 |---|---|---|---|---|
-| Velociraptor's own Linux artifacts (63) | 28 | 6 | 8 | 21 |
-| Velociraptor's exchange, Linux artifacts (61) | 26 | 1 | 3 | 31 |
-| osquery tables that Linux has (169) | 49 | 17 | 74 | 29 |
-| UAC artifacts for Linux (350) | 114 | 24 | 186 | 26 |
-| ForensicArtifacts definitions for Linux (244) | 88 | 21 | 132 | 3 |
+| Velociraptor's own Linux artifacts (63) | 31 | 3 | 8 | 21 |
+| Velociraptor's exchange, Linux artifacts (61) | 27 | 0 | 3 | 31 |
+| osquery tables that Linux has (169) | 52 | 14 | 74 | 29 |
+| UAC artifacts for Linux (350) | 115 | 23 | 186 | 26 |
+| ForensicArtifacts definitions for Linux (244) | 98 | 11 | 132 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -74,10 +74,16 @@ What the counts say:
 
 In the order they are proposed:
 
-1. **Give the artifacts read on Windows or macOS a Linux location.** The
-   browsers' cookies, sign-ins, form entries, site pictures, extensions,
-   open tabs and caches, Edge and Vivaldi history; the ARP table, the
-   routing table and the network interfaces from `/proc`; each
+1. **Give the artifacts read on Windows or macOS a Linux location.** Done
+   for the browsers on 2026-12-23: their cookies, sign-ins, form entries,
+   addresses and cards, site pictures, extensions, bookmarks, open and
+   closed tabs, suggestions and caches, Edge and Vivaldi history, and
+   Edge's own records, from each browser's folder and its snap and
+   Flatpak copies. Firefox 153 also makes a `logins.db` beside
+   `logins.json`; it was empty on the test machine and is not read. If
+   Firefox begins to keep sign-ins there, it will need a reader. Still to
+   do: the ARP table, the routing table and the network interfaces from
+   `/proc`; each
    process's mapped files (`/proc/<pid>/maps`); USB devices from
    `/sys`; the CA certificates the system trusts; users' SSH private
    keys; AnyDesk's trace file; Codex and Copilot CLI sessions; pip and
@@ -126,14 +132,14 @@ Artifacts that are out of scope are listed below the table, not in it.
 
 | Artifact | Status |
 |---|---|
-| `Generic.Applications.Chrome.Cache` | macOS only: `browser_cache` |
+| `Generic.Applications.Chrome.Cache` | Covered: `browser_cache` (since 2026-12-23) |
 | `Generic.Applications.Chrome.SessionStorage` | Covered: `browser_session_storage`, for Chrome, Brave, Edge, Vivaldi and Opera |
 | `Generic.Client.Info` | Covered: `system_info` |
 | `Generic.Network.InterfaceAddresses` | Windows and macOS only: `network_interfaces` |
 | `Generic.System.EfiSignatures` | Not covered, maybe. The Secure Boot variables (PK, KEK, db, dbx) under `/sys/firmware/efi/efivars` |
 | `Generic.System.HostsFile` | Covered: `hosts_file` |
 | `Generic.System.Pstree`, `Generic.System.ProcessSiblings` | Covered: `process_list`. Each process names its parent |
-| `Applications.Chrome.Extensions`, `Applications.Chrome.Extensions.Upload` | Windows and macOS only: `browser_extensions`. It has no Linux paths |
+| `Applications.Chrome.Extensions`, `Applications.Chrome.Extensions.Upload` | Covered: `browser_extensions` (since 2026-12-23) |
 | `Applications.Docker.Info`, `Applications.Docker.Version` | Not covered, low. The engine's own summary, settings and version, asked of its socket. The containers and images themselves are read from the engine's files by `docker_containers` |
 | `Debian.AptSources` | Not covered, worth adding |
 | `Debian.Packages` | Covered in part: `installed_packages`, from dpkg's status file and its older copies. Snap packages, which Velociraptor asks snapd for, are not read |
@@ -194,7 +200,7 @@ things that are not.
 | `Applications.Docker.Ps` | Covered: `docker_containers`, running and stopped, from the engine's files |
 | `Applications.WgetHSTS` | Covered: `program_histories`, which reads `~/.wget-hsts` |
 | `Collection.Autoruns` | Covered in part: `cron_jobs`, `at_jobs`, `systemd_services`, `systemd_timers`, `initd_scripts`. Not read: `/etc/anacrontab` and `/var/spool/anacron` |
-| `Collection.BrowserExtensions` | Windows and macOS only: `browser_extensions` |
+| `Collection.BrowserExtensions` | Covered: `browser_extensions` (since 2026-12-23) |
 | `Collection.BrowserHistory` | Covered in part: `chrome_history` (with Chromium, the snap's too), `brave_history`, `opera_history`, `firefox_history`. Not read: Yandex, the profiles of Chrome Remote Desktop, `Archived History`, and old Opera's `global_history.dat` |
 | `Collection.DBConfig` | Not covered, maybe. The settings and logs of MySQL, PostgreSQL, MongoDB, Redis and OpenSearch |
 | `Collection.History` | Covered in part: `shell_history`, `program_histories`, `less_history`, `shell_configs`. Not read: `~/.zhistory`, `~/.nano_history` |
@@ -272,12 +278,12 @@ Out of scope:
   extended attributes during `file_listing`, or over the program folders.
 
 The Windows and macOS only rows are Linux gaps too: `arp_cache`,
-`network_interfaces`, `process_modules`, `browser_extensions` and
-`browser_cache` have no Linux source.
+`network_interfaces` and `process_modules` have no Linux source.
+`browser_extensions` and `browser_cache` were given one on 2026-12-23.
 
-Counts. Velociraptor's own (63): Covered 28 / Windows or macOS only 6 /
-Not covered 8 / Out of scope 21. The exchange (61): Covered 26 / Windows
-or macOS only 1 / Not covered 3 / Out of scope 31.
+Counts. Velociraptor's own (63): Covered 31 / Windows or macOS only 3 /
+Not covered 8 / Out of scope 21. The exchange (61): Covered 27 / Windows
+or macOS only 0 / Not covered 3 / Out of scope 31.
 
 ## osquery
 
@@ -301,14 +307,14 @@ tables are counted, though each needs its build option.
 | `azure_instance_metadata`, `azure_instance_tags` | Not covered: maybe. Asked of the cloud's metadata service, not read from disk |
 | `carbon_black_info` | Not covered: low |
 | `certificates` | Windows only: `certificate_stores`. The CA bundles in `/etc/ssl/certs` and `/usr/local/share/ca-certificates` are not read |
-| `chrome_extension_content_scripts`, `chrome_extensions` | Windows and macOS only: `browser_extensions` |
+| `chrome_extension_content_scripts`, `chrome_extensions` | Covered: `browser_extensions` (since 2026-12-23) |
 | `chrome_search_engines` | Not covered: maybe |
 | `cpu_info` | Covered in part: `system_info` (model, logical and physical counts). Not read: speed, sockets, cache sizes |
 | `cpuid` | Not covered: low |
 | `ec2_instance_metadata`, `ec2_instance_tags` | Not covered: maybe. Asked of the cloud's metadata service |
 | `etc_hosts` | Covered: `hosts_file` |
 | `etc_protocols`, `etc_services` | Not covered: low |
-| `firefox_addons` | Windows and macOS only: `browser_extensions` |
+| `firefox_addons` | Covered: `browser_extensions` (since 2026-12-23) |
 | `gpu_info` | Not covered: low |
 | `groups` | Covered: `local_groups` |
 | `interface_addresses`, `interface_details` | Windows and macOS only: `network_interfaces` |
@@ -460,7 +466,7 @@ Out of scope:
   `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
   logging settings.
 
-Counts: Covered 49 (11 of them in part) / Windows or macOS only 17 /
+Counts: Covered 52 (11 of them in part) / Windows or macOS only 14 /
 Not covered 74 (8 worth adding, 27 maybe, 39 low) / Out of scope 29.
 
 ## UAC
@@ -507,10 +513,10 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/teamviewer` | macOS and Windows only: `teamviewer` |
 | `files/applications/vscode` | Not covered, worth adding: VS Code's Remote Tunnels and server, and its extensions |
 | `files/applications/zerotier`, `network/zerotier-cli` | Not covered, maybe: ZeroTier's networks and peers |
-| `files/browsers/brave`, `files/browsers/opera` | Covered in part: `brave_history`, `opera_history` and `browser_session_storage`. Not read on Linux: cookies, saved logins, extensions, bookmarks, sessions and form data, which the `browser_` artifacts read on macOS and Windows only; and the Flatpak and Snap copies of these browsers |
-| `files/browsers/cache` | macOS only: `browser_cache` |
-| `files/browsers/chrome`, `files/browsers/chromium` | Covered in part: `chrome_history` (Chrome and Chromium, Flatpak and Snap included) and `browser_session_storage`. The rest of the profile, as for Brave |
-| `files/browsers/edge`, `files/browsers/vivaldi` | Covered in part: `browser_session_storage` only. `edge_history`, `vivaldi_history` and the `browser_` artifacts are macOS and Windows only |
+| `files/browsers/brave`, `files/browsers/opera` | Covered in part: `brave_history`, `opera_history`, `browser_session_storage`, and since 2026-12-23 the `browser_` artifacts (cookies, saved logins, form data, bookmarks, extensions, sessions, site pictures, suggestions, caches). Brave's Flatpak copy is read; its history is not |
+| `files/browsers/cache` | Covered: `browser_cache` (since 2026-12-23) |
+| `files/browsers/chrome`, `files/browsers/chromium` | Covered: `chrome_history` (Chrome and Chromium, Flatpak and Snap included), `browser_session_storage`, and since 2026-12-23 the rest of the profile, as for Brave |
+| `files/browsers/edge`, `files/browsers/vivaldi` | Covered: `browser_session_storage`, and since 2026-12-23 `edge_history`, `vivaldi_history`, Edge's own records and the `browser_` artifacts |
 | `files/browsers/firefox` | Covered in part: `firefox_history`, Flatpak and Snap included. Cookies, logins, extensions and the rest are read on macOS and Windows only |
 | `files/browsers/konqueror` | Not covered, low |
 | `files/logs/apache`, `files/logs/nginx` | Not covered, worth adding: web server logs. `iis_logs` reads IIS's on Windows |
@@ -740,7 +746,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   `file_listing` already walks every file and gives flags on macOS.
 
-Counts (350 items): Covered 114 (60 of them in part) / Windows or macOS only 24 / Not covered 186 / Out of scope 26.
+Counts (350 items): Covered 115 (56 of them in part) / Windows or macOS only 23 / Not covered 186 / Out of scope 26.
 
 ## ForensicArtifacts
 
@@ -952,26 +958,26 @@ covered, and are left out of the counts.
 | `UserDownloadsDirectory` | Out of scope: a whole folder of a user's files |
 | `VNCPasswordFile` | Not covered, maybe: a VNC server's password, stored weakly |
 | `VNCPassword` | Group: none of its members is read on Linux |
-| `BrowserCache` | Group: none of its members is read on Linux |
+| `BrowserCache` | Group: covered `ChromiumBasedBrowsersCache`, `FirefoxCache`; its other members are of Internet Explorer and Safari |
 | `BrowserHistory` | Group: covered `ChromiumBasedBrowsersHistoryDatabaseFile` (in part), `FirefoxHistory`; 2 of its 4 members are not |
 | `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage` | Not covered, maybe: the browsers' other stores |
-| `ChromeStorage` | Group: covered `ChromeSessionStorage` (in part); 3 of its 4 members are not |
+| `ChromeStorage` | Group: covered `ChromeSessionStorage`; 3 of its 4 members are not |
 | `ChromePlatformNotifications` | Not covered, maybe: the browsers' other stores |
-| `ChromePreferences` | Windows and macOS only: `browser_extensions` reads it there, for the extensions |
-| `ChromeSessionStorage` | Covered in part: `browser_session_storage`, for Session Storage. The `Sessions` files (open tabs and windows) are read only on Windows and macOS, by `browser_sessions` |
-| `ChromiumBasedBrowsersCache` | macOS only: `browser_cache` |
-| `ChromiumBasedBrowsersCookiesDatabaseFile` | Windows and macOS only: `browser_cookies` |
-| `ChromiumBasedBrowsersExtensions` | Windows and macOS only: `browser_extensions` |
+| `ChromePreferences` | Covered in part: `browser_extensions` reads it for the extensions (since 2026-12-23). The other settings are not given |
+| `ChromeSessionStorage` | Covered: `browser_session_storage` for Session Storage, and since 2026-12-23 `browser_sessions` for the `Sessions` files (open tabs and windows) |
+| `ChromiumBasedBrowsersCache` | Covered: `browser_cache` (since 2026-12-23) |
+| `ChromiumBasedBrowsersCookiesDatabaseFile` | Covered: `browser_cookies` (since 2026-12-23) |
+| `ChromiumBasedBrowsersExtensions` | Covered: `browser_extensions` (since 2026-12-23) |
 | `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile` | Not covered, maybe: the browsers' other stores |
-| `ChromiumBasedBrowsersFaviconsDatabaseFile` | Windows and macOS only: `browser_favicons` |
-| `ChromiumBasedBrowsersHistoryDatabaseFile` | Covered in part: `chrome_history` (Chrome and Chromium), `brave_history`, `opera_history`. Not read on Linux: Edge (`edge_history` is Windows and macOS only), Yandex, Chrome Remote Desktop's profiles, Chrome's `Snapshots`, and `Archived History` |
-| `ChromiumBasedBrowsersLoginDataDatabaseFile` | Windows and macOS only: `browser_logins` |
-| `ChromiumBasedBrowsersWebDataDatabaseFile` | Windows and macOS only: `browser_autofill` |
-| `FirefoxCache` | macOS only: `browser_cache` |
-| `FirefoxCookies` | Windows and macOS only: `browser_cookies` |
+| `ChromiumBasedBrowsersFaviconsDatabaseFile` | Covered: `browser_favicons` (since 2026-12-23) |
+| `ChromiumBasedBrowsersHistoryDatabaseFile` | Covered in part: `chrome_history` (Chrome and Chromium), `brave_history`, `opera_history`. Edge and Vivaldi are read since 2026-12-23. Not read on Linux: Yandex, Chrome Remote Desktop's profiles, Chrome's `Snapshots`, and `Archived History` |
+| `ChromiumBasedBrowsersLoginDataDatabaseFile` | Covered: `browser_logins` (since 2026-12-23) |
+| `ChromiumBasedBrowsersWebDataDatabaseFile` | Covered: `browser_autofill`, `browser_addresses`, `browser_payment_cards` (since 2026-12-23) |
+| `FirefoxCache` | Covered: `browser_cache` (since 2026-12-23) |
+| `FirefoxCookies` | Covered: `browser_cookies` (since 2026-12-23) |
 | `FirefoxDownloads` | Not covered, low: Firefox before version 26 kept downloads here; `firefox_history` reads them from `places.sqlite` |
 | `FirefoxHistory` | Covered: `firefox_history` |
-| `FirefoxAddOns` | Windows and macOS only: `browser_extensions` |
+| `FirefoxAddOns` | Covered: `browser_extensions` (since 2026-12-23) |
 | `OperaHistoryFile` | Not covered, low: the history of Opera before version 15 |
 | `ApacheAccessLogs` | Not covered, worth adding: web server logs |
 | `ApacheConfigurationFolder`, `ApacheDefaultSiteConfigurationFile` | Not covered, maybe: web server settings |
@@ -1019,4 +1025,4 @@ Out of scope:
   are the record of exploitation, of web shells being used, and of
   data taken.
 
-Counts: Covered 88 (70 whole, 18 in part) / Windows or macOS only 21 / Not covered 132 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 98 (80 whole, 18 in part) / Windows or macOS only 11 / Not covered 132 / Out of scope 3. Groups, not counted: 24.

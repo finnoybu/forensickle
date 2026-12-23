@@ -13,6 +13,7 @@
     "Nothing is decrypted. A row tells you whether a password is stored, and never what it is.",
     "Firefox encrypts the user name as well as the password, so the `account` column is empty for Firefox rows. The file holding Firefox's encryption key is collected beside them and is not used. Firefox rows are saved sign-ins only: its never-save list is kept elsewhere and is not read.",
     "Sign-ins can sync from the person's other devices through their browser account. A saved sign-in does not always mean the site was signed in to on this machine.",
-    "A site missing from this table can still have been signed in to. The person may never have been offered the choice to save, or may have removed the entry later."
+    "A site missing from this table can still have been signed in to. The person may never have been offered the choice to save, or may have removed the entry later.",
+    "On Linux the same files are read from each browser's folder under `~/.config` (Firefox's under `~/.mozilla` or `~/.config/mozilla`), and from the folders a browser installed as a snap or from Flathub keeps them in. Chromium's rows have `chromium` in the `browser` column."
   ]
 }

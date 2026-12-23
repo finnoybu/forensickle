@@ -13,6 +13,7 @@
     "`predictor` rows carry no dates, only counts of how often the typed text did and did not lead to the page.",
     "The typed text is often just the first few letters. The browser stores what had been typed at the moment a suggestion was chosen.",
     "Top sites are worked out by the browser from past visits, and some are put there by the browser itself. Safari rows marked `top_site_built_in` were added by Safari and say nothing about the person. Rows marked `top_site_removed` are sites the person took off the start page.",
-    "Firefox is not covered by this table."
+    "Firefox is not covered by this table.",
+    "On Linux the same files are read from each browser's folder under `~/.config` (Firefox's under `~/.mozilla` or `~/.config/mozilla`), and from the folders a browser installed as a snap or from Flathub keeps them in. Chromium's rows have `chromium` in the `browser` column."
   ]
 }

@@ -34,6 +34,24 @@
       ],
       "module": "edge_history",
       "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.config/microsoft-edge/*/History",
+        "~/.var/app/com.microsoft.Edge/config/microsoft-edge/*/History",
+        "~/.config/microsoft-edge/*/History-journal",
+        "~/.var/app/com.microsoft.Edge/config/microsoft-edge/*/History-journal",
+        "~/.config/microsoft-edge/*/History-wal",
+        "~/.var/app/com.microsoft.Edge/config/microsoft-edge/*/History-wal",
+        "~/.config/microsoft-edge-beta/*/History",
+        "~/.config/microsoft-edge-dev/*/History",
+        "~/.config/microsoft-edge-beta/*/History-journal",
+        "~/.config/microsoft-edge-dev/*/History-journal",
+        "~/.config/microsoft-edge-beta/*/History-wal",
+        "~/.config/microsoft-edge-dev/*/History-wal"
+      ],
+      "module": "edge_history",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

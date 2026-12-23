@@ -3,7 +3,7 @@
   "row": "One row for each value typed into a form field that a browser kept to offer again.",
   "columns": {
     "browser": {
-      "description": "The browser the row is from, worked out from the file's folder: `chrome`, `edge`, `brave`, `opera` or `firefox`, and on macOS also `arc` or `vivaldi`.",
+      "description": "The browser the row is from, worked out from the file's folder: `chrome`, `edge`, `brave`, `opera` or `firefox`, and on macOS also `arc` or `vivaldi`. On Linux also `chromium` or `vivaldi`.",
       "example": "chrome"
     },
     "profile": {

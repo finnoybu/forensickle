@@ -13,6 +13,7 @@
     "It covers recent sessions only: the tabs open or lately closed when the files were last written. It is not a full record of browsing.",
     "Private windows are generally not recorded here, any more than in the history. Where one of Safari's files does mark a tab or window as private, the `private` column says so.",
     "Safari rows with `other_device` in the `kind` column are tabs that were open on another of the person's devices and arrived through iCloud. They were not opened on this Mac.",
-    "Firefox keeps no time or method of arrival for a page, so those columns are empty for it. Safari keeps only the page each tab was showing, not the pages before it."
+    "Firefox keeps no time or method of arrival for a page, so those columns are empty for it. Safari keeps only the page each tab was showing, not the pages before it.",
+    "On Linux the same files are read from each browser's folder under `~/.config` (Firefox's under `~/.mozilla` or `~/.config/mozilla`), and from the folders a browser installed as a snap or from Flathub keeps them in. Chromium's rows have `chromium` in the `browser` column."
   ]
 }

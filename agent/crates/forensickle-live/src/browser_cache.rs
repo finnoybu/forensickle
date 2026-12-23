@@ -75,29 +75,92 @@ const FIELDS: [&str; COUNT] = {
     fields
 };
 
-/// Where each browser keeps its caches, under `Library/Caches` of a
-/// person's home folder. The folders in it are its profiles.
-const CHROMIUM: [(&str, &str); 18] = [
-    ("Google/Chrome", "Chrome"),
-    ("Google/Chrome Beta", "Chrome Beta"),
-    ("Google/Chrome Dev", "Chrome Dev"),
-    ("Google/Chrome Canary", "Chrome Canary"),
-    ("Chromium", "Chromium"),
-    ("Microsoft Edge", "Edge"),
-    ("Microsoft Edge Beta", "Edge Beta"),
-    ("Microsoft Edge Dev", "Edge Dev"),
-    ("Microsoft Edge Canary", "Edge Canary"),
-    ("BraveSoftware/Brave-Browser", "Brave"),
-    ("BraveSoftware/Brave-Browser-Beta", "Brave Beta"),
-    ("BraveSoftware/Brave-Browser-Nightly", "Brave Nightly"),
-    ("com.operasoftware.Opera", "Opera"),
-    ("com.operasoftware.OperaGX", "Opera GX"),
-    ("com.operasoftware.OperaNext", "Opera Beta"),
-    ("com.operasoftware.OperaDeveloper", "Opera Developer"),
-    ("Vivaldi", "Vivaldi"),
-    ("Arc/User Data", "Arc"),
+/// Where each browser keeps its caches on a Mac, under a person's home
+/// folder. The folders in it are its profiles.
+const MAC_CHROMIUM: [(&str, &str); 18] = [
+    ("Library/Caches/Google/Chrome", "Chrome"),
+    ("Library/Caches/Google/Chrome Beta", "Chrome Beta"),
+    ("Library/Caches/Google/Chrome Dev", "Chrome Dev"),
+    ("Library/Caches/Google/Chrome Canary", "Chrome Canary"),
+    ("Library/Caches/Chromium", "Chromium"),
+    ("Library/Caches/Microsoft Edge", "Edge"),
+    ("Library/Caches/Microsoft Edge Beta", "Edge Beta"),
+    ("Library/Caches/Microsoft Edge Dev", "Edge Dev"),
+    ("Library/Caches/Microsoft Edge Canary", "Edge Canary"),
+    ("Library/Caches/BraveSoftware/Brave-Browser", "Brave"),
+    (
+        "Library/Caches/BraveSoftware/Brave-Browser-Beta",
+        "Brave Beta",
+    ),
+    (
+        "Library/Caches/BraveSoftware/Brave-Browser-Nightly",
+        "Brave Nightly",
+    ),
+    ("Library/Caches/com.operasoftware.Opera", "Opera"),
+    ("Library/Caches/com.operasoftware.OperaGX", "Opera GX"),
+    ("Library/Caches/com.operasoftware.OperaNext", "Opera Beta"),
+    (
+        "Library/Caches/com.operasoftware.OperaDeveloper",
+        "Opera Developer",
+    ),
+    ("Library/Caches/Vivaldi", "Vivaldi"),
+    ("Library/Caches/Arc/User Data", "Arc"),
 ];
-const FIREFOX: &str = "Firefox/Profiles";
+const MAC_FIREFOX: [&str; 1] = ["Library/Caches/Firefox/Profiles"];
+
+/// The same on Linux, under `~/.cache`, and for a browser installed as a
+/// snap or from Flathub under the folder each of those gives it.
+const LINUX_CHROMIUM: [(&str, &str); 19] = [
+    (".cache/google-chrome", "Chrome"),
+    (".cache/google-chrome-beta", "Chrome Beta"),
+    (".cache/google-chrome-unstable", "Chrome Dev"),
+    (".cache/google-chrome-canary", "Chrome Canary"),
+    (".cache/chromium", "Chromium"),
+    (".cache/microsoft-edge", "Edge"),
+    (".cache/microsoft-edge-beta", "Edge Beta"),
+    (".cache/microsoft-edge-dev", "Edge Dev"),
+    (".cache/BraveSoftware/Brave-Browser", "Brave"),
+    (".cache/BraveSoftware/Brave-Browser-Beta", "Brave Beta"),
+    (
+        ".cache/BraveSoftware/Brave-Browser-Nightly",
+        "Brave Nightly",
+    ),
+    (".cache/opera", "Opera"),
+    (".cache/opera-beta", "Opera Beta"),
+    (".cache/opera-developer", "Opera Developer"),
+    (".cache/vivaldi", "Vivaldi"),
+    ("snap/chromium/common/.cache/chromium", "Chromium"),
+    (".var/app/com.google.Chrome/cache/google-chrome", "Chrome"),
+    (".var/app/org.chromium.Chromium/cache/chromium", "Chromium"),
+    (
+        ".var/app/com.brave.Browser/cache/BraveSoftware/Brave-Browser",
+        "Brave",
+    ),
+];
+const LINUX_FIREFOX: [&str; 3] = [
+    ".cache/mozilla/firefox",
+    "snap/firefox/common/.cache/mozilla/firefox",
+    ".var/app/org.mozilla.firefox/cache/mozilla/firefox",
+];
+
+/// Where to look under a person's home folder: the folder that must be
+/// readable for any cache to be, and the browsers' own folders.
+struct Places {
+    caches: &'static str,
+    chromium: &'static [(&'static str, &'static str)],
+    firefox: &'static [&'static str],
+}
+
+const MAC: Places = Places {
+    caches: "Library/Caches",
+    chromium: &MAC_CHROMIUM,
+    firefox: &MAC_FIREFOX,
+};
+const LINUX: Places = Places {
+    caches: "",
+    chromium: &LINUX_CHROMIUM,
+    firefox: &LINUX_FIREFOX,
+};
 
 /// How far below a profile a cache is looked for: one that an extension
 /// has to itself is the furthest down.
@@ -253,25 +316,31 @@ fn is_folder(path: &Path) -> bool {
     path.symlink_metadata().is_ok_and(|found| found.is_dir())
 }
 
-/// Every cache under one person's folder of caches.
-fn caches(caches: &Path, username: &str, sink: &mut Sink<'_>) -> Result<(), LiveError> {
+/// Every cache under one person's home folder.
+fn caches(
+    home: &Path,
+    places: &Places,
+    username: &str,
+    sink: &mut Sink<'_>,
+) -> Result<(), LiveError> {
     // Said once for a person whose folders cannot be read.
-    if let Err(why) = listed(caches) {
+    let caches = home.join(places.caches);
+    if let Err(why) = listed(&caches) {
         let mut entry = entry(
             &Owner {
                 username,
                 browser: "",
                 profile: "",
             },
-            caches,
+            &caches,
         );
         entry.insert("browser".into(), Value::Null);
         entry.insert("profile".into(), Value::Null);
         entry.insert("error".into(), json!(why));
         return sink(Value::Object(entry));
     }
-    for (place, browser) in CHROMIUM {
-        let root = caches.join(place);
+    for &(place, browser) in places.chromium {
+        let root = home.join(place);
         match listed(&root) {
             Ok(profiles) => {
                 for profile in profiles.iter().filter(|path| is_folder(path)) {
@@ -299,9 +368,16 @@ fn caches(caches: &Path, username: &str, sink: &mut Sink<'_>) -> Result<(), Live
             ))?,
         }
     }
-    let root = caches.join(FIREFOX);
+    for place in places.firefox {
+        firefox_caches(&home.join(place), username, sink)?;
+    }
+    Ok(())
+}
+
+/// The caches of Firefox's profiles in one folder.
+fn firefox_caches(root: &Path, username: &str, sink: &mut Sink<'_>) -> Result<(), LiveError> {
     let browser = "Firefox";
-    match listed(&root) {
+    match listed(root) {
         Ok(profiles) => {
             for profile in profiles {
                 let name = name_of(&profile);
@@ -329,7 +405,7 @@ fn caches(caches: &Path, username: &str, sink: &mut Sink<'_>) -> Result<(), Live
                 browser,
                 profile: "",
             },
-            &root,
+            root,
             why,
         ))?,
     }
@@ -344,7 +420,7 @@ impl LiveCollector for BrowserCache {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -368,11 +444,15 @@ impl LiveCollector for BrowserCache {
         &self,
         sink: &mut dyn FnMut(Value) -> Result<(), LiveError>,
     ) -> Result<(), LiveError> {
-        let mut homes: Vec<PathBuf> = listed(Path::new("/Users")).unwrap_or_default();
+        let (folder, own, places) = match Platform::current() {
+            Platform::Linux => ("/home", "/root", &LINUX),
+            _ => ("/Users", "/var/root", &MAC),
+        };
+        let mut homes: Vec<PathBuf> = listed(Path::new(folder)).unwrap_or_default();
         homes.retain(|home| is_folder(home));
-        homes.push(PathBuf::from("/var/root"));
+        homes.push(PathBuf::from(own));
         for home in homes {
-            caches(&home.join("Library/Caches"), &name_of(&home), sink)?;
+            caches(&home, places, &name_of(&home), sink)?;
         }
         Ok(())
     }
@@ -401,23 +481,26 @@ mod tests {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, bytes).unwrap();
         };
-        let cache = "Google/Chrome/Default/Cache/Cache_Data";
+        let cache = "Library/Caches/Google/Chrome/Default/Cache/Cache_Data";
         // A damaged entry is an entry that says so; what is not an entry
         // at all is passed over.
         write(&format!("{cache}/00000000000000ab_0"), b"damaged");
         write(&format!("{cache}/index"), b"x");
         write(&format!("{cache}/index-dir/the-real-index"), b"x");
-        let compiled = "Google/Chrome/Default/Code Cache/js";
+        let compiled = "Library/Caches/Google/Chrome/Default/Code Cache/js";
         write(&format!("{compiled}/00000000000000ab_0"), b"x");
         write(&format!("{compiled}/index-dir/the-real-index"), b"x");
-        let own = "Microsoft Edge/Profile 1/Storage/ext/abc/def/Cache/Cache_Data";
+        let own = "Library/Caches/Microsoft Edge/Profile 1/Storage/ext/abc/def/Cache/Cache_Data";
         write(&format!("{own}/00000000000000cd_0"), b"damaged");
         write(&format!("{own}/index-dir/the-real-index"), b"x");
-        write("Firefox/Profiles/made.up/cache2/entries/0A1B", b"damaged");
-        write("Firefox/Profiles/made.up/cache2/index", b"x");
+        write(
+            "Library/Caches/Firefox/Profiles/made.up/cache2/entries/0A1B",
+            b"damaged",
+        );
+        write("Library/Caches/Firefox/Profiles/made.up/cache2/index", b"x");
 
         let mut entries = Vec::new();
-        caches(&root, "ada", &mut |entry| {
+        caches(&root, &MAC, "ada", &mut |entry| {
             entries.push(entry);
             Ok(())
         })
@@ -441,6 +524,62 @@ mod tests {
                 ("Chrome", "Default"),
                 ("Edge", "Profile 1"),
                 ("Firefox", "made.up")
+            ]
+        );
+    }
+
+    #[test]
+    fn on_linux_the_caches_are_found_in_each_place_a_browser_is_installed_to() {
+        let root = std::env::temp_dir().join(format!("fs-cache-linux-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let write = |path: &str, bytes: &[u8]| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, bytes).unwrap();
+        };
+        for cache in [
+            ".cache/google-chrome/Default/Cache/Cache_Data",
+            "snap/chromium/common/.cache/chromium/Profile 1/Cache/Cache_Data",
+            ".var/app/com.brave.Browser/cache/BraveSoftware/Brave-Browser/Default/Cache/Cache_Data",
+        ] {
+            write(&format!("{cache}/00000000000000ab_0"), b"damaged");
+            write(&format!("{cache}/index-dir/the-real-index"), b"x");
+        }
+        write(
+            ".cache/mozilla/firefox/made.default-release/cache2/entries/0A1B",
+            b"damaged",
+        );
+        write(
+            "snap/firefox/common/.cache/mozilla/firefox/other.default/cache2/entries/0C",
+            b"damaged",
+        );
+
+        let mut entries = Vec::new();
+        caches(&root, &LINUX, "ada", &mut |entry| {
+            entries.push(entry);
+            Ok(())
+        })
+        .unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        forensickle_parsers::assert_declared_fields("browser_cache", &FIELDS, &entries);
+        let found: Vec<(&str, &str)> = entries
+            .iter()
+            .map(|entry| {
+                assert!(entry["error"].is_string() && entry["username"] == "ada");
+                (
+                    entry["browser"].as_str().unwrap(),
+                    entry["profile"].as_str().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("Chrome", "Default"),
+                ("Chromium", "Profile 1"),
+                ("Brave", "Default"),
+                ("Firefox", "made.default-release"),
+                ("Firefox", "other.default")
             ]
         );
     }

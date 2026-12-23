@@ -355,8 +355,9 @@ impl Parser for BrowserLogins {
         "browser_logins"
     }
     fn platforms(&self) -> &'static [Platform] {
-        // The files are the same on macOS; only the folder differs.
-        &[Platform::Windows, Platform::Macos]
+        // The files are the same on macOS and Linux; only the folder
+        // differs.
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
     fn fields(&self) -> &'static [&'static str] {
         &LOGIN_ALL
@@ -575,8 +576,9 @@ impl Parser for BrowserFavicons {
         "browser_favicons"
     }
     fn platforms(&self) -> &'static [Platform] {
-        // The files are the same on macOS; only the folder differs.
-        &[Platform::Windows, Platform::Macos]
+        // The files are the same on macOS and Linux; only the folder
+        // differs.
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
     fn fields(&self) -> &'static [&'static str] {
         &FAVICON_ALL
@@ -728,8 +730,9 @@ impl Parser for BrowserSuggestions {
         "browser_suggestions"
     }
     fn platforms(&self) -> &'static [Platform] {
-        // The files are the same on macOS; only the folder differs.
-        &[Platform::Windows, Platform::Macos]
+        // The files are the same on macOS and Linux; only the folder
+        // differs.
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
     fn fields(&self) -> &'static [&'static str] {
         &SUGGESTION_FIELDS

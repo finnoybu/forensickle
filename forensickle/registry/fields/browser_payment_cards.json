@@ -3,7 +3,7 @@
   "row": "One row for each payment card a browser knows of, from its `Web Data` database. The card's number is never read.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to: `chrome`, `edge`, `brave` or `opera`, and on macOS also `arc` or `vivaldi`.",
+      "description": "The browser the file belongs to: `chrome`, `edge`, `brave` or `opera`, and on macOS also `arc` or `vivaldi`. On Linux also `chromium` or `vivaldi`.",
       "example": "chrome"
     },
     "profile": {

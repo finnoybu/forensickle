@@ -618,9 +618,8 @@ impl Parser for Chromium {
         // The databases are the same on macOS and Linux; only the folder
         // differs. Only the browsers with a Linux definition read there.
         match self.0 {
-            "chrome_history" | "brave_history" | "opera_history" => {
-                &[Platform::Windows, Platform::Macos, Platform::Linux]
-            }
+            "chrome_history" | "brave_history" | "opera_history" | "edge_history"
+            | "vivaldi_history" => &[Platform::Windows, Platform::Macos, Platform::Linux],
             _ => &[Platform::Windows, Platform::Macos],
         }
     }
@@ -1316,8 +1315,10 @@ mod tests {
             assert!(crate::lookup(id, Platform::Macos).is_some(), "{id}");
             let on_linux = [
                 "chrome_history",
+                "edge_history",
                 "brave_history",
                 "opera_history",
+                "vivaldi_history",
                 "firefox_history",
             ];
             assert_eq!(

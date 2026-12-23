@@ -6,7 +6,7 @@ own commands on macOS. This document says what that means,
 how it is checked, and where each ported artifact stands.
 
 It is about the artifacts Forensickle has. What the reference tools read
-that Forensickle does not is in `docs/COVERAGE.md` for Windows and in
+that Forensickle does not is in `docs/COVERAGE.md` for Windows, in
 `docs/COVERAGE_MACOS.md` for macOS, and in `docs/COVERAGE_LINUX.md` for
 Linux.
 
@@ -2555,6 +2555,55 @@ named volume; and two run without root, one keeping its own log.
 - **BoltDB**: an older Podman's database (`bolt_state.db`) is read too;
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
+
+### The rest of the browsers on Linux (2026-12-23)
+
+Seventeen browser artifacts read on Windows and macOS were given their
+Linux folders: `browser_cookies`, `browser_logins`, `browser_autofill`,
+`browser_addresses`, `browser_payment_cards`, `browser_bookmarks`,
+`browser_extensions`, `browser_favicons`, `browser_sessions`,
+`browser_suggestions`, `browser_media_history`, `browser_cache`,
+`edge_history`, `vivaldi_history` and Edge's own records. Their files are
+the same on every system, so the parsers are unchanged; the folders are
+each browser's under `~/.config` (Firefox's under `~/.mozilla` or
+`~/.config/mozilla`), and those of its snap and Flatpak copies. Rows of
+Chromium now say `chromium`. `browser_cache` reads `~/.cache`.
+
+On Debian 13, Chromium 156 and Firefox 153 ESR were run on a virtual
+screen against a made-up shop on the machine (cookies, a form, a sign-in)
+and three public sites, a bookmark was made in each, and a password was
+saved in each. Collected as root, every artifact ran with no error row.
+
+| | Forensickle | Reference |
+|---|---|---|
+| Chromium cookies | 2 | Hindsight 2026.11: 2 |
+| Firefox cookies | 14 | `moz_cookies`: 14 |
+| Form entries, Chromium and Firefox | 4 and 4 | Hindsight 4; `moz_formhistory` 4 |
+| Saved sign-ins, Chromium and Firefox | 1 and 1 | Hindsight 1; `logins.json` 1 |
+| Bookmarks, Chromium and Firefox | 1 and 5 | Hindsight 1; `moz_bookmarks` 5 |
+| Chromium extensions | 2 | `Preferences`: 2 |
+| Firefox add-ons | 10 | `extensions.json`: 10 |
+| Site pictures, Chromium and Firefox | 8 and 11 | `icon_mapping` 8; `moz_icons` 11 |
+| Chromium suggestions | 2, 7 and 27 | `omni_box_shortcuts` 2, `top_sites` 7, `network_action_predictor` 27 |
+| Chromium closed tabs | 35 navigations | Hindsight: 35 tab navigations |
+| Chromium cache | 120 entries, 118 addresses | Hindsight: the same 118; 120 files |
+| Firefox cache | 182 entries | 182 files in `cache2/entries` |
+
+- Chromium on Linux without a keyring encrypts with a fixed key, and the
+  saved password begins `v10`. It is given as stored, as on the other
+  systems.
+- Chromium records an extension loaded from a folder on its command line
+  in `Preferences` only, with location `command_line` and the folder. Its
+  name is in the folder's manifest, which is not read, so it is empty.
+- Firefox 153 makes a `logins.db` beside `logins.json`, and keeps its
+  sign-ins in `logins.json` while the setting that copies them across
+  (`signon.rustMirror.enabled`) is off, as it is in this ESR. With it on,
+  the database stayed empty. It is not read.
+- Cookies with no expiry are gone from Chromium's database once it
+  closes, as Chromium does, and are not there to read.
+- Chromium's `Session Storage` held only its version key, and
+  `browser_session_storage` gave no rows, which is right. Chromium was
+  missing from its Linux folders until this check.
 
 ### Version 0.4.1 on eight Linux systems (2026-12-23)
 

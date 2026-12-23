@@ -34,6 +34,24 @@
       ],
       "module": "edge_navigation_history",
       "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.config/microsoft-edge/*/WebAssistDatabase",
+        "~/.var/app/com.microsoft.Edge/config/microsoft-edge/*/WebAssistDatabase",
+        "~/.config/microsoft-edge/*/WebAssistDatabase-journal",
+        "~/.var/app/com.microsoft.Edge/config/microsoft-edge/*/WebAssistDatabase-journal",
+        "~/.config/microsoft-edge/*/WebAssistDatabase-wal",
+        "~/.var/app/com.microsoft.Edge/config/microsoft-edge/*/WebAssistDatabase-wal",
+        "~/.config/microsoft-edge-beta/*/WebAssistDatabase",
+        "~/.config/microsoft-edge-dev/*/WebAssistDatabase",
+        "~/.config/microsoft-edge-beta/*/WebAssistDatabase-journal",
+        "~/.config/microsoft-edge-dev/*/WebAssistDatabase-journal",
+        "~/.config/microsoft-edge-beta/*/WebAssistDatabase-wal",
+        "~/.config/microsoft-edge-dev/*/WebAssistDatabase-wal"
+      ],
+      "module": "edge_navigation_history",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

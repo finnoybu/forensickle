@@ -103,6 +103,9 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "firefox_history",
     "brave_history",
     "opera_history",
+    "edge_history",
+    "vivaldi_history",
+    "browser_extensions",
     "freedesktop_trash",
     "recently_used",
     "open_files",
@@ -725,7 +728,10 @@ mod tests {
                 || id == "credential_files"
                 || id == "kubernetes_objects"
                 || id == "file_listing"
-                || id == "browser_session_storage"
+                // What else the browsers keep, as on a Mac: sign-ins,
+                // cookies, what was typed, the caches.
+                || (id.starts_with("browser_") && id != "browser_extensions")
+                || (id.starts_with("edge_") && id != "edge_history")
         };
         for def in reg.for_platform(Platform::Linux) {
             let id = def.artifact_id.as_str();

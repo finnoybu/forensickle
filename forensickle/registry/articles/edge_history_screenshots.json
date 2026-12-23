@@ -11,6 +11,7 @@
   ],
   "notes": [
     "The pictures themselves are not in the table. They stay inside Edge's `History` file, which you can open if you chose to keep source files.",
-    "Not every visit has a picture. A visit without a row here still happened. See Edge History for the full list. A picture whose visit has since gone from the history has a row with no address or time."
+    "Not every visit has a picture. A visit without a row here still happened. See Edge History for the full list. A picture whose visit has since gone from the history has a row with no address or time.",
+    "On Linux Edge keeps the same files in `~/.config/microsoft-edge`, and its beta and dev channels beside it, or the folder Flathub gives it, and they are read the same way."
   ]
 }

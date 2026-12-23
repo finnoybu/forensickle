@@ -12,6 +12,7 @@
   "notes": [
     "Each page has a single row with its last visit and a count. Individual visits are not listed. For those, see Edge History.",
     "Edge decides which pages to note, so this is not a full copy of the history. A page missing here may still have been visited.",
-    "Only Edge keeps this database."
+    "Only Edge keeps this database.",
+    "On Linux Edge keeps the same files in `~/.config/microsoft-edge`, and its beta and dev channels beside it, or the folder Flathub gives it, and they are read the same way."
   ]
 }

@@ -13,6 +13,7 @@
     "Private or incognito windows are not written to the history, so they leave nothing here.",
     "A person can clear the history, all of it or part. An empty stretch does not show the browser was not used. Browser Cookies, Browser Favicons and Browser Sessions often outlast a clearing.",
     "Many visits were never chosen by the person. Redirects and pages loaded inside other pages are recorded too, and the `transition_type` column tells them apart.",
-    "Edge keeps a few records of its own beside the history. See Edge Navigation History (WebAssist), Edge History Screenshots and Edge Collections."
+    "Edge keeps a few records of its own beside the history. See Edge Navigation History (WebAssist), Edge History Screenshots and Edge Collections.",
+    "On Linux Edge keeps the same files in `~/.config/microsoft-edge`, and its beta and dev channels beside it, or the folder Flathub gives it, and they are read the same way."
   ]
 }

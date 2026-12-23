@@ -34,6 +34,24 @@
       ],
       "module": "edge_collections",
       "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.config/microsoft-edge/*/Collections/collectionsSQLite",
+        "~/.var/app/com.microsoft.Edge/config/microsoft-edge/*/Collections/collectionsSQLite",
+        "~/.config/microsoft-edge/*/Collections/collectionsSQLite-journal",
+        "~/.var/app/com.microsoft.Edge/config/microsoft-edge/*/Collections/collectionsSQLite-journal",
+        "~/.config/microsoft-edge/*/Collections/collectionsSQLite-wal",
+        "~/.var/app/com.microsoft.Edge/config/microsoft-edge/*/Collections/collectionsSQLite-wal",
+        "~/.config/microsoft-edge-beta/*/Collections/collectionsSQLite",
+        "~/.config/microsoft-edge-dev/*/Collections/collectionsSQLite",
+        "~/.config/microsoft-edge-beta/*/Collections/collectionsSQLite-journal",
+        "~/.config/microsoft-edge-dev/*/Collections/collectionsSQLite-journal",
+        "~/.config/microsoft-edge-beta/*/Collections/collectionsSQLite-wal",
+        "~/.config/microsoft-edge-dev/*/Collections/collectionsSQLite-wal"
+      ],
+      "module": "edge_collections",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

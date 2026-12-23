@@ -13,6 +13,7 @@
     "The `field_name` column is whatever the page's author called the box, such as `email` or `q`. It does not say which site the page was on.",
     "Passwords are not kept here. Saved addresses and payment cards are kept apart as well. See Browser Saved Logins, Browser Saved Addresses and Browser Saved Payment Cards.",
     "A value appears once however often it was typed. The use count and the first and last dates are all the browser keeps.",
-    "On a Mac, Arc and Vivaldi keep the same file and are read too. Their rows have `arc` or `vivaldi` in the `browser` column."
+    "On a Mac, Arc and Vivaldi keep the same file and are read too. Their rows have `arc` or `vivaldi` in the `browser` column.",
+    "On Linux the same files are read from each browser's folder under `~/.config` (Firefox's under `~/.mozilla` or `~/.config/mozilla`), and from the folders a browser installed as a snap or from Flathub keeps them in. Chromium's rows have `chromium` in the `browser` column."
   ]
 }

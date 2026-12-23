@@ -13,6 +13,7 @@
     "Rows with `backup` true come from an older copy. They show the bookmarks as they were, not as they are, so most bookmarks appear more than once.",
     "Browsers come with some bookmarks and folders of their own, and bookmarks can arrive by syncing from another device. A bookmark is not always something the person added on this machine.",
     "A bookmark does not show the page was ever visited. For visits, see the history table for that browser, such as Chrome History or Firefox History.",
-    "Safari keeps the date added only for reading list items."
+    "Safari keeps the date added only for reading list items.",
+    "On Linux the same files are read from each browser's folder under `~/.config` (Firefox's under `~/.mozilla` or `~/.config/mozilla`), and from the folders a browser installed as a snap or from Flathub keeps them in. Chromium's rows have `chromium` in the `browser` column."
   ]
 }

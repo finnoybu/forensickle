@@ -14,6 +14,7 @@
     "Chrome, Edge, Brave and Opera store cookie values encrypted, and Forensickle leaves them that way. For those rows `value` is empty and `encrypted` is true. Firefox and Safari store values in the clear.",
     "Cookies expire and can be cleared, so a site missing from this table may still have been visited.",
     "Some times are not kept by every browser. Safari, for one, keeps no last-used time.",
-    "On a Mac, Arc and Vivaldi keep their cookies as Chrome does and are read too. Their rows have `arc` or `vivaldi` in the `browser` column."
+    "On a Mac, Arc and Vivaldi keep their cookies as Chrome does and are read too. Their rows have `arc` or `vivaldi` in the `browser` column.",
+    "On Linux the same files are read from each browser's folder under `~/.config` (Firefox's under `~/.mozilla` or `~/.config/mozilla`), and from the folders a browser installed as a snap or from Flathub keeps them in. Chromium's rows have `chromium` in the `browser` column."
   ]
 }

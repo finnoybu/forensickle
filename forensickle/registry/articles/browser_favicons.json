@@ -13,6 +13,7 @@
     "The time is when the icon was last fetched, not when the page was visited. A browser can go a long while without fetching an icon again. Firefox keeps no fetch time at all, only when the icon is due to be fetched again.",
     "This table lists the icons. It does not hold the pictures themselves.",
     "For Safari, a row with `rejected` in `icon_type` is an icon Safari asked for and would not use. It still says the page was opened.",
-    "One row is one page and icon pair. Many pages on a site share one icon, so a site can account for many rows."
+    "One row is one page and icon pair. Many pages on a site share one icon, so a site can account for many rows.",
+    "On Linux the same files are read from each browser's folder under `~/.config` (Firefox's under `~/.mozilla` or `~/.config/mozilla`), and from the folders a browser installed as a snap or from Flathub keeps them in. Chromium's rows have `chromium` in the `browser` column."
   ]
 }

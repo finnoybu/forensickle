@@ -14,6 +14,7 @@
     "Browsers include a few extensions of their own. For Chromium browsers these have `component` in the `location` column.",
     "A row with `in_preferences` false is an extension whose files are on disk but which the profile's settings do not name. The browser does not load it.",
     "Safari's list gives less than the others. It has no name or version for an extension, and the author shown is the developer's team identifier.",
-    "On a Mac, Arc and Vivaldi keep extensions as Chrome does and are read too. Their rows have `arc` or `vivaldi` in the `browser` column."
+    "On a Mac, Arc and Vivaldi keep extensions as Chrome does and are read too. Their rows have `arc` or `vivaldi` in the `browser` column.",
+    "On Linux the same files are read from each browser's folder under `~/.config` (Firefox's under `~/.mozilla` or `~/.config/mozilla`), and from the folders a browser installed as a snap or from Flathub keeps them in. Chromium's rows have `chromium` in the `browser` column."
   ]
 }

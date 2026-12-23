@@ -2,13 +2,18 @@
   "artifact_id": "browser_cache",
   "display_name": "Browser Cache",
   "category": "Web Activity",
-  "description": "What Chrome, Edge, Brave, Opera and Firefox kept of what they fetched, for every browser profile: each thing's address, the site it was fetched for, when, what the server answered, its kind and size, and a hash of it. Shows what was fetched after the history was cleared. The files are read where they are, and the pages and pictures in them are not copied. Something here was fetched by the browser and need not have been looked at.",
+  "description": "What Chrome, Chromium, Edge, Brave, Opera, Vivaldi and Firefox kept of what they fetched, for every browser profile: each thing's address, the site it was fetched for, when, what the server answered, its kind and size, and a hash of it. Shows what was fetched after the history was cleared. The files are read where they are, and the pages and pictures in them are not copied. Something here was fetched by the browser and need not have been looked at.",
   "can_parse": true,
   "can_retain": false,
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
     "macos": {
+      "source_paths": [],
+      "module": "browser_cache",
+      "source_type": "live_data"
+    },
+    "linux": {
       "source_paths": [],
       "module": "browser_cache",
       "source_type": "live_data"

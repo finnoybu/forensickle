@@ -25,6 +25,18 @@
       ],
       "module": "vivaldi_history",
       "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.config/vivaldi/*/History",
+        "~/.config/vivaldi-snapshot/*/History",
+        "~/.config/vivaldi/*/History-journal",
+        "~/.config/vivaldi-snapshot/*/History-journal",
+        "~/.config/vivaldi/*/History-wal",
+        "~/.config/vivaldi-snapshot/*/History-wal"
+      ],
+      "module": "vivaldi_history",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

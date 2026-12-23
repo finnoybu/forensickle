@@ -121,11 +121,16 @@ pub(crate) fn browser_of(path: &str) -> Option<&'static str> {
         // The cookies every program of a user shared with Safari, before
         // Safari was given a folder of its own.
         (r"\library\cookies\cookies.binarycookies", "safari"),
-        // The names of the same folders on Linux.
-        (r"\.config\google-chrome", "chrome"),
-        (r"\.config\microsoft-edge", "edge"),
-        (r"\.config\opera", "opera"),
+        // The names of the same folders on Linux, under `~/.config`, or
+        // under `config` for a browser installed from Flathub.
+        (r"config\google-chrome", "chrome"),
+        (r"config\microsoft-edge", "edge"),
+        (r"config\opera", "opera"),
+        (r"config\vivaldi", "vivaldi"),
+        (r"config\chromium\", "chromium"),
+        (r"\snap\chromium\", "chromium"),
         (r"\.mozilla\firefox\", "firefox"),
+        (r"config\mozilla\firefox\", "firefox"),
     ]
     .into_iter()
     .find(|(mark, _)| lower.contains(mark))
@@ -377,8 +382,9 @@ impl Parser for BrowserCookies {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        // The files are the same on macOS; only the folder differs.
-        &[Platform::Windows, Platform::Macos]
+        // The files are the same on macOS and Linux; only the folder
+        // differs.
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -474,8 +480,9 @@ impl Parser for BrowserAutofill {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        // The files are the same on macOS; only the folder differs.
-        &[Platform::Windows, Platform::Macos]
+        // The files are the same on macOS and Linux; only the folder
+        // differs.
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -861,8 +868,9 @@ impl Parser for BrowserExtensions {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        // The files are the same on macOS; only the folder differs.
-        &[Platform::Windows, Platform::Macos]
+        // The files are the same on macOS and Linux; only the folder
+        // differs.
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -958,6 +966,23 @@ mod tests {
             ("/home/ada/.config/vivaldi/Default/Cookies", "vivaldi"),
             (
                 "/home/ada/.mozilla/firefox/abc.default/cookies.sqlite",
+                "firefox",
+            ),
+            ("/home/ada/.config/chromium/Default/Cookies", "chromium"),
+            (
+                "/home/ada/snap/chromium/common/chromium/Default/Cookies",
+                "chromium",
+            ),
+            (
+                "/home/ada/.var/app/com.google.Chrome/config/google-chrome/Default/Cookies",
+                "chrome",
+            ),
+            (
+                "/home/ada/.config/vivaldi-snapshot/Default/Cookies",
+                "vivaldi",
+            ),
+            (
+                "/home/ada/snap/firefox/common/.config/mozilla/firefox/x.default/cookies.sqlite",
                 "firefox",
             ),
         ] {

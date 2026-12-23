@@ -13,6 +13,7 @@
     "Only Edge has this feature. If nobody used Collections, the table is empty.",
     "Collections can sync through the person's Microsoft account, so an item may have been added on another device.",
     "Pictures and saved copies kept with an item are not copied into the table. Only their sizes are shown.",
-    "A row with `collection_only` true stands for an empty collection and has no item. An item that no collection names has a row with the collection columns empty."
+    "A row with `collection_only` true stands for an empty collection and has no item. An item that no collection names has a row with the collection columns empty.",
+    "On Linux Edge keeps the same files in `~/.config/microsoft-edge`, and its beta and dev channels beside it, or the folder Flathub gives it, and they are read the same way."
   ]
 }

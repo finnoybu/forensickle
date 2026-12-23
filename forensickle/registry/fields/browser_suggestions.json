@@ -3,7 +3,7 @@
   "row": "One row for each address bar shortcut, each typed text and page the predictor has learned, and each site of the new tab or start page.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to, from its folder: `chrome`, `edge`, `brave`, `opera`, or on macOS `arc`, `vivaldi` or `safari`.",
+      "description": "The browser the file belongs to, from its folder: `chrome`, `edge`, `brave`, `opera`, or on macOS `arc`, `vivaldi` or `safari`. On Linux also `chromium` or `vivaldi`.",
       "example": "chrome"
     },
     "profile": {
