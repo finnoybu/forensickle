@@ -21,7 +21,9 @@ const full = site === 'docs' ? `${title} · Forensickle docs` : title;
 {import.meta.env.PUBLIC_NOINDEX && <meta name="robots" content="noindex, nofollow">}
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script is:inline>
-// Before the page paints, so a chosen theme does not flash.
+// Before the page paints, so a chosen theme does not flash, and so the
+// menu is only folded away where a script can open it again.
+document.documentElement.classList.add('js');
 try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
 </head>
@@ -39,7 +41,7 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 <input type="search" name="q" placeholder="Search by artifact, file name, path or column" aria-label="Search the docs">
 </form>
 )}
-<nav aria-label="Main">
+<nav aria-label="Main" id="site-nav">
 {site === 'www' ? (
 <>
 <a href="/#method">Method</a>
@@ -58,7 +60,12 @@ try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark'
 )}
 </nav>
 <button class="theme" type="button" aria-label="Switch between dark and light" data-theme-switch>
-<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+<svg class="to-light" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+<svg class="to-dark" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+</button>
+<button class="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav" data-menu>
+<svg class="open" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+<svg class="shut" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg>
 </button>
 </div>
 </header>
@@ -83,6 +90,17 @@ document.querySelector('[data-theme-switch]')?.addEventListener('click', () => {
   root.dataset.theme = next;
   try { localStorage.setItem('theme', next); } catch (e) {}
 });
+// The menu, where the header is too narrow to show it whole.
+(() => {
+  const header = document.querySelector('.site-header');
+  const button = header?.querySelector('[data-menu]');
+  if (!button) return;
+  const set = (open) => { header.toggleAttribute('data-open', open); button.setAttribute('aria-expanded', String(open)); };
+  button.addEventListener('click', () => set(!header.hasAttribute('data-open')));
+  header.querySelector('nav')?.addEventListener('click', (event) => { if (event.target.closest('a')) set(false); });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && header.hasAttribute('data-open')) { set(false); button.focus(); } });
+  matchMedia('(min-width: 861px)').addEventListener('change', () => set(false));
+})();
 </script>
 </body>
 </html>
