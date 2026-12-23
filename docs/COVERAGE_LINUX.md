@@ -1,0 +1,1022 @@
+# Coverage against the reference tools: Linux
+
+`docs/COVERAGE.md` says what the reference tools read on Windows that
+Forensickle does not, and `docs/COVERAGE_MACOS.md` the same for macOS.
+This says it for Linux: every Linux artifact of four tools and
+collections, one by one, against the 71 artifacts Forensickle has for
+Linux, all of them read by a parser.
+
+Inventoried 2026-12-22 and 2026-12-23 from each project's public
+repository as it stood then: Velociraptor (release v0.77.5, and its
+artifact exchange), osquery (the table specs at commit `f7ff4d1`), UAC
+(v3.5.0) and the ForensicArtifacts definitions. Only the names of their
+artifacts and what each says it reads were taken. No code of theirs is
+used.
+
+"Covered" here says the source is read. Whether the reading agrees with
+another tool's is for `docs/PARITY.md`, which records the comparisons
+made so far on eight Linux systems (Debian 13, Ubuntu 24.04, Rocky Linux
+8, 9 and 10, CentOS 7, Fedora and openSUSE 15.6): with Velociraptor,
+Hindsight and SQLECmd where they read the same thing, and otherwise with
+the system's own commands.
+
+Each item is one of:
+
+- **Covered.** Forensickle has an artifact that reads the same source on
+  Linux and reports the same things. The artifact is named. An item
+  covered in part is counted as covered, and the row says what part is
+  not read.
+- **Windows or macOS only.** Forensickle reads the same kind of thing on
+  Windows or macOS, and its definition names no source on Linux. Where
+  the file is the same on every system, as with a browser's cookies, the
+  parser is written and the definition needs a Linux location; where
+  Linux keeps it another way, as with the network interfaces, a reader
+  is needed as well.
+- **Not covered.** Forensickle does not read it on any platform. Each
+  such row says whether it is worth adding, maybe worth it, or of low
+  worth to an examiner.
+- **Out of scope.** Not something a forensic collector does: watching an
+  endpoint over time, hunting for a pattern, changing the endpoint,
+  running another vendor's tool, or a reading of the system at one
+  moment that is evidence of nothing.
+
+## Summary
+
+| | Covered | Windows or macOS only | Not covered | Out of scope |
+|---|---|---|---|---|
+| Velociraptor's own Linux artifacts (63) | 28 | 6 | 8 | 21 |
+| Velociraptor's exchange, Linux artifacts (61) | 26 | 1 | 3 | 31 |
+| osquery tables that Linux has (169) | 49 | 17 | 74 | 29 |
+| UAC artifacts for Linux (350) | 114 | 24 | 186 | 26 |
+| ForensicArtifacts definitions for Linux (244) | 88 | 21 | 132 | 3 |
+
+One item is one artifact, table, UAC file or definition of the tool
+named. A row of a table below that names several counts as several. The
+24 ForensicArtifacts definitions that only group others are not counted.
+
+What the counts say:
+
+- **What an intruder leaves on a Linux machine is mostly read.**
+  Accounts and groups, sign-ins (`wtmp`, `btmp`, `lastlog`, `wtmpdb`),
+  sudo, PAM, SSH keys and settings, shell history, cron, at, systemd
+  units and timers, init scripts, `ld.so.preload`, kernel modules, the
+  system's logs and the journal, audit logs, installed packages,
+  containers (Docker, Podman, containerd, Kubernetes), browsers, and
+  the live state of processes, connections and open files.
+- **Many "not covered" items are of low worth.** UAC copies whole
+  folders of many programs and runs many commands whose output is a
+  reading of the hardware; osquery has tables for Gentoo, LXD, RAID
+  devices and memory chips. Each is listed and marked.
+- **The gaps that matter are below.** Most are small: a Linux location
+  for a parser already written, or a file of a kind already read.
+
+## The gaps that matter most
+
+In the order they are proposed:
+
+1. **Give the artifacts read on Windows or macOS a Linux location.** The
+   browsers' cookies, sign-ins, form entries, site pictures, extensions,
+   open tabs and caches, Edge and Vivaldi history; the ARP table, the
+   routing table and the network interfaces from `/proc`; each
+   process's mapped files (`/proc/<pid>/maps`); USB devices from
+   `/sys`; the CA certificates the system trusts; users' SSH private
+   keys; AnyDesk's trace file; Codex and Copilot CLI sessions; pip and
+   npm packages. openSUSE keeps the sign-in database at
+   `/var/lib/wtmpdb/wtmp.db`, which `login_records` does not yet name.
+2. **The file system's own marks on a file.** `file_listing` gives no
+   flags on Linux beyond `dot`: the immutable and append-only flags
+   (`chattr +i`, `+a`), which an intruder sets on a planted file so that
+   root cannot remove it, and file capabilities (the
+   `security.capability` attribute), a way back to root that a search
+   for set-user programs does not find.
+3. **Where packages come from.** apt, dnf, yum and zypper sources with
+   the keys they trust, and the hooks apt and dnf run before or after
+   each package operation. The files each package put in place, with
+   their sums (`/var/lib/dpkg/info/*.md5sums`, the RPM database), to show
+   which system programs were replaced since install.
+4. **Places a program is started from that are not read.** udev rules
+   with `RUN+=`, the `/etc/network/if-*.d` scripts, `~/.ssh/rc` and
+   `~/.ssh/environment`, cloud-init's per-boot scripts and user data,
+   `binfmt_misc` handlers, Kubernetes static pods and kubelet settings,
+   the kernel's settings (`sysctl`, with `kernel.core_pattern`), and the
+   copies of the account files kept before the last change
+   (`/etc/shadow-` and the like).
+5. **Server logs.** Apache, nginx and Tomcat, the usual record of a
+   break-in to a Linux server; and the logs of the AWS and Azure agents,
+   which keep the commands run on the machine from the cloud's console.
+6. **Tools for remote access and for taking data out.** ngrok,
+   cloudflared, Tailscale, rclone, VS Code's remote tunnels and its
+   extensions, and the skills AI agents load.
+7. **Live state not yet read.** The firewall rules loaded in the kernel
+   (as against the saved files `firewall_rules` reads), Unix sockets in
+   `network_connections`, connection tracking, and loaded eBPF programs
+   and kernel probes. Some of these need the kernel's own interfaces
+   rather than a file, and are the hardest of the list.
+
+## Velociraptor
+
+Velociraptor release v0.77.5: all 54 of its own artifacts under `Linux`,
+and the nine under `Generic` that read evidence on a Linux machine. The
+rest of `Generic` manages the client, hashes or searches files a query
+names, or works on results already collected. Each artifact is counted
+once, also where two share a row; the prefix `Linux.` is left off.
+`Detection.Yara.Glob` is the name under which Velociraptor ships
+`Generic.Detection.Yara.Glob` for Linux, and is counted here once.
+Artifacts that are out of scope are listed below the table, not in it.
+
+| Artifact | Status |
+|---|---|
+| `Generic.Applications.Chrome.Cache` | macOS only: `browser_cache` |
+| `Generic.Applications.Chrome.SessionStorage` | Covered: `browser_session_storage`, for Chrome, Brave, Edge, Vivaldi and Opera |
+| `Generic.Client.Info` | Covered: `system_info` |
+| `Generic.Network.InterfaceAddresses` | Windows and macOS only: `network_interfaces` |
+| `Generic.System.EfiSignatures` | Not covered, maybe. The Secure Boot variables (PK, KEK, db, dbx) under `/sys/firmware/efi/efivars` |
+| `Generic.System.HostsFile` | Covered: `hosts_file` |
+| `Generic.System.Pstree`, `Generic.System.ProcessSiblings` | Covered: `process_list`. Each process names its parent |
+| `Applications.Chrome.Extensions`, `Applications.Chrome.Extensions.Upload` | Windows and macOS only: `browser_extensions`. It has no Linux paths |
+| `Applications.Docker.Info`, `Applications.Docker.Version` | Not covered, low. The engine's own summary, settings and version, asked of its socket. The containers and images themselves are read from the engine's files by `docker_containers` |
+| `Debian.AptSources` | Not covered, worth adding |
+| `Debian.Packages` | Covered in part: `installed_packages`, from dpkg's status file and its older copies. Snap packages, which Velociraptor asks snapd for, are not read |
+| `Detection.AnomalousFiles` | Covered: `file_listing` (full profile) gives the size, the leading dot and the set-user bit of every file, which are what it filters on |
+| `Forensics.ImmutableFiles` | Not covered, worth adding. `file_listing` has the words `immutable` and `append_only`, but fills them on macOS only; on Linux the flags are not read |
+| `Forensics.Journal`, `Forensics.Journal.Fields` | Covered: `systemd_journal`, every entry with every field it has, read from the files. The list of field names and values follows from them |
+| `Mounts` | Covered: `mount_info`, from `/proc/self/mountinfo`, which holds what `/proc/mounts` does, and `fstab` |
+| `Network.Netstat`, `Network.NetstatEnriched` | Covered: `network_connections`, each socket with its process |
+| `Proc.Arp` | Windows and macOS only: `arp_cache` |
+| `Proc.Modules` | Covered: `kernel_modules`, its `loaded` records |
+| `RHEL.Packages` | Covered: `installed_packages`, from the RPM database. Velociraptor asks `dnf` or `yum` |
+| `Ssh.AuthorizedKeys` | Covered: `authorized_keys` |
+| `Ssh.KnownHosts` | Covered: `known_hosts` |
+| `Ssh.PrivateKeys` | Not covered, maybe. Private keys in `.ssh` and whether each is encrypted. `ssh_keys` (macOS only) reads the public keys and leaves the private ones |
+| `SuSE.Packages` | Covered: `installed_packages`, from the RPM database. Velociraptor asks `zypper` |
+| `Sys.ACPITables` | Not covered, low |
+| `Sys.BashHistory` | Covered: `shell_history`. Velociraptor greps the history files; its default pattern gives every line |
+| `Sys.CPUTime` | Not covered, low |
+| `Sys.Crontab` | Covered: `cron_jobs`, with users' crontabs under `/var/spool/cron/crontabs` (Debian), `/var/spool/cron` (Red Hat, Fedora) and `/var/spool/cron/tabs` (SUSE) since 2026-12-23. `/var/at/tabs` is BSD's |
+| `Sys.Groups` | Covered: `local_groups` |
+| `Sys.LastUserLogin` | Covered in part: `login_records`, wtmp and wtmpdb. wtmpdb is read at `/var/log/wtmp.db`; `/var/lib/wtmpdb/wtmp.db`, where openSUSE keeps it, is not read (on Debian 13 it is a link to the first) |
+| `Sys.Maps` | Windows and macOS only: `process_modules`. `open_files` gives each process's open files, not what is mapped into it |
+| `Sys.Pslist` | Covered: `process_list`, with the hashes of the file each process runs |
+| `Sys.SUID` | Covered: `file_listing` (full profile) gives every file's mode with the set-user and set-group bits. `setuid_programs`, which looks only in the program folders, is macOS only |
+| `Sys.Services` | Covered in part: `systemd_services`, the unit files and the links that enable them. What `systemctl` says of each now (loaded, active, running) is not given |
+| `Sys.Users` | Covered: `local_accounts` |
+| `Syslog.SSHLogin` | Covered in part: `auth_log` gives each line of `auth.log` and `secure` with its program and message. The result, method, user and address of each SSH sign-in are not taken out of the message |
+| `Users.InteractiveUsers` | Covered: `local_accounts`, with each account's shell |
+| `Users.RootUsers` | Covered: `local_groups`, the members of `sudo` and every other group |
+
+Out of scope:
+
+- **Watching the endpoint.** `Events.DNS`, `Events.EBPF`,
+  `Events.HTTPConnections`, `Events.Journal`, `Events.ProcessExecutions`,
+  `Events.SSHBruteforce`, `Events.SSHLogin`, `Events.TrackProcesses`,
+  `Network.PacketCapture`.
+- **Hunting for a pattern.** `Detection.Yara.Glob`,
+  `Detection.Yara.Process`, `Search.FileFinder`, `Sys.LogGrep`,
+  `Sys.LogHunter`, `Generic.Applications.Office.Keywords`.
+- **Changing the endpoint.** `Remediation.Quarantine`,
+  `Utils.InstallDeb`.
+- **Running another tool.** `OSQuery.Generic`, `Sysinternals.Autoruns`,
+  `Sys.BashShell` (any command).
+- **Memory acquisition.** `Triage.ProcessMemory`.
+
+### The artifact exchange
+
+Artifacts others have written for Velociraptor, kept apart from it, as of
+velociraptor-docs commit 235622c (2026-12-23): all 61 that run on Linux,
+the prefix `Linux.` left off. Most of the `Collection` artifacts copy
+whole lists of files; for those the row names what is read and the main
+things that are not.
+
+| Artifact | Status |
+|---|---|
+| `Sys.Getcap` | Not covered, worth adding |
+| `Persistence.LdPreload` | Covered: `ld_preload` for `/etc/ld.so.preload`, and `process_environment` for `LD_PRELOAD` in each running process |
+| `Applications.Docker.Ps` | Covered: `docker_containers`, running and stopped, from the engine's files |
+| `Applications.WgetHSTS` | Covered: `program_histories`, which reads `~/.wget-hsts` |
+| `Collection.Autoruns` | Covered in part: `cron_jobs`, `at_jobs`, `systemd_services`, `systemd_timers`, `initd_scripts`. Not read: `/etc/anacrontab` and `/var/spool/anacron` |
+| `Collection.BrowserExtensions` | Windows and macOS only: `browser_extensions` |
+| `Collection.BrowserHistory` | Covered in part: `chrome_history` (with Chromium, the snap's too), `brave_history`, `opera_history`, `firefox_history`. Not read: Yandex, the profiles of Chrome Remote Desktop, `Archived History`, and old Opera's `global_history.dat` |
+| `Collection.DBConfig` | Not covered, maybe. The settings and logs of MySQL, PostgreSQL, MongoDB, Redis and OpenSearch |
+| `Collection.History` | Covered in part: `shell_history`, `program_histories`, `less_history`, `shell_configs`. Not read: `~/.zhistory`, `~/.nano_history` |
+| `ExtractKthread` | Covered: `process_list`. A kernel thread has no path and descends from pid 2, so one that claims a kernel thread's name and has a path shows |
+| `Collection.NetworkConfig` | Covered in part: `dns_config`, `hosts_file`, `firewall_rules`, and the hostname in `system_info`. Not read: `/etc/hosts.allow` and `/etc/hosts.deny`, the network settings under `/proc/sys/net`, and the ARP table |
+| `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`. Not read: apt and yum sources and keys, CA certificates, the GRUB settings and initrd, sysctl settings, the cron and at allow and deny lists, the rsyslog, syslog-ng and journald settings, xinetd, Samba and NTP settings, the locate database, ACPI tables |
+| `Collection.SysLogs` | Covered in part: `auth_log`, `syslog`, `auditd`, `systemd_journal`, `login_records`, `package_manager_logs`. Not read: sudo's session recordings (`/var/log/sudo-io`), Samba's logs, `ufw.log`, apt's `term.log` |
+| `Collection.UserConfig` | Covered in part: `shell_configs`, `environment_vars`, `authorized_keys`, `known_hosts`, `ssh_config`. Not read: `~/.rhosts`, Chrome's `Preferences`, Jupyter's settings, Signal's files, the Korn shell's files |
+| `Debian.GPGKeys` | Not covered, maybe. The keys apt trusts, which Velociraptor reads by running `gpg` |
+| `Detection.IncorrectPermissions` | Covered: `file_listing` (full profile) gives every file's owner, group and mode, which are what it checks |
+| `Detection.MemFD` | Covered: `process_list`. A process run from `memfd_create` has `on_disk` false, and the file it runs is still hashed |
+| `Detection.SSHKeyFileCmd` | Covered in part: `authorized_keys` gives each key's options, `command=` among them. The public key files beside them (`~/.ssh/*.pub`) are not read on Linux |
+| `Forensics.EnvironmentVariables` | Covered: `environment_vars`, `shell_configs` |
+| `Forensics.ProcFD` | Covered: `open_files` |
+| `Forensics.RecentlyUsed` | Covered: `recently_used` |
+| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files. Not read: web server logs (Apache, nginx), udev rules, the GRUB settings and initrd, CA certificates, anacron, apt and yum sources and keys, netplan and `/etc/network/interfaces`, the rsyslog settings, `ufw.log` |
+| `Network.NM.Connections` | Covered in part: `network_history`, each NetworkManager connection with when it was last used and the access points seen. The live state Velociraptor asks `nmcli` for (active connections, addresses, routes) is not read |
+| `Sys.APTHistory` | Covered: `package_manager_logs` |
+| `Sys.JournalCtl` | Covered: `systemd_journal`, read from the files rather than from `journalctl` |
+| `Sys.SystemdTimer` | Covered: `systemd_timers` |
+| `System.BashLogout` | Covered: `shell_configs`, which reads `~/.bash_logout` |
+| `System.PAM` | Covered: `pam_config` |
+| `PSList.VTLookup` | Covered: `process_list`, with each executable's hashes. The VirusTotal lookup is done on the results |
+| `Sys.Modinfo` | Covered in part: `kernel_modules`, the modules loaded. What `modinfo` gives of each module's file (path, version, signer) is not read |
+
+Out of scope:
+
+- **Hunting for a pattern.** `Detection.ConfluenceLogs`,
+  `Generic.Detection.Confluence_CVE_2023_22527`,
+  `Detection.CopyFail.Exploitation`, `Detection.CVE20214034`,
+  `Detection.CVE202514847.MongoBleed`,
+  `Detection.CVE202685706.GitLabFileRead`,
+  `Detection.vRealizeLogInsightExploitation`,
+  `Generic.Detection.ManageEngineLog`, `Carving.SSHLogs` (carves the raw
+  disk for log lines).
+- **Watching the endpoint, or reading the log of a tool that does.**
+  `Detection.Honeyfiles`, `Event.Network.Nethogs`, `Network.Nethogs`,
+  `Events.EBPFEnriched`, `Network.Netstat.Watcher`,
+  `Sysinternals.Sysmon`, `Sysinternals.SysmonEvent`,
+  `Exchange.Linux.Kunai`.
+- **Changing the endpoint.** `Remediation.Quarantine.IPTables`.
+- **Running another tool.** `Generic.Collection.UAC`,
+  `Collection.CatScale`, `Generic.Detection.LunasecLog4shell`,
+  `Generic.Forensics.StarShieldLevelDB`, `Detection.BruteForce` (a script
+  over wtmp and btmp, which `login_records` reads),
+  `LogAnalysis.ChopChopGo`, `Volatility.Create.Profile`.
+- **Memory acquisition and imaging.** `Memory.AVML`,
+  `Docker.Image.Export`.
+- **Working on results already collected.**
+  `Exchange.Windows.EventLogs.Hayabusa.Takajo`,
+  `Server.PostProcess.FluentBit`,
+  `Server.Analysis.Windows.EventLogs.HayabusaEngine`,
+  `Server.Monitor.Windows.EventLogs.HayabusaEngine`.
+
+### Worth adding
+
+- **`Forensics.ImmutableFiles`**: the inode flags `lsattr` shows, read
+  with the `FS_IOC_GETFLAGS` call on ext4, XFS and Btrfs: `i`
+  (immutable) and `a` (append only), on any file. An attacker sets `i`
+  on `authorized_keys`, a crontab, `/etc/ld.so.preload` or a planted
+  program so that it cannot be removed or changed, even by root, until
+  the flag is cleared. `file_listing` already has the field and fills it
+  on macOS.
+- **`Debian.AptSources`**: the package sources, `/etc/apt/sources.list`
+  and `/etc/apt/sources.list.d/*.list` and `*.sources`, with the keys
+  apt trusts in `/etc/apt/trusted.gpg`, `/etc/apt/trusted.gpg.d/`,
+  `/etc/apt/keyrings/` and `/usr/share/keyrings/`; on RPM systems
+  `/etc/yum.repos.d/*.repo` and `/etc/zypp/repos.d/*.repo`. A source an
+  attacker adds, or one marked `trusted=yes`, installs code as root at
+  the next update, and it is where each installed package came from.
+- **`Sys.Getcap`**: file capabilities, the `security.capability`
+  extended attribute on any file. A copy of a program given
+  `cap_setuid` or `cap_dac_override` is a way back to root that a search
+  for set-user programs does not find. It can be read with the file's
+  extended attributes during `file_listing`, or over the program folders.
+
+The Windows and macOS only rows are Linux gaps too: `arp_cache`,
+`network_interfaces`, `process_modules`, `browser_extensions` and
+`browser_cache` have no Linux source.
+
+Counts. Velociraptor's own (63): Covered 28 / Windows or macOS only 6 /
+Not covered 8 / Out of scope 21. The exchange (61): Covered 26 / Windows
+or macOS only 1 / Not covered 3 / Out of scope 31.
+
+## osquery
+
+The table specs at commit `f7ff4d1` (2026-12-22): every table a Linux
+build of osquery has, from the platform list in `specs/CMakeLists.txt`.
+That is the cross-platform tables in `specs/` (55), `specs/linux` (56),
+`specs/posix` (57, all built for Linux and macOS) and `specs/linwin`
+(`intel_me_info`, Linux and Windows): 169 tables, one count each. At
+this commit there are no separate `lldpd`, `yara`, `sleuthkit` or
+`smart` folders: the YARA and Sleuth Kit tables sit in `specs/`, and
+there is no SMART table. Left out of the count: the 128 tables built
+only for macOS or Windows (`darwin` 71, `windows` 56, `macwin` 1), the
+template `example.table` (never built), and `specs/utility` (`file`,
+`time` and seven tables about osquery itself). The BPF, AWS and dpkg
+tables are counted, though each needs its build option.
+
+| Table | Status |
+|---|---|
+| `ai_agent_skills` | Not covered: worth adding |
+| `arp_cache` | Windows and macOS only: `arp_cache` |
+| `azure_instance_metadata`, `azure_instance_tags` | Not covered: maybe. Asked of the cloud's metadata service, not read from disk |
+| `carbon_black_info` | Not covered: low |
+| `certificates` | Windows only: `certificate_stores`. The CA bundles in `/etc/ssl/certs` and `/usr/local/share/ca-certificates` are not read |
+| `chrome_extension_content_scripts`, `chrome_extensions` | Windows and macOS only: `browser_extensions` |
+| `chrome_search_engines` | Not covered: maybe |
+| `cpu_info` | Covered in part: `system_info` (model, logical and physical counts). Not read: speed, sockets, cache sizes |
+| `cpuid` | Not covered: low |
+| `ec2_instance_metadata`, `ec2_instance_tags` | Not covered: maybe. Asked of the cloud's metadata service |
+| `etc_hosts` | Covered: `hosts_file` |
+| `etc_protocols`, `etc_services` | Not covered: low |
+| `firefox_addons` | Windows and macOS only: `browser_extensions` |
+| `gpu_info` | Not covered: low |
+| `groups` | Covered: `local_groups` |
+| `interface_addresses`, `interface_details` | Windows and macOS only: `network_interfaces` |
+| `jetbrains_plugins` | Not covered: maybe |
+| `kernel_info` | Covered in part: `system_info` (kernel release and version). Not read: the boot command line (`/proc/cmdline`) and the kernel image path |
+| `listening_ports` | Covered in part: `network_connections`, TCP and UDP. Unix sockets are not listed |
+| `logged_in_users` | Covered: `login_records` (`utmp`) |
+| `memory_devices` | Not covered: low |
+| `npm_packages` | macOS only: `software_packages` |
+| `os_version` | Covered: `system_info` |
+| `platform_info` | Not covered: low (firmware vendor, version and date in `/sys/class/dmi/id/bios_*`) |
+| `process_memory_map` | Windows and macOS only: `process_modules` |
+| `process_open_sockets` | Covered in part: `network_connections`, TCP and UDP with the owning process. Unix sockets are not listed |
+| `processes` | Covered: `process_list` |
+| `python_packages` | macOS only: `software_packages` |
+| `routes` | macOS only: `routing_table` |
+| `secureboot` | Not covered: maybe |
+| `ssh_configs` | Covered: `ssh_config` |
+| `startup_items` | Covered: `xdg_autostart`, `systemd_services` |
+| `system_info` | Covered in part: `system_info` (host name, vendor, model, hardware UUID, CPU, memory). Not read: serial numbers and board details |
+| `uptime` | Covered: `system_info` (`boot_time`) |
+| `user_groups` | Covered: `local_groups` (members), `local_accounts` (primary group) |
+| `user_ssh_keys` | macOS only: `ssh_keys` |
+| `users` | Covered: `local_accounts` |
+| `vscode_extensions` | Not covered: worth adding |
+| `ycloud_instance_metadata` | Not covered: maybe. Asked of the cloud's metadata service |
+| `apparmor_profiles` | Not covered: maybe |
+| `apt_sources` | Not covered: worth adding |
+| `containerd_container_envs`, `containerd_container_labels`, `containerd_container_specs`, `containerd_containers` | Covered: `containerd_containers`, read from containerd's own database, so stopped containers are included |
+| `containerd_image_labels`, `containerd_images` | Covered: `containerd_containers` (`image` records, with labels) |
+| `containerd_namespace_labels` | Not covered: low |
+| `containerd_namespaces` | Covered in part: `containerd_containers` gives each record's namespace. Not read: the namespace's own labels |
+| `containerd_snapshot_labels`, `containerd_snapshots` | Not covered: low |
+| `cpu_features` | Not covered: low (filled only on ARM) |
+| `deb_package_files` | Not covered: worth adding |
+| `deb_packages` | Covered: `installed_packages`, with the older status copies too |
+| `flatpak_packages` | Not covered: maybe |
+| `iptables` | Covered in part: `firewall_rules`, the saved rule sets of iptables, nftables, ufw and firewalld. Not read: the rules loaded in the kernel now |
+| `kernel_keys` | Not covered: low |
+| `kernel_modules` | Covered: `kernel_modules` (`/proc/modules`, with what is set to load at boot) |
+| `lxd_certificates`, `lxd_cluster`, `lxd_cluster_members`, `lxd_images`, `lxd_instance_config`, `lxd_instance_devices`, `lxd_instances`, `lxd_networks`, `lxd_storage_pools` | Not covered: maybe. `virtual_machines` reads libvirt and VirtualBox, not LXD |
+| `md_devices`, `md_drives`, `md_personalities` | Not covered: low |
+| `memory_info` | Covered in part: `system_info` (`memory_bytes`). Not read: the rest of `/proc/meminfo` |
+| `memory_map` | Not covered: low |
+| `msr` | Not covered: low |
+| `pacman_packages` | Not covered: maybe (Arch) |
+| `portage_keywords`, `portage_packages`, `portage_use` | Not covered: low (Gentoo) |
+| `process_namespaces` | Not covered: maybe |
+| `process_open_pipes` | Covered in part: `open_files` lists each pipe end with its inode. The process at the other end is not matched |
+| `rpm_package_files` | Not covered: worth adding |
+| `rpm_packages` | Covered: `installed_packages` |
+| `secureboot_certificates` | Not covered: low |
+| `selinux_settings` | Not covered: maybe |
+| `shadow` | Covered: `local_accounts` |
+| `shared_memory` | Not covered: low |
+| `snap_packages` | Not covered: maybe |
+| `systemd_units` | Covered in part: `systemd_services`, `systemd_timers` (unit files for services, sockets, paths and timers, with drop-ins and enabling links). Not read: other unit types, and each unit's running state |
+| `yum_sources` | Not covered: worth adding |
+| `acpi_tables` | Not covered: low |
+| `authorized_keys` | Covered: `authorized_keys` |
+| `block_devices` | Windows only: `physical_disks` |
+| `crontab` | Covered: `cron_jobs` |
+| `disk_encryption` | Windows only: `bitlocker_volumes`. LUKS is not read |
+| `dns_resolvers` | Covered: `dns_config` |
+| `docker_container_envs` | Covered: `docker_containers` |
+| `docker_container_fs_changes` | Not covered: worth adding |
+| `docker_container_labels`, `docker_container_mounts`, `docker_container_networks`, `docker_container_ports` | Covered: `docker_containers`, read from the engine's files, so removed or stopped containers are included |
+| `docker_container_processes` | Not covered: low. The processes are in `process_list`, not tied to their container |
+| `docker_containers` | Covered: `docker_containers` |
+| `docker_image_history`, `docker_image_labels`, `docker_image_layers` | Not covered: maybe |
+| `docker_images` | Covered in part: `docker_containers` (`image` records: name and ID). Not read: size, creation time |
+| `docker_info` | Not covered: low |
+| `docker_network_labels`, `docker_networks` | Not covered: low |
+| `docker_version` | Not covered: low |
+| `docker_volume_labels`, `docker_volumes` | Not covered: low |
+| `extended_attributes` | Not covered: maybe. `file_listing` gives the file system's flags (immutable, append only), not extended attributes such as `security.capability` |
+| `homebrew_packages` | macOS only: `software_packages` |
+| `interface_ipv6` | Windows and macOS only: `network_interfaces` |
+| `known_hosts` | Covered: `known_hosts` |
+| `last` | Covered: `login_records` (`wtmp`, `btmp`, `lastlog`, `wtmpdb`) |
+| `memory_array_mapped_addresses`, `memory_arrays`, `memory_device_mapped_addresses`, `memory_error_info` | Not covered: low |
+| `mounts` | Covered: `mount_info` |
+| `oem_strings` | Not covered: low |
+| `pci_devices` | Not covered: low |
+| `process_envs` | Covered: `process_environment` |
+| `process_open_files` | Covered: `open_files` |
+| `shell_history` | Covered: `shell_history` |
+| `smbios_tables` | Not covered: low |
+| `sshd_config` | Covered: `ssh_config` |
+| `sudoers` | Covered: `sudoers` |
+| `suid_bin` | Covered: `file_listing` (full profile), whose `mode` keeps the set-user and set-group bits, with every program hashed |
+| `system_controls` | Not covered: worth adding |
+| `ulimit_info` | Not covered: low |
+| `usb_devices` | Windows and macOS only: `usb_devices` |
+| `intel_me_info` | Not covered: low |
+
+Out of scope:
+
+- **Watching the endpoint.** `apparmor_events`, `bpf_process_events`,
+  `bpf_socket_events`, `process_file_events`, `seccomp_events`,
+  `selinux_events`, `syslog_events`, `file_events`, `hardware_events`,
+  `process_events`, `socket_events`, `user_events`, `yara_events`.
+  (`syslog`, `systemd_journal` and `auditd` read what these record,
+  after the fact.)
+- **Hunting for a pattern, or fetching what a query names.**
+  `yara_file`, `yara_process`, `hash`, `magic`, `device_file`,
+  `device_hash`, `device_partitions` (the last three read a raw disk
+  through The Sleuth Kit), `carves`, `curl`, `curl_certificate`.
+- **Running another tool.** `augeas`, which parses any configuration
+  file through the Augeas library.
+- **Readings of the system at one moment.** `cpu_time`,
+  `load_average`, `gpu_metrics`, `docker_container_stats`,
+  `prometheus_metrics`.
+
+### Worth adding
+
+- `ai_agent_skills`: skill packages AI agents load, each a folder with a
+  `SKILL.md` and often scripts. User scope `~/.claude/skills/*/`,
+  `~/.codex/skills/*/`, `~/.agents/skills/*/`, Cursor and Copilot
+  folders, plugin folders, and `.claude/skills/` in a project. A planted
+  skill runs commands with the agent's rights each time it is used.
+- `vscode_extensions`: extensions of VS Code and its forks (VSCodium,
+  Cursor, Windsurf). `~/.vscode/extensions/extensions.json` and each
+  extension's `package.json`, the same under `~/.vscode-oss`,
+  `~/.cursor`, `~/.windsurf`, `~/.vscode-server`. Malicious extensions
+  are a known way in and a way to stay.
+- `apt_sources`: the repositories apt installs from. `/etc/apt/sources.list`,
+  `/etc/apt/sources.list.d/*.list` and `*.sources`, with the keys in
+  `/etc/apt/trusted.gpg.d/` and `/etc/apt/keyrings/`. A repository an
+  attacker adds puts their packages in with every upgrade.
+- `yum_sources`: the same for dnf and yum. `/etc/yum.repos.d/*.repo`,
+  `/etc/yum.conf`, `/etc/dnf/dnf.conf`, keys in `/etc/pki/rpm-gpg/`.
+- `deb_package_files`: the files each package put in place and their
+  MD5 sums. `/var/lib/dpkg/info/*.list` and `*.md5sums`. Lets an
+  examiner see which system programs were replaced since install, and
+  which files on disk no package owns.
+- `rpm_package_files`: the same for RPM, from the database
+  `installed_packages` already reads (`/var/lib/rpm/rpmdb.sqlite`,
+  `Packages`): each file's path, size, hash and mode.
+- `docker_container_fs_changes`: what each container wrote or deleted
+  over its image. The writable layer, `/var/lib/docker/overlay2/<id>/diff/`
+  (the layer is named in `/var/lib/docker/image/overlay2/layerdb/mounts/<container>/mount-id`).
+  It is the record of what was done inside a container, which no host
+  log keeps.
+- `system_controls`: the kernel's settings. `/proc/sys/**` live, and
+  `/etc/sysctl.conf`, `/etc/sysctl.d/*.conf`, `/usr/lib/sysctl.d/*.conf`,
+  `/run/sysctl.d/*.conf`. An attacker changes `kernel.core_pattern` (a
+  program run as root at each crash), `net.ipv4.ip_forward` (to pivot),
+  `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
+  logging settings.
+
+Counts: Covered 49 (11 of them in part) / Windows or macOS only 17 /
+Not covered 74 (8 worth adding, 27 maybe, 39 low) / Out of scope 29.
+
+## UAC
+
+UAC v3.5.0, at commit `04c24b9` of 2026-12-07. Every artifact file whose
+`supported_os` takes in Linux, by name or as `all`: 350 of them. Each
+file is one item, however many collectors it has. Where a file also
+has collectors for other systems (macOS folders, `/proc/*/object` on AIX
+and so on), those collectors are left out and the item is judged by its
+Linux part; no item is left out whole. The names are UAC's paths under
+`artifacts/`, with `live_response/` left off the front of the commands it
+runs. Many items copy a program's whole folder: they count as covered
+only where Forensickle parses that source on Linux. A profile's `files`
+patterns can take any file by name and read it as text, a property list
+or a database, but that is not counted as covering anything here.
+
+| Item | Status |
+|---|---|
+| `bodyfile/bodyfile`, `hash_executables/hash_executables` | Covered: `file_listing` (full profile), each file and folder of the machine's own volumes with its times, owner and mode, and the hashes of every program found by its first bytes. UAC's bodyfile form is not written |
+| `chkrootkit/hidden_etc_ld_so_preload` | Covered in part: `ld_preload` reads `/etc/ld.so.preload` through the file system. UAC also reads it from the raw disk with `debugfs` or `xfs_db`, so a rootkit that hides the file cannot hide it; Forensickle does not |
+| `files/applications/ai_tools/amp`, `files/applications/ai_tools/codebuff`, `files/applications/ai_tools/cursor`, `files/applications/ai_tools/droid`, `files/applications/ai_tools/goose`, `files/applications/ai_tools/hermes`, `files/applications/ai_tools/kilo`, `files/applications/ai_tools/kimi`, `files/applications/ai_tools/kiro`, `files/applications/ai_tools/openclaw`, `files/applications/ai_tools/opencode`, `files/applications/ai_tools/pi_agent`, `files/applications/ai_tools/qwen` | Not covered, maybe: AI tools Forensickle reads on no platform |
+| `files/applications/ai_tools/claude_code` | Covered in part: the `claude_code_` artifacts (transcripts, sessions, prompt history, tool results, memory notes, plans, file history, shell snapshots, settings backups) and the sign-in in `ai_tool_credentials`. Not read: `settings.json` with its hooks, `~/.claude.json`, and the plugins folder with the plugins' hooks |
+| `files/applications/ai_tools/codex` | macOS and Windows only: the `codex_` artifacts. On Linux only `auth.json` is read, in `ai_tool_credentials` |
+| `files/applications/ai_tools/copilot` | macOS and Windows only: the `copilot_cli_` artifacts. Copilot Chat's transcripts in VS Code's storage are read on no platform |
+| `files/applications/ai_tools/gemini` | Covered in part: `ai_tool_credentials` reads `~/.gemini/oauth_creds.json`. The chats, prompt history and checkpoints are not read |
+| `files/applications/anydesk` | macOS and Windows only: `anydesk` |
+| `files/applications/ark`, `files/applications/dolphin`, `files/applications/dragon_player`, `files/applications/gwenview`, `files/applications/katesession`, `files/applications/okular`, `files/applications/kde_mru` | Not covered, maybe: the recent files of KDE programs |
+| `files/applications/aspera_connect`, `files/applications/filezilla`, `files/applications/synology_drive`, `files/applications/qnap_qsync` | Not covered, maybe: file transfer and sync |
+| `files/applications/atftp`, `files/applications/calc` | Not covered, low: history files of little-used programs |
+| `files/applications/cloudflared`, `files/applications/ngrok` | Not covered, worth adding: tunnels |
+| `files/applications/discord`, `files/applications/microsoft_teams`, `files/applications/signal`, `files/applications/skype`, `files/applications/slack`, `files/applications/telegram`, `files/applications/thunderbird`, `files/applications/viber` | Not covered, maybe: messaging and mail, mostly caches and databases taken whole |
+| `files/applications/dropbox` | macOS and Windows only: `dropbox_metadata` |
+| `files/applications/gedit`, `files/applications/gnome_text_editor`, `files/applications/geany`, `files/applications/libreoffice_mru`, `files/applications/wps_office_mru`, `files/applications/vlc` | Not covered, maybe: the recent files of editors, office programs and players |
+| `files/applications/git` | Not covered, maybe: Git's settings and the hooks of every repository. Git's stored passwords are read, in `credential_files` |
+| `files/applications/google_earth`, `files/applications/steam` | Not covered, low |
+| `files/applications/jenkins` | Not covered, maybe |
+| `files/applications/lesshst` | Covered: `less_history`. `~/.local/share/lesshst` is not looked for; `~/.lesshst` and `~/.local/state/lesshst` are |
+| `files/applications/mail`, `files/applications/screen` | Not covered, low: settings files |
+| `files/applications/meshagent`, `files/applications/nomachine`, `files/applications/rustdesk`, `files/applications/screenconnect`, `files/applications/splashtop`, `files/applications/thinlinc`, `files/applications/vnc` | Not covered, maybe: remote access. VNC's `xstartup` runs at each session and can be used to stay on the machine |
+| `files/applications/mongodb`, `files/applications/php`, `files/applications/ruby`, `files/applications/nano` | Not covered, maybe: the history files of the MongoDB shell, PHP, irb and nano |
+| `files/applications/mysql`, `files/applications/nodejs`, `files/applications/postgresql`, `files/applications/redis`, `files/applications/sqlite`, `files/applications/viminfo`, `files/applications/wget` | Covered: `program_histories` |
+| `files/applications/python` | Covered in part: `program_histories` reads `~/.python_history`. Python's start-up hooks (`.pth` files, `sitecustomize.py`, `usercustomize.py`), which run each time Python starts, are not read |
+| `files/applications/rclone` | Not covered, worth adding |
+| `files/applications/teamviewer` | macOS and Windows only: `teamviewer` |
+| `files/applications/vscode` | Not covered, worth adding: VS Code's Remote Tunnels and server, and its extensions |
+| `files/applications/zerotier`, `network/zerotier-cli` | Not covered, maybe: ZeroTier's networks and peers |
+| `files/browsers/brave`, `files/browsers/opera` | Covered in part: `brave_history`, `opera_history` and `browser_session_storage`. Not read on Linux: cookies, saved logins, extensions, bookmarks, sessions and form data, which the `browser_` artifacts read on macOS and Windows only; and the Flatpak and Snap copies of these browsers |
+| `files/browsers/cache` | macOS only: `browser_cache` |
+| `files/browsers/chrome`, `files/browsers/chromium` | Covered in part: `chrome_history` (Chrome and Chromium, Flatpak and Snap included) and `browser_session_storage`. The rest of the profile, as for Brave |
+| `files/browsers/edge`, `files/browsers/vivaldi` | Covered in part: `browser_session_storage` only. `edge_history`, `vivaldi_history` and the `browser_` artifacts are macOS and Windows only |
+| `files/browsers/firefox` | Covered in part: `firefox_history`, Flatpak and Snap included. Cookies, logins, extensions and the rest are read on macOS and Windows only |
+| `files/browsers/konqueror` | Not covered, low |
+| `files/logs/apache`, `files/logs/nginx` | Not covered, worth adding: web server logs. `iis_logs` reads IIS's on Windows |
+| `files/logs/cloudlinux`, `files/logs/imunify360` | Not covered, low |
+| `files/logs/cpanel`, `files/logs/directadmin`, `files/logs/litespeed`, `files/logs/modsecurity`, `files/logs/plesk`, `files/logs/tomcat` | Not covered, maybe: hosting panels and other web servers |
+| `files/logs/csf_lfd`, `files/logs/fail2ban` | Not covered, maybe: what blocked logins and addresses |
+| `files/logs/dovecot`, `files/logs/exim`, `files/logs/proftpd`, `files/logs/pureftpd`, `files/logs/vsftpd` | Not covered, maybe: mail and FTP servers' own logs. What they send to syslog is read in `syslog` |
+| `files/logs/journal`, `files/logs/run_log` | Covered: `systemd_journal`, from `/var/log/journal` and `/run/log/journal` |
+| `files/logs/postfix` | Covered in part: `syslog` reads `mail.log` and `maillog`. `mail.err`, `mail.warn`, `mail.info` and `postfix*` are not read |
+| `files/logs/var_adm` | Not covered, low: `/var/adm` is rarely used on Linux |
+| `files/logs/var_log` | Covered in part: `syslog`, `auth_log`, `auditd`, `login_records`, `package_manager_logs`, `systemd_journal`, `crash_reports` and the libvirt logs in `virtual_machines`. Not the rest of `/var/log` |
+| `files/logs/wazuh` | Not covered, maybe |
+| `files/packages/apt`, `files/packages/dnf`, `files/packages/yum` | Not covered, worth adding: the hooks and plugins package managers run |
+| `files/packages/dpkg` | Covered: `installed_packages`, `package_manager_logs` |
+| `files/shell/ash` | Not covered, maybe: `.ash_history` (BusyBox and Alpine) |
+| `files/shell/bash` | Covered in part: `shell_history`, `shell_configs`, `environment_vars`. Not read: the rotated and backup copies of the history (`.bash_history~`, `.bash_history.*`), `.bash_sessions`, `.bash_aliases`, and a history kept elsewhere by `HISTFILE` |
+| `files/shell/common` | Covered in part: `shell_configs`, `environment_vars` read `/etc/profile` and `/etc/profile.d`. `/etc/shells`, `/etc/.login` and a `HISTFILE` set there are not read |
+| `files/shell/dash` | Covered in part: `.profile` in `shell_configs`. `.dash_history` is not read |
+| `files/shell/elvish`, `files/shell/ion`, `files/shell/mksh`, `files/shell/osh`, `files/shell/xonsh` | Not covered, low: other shells |
+| `files/shell/fish` | Covered: `shell_history`, and the `config.fish` files in `environment_vars`. Rotated copies of the history are not read |
+| `files/shell/ksh` | Covered in part: `.sh_history` in `shell_history`, `.profile` and `/etc/environment`. `.kshrc` and `.shrc` are not read |
+| `files/shell/powershell` | Windows only: `psreadline`. PowerShell's history on Linux is not read |
+| `files/shell/tcsh` | Covered: `.history` in `shell_history`; `.cshrc`, `.tcshrc`, `.login`, `/etc/csh.cshrc` and `/etc/csh.login` in `environment_vars`. The logout files are not read |
+| `files/shell/zsh` | Covered in part: `shell_history`, `shell_configs`. `.zhistory`, the backup copies and `.zsh_sessions` are not read |
+| `files/ssh/authorized_keys` | Covered: `authorized_keys` |
+| `files/ssh/config` | Covered: `ssh_config` |
+| `files/ssh/environment`, `files/ssh/rc` | Not covered, worth adding |
+| `files/ssh/known_hosts` | Covered: `known_hosts` |
+| `files/ssh/public_keys` | macOS only: `ssh_keys`. On Linux only the machine's own keys are read, in `ssh_host_keys` |
+| `files/system/aws_ssm_agent`, `files/system/azure_vm_agent` | Not covered, worth adding: cloud agents that run commands sent from the cloud's console |
+| `files/system/boot` | Not covered, maybe: GRUB's settings and `/boot` |
+| `files/system/cloud_init` | Not covered, worth adding |
+| `files/system/dbus`, `files/system/dracut`, `files/system/polkit` | Not covered, maybe: services D-Bus starts on request, initramfs modules, and who polkit lets do what; each can be used to stay on the machine |
+| `files/system/desktop` | Not covered, maybe: `.desktop` files anywhere in a home folder. Those in the autostart folders are read, in `xdg_autostart` |
+| `files/system/dev_shm`, `files/system/run_shm` | Not covered, worth adding: `file_listing` does not go into `/dev` or `/run` |
+| `files/system/efi` | Not covered, maybe: `file_listing` does not go into the EFI System Partition, which is a volume of its own |
+| `files/system/etc` | Covered in part: some 30 artifacts read the files of `/etc` they are about (accounts, sudo, PAM, SSH, cron, systemd, firewall, DNS, modules and others). The folder is not taken whole |
+| `files/system/gvfs_metadata`, `files/system/tracker`, `files/system/kactivitymanagerd` | Not covered, maybe: what GNOME and KDE keep of files used |
+| `files/system/job_scheduler` | Covered in part: `cron_jobs`, `at_jobs`. anacron's record of when each job last ran is not read |
+| `files/system/kubernetes` | Not covered, worth adding: the kubelet's settings and k3s and RKE2's manifest folders. `kubernetes_objects` reads the cluster's store, where what a manifest made can be seen, but not these files |
+| `files/system/linux_mru` | Covered: `recently_used`, from `~/.local/share/recently-used.xbel`. UAC looks anywhere in the home folder |
+| `files/system/networkmanager` | Covered: `network_history` |
+| `files/system/rhosts` | Not covered, maybe |
+| `files/system/systemd` | Covered in part: `systemd_services`, `systemd_timers`, the units that run programs and the links that enable them, from every folder. Not read: systemd's own settings files, `~/.local/share/systemd`, and logind's sessions in `/run/systemd/sessions` |
+| `files/system/tmp`, `files/system/var_tmp` | Covered in part: `file_listing` (full profile) lists them with the hashes of any program, where they are on the machine's own volumes; a `/tmp` that is a volume of its own (tmpfs) is not listed. The files are not taken |
+| `files/system/trash`, `files/system/trash_info` | Covered: `freedesktop_trash` |
+| `files/system/udev` | Not covered, worth adding |
+| `files/system/upstart` | Not covered, maybe |
+| `files/system/utmp` | Covered: `login_records` |
+| `files/system/var_spool` | Covered in part: `cron_jobs`, `at_jobs`. Mail and print spools are not read |
+| `files/system/vyatta`, `system/show` | Not covered, low: VyOS |
+| `files/system/xdg_autostart` | Covered in part: `xdg_autostart`. `~/.local/share/autostart` and KDE's `~/.config/autostart-scripts` are not read |
+| `files/system/xsession_errors` | Not covered, low |
+| `hash_executables/pam_nss_modules` | Covered: `file_listing` (full profile) hashes every `.so` file, PAM modules and NSS libraries among them |
+| `containers/containerd` | Not covered, maybe: containerd's own settings |
+| `containers/crictl` | Covered: `containerd_containers`, the CRI's containers and pods, from containerd's files |
+| `containers/docker` | Covered in part: `docker_containers`. The live readings (`stats`, `top`) are not taken |
+| `containers/kubectl` | Covered: `kubernetes_objects`, on a control plane node, from the cluster's store. UAC asks the API server, which it can do from any machine with a kubeconfig |
+| `containers/lxc` | Not covered, maybe: LXD and Incus |
+| `containers/pct`, `vms/qm` | Not covered, maybe: Proxmox's containers and VMs |
+| `containers/podman` | Covered in part: `podman_containers`. The live readings are not taken |
+| `hardware/cpuinfo`, `hardware/lscpu` | Covered: `system_info` |
+| `hardware/dmesg` | Covered in part: kernel messages in `syslog` (`kern.log`) and `systemd_journal`. The kernel's buffer itself is not read |
+| `hardware/dmidecode` | Covered in part: `system_info` gives the maker, model and hardware UUID. The rest of the tables are not read |
+| `hardware/hwinfo`, `hardware/lshw`, `hardware/lspci` | Not covered, low: hardware |
+| `hardware/lsscsi` | Windows only: `scsi_devices` |
+| `hardware/lsusb` | macOS and Windows only: `usb_devices` |
+| `network/arp` | macOS and Windows only: `arp_cache` |
+| `network/conntrack` | Not covered, worth adding |
+| `network/firewall-cmd`, `network/iptables`, `network/ip6tables`, `network/nft`, `network/ufw` | Covered in part: `firewall_rules` reads the rules the machine loads as it starts (iptables' saved sets, nftables, firewalld, ufw). The rules in the kernel now are not read |
+| `network/hostname` | Covered: `system_info` |
+| `network/ifconfig`, `network/ip` | macOS and Windows only: `network_interfaces`, `arp_cache`, and on macOS `routing_table`. Not read on Linux: addresses, links and tunnels, neighbours, routes, policy rules and IPsec state. NetworkManager's saved profiles are in `network_history` |
+| `network/lsof` | Covered: `open_files`, `network_connections`. A UNIX socket is given by its inode, not its path |
+| `network/netstat`, `network/ss` | Covered in part: `network_connections`, each TCP and UDP socket with its process. Not read: UNIX, raw and packet sockets (`ss -0` shows the packet sockets sniffers and some backdoors use), routes and interface counts |
+| `network/nfsstat` | Not covered, low |
+| `network/nmcli` | Covered in part: `network_history`, the saved profiles. The devices' state now is not read |
+| `network/procfs_information` | Covered in part: `network_connections` reads the host's own sockets. Those in other network namespaces (containers) are not read |
+| `network/resolvectl` | Covered in part: `dns_config`, systemd-resolved's settings. Its cache of names lately looked up is not read (`dns_cache` reads Windows') |
+| `network/showmount` | Not covered, maybe: which clients have mounted this machine's NFS exports. The exports are in `nfs_exports` |
+| `network/tailscale` | Not covered, worth adding |
+| `network/wg` | Not covered, maybe: WireGuard's interfaces and peers. Those NetworkManager keeps are in `network_history` |
+| `packages/0install`, `packages/conary`, `packages/equo`, `packages/guix`, `packages/ipkg`, `packages/kiss`, `packages/nix`, `packages/opkg`, `packages/paludis`, `packages/pisi`, `packages/portage`, `packages/qlist`, `packages/soar`, `packages/swupd`, `packages/synopkg`, `packages/tazpkg`, `packages/xbps`, `packages/slackpkg` | Not covered, low: package managers of less common distributions |
+| `packages/apk`, `packages/pacman`, `packages/yay` | Not covered, maybe: Alpine's and Arch's packages |
+| `packages/cargo` | Not covered, low |
+| `packages/dnf`, `packages/yum`, `packages/zypper` | Covered: `installed_packages` from RPM's database; dnf and yum history and zypper's log in `package_manager_logs` |
+| `packages/dpkg` | Covered in part: `installed_packages`. `dpkg -V` checks every file of every package; Forensickle gives the hashes of the settings files only |
+| `packages/flatpak`, `packages/snap` | Not covered, maybe |
+| `packages/npm`, `packages/pip` | macOS only: `software_packages` |
+| `packages/package_owns_file` | Not covered, maybe: which package each program belongs to. dpkg's lists of each package's files are not read |
+| `packages/rpm` | Covered in part: `installed_packages`. `rpm -V` checks every file; the file hashes RPM keeps are not given |
+| `process/deleted` | Covered in part: `process_list` says when a running program is no longer on disk and hashes the file that runs; `open_files` marks deleted files held open. The program and the files are not copied out |
+| `process/hash_running_processes`, `process/ps`, `process/pstree`, `process/top` | Covered: `process_list` |
+| `process/lsof` | Covered: `open_files`, with files deleted while open marked |
+| `process/procfs_information` | Covered in part: `process_list` (program, working folder, command line, state), `open_files`, `process_environment`, and `/proc/modules` in `kernel_modules`. Not read: memory maps, each process's mounts, its stack, and the check for processes hidden from `ps` |
+| `storage/arcstat`, `storage/iscsiadm`, `storage/lvdisplay`, `storage/lvs`, `storage/mdadm`, `storage/pvdisplay`, `storage/pvesm`, `storage/pvs`, `storage/vgdisplay`, `storage/vgs`, `storage/zfs` | Not covered, low: volume managers and storage |
+| `storage/blkid`, `storage/fdisk`, `storage/ls_dev_disk`, `storage/lsblk` | Windows only: `physical_disks`, `partition_table` |
+| `storage/btrfs` | macOS only: `volume_snapshots`. Btrfs snapshots and deleted subvolumes are not read |
+| `storage/df`, `storage/findmnt`, `storage/mount` | Covered: `mount_info` |
+| `storage/zpool` | Not covered, maybe: `zpool history` keeps the commands run on each pool |
+| `system/aa-status`, `system/getenforce`, `system/sestatus` | macOS and Windows only: `security_settings`. AppArmor and SELinux are not read |
+| `system/auditctl` | Covered in part: `audit_rules` reads the rules files. The rules the kernel has now and its audit status are not read |
+| `system/binfmt_misc` | Not covered, worth adding |
+| `system/bpftool`, `system/ebpf` | Not covered, worth adding |
+| `system/chkconfig`, `system/runlevel`, `system/service` | Covered in part: `initd_scripts`, the scripts and their runlevel links. Which run now is not read |
+| `system/coredump` | Covered in part: `crash_reports` reads systemd-coredump's files. `core_pattern`, which can hand each crash to a program, is not read |
+| `system/date`, `system/hwclock` | Not covered, low |
+| `system/efibootmgr`, `system/efivars`, `system/mokutil` | Not covered, maybe: UEFI boot entries, Secure Boot state and enrolled keys |
+| `system/env` | Covered: `process_environment`, every process's |
+| `system/ftrace` | Not covered, worth adding |
+| `system/getent` | Covered in part: `local_accounts`, `local_groups` from the local files. Accounts from LDAP, SSSD or NIS are not read |
+| `system/ha-manager`, `system/pvecm`, `system/pvesubscription`, `system/pveversion` | Not covered, low: Proxmox |
+| `system/pveum` | Not covered, maybe: Proxmox's users and groups |
+| `system/journalctl` | Covered: `systemd_journal`, each entry with its boot |
+| `system/kernel_modules`, `system/kernel_tainted_state`, `system/lsmod`, `system/modinfo` | Covered in part: `kernel_modules`, `/proc/modules` with each module's taint marks. Not read: `/sys/module` (where a module hidden from `/proc/modules` can show), the kernel's taint value, and each module's file and signer |
+| `system/last`, `system/lastb`, `system/lastlog`, `system/utmpdump`, `system/who` | Covered: `login_records` |
+| `system/loginctl` | Covered in part: `login_records`, from utmp. logind's own sessions are not read |
+| `system/mdatp` | Windows only: `defender_logs`, `defender_quarantine`. Defender for Endpoint on Linux is not read |
+| `system/password_status` | Covered: `local_accounts`, from `/etc/shadow` |
+| `system/socket_files` | Covered in part: `file_listing` (full profile) lists sockets as a kind. It does not go into `/run`, where most are |
+| `system/sshd` | Covered in part: `ssh_config` reads the server's files. The settings in effect after defaults and `Match` blocks are not worked out |
+| `system/sudo_lectured` | Not covered, maybe: who has used sudo at least once. When they last did is in `sudo_timestamps` |
+| `system/sysctl` | Not covered, maybe: the kernel's settings |
+| `system/systemctl` | Covered in part: `systemd_services`, `systemd_timers`. Which units are loaded and running, and when each timer next runs, are not read |
+| `system/timedatectl` | Covered in part: `system_info` gives the time zone. Whether the clock is kept by the network is not read |
+| `system/ulimit`, `system/vmstat`, `system/free` | Not covered, low: readings of one moment |
+| `system/uname`, `system/uptime` | Covered: `system_info`, the kernel and the time it started |
+| `vms/virsh` | Covered in part: `virtual_machines`, libvirt's machines, networks, leases and snapshots. Live readings are not taken |
+| `vms/virt-top` | Not covered, low |
+| `vms/virtualbox` | Covered: `virtual_machines` |
+| `memory_dump/coredump` | Covered in part: `crash_reports` describes systemd-coredump's core files and apport's reports. ABRT's, kdump's and those in `/var/core` are not read, and the dumps themselves are not taken |
+| `system/getcap` | Not covered, worth adding |
+| `system/immutable_files` | Not covered, worth adding: `file_listing` gives flags on macOS only |
+| `system/suid`, `system/sgid` | Covered: `file_listing` (full profile), each file's mode with the set-user and set-group bits |
+
+Out of scope:
+
+- **Running another tool.** `chkrootkit/chkrootkit`, `osquery/osquery`.
+- **Hunting for a pattern.** `files/logs/advanced_log_search`,
+  `ssh/private_keys_with_null_passphrases`, `system/hidden_files`,
+  `system/hidden_directories`, `system/world_writable_files`,
+  `system/world_writable_directories`, `system/group_writable_files`,
+  `system/group_writable_directories`, `system/user_name_unknown_files`,
+  `system/user_name_unknown_directories`,
+  `system/group_name_unknown_files`,
+  `system/group_name_unknown_directories`, `system/bodyfile2filelists`,
+  `webserver/webroot_recent_files`, `webserver/webroot_scripts`. The
+  owners, modes and names these look through are all in `file_listing`.
+- **Changing the endpoint.** `modifiers/disable_ftrace`,
+  `modifiers/revel_hidden_processes`.
+- **Memory.** `memory_dump/avml`,
+  `memory_dump/process_memory_sections_strings`,
+  `memory_dump/process_memory_strings`,
+  `process/strings_running_processes`.
+- **Asking another vendor's agent for its state.** `system/elastic-agent`,
+  `system/falconctl`, `system/sentinelctl`.
+
+### Worth adding
+
+- **Tunnels** (`files/applications/ngrok`, `files/applications/cloudflared`,
+  `network/tailscale`): `~/.config/ngrok/ngrok.yml`, `~/.ngrok2/ngrok.yml`;
+  `/etc/cloudflared/*.yml`, `~/.cloudflared/*.yml`;
+  `/var/lib/tailscale/tailscaled.state`. The account and the services
+  opened to the internet, a common way in and out for an intruder.
+- **rclone** (`files/applications/rclone`): `~/.config/rclone/rclone.conf`.
+  The remote stores set up, the usual tool for taking data out.
+- **VS Code remote access** (`files/applications/vscode`):
+  `~/.vscode/cli/code_tunnel.json`, `~/.vscode-server/data/logs`,
+  `~/.vscode*/extensions/extensions.json`. A registered tunnel gives
+  remote access; the server's logs show Remote-SSH sessions; an extension
+  runs as the user.
+- **Web server logs** (`files/logs/apache`, `files/logs/nginx`):
+  `/var/log/apache2`, `/var/log/httpd`, `/var/log/nginx`. The requests
+  that reached a web shell or an exploited site, the usual way into a
+  Linux server.
+- **Package manager hooks** (`files/packages/apt`, `files/packages/dnf`,
+  `files/packages/yum`): `/etc/apt/apt.conf.d/*`, `/etc/dnf/pluginconf.d`,
+  the `dnf-plugins` folders under `/usr/lib/python3*/site-packages`,
+  `/etc/yum/pluginconf.d`, `/usr/lib/yum-plugins`. A command set to run
+  before or after each package operation runs as root, a known way of
+  staying on the machine.
+- **SSH login scripts** (`files/ssh/rc`, `files/ssh/environment`):
+  `~/.ssh/rc`, `/etc/ssh/sshrc`, `~/.ssh/environment`. Run, or set the
+  environment (`LD_PRELOAD`), at every SSH login.
+- **Cloud agents** (`files/system/aws_ssm_agent`,
+  `files/system/azure_vm_agent`): `/var/log/amazon/ssm/*.log`,
+  `/etc/amazon/ssm`; `/var/log/waagent.log`, `/var/log/azure`,
+  `/var/lib/waagent/run-command/download`. The commands and scripts run on
+  the machine from the cloud's console, with their output.
+- **cloud-init** (`files/system/cloud_init`):
+  `/var/lib/cloud/scripts/per-{boot,instance,once}`,
+  `/var/lib/cloud/instances/*/user-data.txt`, `/var/lib/cloud/data`. The
+  per-boot scripts run at every start; user-data shows what ran when the
+  machine was made.
+- **Kubernetes node files** (`files/system/kubernetes`):
+  `/var/lib/kubelet/config.yaml`, `/var/lib/kubelet/kubeadm-flags.env`,
+  `/var/lib/rancher/{k3s,rke2}/server/manifests`,
+  `/var/lib/rancher/{k3s,rke2}/agent/pod-manifests`,
+  `/var/lib/rancher/{k3s,rke2}/agent/etc`. A static pod runs whether or not
+  the cluster knows of it; a manifest is applied again at every start; an
+  anonymous kubelet lets anyone run containers.
+- **udev rules** (`files/system/udev`): `/etc/udev/rules.d`,
+  `/usr/lib/udev/rules.d`, `/run/udev/rules.d`. A `RUN+=` rule runs a
+  program as root when a device appears, a known way of staying on the
+  machine.
+- **Shared memory folders** (`files/system/dev_shm`,
+  `files/system/run_shm`): `/dev/shm`, `/run/shm`, and `/tmp` where it is
+  tmpfs. Where intruders put programs so as to leave nothing on disk; a
+  listing with hashes, as `file_listing` makes elsewhere, would show them.
+- **Connection tracking** (`network/conntrack`): `/proc/net/nf_conntrack`.
+  Recent connections that have closed or have no socket on the machine
+  (forwarded or NATed), such as short beacons.
+- **binfmt_misc** (`system/binfmt_misc`): `/proc/sys/fs/binfmt_misc/*`,
+  `/etc/binfmt.d`, `/usr/lib/binfmt.d`. A handler registered here runs a
+  program of the intruder's whenever a file of a given kind is run.
+- **eBPF programs** (`system/bpftool`, `system/ebpf`): the kernel's list
+  of loaded programs, and `/sys/fs/bpf`. eBPF is how current Linux
+  rootkits and backdoors hide and listen.
+- **ftrace and kprobes** (`system/ftrace`): `/sys/kernel/tracing/enabled_functions`,
+  `kprobe_events`, `uprobe_events`, `/sys/kernel/debug/kprobes/list`.
+  Kernel rootkits hook system calls this way, and the hook's owner is
+  often named.
+- **File capabilities** (`system/getcap`): the `security.capability`
+  attribute of each file. A program given `cap_setuid` is a way back to
+  root as good as a setuid file, and is not seen in the mode.
+- **Immutable files** (`system/immutable_files`): the inode flags
+  (`chattr +i`, `+a`) of each file. Intruders mark their persistence files
+  and changed `authorized_keys` immutable so they cannot be removed;
+  `file_listing` already walks every file and gives flags on macOS.
+
+Counts (350 items): Covered 114 (60 of them in part) / Windows or macOS only 24 / Not covered 186 / Out of scope 26.
+
+## ForensicArtifacts
+
+The 268 definitions of the ForensicArtifacts repository (commit 3879588,
+2026-12-22) whose `supported_os` includes Linux, across all its data files:
+system files, logs, shells, browsers, containers and Kubernetes, server
+applications, and AI coding tools. Each definition is one item, in the
+repository's order; definitions next to each other with the same status
+share a row. The 24 group definitions, which only name other
+definitions, have a row each saying which of their Linux members are
+covered, and are left out of the counts.
+
+| Definition | Status |
+|---|---|
+| `AiderConfigurationAndHistory`, `AmpCLIData` | Not covered, maybe: an AI tool Forensickle reads on no platform |
+| `ClaudeCodeData` | Covered in part: the `claude_code_` artifacts (transcripts, prompt history, plans, memory notes, helpers, file history, tool results, running sessions, shell snapshots and backups) and `ai_tool_credentials`. Not read: `~/.claude.json` (settings, MCP servers, projects) and `settings.json` |
+| `ClineData`, `ContinueData`, `CursorIDEData` | Not covered, maybe: an AI tool Forensickle reads on no platform |
+| `GeminiCLIData` | Covered in part: `ai_tool_credentials`, the sign-in file only. Sessions, history and settings are not read |
+| `GitHubCopilotData` | Windows and macOS only: the `copilot_cli_` artifacts |
+| `GooseData`, `KiroData` | Not covered, maybe: an AI tool Forensickle reads on no platform |
+| `OpenAICodexData` | Windows and macOS only: the `codex_` artifacts. On Linux only `auth.json` and the sandbox secrets are read, in `ai_tool_credentials` |
+| `OpenClawData`, `OpenCodeData`, `RooCodeData`, `WindsurfData`, `ZedEditorData` | Not covered, maybe: an AI tool Forensickle reads on no platform |
+| `CrowdstrikeAgentID` | Out of scope: asks another vendor's agent |
+| `AnyDeskLogFile` | Windows and macOS only: `anydesk`. Its Linux trace file (`~/.anydesk/anydesk.trace`) is not read |
+| `GnomeEvolution` | Not covered, maybe: mail clients (`mail_messages` reads Apple Mail only) |
+| `NodeJSPackageManagerCacheFiles` | Not covered, low |
+| `MozillaThunderbird` | Not covered, maybe: mail clients (`mail_messages` reads Apple Mail only) |
+| `CloudStorageClients` | Group: none of its members is read on Linux |
+| `DropboxClient` | Windows and macOS only: `dropbox_metadata`, which is defined there but kept and not parsed |
+| `JupyterConfigFile` | Not covered, low |
+| `NfsExportsFile` | Covered: `nfs_exports` |
+| `RedisConfigFile` | Not covered, low: other programs' settings |
+| `SambaConfigFile` | Windows and macOS only: `shares`. `/etc/samba/smb.conf` is not read |
+| `SshdConfigFile`, `SshUserConfigFile` | Covered: `ssh_config` |
+| `ContainerdConfig` | Covered in part: `containerd_containers` reads `meta.db`. Not read: `config.toml`, the overlayfs snapshotter's `metadata.db`, and the running tasks' `config.json` and `options.json` |
+| `ContainerdLogs` | Covered in part: `syslog` reads `daemon.log`, `syslog` and `messages`. The running tasks' `log.json` is not read |
+| `ContainerdRootDirectory` | Covered in part: `containerd_containers`, for the metadata database and the CRI state files; the rest of the folder is not read |
+| `ElasticsearchAccessLog`, `ElasticsearchAuditLog` | Not covered, maybe: server application logs |
+| `ElasticsearchGCLog` | Not covered, low |
+| `ElasticsearchLogs`, `ElasticsearchServerLog` | Not covered, maybe: server application logs |
+| `MongoDBConfigurationFile` | Not covered, low: other programs' settings |
+| `MongoDBDatabasePath` | Not covered, low: a database's data folder, nothing to parse |
+| `MongoDBLogFiles` | Not covered, maybe: database server logs |
+| `MySQLConfigurationFiles` | Not covered, low: other programs' settings |
+| `MySQLDataDictionary`, `MySQLDataDirectory` | Not covered, low: a database's data folder, nothing to parse |
+| `MySQLLogFiles`, `OpenSearchLogFiles` | Not covered, maybe: database server logs |
+| `PostgreSQLConfigurationFiles` | Not covered, low: other programs' settings |
+| `PostgreSQLDataDirectory` | Not covered, low: a database's data folder, nothing to parse |
+| `PostgreSQLLogFiles` | Not covered, maybe: database server logs |
+| `RedisConfigurationFile` | Not covered, low: other programs' settings |
+| `RedisDataDirectory` | Not covered, low: a database's data folder, nothing to parse |
+| `RedisLogFiles` | Not covered, maybe: database server logs |
+| `DockerContainerConfig` | Covered: `docker_containers`. The `config.json` of Docker before 1.10 is not read |
+| `GKEDockerContainerLogs` | Covered: `docker_containers`, each line of each container's log |
+| `HadoopAppLogs`, `HadoopAppRoot`, `HadoopYarnLogs` | Not covered, low |
+| `FlatpakAppPaths` | Not covered, maybe: what is installed besides the system's packages |
+| `NpmPackagesPath`, `PythonDistInfoPath` | macOS only: `software_packages` reads globally installed npm packages and Python distributions there; on Linux it has no source |
+| `VSCodeExtensionsPath` | Not covered, maybe: extensions can run code and are a known way in |
+| `PythonDistInfo` | macOS only: `software_packages` reads globally installed npm packages and Python distributions there; on Linux it has no source |
+| `PythonEggInfo`, `PythonWheelInfo`, `RubyGems` | Not covered, low |
+| `SignalApplicationContent`, `SignalDatabase` | Not covered, maybe: Signal's database is encrypted with a key kept beside it |
+| `XChatLogs`, `JavaCacheFiles` | Not covered, low |
+| `KubernetesCertificates` | Covered: `credential_files`, which reads `/etc/kubernetes/*.conf` |
+| `KubernetesClusterDatabase` | Covered: `kubernetes_objects` |
+| `KubernetesKubelet` | Not covered, low: a whole folder |
+| `KubernetesKubeletConfiguration` | Covered in part: `credential_files` reads `/etc/kubernetes/kubelet.conf`. `/var/lib/kubelet/config.yaml` is not read |
+| `KubernetesKubeletNetworkPKI` | Not covered, low: certificates and keys, nothing to parse |
+| `KubernetesKubeletPod` | Not covered, low: a whole folder |
+| `KubernetesKubeletPodManifest` | Not covered, worth adding: static pods the kubelet runs from files |
+| `KubernetesKubeletPodContainer`, `KubernetesKubeletPodVolumes` | Not covered, low: a whole folder |
+| `KubernetesKubeletPodLogs` | Covered: `containerd_containers`, each line of each pod's log, rotated logs included |
+| `KubernetesLogs` | Covered: `syslog` |
+| `LinuxRelease` | Not covered, low: the same facts come from `/etc/os-release` in `system_info` |
+| `LinuxWtmp` | Covered: `login_records` |
+| `AnacronFiles` | Covered in part: `cron_jobs` reads the `cron.daily`, `cron.hourly`, `cron.weekly` and `cron.monthly` folders. Not read: `/etc/anacrontab` and anacron's last-run stamps in `/var/spool/anacron` |
+| `AptitudeLogFiles` | Not covered, low: aptitude's log, rarely present |
+| `APTSources` | Not covered, worth adding: package sources |
+| `APTTrustKeys` | Not covered, maybe: keys APT trusts |
+| `CronAtAllowDenyFiles` | Not covered, maybe: who may use cron and at |
+| `DebianPackagesLogFiles` | Covered in part: `package_manager_logs` reads `dpkg.log` and apt's `history.log`. apt's `term.log` is not read |
+| `DebianPackagesStatus` | Covered: `installed_packages` |
+| `DebianVersion` | Not covered, low: the same facts come from `/etc/os-release` in `system_info` |
+| `DNSResolvConfFile` | Covered: `dns_config` |
+| `GnomeApplicationState` | Not covered, maybe: GNOME's count of how often each application was used |
+| `FreeDesktopTrashInfoFiles`, `FreeDesktopTrashFiles` | Covered: `freedesktop_trash` |
+| `GnomeTracker` | Not covered, maybe: GNOME's index of files |
+| `GTKRecentlyUsedDatabase` | Covered: `recently_used` |
+| `HostAccessPolicyConfiguration` | Not covered, maybe: TCP wrappers' allow and deny lists |
+| `IPTablesRules` | Not covered, worth adding: the firewall rules loaded in the kernel. `firewall_rules` reads only the saved rule files |
+| `KernelModules` | Covered in part: `kernel_modules` reads `/etc/modprobe.d`. The old `/etc/modules.conf` is not read |
+| `LessHistoryFile` | Covered: `less_history` |
+| `LinuxAtJobs` | Covered: `at_jobs` |
+| `LinuxAtJobsTemporaryOutputs` | Not covered, low: what at jobs wrote while running |
+| `LinuxAuditLogs` | Covered: `auditd` |
+| `LinuxAuthLogs` | Covered: `auth_log` |
+| `LinuxCACertificates` | Windows only: `certificate_stores`. The CA bundle and the certificates added under `/usr/local/share/ca-certificates` are not read |
+| `LinuxCronLogs` | Covered: `syslog`, which reads `cron.log` |
+| `LinuxCronTabs` | Covered: `cron_jobs` reads `/etc/crontab`, `/etc/cron.d` and the users' crontabs where Debian (`/var/spool/cron/crontabs`), Red Hat (`/var/spool/cron`) and SUSE (`/var/spool/cron/tabs`) keep them (since 2026-12-23) |
+| `LinuxDaemonLogFiles` | Covered: `syslog`, which reads `daemon.log` |
+| `LinuxDHCPConfigurationFile` | Not covered, low |
+| `LinuxDistributionRelease` | Not covered, low: the same facts come from `/etc/os-release` in `system_info` |
+| `LinuxDSDTTable` | Not covered, low: firmware tables |
+| `LinuxFstab` | Covered: `mount_info` |
+| `LinuxGrubConfiguration` | Not covered, maybe: how the kernel is started, and with what options |
+| `LinuxHostnameFile` | Covered: `system_info` |
+| `LinuxIfUpDownScripts` | Not covered, worth adding: scripts run whenever an interface comes up or goes down |
+| `LinuxInitrdFiles` | Not covered, maybe: a whole image, nothing to parse without unpacking it |
+| `LinuxIssueFile` | Not covered, low |
+| `LinuxKerberosConfiguration` | Not covered, maybe: Kerberos settings |
+| `LinuxKernelLogFiles` | Covered: `syslog`, which reads `kern.log` |
+| `LinuxLastlogFile` | Covered: `login_records` |
+| `LinuxLoaderSystemPreloadFile` | Covered: `ld_preload` |
+| `LinuxLSBInit` | Covered in part: `initd_scripts` reads `/etc/init.d`. `insserv.conf` and its folder are not read |
+| `LinuxLocalTime` | Covered: `system_info`, as `time_zone` |
+| `LinuxLSBRelease` | Not covered, low: the same facts come from `/etc/os-release` in `system_info` |
+| `LinuxMessagesLogFiles` | Covered: `syslog` |
+| `LinuxMountCmd` | Covered: `mount_info`, from `/proc/self/mountinfo`, the table `mount` prints |
+| `LinuxMountInfo` | Group: all its members are covered |
+| `LinuxNetworkManager` | Covered in part: `network_history` reads the saved connections, `timestamps`, `seen-bssids` and the leases. `NetworkManager.conf`, `conf.d` and `NetworkManager-intern.conf` are not read |
+| `LinuxNssCachePasswdFile` | Not covered, low |
+| `LinuxPamConfigs` | Covered: `pam_config` |
+| `LinuxPasswdFile` | Covered: `local_accounts` |
+| `LinuxReleaseInfo` | Group: covered `LinuxSystemdOSRelease`; 2 of its 3 members are not |
+| `LinuxRsyslogConfigs` | Not covered, maybe: where the logs are sent, and what is left out of them |
+| `LinuxScheduleFiles` | Group: all its members are covered (`AnacronFiles` in part) |
+| `LinuxServices` | Group: covered `LinuxLSBInit` (in part), `LinuxSysVInit`, `LinuxSystemdServices`; 1 of its 4 members is not |
+| `LinuxSSDTTables` | Not covered, low: firmware tables |
+| `LinuxSudoReplayLogs` | Not covered, maybe: sudo's recordings of sessions, where it is set to keep them |
+| `LinuxSysctlConfigurationFiles` | Not covered, maybe: kernel settings applied at start-up |
+| `LinuxSysLogFiles` | Covered: `syslog` |
+| `LinuxSyslogNgConfigs`, `LinuxSystemdJournalConfig` | Not covered, maybe: where the logs are sent, and what is left out of them |
+| `LinuxSystemdJournalLogs` | Covered: `systemd_journal` |
+| `LinuxSystemdOSRelease` | Covered: `system_info`. `/usr/lib/os-release`, read where `/etc/os-release` is missing, is not |
+| `LinuxSystemdServices` | Covered: `systemd_services`, for every system and user unit folder and their drop-ins, those of `system.control` included. The definition's `/etc/systemd/systemd.attached` is not a folder systemd uses; its `system.attached` (portable services) is not read |
+| `LinuxSystemdTimers` | Covered: `systemd_timers`, for every system and user unit folder and their drop-ins. `system.control` and `system.attached` are not read; `systemctl set-property` does not apply to timers |
+| `LinuxSysVInit` | Covered: `initd_scripts` |
+| `LinuxTimezoneFile` | Covered: `system_info`, as `time_zone` |
+| `LinuxUdevRules` | Not covered, worth adding: rules that run a program when a device event comes in |
+| `LinuxUtmpFiles` | Covered: `login_records` |
+| `LinuxXinetd` | Not covered, maybe: services xinetd starts on a connection |
+| `ListProcessesPsCommand` | Covered: `process_list` |
+| `LoadedKernelModules` | Covered: `kernel_modules`, from `/proc/modules`, which `lsmod` prints |
+| `LocateDatabase` | Not covered, maybe: the names of every file at the last `updatedb` run, removed ones included |
+| `LoginPolicyConfiguration` | Covered in part: `local_accounts` (`passwd`, `shadow`) and `dns_config` (`nsswitch.conf`). Not read: `/etc/netgroup`, `/etc/security/access.conf`, `/root/.k5login` |
+| `MySQLHistoryFile` | Covered: `program_histories` |
+| `NanoHistoryFile` | Not covered, low: nano's search and replace strings |
+| `NetgroupConfiguration`, `NtpConfFile`, `PCIDevicesInfoFiles` | Not covered, low |
+| `PostgreSQLHistoryFile` | Covered: `program_histories`. `~` reaches every home folder in `/etc/passwd`, so the `postgres` account's is read |
+| `PythonHistoryFile` | Covered: `program_histories` |
+| `RHostsFile` | Not covered, maybe: hosts and users allowed in by `rsh` without a password |
+| `SambaLogFiles` | Not covered, maybe: Samba's logs of who connected to shares |
+| `SecretsServiceDatabaseFile` | Not covered, maybe: SSSD's store of secrets |
+| `SQLiteHistoryFile` | Covered: `program_histories` |
+| `SSHAuthorizedKeysFiles` | Covered: `authorized_keys` |
+| `SSHHostPubKeys` | Covered: `ssh_host_keys` |
+| `SSHKnownHostsFiles` | Covered: `known_hosts`. The definition's `/etc/ssh/known_hosts` is not a name OpenSSH uses; `/etc/ssh/ssh_known_hosts` is read |
+| `ThumbnailCacheFolder` | Covered: `thumbnail_cache` |
+| `UFWConfigFiles` | Covered: `firewall_rules` |
+| `UFWLogFile` | Not covered, maybe: what UFW blocked or let through (also in `kern.log`, which `syslog` reads) |
+| `Viminfo`, `WgetHSTSdatabase` | Covered: `program_histories` |
+| `XDGAutostartEntries` | Covered: `xdg_autostart` |
+| `YumSources` | Not covered, worth adding: package sources |
+| `ZeitgeistDatabase` | Not covered, maybe: files and applications a user opened, with times, on desktops that run Zeitgeist |
+| `LinuxASLREnabled`, `LinuxIgnoreICMPBroadcasts`, `LinuxKernelBootloader`, `LinuxKernelModuleRestrictions`, `LinuxKernelModuleTaintStatus`, `LinuxNetworkIpForwardingState`, `LinuxNetworkPathFilteringSettings`, `LinuxNetworkRedirectState` | Not covered, maybe: kernel settings read from `/proc/sys` |
+| `LinuxProcArp` | Windows and macOS only: `arp_cache` |
+| `LinuxProcMounts` | Covered: `mount_info`, from `/proc/self/mountinfo`, the fuller form of the same table |
+| `LinuxProcSysHardeningSettings` | Group: none of its members is read on Linux |
+| `LinuxRestrictedDmesgReadPrivileges`, `LinuxRestrictedKernelPointerReadPrivileges`, `LinuxSecureFsLinks`, `LinuxSecureSuidCoreDumps`, `LinuxSyncookieState`, `LinuxSysctlCmd` | Not covered, maybe: kernel settings read from `/proc/sys` |
+| `ApacheKafkaLogFiles` | Not covered, low |
+| `HAProxyLogFiles`, `JenkinsLogFile` | Not covered, maybe: server application logs |
+| `OsqueryLogFiles` | Out of scope: the log of a tool that watches the endpoint |
+| `BashShellConfigurationFile` | Covered: `shell_configs` |
+| `BashShellHistoryFile`, `BourneShellHistoryFile` | Covered: `shell_history` |
+| `CShellConfigurationFile` | Covered in part: `environment_vars` reads `~/.cshrc`, `/etc/csh.cshrc` and `/etc/csh.login`. `/etc/csh.logout` is not read |
+| `FishShellConfigurationFile` | Covered: `environment_vars` |
+| `FishShellHistoryFile` | Covered: `shell_history` |
+| `KornShellConfigurationFile` | Not covered, low: start-up files of a shell rarely used on Linux |
+| `RootUserShellConfigs` | Covered in part: `shell_configs` and `environment_vars`. Not read: `.ksh`, `.logout`, `.tcsh` |
+| `RootUserShellHistory` | Covered in part: `shell_history`. `.zhistory` is not read |
+| `ShellConfigurationFile` | Group: covered `BashShellConfigurationFile`, `CShellConfigurationFile` (in part), `FishShellConfigurationFile`, `ShellProfileFile`, `ZShellConfigurationFile`; 3 of its 8 members are not |
+| `ShellHistoryFile` | Group: all its members are covered (`ZShellHistoryFile` in part) |
+| `ShellLogoutFile` | Not covered, low: the file csh reads at sign-out |
+| `ShellProfileFile` | Covered: `shell_configs`, `environment_vars` |
+| `TeeShellConfigurationFile` | Not covered, low: tcsh reads `~/.tcshrc`, which `environment_vars` reads; `~/.tcsh` is not a name it uses |
+| `ZShellConfigurationFile` | Covered: `shell_configs` |
+| `ZShellHistoryFile` | Covered in part: `shell_history` reads `~/.zsh_history`. `~/.zhistory` is not read |
+| `TomcatFiles` | Group: none of its members is read on Linux |
+| `TomcatLogFiles` | Not covered, worth adding: web server logs |
+| `TomcatPasswordFile` | Not covered, maybe: the accounts of Tomcat's manager, a common way in |
+| `TriageApplicationConfigsAndLogs` | Group: none of its members is read on Linux |
+| `TriageDatabaseConfigsAndLogs` | Group: none of its members is read on Linux |
+| `TriageHistoryFiles` | Group: all its members are covered (`RootUserShellHistory` in part, `ZShellHistoryFile` in part) |
+| `TriageInteractiveActivity` | Group: covered `FreeDesktopTrashInfoFiles`, `GTKRecentlyUsedDatabase`, `ThumbnailCacheFolder`, `Viminfo`, `WgetHSTSdatabase`; 6 of its 11 members are not |
+| `TriageNetwork` | Group: covered `DNSResolvConfFile`, `LinuxHostnameFile`, `UFWConfigFiles`, `UnixHostsFile`; 7 of its 11 members are not |
+| `TriagePersistence` | Group: all its members are covered (`AnacronFiles` in part) |
+| `TriageSystemConfiguration` | Group: covered `DebianPackagesStatus`, `KernelModules` (in part), `LinuxFstab`, `LinuxLoaderSystemPreloadFile`, `LinuxLocalTime`, `LinuxLSBInit` (in part), `LinuxNetworkManager` (in part), `LinuxPamConfigs`, `LinuxPasswdFile`, `LinuxProcMounts`, `LinuxSystemdOSRelease`, `LinuxTimezoneFile`, `LoginPolicyConfiguration` (in part), `NfsExportsFile`, `SshdConfigFile`, `SSHHostPubKeys`, `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixSudoersConfigurationFile`; 33 of its 54 members are not |
+| `TriageSystemLogs` | Group: covered `DebianPackagesLogFiles` (in part), `LinuxAuditLogs`, `LinuxAuthLogs`, `LinuxCronLogs`, `LinuxDaemonLogFiles`, `LinuxKernelLogFiles`, `LinuxLastlogFile`, `LinuxMessagesLogFiles`, `LinuxSysLogFiles`, `LinuxSystemdJournalLogs`, `LinuxUtmpFiles`, `LinuxWtmp`, `UnixUtmpFile`; 3 of its 16 members are not |
+| `TriageUserConfiguration` | Group: covered `BashShellConfigurationFile`, `CShellConfigurationFile` (in part), `FishShellConfigurationFile`, `RootUserShellConfigs` (in part), `ShellProfileFile`, `SSHAuthorizedKeysFiles`, `SSHKnownHostsFiles`, `SshUserConfigFile`, `ZShellConfigurationFile`; 7 of its 16 members are not |
+| `TriageWebBrowserExtensions` | Group: none of its members is read on Linux |
+| `CupsJobCacheFile` | macOS only: `print_jobs` |
+| `UnixGroupsFile` | Covered: `local_groups` |
+| `UnixHostsFile` | Covered: `hosts_file` |
+| `UnixLocalTimeConfigurationFile` | Covered: `system_info`, as `time_zone` |
+| `UnixPasswdFile`, `UnixShadowFile` | Covered: `local_accounts` |
+| `UnixShadowBackupFile` | Not covered, worth adding: the copy of `shadow` kept before its last change |
+| `UnixSudoersConfigurationFile` | Covered: `sudoers` |
+| `UnixUsersGroups` | Group: all its members are covered |
+| `UnixUtmpFile` | Covered: `login_records` |
+| `UserDownloadsDirectory` | Out of scope: a whole folder of a user's files |
+| `VNCPasswordFile` | Not covered, maybe: a VNC server's password, stored weakly |
+| `VNCPassword` | Group: none of its members is read on Linux |
+| `BrowserCache` | Group: none of its members is read on Linux |
+| `BrowserHistory` | Group: covered `ChromiumBasedBrowsersHistoryDatabaseFile` (in part), `FirefoxHistory`; 2 of its 4 members are not |
+| `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage` | Not covered, maybe: the browsers' other stores |
+| `ChromeStorage` | Group: covered `ChromeSessionStorage` (in part); 3 of its 4 members are not |
+| `ChromePlatformNotifications` | Not covered, maybe: the browsers' other stores |
+| `ChromePreferences` | Windows and macOS only: `browser_extensions` reads it there, for the extensions |
+| `ChromeSessionStorage` | Covered in part: `browser_session_storage`, for Session Storage. The `Sessions` files (open tabs and windows) are read only on Windows and macOS, by `browser_sessions` |
+| `ChromiumBasedBrowsersCache` | macOS only: `browser_cache` |
+| `ChromiumBasedBrowsersCookiesDatabaseFile` | Windows and macOS only: `browser_cookies` |
+| `ChromiumBasedBrowsersExtensions` | Windows and macOS only: `browser_extensions` |
+| `ChromiumBasedBrowsersExtensionActivitySQLiteDatabaseFile` | Not covered, maybe: the browsers' other stores |
+| `ChromiumBasedBrowsersFaviconsDatabaseFile` | Windows and macOS only: `browser_favicons` |
+| `ChromiumBasedBrowsersHistoryDatabaseFile` | Covered in part: `chrome_history` (Chrome and Chromium), `brave_history`, `opera_history`. Not read on Linux: Edge (`edge_history` is Windows and macOS only), Yandex, Chrome Remote Desktop's profiles, Chrome's `Snapshots`, and `Archived History` |
+| `ChromiumBasedBrowsersLoginDataDatabaseFile` | Windows and macOS only: `browser_logins` |
+| `ChromiumBasedBrowsersWebDataDatabaseFile` | Windows and macOS only: `browser_autofill` |
+| `FirefoxCache` | macOS only: `browser_cache` |
+| `FirefoxCookies` | Windows and macOS only: `browser_cookies` |
+| `FirefoxDownloads` | Not covered, low: Firefox before version 26 kept downloads here; `firefox_history` reads them from `places.sqlite` |
+| `FirefoxHistory` | Covered: `firefox_history` |
+| `FirefoxAddOns` | Windows and macOS only: `browser_extensions` |
+| `OperaHistoryFile` | Not covered, low: the history of Opera before version 15 |
+| `ApacheAccessLogs` | Not covered, worth adding: web server logs |
+| `ApacheConfigurationFolder`, `ApacheDefaultSiteConfigurationFile` | Not covered, maybe: web server settings |
+| `ApacheErrorLogs`, `NginxAccessLogs`, `NginxErrorLogs` | Not covered, worth adding: web server logs |
+| `WordpressConfigFile` | Not covered, maybe: holds the database password |
+
+Out of scope:
+
+- **Asking another vendor's agent for its state.** `CrowdstrikeAgentID`
+  (runs `falconctl`).
+- **Reading the log of a tool that watches the endpoint.**
+  `OsqueryLogFiles`.
+- **Whole folders of a user's files.** `UserDownloadsDirectory`.
+
+### Worth adding
+
+- `KubernetesKubeletPodManifest`: static pod manifests,
+  `/etc/kubernetes/manifests/*.yaml`. The kubelet runs every pod defined
+  there without asking the API server, so a file dropped there runs a
+  container on every start of the node and passes no admission control.
+- `APTSources`, `YumSources`: package sources, `/etc/apt/sources.list`,
+  `/etc/apt/sources.list.d/*` (`.list` and `.sources`), `/etc/yum.conf`,
+  `/etc/yum.repos.d/*.repo`. A source an attacker adds supplies every
+  later install and upgrade. Velociraptor reads the APT sources.
+- `IPTablesRules`: the firewall rules loaded in the kernel (`iptables`
+  and `nftables`), as opposed to the saved files `firewall_rules`
+  reads. An attacker who opens a port or redirects traffic often does
+  not save the change, so only the loaded rules show it.
+- `LinuxIfUpDownScripts`: `/etc/network/if-up.d/*`,
+  `/etc/network/if-down.d/*` (with `if-pre-up.d` and `if-post-down.d`).
+  Run as root each time an interface comes up or goes down: a known
+  place for persistence.
+- `LinuxUdevRules`: `/etc/udev/rules.d/*`, `/usr/lib/udev/rules.d/*`
+  (and `/lib/udev/rules.d`, `/run/udev/rules.d`). A rule with `RUN+=`
+  runs a program as root on a device event, at every start: a known
+  place for persistence.
+- `UnixShadowBackupFile`: `/etc/shadow-`, with `/etc/passwd-`,
+  `/etc/group-` and `/etc/gshadow-` beside it. The copies kept before
+  the last change to accounts; set against the current files they show
+  an account added or removed, or a password or group changed.
+- `ApacheAccessLogs`, `ApacheErrorLogs`, `NginxAccessLogs`,
+  `NginxErrorLogs`, `TomcatLogFiles`: web server logs,
+  `/var/log/apache2/*`, `/var/log/httpd/*`, `/var/log/nginx/*`,
+  `/opt/tomcat*/logs/*`, `/var/lib/tomcat*/logs/*`. On a server these
+  are the record of exploitation, of web shells being used, and of
+  data taken.
+
+Counts: Covered 88 (70 whole, 18 in part) / Windows or macOS only 21 / Not covered 132 / Out of scope 3. Groups, not counted: 24.

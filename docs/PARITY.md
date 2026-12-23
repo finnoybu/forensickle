@@ -7,7 +7,8 @@ how it is checked, and where each ported artifact stands.
 
 It is about the artifacts Forensickle has. What the reference tools read
 that Forensickle does not is in `docs/COVERAGE.md` for Windows and in
-`docs/COVERAGE_MACOS.md` for macOS.
+`docs/COVERAGE_MACOS.md` for macOS, and in `docs/COVERAGE_LINUX.md` for
+Linux.
 
 ## What "on par" means
 
