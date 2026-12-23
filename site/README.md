@@ -64,4 +64,4 @@ nothing is loaded from anywhere but the site itself.
 
 ## What is not here yet
 
-- The sites are not public. `kb.forensickle.com` is to redirect to the reference.
+- A packaged download. The sites say the program is built from its source.
