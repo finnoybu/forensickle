@@ -1,6 +1,6 @@
 {
   "artifact_id": "authorized_keys",
-  "row": "One row for each line of an authorized_keys file that is not blank or a comment: a key that may sign in to the account.",
+  "row": "One row for each line of an authorized_keys file that is not blank or a comment: a key that may sign in to the account. A line that names no kind of key is shown with an error.",
   "columns": {
     "path": {
       "description": "The full path of the authorized_keys file the row was read from.",

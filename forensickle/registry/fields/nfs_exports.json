@@ -35,11 +35,11 @@
       "example": "192.0.2.0/24(rw,sync) 192.0.2.50(ro)"
     },
     "clients": {
-      "description": "For a line written the Linux way, each client the folder is let out to, with its options in brackets. Empty for a line with macOS's options beginning `-`, and where the line names no client and so lets everyone in.",
+      "description": "For a line written the Linux way, each client the folder is let out to, with its options in brackets. Options written after the folder with a `-` apply to every client and are in `options`. Empty for a line written macOS's way, and where the line names no client and so lets everyone in.",
       "example": "192.0.2.0/24(rw,sync), 192.0.2.50(ro)"
     },
     "read_only": {
-      "description": "True where the line allows reading alone: `-ro` or `-o` among macOS's options, or `ro` for every client on a Linux line. Empty where the line has neither such options nor a client.",
+      "description": "True where the folder can only be read. On macOS, where the line gives `-ro` or `-o`. On Linux, where no client is given `rw`, since Linux lets a client only read unless it is given `rw`. Empty where the line does not settle it: a line naming clients with no options at all, and no other sign of which system wrote it, reads only on Linux and may be written to on macOS.",
       "example": "false"
     }
   }

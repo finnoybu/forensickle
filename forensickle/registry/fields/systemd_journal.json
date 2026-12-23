@@ -3,7 +3,7 @@
   "row": "One row for each entry in a systemd journal file.",
   "columns": {
     "file_state": {
-      "description": "The journal file's state as its header gives it: `offline` (closed cleanly), `online` (open, or not closed cleanly) or `archived`.",
+      "description": "The journal file's state as its header gives it: `offline` (closed cleanly), `online` (open, or not closed cleanly) or `archived`. `unknown` if the header holds another value.",
       "example": "online"
     },
     "seqnum": {
@@ -87,11 +87,11 @@
       "example": "0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d"
     },
     "fields": {
-      "description": "Every other field of the entry, by name. A field the entry has more than once is a list of its values, and a value that is not text is given in base64.",
+      "description": "Every other field of the entry, by name. A field the entry has more than once is a list of its values, and a value that is not text is given in base64. Where a field that has a column of its own appears more than once, its later values are here.",
       "example": "_SYSTEMD_SLICE: system.slice, _CAP_EFFECTIVE: 1ffffffffff"
     },
     "error": {
-      "description": "What could not be read: a data object that is damaged or cannot be decompressed. What could be read is still given.",
+      "description": "What could not be read: a data object that is damaged or cannot be decompressed. What could be read is still given. A file that cannot be read as a journal at all gives one row holding only its path and the reason.",
       "example": "a data object could not be decompressed"
     }
   }

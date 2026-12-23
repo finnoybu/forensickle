@@ -203,7 +203,7 @@
       "example": ";ShadowHash;HASHLIST:<SALTED-SHA512-PBKDF2>"
     },
     "password_last_set": {
-      "description": "When the account's password was last set. On macOS from its policy data, on Linux from the days field of `/etc/shadow`.",
+      "description": "When the account's password was last set. On macOS from its policy data, on Linux from the days field of `/etc/shadow`. On Linux a date of 1 January 1970 means the password must be changed at the next sign-in, not that it was set then.",
       "example": "2026-01-15 00:00:00 UTC"
     },
     "last_failed_login": {
@@ -238,7 +238,7 @@
       "example": "set"
     },
     "password_hash": {
-      "description": "On Linux, the password hash as stored, without a locking `!`.",
+      "description": "On Linux, the password hash as stored, without a locking `!`. A value that begins with `*` is kept as written.",
       "example": "$y$j9T$1111111111111111111111$2222222222222222222222222222222222222222222"
     },
     "hash_type": {

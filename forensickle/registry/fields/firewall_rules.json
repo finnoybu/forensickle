@@ -43,7 +43,7 @@
       "example": "v2.30"
     },
     "action": {
-      "description": "Windows: `Allow` or `Block`. Linux: what an iptables rule jumps to (`ACCEPT`, `DROP`, a chain), for ufw `allow`, `deny`, `reject`, `limit`, and for firewalld `accept`, `reject`, `drop`, `mark` or where a port is forwarded to.",
+      "description": "Windows: `Allow` or `Block`. Linux: what an iptables rule jumps to (`ACCEPT`, `DROP`, a chain), for ufw `allow`, `deny`, `reject`, `limit` or a routed form such as `route:allow`, and for firewalld `accept`, `reject`, `drop`, `mark` or `forward to` and where a port is forwarded to.",
       "example": "Allow"
     },
     "active": {
@@ -139,7 +139,7 @@
       "example": "1842"
     },
     "rule_name": {
-      "description": "macOS: the name of a firewall switch or sharing service. Linux: a setting's name, a ufw application profile, or the kind of thing a firewalld zone rule is (`service`, `port`, `source`, `rule`).",
+      "description": "macOS: the name of a firewall switch or sharing service. Linux: a setting's name, a ufw application profile, or the kind of thing a firewalld row is, such as `service`, `port`, `source`, `interface`, `masquerade` or `rule`.",
       "example": "globalstate"
     },
     "state": {
@@ -166,7 +166,7 @@
       "example": "INPUT"
     },
     "policy": {
-      "description": "On Linux, what a chain or zone does with what no rule covers: `ACCEPT`, `DROP`, `-` for a chain of one's own, `%%REJECT%%`.",
+      "description": "On Linux, what a chain or zone does with what no rule covers: `ACCEPT`, `DROP`, `-` for a chain of one's own, `%%REJECT%%`. For nftables, the chain's policy as written, such as `drop`. For a firewalld zone, empty when it uses the default, which is to reject.",
       "example": "DROP"
     },
     "destination": {

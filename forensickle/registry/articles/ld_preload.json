@@ -12,6 +12,7 @@
   "notes": [
     "An empty table for the preload file is the normal state, not a sign that something was missed.",
     "This table reads the settings files only. A library forced into a single program through the `LD_PRELOAD` environment variable leaves nothing in them.",
-    "Search path rows are common and usually harmless. They are added by ordinary software packages."
+    "Search path rows are common and usually harmless. They are added by ordinary software packages.",
+    "Every file in `/etc/ld.so.conf.d` is listed. The linker uses only those that match the `include` line in `ld.so.conf`, usually names ending `.conf`, so compare a file's name with that row."
   ]
 }

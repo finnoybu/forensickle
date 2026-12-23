@@ -7,7 +7,7 @@
       "example": "ab12cd34.default-release"
     },
     "record": {
-      "description": "`visit` or `download`.",
+      "description": "`visit` or `download`. Empty on a row that only reports a database that could not be read.",
       "example": "visit"
     },
     "place_id": {

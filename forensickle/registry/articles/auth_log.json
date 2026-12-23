@@ -3,7 +3,7 @@
   "summary": "The Linux log of sign-ins and other checks of identity: who tried to log in, from where, whether it worked, and who used `sudo`.",
   "what": [
     "Linux systems keep a text log of events to do with proving who you are. Each time someone signs in, fails to sign in, connects over SSH (the usual way of logging in to a Linux machine remotely), or uses `sudo` to run a command as the administrator, the program involved writes a line. Depending on the kind of Linux, the file is called `auth.log` or `secure`.",
-    "Forensickle reads the file and its older, rotated copies and gives you one row for each message, with the time, the program that wrote it and what it said."
+    "Forensickle reads the file and its older, rotated copies and gives you one row for each message, with the time, the program that wrote it and what it said. Older parts compressed with gzip or xz are read. A part compressed with bzip2 is not, and shows as a single row saying so."
   ],
   "why": [
     "This is the first place to look for who got into a Linux machine and how. It can show successful and failed sign-ins, the addresses remote connections came from, and commands run through `sudo`.",

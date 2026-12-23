@@ -3,7 +3,7 @@
   "summary": "The accounts that exist on the machine itself: each one's name, when it was made, when its password was last set, and what it is allowed to do.",
   "what": [
     "Every computer keeps a list of its own accounts: the people who can sign in, plus accounts the system uses for its own work. Windows keeps the list in a protected part of the registry called SAM. A Mac keeps a file for each account in its own directory folder. Linux keeps two text files, `/etc/passwd` and `/etc/shadow`.",
-    "Forensickle gives you one row for each account, with its name and number, when it was created where the system records that, when its password was last set, and whether it is disabled, hidden or locked. On Windows the row also lists the groups the account is in and when it last signed in."
+    "Forensickle gives you one row for each account, with its name and number, when it was created where the system records that, when its password was last set, and whether it is disabled, hidden or locked. On Linux a locked password shows in the `password_state` column. On Windows the row also lists the groups the account is in and when it last signed in."
   ],
   "why": [
     "Who has an account is one of the first things to settle about a machine. An account nobody recognises, one made close to the time you are interested in, or one that is hidden from the sign-in screen is worth a closer look. So is an ordinary account that turns out to be an administrator.",

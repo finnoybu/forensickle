@@ -7,7 +7,7 @@
       "example": "-Users-ada-site"
     },
     "name": {
-      "description": "The note's file name, with any folders it is under within `memory`.",
+      "description": "The note's file name, with any folders it is under within `memory`, separated as the system writes paths: `/` on macOS and Linux, `\\` on Windows.",
       "example": "MEMORY.md"
     },
     "front_matter": {

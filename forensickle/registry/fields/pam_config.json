@@ -31,15 +31,15 @@
       "example": "3"
     },
     "type": {
-      "description": "`auth`, `account`, `password` or `session`. On Linux, `include` for an `@include` line.",
+      "description": "`auth`, `account`, `password` or `session`. On Linux, `include` for an `@include` line. On Linux a leading `-`, which tells PAM to skip a module whose file is missing, is removed here.",
       "example": "auth"
     },
     "control": {
-      "description": "What is done with the module's answer: `required`, `sufficient`, `optional` and so on, or a list in square brackets.",
+      "description": "What is done with the module's answer: `required`, `sufficient`, `optional` and so on, or a list in square brackets. On Linux, `include` or `substack` where the line pulls in another file.",
       "example": "sufficient"
     },
     "module": {
-      "description": "The module asked. For an `include` row, the file brought in.",
+      "description": "The module asked. Where the line pulls in another file, that file.",
       "example": "pam_opendirectory.so"
     },
     "arguments": {

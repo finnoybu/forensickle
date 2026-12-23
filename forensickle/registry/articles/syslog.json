@@ -3,7 +3,7 @@
   "summary": "The general system log of a Linux machine, kept as plain text. It holds the day to day messages of the system and its background services.",
   "what": [
     "Many Linux systems keep a general log as a text file, called `syslog` on some kinds of Linux and `messages` on others. The kernel, which is the core of the system, and the background services running on it all write short messages there as they start, stop, do their work or run into trouble. As the file grows it is turned over, and the older parts are kept beside it.",
-    "Forensickle reads the current file and the older parts and gives you one row for each message, with the time it was written, the name the machine had, the program that wrote it and what it said."
+    "Forensickle reads the current file and the older parts and gives you one row for each message, with the time it was written, the name the machine had, the program that wrote it and what it said. It also reads the separate logs many systems keep beside it, for the kernel, background services, scheduled jobs and mail. Older parts compressed with gzip or xz are read. A part compressed with bzip2 is not, and shows as a single row saying so."
   ],
   "why": [
     "This log is a broad account of what the machine was doing at a given time. It can show services starting and stopping, devices being plugged in, network changes and errors, which helps you place other findings in context and see what was going on around them.",

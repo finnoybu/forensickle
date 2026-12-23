@@ -71,7 +71,7 @@
       "example": "staff"
     },
     "gid": {
-      "description": "On macOS and Linux, the group's number.",
+      "description": "On macOS and Linux, the group's number. On Linux, empty for a group found only in `/etc/gshadow`, which keeps no number.",
       "example": "20"
     },
     "full_name": {
@@ -91,7 +91,7 @@
       "example": "0A1B2C3D-0000-0000-0000-000000000050"
     },
     "system_group": {
-      "description": "True for one of the system's own groups. On macOS, a number under 500 or a name beginning with `_`. On Linux, a number under 1000 or 65534.",
+      "description": "True for one of the system's own groups. On macOS, a number under 500 or a name beginning with `_`. On Linux, a number under 1000 or 65534, and empty for a group found only in `/etc/gshadow`.",
       "example": "true"
     },
     "other_keys": {

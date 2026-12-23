@@ -3,7 +3,7 @@
   "summary": "The old-style startup scripts on a Linux machine, and the links that say when each one is started or stopped.",
   "what": [
     "Before most Linux systems moved to systemd, services were started by shell scripts kept in `/etc/init.d`. This arrangement is known as SysV init. Beside the scripts are folders named `rc0.d` to `rc6.d`, one for each runlevel, which is the system's word for a state such as starting up, running normally or shutting down. A link in one of those folders, with a name beginning `S` or `K` and a number, tells the system to start or stop a script at that runlevel and in what order. Many machines still honour these scripts, and `rc.local` is a single script of the same family run at the end of startup.",
-    "Forensickle reads these folders and gives you one row for each script and one row for each link. A script's row carries its full text, the program that interprets it, and the header in which it describes itself. A link's row says which script it points to, at which runlevel, whether it starts or stops it, and its place in the order."
+    "Forensickle reads these folders and gives you one row for each script and one row for each link. A script's row carries its full text, the program that interprets it, and the header in which it describes itself. A link's row gives the runlevel, whether it starts or stops, its place in the order, and the script its name refers to. Where the link actually points is not checked."
   ],
   "why": [
     "Anything in these folders runs with full rights when the machine starts, with nobody signed in. That makes them one of the long-standing places to look when asking what this machine runs by itself.",

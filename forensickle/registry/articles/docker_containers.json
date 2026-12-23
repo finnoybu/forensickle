@@ -3,7 +3,7 @@
   "summary": "The containers Docker has on this Linux machine, running or stopped: what each one ran, when, how much of the machine it was allowed to reach, and what it printed to its log.",
   "what": [
     "A container is a program packaged together with everything it needs and run in its own walled-off space on the machine. Docker is one of the common tools for running them. For each container, the Docker engine keeps a folder with two settings files and a log of whatever the container's program printed. It also keeps a list of the names its images, the packages containers are started from, are known by.",
-    "Forensickle reads those files directly and gives you three kinds of row, told apart by the `record` column: one for each container, one for each line a container wrote to its log, and one for each image name. Containers run by an ordinary user without root are read too."
+    "Forensickle reads those files directly and gives you three kinds of row, told apart by the `record` column: one for each container, one for each line a container wrote to its log, and one for each image name. Containers run by an ordinary user without root are read too. Older log files the engine has rotated are read too, compressed ones included."
   ],
   "why": [
     "Containers are an easy way to run software on a machine without installing it, so they can hold activity that shows up nowhere else. A container's row tells you what command it ran, from which image, when it was created, started and finished, and how it ended.",

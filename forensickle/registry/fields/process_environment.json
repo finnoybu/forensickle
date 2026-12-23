@@ -7,7 +7,7 @@
       "example": "612"
     },
     "process_name": {
-      "description": "The name of the process.",
+      "description": "The name of the process. On Linux, as the kernel keeps it, which is cut to 15 characters.",
       "example": "example-sync"
     },
     "variable": {

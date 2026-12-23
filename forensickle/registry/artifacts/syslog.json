@@ -2,7 +2,7 @@
   "artifact_id": "syslog",
   "display_name": "Syslog",
   "category": "Logs",
-  "description": "Linux syslog files recording kernel messages, daemon output, and general system events.",
+  "description": "Linux text logs kept by a syslog daemon: the general system log (syslog or messages) and the logs often kept beside it for the kernel, background services, scheduled jobs and mail, with their older, rotated parts.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

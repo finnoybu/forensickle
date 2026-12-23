@@ -27,7 +27,7 @@
       "example": "example-sync.service"
     },
     "unit_type": {
-      "description": "`service`, `socket` or `path`.",
+      "description": "`service`, `socket` or `path`, or another kind such as `slice` for a setting made with `systemctl set-property`, which systemd keeps in a `system.control` or `user.control` folder.",
       "example": "service"
     },
     "role": {
@@ -59,7 +59,7 @@
       "example": "ExecStart"
     },
     "value": {
-      "description": "The setting's value, as written. A value continued over several lines is given as one.",
+      "description": "The setting's value, as written. A value continued over several lines is given as one. An empty value, such as `ExecStart=` on its own, clears what was set before: a drop-in uses it to replace a unit's command.",
       "example": "/usr/local/bin/example-sync --daemon"
     }
   }

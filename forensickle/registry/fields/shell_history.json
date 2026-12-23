@@ -6,10 +6,6 @@
       "description": "Full path of the history file.",
       "example": "/Users/ada/.zsh_history"
     },
-    "username": {
-      "description": "The account whose home folder the file is in. `root` for the one in root's own folder.",
-      "example": "ada"
-    },
     "file_accessed": {
       "description": "When the source file was last read, as the file system has it.",
       "example": "2026-03-04 09:15:02 UTC"
@@ -39,7 +35,7 @@
       "example": "212"
     },
     "command": {
-      "description": "The command as typed, over several lines where it had them.",
+      "description": "The command as typed, over several lines where it had them. In a bash history without times, and in an `sh` history, each line is a row of its own, because the file does not show where a command ends.",
       "example": "ssh ada@192.0.2.10"
     },
     "time": {

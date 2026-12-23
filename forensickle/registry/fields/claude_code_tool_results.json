@@ -7,7 +7,7 @@
       "example": "/Users/ada/.claude/projects/-Users-ada-site/0a1b2c3d-0000-0000-0000-000000000001/tool-results/toolu_01.txt"
     },
     "path": {
-      "description": "Where the output is kept, or for a `missing` row where the transcript says it was put.",
+      "description": "Where the output is kept, or for a `missing` row where the transcript says it was put, as the transcript wrote it.",
       "example": "/Users/ada/.claude/projects/-Users-ada-site/0a1b2c3d-0000-0000-0000-000000000001/tool-results/toolu_01.txt"
     },
     "state": {

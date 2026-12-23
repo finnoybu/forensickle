@@ -115,11 +115,11 @@
       "example": "8:2"
     },
     "root": {
-      "description": "On Linux, for `mounted`, the folder of the file system that is mounted. Not `/` for a folder mounted over another (a bind mount).",
+      "description": "On Linux, for `mounted`, the folder of the file system that is mounted. Not `/` for a folder mounted from inside another file system (a bind mount), and also for a btrfs subvolume, a part of a btrfs disk mounted on its own, such as `/@home`.",
       "example": "/"
     },
     "propagation": {
-      "description": "On Linux, for `mounted`, how mounts under it are shared, as written.",
+      "description": "On Linux, for `mounted`, how mounts under it are shared with other mounts: a list such as `shared:1` or `master:2`, empty where none is written.",
       "example": "shared:1"
     },
     "fs_options": {

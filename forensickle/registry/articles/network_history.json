@@ -13,6 +13,7 @@
     "Network names are chosen by whoever set the network up, and many networks share a name. Use the router or access point's hardware address, not the name, to tell them apart.",
     "On Windows the first and last connected times are in the machine's own time zone at the time, not UTC.",
     "Mostly you get the first and the latest time for each network, not every visit. On a Mac, see Wi-Fi Joins and Leaves for more of the history.",
-    "On Windows the saved Wi-Fi password is never included. On Linux the password is shown as it is stored in the connection's file, so treat the table with care."
+    "On Windows the saved Wi-Fi password is never included. On Linux the password is shown as it is stored in the connection's file, so treat the table with care.",
+    "On Linux only the last time a connection was used is kept. Lease times, where the file has them, are in `settings`. A DHCP server's own record of the addresses it gave to other machines (`dhcpd.leases`) is not read as this machine's leases: it shows as one row saying so."
   ]
 }

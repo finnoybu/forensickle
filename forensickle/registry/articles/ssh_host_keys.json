@@ -12,6 +12,7 @@
   "notes": [
     "Only the public keys are collected. The private keys that sit beside them are left alone.",
     "The keys are read from the usual place, `/etc/ssh`. If the server's settings point to keys kept somewhere else, those are not followed.",
-    "The keys are normally made once, when the server is first set up. Keys that are newer than the machine suggest they were made again."
+    "The keys are normally made once, when the server is first set up. Keys that are newer than the machine suggest they were made again.",
+    "A host certificate file, one whose name ends `-cert.pub`, also gives a row. Its fingerprint is of the certificate, so it will not match an entry in another machine's Known Hosts."
   ]
 }

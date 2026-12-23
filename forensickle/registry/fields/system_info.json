@@ -19,7 +19,7 @@
       "example": "Computer name"
     },
     "value": {
-      "description": "The fact itself. On Windows as a person would say it: a time in UTC, an offset as `UTC-05:00`, a setting in words.",
+      "description": "The fact itself. On Windows as a person would say it: a time in UTC, an offset as `UTC-05:00`, a setting in words. On macOS and Linux as read: `boot_time` a time in UTC, `memory_bytes` a number of bytes, `time_zone` a zone name such as `Europe/Berlin`. On Linux, `hardware_uuid` needs the collection to run as root.",
       "example": "DESK-01"
     },
     "raw": {

@@ -13,6 +13,7 @@
     "Private or incognito windows are not written to the history, so they leave nothing here.",
     "A person can clear the history, all of it or part. An empty stretch does not show the browser was not used. Browser Cookies, Browser Favicons and Browser Sessions often outlast a clearing.",
     "Many visits were never chosen by the person. Redirects and pages loaded inside other pages are recorded too, and the `transition_type` column tells them apart.",
-    "On Linux this table also holds the history of Chromium, the browser some Linux systems provide in place of Chrome. The `on_disk_` columns describe whatever file is at the saved location now, which may not be the file that was downloaded."
+    "On Linux this table also holds the history of Chromium, the browser some Linux systems provide in place of Chrome. The `on_disk_` columns describe whatever file is at the saved location now, which may not be the file that was downloaded.",
+    "On Linux, Chrome, its beta and unstable versions and Chromium, including copies installed as Snap or Flatpak packages, all go into this one table. The `source` path tells you which one a row came from."
   ]
 }

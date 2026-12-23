@@ -7,7 +7,7 @@
       "example": "612"
     },
     "process_name": {
-      "description": "The name of that process.",
+      "description": "The name of that process. On Linux, as the kernel keeps it, which is cut to 15 characters.",
       "example": "example-sync"
     },
     "fd": {
@@ -39,11 +39,11 @@
       "example": "20480"
     },
     "inode": {
-      "description": "For a file, its number on its volume.",
+      "description": "Its inode, the number the file system knows it by. On Linux it is given for every row: for a socket or pipe it is the number in brackets in its `path`.",
       "example": "8675309"
     },
     "device": {
-      "description": "For a file, the number of the device or volume it is on.",
+      "description": "The number of the device or volume it is on.",
       "example": "16777234"
     }
   }

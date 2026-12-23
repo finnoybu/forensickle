@@ -13,6 +13,7 @@
     "A timer says when, not what. The command is in the service it starts. See Systemd Services.",
     "One timer is spread over several rows, one for each setting. Filter on `unit` to see it whole.",
     "A timer file being present does not mean it is switched on. Look for an enabling link, a row whose `role` is `wants`, `requires` or `upholds`.",
+    "An enabling link is read through to the file it points to, so its rows repeat that file's settings. Where the link points is in the collection's list of source files, not in this table.",
     "This table does not record when a timer last fired. Scheduled jobs set up the older way are in Cron Jobs."
   ]
 }

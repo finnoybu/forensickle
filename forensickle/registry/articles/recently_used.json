@@ -13,6 +13,7 @@
     "Only programs that use this shared list write to it. Files opened from the command line or in programs that keep their own history will not appear.",
     "A file used by several programs has several rows, one for each program.",
     "The list is easy to clear from the desktop's privacy settings, so an empty or short list does not mean nothing was opened.",
-    "The `on_disk_` columns describe what is at the path at the time of collection, which may differ from the file that was opened."
+    "The `on_disk_` columns describe what is at the path at the time of collection, which may differ from the file that was opened.",
+    "Programs installed as Flatpak packages keep their own list inside their own folder, which is not read."
   ]
 }

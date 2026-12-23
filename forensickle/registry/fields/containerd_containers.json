@@ -23,7 +23,7 @@
       "example": "4096"
     },
     "record": {
-      "description": "`container`, `sandbox` (a pod's own container), `image` or `log` (a line a container wrote).",
+      "description": "`container`, `sandbox` (a pod's own container), `image` or `log` (a line a container wrote). Empty on a row that only reports a database that could not be read.",
       "example": "container"
     },
     "namespace": {

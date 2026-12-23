@@ -15,7 +15,7 @@
       "example": "49712"
     },
     "remote_address": {
-      "description": "The address at the other end of a TCP socket. Empty for UDP, which has no other end.",
+      "description": "The address at the other end of a TCP socket. Empty for UDP.",
       "example": "192.0.2.80"
     },
     "remote_port": {

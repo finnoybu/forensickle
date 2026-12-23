@@ -15,7 +15,7 @@
       "example": "/usr/local/bin/example-agent"
     },
     "command_line": {
-      "description": "The command line the process was started with, quoting included.",
+      "description": "The command line the process was started with, quoting included. Empty for a Linux kernel thread.",
       "example": "\"C:\\Program Files\\Example\\agent.exe\" --service"
     },
     "parent_pid": {
@@ -35,7 +35,7 @@
       "example": "501"
     },
     "session_id": {
-      "description": "The session the process belongs to.",
+      "description": "The session the process belongs to. On Linux, the process number of the session's leader, often the shell or login program that started the group.",
       "example": "1"
     },
     "created": {
@@ -47,7 +47,7 @@
       "example": "2026-03-04 09:40:02 UTC"
     },
     "state": {
-      "description": "The process's state. On Windows always `running`. On macOS and Linux the kernel's state in lower case, `zombie` for one that has ended.",
+      "description": "The process's state. On Windows always `running`. On macOS and Linux the kernel's state in lower case, `zombie` for one that has ended. On Linux the usual values are `sleeping`, `runnable`, `idle` and `zombie`.",
       "example": "running"
     },
     "memory": {

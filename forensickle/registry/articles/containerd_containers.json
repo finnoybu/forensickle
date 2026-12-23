@@ -13,6 +13,7 @@
     "The `env` column holds a container's settings exactly as given, which often includes passwords and tokens. Handle the results with care.",
     "A container's `state` is worked out from the start and finish times last written to its state file. After a machine is switched off, a container can still say `running`.",
     "A pod's output is deleted when the pod is removed, so log rows cover only pods that still existed.",
+    "Older logs that the kubelet, the Kubernetes service on each machine, rotated and compressed are read too, up to 256 MB of each once unpacked.",
     "This table has four kinds of row with different columns filled in. Filter on `record` first."
   ]
 }

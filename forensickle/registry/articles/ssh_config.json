@@ -13,6 +13,7 @@
     "A setting that is not written in a file takes SSH's built-in value, which is not shown here.",
     "The same setting can appear more than once. Which one wins depends on the order and on the block it is in.",
     "These are the files as they stand. A server already running may still be using the settings it started with.",
-    "Lines that are blank or only comments are left out."
+    "Lines that are blank or only comments are left out.",
+    "An `Include` line names other settings files to read. Those files are in this table only if they sit in the folders Forensickle collects."
   ]
 }

@@ -13,6 +13,7 @@
     "This is a snapshot of the moment of collection. It covers only programs that were running then.",
     "The values are as they were when each program started. A variable the program set or changed later is not shown, and a program can overwrite this part of its own memory.",
     "Values can include passwords and keys that a program was handed this way. Treat this table as sensitive.",
+    "On Linux, the kernel's own processes have no variables and so have no rows.",
     "The system will not give up the variables of some processes. Those have a single row with the reason in `error`, and without administrator rights you may see little beyond your own programs."
   ]
 }

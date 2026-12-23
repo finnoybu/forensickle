@@ -3,7 +3,7 @@
   "row": "One row for each visit to a page, each download and each search typed into the address bar, in every Opera and Opera GX profile.",
   "columns": {
     "profile": {
-      "description": "The browser profile: the name of the folder the history database is in.",
+      "description": "The browser profile: the name of the folder the history database is in. On Linux the main profile shows as `opera`, the name of its folder.",
       "example": "Opera Stable"
     },
     "record": {

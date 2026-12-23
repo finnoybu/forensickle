@@ -35,7 +35,7 @@
       "example": "web"
     },
     "names": {
-      "description": "For a stored container, any other names it has. For an image, every name it has had.",
+      "description": "For a stored container, every name it has; the first is also in `container_name`. For an image, every name it has had.",
       "example": "docker.io/library/nginx:latest, docker.io/library/nginx:1.27"
     },
     "pod_id": {
@@ -83,7 +83,7 @@
       "example": "exited"
     },
     "running": {
-      "description": "True if the container's state was running when the files were read.",
+      "description": "True if Podman's own record says the container is running. After a crash or sudden power loss the record can still say running when nothing is.",
       "example": "false"
     },
     "removed": {

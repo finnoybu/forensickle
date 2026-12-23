@@ -23,7 +23,7 @@
       "example": "1842"
     },
     "shell": {
-      "description": "`sh` (read by bash and others too), `bash` or `zsh`, from the file's name.",
+      "description": "`sh` (read by bash and others too), `bash` or `zsh`, from the file's name. Every file in `/etc/profile.d`, and any file whose name is not one of the usual ones, is given `sh`.",
       "example": "bash"
     },
     "scope": {
@@ -43,7 +43,7 @@
       "example": "export"
     },
     "text": {
-      "description": "The line as written.",
+      "description": "The line as written, trimmed at both ends, with any lines a backslash at the end carries it over to joined onto it.",
       "example": "export PATH=\"$HOME/bin:$PATH\""
     }
   }

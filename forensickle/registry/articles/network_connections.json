@@ -12,6 +12,7 @@
   "notes": [
     "This is a picture of one moment. A connection that opened and closed before collection is not here.",
     "A connection shared by several programs appears once for each of them.",
+    "On the Mac and Linux, a connection whose owning program could not be found is still listed, with the program columns empty. When the collection runs without administrator (root) rights this is usual for other users' programs.",
     "Most rows are ordinary: browsers, update services and system components. A long list is normal.",
     "On Windows the table also gives when the connection was opened and details of the program's signature. On the Mac and Linux those columns are empty."
   ]

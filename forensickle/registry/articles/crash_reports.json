@@ -13,6 +13,7 @@
     "Programs crash for ordinary reasons all the time. A crash on its own is not a sign of anything wrong.",
     "Only failures are recorded. A program that ran and closed normally leaves nothing here.",
     "The system clears old reports away, and a user can delete them, so the list is not a full history.",
-    "On Linux a core file can be very large and holds the program's memory. Forensickle reads it where it is and does not copy it into the results."
+    "On Linux a core file can be very large and holds the program's memory. Forensickle reads it where it is and does not copy it into the results.",
+    "On Linux only the start of each core file is read. If the details are further in, the row says so in the `error` column."
   ]
 }

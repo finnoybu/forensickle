@@ -3,7 +3,7 @@
   "row": "One row for each kernel module loaded, each module told to load at boot, and each modprobe setting. `record` says which.",
   "columns": {
     "path": {
-      "description": "The file this row was read from, by its full path on the machine.",
+      "description": "The file this row was read from, by its full path on the machine. For `loaded` rows this is `/proc/modules`, the kernel's live list, whose file times and size say nothing about the modules.",
       "example": "/etc/modprobe.d/example.conf"
     },
     "name": {
@@ -27,7 +27,7 @@
       "example": "loaded"
     },
     "module": {
-      "description": "The module's name.",
+      "description": "The module's name. For an `alias` line, the module the alias leads to; the alias itself is only in `text`.",
       "example": "example_mod"
     },
     "size": {
@@ -51,7 +51,7 @@
       "example": "0xffffffffc0a10000"
     },
     "taint": {
-      "description": "For a loaded module, the kernel's taint marks without the brackets: `O` (built outside the kernel's tree), `E` (unsigned), `P` (not open source).",
+      "description": "For a loaded module, the kernel's taint marks without the brackets, such as `O` (built outside the kernel's tree), `E` (unsigned) or `P` (not open source).",
       "example": "OE"
     },
     "directive": {

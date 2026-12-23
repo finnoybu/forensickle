@@ -2,15 +2,15 @@
   "artifact_id": "system_info",
   "summary": "The basic facts the machine gives about itself: its name, its operating system, its time zone, and when it last started or shut down. Read this first, because every other table depends on it.",
   "what": [
-    "Every computer keeps a small set of facts about itself: what it is called, which version of its operating system it runs, what time zone its clock is set to. Windows keeps these in the registry, its central store of settings. On a Mac or a Linux machine, Forensickle asks the running system and reads a few small files such as `/etc/os-release`.",
+    "Every computer keeps a small set of facts about itself: what it is called, which version of its operating system it runs, what time zone its clock is set to. Windows keeps these in the registry, its central store of settings. On a Mac or a Linux machine, Forensickle asks the running system and reads a few small files such as `/etc/os-release`. On Linux the name is the one the running system uses, which can differ from what `/etc/hostname` says.",
     "Forensickle reads these and gives you one row for each fact, with a name and a value. On Windows that includes when Windows was installed, when the machine was last shut down, and what was there before if Windows was upgraded in place. On a Mac or Linux it includes when the machine last started, its model, its processor and its memory."
   ],
   "why": [
-    "Before anything else, you want to be sure which machine you are looking at and how long its system has been on it. The computer name and the installation date answer that.",
+    "Before anything else, you want to be sure which machine you are looking at and how long its system has been on it. The computer name, and on Windows the installation date, answer that. On Linux, the machine ID, a number set when the system was installed, identifies the installation.",
     "The time zone matters for every other table. Forensickle gives most times in UTC, and a few logs keep the machine's own clock time. Knowing the zone lets you turn either into the time a person at the keyboard would have seen."
   ],
   "notes": [
-    "On Windows, only facts the registry holds become rows. A missing fact is left out, not guessed. A fact that is present but empty is shown empty: a machine that belongs to no domain has a `Domain` row with nothing in it.",
+    "On Windows, only facts the registry holds become rows. A missing fact is left out, not guessed. A fact that is present but empty is shown empty: a machine that belongs to no domain has a `Domain` row with nothing in it. On macOS and Linux too, a fact that cannot be read is left out.",
     "Windows 11 still calls itself Windows 10 in one of its own settings, `ProductName`. The row named `Windows` is put together by Forensickle from several values and gives the right name. The setting as stored has a row of its own.",
     "On a Mac or Linux the facts come from the system as it was running when Forensickle collected. The start time is that session's start, and there is no row for an earlier shutdown.",
     "The columns that name a registry hive, key or control set are filled in for Windows only."

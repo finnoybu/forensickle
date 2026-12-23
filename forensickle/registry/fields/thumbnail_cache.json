@@ -15,7 +15,7 @@
       "example": "2025-11-02 18:30:01 UTC"
     },
     "file_modified": {
-      "description": "When the cache or thumbnail file was last written. On Linux a thumbnail is written when its file is shown.",
+      "description": "When the cache or thumbnail file was last written. On Linux that is when the file it pictures was first shown, or shown again after it changed. Showing an unchanged file again does not rewrite it.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "file_accessed": {

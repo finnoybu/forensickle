@@ -19,7 +19,7 @@
       "example": "Example Guest"
     },
     "security": {
-      "description": "On macOS and Linux, how the Wi-Fi network is secured, as the system writes it. On Linux that is a value such as `wpa-psk` or `sae`.",
+      "description": "On macOS and Linux, how the Wi-Fi network is secured, as the system writes it. On Linux that is a value such as `wpa-psk` or `sae` from NetworkManager, or `WPA-PSK` from wpa_supplicant.",
       "example": "wpa-psk"
     },
     "connection_type": {
@@ -247,15 +247,15 @@
       "example": "0a1b2c3d-0000-0000-0000-000000000004"
     },
     "interface": {
-      "description": "On Linux, the network device the connection or lease is for.",
+      "description": "On Linux, the network device the connection or lease is for. For a lease, given for dhclient's leases only. For the others the device is usually in the file's name.",
       "example": "wlan0"
     },
     "password": {
-      "description": "On Linux, the Wi-Fi network's password or key, as stored in the file.",
+      "description": "On Linux, the Wi-Fi network's password or key, or for a network that asks for an account (802.1X), that account's password, as stored in the file.",
       "example": "correct horse battery staple"
     },
     "autoconnect": {
-      "description": "On Linux, true if the network is joined by itself, false where the file says not to. Empty for a connection whose file does not say.",
+      "description": "On Linux, true if the network is joined by itself, false where the file says not to. Empty for a connection whose file does not say. For a wpa_supplicant `wifi_network`, true unless the network is marked disabled.",
       "example": "true"
     },
     "address": {
@@ -283,7 +283,7 @@
       "example": "86400"
     },
     "settings": {
-      "description": "On Linux, every setting the file holds, as written: by `section.key` for a connection, by name for a lease or a wpa_supplicant network.",
+      "description": "On Linux, every setting the file holds, as written: by `section.key` for a connection, by name for a lease or a wpa_supplicant network. It can hold secrets kept in the file besides the Wi-Fi password, such as VPN passwords and WireGuard private keys.",
       "example": "{\"ipv4.method\": \"auto\"}"
     }
   }

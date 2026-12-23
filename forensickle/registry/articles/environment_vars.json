@@ -12,6 +12,7 @@
   "notes": [
     "This is what a newly started program would be given. A program already running may have changed its own copy. For that, see Process Environment.",
     "On a Mac or Linux the start-up files are read, not run. A line inside an `if` is listed whether or not it would ever be reached, and a row that reads another file or runs a command means more may be set than the table shows.",
+    "On a Mac or Linux a file larger than 4 MiB, or one that is not text, is not read.",
     "Values are given as written. A reference to another variable, such as `%SystemRoot%` or `$PATH`, is not filled in.",
     "On Windows a variable that was removed can still appear, marked `deleted`. Its value is read from space the registry no longer keeps and may be wrong."
   ]

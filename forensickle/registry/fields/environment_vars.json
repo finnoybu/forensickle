@@ -71,11 +71,11 @@
       "example": "set"
     },
     "exported": {
-      "description": "On macOS and Linux, true where the line passes the variable on to programs started from the shell. Empty where the line does not say.",
+      "description": "On macOS and Linux, true where the line passes the variable on to programs started from the shell, false where it sets it for the shell only. Empty for a line that removes a variable, reads in another file or runs a command.",
       "example": "true"
     },
     "statement": {
-      "description": "On macOS and Linux, the line as written.",
+      "description": "On macOS and Linux, the statement as written. A line that holds several statements gives each its own row, and a line that ends in a backslash is joined to the next.",
       "example": "export PATH=/opt/tools/bin:$PATH"
     }
   }

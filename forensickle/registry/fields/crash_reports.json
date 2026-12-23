@@ -215,7 +215,7 @@
       "example": "true"
     },
     "report": {
-      "description": "On Linux, every other field of an apport report as written. Encoded fields such as the core are given as their size only."
+      "description": "On Linux, every other field of an apport report as written. Encoded fields such as the core are shown only as the length of their encoded text, not their contents."
     },
     "on_disk_found": {
       "description": "On Linux, `true` if the program named in `executable_path` was at its path when the agent looked, `false` if not. Empty if it was not looked for.",

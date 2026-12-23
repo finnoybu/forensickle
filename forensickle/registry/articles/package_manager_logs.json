@@ -3,7 +3,7 @@
   "summary": "The record Linux keeps of software being installed, upgraded and removed through its package managers. It tells you what changed, when, and often the command that asked for it.",
   "what": [
     "Most software on a Linux machine is installed through a package manager, a program that fetches software, installs it and keeps track of versions. Which one a machine uses depends on the kind of Linux: apt and dpkg, dnf or the older yum, or zypper. Each keeps its own log or history so that changes can be reviewed or undone.",
-    "Forensickle reads whichever of these it finds, including older parts that have been compressed, and gives you one row for each thing recorded. In the histories that is one row for each package changed in a run, with the command line of the run and who asked for it. In the plain logs it is one row for each line. The `log` column says which source a row came from."
+    "Forensickle reads whichever of these it finds, including older parts compressed with gzip or xz (a part compressed another way is listed with an error), and gives you one row for each thing recorded. In the histories that is one row for each package changed in a run, with the command line of the run and who asked for it. In the plain logs it is one row for each line. The `log` column says which source a row came from."
   ],
   "why": [
     "If you want to know when a particular program arrived on a Linux machine, or when it was removed, this is where to look. Where the history keeps the command line and the user, you can also see how the change was asked for and by whom.",

@@ -11,6 +11,7 @@
   ],
   "notes": [
     "These are the rules in the files, loaded when the daemon starts. The rules in force at any moment can be changed without touching a file, so they may have differed.",
+    "The same rule often appears twice: once in `/etc/audit/audit.rules` and once in the file in `rules.d` it was built from. Rules in `audit-stop.rules` are loaded when the daemon stops, not when it starts.",
     "This table is the setup only. The events recorded are in Audit Daemon Logs.",
     "If the audit system is not installed, this table is empty.",
     "Where part of a rule could not be read, the row gives what was read and the `error` column names the rest."

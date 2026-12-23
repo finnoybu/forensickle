@@ -1,6 +1,6 @@
 {
   "artifact_id": "syslog",
-  "row": "One row for each message in the system log (`syslog` or `messages`) and its older, rotated parts.",
+  "row": "One row for each message in the general system log (`syslog` or `messages`) and the other text logs kept beside it (`kern.log`, `daemon.log`, `user.log`, `cron` or `cron.log`, `maillog` or `mail.log`), with their older, rotated parts.",
   "columns": {
     "path": {
       "description": "The log file this row was read from, by its full path.",

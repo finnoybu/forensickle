@@ -23,7 +23,7 @@
       "example": "2048"
     },
     "record": {
-      "description": "`resolver` for a line of a `resolv.conf` file or of a file in `/etc/resolver`, `service` for a Mac's network service, `host` for one of a Mac's names. On Linux also `lookup` (`nsswitch.conf`) and `setting` (systemd-resolved, dnsmasq, `host.conf`, `gai.conf`).",
+      "description": "`resolver` for a line of a file written in the form of `resolv.conf`: `/etc/resolv.conf`, on Linux the copies systemd-resolved keeps in `/run/systemd/resolve` and the files of resolvconf, and on a Mac a file in `/etc/resolver`. `service` for a Mac's network service, `host` for one of a Mac's names. On Linux also `lookup` (`nsswitch.conf`) and `setting` (systemd-resolved, dnsmasq, `host.conf`, `gai.conf`).",
       "example": "resolver"
     },
     "resolver_domain": {
@@ -35,7 +35,7 @@
       "example": "2"
     },
     "keyword": {
-      "description": "The first word of a line, such as `nameserver` or `search`, or the name of a setting. For `lookup`, the kind of name, such as `hosts`. For `host`, `ComputerName` or `LocalHostName`.",
+      "description": "The first word of a line, such as `nameserver` or `search`, or the name of a setting. For `lookup`, the kind of name, such as `hosts`. For `host`, `ComputerName` or `LocalHostName`. The section a systemd-resolved setting is under, such as `[Resolve]`, is not shown.",
       "example": "nameserver"
     },
     "values": {

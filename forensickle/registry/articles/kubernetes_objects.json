@@ -13,6 +13,7 @@
     "This table holds every secret the cluster keeps, as stored. Guard it as you would the cluster itself.",
     "It is only found on a control machine of the cluster, and only for the kinds of store Forensickle reads. On other machines it is empty.",
     "History lasts only until the store is tidied up, so the absence of an old revision does not mean nothing happened.",
-    "The store keeps no time of its own for a revision. The times shown are the ones written in the object. An object the cluster encrypted is given as stored, with a note saying how it was encrypted."
+    "The store keeps no time of its own for a revision. The times shown are the ones written in the object. An object the cluster encrypted is given as stored, with a note saying how it was encrypted.",
+    "Kubernetes keeps its own kinds of object in a compact binary form, and for those the details of each kind, such as a workload's containers or a secret's data, get their own columns. For an object the cluster kept as JSON text instead, only its name, labels and other general details get their own columns, and the rest is in `value`."
   ]
 }

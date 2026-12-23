@@ -13,6 +13,7 @@
     "A rule shows what an account is allowed to do. It does not show that the account ever used `sudo`.",
     "Many rules name a group, written with a leading `%`. To know which people that covers you need the group's membership, which is not in this table.",
     "Comments and blank lines are left out. A long rule written across several lines is joined into one row.",
-    "Rights can also come from a directory service run by an organisation. Only the local files are read here."
+    "Rights can also come from a directory service run by an organisation. Only the local files are read here.",
+    "A line beginning `#` is a comment, except where `#` and a number name a user by its number, as in `#1000 ALL=(ALL) ALL`, which is a rule and is listed as one."
   ]
 }

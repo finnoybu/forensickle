@@ -59,7 +59,7 @@
       "example": "2"
     },
     "state": {
-      "description": "The machine's state, as the file gives it: of a libvirt machine now, of a machine when a snapshot was taken, or in a `log` row `starting`, `shutting down` or the state VirtualBox changed to.",
+      "description": "The machine's state, as the file gives it: of a libvirt machine now, of a machine when a snapshot was taken, or in a `log` row `starting`, `shutting down` or the state VirtualBox changed to. A running libvirt machine has a second `machine` row, read from /run/libvirt/qemu, that holds its state and process; its settings are on the other row.",
       "example": "running"
     },
     "reason": {
@@ -71,7 +71,7 @@
       "example": "4312"
     },
     "description": {
-      "description": "The description written for a machine or a snapshot.",
+      "description": "The description written for a machine or a snapshot. For libvirt, the title and the description together. For a VirtualBox `port_forward`, the rule's name.",
       "example": "Before the upgrade"
     },
     "settings_file": {
@@ -87,7 +87,7 @@
       "example": "qcow2"
     },
     "device": {
-      "description": "For a `disk`, where it is attached. For an `adapter`, the interface or bridge it is joined to. For a `passthrough`, the device given to the virtual machine.",
+      "description": "For a `disk`, where it is attached. For an `adapter`, the interface or bridge it is joined to. For a `passthrough`, the device given to the virtual machine. For VirtualBox that is a USB filter: the devices that would be handed to the machine when plugged in, which does not show that one was.",
       "example": "disk vda"
     },
     "read_only": {
@@ -111,7 +111,7 @@
       "example": "52:54:00:12:34:56"
     },
     "network": {
-      "description": "For an `adapter`, what it is joined to: `nat`, `bridged`, a libvirt network's name and the like. For a `network`, its name.",
+      "description": "For an `adapter`, what it is joined to: for libvirt, the network's name or the kind of connection (`bridge`, `user`, `direct`); for VirtualBox, `nat`, `bridgedinterface`, `hostonlyinterface`, `internalnetwork`, `natnetwork` and the like. The settings VirtualBox keeps for modes not in use are left out. For a `network`, its name.",
       "example": "default"
     },
     "bridge": {

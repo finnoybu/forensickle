@@ -7,11 +7,11 @@
       "example": "C:\\Users\\ada\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Session Storage"
     },
     "browser": {
-      "description": "The browser, told from the path: `chrome`, `edge`, `brave`, `opera`, `arc` or `vivaldi`. Empty where the path is not one it recognises.",
+      "description": "The browser, told from the path: `chrome`, `edge`, `brave`, `opera`, `arc` (on macOS only) or `vivaldi`. Empty where the path is not one it recognises.",
       "example": "chrome"
     },
     "profile": {
-      "description": "The name of the browser profile's folder, the one the store is in.",
+      "description": "The name of the browser profile's folder, the one the store is in. For Opera on Linux, which keeps its store in its own folder with no profile folders, the name of that folder (`opera`).",
       "example": "Default"
     },
     "session": {

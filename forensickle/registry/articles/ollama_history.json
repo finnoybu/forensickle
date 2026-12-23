@@ -12,7 +12,7 @@
   "notes": [
     "The file keeps no times. You can see the order lines were typed in, not when.",
     "Only what was typed is kept. The model's answers are not saved here, and the file does not say which model each line was sent to.",
-    "This covers the terminal only. Conversations held in the Ollama app's own window are in Ollama Conversations.",
+    "This covers the terminal only. On Windows and macOS, conversations held in the Ollama app's own window are in Ollama Conversations. Linux has no Ollama app window, so there this file is the only record of what was asked.",
     "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
   ]
 }

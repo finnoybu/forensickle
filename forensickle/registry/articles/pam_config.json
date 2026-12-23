@@ -12,7 +12,7 @@
   "notes": [
     "This table shows how the checks are arranged. It holds no passwords and no record of who signed in.",
     "A row names a module but does not include the module's file. An ordinary-looking name does not rule out a file that has been replaced.",
-    "On Linux a line can pull in another file. It appears as a row with type `include` and the file's name in the `module` column.",
+    "On Linux a line can pull in another file. A Debian-style `@include` line appears as a row with type `include`. A line such as `auth include system-auth` or `auth substack system-auth` has `include` or `substack` in the `control` column. Either way the file's name is in the `module` column.",
     "Organisations add modules for legitimate reasons, such as smart cards or a company directory. An unfamiliar module is a question to ask, not an answer."
   ]
 }

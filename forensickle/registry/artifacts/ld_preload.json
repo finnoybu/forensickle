@@ -2,7 +2,7 @@
   "artifact_id": "ld_preload",
   "display_name": "LD_PRELOAD Configuration",
   "category": "Persistence",
-  "description": "Linux LD_PRELOAD and ld.so.preload configurations used to inject shared libraries into processes.",
+  "description": "The dynamic linker's settings files: /etc/ld.so.preload, which forces shared libraries into every program started, and ld.so.conf with the files in its folder, which say where libraries are looked for. The LD_PRELOAD environment variable is not read.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

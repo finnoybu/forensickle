@@ -13,6 +13,7 @@
     "The `kind` label is a guide taken from the first word of the line. It is not a full reading of the shell's language, so check the text itself.",
     "A line can run another file. Lines in that other file are only in this table if it is one of the files collected.",
     "A line being present does not show that it ran. That depends on whether the user started that kind of shell after the line was added.",
-    "Comments are left out, so a command that was switched off by turning it into a comment does not appear."
+    "Comments are left out, so a command that was switched off by turning it into a comment does not appear.",
+    "Files under `/etc/skel` are templates copied into the home folder of each new account. They do not run where they are. A line there shows what new accounts will be given."
   ]
 }

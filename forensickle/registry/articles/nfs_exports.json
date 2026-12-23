@@ -13,6 +13,7 @@
     "On most machines this table is empty, because most machines do not share anything over NFS.",
     "A line in the file is a setting. It does not show that the sharing service was running, or that anyone ever connected.",
     "On Linux a line that names no client lets everyone in.",
-    "This covers NFS only. For folders shared in other ways, see Shares."
+    "This covers NFS only. For folders shared in other ways, see Shares.",
+    "A folder written in double quotes, as when its name has a space, is read with the quotes taken off, and a line carried on with a backslash is read as one line."
   ]
 }

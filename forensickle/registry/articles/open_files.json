@@ -7,7 +7,7 @@
   ],
   "why": [
     "What a program has open says what it is working on. You can see which documents an application has in use, which program is writing to a file you care about, or a process holding files in a place it has no reason to be.",
-    "On Linux a row can be marked `deleted`. That is a file removed from the disk while a program still had it open. Its content can still be read through that program for as long as it runs, and programs that want to leave little behind sometimes work this way."
+    "On Linux a row can be marked `deleted`. That is a file removed from the disk while a program still had it open. Its content can still be read through that program for as long as it runs, and programs that want to leave little behind sometimes work this way. Files made only in memory, which never had a place on the disk, appear the same way, with a path that begins `/memfd:` and marked `deleted`."
   ],
   "notes": [
     "This is a snapshot of one moment. A file opened and closed before collection is not here.",

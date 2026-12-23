@@ -67,7 +67,7 @@
       "example": "hidden, dot"
     },
     "program": {
-      "description": "True if the file begins as a program does (Mach-O, ELF or a Windows program). Empty otherwise.",
+      "description": "True if the file begins as a program does (Mach-O, ELF or a Windows program). Only files that may be run (have an execute permission), or are named as a library or Windows program is (including a Linux library with its version after the name, such as `libssl.so.3`), are opened to check. Empty otherwise.",
       "example": "true"
     },
     "md5": {

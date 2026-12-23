@@ -31,7 +31,7 @@
       "example": "openssh-server"
     },
     "version": {
-      "description": "The package's version. For RPM, written as `epoch:version-release`.",
+      "description": "The package's version. For RPM, written as `version-release`, with the epoch and a colon in front where the package has one.",
       "example": "1:9.6p1-3"
     },
     "architecture": {
@@ -39,7 +39,7 @@
       "example": "amd64"
     },
     "source": {
-      "description": "The source package this package was built from, where the database names one. Not the file the row was read from, which is `path`.",
+      "description": "The source package this package was built from, where the database names one. For RPM, the file name of the source package. Not the file the row was read from, which is `path`.",
       "example": "openssh"
     },
     "status": {

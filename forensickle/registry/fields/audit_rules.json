@@ -23,7 +23,7 @@
       "example": "2310"
     },
     "record": {
-      "description": "`rule` for a line of a file whose name ends `.rules`, `setting` for a line of a settings file.",
+      "description": "`rule` for a line of a file whose name ends `.rules`, `setting` for a line of any other file read, such as a settings file. A setting line without `=` has empty `option` and `value`: see `text`.",
       "example": "rule"
     },
     "line": {
@@ -35,7 +35,7 @@
       "example": "-w /etc/passwd -p wa -k identity"
     },
     "rule_kind": {
-      "description": "For a rule: `watch` (`-w`), `remove_watch` (`-W`), `syscall` (`-a`, `-A`), `remove` (`-d`) or `control` (any other option).",
+      "description": "For a rule: `watch` (`-w`), `remove_watch` (`-W`), `syscall` (`-a`, `-A`), `remove` (`-d`) or `control` (any other option, or a line that names none).",
       "example": "watch"
     },
     "watched": {

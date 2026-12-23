@@ -11,7 +11,7 @@
   ],
   "notes": [
     "Private or incognito windows are not written to the history, so they leave nothing here.",
-    "A person can clear the history, all of it or part. An empty stretch does not show the browser was not used. Browser Cookies, Browser Favicons and Browser Sessions often outlast a clearing.",
+    "A person can clear the history, all of it or part. An empty stretch does not show the browser was not used. On Windows and macOS, Browser Cookies, Browser Favicons and Browser Sessions often outlast a clearing.",
     "Many visits were never chosen by the person. Redirects and pages loaded inside other pages are recorded too, and the `transition_type` column tells them apart.",
     "The `on_disk_` columns describe whatever file is at the saved location now. It may have been changed or replaced since the download."
   ]

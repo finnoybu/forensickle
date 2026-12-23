@@ -7,12 +7,13 @@
   ],
   "why": [
     "This shows what storage the machine could reach at that moment: an external drive, a share on another computer, a disk image. Any of these can be where files came from or went to.",
-    "How something is mounted matters too. On Linux, one folder can be mounted over another, which hides what was underneath. A folder mounted over a process's entry in `/proc` is a known way to hide that process. The `root` column shows when a row is a mount of that kind."
+    "How something is mounted matters too. On Linux, one folder can be mounted over another, which hides what was underneath. A folder mounted over a process's entry in `/proc` is a known way to hide that process. A `root` other than `/` shows a folder mounted from inside another file system, which is how such a mount looks. Ordinary btrfs subvolumes, parts of one disk mounted separately, look the same way, so read it with the mount point."
   ],
   "notes": [
     "The mounted rows are a snapshot. Something attached earlier and removed before collection is not here.",
     "Size and free space are given on a Mac only.",
     "On Linux an `fstab` row says what is set to be mounted at start-up. It does not mean it is mounted now.",
-    "A modern system has many mounts of its own that are not disks. A long list is normal."
+    "A modern system has many mounts of its own that are not disks. A long list is normal.",
+    "On Linux the mounted rows are the mount table as the agent itself sees it. Mounts made inside containers or other separate mount spaces may not appear."
   ]
 }

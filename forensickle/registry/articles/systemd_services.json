@@ -12,7 +12,8 @@
   "notes": [
     "One service is spread over many rows, one for each setting. Filter on `unit` to see a whole service together.",
     "A unit file being present does not mean the service is switched on. Look for an enabling link, a row whose `role` is `wants`, `requires` or `upholds`.",
+    "An enabling link is read through to the file it points to, so its rows repeat that file's settings. Where the link points is in the collection's list of source files, not in this table.",
     "This table shows what is configured, not what was running at the time.",
-    "A file with no settings, such as a unit that has been blocked by linking it to `/dev/null`, still gets one row so that it is not missed."
+    "A file with no settings, such as a unit that has been blocked by linking it to `/dev/null`, still gets one row so that it is not missed. The row looks the same as an empty file's: the collection's list of source files shows the link to `/dev/null`."
   ]
 }

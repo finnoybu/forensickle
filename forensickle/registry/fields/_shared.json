@@ -6,7 +6,7 @@
       "example": "/etc/cups/printers.conf"
     },
     "username": {
-      "description": "The account the row belongs to, taken from the home folder the file was found in.",
+      "description": "The account the row belongs to, taken from the home folder the file was found in. Empty for a file that belongs to the machine rather than to one person, and on Linux for a home folder outside /home and /root, such as a service account's.",
       "example": "ada"
     },
     "user_sid": {
@@ -23,7 +23,7 @@
     },
     "error": {
       "description": "What went wrong reading this row or its file, in words. Empty when nothing did.",
-      "example": "the file ends in the middle of a record"
+      "example": "the file could not be read: permission denied"
     }
   }
 }

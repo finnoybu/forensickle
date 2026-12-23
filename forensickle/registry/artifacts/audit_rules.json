@@ -2,7 +2,7 @@
   "artifact_id": "audit_rules",
   "display_name": "Audit Rules",
   "category": "System and Software",
-  "description": "What the Linux audit daemon is set to watch and how: each rule it loads as it starts (the file or folder a rule watches, the system calls it records, the key it files them under) and the settings of the daemon and of the programs it hands events to. A rule taken away, or the log sent nowhere, is how watching is stopped.",
+  "description": "What the Linux audit daemon is set to watch and how: each rule in its rules files (the file or folder a rule watches, the system calls it records, the key it files them under) and the settings of the daemon and of the programs it hands events to. A rule taken away, or the log sent nowhere, is how watching is stopped.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",

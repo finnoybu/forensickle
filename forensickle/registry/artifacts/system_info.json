@@ -2,7 +2,7 @@
   "artifact_id": "system_info",
   "display_name": "System Information",
   "category": "System and Software",
-  "description": "What the machine says of itself: its name, its operating system and when it was installed, its time zone, and when it was last shut down.",
+  "description": "What the machine says of itself: its name, its operating system, its time zone, and when it was installed and last shut down (Windows) or last started (macOS and Linux).",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -11,10 +11,20 @@
     "linux": {
       "source_paths": [
         "/etc/os-release",
-        "/etc/hostname",
-        "/proc/version",
+        "/usr/lib/os-release",
+        "/proc/sys/kernel/hostname",
+        "/proc/sys/kernel/osrelease",
+        "/proc/sys/kernel/version",
+        "/proc/sys/kernel/random/boot_id",
+        "/proc/stat",
+        "/etc/machine-id",
+        "/sys/class/dmi/id/sys_vendor",
+        "/sys/class/dmi/id/product_name",
+        "/sys/class/dmi/id/product_uuid",
         "/proc/cpuinfo",
-        "/proc/meminfo"
+        "/proc/meminfo",
+        "/etc/localtime",
+        "/etc/timezone"
       ],
       "module": "system_info",
       "source_type": "live_data"

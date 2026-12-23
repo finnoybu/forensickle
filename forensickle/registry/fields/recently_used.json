@@ -27,7 +27,7 @@
       "example": "file:///home/ada/Documents/My%20report.odt"
     },
     "target_path": {
-      "description": "For a local file, the same as a path.",
+      "description": "Where the file is on this machine, from a `file://` address with its escapes such as `%20` decoded. Empty for other kinds of address, such as a network share, which are not looked for on disk.",
       "example": "/home/ada/Documents/My report.odt"
     },
     "title": {

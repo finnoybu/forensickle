@@ -3,7 +3,7 @@
   "row": "One row for each container, one for each line a container wrote to its log, and one for each name an image is known by.",
   "columns": {
     "path": {
-      "description": "The file the row was read from, by its full path: a container's `config.v2.json`, a log file, or `repositories.json`.",
+      "description": "The file the row was read from, by its full path: a container's `config.v2.json` (or its `hostconfig.json` where that is missing), a log file, or `repositories.json`.",
       "example": "/var/lib/docker/containers/1111111111111111111111111111111111111111111111111111111111111111/config.v2.json"
     },
     "name": {

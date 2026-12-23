@@ -2,7 +2,7 @@
   "artifact_id": "dns_config",
   "summary": "The settings that say where the machine goes to look up names: which name servers it asks, and on a Mac the network settings entered by hand.",
   "what": [
-    "To turn a name like `www.example.com` into an address, a machine asks a name server, also called a DNS server. Which server it asks is set in a handful of settings files. On a Mac, Forensickle also reads the list of network services you see in System Settings, such as Wi-Fi and Ethernet, with the name servers, search domains, addresses and proxies entered by hand for each. On Linux it also reads the file that sets the order in which names are looked for, and the settings of the systemd-resolved and dnsmasq services where they are present.",
+    "To turn a name like `www.example.com` into an address, a machine asks a name server, also called a DNS server. Which server it asks is set in a handful of settings files. On a Mac, Forensickle also reads the list of network services you see in System Settings, such as Wi-Fi and Ethernet, with the name servers, search domains, addresses and proxies entered by hand for each. On Linux it also reads the file that sets the order in which names are looked for, and the settings of the systemd-resolved, resolvconf and dnsmasq services where they are present.",
     "You get one row for each line of a settings file that is not blank or a comment, one for each network service on a Mac, and one for each of a Mac's own names. The `record` column says which kind a row is."
   ],
   "why": [

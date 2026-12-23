@@ -31,11 +31,11 @@
       "example": "rule"
     },
     "subject": {
-      "description": "For a rule, the user or `%group` it is for. For an alias, the alias's name. Empty otherwise.",
+      "description": "For a rule, the user or `%group` it is for, or a user named by number such as `#1000` (`#0` is root). For an alias, the alias's name. Empty otherwise.",
       "example": "%admin"
     },
     "no_password": {
-      "description": "For a rule, true if the line contains `NOPASSWD`. Empty for other kinds.",
+      "description": "For a rule, true if `NOPASSWD` appears anywhere on the line, even if it covers only some of the line's commands. Empty for other kinds. A `Defaults` line with `!authenticate` also lets users skip the password, and is not marked here.",
       "example": "false"
     },
     "text": {

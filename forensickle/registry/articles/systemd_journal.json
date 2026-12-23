@@ -13,6 +13,6 @@
     "The journal is kept to a size limit, and older entries are dropped to make room. How far back it goes varies a great deal from machine to machine.",
     "Some machines keep the journal only under `/run`, where it does not survive a restart. On those, everything before the last start of the machine is gone.",
     "The common details have columns of their own. Everything else an entry holds is in the `fields` column.",
-    "A row with something in `error` is an entry where part of the data was damaged. What could be read is still shown."
+    "A row with something in `error` is usually an entry where part of the data was damaged. What could be read is still shown. A file that cannot be read as a journal at all gives a single row holding only its path and the reason."
   ]
 }

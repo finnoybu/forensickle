@@ -13,6 +13,7 @@
     "A model listed here was downloaded. The table does not say whether it was ever run. For that, see Ollama Logs and Ollama Conversations.",
     "The dates are those of the manifest file. Created is when the model was fetched, and modified is when it was last fetched again, for example to update it.",
     "A model that was removed has no manifest and so no row.",
+    "Models are found in the `.ollama` folder of each home folder, including the one Ollama's Linux service uses, `/usr/share/ollama`. Models kept in a folder chosen with the `OLLAMA_MODELS` setting are not found.",
     "This table is experimental. No other tool was available to check it against, and the program changes often, so a newer version may keep things differently."
   ]
 }

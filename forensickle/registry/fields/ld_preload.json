@@ -23,7 +23,7 @@
       "example": "1842"
     },
     "file_kind": {
-      "description": "`preload` for `/etc/ld.so.preload`, whose libraries go into every program started. `search_path` for `ld.so.conf` and its folder, which say where libraries are looked for.",
+      "description": "`preload` for `/etc/ld.so.preload`, whose libraries go into every program started. `search_path` for `ld.so.conf` and the files in its folder, which say where libraries are looked for. Every file in that folder is listed, but the linker uses only those that match the `include` line in `ld.so.conf`, usually names ending `.conf`.",
       "example": "preload"
     },
     "line": {
