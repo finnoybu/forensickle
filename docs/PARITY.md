@@ -2558,6 +2558,22 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux changed package files (2026-12-23)
+
+`package_file_changes` hashes each file dpkg or RPM recorded a sum for
+and gives those that no longer match, are gone, or were replaced by a
+link, without running `debsums` or `rpm`. With a packaged program
+changed, a packaged manual page deleted and a settings file edited, it
+gives on Debian 13 the same changed and missing files as `debsums -c`,
+and the same changed settings files as `debsums -ce`. On Rocky 9 and
+CentOS 7 the changed and missing files are those `rpm -Va` marks with
+`5` or `missing`, and on CentOS 7 the five PAM files authconfig turned
+into links are those `rpm -Va` marks with `L`. As `rpm -V` does, it
+passes over `%ghost` files, files RPM did not install, and files whose
+package says their content is not checked (`/etc/passwd`, `/etc/group`
+and the like); without that last, Rocky 9 gave 19 more. Each run took
+about 14 seconds on these small machines.
+
 ### Linux package keys (2026-12-23)
 
 `package_keys` reads the OpenPGP keys apt and RPM trust, from the key

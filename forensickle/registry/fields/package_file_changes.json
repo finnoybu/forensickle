@@ -1,0 +1,62 @@
+{
+  "artifact_id": "package_file_changes",
+  "row": "One row for each packaged file that differs from what its package recorded, or is gone.",
+  "columns": {
+    "manager": {
+      "description": "`dpkg` or `rpm`.",
+      "example": "dpkg"
+    },
+    "package": {
+      "description": "The package the file belongs to: its name for dpkg, its name and version for RPM.",
+      "example": "openssh-server"
+    },
+    "path": {
+      "description": "The file, where it is checked. A file another package diverted with `dpkg-divert` is checked where it was moved to.",
+      "example": "/usr/sbin/sshd"
+    },
+    "status": {
+      "description": "`changed` (its content is not what the package recorded), `missing` (it is gone), `link` (the package put a file there and a link is there now), `not_a_file` (a folder or the like is there now) or `unreadable` (it could not be read to be hashed).",
+      "example": "changed"
+    },
+    "link_target": {
+      "description": "Where the link that replaced the file points. A link is not followed, as `rpm -V` does not follow it: check the file it points to.",
+      "example": "system-auth-ac"
+    },
+    "config_file": {
+      "description": "True for a settings file, which an administrator is expected to change: dpkg's `Conffiles`, RPM's `%config`.",
+      "example": false
+    },
+    "documentation": {
+      "description": "True for a file RPM marks as documentation.",
+      "example": false
+    },
+    "algorithm": {
+      "description": "The hash the package recorded: `md5` for dpkg, and for RPM the package's own, `sha256` on current systems.",
+      "example": "md5"
+    },
+    "expected": {
+      "description": "The hash the package recorded for the file.",
+      "example": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "actual": {
+      "description": "The file's hash now. Empty for one missing or unreadable.",
+      "example": "9e107d9d372bb6826bd81d3542a419d6"
+    },
+    "size": {
+      "description": "The file's size now, in bytes.",
+      "example": 925992
+    },
+    "modified": {
+      "description": "When the file's content was last written, as the file system has it. A tool that replaces a program can set this back.",
+      "example": "2026-11-02 03:14:07 UTC"
+    },
+    "changed": {
+      "description": "When the file's record last changed. Setting the modified time back changes this, which ordinary programs cannot set.",
+      "example": "2026-12-21 22:40:13 UTC"
+    },
+    "error": {
+      "description": "Why a file could not be read, or the RPM database could not be.",
+      "example": null
+    }
+  }
+}

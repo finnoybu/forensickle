@@ -918,6 +918,24 @@ pub fn plist_json(bytes: &[u8]) -> Result<Value, String> {
     plist::read(bytes).map(|list| list.to_json())
 }
 
+pub use linux_rpm::PackagedFile;
+
+/// Each file of each package in the RPM database at `database`
+/// (`rpmdb.sqlite`, with its `-wal` beside it, or the older `Packages` or
+/// `Packages.db`), as the packages' headers record them.
+pub fn rpm_packaged_files(database: &std::path::Path) -> Result<Vec<PackagedFile>, String> {
+    let name = database.display().to_string();
+    let mut sources = vec![SourceFile::new(name.clone(), database)];
+    let wal = std::path::PathBuf::from(format!("{name}-wal"));
+    if wal.exists() {
+        sources.push(SourceFile::new(format!("{name}-wal"), wal));
+    }
+    match linux_rpm::packaged_files(&sources, &sources[0]) {
+        Ok(read) => read,
+        Err(why) => Err(why.to_string()),
+    }
+}
+
 pub fn all() -> &'static [&'static dyn Parser] {
     PARSERS
 }

@@ -1,0 +1,17 @@
+{
+  "artifact_id": "package_file_changes",
+  "summary": "The system files on a Linux machine that are no longer what their package installed.",
+  "what": [
+    "When dpkg or RPM installs a package, it records a hash of each file it puts in place. Forensickle hashes each of those files again and gives you a row for every one that no longer matches, or that is gone, with the hash recorded, the hash now, and when the file was last written."
+  ],
+  "why": [
+    "Replacing a system program, such as `sshd`, `sudo`, `ps` or `ls`, with one that does something more is an old and still common way to hide on a Linux machine. The replaced program keeps its name and place, so only its content gives it away.",
+    "A changed settings file of a service, such as `sshd_config` or a PAM file, can be just as telling, though administrators change those for good reasons."
+  ],
+  "notes": [
+    "Settings files are listed with `config_file` true and are often changed on purpose. Look first at changed programs and libraries.",
+    "Files a package marks as not installed, such as documentation left out on purpose, are passed over for RPM. For dpkg, documentation removed by a `path-exclude` setting shows as missing.",
+    "An update that did not finish, or a package whose files were changed by its own scripts, can also give rows. Compare with Installed Packages and Package Manager Logs.",
+    "Only content is compared. A changed owner or permission is not checked here; see File Listing."
+  ]
+}

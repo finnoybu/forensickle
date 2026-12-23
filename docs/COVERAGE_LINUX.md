@@ -102,10 +102,9 @@ In the order they are proposed:
 3. **Where packages come from.** apt, dnf, yum and zypper sources
    (`package_sources`) and the hooks apt, dnf and yum run before or after
    each package operation (`package_hooks`), and the keys they trust
-   (`package_keys`), since 2026-12-23. Still to do: the files each
-   package put in place, checked against their sums. The files each package put in place, with
-   their sums (`/var/lib/dpkg/info/*.md5sums`, the RPM database), to show
-   which system programs were replaced since install.
+   (`package_keys`), and each file a package put in place that no longer
+   matches the sum the package recorded, or is gone
+   (`package_file_changes`, full profile), all since 2026-12-23.
 4. **Places a program is started from that are not read.** udev rules
    with `RUN+=`, the `/etc/network/if-*.d` scripts, `~/.ssh/rc` and
    `~/.ssh/environment`, cloud-init's per-boot scripts and user data,
@@ -277,6 +276,7 @@ Out of scope:
   `/etc/yum.repos.d/*.repo` and `/etc/zypp/repos.d/*.repo`. A source an
   attacker adds, or one marked `trusted=yes`, installs code as root at
   the next update, and it is where each installed package came from.
+  Done: `package_sources` and `package_keys` since 2026-12-23.
 - **`Sys.Getcap`**: file capabilities, the `security.capability`
   extended attribute on any file. A copy of a program given
   `cap_setuid` or `cap_dac_override` is a way back to root that a search
@@ -450,16 +450,21 @@ Out of scope:
 - `apt_sources`: the repositories apt installs from. `/etc/apt/sources.list`,
   `/etc/apt/sources.list.d/*.list` and `*.sources`, with the keys in
   `/etc/apt/trusted.gpg.d/` and `/etc/apt/keyrings/`. A repository an
-  attacker adds puts their packages in with every upgrade.
+  attacker adds puts their packages in with every upgrade. Done:
+  `package_sources` and `package_keys`.
 - `yum_sources`: the same for dnf and yum. `/etc/yum.repos.d/*.repo`,
   `/etc/yum.conf`, `/etc/dnf/dnf.conf`, keys in `/etc/pki/rpm-gpg/`.
+  Done: `package_sources` and `package_keys`.
 - `deb_package_files`: the files each package put in place and their
   MD5 sums. `/var/lib/dpkg/info/*.list` and `*.md5sums`. Lets an
   examiner see which system programs were replaced since install, and
-  which files on disk no package owns.
+  which files on disk no package owns. Done in part:
+  `package_file_changes` gives the files that no longer match; the
+  lists of each package's files are not given.
 - `rpm_package_files`: the same for RPM, from the database
   `installed_packages` already reads (`/var/lib/rpm/rpmdb.sqlite`,
-  `Packages`): each file's path, size, hash and mode.
+  `Packages`): each file's path, size, hash and mode. Done in part:
+  `package_file_changes`, as for dpkg.
 - `docker_container_fs_changes`: what each container wrote or deleted
   over its image. The writable layer, `/var/lib/docker/overlay2/<id>/diff/`
   (the layer is named in `/var/lib/docker/image/overlay2/layerdb/mounts/<container>/mount-id`).
@@ -608,11 +613,11 @@ or a database, but that is not counted as covering anything here.
 | `packages/apk`, `packages/pacman`, `packages/yay` | Not covered, maybe: Alpine's and Arch's packages |
 | `packages/cargo` | Not covered, low |
 | `packages/dnf`, `packages/yum`, `packages/zypper` | Covered: `installed_packages` from RPM's database; dnf and yum history and zypper's log in `package_manager_logs` |
-| `packages/dpkg` | Covered in part: `installed_packages`. `dpkg -V` checks every file of every package; Forensickle gives the hashes of the settings files only |
+| `packages/dpkg` | Covered: `installed_packages`, and `package_file_changes` (full profile), the files `dpkg -V` and `debsums` find changed or missing (since 2026-12-23) |
 | `packages/flatpak`, `packages/snap` | Not covered, maybe |
 | `packages/npm`, `packages/pip` | Covered: `software_packages` (since 2026-12-23) |
 | `packages/package_owns_file` | Not covered, maybe: which package each program belongs to. dpkg's lists of each package's files are not read |
-| `packages/rpm` | Covered in part: `installed_packages`. `rpm -V` checks every file; the file hashes RPM keeps are not given |
+| `packages/rpm` | Covered: `installed_packages`, and `package_file_changes` (full profile), the files whose content `rpm -V` finds changed, missing, or replaced by a link (since 2026-12-23) |
 | `process/deleted` | Covered in part: `process_list` says when a running program is no longer on disk and hashes the file that runs; `open_files` marks deleted files held open. The program and the files are not copied out |
 | `process/hash_running_processes`, `process/ps`, `process/pstree`, `process/top` | Covered: `process_list` |
 | `process/lsof` | Covered: `open_files`, with files deleted while open marked |
@@ -754,7 +759,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 131 (59 of them in part) / Windows or macOS only 13 / Not covered 181 / Out of scope 25.
+Counts (350 items): Covered 131 (57 of them in part) / Windows or macOS only 13 / Not covered 181 / Out of scope 25.
 
 ## ForensicArtifacts
 

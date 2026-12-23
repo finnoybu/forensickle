@@ -1,0 +1,21 @@
+{
+  "artifact_id": "package_file_changes",
+  "display_name": "Changed Package Files",
+  "category": "System and Software",
+  "description": "Each file a dpkg or RPM package put in place whose content no longer matches the hash the package recorded, or which is gone, as `debsums` and `rpm -V` find them. A system program replaced since it was installed is how a rootkit or a backdoored `sshd` shows; settings files are marked, since they are expected to change. Every packaged file is hashed, so it is for the full profile.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 1800,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "package_file_changes",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "system_state",
+    "persistence"
+  ]
+}

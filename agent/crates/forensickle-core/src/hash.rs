@@ -87,6 +87,32 @@ pub fn hash_file_all(path: &Path) -> io::Result<FileHashes> {
     hash_reader_all(crate::cloud::open(path)?)
 }
 
+/// A file's digest by one algorithm, in lower-case hex: `md5`, `sha1`,
+/// `sha256`, `sha384` or `sha512`. Nothing for another name.
+pub fn file_digest(path: &Path, algorithm: &str) -> Option<io::Result<String>> {
+    fn digest<D: Digest>(mut reader: impl Read) -> io::Result<String> {
+        let mut hasher = D::new();
+        let mut buffer = vec![0u8; 1 << 16];
+        loop {
+            let read = reader.read(&mut buffer)?;
+            if read == 0 {
+                break;
+            }
+            hasher.update(&buffer[..read]);
+        }
+        Ok(hex(&hasher.finalize()))
+    }
+    let open = || crate::cloud::open(path);
+    Some(match algorithm {
+        "md5" => open().and_then(digest::<Md5>),
+        "sha1" => open().and_then(digest::<Sha1>),
+        "sha256" => open().and_then(digest::<Sha256>),
+        "sha384" => open().and_then(digest::<sha2::Sha384>),
+        "sha512" => open().and_then(digest::<sha2::Sha512>),
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -380,6 +380,92 @@ pub(crate) fn imported_keys(
     Ok(read.map(|()| found))
 }
 
+/// A file an RPM package put in place, as its header records it.
+#[derive(Debug, Clone)]
+pub struct PackagedFile {
+    pub package: String,
+    pub path: String,
+    /// The digest recorded, in lower-case hex; empty for a file with none
+    /// (a folder, a link).
+    pub digest: String,
+    /// RPM's number for the digest's algorithm: 1 MD5, 2 SHA-1, 8
+    /// SHA-256, 9 SHA-384, 10 SHA-512.
+    pub algorithm: u64,
+    /// The file's mode as recorded, with its kind.
+    pub mode: u64,
+    pub config: bool,
+    pub doc: bool,
+    pub ghost: bool,
+    /// False where the package says the file's content is not to be
+    /// checked (`%verify(not md5)`), as for `/etc/passwd`.
+    pub verify_digest: bool,
+    /// RPM's state for the file: 0 installed; 1 replaced by another
+    /// package's; 2 not installed (left out, as documentation can be); 3
+    /// shared over the network; 4 of the wrong architecture.
+    pub state: u64,
+}
+
+/// Each file of each package in an RPM database, from its header's
+/// lists: the names (folder and base name), digests, modes, flags and
+/// states.
+pub(crate) fn packaged_files(
+    sources: &[SourceFile],
+    source: &SourceFile,
+) -> Result<Result<Vec<PackagedFile>, String>, ParseError> {
+    let mut found = Vec::new();
+    let read = each_header(sources, source, &mut |_, held| {
+        let Ok(header) = held.and_then(Header::read) else {
+            return;
+        };
+        let Some(package) = header.text(1000) else {
+            return;
+        };
+        if package == "gpg-pubkey" {
+            return;
+        }
+        let label = match (header.text(1001), header.text(1002)) {
+            (Some(version), Some(release)) => format!(
+                "{package}-{}",
+                full_version(header.number(1003), &version, &release)
+            ),
+            _ => package,
+        };
+        let (bases, folders, indexes) =
+            (header.texts(1117), header.texts(1118), header.numbers(1116));
+        let (digests, modes, flags, states) = (
+            header.texts(1035),
+            header.numbers(1030),
+            header.numbers(1037),
+            header.numbers(1029),
+        );
+        let algorithm = header.number(5011).unwrap_or(1);
+        let verify = header.numbers(1045);
+        for (n, base) in bases.iter().enumerate() {
+            let folder = indexes
+                .get(n)
+                .and_then(|i| folders.get(*i as usize))
+                .map(String::as_str)
+                .unwrap_or("");
+            let flag = flags.get(n).copied().unwrap_or(0);
+            found.push(PackagedFile {
+                package: label.clone(),
+                path: format!("{folder}{base}"),
+                digest: digests.get(n).cloned().unwrap_or_default(),
+                algorithm,
+                mode: modes.get(n).copied().unwrap_or(0),
+                config: flag & 1 != 0,
+                doc: flag & 2 != 0,
+                ghost: flag & 64 != 0,
+                // RPMVERIFY_FILEDIGEST; with no flags recorded, all are
+                // checked.
+                verify_digest: verify.get(n).is_none_or(|flags| flags & 1 != 0),
+                state: states.get(n).copied().unwrap_or(0),
+            });
+        }
+    })?;
+    Ok(read.map(|()| found))
+}
+
 pub(crate) fn packages(
     sources: &[SourceFile],
     source: &SourceFile,
