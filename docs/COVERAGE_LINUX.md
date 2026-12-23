@@ -88,8 +88,9 @@ In the order they are proposed:
    attached, from `/sys`. Users' SSH public keys, AnyDesk's trace files,
    Codex and Copilot CLI sessions, and the packages npm and Python's
    installer put in shared folders followed. Still to do: the CA
-   certificates the system trusts, and users' SSH private keys. openSUSE keeps the sign-in database at
-   `/var/lib/wtmpdb/wtmp.db`, which `login_records` does not yet name.
+   certificates the system trusts, and users' SSH private keys. The
+   sign-in database at `/var/lib/wtmpdb/wtmp.db`, where openSUSE keeps
+   it, is read since the same day.
 2. **The file system's own marks on a file.** `file_listing` gives no
    flags on Linux beyond `dot`: the immutable and append-only flags
    (`chattr +i`, `+a`), which an intruder sets on a planted file so that
@@ -161,7 +162,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `Sys.CPUTime` | Not covered, low |
 | `Sys.Crontab` | Covered: `cron_jobs`, with users' crontabs under `/var/spool/cron/crontabs` (Debian), `/var/spool/cron` (Red Hat, Fedora) and `/var/spool/cron/tabs` (SUSE) since 2026-12-23. `/var/at/tabs` is BSD's |
 | `Sys.Groups` | Covered: `local_groups` |
-| `Sys.LastUserLogin` | Covered in part: `login_records`, wtmp and wtmpdb. wtmpdb is read at `/var/log/wtmp.db`; `/var/lib/wtmpdb/wtmp.db`, where openSUSE keeps it, is not read (on Debian 13 it is a link to the first) |
+| `Sys.LastUserLogin` | Covered in part: `login_records`, wtmp and wtmpdb, at `/var/log/wtmp.db` and at `/var/lib/wtmpdb/wtmp.db`, where openSUSE keeps it (since 2026-12-23); on Debian 13 the second is a link to the first, and the database is read once |
 | `Sys.Maps` | Covered: `process_modules`, each file mapped into each process, with deleted and memory-only files marked (since 2026-12-23) |
 | `Sys.Pslist` | Covered: `process_list`, with the hashes of the file each process runs |
 | `Sys.SUID` | Covered: `file_listing` (full profile) gives every file's mode with the set-user and set-group bits. `setuid_programs`, which looks only in the program folders, is macOS only |

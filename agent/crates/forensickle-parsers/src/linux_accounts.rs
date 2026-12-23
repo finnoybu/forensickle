@@ -409,12 +409,24 @@ impl Parser for LoginRecords {
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         let mut entries = Vec::new();
+        // wtmpdb's database is in `/var/log` on Debian and in
+        // `/var/lib/wtmpdb` on openSUSE, and Debian links the second to
+        // the first. The same database by both names is read once.
+        let mut databases_read: Vec<Vec<u8>> = Vec::new();
         for source in sources {
             let name = file_name(&source.original_path);
             if crate::sqlite::is_side_file(name) {
                 continue;
             }
             let kind = log_kind(name);
+            if kind == "wtmpdb" {
+                if let Ok(bytes) = crate::lnk::bytes_of(source) {
+                    if databases_read.contains(&bytes) {
+                        continue;
+                    }
+                    databases_read.push(bytes);
+                }
+            }
             match kind {
                 "wtmpdb" | "lastlog2" => database(sources, source, kind, &mut entries)?,
                 "lastlog" => lastlog(source, &mut entries)?,
@@ -904,6 +916,29 @@ mod tests {
         assert_eq!(entries[2]["log"], "lastlog2");
         assert_eq!(entries[2]["user"], "ada");
         assert_eq!(entries[2]["time"], i64::from(MARCH_S) * 1000);
+    }
+
+    #[test]
+    fn wtmpdb_by_its_two_names_is_read_once() {
+        let login = i64::from(MARCH_S) * 1_000_000;
+        let wtmpdb = build_database(&[(
+            "wtmp",
+            "CREATE TABLE wtmp(ID INTEGER PRIMARY KEY, Type INTEGER, User TEXT NOT NULL, Login INTEGER, Logout INTEGER, TTY TEXT, RemoteHost TEXT, Service TEXT) STRICT",
+            vec![(1, vec![V::Null, V::Integer(3), t("ada"), V::Integer(login), V::Null, t("pts/0"), t("192.0.2.10"), t("sshd")])],
+        )]);
+        let entries = LoginRecords
+            .parse(&[
+                source("/var/log/wtmp.db", &wtmpdb),
+                source("/var/lib/wtmpdb/wtmp.db", &wtmpdb),
+            ])
+            .unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["path"], "/var/log/wtmp.db");
+        // Where only openSUSE's is, it is read.
+        let entries = LoginRecords
+            .parse(&[source("/var/lib/wtmpdb/wtmp.db", &wtmpdb)])
+            .unwrap();
+        assert_eq!(entries.len(), 1);
     }
 
     #[test]

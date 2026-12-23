@@ -2556,6 +2556,14 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux wtmpdb at openSUSE's place (2026-12-23)
+
+`login_records` names `/var/lib/wtmpdb/wtmp.db` as well as
+`/var/log/wtmp.db`. On Debian 13 with wtmpdb installed the first is a link
+to the second: both were collected, and the database gave its one row
+(the start of the machine, as `wtmpdb last` gives it) once, not twice. A
+database found by two names is read once, by comparing what each holds.
+
 ### Linux: SSH public keys, AnyDesk, Codex, Copilot CLI and packages (2026-12-23)
 
 Five readers that worked on a Mac or Windows were given their Linux
