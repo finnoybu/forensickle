@@ -117,6 +117,14 @@
     "in_gshadow": {
       "description": "On Linux, true where the group is in `/etc/gshadow`.",
       "example": "true"
+    },
+    "copy": {
+      "description": "On Linux, `current`, or `previous` for an entry of the copies the tools that change groups keep of each file before each change (`/etc/group-` and `/etc/gshadow-`). Empty elsewhere.",
+      "example": "current"
+    },
+    "matches_current": {
+      "description": "Of a `previous` entry, whether the current files have the same entry for the same name. False shows a group added, removed or changed since, such as a member added to `sudo`.",
+      "example": true
     }
   }
 }

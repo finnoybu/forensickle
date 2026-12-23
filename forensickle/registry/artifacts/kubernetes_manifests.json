@@ -1,0 +1,29 @@
+{
+  "artifact_id": "kubernetes_manifests",
+  "display_name": "Kubernetes Manifests",
+  "category": "Persistence",
+  "description": "The manifests a Kubernetes node runs or applies on its own: the kubelet's static pods (kubeadm's /etc/kubernetes/manifests, k3s's and RKE2's agent/pod-manifests), which the kubelet starts itself and brings back if deleted through the cluster, and the manifests k3s and RKE2 apply to the cluster each time they start (server/manifests). Each document with its kind, name, images, commands, and whether its pods are privileged or share the node's network, processes or folders.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/kubernetes/manifests/*",
+        "/var/lib/rancher/k3s/agent/pod-manifests/*",
+        "/var/lib/rancher/rke2/agent/pod-manifests/*",
+        "/var/lib/rancher/k3s/server/manifests/*",
+        "/var/lib/rancher/k3s/server/manifests/**/*",
+        "/var/lib/rancher/rke2/server/manifests/*",
+        "/var/lib/rancher/rke2/server/manifests/**/*"
+      ],
+      "module": "kubernetes_manifests",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "configuration"
+  ]
+}

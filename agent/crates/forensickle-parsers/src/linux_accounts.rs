@@ -24,11 +24,19 @@
 //!   expires             UTC epoch ms the account expires
 //!   in_passwd, in_shadow
 //!                       which of the two files the account is in
+//!   copy                `current`, or `previous` for an entry of the
+//!                       copies the tools that change accounts keep
+//!                       before each change (`/etc/passwd-`,
+//!                       `/etc/shadow-`)
+//!   matches_current     of a `previous` entry, whether the current
+//!                       files have the same entry: false for an account
+//!                       added, removed or changed since
 //!
 //! `local_groups`: one entry for each group, from `/etc/group` and
 //! `/etc/gshadow` the same way: `name`, `gid`, `members`,
 //! `administrators` (from gshadow), `password_state`,
-//! `password_hash`, `system_group`, `in_group`, `in_gshadow`.
+//! `password_hash`, `system_group`, `in_group`, `in_gshadow`, and
+//! `copy` and `matches_current` for `/etc/group-` and `/etc/gshadow-`.
 //!
 //! `login_records`: who signed in and when, from each place Linux keeps
 //! it. One entry for each record:
@@ -156,13 +164,68 @@ fn pair<'a>(
     (find(main), find(shadow))
 }
 
+/// The file columns, which differ between the current files and their
+/// copies however alike the entries are.
+const FILE_COLUMNS: &[&str] = &[
+    "path",
+    "name",
+    "username",
+    "user_sid",
+    "file_created",
+    "file_modified",
+    "file_accessed",
+    "file_changed",
+    "file_size",
+    "copy",
+    "matches_current",
+];
+
+/// The current entries marked `current`, then the entries of the copies
+/// kept before the last change (`/etc/passwd-` and the like) marked
+/// `previous`, each with whether the current files have the same entry
+/// for the same name: an account added, removed or changed since shows
+/// as false.
+fn with_previous(current: Vec<Value>, previous: Vec<Value>, key: &str) -> Vec<Value> {
+    let alike = |a: &Value, b: &Value| {
+        let (Some(a), Some(b)) = (a.as_object(), b.as_object()) else {
+            return false;
+        };
+        a.iter()
+            .filter(|(column, _)| !FILE_COLUMNS.contains(&column.as_str()))
+            .all(|(column, value)| b.get(column) == Some(value))
+    };
+    let mut entries = Vec::with_capacity(current.len() + previous.len());
+    for mut entry in previous {
+        let same = current
+            .iter()
+            .find(|now| now.get(key) == entry.get(key))
+            .is_some_and(|now| alike(now, &entry));
+        if let Some(entry) = entry.as_object_mut() {
+            entry.insert("copy".into(), json!("previous"));
+            entry.insert("matches_current".into(), json!(same));
+        }
+        entries.push(entry);
+    }
+    let mut out: Vec<Value> = current
+        .into_iter()
+        .map(|mut entry| {
+            if let Some(entry) = entry.as_object_mut() {
+                entry.insert("copy".into(), json!("current"));
+            }
+            entry
+        })
+        .collect();
+    out.extend(entries);
+    out
+}
+
 // ------------------------------------------------------------- accounts
 
 fields!(ACCOUNT_FIELDS:
     "account_name", "uid", "gid", "full_name", "gecos", "home_directory", "shell",
     "system_account", "password_state", "password_hash", "hash_type",
     "password_last_set", "min_days", "max_days", "warn_days", "inactive_days",
-    "expires", "in_passwd", "in_shadow",
+    "expires", "in_passwd", "in_shadow", "copy", "matches_current",
 );
 
 pub struct LinuxAccounts;
@@ -181,83 +244,97 @@ impl Parser for LinuxAccounts {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let (passwd, shadow) = pair(sources, "passwd", "shadow");
-        let shadow_rows: Vec<Vec<String>> = match shadow {
-            Some(source) => records(&bytes_of(source)?),
-            None => Vec::new(),
-        };
-        let mut shadowed: BTreeMap<&str, &Vec<String>> = BTreeMap::new();
-        for row in &shadow_rows {
-            shadowed.entry(row[0].as_str()).or_insert(row);
-        }
-        let mut entries = Vec::new();
-        let mut seen: Vec<String> = Vec::new();
-        if let Some(source) = passwd {
-            for row in records(&bytes_of(source)?) {
-                let mut entry = begin(source, ACCOUNT_FIELDS);
-                let get = |i: usize| row.get(i).cloned();
-                let name = row[0].clone();
-                let uid = number(row.get(2));
-                let gecos = get(4);
-                entry.insert("account_name".into(), json!(name));
-                entry.insert("uid".into(), json!(uid));
-                entry.insert("gid".into(), json!(number(row.get(3))));
-                entry.insert(
-                    "full_name".into(),
-                    json!(gecos
-                        .as_deref()
-                        .and_then(|g| g.split(',').next())
-                        .filter(|n| !n.is_empty())),
-                );
-                entry.insert("gecos".into(), json!(gecos));
-                entry.insert("home_directory".into(), json!(get(5)));
-                entry.insert("shell".into(), json!(get(6)));
-                entry.insert(
-                    "system_account".into(),
-                    json!(uid.map(|u| u < 1000 || u == 65534)),
-                );
-                entry.insert("in_passwd".into(), json!(true));
-                entry.insert(
-                    "in_shadow".into(),
-                    json!(shadowed.contains_key(name.as_str())),
-                );
-                let (state, hash) = password(row.get(1).map_or("", String::as_str), false);
-                if state != "none" || row.get(1).map(String::as_str) != Some("x") {
-                    entry.insert("password_state".into(), json!(state));
-                    entry.insert(
-                        "hash_type".into(),
-                        json!(hash.as_deref().and_then(hash_type)),
-                    );
-                    entry.insert("password_hash".into(), json!(hash));
-                }
-                if let Some(row) = shadowed.get(name.as_str()) {
-                    shadow_fields(&mut entry, row);
-                }
-                if row.len() < 7 {
-                    entry.insert(
-                        "error".into(),
-                        json!(format!("the line has {} fields, not 7", row.len())),
-                    );
-                }
-                seen.push(name);
-                entries.push(Value::Object(entry));
-            }
-        }
-        if let Some(source) = shadow {
-            for row in &shadow_rows {
-                if seen.contains(&row[0]) {
-                    continue;
-                }
-                let mut entry = begin(source, ACCOUNT_FIELDS);
-                entry.insert("account_name".into(), json!(row[0]));
-                entry.insert("in_passwd".into(), json!(false));
-                entry.insert("in_shadow".into(), json!(true));
-                shadow_fields(&mut entry, row);
-                entries.push(Value::Object(entry));
-            }
-        }
-        Ok(entries)
+        let (current, current_shadow) = pair(sources, "passwd", "shadow");
+        let (previous, previous_shadow) = pair(sources, "passwd-", "shadow-");
+        Ok(with_previous(
+            read_accounts(current, current_shadow)?,
+            read_accounts(previous, previous_shadow)?,
+            "account_name",
+        ))
     }
+}
+
+/// The entries of one pair of files: the current, or the copies kept
+/// before the last change.
+fn read_accounts(
+    passwd: Option<&SourceFile>,
+    shadow: Option<&SourceFile>,
+) -> Result<Vec<Value>, ParseError> {
+    let shadow_rows: Vec<Vec<String>> = match shadow {
+        Some(source) => records(&bytes_of(source)?),
+        None => Vec::new(),
+    };
+    let mut shadowed: BTreeMap<&str, &Vec<String>> = BTreeMap::new();
+    for row in &shadow_rows {
+        shadowed.entry(row[0].as_str()).or_insert(row);
+    }
+    let mut entries = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    if let Some(source) = passwd {
+        for row in records(&bytes_of(source)?) {
+            let mut entry = begin(source, ACCOUNT_FIELDS);
+            let get = |i: usize| row.get(i).cloned();
+            let name = row[0].clone();
+            let uid = number(row.get(2));
+            let gecos = get(4);
+            entry.insert("account_name".into(), json!(name));
+            entry.insert("uid".into(), json!(uid));
+            entry.insert("gid".into(), json!(number(row.get(3))));
+            entry.insert(
+                "full_name".into(),
+                json!(gecos
+                    .as_deref()
+                    .and_then(|g| g.split(',').next())
+                    .filter(|n| !n.is_empty())),
+            );
+            entry.insert("gecos".into(), json!(gecos));
+            entry.insert("home_directory".into(), json!(get(5)));
+            entry.insert("shell".into(), json!(get(6)));
+            entry.insert(
+                "system_account".into(),
+                json!(uid.map(|u| u < 1000 || u == 65534)),
+            );
+            entry.insert("in_passwd".into(), json!(true));
+            entry.insert(
+                "in_shadow".into(),
+                json!(shadowed.contains_key(name.as_str())),
+            );
+            let (state, hash) = password(row.get(1).map_or("", String::as_str), false);
+            if state != "none" || row.get(1).map(String::as_str) != Some("x") {
+                entry.insert("password_state".into(), json!(state));
+                entry.insert(
+                    "hash_type".into(),
+                    json!(hash.as_deref().and_then(hash_type)),
+                );
+                entry.insert("password_hash".into(), json!(hash));
+            }
+            if let Some(row) = shadowed.get(name.as_str()) {
+                shadow_fields(&mut entry, row);
+            }
+            if row.len() < 7 {
+                entry.insert(
+                    "error".into(),
+                    json!(format!("the line has {} fields, not 7", row.len())),
+                );
+            }
+            seen.push(name);
+            entries.push(Value::Object(entry));
+        }
+    }
+    if let Some(source) = shadow {
+        for row in &shadow_rows {
+            if seen.contains(&row[0]) {
+                continue;
+            }
+            let mut entry = begin(source, ACCOUNT_FIELDS);
+            entry.insert("account_name".into(), json!(row[0]));
+            entry.insert("in_passwd".into(), json!(false));
+            entry.insert("in_shadow".into(), json!(true));
+            shadow_fields(&mut entry, row);
+            entries.push(Value::Object(entry));
+        }
+    }
+    Ok(entries)
 }
 
 /// What a line of `/etc/shadow` adds to an account.
@@ -285,7 +362,8 @@ fn shadow_fields(entry: &mut Map<String, Value>, row: &[String]) {
 
 fields!(GROUP_FIELDS:
     "group_name", "gid", "members", "administrators", "password_state",
-    "password_hash", "system_group", "in_group", "in_gshadow",
+    "password_hash", "system_group", "in_group", "in_gshadow", "copy",
+    "matches_current",
 );
 
 pub struct LinuxGroups;
@@ -315,68 +393,82 @@ impl Parser for LinuxGroups {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let (group, gshadow) = pair(sources, "group", "gshadow");
-        let shadow_rows: Vec<Vec<String>> = match gshadow {
-            Some(source) => records(&bytes_of(source)?),
-            None => Vec::new(),
-        };
-        let mut shadowed: BTreeMap<&str, &Vec<String>> = BTreeMap::new();
-        for row in &shadow_rows {
-            shadowed.entry(row[0].as_str()).or_insert(row);
-        }
-        let shadow_fields = |entry: &mut Map<String, Value>, row: &Vec<String>| {
-            let (state, hash) = password(row.get(1).map_or("", String::as_str), true);
-            entry.insert("password_state".into(), json!(state));
-            entry.insert("password_hash".into(), json!(hash));
-            entry.insert("administrators".into(), json!(names(row.get(2))));
-        };
-        let mut entries = Vec::new();
-        let mut seen: Vec<String> = Vec::new();
-        if let Some(source) = group {
-            for row in records(&bytes_of(source)?) {
-                let mut entry = begin(source, GROUP_FIELDS);
-                let gid = number(row.get(2));
-                entry.insert("group_name".into(), json!(row[0]));
-                entry.insert("gid".into(), json!(gid));
-                entry.insert("members".into(), json!(names(row.get(3))));
-                entry.insert(
-                    "system_group".into(),
-                    json!(gid.map(|g| g < 1000 || g == 65534)),
-                );
-                entry.insert("in_group".into(), json!(true));
-                entry.insert(
-                    "in_gshadow".into(),
-                    json!(shadowed.contains_key(row[0].as_str())),
-                );
-                if let Some(shadow) = shadowed.get(row[0].as_str()) {
-                    shadow_fields(&mut entry, shadow);
-                }
-                if row.len() < 4 {
-                    entry.insert(
-                        "error".into(),
-                        json!(format!("the line has {} fields, not 4", row.len())),
-                    );
-                }
-                seen.push(row[0].clone());
-                entries.push(Value::Object(entry));
-            }
-        }
-        if let Some(source) = gshadow {
-            for row in &shadow_rows {
-                if seen.contains(&row[0]) {
-                    continue;
-                }
-                let mut entry = begin(source, GROUP_FIELDS);
-                entry.insert("group_name".into(), json!(row[0]));
-                entry.insert("members".into(), json!(names(row.get(3))));
-                entry.insert("in_group".into(), json!(false));
-                entry.insert("in_gshadow".into(), json!(true));
-                shadow_fields(&mut entry, row);
-                entries.push(Value::Object(entry));
-            }
-        }
-        Ok(entries)
+        let (current, current_shadow) = pair(sources, "group", "gshadow");
+        let (previous, previous_shadow) = pair(sources, "group-", "gshadow-");
+        Ok(with_previous(
+            read_groups(current, current_shadow)?,
+            read_groups(previous, previous_shadow)?,
+            "group_name",
+        ))
     }
+}
+
+/// The entries of one pair of files: the current, or the copies kept
+/// before the last change.
+fn read_groups(
+    group: Option<&SourceFile>,
+    gshadow: Option<&SourceFile>,
+) -> Result<Vec<Value>, ParseError> {
+    let shadow_rows: Vec<Vec<String>> = match gshadow {
+        Some(source) => records(&bytes_of(source)?),
+        None => Vec::new(),
+    };
+    let mut shadowed: BTreeMap<&str, &Vec<String>> = BTreeMap::new();
+    for row in &shadow_rows {
+        shadowed.entry(row[0].as_str()).or_insert(row);
+    }
+    let shadow_fields = |entry: &mut Map<String, Value>, row: &Vec<String>| {
+        let (state, hash) = password(row.get(1).map_or("", String::as_str), true);
+        entry.insert("password_state".into(), json!(state));
+        entry.insert("password_hash".into(), json!(hash));
+        entry.insert("administrators".into(), json!(names(row.get(2))));
+    };
+    let mut entries = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    if let Some(source) = group {
+        for row in records(&bytes_of(source)?) {
+            let mut entry = begin(source, GROUP_FIELDS);
+            let gid = number(row.get(2));
+            entry.insert("group_name".into(), json!(row[0]));
+            entry.insert("gid".into(), json!(gid));
+            entry.insert("members".into(), json!(names(row.get(3))));
+            entry.insert(
+                "system_group".into(),
+                json!(gid.map(|g| g < 1000 || g == 65534)),
+            );
+            entry.insert("in_group".into(), json!(true));
+            entry.insert(
+                "in_gshadow".into(),
+                json!(shadowed.contains_key(row[0].as_str())),
+            );
+            if let Some(shadow) = shadowed.get(row[0].as_str()) {
+                shadow_fields(&mut entry, shadow);
+            }
+            if row.len() < 4 {
+                entry.insert(
+                    "error".into(),
+                    json!(format!("the line has {} fields, not 4", row.len())),
+                );
+            }
+            seen.push(row[0].clone());
+            entries.push(Value::Object(entry));
+        }
+    }
+    if let Some(source) = gshadow {
+        for row in &shadow_rows {
+            if seen.contains(&row[0]) {
+                continue;
+            }
+            let mut entry = begin(source, GROUP_FIELDS);
+            entry.insert("group_name".into(), json!(row[0]));
+            entry.insert("members".into(), json!(names(row.get(3))));
+            entry.insert("in_group".into(), json!(false));
+            entry.insert("in_gshadow".into(), json!(true));
+            shadow_fields(&mut entry, row);
+            entries.push(Value::Object(entry));
+        }
+    }
+    Ok(entries)
 }
 
 // --------------------------------------------------------------- logins
@@ -737,6 +829,44 @@ mod tests {
             .unwrap();
         assert_eq!(entries.len(), 6);
         assert!(entries.iter().all(|e| e["in_shadow"] == false));
+    }
+
+    #[test]
+    fn the_copies_before_the_last_change_show_what_changed() {
+        let passwd = "root:x:0:0:root:/root:/bin/bash\nada:x:1000:1000:Ada:/home/ada:/bin/bash\n";
+        let old_passwd = "root:x:0:0:root:/root:/bin/bash\nada:x:1000:1000:Ada:/home/ada:/bin/sh\n";
+        let group = "sudo:x:27:ada,mallory\n";
+        let old_group = "sudo:x:27:ada\n";
+        let accounts = LinuxAccounts
+            .parse(&[
+                source("/etc/passwd", passwd.as_bytes()),
+                source("/etc/passwd-", old_passwd.as_bytes()),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("local_accounts", ACCOUNT_FIELDS, &accounts);
+        let find = |copy: &str, name: &str| {
+            accounts
+                .iter()
+                .find(|e| e["copy"] == copy && e["account_name"] == name)
+                .unwrap()
+                .clone()
+        };
+        assert_eq!(accounts.len(), 4);
+        assert_eq!(find("current", "ada")["matches_current"], Value::Null);
+        assert_eq!(find("previous", "root")["matches_current"], true);
+        assert_eq!(find("previous", "ada")["matches_current"], false);
+        assert_eq!(find("previous", "ada")["shell"], "/bin/sh");
+        assert_eq!(find("previous", "ada")["path"], "/etc/passwd-");
+        let groups = LinuxGroups
+            .parse(&[
+                source("/etc/group", group.as_bytes()),
+                source("/etc/group-", old_group.as_bytes()),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("local_groups", GROUP_FIELDS, &groups);
+        let old = groups.iter().find(|e| e["copy"] == "previous").unwrap();
+        assert_eq!(old["matches_current"], false);
+        assert_eq!(old["members"], json!(["ada"]));
     }
 
     #[test]

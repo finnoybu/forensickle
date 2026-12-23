@@ -13,6 +13,7 @@
     "Most groups are the system's own and are on every machine of that kind.",
     "Only the machine's own groups are here. Groups held in an organisation's directory or domain are not.",
     "On Windows, members are stored as identifiers called SIDs. Names are given where the member is one of the machine's own accounts or one every Windows machine has.",
-    "On Linux and on a Mac, an account also belongs to its main group, which is set on the account and not listed as a membership here. See Local Accounts."
+    "On Linux and on a Mac, an account also belongs to its main group, which is set on the account and not listed as a membership here. See Local Accounts.",
+    "On Linux, the copies `/etc/group-` and `/etc/gshadow-` kept before the last change are read too, marked `previous`. One with `matches_current` false shows a group added, removed or changed since, such as a member added to `sudo`: what an intruder changed and then put back can show there."
   ]
 }

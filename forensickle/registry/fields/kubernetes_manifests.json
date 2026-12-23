@@ -1,0 +1,102 @@
+{
+  "artifact_id": "kubernetes_manifests",
+  "row": "One row for each document of each manifest a node runs or applies on its own.",
+  "columns": {
+    "path": {
+      "description": "The manifest file, by its full path on the node.",
+      "example": "/etc/kubernetes/manifests/kube-apiserver.yaml"
+    },
+    "name": {
+      "description": "The manifest file's name, without its folder.",
+      "example": "kube-apiserver.yaml"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 3912
+    },
+    "applied_by": {
+      "description": "`kubelet` for a static pod, which the node's kubelet starts itself; `k3s` or `rke2` for an object those apply to the cluster each time they start.",
+      "example": "kubelet"
+    },
+    "document": {
+      "description": "The document's place in its file, from 0. A YAML file can hold several, separated by `---`.",
+      "example": 0
+    },
+    "api_version": {
+      "description": "The document's `apiVersion`.",
+      "example": "v1"
+    },
+    "kind": {
+      "description": "What the document makes: `Pod`, `Deployment`, `DaemonSet`, `ClusterRoleBinding`, k3s's `HelmChart` and the like.",
+      "example": "Pod"
+    },
+    "namespace": {
+      "description": "The namespace the object is made in.",
+      "example": "kube-system"
+    },
+    "object_name": {
+      "description": "The object's name. A static pod shows in the cluster with the node's name after it.",
+      "example": "kube-apiserver"
+    },
+    "images": {
+      "description": "The image of each container of a Pod, or of the pods what the document makes, init containers first.",
+      "example": [
+        "registry.k8s.io/kube-apiserver:v1.34.1"
+      ]
+    },
+    "commands": {
+      "description": "Each container's command and arguments, joined with spaces. Empty for one that runs its image's own.",
+      "example": [
+        "kube-apiserver --advertise-address=192.0.2.10"
+      ]
+    },
+    "privileged": {
+      "description": "True if a container asks to run privileged, with the node's devices and every capability.",
+      "example": false
+    },
+    "host_network": {
+      "description": "True if the pods share the node's network.",
+      "example": true
+    },
+    "host_pid": {
+      "description": "True if the pods share the node's processes, and can see and signal them.",
+      "example": false
+    },
+    "host_ipc": {
+      "description": "True if the pods share the node's IPC.",
+      "example": false
+    },
+    "host_paths": {
+      "description": "The node's folders and files the pods mount. `/` gives a container the whole node.",
+      "example": [
+        "/etc/kubernetes/pki"
+      ]
+    },
+    "spec": {
+      "description": "The document's `spec` as written. For k3s's `HelmChart`, the chart, its repository and its values.",
+      "example": {
+        "containers": [
+          {
+            "name": "kube-apiserver"
+          }
+        ]
+      }
+    },
+    "skipped": {
+      "description": "True for a manifest k3s or RKE2 will not apply, because a file of its name with `.skip` after it is beside it (`traefik.yaml.skip`). Empty for a static pod.",
+      "example": false
+    },
+    "error": {
+      "description": "What could not be read. Empty when all of it was.",
+      "example": null
+    }
+  }
+}

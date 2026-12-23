@@ -963,7 +963,7 @@ struct Line {
 /// and quoted scalars, and `|` and `>` blocks of text. Values are given as
 /// the text written (`null` and `~` as none). Flow collections other than
 /// an empty `{}` or `[]` are given as written.
-fn yaml(text: &str) -> Result<Value, String> {
+pub(crate) fn yaml(text: &str) -> Result<Value, String> {
     let mut lines: Vec<Line> = Vec::new();
     for raw in text.lines() {
         let trimmed = raw.trim_start();

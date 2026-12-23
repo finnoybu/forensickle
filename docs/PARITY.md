@@ -2558,6 +2558,27 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux account copies, SSH sign-in files, Kubernetes manifests (2026-12-23)
+
+`local_accounts` and `local_groups` read the copies `/etc/passwd-`,
+`/etc/shadow-`, `/etc/group-` and `/etc/gshadow-` the account tools keep
+before each change, marked `previous`, with `matches_current`. On
+Debian 13, after adding a user to `sudo`, the copies hold the 38
+accounts and 66 groups from before; the one entry marked as not matching
+is `sudo`, as a line-by-line comparison of the files gives, and the new
+account is only in the current files.
+
+`shell_configs` reads `~/.ssh/rc`, `/etc/ssh/sshrc` and
+`~/.ssh/environment`, with `runs` set to `ssh_login`.
+
+`kubernetes_manifests` reads static pods and the manifests k3s and RKE2
+apply at start. On Ubuntu 24.04 with k3s, its 44 documents in 16 files
+agree with PyYAML on kind, name, namespace, images, commands,
+privileges, the node's namespaces and the node's paths mounted. A static
+pod written by hand in k3s's `agent/pod-manifests`, with a command in
+flow style and a mount of `/`, is the pod the cluster runs, and
+`traefik.yaml` is marked `skipped` with `traefik.yaml.skip` beside it.
+
 ### Linux changed package files (2026-12-23)
 
 `package_file_changes` hashes each file dpkg or RPM recorded a sum for

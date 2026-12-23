@@ -2,7 +2,7 @@
   "artifact_id": "shell_configs",
   "display_name": "Shell Configuration Files",
   "category": "Persistence",
-  "description": "Linux shell configuration files including .bashrc, .profile, and .zshrc that may contain persistent commands.",
+  "description": "Linux shell configuration files including .bashrc, .profile, and .zshrc that may contain persistent commands, and the files sshd runs or reads at each SSH sign-in (~/.ssh/rc, /etc/ssh/sshrc, ~/.ssh/environment).",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -44,7 +44,10 @@
         "/etc/skel/.zprofile",
         "/etc/skel/.zshrc",
         "/etc/skel/.zlogin",
-        "/etc/skel/.zlogout"
+        "/etc/skel/.zlogout",
+        "~/.ssh/rc",
+        "~/.ssh/environment",
+        "/etc/ssh/sshrc"
       ],
       "module": "shell_configs",
       "source_type": "file"

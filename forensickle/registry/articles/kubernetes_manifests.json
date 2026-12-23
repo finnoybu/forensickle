@@ -1,0 +1,17 @@
+{
+  "artifact_id": "kubernetes_manifests",
+  "summary": "The containers a Kubernetes node starts by itself, from files on its own disk.",
+  "what": [
+    "A node's kubelet runs every pod described in its static pod folder, without the cluster asking. kubeadm puts the control plane there; k3s and RKE2 have their own folder. k3s and RKE2 also apply every manifest in their server folder to the cluster each time they start.",
+    "Forensickle reads each manifest and gives you a row for each document, with the images and commands of its containers and what they are allowed on the node."
+  ],
+  "why": [
+    "A file dropped in either folder keeps a container running: a static pod comes back if deleted through the cluster, and a manifest in k3s's folder is applied again at each start. With `hostPID`, `hostNetwork`, `privileged` or a mount of `/`, that container has the node.",
+    "Static pods are named after the node in the cluster, and some tools that ask the cluster do not show where they came from: the file on disk does."
+  ],
+  "notes": [
+    "On a kubeadm control plane, expect `etcd`, `kube-apiserver`, `kube-controller-manager` and `kube-scheduler`, all with the node's network. On k3s, expect `coredns`, `traefik`, `local-storage`, `metrics-server` and the role bindings it ships.",
+    "k3s does not apply a manifest with a file of its name and `.skip` after it beside it; such manifests are listed with `skipped` true.",
+    "The kubelet can be told to read another folder (`staticPodPath` in `/var/lib/kubelet/config.yaml`, or `--pod-manifest-path`), which is not followed here."
+  ]
+}

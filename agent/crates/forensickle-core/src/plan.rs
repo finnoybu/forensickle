@@ -125,6 +125,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "docker_containers",
     "podman_containers",
     "containerd_containers",
+    "kubernetes_manifests",
     "virtual_machines",
     "pam_config",
     "environment_vars",

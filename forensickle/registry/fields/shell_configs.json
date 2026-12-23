@@ -23,7 +23,7 @@
       "example": "1842"
     },
     "shell": {
-      "description": "`sh` (read by bash and others too), `bash` or `zsh`, from the file's name. Every file in `/etc/profile.d`, and any file whose name is not one of the usual ones, is given `sh`.",
+      "description": "`sh` (read by bash and others too), `bash` or `zsh`, from the file's name. Every file in `/etc/profile.d`, and any file whose name is not one of the usual ones, is given `sh`. `sshd` for `~/.ssh/environment`, which sshd reads itself.",
       "example": "bash"
     },
     "scope": {
@@ -31,7 +31,7 @@
       "example": "user"
     },
     "runs": {
-      "description": "When the file is run: `login` (at sign-in), `interactive` (each shell opened to type into), `logout`, or `every` (each zsh, scripts included).",
+      "description": "When the file is run: `login` (at sign-in), `interactive` (each shell opened to type into), `logout`, `every` (each zsh, scripts included), or `ssh_login` (each sign-in through SSH: `~/.ssh/rc`, or else `/etc/ssh/sshrc`, run with `sh` before the user's shell unless sshd has `PermitUserRC no`; `~/.ssh/environment`, set for the session where sshd has `PermitUserEnvironment yes`).",
       "example": "interactive"
     },
     "line": {

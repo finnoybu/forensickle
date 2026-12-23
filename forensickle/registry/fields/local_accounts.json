@@ -268,6 +268,14 @@
     "in_shadow": {
       "description": "On Linux, true where the account is in `/etc/shadow`.",
       "example": "true"
+    },
+    "copy": {
+      "description": "On Linux, `current`, or `previous` for an entry of the copies the tools that change accounts keep of each file before each change (`/etc/passwd-` and `/etc/shadow-`). Empty elsewhere.",
+      "example": "current"
+    },
+    "matches_current": {
+      "description": "Of a `previous` entry, whether the current files have the same entry for the same name. False shows an account added, removed or changed since.",
+      "example": true
     }
   }
 }

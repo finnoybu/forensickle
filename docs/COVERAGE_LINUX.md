@@ -47,8 +47,8 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 67 | 2 | 71 | 29 |
-| UAC artifacts for Linux (350) | 131 | 13 | 181 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 109 | 3 | 129 | 3 |
+| UAC artifacts for Linux (350) | 134 | 13 | 178 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 111 | 3 | 127 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -111,7 +111,10 @@ In the order they are proposed:
    `binfmt_misc` handlers, Kubernetes static pods and kubelet settings,
    the kernel's settings (`sysctl`, with `kernel.core_pattern`), and the
    copies of the account files kept before the last change
-   (`/etc/shadow-` and the like).
+   (`/etc/shadow-` and the like). Done so far, on 2026-12-23: the copies
+   of the account files (`local_accounts`, `local_groups`), the SSH
+   sign-in files (`shell_configs`), and static pods and k3s's manifests
+   (`kubernetes_manifests`).
 5. **Server logs.** Apache, nginx and Tomcat, the usual record of a
    break-in to a Linux server; and the logs of the AWS and Azure agents,
    which keep the commands run on the machine from the cloud's console.
@@ -554,7 +557,7 @@ or a database, but that is not counted as covering anything here.
 | `files/shell/zsh` | Covered in part: `shell_history`, `shell_configs`. `.zhistory`, the backup copies and `.zsh_sessions` are not read |
 | `files/ssh/authorized_keys` | Covered: `authorized_keys` |
 | `files/ssh/config` | Covered: `ssh_config` |
-| `files/ssh/environment`, `files/ssh/rc` | Not covered, worth adding |
+| `files/ssh/environment`, `files/ssh/rc` | Covered: `shell_configs`, with `runs` set to `ssh_login`, reads `~/.ssh/rc`, `/etc/ssh/sshrc` and `~/.ssh/environment` (since 2026-12-23) |
 | `files/ssh/known_hosts` | Covered: `known_hosts` |
 | `files/ssh/public_keys` | Covered: `ssh_keys` (since 2026-12-23). The machine's own keys are in `ssh_host_keys` |
 | `files/system/aws_ssm_agent`, `files/system/azure_vm_agent` | Not covered, worth adding: cloud agents that run commands sent from the cloud's console |
@@ -567,7 +570,7 @@ or a database, but that is not counted as covering anything here.
 | `files/system/etc` | Covered in part: some 30 artifacts read the files of `/etc` they are about (accounts, sudo, PAM, SSH, cron, systemd, firewall, DNS, modules and others). The folder is not taken whole |
 | `files/system/gvfs_metadata`, `files/system/tracker`, `files/system/kactivitymanagerd` | Not covered, maybe: what GNOME and KDE keep of files used |
 | `files/system/job_scheduler` | Covered in part: `cron_jobs`, `at_jobs`. anacron's record of when each job last ran is not read |
-| `files/system/kubernetes` | Not covered, worth adding: the kubelet's settings and k3s and RKE2's manifest folders. `kubernetes_objects` reads the cluster's store, where what a manifest made can be seen, but not these files |
+| `files/system/kubernetes` | Covered in part: `kubernetes_manifests`, the static pods of kubeadm, k3s and RKE2 and the manifests k3s and RKE2 apply at start (since 2026-12-23). The kubelet's own settings (`/var/lib/kubelet/config.yaml`) are not read |
 | `files/system/linux_mru` | Covered: `recently_used`, from `~/.local/share/recently-used.xbel`. UAC looks anywhere in the home folder |
 | `files/system/networkmanager` | Covered: `network_history` |
 | `files/system/rhosts` | Not covered, maybe |
@@ -711,7 +714,8 @@ Out of scope:
   staying on the machine.
 - **SSH login scripts** (`files/ssh/rc`, `files/ssh/environment`):
   `~/.ssh/rc`, `/etc/ssh/sshrc`, `~/.ssh/environment`. Run, or set the
-  environment (`LD_PRELOAD`), at every SSH login.
+  environment (`LD_PRELOAD`), at every SSH login. Done: `shell_configs`
+  since 2026-12-23.
 - **Cloud agents** (`files/system/aws_ssm_agent`,
   `files/system/azure_vm_agent`): `/var/log/amazon/ssm/*.log`,
   `/etc/amazon/ssm`; `/var/log/waagent.log`, `/var/log/azure`,
@@ -728,7 +732,9 @@ Out of scope:
   `/var/lib/rancher/{k3s,rke2}/agent/pod-manifests`,
   `/var/lib/rancher/{k3s,rke2}/agent/etc`. A static pod runs whether or not
   the cluster knows of it; a manifest is applied again at every start; an
-  anonymous kubelet lets anyone run containers.
+  anonymous kubelet lets anyone run containers. Done in part:
+  `kubernetes_manifests` since 2026-12-23; the kubelet's settings are not
+  read.
 - **udev rules** (`files/system/udev`): `/etc/udev/rules.d`,
   `/usr/lib/udev/rules.d`, `/run/udev/rules.d`. A `RUN+=` rule runs a
   program as root when a device appears, a known way of staying on the
@@ -759,7 +765,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 131 (57 of them in part) / Windows or macOS only 13 / Not covered 181 / Out of scope 25.
+Counts (350 items): Covered 134 (58 of them in part) / Windows or macOS only 13 / Not covered 178 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -828,7 +834,7 @@ covered, and are left out of the counts.
 | `KubernetesKubeletConfiguration` | Covered in part: `credential_files` reads `/etc/kubernetes/kubelet.conf`. `/var/lib/kubelet/config.yaml` is not read |
 | `KubernetesKubeletNetworkPKI` | Not covered, low: certificates and keys, nothing to parse |
 | `KubernetesKubeletPod` | Not covered, low: a whole folder |
-| `KubernetesKubeletPodManifest` | Not covered, worth adding: static pods the kubelet runs from files |
+| `KubernetesKubeletPodManifest` | Covered: `kubernetes_manifests` (since 2026-12-23) |
 | `KubernetesKubeletPodContainer`, `KubernetesKubeletPodVolumes` | Not covered, low: a whole folder |
 | `KubernetesKubeletPodLogs` | Covered: `containerd_containers`, each line of each pod's log, rotated logs included |
 | `KubernetesLogs` | Covered: `syslog` |
@@ -964,7 +970,7 @@ covered, and are left out of the counts.
 | `UnixHostsFile` | Covered: `hosts_file` |
 | `UnixLocalTimeConfigurationFile` | Covered: `system_info`, as `time_zone` |
 | `UnixPasswdFile`, `UnixShadowFile` | Covered: `local_accounts` |
-| `UnixShadowBackupFile` | Not covered, worth adding: the copy of `shadow` kept before its last change |
+| `UnixShadowBackupFile` | Covered: `local_accounts` and `local_groups` read `/etc/passwd-`, `/etc/shadow-`, `/etc/group-` and `/etc/gshadow-`, marked `previous`, with whether each entry matches the current files (since 2026-12-23) |
 | `UnixSudoersConfigurationFile` | Covered: `sudoers` |
 | `UnixUsersGroups` | Group: all its members are covered |
 | `UnixUtmpFile` | Covered: `login_records` |
@@ -1011,10 +1017,12 @@ Out of scope:
   `/etc/kubernetes/manifests/*.yaml`. The kubelet runs every pod defined
   there without asking the API server, so a file dropped there runs a
   container on every start of the node and passes no admission control.
+  Done: `kubernetes_manifests`.
 - `APTSources`, `YumSources`: package sources, `/etc/apt/sources.list`,
   `/etc/apt/sources.list.d/*` (`.list` and `.sources`), `/etc/yum.conf`,
   `/etc/yum.repos.d/*.repo`. A source an attacker adds supplies every
-  later install and upgrade. Velociraptor reads the APT sources.
+  later install and upgrade. Velociraptor reads the APT sources. Done:
+  `package_sources`.
 - `IPTablesRules`: the firewall rules loaded in the kernel (`iptables`
   and `nftables`), as opposed to the saved files `firewall_rules`
   reads. An attacker who opens a port or redirects traffic often does
@@ -1030,7 +1038,8 @@ Out of scope:
 - `UnixShadowBackupFile`: `/etc/shadow-`, with `/etc/passwd-`,
   `/etc/group-` and `/etc/gshadow-` beside it. The copies kept before
   the last change to accounts; set against the current files they show
-  an account added or removed, or a password or group changed.
+  an account added or removed, or a password or group changed. Done:
+  `local_accounts` and `local_groups`.
 - `ApacheAccessLogs`, `ApacheErrorLogs`, `NginxAccessLogs`,
   `NginxErrorLogs`, `TomcatLogFiles`: web server logs,
   `/var/log/apache2/*`, `/var/log/httpd/*`, `/var/log/nginx/*`,
@@ -1038,4 +1047,4 @@ Out of scope:
   are the record of exploitation, of web shells being used, and of
   data taken.
 
-Counts: Covered 109 (90 whole, 19 in part) / Windows or macOS only 3 / Not covered 129 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 111 (92 whole, 19 in part) / Windows or macOS only 3 / Not covered 127 / Out of scope 3. Groups, not counted: 24.

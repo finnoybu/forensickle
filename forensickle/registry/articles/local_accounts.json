@@ -13,6 +13,7 @@
     "Many rows are the system's own accounts, not people. That is normal on every system.",
     "Only the machine's own accounts are here. Accounts that come from an organisation's directory or domain are not.",
     "On Windows and on a Mac the table says whether a password hash, the scrambled form of a password, is stored, and does not give it. On Linux the hash is given as stored, so treat this table with care.",
-    "The columns differ between systems, so many are empty on any one machine. On Windows, the sign-in counts often miss sign-ins made with a Microsoft account or a PIN."
+    "The columns differ between systems, so many are empty on any one machine. On Windows, the sign-in counts often miss sign-ins made with a Microsoft account or a PIN.",
+    "On Linux, the copies `/etc/passwd-` and `/etc/shadow-` kept before the last change are read too, marked `previous`. One with `matches_current` false shows an account added, removed or changed since: what an intruder changed and then put back can show there."
   ]
 }

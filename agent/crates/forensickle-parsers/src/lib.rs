@@ -50,6 +50,7 @@ mod device_records;
 mod containerd;
 mod docker;
 mod kubernetes;
+mod kubernetes_manifests;
 mod ds_store;
 mod environment;
 mod environment_mac;
@@ -816,6 +817,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_package_config::PackageSources,
     &linux_package_config::PackageHooks,
     &linux_package_keys::PackageKeys,
+    &kubernetes_manifests::KubernetesManifests,
     &app_databases::WINDOWS_NOTIFICATIONS,
     &app_databases::NOTIFICATION_HANDLERS,
     &app_databases::DIAGNOSTIC_DATA_EVENTS,

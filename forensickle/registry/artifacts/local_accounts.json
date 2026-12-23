@@ -27,7 +27,9 @@
     "linux": {
       "source_paths": [
         "/etc/passwd",
-        "/etc/shadow"
+        "/etc/shadow",
+        "/etc/passwd-",
+        "/etc/shadow-"
       ],
       "module": "local_accounts",
       "source_type": "file"
