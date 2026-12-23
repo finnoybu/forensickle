@@ -21,6 +21,13 @@
       ],
       "module": "copilot_cli_events",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.copilot/session-state/*/events.jsonl"
+      ],
+      "module": "copilot_cli_events",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

@@ -2558,6 +2558,91 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux CA certificates (2026-12-23)
+
+`certificate_stores` is read on Linux from the folders the system's trust
+is built from and the bundles built from them. On Ubuntu 24.04 a lab
+authority was added in `/usr/local/share/ca-certificates` and the bundle
+built again with `update-ca-certificates`, one of the system's
+certificates was deselected in `/etc/ca-certificates.conf`, and a second
+lab authority was written into the bundle by hand. The 113 certificates
+the collection gives as trusted are, by SHA-256, the 113 that openssl
+reads from the bundle. The deselected one is given as not trusted, the
+added one as `added`, and the one written by hand as only in the bundle.
+On Rocky 9, with the lab authority in `/etc/pki/ca-trust/source/anchors`
+and `update-ca-trust` run, the 399 certificates of the p11-kit file and
+the anchors agree with the three bundles Red Hat builds: 119 for
+websites, 88 for email and 302 for code signing. The one in none of them
+is listed by `trust list` in the category `other-entry`, not as an
+authority, which is why the tool leaves it out.
+
+### Linux wtmpdb at openSUSE's place (2026-12-23)
+
+`login_records` names `/var/lib/wtmpdb/wtmp.db` as well as
+`/var/log/wtmp.db`. On Debian 13 with wtmpdb installed the first is a link
+to the second: both were collected, and the database gave its one row
+(the start of the machine, as `wtmpdb last` gives it) once, not twice. A
+database found by two names is read once, by comparing what each holds.
+
+### Linux: SSH public keys, AnyDesk, Codex, Copilot CLI and packages (2026-12-23)
+
+Five readers that worked on a Mac or Windows were given their Linux
+places, on Ubuntu 24.04:
+
+- `ssh_keys`: two keys made with `ssh-keygen` (Ed25519 and RSA 3072).
+  Both rows give the same key type, fingerprint and comment as
+  `ssh-keygen -l`.
+- `software_packages`: a package installed with `pip install --user` and
+  one with `npm install -g`. npm's agrees with `npm ls -g`. The Python
+  rows agree with what Python itself lists (`importlib.metadata`): 78 of
+  78 distributions, by name and version, the system's own in
+  `/usr/lib/python3/dist-packages` included. 51 of those are kept the
+  older way, in `.egg-info`, a folder or a single file, which the Linux
+  places name as well as `.dist-info`.
+- `anydesk`: AnyDesk 8.1.1 from its own repository, as a service. It
+  writes its trace to `/var/log/anydesk.trace` and `/root/.anydesk`. The
+  301 rows are the 231 and 70 lines of the two traces that begin with a
+  level; the rest are blank lines and banners of asterisks.
+- The `codex_` and `copilot_cli_` artifacts: neither tool works without
+  signing in, so a session file of each was written by hand in the
+  layout the tests use, in `~/.codex` and `~/.copilot`. Each was read
+  from the Linux home folder, with the person's name, the session and
+  every event.
+
+### Linux USB devices (2026-12-23)
+
+`usb_devices` is read on Linux from `/sys/bus/usb/devices`: the devices
+attached at the moment of collection, as on a Mac. On Ubuntu 24.04
+(kernel 6.8), a USB controller, a made-up USB stick with the serial
+number `LAB0123456789` and a tablet were added to the running virtual
+machine. The collection gave 4 devices, the two buses' own hubs and the
+two added, and each agreed with `lsusb -v` on its vendor and product
+numbers, version, class, USB version, its own maker, product and serial
+strings, and with `lsusb -t` on its speed and driver (`usb-storage`,
+`usbhid`). The Debian 13 machine runs Debian's cloud kernel, which has no
+USB support and no `/sys/bus/usb` to read.
+
+### Linux process modules (2026-12-23)
+
+`process_modules` is read on Linux from each process's
+`/proc/<pid>/maps`: one row for each file mapped into it, its parts put
+together as on a Mac. On Debian 13, two lab processes were started
+first: `sleep` with a copy of a system library preloaded and then
+deleted, and `sleep` run from a `memfd_create` file. The collection, as
+root, gave 1,307 rows for 45 processes, and the maps of each were then
+read again separately:
+
+- 41 processes had the same files. One differed: the `sudo` that ran the
+  check, which had become another program in between. Three had exited.
+- The preloaded library was given as `/tmp/libz-lab.so (deleted)`, and
+  the program run from memory as `/memfd:lab-payload (deleted)`. Its
+  process name was `3`, the number of the descriptor it was run through,
+  which is what the kernel keeps.
+- Ordinary deleted entries were there too: PostgreSQL's shared memory
+  (`/dev/zero (deleted)`, `/SYSV00060f00 (deleted)`) and udev's
+  database, replaced by an update while udev had it open.
+- Kernel threads, which have no memory of their own, give no rows.
+
 ### Linux network interfaces, neighbours and routes (2026-12-23)
 
 `network_interfaces`, `arp_cache` and `routing_table` were read on

@@ -20,6 +20,9 @@
         "/var/log/wtmp.db",
         "/var/log/wtmp.db-journal",
         "/var/log/wtmp.db-wal",
+        "/var/lib/wtmpdb/wtmp.db",
+        "/var/lib/wtmpdb/wtmp.db-journal",
+        "/var/lib/wtmpdb/wtmp.db-wal",
         "/var/lib/lastlog/lastlog2.db",
         "/var/lib/lastlog/lastlog2.db-journal",
         "/var/lib/lastlog/lastlog2.db-wal"

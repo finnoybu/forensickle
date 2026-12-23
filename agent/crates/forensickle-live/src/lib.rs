@@ -20,6 +20,7 @@ mod file_listing;
 mod handles;
 mod linux_network;
 mod linux_state;
+mod linux_usb;
 mod mac_checks;
 mod mac_files;
 mod mac_kernel;
@@ -257,6 +258,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &linux_network::LinuxInterfaces,
     &linux_network::LinuxNeighbours,
     &linux_network::LinuxRoutes,
+    &linux_usb::LinuxUsbDevices,
     &mac_network::MacInterfaces,
     &mac_network::MacNeighbours,
     &mac_network::RoutingTable,

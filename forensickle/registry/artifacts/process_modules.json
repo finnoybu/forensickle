@@ -2,7 +2,7 @@
   "artifact_id": "process_modules",
   "display_name": "Process Modules",
   "category": "Program Execution",
-  "description": "Every program and library each running process has loaded at the moment of collection, with where it was loaded from. On a Mac, every file mapped into each process: its program, the libraries it loaded and the data files it reads as memory. A library that does not belong is how code is run inside a trusted process.",
+  "description": "Every program and library each running process has loaded at the moment of collection, with where it was loaded from. On a Mac and on Linux, every file mapped into each process: its program, the libraries it loaded and the data files it reads as memory. A library that does not belong is how code is run inside a trusted process.",
   "can_parse": true,
   "can_retain": false,
   "parse_location": "client",
@@ -14,6 +14,11 @@
       "source_type": "live_data"
     },
     "macos": {
+      "source_paths": [],
+      "module": "process_modules",
+      "source_type": "live_data"
+    },
+    "linux": {
       "source_paths": [],
       "module": "process_modules",
       "source_type": "live_data"

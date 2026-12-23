@@ -1,9 +1,9 @@
 {
   "artifact_id": "usb_devices",
-  "summary": "USB devices of every kind, not only storage: phones, cameras, keyboards and more. On Windows it is a history. On a Mac it is what was plugged in when Forensickle ran.",
+  "summary": "USB devices of every kind, not only storage: phones, cameras, keyboards and more. On Windows it is a history. On a Mac and on Linux it is what was plugged in when Forensickle ran.",
   "what": [
     "Windows keeps a record of every USB device it has ever set up, filed by the vendor and product numbers each device reports. That covers phones, cameras, keyboards, mice, hubs and adapters as well as storage. Forensickle reads that record from the registry, Windows' store of settings, and gives you one row for each device, with when it was first installed, last connected and last removed. Devices whose records were deleted but not yet written over are included and marked.",
-    "A Mac keeps no such list of past devices. There, Forensickle asks the running system which USB devices are attached and gives you one row for each, hubs included, with what the device calls itself, its serial number where it gives one, its speed and where on the machine it is plugged in."
+    "A Mac keeps no such list of past devices, and nor does Linux. There, Forensickle asks the running system which USB devices are attached and gives you one row for each, hubs included, with what the device calls itself, its serial number where it gives one, its speed and where on the machine it is plugged in."
   ],
   "why": [
     "Storage is not the only thing that matters on a USB port. A phone can carry files away or share its internet connection. A device that presents itself as a keyboard can type commands. This table is where those show up.",
@@ -13,6 +13,7 @@
     "On a Mac this is the present only. Anything unplugged before collection leaves no row, and the Windows-only columns such as the dates are empty.",
     "On Windows, many rows are built-in parts such as hubs, webcams and card readers. A device with several functions can have a row for each.",
     "If `serial_is_unique` is false, the device reported no serial number and Windows made one up from the port. The same device in another port then appears as a separate device.",
-    "A row marked deleted was recovered from space Windows had freed, so some of its values may be missing or wrong. The four dates need Windows 8 or later."
+    "A row marked deleted was recovered from space Windows had freed, so some of its values may be missing or wrong. The four dates need Windows 8 or later.",
+    "On Linux the devices are read from `/sys/bus/usb/devices`, as `lsusb` lists them, and the `drivers` column says what each was taken to be. The kernel writes a line to its log for each device attached, with its numbers, names and serial number, so the journal and the system log hold a history of past devices for as long as they are kept."
   ]
 }

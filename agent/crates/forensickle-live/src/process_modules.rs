@@ -25,6 +25,13 @@
 //!                        parts together
 //!   error                why the modules could not be listed
 //!
+//! On Linux it is every file mapped into the process, from
+//! `/proc/<pid>/maps`, put together as on a Mac. A file deleted after it
+//! was mapped keeps the name it had, with ` (deleted)` after it as the
+//! kernel writes it, and code run from memory with no file behind it is
+//! named `/memfd:` and the name its program gave. Kernel threads, which
+//! have no memory of their own, are left out.
+//!
 //! The libraries of macOS itself are not files of their own: they are
 //! kept together in the shared cache, and a process that uses them has
 //! the cache's files mapped, which is what is named. A library that is
@@ -73,7 +80,6 @@ fn blank(pid: u32, name: &str) -> Map<String, Value> {
 
 /// The entries for one process, from its modules or the reason there are
 /// none to give.
-#[cfg_attr(not(any(windows, target_os = "macos", test)), allow(dead_code))]
 fn entries(pid: u32, name: &str, modules: Result<Vec<Module>, String>, out: &mut Vec<Value>) {
     match modules {
         Ok(modules) => {
@@ -101,7 +107,7 @@ impl LiveCollector for ProcessModules {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Macos]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -133,16 +139,128 @@ impl LiveCollector for ProcessModules {
             }
             Ok(out)
         }
-        #[cfg(not(any(windows, target_os = "macos")))]
+        #[cfg(target_os = "linux")]
+        {
+            let mut out = Vec::new();
+            for (pid, name, modules) in linux_all().map_err(LiveError::Failed)? {
+                entries(pid, &name, modules, &mut out);
+            }
+            Ok(out)
+        }
+        #[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
         Err(LiveError::Failed(
-            "modules are only listed on Windows and macOS".into(),
+            "modules are only listed on Windows, macOS and Linux".into(),
         ))
     }
+}
+
+/// The files in a Linux process's `maps`: each line is an address range,
+/// the access, an offset, the device, the inode and, for what has a file
+/// behind it, the file's path. Memory with no file (`[heap]`, `[stack]`,
+/// one with no name) is passed over.
+#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
+fn linux_modules(maps: &str) -> Vec<Module> {
+    let mut regions = Vec::new();
+    for line in maps.lines() {
+        let mut fields = line.splitn(6, ' ');
+        let range = fields.next().unwrap_or("");
+        let path = fields.nth(4).map(str::trim_start).unwrap_or("");
+        if !path.starts_with('/') {
+            continue;
+        }
+        let Some((start, end)) = range.split_once('-') else {
+            continue;
+        };
+        let (Ok(start), Ok(end)) = (u64::from_str_radix(start, 16), u64::from_str_radix(end, 16))
+        else {
+            continue;
+        };
+        regions.push(crate::mac_modules::Region {
+            address: start,
+            size: end.saturating_sub(start),
+            path: path.to_string(),
+        });
+    }
+    crate::mac_modules::together(regions)
+}
+
+/// Every process of this machine with the files mapped into it.
+#[cfg(target_os = "linux")]
+fn linux_all() -> Result<Vec<crate::mac_modules::Listed>, String> {
+    let listing =
+        std::fs::read_dir("/proc").map_err(|why| format!("/proc could not be read: {why}"))?;
+    let mut pids: Vec<u32> = listing
+        .flatten()
+        .filter_map(|item| item.file_name().to_str()?.parse().ok())
+        .collect();
+    pids.sort_unstable();
+    let mut out = Vec::new();
+    for pid in pids {
+        let folder = std::path::PathBuf::from(format!("/proc/{pid}"));
+        let name = std::fs::read_to_string(folder.join("comm"))
+            .map(|name| name.trim_end().to_string())
+            .unwrap_or_default();
+        match std::fs::read_to_string(folder.join("maps")) {
+            // A kernel thread has no memory of its own to map files into.
+            Ok(maps) if maps.is_empty() => continue,
+            Ok(maps) => out.push((pid, name, Ok(linux_modules(&maps)))),
+            // Gone since the list was read.
+            Err(why) if why.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(why) => out.push((
+                pid,
+                name,
+                Err(format!("its memory map could not be read: {why}")),
+            )),
+        }
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_linux_processs_files_are_read_from_its_maps() {
+        let maps = "\
+55d0c0a00000-55d0c0a20000 r--p 00000000 fd:01 1048601                    /usr/bin/editor
+55d0c0a20000-55d0c0a80000 r-xp 00020000 fd:01 1048601                    /usr/bin/editor
+55d0c1a00000-55d0c1a21000 rw-p 00000000 00:00 0                          [heap]
+7f1a20000000-7f1a20001000 r-xp 00000000 00:01 2049                       /memfd:payload (deleted)
+7f1a30000000-7f1a30200000 r-xp 00000000 fd:01 131300                     /tmp/.x/libhelper.so (deleted)
+7f1a40000000-7f1a40028000 r--p 00000000 fd:01 131080                     /usr/lib/x86_64-linux-gnu/libc.so.6
+7f1a40028000-7f1a401bd000 r-xp 00028000 fd:01 131080                     /usr/lib/x86_64-linux-gnu/libc.so.6
+7f1a50000000-7f1a50001000 rw-p 00000000 00:00 0 
+7ffd10000000-7ffd10021000 rw-p 00000000 00:00 0                          [stack]
+";
+        let mut out = Vec::new();
+        entries(1234, "editor", Ok(linux_modules(maps)), &mut out);
+        forensickle_parsers::assert_declared_fields("process_modules", &FIELDS, &out);
+        let named: Vec<(&str, &str, u64)> = out
+            .iter()
+            .map(|e| {
+                (
+                    e["module_name"].as_str().unwrap(),
+                    e["module_path"].as_str().unwrap(),
+                    e["size"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            named,
+            [
+                ("editor", "/usr/bin/editor", 0x80000),
+                ("memfd:payload (deleted)", "/memfd:payload (deleted)", 0x1000),
+                (
+                    "libhelper.so (deleted)",
+                    "/tmp/.x/libhelper.so (deleted)",
+                    0x200000
+                ),
+                ("libc.so.6", "/usr/lib/x86_64-linux-gnu/libc.so.6", 0x1bd000),
+            ]
+        );
+        assert_eq!(out[0]["base"], "0x000055d0c0a00000");
+    }
 
     #[test]
     fn each_module_is_an_entry_and_a_refusal_is_one_too() {

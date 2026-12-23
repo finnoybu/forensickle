@@ -384,7 +384,7 @@ fn public_key(info: &Element) -> Option<(String, Option<u64>)> {
 
 /// What a certificate says, into `entry`. An error where it stops making
 /// sense; what was read before that is kept.
-fn certificate(der: &[u8], entry: &mut Map<String, Value>) -> Result<(), String> {
+pub(crate) fn certificate(der: &[u8], entry: &mut Map<String, Value>) -> Result<(), String> {
     let bad = |what: &str| format!("the certificate's {what} could not be read");
     let (outer, _) = element(der).ok_or_else(|| bad("outline"))?;
     let parts = children(outer.content).ok_or_else(|| bad("outline"))?;

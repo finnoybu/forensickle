@@ -13,6 +13,7 @@
     "In the older files a sign-in and its sign-out are separate rows. To see how long a session lasted you have to match them up by terminal. The newer wtmpdb store keeps both times in one row.",
     "A `lastlog` row has only the user's number, not the name, and only the most recent sign-in for that user.",
     "The failed attempts can include whatever was typed in the user name box, which is sometimes a password typed by mistake.",
-    "These files hold a limited history and are turned over from time to time, so older sign-ins may be gone. See Auth Log for more detail on each sign-in."
+    "These files hold a limited history and are turned over from time to time, so older sign-ins may be gone. See Auth Log for more detail on each sign-in.",
+    "wtmpdb keeps its database at `/var/log/wtmp.db` on Debian and at `/var/lib/wtmpdb/wtmp.db` on openSUSE. Debian links the second name to the first; a database found by both names is read once. Debian's wtmpdb leaves out sign-ins over SSH, which are in `wtmp`."
   ]
 }

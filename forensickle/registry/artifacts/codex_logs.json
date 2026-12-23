@@ -25,6 +25,15 @@
       ],
       "module": "codex_logs",
       "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.codex/logs_*.sqlite",
+        "~/.codex/logs_*.sqlite-journal",
+        "~/.codex/logs_*.sqlite-wal"
+      ],
+      "module": "codex_logs",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

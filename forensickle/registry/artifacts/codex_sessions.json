@@ -21,6 +21,13 @@
       ],
       "module": "codex_sessions",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.codex/sessions/**/*.jsonl"
+      ],
+      "module": "codex_sessions",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

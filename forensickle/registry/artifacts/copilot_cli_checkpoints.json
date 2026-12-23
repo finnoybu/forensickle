@@ -21,6 +21,13 @@
       ],
       "module": "copilot_cli_checkpoints",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.copilot/session-state/*/checkpoints/*.md"
+      ],
+      "module": "copilot_cli_checkpoints",
+      "source_type": "file"
     }
   },
   "investigative_tags": [
