@@ -32,7 +32,11 @@
 //!                        `immutable`, `append_only`, `compressed`,
 //!                        `restricted` (the system's own, on macOS),
 //!                        `no_dump`; and `dot` for a name that begins
-//!                        with one
+//!                        with one. On Linux the first four are those
+//!                        `lsattr` shows as `i`, `a`, `c` and `d`
+//!   capabilities         on Linux, the capabilities a program is given
+//!                        when it runs, whoever runs it, as `getcap`
+//!                        writes them: `cap_net_raw=ep`
 //!   program              true if the file begins as a program does
 //!   md5, sha1, sha256    of a program; empty for anything else, and
 //!                        for a program larger than the ceiling
@@ -68,6 +72,7 @@ const FIELDS: &[&str] = &[
     "inode",
     "link_target",
     "flags",
+    "capabilities",
     "program",
     "md5",
     "sha1",
@@ -181,6 +186,225 @@ fn flag_words(flags: u32, name: &str) -> Vec<&'static str> {
         words.push("dot");
     }
     words
+}
+
+/// The names of the capabilities, by number, as `getcap` writes them.
+const CAPABILITIES: [&str; 41] = [
+    "cap_chown",
+    "cap_dac_override",
+    "cap_dac_read_search",
+    "cap_fowner",
+    "cap_fsetid",
+    "cap_kill",
+    "cap_setgid",
+    "cap_setuid",
+    "cap_setpcap",
+    "cap_linux_immutable",
+    "cap_net_bind_service",
+    "cap_net_broadcast",
+    "cap_net_admin",
+    "cap_net_raw",
+    "cap_ipc_lock",
+    "cap_ipc_owner",
+    "cap_sys_module",
+    "cap_sys_rawio",
+    "cap_sys_chroot",
+    "cap_sys_ptrace",
+    "cap_sys_pacct",
+    "cap_sys_admin",
+    "cap_sys_boot",
+    "cap_sys_nice",
+    "cap_sys_resource",
+    "cap_sys_time",
+    "cap_sys_tty_config",
+    "cap_mknod",
+    "cap_lease",
+    "cap_audit_write",
+    "cap_audit_control",
+    "cap_setfcap",
+    "cap_mac_override",
+    "cap_mac_admin",
+    "cap_syslog",
+    "cap_wake_alarm",
+    "cap_block_suspend",
+    "cap_audit_read",
+    "cap_perfmon",
+    "cap_bpf",
+    "cap_checkpoint_restore",
+];
+
+/// A file's `security.capability` attribute as `getcap` writes it: each
+/// set of capabilities that share their marks, then `=` and the marks
+/// for the first set and `+` for the others,
+/// `e` (in effect when the program starts), `i` (inheritable) and `p`
+/// (permitted). A capability the kernel has no name for is given by its
+/// number. Version 3 records the user that is root in the namespace the
+/// marks are for, given after them when it is not 0.
+fn capability_text(data: &[u8]) -> Option<String> {
+    let word = |at: usize| -> Option<u32> {
+        Some(u32::from_le_bytes(data.get(at..at + 4)?.try_into().ok()?))
+    };
+    let magic = word(0)?;
+    let effective = magic & 1 != 0;
+    let (permitted, inheritable): (u64, u64) = match magic & 0xff00_0000 {
+        0x0100_0000 => (u64::from(word(4)?), u64::from(word(8)?)),
+        0x0200_0000 | 0x0300_0000 => (
+            u64::from(word(4)?) | u64::from(word(12)?) << 32,
+            u64::from(word(8)?) | u64::from(word(16)?) << 32,
+        ),
+        _ => return None,
+    };
+    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
+    for bit in 0..64 {
+        let (p, i) = (permitted >> bit & 1 != 0, inheritable >> bit & 1 != 0);
+        if !p && !i {
+            continue;
+        }
+        let marks = format!(
+            "{}{}{}",
+            if p && effective { "e" } else { "" },
+            if i { "i" } else { "" },
+            if p { "p" } else { "" }
+        );
+        let name = CAPABILITIES
+            .get(bit)
+            .map(|name| name.to_string())
+            .unwrap_or_else(|| bit.to_string());
+        match groups.iter_mut().find(|(m, _)| *m == marks) {
+            Some((_, names)) => names.push(name),
+            None => groups.push((marks, vec![name])),
+        }
+    }
+    if groups.is_empty() {
+        return None;
+    }
+    let mut text = groups
+        .iter()
+        .enumerate()
+        // After the first, each set is added to it, as `getcap` writes.
+        .map(|(n, (marks, names))| {
+            format!(
+                "{}{}{marks}",
+                names.join(","),
+                if n == 0 { "=" } else { "+" }
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    if magic & 0xff00_0000 == 0x0300_0000 {
+        if let Some(root) = word(20).filter(|root| *root != 0) {
+            text.push_str(&format!(" [rootid={root}]"));
+        }
+    }
+    Some(text)
+}
+
+/// Where the Linux kernel is asked for what `stat` does not give.
+#[cfg(target_os = "linux")]
+mod linux {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    use std::path::Path;
+
+    // The marks as `statx` gives them and as `FS_IOC_GETFLAGS` does.
+    const STATX_IMMUTABLE: u64 = 0x10;
+    const STATX_APPEND: u64 = 0x20;
+    const STATX_NODUMP: u64 = 0x40;
+    const STATX_COMPRESSED: u64 = 0x04;
+    const FS_COMPR: u32 = 0x04;
+    const FS_IMMUTABLE: u32 = 0x10;
+    const FS_APPEND: u32 = 0x20;
+    const FS_NODUMP: u32 = 0x40;
+    const FS_IOC_GETFLAGS: libc::c_ulong = 0x8008_6601;
+
+    /// The marks as the BSDs number them, which `flag_words` reads.
+    fn as_bsd(immutable: bool, append: bool, nodump: bool, compressed: bool) -> u32 {
+        (if immutable { 0x02 } else { 0 })
+            | (if append { 0x04 } else { 0 })
+            | (if nodump { 0x01 } else { 0 })
+            | (if compressed { 0x20 } else { 0 })
+    }
+
+    /// A file's marks, from `statx` without opening it, or where the kernel
+    /// or the file system does not give them that way (a kernel before
+    /// 4.11), from the file, as `lsattr` asks. Only files and folders are
+    /// opened: a device or a pipe is not.
+    pub(super) fn flags(path: &Path, may_open: bool) -> u32 {
+        let Ok(name) = CString::new(path.as_os_str().as_bytes()) else {
+            return 0;
+        };
+        // SAFETY: a zeroed statx is a valid buffer for the kernel to fill,
+        // and `name` lives across the call.
+        let mut about: libc::statx = unsafe { std::mem::zeroed() };
+        let asked = unsafe {
+            libc::syscall(
+                libc::SYS_statx,
+                libc::AT_FDCWD,
+                name.as_ptr(),
+                libc::AT_SYMLINK_NOFOLLOW,
+                0u32,
+                &mut about as *mut libc::statx,
+            )
+        };
+        if asked == 0 && about.stx_attributes_mask & STATX_IMMUTABLE != 0 {
+            let has = |mark: u64| about.stx_attributes & mark != 0;
+            return as_bsd(
+                has(STATX_IMMUTABLE),
+                has(STATX_APPEND),
+                has(STATX_NODUMP),
+                has(STATX_COMPRESSED),
+            );
+        }
+        if !may_open {
+            return 0;
+        }
+        // SAFETY: `name` lives across the calls, and the descriptor is
+        // closed once asked.
+        unsafe {
+            let fd = libc::open(
+                name.as_ptr(),
+                libc::O_RDONLY
+                    | libc::O_NONBLOCK
+                    | libc::O_NOFOLLOW
+                    | libc::O_NOCTTY
+                    | libc::O_CLOEXEC,
+            );
+            if fd < 0 {
+                return 0;
+            }
+            let mut marks: libc::c_long = 0;
+            let asked = libc::ioctl(fd, FS_IOC_GETFLAGS as _, &mut marks as *mut libc::c_long);
+            libc::close(fd);
+            if asked != 0 {
+                return 0;
+            }
+            let marks = marks as u32;
+            as_bsd(
+                marks & FS_IMMUTABLE != 0,
+                marks & FS_APPEND != 0,
+                marks & FS_NODUMP != 0,
+                marks & FS_COMPR != 0,
+            )
+        }
+    }
+
+    /// A file's `security.capability` attribute, read without following a
+    /// link; nothing if it has none.
+    pub(super) fn capability(path: &Path) -> Option<Vec<u8>> {
+        let name = CString::new(path.as_os_str().as_bytes()).ok()?;
+        let mut data = [0u8; 64];
+        // SAFETY: both strings and the buffer live across the call, and the
+        // buffer's length is given.
+        let read = unsafe {
+            libc::lgetxattr(
+                name.as_ptr(),
+                c"security.capability".as_ptr(),
+                data.as_mut_ptr() as *mut libc::c_void,
+                data.len(),
+            )
+        };
+        (read > 0).then(|| data[..read as usize].to_vec())
+    }
 }
 
 /// Whether a file's first bytes are a program's: Mach-O, fat Mach-O,
@@ -340,8 +564,16 @@ fn describe(path: &Path, about: &std::fs::Metadata) -> Map<String, Value> {
         use std::os::macos::fs::MetadataExt as MacMetadataExt;
         about.st_flags()
     };
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "linux")]
+    let flags = linux::flags(path, kind.is_file() || kind.is_dir());
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     let flags = 0u32;
+    #[cfg(target_os = "linux")]
+    if kind.is_file() {
+        if let Some(text) = linux::capability(path).as_deref().and_then(capability_text) {
+            entry.insert("capabilities".into(), json!(text));
+        }
+    }
     let words = flag_words(flags, &name);
     if !words.is_empty() {
         entry.insert("flags".into(), json!(words));
@@ -552,6 +784,35 @@ impl LiveCollector for FileListing {
 #[cfg(all(test, not(windows)))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn capabilities_are_written_as_getcap_writes_them() {
+        // Version 2: cap_net_raw permitted and in effect.
+        let mut data = vec![0u8; 20];
+        data[0..4].copy_from_slice(&0x0200_0001u32.to_le_bytes());
+        data[4..8].copy_from_slice(&(1u32 << 13).to_le_bytes());
+        assert_eq!(capability_text(&data).as_deref(), Some("cap_net_raw=ep"));
+        // Two permitted and not in effect, one inheritable, and one past
+        // the first 32 (cap_bpf, 39).
+        data[0..4].copy_from_slice(&0x0200_0000u32.to_le_bytes());
+        data[4..8].copy_from_slice(&(1u32 << 10 | 1 << 12).to_le_bytes());
+        data[8..12].copy_from_slice(&(1u32 << 7).to_le_bytes());
+        data[12..16].copy_from_slice(&(1u32 << 7).to_le_bytes());
+        assert_eq!(
+            capability_text(&data).as_deref(),
+            Some("cap_setuid=i cap_net_bind_service,cap_net_admin,cap_bpf+p")
+        );
+        // Version 3, for a namespace whose root is user 100000.
+        let mut data = vec![0u8; 24];
+        data[0..4].copy_from_slice(&0x0300_0001u32.to_le_bytes());
+        data[4..8].copy_from_slice(&1u32.to_le_bytes());
+        data[20..24].copy_from_slice(&100_000u32.to_le_bytes());
+        assert_eq!(
+            capability_text(&data).as_deref(),
+            Some("cap_chown=ep [rootid=100000]")
+        );
+        assert_eq!(capability_text(&[0, 0]), None);
+    }
     use std::os::unix::fs::PermissionsExt;
 
     #[test]

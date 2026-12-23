@@ -44,10 +44,10 @@ Each item is one of:
 
 | | Covered | Windows or macOS only | Not covered | Out of scope |
 |---|---|---|---|---|
-| Velociraptor's own Linux artifacts (63) | 34 | 0 | 8 | 21 |
+| Velociraptor's own Linux artifacts (63) | 36 | 0 | 6 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 27 | 0 | 3 | 31 |
-| osquery tables that Linux has (169) | 64 | 2 | 74 | 29 |
-| UAC artifacts for Linux (350) | 125 | 13 | 186 | 26 |
+| osquery tables that Linux has (169) | 65 | 2 | 73 | 29 |
+| UAC artifacts for Linux (350) | 127 | 13 | 184 | 26 |
 | ForensicArtifacts definitions for Linux (244) | 106 | 3 | 132 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -92,8 +92,8 @@ In the order they are proposed:
    The
    sign-in database at `/var/lib/wtmpdb/wtmp.db`, where openSUSE keeps
    it, is read since the same day.
-2. **The file system's own marks on a file.** `file_listing` gives no
-   flags on Linux beyond `dot`: the immutable and append-only flags
+2. **The file system's own marks on a file.** Done on 2026-12-23:
+   `file_listing` gives on Linux the immutable and append-only flags
    (`chattr +i`, `+a`), which an intruder sets on a planted file so that
    root cannot remove it, and file capabilities (the
    `security.capability` attribute), a way back to root that a search
@@ -147,7 +147,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `Debian.AptSources` | Not covered, worth adding |
 | `Debian.Packages` | Covered in part: `installed_packages`, from dpkg's status file and its older copies. Snap packages, which Velociraptor asks snapd for, are not read |
 | `Detection.AnomalousFiles` | Covered: `file_listing` (full profile) gives the size, the leading dot and the set-user bit of every file, which are what it filters on |
-| `Forensics.ImmutableFiles` | Not covered, worth adding. `file_listing` has the words `immutable` and `append_only`, but fills them on macOS only; on Linux the flags are not read |
+| `Forensics.ImmutableFiles` | Covered: `file_listing` (full profile), the `immutable`, `append_only`, `no_dump` and `compressed` flags of each file and folder (since 2026-12-23) |
 | `Forensics.Journal`, `Forensics.Journal.Fields` | Covered: `systemd_journal`, every entry with every field it has, read from the files. The list of field names and values follows from them |
 | `Mounts` | Covered: `mount_info`, from `/proc/self/mountinfo`, which holds what `/proc/mounts` does, and `fstab` |
 | `Network.Netstat`, `Network.NetstatEnriched` | Covered: `network_connections`, each socket with its process |
@@ -198,7 +198,7 @@ things that are not.
 
 | Artifact | Status |
 |---|---|
-| `Sys.Getcap` | Not covered, worth adding |
+| `Sys.Getcap` | Covered: `file_listing` (full profile), the `capabilities` of each file, as `getcap` writes them (since 2026-12-23) |
 | `Persistence.LdPreload` | Covered: `ld_preload` for `/etc/ld.so.preload`, and `process_environment` for `LD_PRELOAD` in each running process |
 | `Applications.Docker.Ps` | Covered: `docker_containers`, running and stopped, from the engine's files |
 | `Applications.WgetHSTS` | Covered: `program_histories`, which reads `~/.wget-hsts` |
@@ -265,8 +265,8 @@ Out of scope:
   (immutable) and `a` (append only), on any file. An attacker sets `i`
   on `authorized_keys`, a crontab, `/etc/ld.so.preload` or a planted
   program so that it cannot be removed or changed, even by root, until
-  the flag is cleared. `file_listing` already has the field and fills it
-  on macOS.
+  the flag is cleared. Done: `file_listing` gives it on Linux since
+  2026-12-23.
 - **`Debian.AptSources`**: the package sources, `/etc/apt/sources.list`
   and `/etc/apt/sources.list.d/*.list` and `*.sources`, with the keys
   apt trusts in `/etc/apt/trusted.gpg`, `/etc/apt/trusted.gpg.d/`,
@@ -277,15 +277,15 @@ Out of scope:
 - **`Sys.Getcap`**: file capabilities, the `security.capability`
   extended attribute on any file. A copy of a program given
   `cap_setuid` or `cap_dac_override` is a way back to root that a search
-  for set-user programs does not find. It can be read with the file's
-  extended attributes during `file_listing`, or over the program folders.
+  for set-user programs does not find. Done: `file_listing` gives it as
+  `capabilities` since 2026-12-23.
 
 `browser_extensions`, `browser_cache`, `arp_cache`, `network_interfaces`
 and `process_modules`, here Windows and macOS only at first, were given a
 Linux source on 2026-12-23.
 
-Counts. Velociraptor's own (63): Covered 34 / Windows or macOS only 0 /
-Not covered 8 / Out of scope 21. The exchange (61): Covered 27 / Windows
+Counts. Velociraptor's own (63): Covered 36 / Windows or macOS only 0 /
+Not covered 6 / Out of scope 21. The exchange (61): Covered 27 / Windows
 or macOS only 0 / Not covered 3 / Out of scope 31.
 
 ## osquery
@@ -393,7 +393,7 @@ tables are counted, though each needs its build option.
 | `docker_network_labels`, `docker_networks` | Not covered: low |
 | `docker_version` | Not covered: low |
 | `docker_volume_labels`, `docker_volumes` | Not covered: low |
-| `extended_attributes` | Not covered: maybe. `file_listing` gives the file system's flags (immutable, append only), not extended attributes such as `security.capability` |
+| `extended_attributes` | Covered in part: `file_listing` gives the file system's flags and, from the extended attributes, `security.capability` (since 2026-12-23). Other extended attributes are not read |
 | `homebrew_packages` | Covered: `software_packages`, Homebrew on Linux under `/home/linuxbrew` (since 2026-12-23) |
 | `interface_ipv6` | Covered: `network_interfaces` (since 2026-12-23) |
 | `known_hosts` | Covered: `known_hosts` |
@@ -469,8 +469,8 @@ Out of scope:
   `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
   logging settings.
 
-Counts: Covered 64 (14 of them in part) / Windows or macOS only 2 /
-Not covered 74 (8 worth adding, 27 maybe, 39 low) / Out of scope 29.
+Counts: Covered 65 (15 of them in part) / Windows or macOS only 2 /
+Not covered 73 (8 worth adding, 26 maybe, 39 low) / Out of scope 29.
 
 ## UAC
 
@@ -650,8 +650,8 @@ or a database, but that is not counted as covering anything here.
 | `vms/virt-top` | Not covered, low |
 | `vms/virtualbox` | Covered: `virtual_machines` |
 | `memory_dump/coredump` | Covered in part: `crash_reports` describes systemd-coredump's core files and apport's reports. ABRT's, kdump's and those in `/var/core` are not read, and the dumps themselves are not taken |
-| `system/getcap` | Not covered, worth adding |
-| `system/immutable_files` | Not covered, worth adding: `file_listing` gives flags on macOS only |
+| `system/getcap` | Covered: `file_listing`, `capabilities` (since 2026-12-23) |
+| `system/immutable_files` | Covered: `file_listing`, `flags` (since 2026-12-23) |
 | `system/suid`, `system/sgid` | Covered: `file_listing` (full profile), each file's mode with the set-user and set-group bits |
 
 Out of scope:
@@ -743,13 +743,14 @@ Out of scope:
   often named.
 - **File capabilities** (`system/getcap`): the `security.capability`
   attribute of each file. A program given `cap_setuid` is a way back to
-  root as good as a setuid file, and is not seen in the mode.
+  root as good as a setuid file, and is not seen in the mode. Done:
+  `file_listing`, since 2026-12-23.
 - **Immutable files** (`system/immutable_files`): the inode flags
   (`chattr +i`, `+a`) of each file. Intruders mark their persistence files
   and changed `authorized_keys` immutable so they cannot be removed;
-  `file_listing` already walks every file and gives flags on macOS.
+  done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 125 (59 of them in part) / Windows or macOS only 13 / Not covered 186 / Out of scope 26.
+Counts (350 items): Covered 127 (59 of them in part) / Windows or macOS only 13 / Not covered 184 / Out of scope 26.
 
 ## ForensicArtifacts
 

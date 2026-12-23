@@ -13,6 +13,7 @@
     "It shows the machine as it was at the moment of collection. Files that were deleted before then are not here.",
     "Only the machine's own disks are listed. External drives, network shares and the special folders the system makes up on the fly are left alone. On Linux that also leaves out folders kept in memory, such as /tmp and /dev/shm on many systems, and /boot/efi and the programs installed as snaps under /snap, which are on file systems of their own.",
     "Only programs are hashed. Documents, pictures and other files have no hash, and neither does a program that is larger than the size limit, nor one with no leave to run and no library's name.",
-    "The listing stops at ten million entries and leaves a note when it does, so on a very full machine it may not be complete."
+    "The listing stops at ten million entries and leaves a note when it does, so on a very full machine it may not be complete.",
+    "On Linux, look for `immutable` and `append_only` outside the few system files that carry them: an intruder marks a planted program, a crontab or `authorized_keys` this way so that even root cannot remove or change it until the mark is cleared. Look too for any `capabilities` on a file that is not one of the system's own, such as a copy of a shell or an interpreter."
   ]
 }

@@ -2558,6 +2558,23 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux file flags and capabilities (2026-12-23)
+
+`file_listing` gives on Linux the flags `lsattr` shows (`immutable`,
+`append_only`, `compressed`, `no_dump`), from `statx` without opening the
+file, or where the kernel is older than 4.11 from the `FS_IOC_GETFLAGS`
+call `lsattr` makes; and a file's capabilities from its
+`security.capability` attribute, as `getcap` writes them. On Debian 13
+(kernel 6.12) a file was made immutable, a log append-only, and two
+copies of programs given capabilities. Of 186,898 entries, the 3 with
+flags are the 3 `lsattr` lists across the disk, with the same flags, and
+the 3 with capabilities are the 3 `getcap -r /` lists, written the same.
+On CentOS 7 (kernel 3.10, no `statx`) the same was done: the 2 marked
+files agree with `lsattr`, and the 8 programs with capabilities, the
+system's 6 among them, agree with `getcap`. Its older libcap writes `+`
+where current libcap starts with `=` (`cap_net_raw+p`, here
+`cap_net_raw=p`); the capabilities and marks are the same.
+
 ### Linux CA certificates (2026-12-23)
 
 `certificate_stores` is read on Linux from the folders the system's trust

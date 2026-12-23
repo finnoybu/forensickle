@@ -63,8 +63,12 @@
       "example": "../shared/report.pdf"
     },
     "flags": {
-      "description": "The file system's flags as words: `hidden`, `immutable`, `append_only`, `compressed`, `restricted`, `no_dump`, and `dot` for a name that begins with a dot. On Linux only `dot` is given.",
+      "description": "The file system's flags as words: `hidden`, `immutable`, `append_only`, `compressed`, `restricted`, `no_dump`, and `dot` for a name that begins with a dot. On Linux, `immutable`, `append_only`, `compressed` and `no_dump` are what `lsattr` shows as `i`, `a`, `c` and `d`; `hidden` and `restricted` are macOS's own.",
       "example": "hidden, dot"
+    },
+    "capabilities": {
+      "description": "Linux only. The capabilities a program is given when it runs, whoever runs it, from its `security.capability` attribute, as `getcap` writes them: `cap_net_raw=ep`. `e` is in effect when it starts, `p` permitted, `i` inheritable. A copy of a program given `cap_setuid` or `cap_dac_override` is a way to root that its permissions do not show.",
+      "example": "cap_net_raw=ep"
     },
     "program": {
       "description": "True if the file begins as a program does (Mach-O, ELF or a Windows program). Only files that may be run (have an execute permission), or are named as a library or Windows program is (including a Linux library with its version after the name, such as `libssl.so.3`), are opened to check. Empty otherwise.",
