@@ -200,6 +200,7 @@ mod w3c;
 pub mod web_storage;
 mod wer;
 mod windows_search_index;
+pub mod wmi_repository;
 mod xpress;
 mod zone_identifier;
 
@@ -768,6 +769,7 @@ static PARSERS: &[&dyn Parser] = &[
     &wer::WerDumps,
     &network_history::NetworkHistory,
     &windows_search_index::WindowsSearchIndex,
+    &wmi_repository::WmiRepository,
     &srum::PROCESSOR_TIME,
     &srum::SIZE_IN_BYTES,
     &srum::TOTAL_USED,

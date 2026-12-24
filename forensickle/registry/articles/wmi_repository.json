@@ -1,17 +1,18 @@
 {
   "artifact_id": "wmi_repository",
-  "summary": "The raw files in which Windows' management system stores everything it knows. Forensickle keeps them whole so they can be examined later with specialist tools.",
+  "summary": "The standing instructions stored in Windows' management system, read straight from its files. This includes traces of instructions that have since been deleted.",
   "what": [
     "WMI, short for Windows Management Instrumentation, is the part of Windows that lets administrators ask questions about a machine and set it up to react to events. Everything WMI is told to remember, including standing instructions to run a command when something happens, is stored in a small set of files known as the repository.",
-    "Forensickle collects these files as they are. It does not turn them into a table, so there is nothing to browse in the report. The files are there for someone with tools made for reading the repository's format."
+    "Forensickle reads these files itself, without asking Windows. It lists each standing instruction in three parts: the filter (what to watch for), the consumer (what to do, such as a command or a script) and the binding that joins one to the other. It also keeps the files whole in the package."
   ],
   "why": [
-    "The live view of WMI shows only what is there now. When a standing instruction is deleted, traces of it can stay behind in the repository files, in space that has not yet been reused. Tools made for the purpose can sometimes find them.",
-    "So these files are a second chance. If you have reason to think something was set up in WMI and then cleaned away, they are the place a specialist would look."
+    "The live view of WMI shows only what is there now, and only what Windows is willing to list. When a standing instruction is deleted, a record of it can stay behind in the repository files, in space that has not yet been reused. Forensickle searches that space and reports what it finds.",
+    "So this is a second chance. If you have reason to think something was set up in WMI and then cleaned away, look at the rows marked as not in use."
   ],
   "notes": [
-    "There is no table for this artifact. For what WMI held at the time of collection, see WMI Persistence.",
-    "Reading the repository needs specialist tools and some experience. It is not a file you can open and read.",
+    "Rows marked as in use should match WMI Persistence, which asks the running system the same question.",
+    "A row not in use is either an old copy of something still there or something that was deleted or changed. The row says which.",
+    "A row not in use often has no namespace, because the record itself does not say where it was kept.",
     "Finding traces of something deleted is possible, not certain. Windows may already have reused the space."
   ]
 }

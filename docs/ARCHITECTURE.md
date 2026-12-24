@@ -842,7 +842,7 @@ reads it. Such a mistake must cost one artifact and not the collection:
 
 ## What does not exist yet
 
-- **Parsers.** 227 of 233 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 236 of 242 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
   and which were not. The other 6 are collected and not parsed:
   sources no reference tool reads, no product was installed to test

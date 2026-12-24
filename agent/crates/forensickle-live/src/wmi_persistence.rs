@@ -43,11 +43,12 @@
 //!
 //! Read through WMI. A subscription that has been deleted is not here,
 //! though traces of it can remain in the repository's files, which the
-//! `wmi_repository` artifact collects.
+//! `wmi_repository` artifact reads, and gives in the same fields.
 
 use std::collections::HashMap;
 
 use forensickle_core::Platform;
+use forensickle_parsers::wmi_repository::{reference, sid_text};
 use serde_json::{json, Map, Value};
 
 use crate::{LiveCollector, LiveError};
@@ -127,55 +128,6 @@ impl LiveCollector for WmiPersistence {
             "WMI subscriptions are a Windows artifact".into(),
         ))
     }
-}
-
-/// A security identifier as Windows stores it, written the usual way.
-fn sid_text(value: &Value) -> Option<String> {
-    let bytes: Vec<u8> = value
-        .as_array()?
-        .iter()
-        .map(|byte| byte.as_u64().and_then(|b| u8::try_from(b).ok()))
-        .collect::<Option<_>>()?;
-    let count = *bytes.get(1)? as usize;
-    if bytes.len() < 8 + count * 4 {
-        return None;
-    }
-    let authority = bytes[2..8]
-        .iter()
-        .fold(0u64, |all, byte| (all << 8) | u64::from(*byte));
-    let mut text = format!("S-{}-{authority}", bytes[0]);
-    for index in 0..count {
-        let at = 8 + index * 4;
-        let part = u32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]]);
-        text.push_str(&format!("-{part}"));
-    }
-    Some(text)
-}
-
-/// What a binding says it joins: `\\HOST\ROOT\subscription:Class.Name="x"`,
-/// or without the machine and namespace when they are the binding's own.
-/// As (namespace, class, name).
-fn reference(text: &str) -> Option<(Option<String>, String, String)> {
-    let (namespace, rest) = match text.split_once(':') {
-        Some((before, rest)) if !before.contains('"') => {
-            // `\\HOST\ROOT\x`: the namespace is what follows the machine.
-            let namespace = before
-                .strip_prefix(r"\\")
-                .and_then(|after| after.split_once('\\'))
-                .map_or(before, |(_, namespace)| namespace);
-            (Some(namespace.to_string()), rest)
-        }
-        _ => (None, text),
-    };
-    let (class, key) = rest.split_once('.')?;
-    let name = key.split_once('=')?.1.trim();
-    let name = name
-        .strip_prefix('"')
-        .and_then(|n| n.strip_suffix('"'))
-        .unwrap_or(name)
-        .replace("\\\"", "\"")
-        .replace("\\\\", "\\");
-    Some((namespace, class.to_string(), name))
 }
 
 fn text(properties: &Map<String, Value>, name: &str) -> Option<String> {
@@ -472,35 +424,6 @@ mod tests {
         assert_eq!(timer["name"], "Every hour");
         assert_eq!(timer["bound"], Value::Null);
         assert_eq!(timer["properties"]["IntervalBetweenEvents"], 3_600_000);
-    }
-
-    #[test]
-    fn what_a_binding_joins_is_read_however_it_is_written() {
-        assert_eq!(
-            reference(
-                r#"\\HOST\ROOT\subscription:NTEventLogEventConsumer.Name="SCM Event Log Consumer""#
-            ),
-            Some((
-                Some(r"ROOT\subscription".into()),
-                "NTEventLogEventConsumer".into(),
-                "SCM Event Log Consumer".into()
-            ))
-        );
-        assert_eq!(
-            reference(r#"__EventFilter.Name="a \"quoted\" one: with a colon""#),
-            Some((
-                None,
-                "__EventFilter".into(),
-                r#"a "quoted" one: with a colon"#.into()
-            ))
-        );
-        assert_eq!(reference("nothing to read"), None);
-        assert_eq!(sid_text(&json!([1, 9, 0])), None);
-        assert_eq!(sid_text(&json!("text")), None);
-        assert_eq!(
-            sid_text(&json!([1, 1, 0, 0, 0, 0, 0, 5, 18, 0, 0, 0])).as_deref(),
-            Some("S-1-5-18")
-        );
     }
 
     /// Subscriptions are looked for well beyond the one namespace they

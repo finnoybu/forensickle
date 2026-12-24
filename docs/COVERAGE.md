@@ -107,13 +107,13 @@ tools' own lists of what they read:
   managers and one sync client (3: Chocolatey, WinGet, MegaSync). Office macros, NTFS extended
   attributes, catalog files, the domain role, Recall, UEFI and two
   views of event tracing (one each).
-- **Forensickle's own artifacts collected and not parsed:** 6.
-  `logmein`, `dpapi_keys`, `av_logs`, `wmi_repository`,
-  `defender_support_logs` and `dropbox_metadata`.
+- **Forensickle's own artifacts collected and not parsed:** 5.
+  `logmein`, `dpapi_keys`, `av_logs`, `defender_support_logs` and
+  `dropbox_metadata`.
 
 Recommended for what is left, 2026-12-06. Nothing here is decided:
 
-- **Next.** Small, and squarely a collector's work: parsing `wmi_repository`,
+- **Next.** Small, and squarely a collector's work: parsing
   `defender_support_logs` and `av_logs`; the domain role; NTFS extended
   attributes; WinGet and Chocolatey. `dpapi_keys` to stay unparsed,
   since nothing is decrypted.
