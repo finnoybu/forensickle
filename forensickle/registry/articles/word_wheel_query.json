@@ -12,6 +12,7 @@
   "notes": [
     "The table shows what was searched for, not where the search was run or what it found.",
     "Only the most recent term has a time, in `last_used`. The others have an order, in `mru_position` where 0 is the most recent, but no times.",
+    "Windows 10 can keep a second list of terms in a key under the main one. Each list has its own order and its own most recent term, and `key_path` says which list a row is from.",
     "This covers Explorer's search box. Searches made from the Start menu or in a web browser are not here.",
     "For locations typed into Explorer's address bar, see Typed Paths."
   ]

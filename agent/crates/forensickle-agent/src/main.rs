@@ -116,7 +116,10 @@ enum Command {
         /// Where to write the entries.
         #[arg(short, long, value_name = "FILE")]
         output: PathBuf,
-        /// Each source as `<path it had on the endpoint>=<file to read>`.
+        /// Each source as `<path it had on the endpoint>=<file to read>`,
+        /// or `@<file>` for a file that lists sources one to a line, each
+        /// as the path it had, a tab, and the file to read: more sources
+        /// than a command line can hold, or a path with `=` in it.
         sources: Vec<String>,
     },
     /// Show the report for a package. For a small package that is one
@@ -426,16 +429,34 @@ fn run(cli: Cli) -> Result<(), String> {
             .into_iter()
             .find_map(|platform| forensickle_parsers::lookup(&artifact, platform))
             .ok_or_else(|| format!("no parser for '{artifact}'"))?;
-            let sources = sources
+            // On the command line a source is split at its first `=`. A
+            // name on the endpoint can hold one, so a list in a file is
+            // split at a tab, which no name on Windows can hold.
+            let owned = |(original, local): (&str, &str)| (original.to_string(), local.to_string());
+            let mut pairs = Vec::new();
+            for given in &sources {
+                match given.strip_prefix('@') {
+                    Some(list) => {
+                        let text = std::fs::read_to_string(list)
+                            .map_err(|e| format!("cannot read {list}: {e}"))?;
+                        for line in text.lines().filter(|line| !line.trim().is_empty()) {
+                            pairs.push(line.split_once('\t').map(owned).ok_or_else(|| {
+                                format!("'{line}' in {list} is not <original path>, a tab, <file>")
+                            })?);
+                        }
+                    }
+                    None => pairs.push(
+                        given
+                            .split_once('=')
+                            .map(owned)
+                            .ok_or_else(|| format!("'{given}' is not <original path>=<file>"))?,
+                    ),
+                }
+            }
+            let sources: Vec<_> = pairs
                 .iter()
-                .map(|pair| {
-                    pair.split_once('=')
-                        .map(|(original, local)| {
-                            forensickle_parsers::SourceFile::new(original, local)
-                        })
-                        .ok_or_else(|| format!("'{pair}' is not <original path>=<file>"))
-                })
-                .collect::<Result<Vec<_>, String>>()?;
+                .map(|(original, local)| forensickle_parsers::SourceFile::new(original, local))
+                .collect();
             let file = std::fs::File::create(&output)
                 .map_err(|e| format!("cannot write {}: {e}", output.display()))?;
             let mut out = std::io::BufWriter::new(file);

@@ -11,7 +11,10 @@
 //!
 //! `word_wheel_query` reads `WordWheelQuery`: the words searched for in
 //! Explorer's search box. Each is a numbered value, and `MRUListEx` beside
-//! them gives the order they were last used in.
+//! them gives the order they were last used in. Windows 10 also keeps a
+//! list of the same kind in a key under it, named with an identifier for
+//! where the search was made; each such key is read as a list of its own,
+//! and `key_path` says which list an entry is from.
 //!
 //! The registry keeps one time for a key, not one for each value: when the
 //! key was last written. That is when the most recent entry was made, and
@@ -226,44 +229,51 @@ impl Parser for WordWheelQuery {
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         let mut entries = Vec::new();
         for user in user_hives(sources)? {
-            let Some(key) = user.hive.open(WORD_WHEEL).map_err(|e| user.malformed(e))? else {
+            let Some(main) = user.hive.open(WORD_WHEEL).map_err(|e| user.malformed(e))? else {
                 continue;
             };
-            let written = key.last_write();
-            let values = key.values().map_err(|e| user.malformed(e))?;
-            let order = values
-                .iter()
-                .find(|value| value.name.eq_ignore_ascii_case("MRUListEx"))
-                .map(|value| mru_order(&value.data))
-                .unwrap_or_default();
-            let mut found: Vec<(Option<usize>, &hive::Value)> = values
-                .iter()
-                .filter(|value| !value.name.eq_ignore_ascii_case("MRUListEx"))
-                .map(|value| {
-                    let position = value
-                        .name
-                        .parse::<u32>()
-                        .ok()
-                        .and_then(|number| order.iter().position(|listed| *listed == number));
-                    (position, value)
-                })
-                .collect();
-            found.sort_by_key(|(position, _)| position.unwrap_or(usize::MAX));
-            for (position, value) in found {
-                // Stored as text in a binary value, with its terminator.
-                let term = utf16(&value.data);
-                entries.push(json!({
-                    "source": user.source.original_path,
-                    "hive_state": hive_state(&user.hive),
-                    "user": user.place.user,
-                    "user_sid": user.sid,
-                    "key_path": WORD_WHEEL,
-                    "key_last_write": written,
-                    "value_name": value.name,
-                    "mru_position": position,
-                    "term": term.trim_end_matches('\0'),
-                    "last_used": (position == Some(0)).then_some(written),
-                }));
+            // The key, and any keys under it: Windows 10 keeps a list of
+            // its own in a key named for where the search was made.
+            let mut keys = vec![(WORD_WHEEL.to_string(), main)];
+            for under in main.subkeys().map_err(|e| user.malformed(e))? {
+                keys.push((format!("{WORD_WHEEL}\\{}", under.name()), under));
+            }
+            for (key_path, key) in keys {
+                let written = key.last_write();
+                let values = key.values().map_err(|e| user.malformed(e))?;
+                let order = values
+                    .iter()
+                    .find(|value| value.name.eq_ignore_ascii_case("MRUListEx"))
+                    .map(|value| mru_order(&value.data))
+                    .unwrap_or_default();
+                let mut found: Vec<(Option<usize>, &hive::Value)> = values
+                    .iter()
+                    .filter(|value| !value.name.eq_ignore_ascii_case("MRUListEx"))
+                    .map(|value| {
+                        let position =
+                            value.name.parse::<u32>().ok().and_then(|number| {
+                                order.iter().position(|listed| *listed == number)
+                            });
+                        (position, value)
+                    })
+                    .collect();
+                found.sort_by_key(|(position, _)| position.unwrap_or(usize::MAX));
+                for (position, value) in found {
+                    // Stored as text in a binary value, with its terminator.
+                    let term = utf16(&value.data);
+                    entries.push(json!({
+                        "source": user.source.original_path,
+                        "hive_state": hive_state(&user.hive),
+                        "user": user.place.user,
+                        "user_sid": user.sid,
+                        "key_path": key_path,
+                        "key_last_write": written,
+                        "value_name": value.name,
+                        "mru_position": position,
+                        "term": term.trim_end_matches('\0'),
+                        "last_used": (position == Some(0)).then_some(written),
+                    }));
+                }
             }
         }
         Ok(entries)
@@ -312,7 +322,21 @@ mod tests {
             b.value("2", Data::Raw(3, wide("vpn config"))),
             b.value("MRUListEx", Data::Raw(3, order)),
         ];
-        let searched = b.key("WordWheelQuery", MARCH, &searched, &[]);
+        let mut first = Vec::new();
+        for number in [0u32, u32::MAX] {
+            first.extend(number.to_le_bytes());
+        }
+        let elsewhere = [
+            b.value("0", Data::Raw(3, wide("invoice"))),
+            b.value("MRUListEx", Data::Raw(3, first)),
+        ];
+        let elsewhere = b.key(
+            "{00000000-0000-0000-0000-000000000001}",
+            MARCH,
+            &elsewhere,
+            &[],
+        );
+        let searched = b.key("WordWheelQuery", MARCH, &searched, &[elsewhere]);
         let explorer = b.key("Explorer", 0, &[], &[typed, searched]);
         let software = TYPED_PATHS
             .rsplit('\\')
@@ -366,8 +390,16 @@ mod tests {
                 (Some(1), "0", "passwords"),
                 // Not in the list: its place in the order is not known.
                 (None, "1", "old term"),
+                // The list in a key under it, in an order of its own.
+                (Some(0), "0", "invoice"),
             ]
         );
+        assert_eq!(entries[2]["key_path"], WORD_WHEEL);
+        assert_eq!(
+            entries[3]["key_path"],
+            format!("{WORD_WHEEL}\\{{00000000-0000-0000-0000-000000000001}}")
+        );
+        assert_eq!(entries[3]["last_used"], MARCH_MS);
         assert_eq!(entries[0]["last_used"], MARCH_MS);
         assert_eq!(entries[1]["last_used"], Value::Null);
         assert_eq!(

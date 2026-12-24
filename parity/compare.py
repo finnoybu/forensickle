@@ -115,6 +115,7 @@ _KNOWN_FOLDERS = {
     "{programfilesx64}": "{6d809377-6af0-444b-8957-a3773f02200e}",
     "{programfilesx86}": "{7c5a40ef-a0fb-4bfc-874a-c0f2e0b9fa8e}",
     "{system}": "{1ac14e77-02e7-4e5d-b744-2eb1ae5198b7}",
+    "{systemx86}": "{d65231b0-b2f1-4857-a4ce-a8e7c6ea7d27}",
     "{windows}": "{f38bf404-1d43-42f2-9305-67de0b28fc23}",
     "{common programs}": "{0139d44e-6afe-49f2-8690-3dafcae6ffb8}",
     "{programs}": "{a77f5d77-2e2b-44c3-a6a2-aba601054a51}",
@@ -315,12 +316,17 @@ def evtx_payload(value):
 def shell_path(value) -> str:
     """A place as Explorer stores it, from the drive or server on. The
     tools name what comes before differently: This PC or nothing in front of
-    a drive, and a desktop folder by its name or by its identifier's."""
+    a drive, and a desktop folder by its name or by its identifier's. A
+    drive by itself is written with its backslash by one tool and without
+    by another, and one writes two between a drive and a file kept at its
+    top; neither says anything about the place."""
     text = str(value).strip().casefold()
     first, _, rest = text.partition("\\")
     if first in ("this pc", "my computer"):
         text, (first, _, rest) = rest, rest.partition("\\")
-    if text.startswith("\\\\") or (len(first) == 2 and first[1] == ":"):
+    if len(first) == 2 and first[1] == ":":
+        return (first + "\\" + rest.lstrip("\\")).rstrip("\\")
+    if text.startswith("\\\\"):
         return text
     return rest
 

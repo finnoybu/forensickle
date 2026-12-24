@@ -4517,8 +4517,9 @@ with that in mind.
 
 **How narrow the sample is.** Every parser here was written from, and has
 been run against, the files of one install of each tool, all on the one test
-machine. No package from a second machine has been checked against
-another tool's reading.
+machine. One package from a second machine has since been set beside
+Eric Zimmerman's tools (2026-12-24, below); nothing from a second machine has
+been set beside any other tool.
 
 A second machine has been collected from once (2026-12-11), to see that the
 agent runs where it was not written: Windows 10 (build 19045) with the `full`
@@ -4530,12 +4531,74 @@ and 3,777,785 lines of entries. Of 3.86 million entries, 49 carry an error,
 all of two kinds that are expected: a process whose modules Windows would
 not give, and an event provider that could not be opened. This shows the
 agent ran and that the package is whole. It does not show that what was
-parsed is right: nothing from this package was set beside a reference tool.
+parsed is right; for that the package was later set beside a reference
+tool, as told below.
 `dns_cache` gave no entries, the machine having been asleep for some hours
 before it was woken to run the collection. It was then checked on both
 machines against Windows' own count, taken in the same minute after three
 names were looked up: 10 entries where `Get-DnsClientCache` listed 10 on
 Windows 10, and 46 where it listed 46 on Windows 11.
+
+That package was then compared with Eric Zimmerman's tools (2026-12-24),
+with `run_zimmerman.py --package`: nothing is collected again, each artifact
+is read once more from the files the package kept by the parsers as they are
+now, and the other tool is run on those same files. Of the artifacts the
+comparison knows, 104 had their files in the package and 11 did not (the file
+table and the change journal, which that collection did not keep, and
+programs the machine does not have). They make 126 comparisons, some
+artifacts being compared a table at a time:
+
+| Result | Comparisons |
+|---|---|
+| At parity, every record found and every compared value equal | 90 |
+| Nothing to compare: neither tool found a record | 21 |
+| Not compared: the other tool gave nothing for what Forensickle read | 8 |
+| Below par | 7 |
+
+The eight not compared are the ones not compared on the test machine either,
+for the reasons given in the tables above: `browser_addresses`, Chromium form
+entries in `browser_autofill` and `taskbar_pins`, where the other tool's map
+or plugin does not read the layout found; and `office_mru`,
+`office_trusted_documents`, Firefox downloads, the first-folder list of
+`mru_lists` and the operations of `windows_timeline`, where Forensickle found
+nothing either and the other tool wrote no file to say so.
+
+The seven below par were each followed to their cause:
+
+- `amcache` (285 records), `amcache_programs` (12), `local_accounts` (2) and
+  `task_cache` (2 values): the other tool also reports keys and values that
+  have been deleted and are still in a hive's unused space. Every one of
+  these was found in an unused cell of its hive. Forensickle reports what a
+  hive holds now and does not recover what was deleted from it. This is a
+  gap, and the larger one this comparison found.
+- `event_logs` (10 of 22,285 payloads): one true-or-false value of a Group
+  Policy event, stored in four bytes of which the lowest is zero and another
+  is not. Forensickle calls it true and the other tool false. Which of the
+  two Windows itself shows has not been checked.
+- `prefetch` (1 of 242): the program's path. The other tool takes the first
+  file of that name the prefetch file lists and says the path does not match
+  the file's hash; Forensickle takes the one whose path does. Not a fault.
+- `user_profiles` (1 of 3 times): the other tool gives a time of last logoff
+  in the year 1627 where Forensickle gives one in 2024. Not a fault.
+
+One real fault was found and corrected. `word_wheel_query` read the search
+terms in the `WordWheelQuery` key and not those in a key beneath it, where
+Windows 10 can keep a second list; it reads both now, and is at parity on
+this package.
+
+The comparison itself needed correcting in seven places before a package from
+another machine could be read fairly, none of which changed what a parser
+reports: sources are passed to the agent in a file, a profile's shortcuts
+being more than a command line holds; the other tools are given only the
+files of the artifacts compared, a full package holding databases of the same
+kind that belong to other artifacts; a database's log files are not handed to
+a parser as databases; a drive is the same place with its backslash or
+without; the 32-bit system folder is known by its name as by its identifier;
+rows of Edge's navigation history are told apart by number and
+address together; and a `TypedPaths` key with no values is not a typed path.
+
+This is one more machine, not many: one install of Windows 10, with the
+programs one person uses.
 
 Code that every platform shares was then changed while the macOS parsers
 were written, on a Mac where the Windows parts cannot be built: how far a

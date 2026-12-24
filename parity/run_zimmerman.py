@@ -2,13 +2,23 @@
 """Compare Forensickle with Eric Zimmerman's tools.
 
     python parity/run_zimmerman.py --ez-tools var/tools/ez-tools
+    python parity/run_zimmerman.py --ez-tools var/tools/ez-tools \
+        --package packages/forensickle_HOST_20240115_120000.zip
 
 Collects each artifact with Forensickle, keeping the source files, then runs
 the matching Zimmerman tool on those same collected files and compares the
 two results. Both tools read identical bytes, so every difference is a
 difference in parsing.
 
-Everything is written under var/parity/, which git ignores.
+Given --package, nothing is collected: the package is one made earlier,
+on this machine or another, with its sources kept. Each artifact is read
+again from the package's kept files by the agent given, so that what is
+compared is today's parser and not the one that made the package, and the
+Zimmerman tool is run on those same files. This is how a second machine
+is checked without either tool being run on it again.
+
+Everything is written under var/parity/, which git ignores, or under the
+folder --work names.
 """
 from __future__ import annotations
 
@@ -17,6 +27,7 @@ import csv
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -317,6 +328,29 @@ def runners() -> dict:
     return found
 
 
+def without_database_logs(kept: list[dict], extracted: Path) -> list[dict]:
+    """The kept sources of an artifact, less the log files of any ESE
+    database among them. The logs are kept beside a database so that
+    another tool can bring it up to date. The agent replays them when it
+    collects and hands its parser the database alone; given to the parser
+    as sources, each would come back as a database that could not be
+    opened."""
+    def place(source: dict) -> tuple[str, str]:
+        folder, _, name = source["original_path"].replace("/", "\\").lower().rpartition("\\")
+        return folder, name
+
+    def is_database(source: dict) -> bool:
+        try:
+            with open(extracted / layout.restored(source), "rb") as file:
+                return file.read(8)[4:] == bytes.fromhex("efcdab89")
+        except OSError:
+            return False
+
+    folders = {place(s)[0] for s in kept if is_database(s)}
+    return [s for s in kept
+            if not (place(s)[0] in folders and place(s)[1].endswith((".log", ".jrs", ".chk")))]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--ez-tools", type=Path, required=True, help="folder holding Eric Zimmerman's tools")
@@ -325,6 +359,10 @@ def main() -> int:
     parser.add_argument("--sample", type=int, metavar="N",
                         help="for an artifact too large to compare whole, compare one record in N "
                              "(1 for all of them; the default is what its mapping says)")
+    parser.add_argument("--package", type=Path,
+                        help="compare a package made earlier, with its sources kept, and collect nothing")
+    parser.add_argument("--work", type=Path,
+                        help="folder to write reports and both tools' output under (default: var/parity)")
     args = parser.parse_args()
     sys.stdout.reconfigure(errors="replace")
 
@@ -341,26 +379,33 @@ def main() -> int:
             return 2
         agent = ROOT / "agent" / "target" / "release" / ("forensickle-agent.exe" if WINDOWS else "forensickle-agent")
 
-    out = ROOT / "var" / "parity" / ("zimmerman_" + time.strftime("%Y%m%d_%H%M%S"))
+    out = (args.work or ROOT / "var" / "parity") / ("zimmerman_" + time.strftime("%Y%m%d_%H%M%S"))
     (out / "ours").mkdir(parents=True)
-    profile = out / "profile.json"
-    profile.write_text(json.dumps({
-        "forensickle_config": True, "version": "2.0", "profile_name": "parity",
-        "artifacts": {a: {"parse": True, "collect": "upload"} for a in artifacts},
-    }), encoding="utf-8")
-    print(f"Collecting {', '.join(artifacts)} with Forensickle...")
-    collected = subprocess.run(
-        [str(agent), "collect", "--profile", str(profile), "--output", str(out / "ours")],
-        capture_output=True, encoding="utf-8", errors="replace",
-    )
-    if collected.returncode != 0:
-        print(f"error: the agent failed: {collected.stderr.strip() or collected.stdout.strip()}", file=sys.stderr)
-        return 2
-    [package] = (out / "ours").glob("forensickle_*.zip")
+    if args.package:
+        package = args.package
+        if not package.is_file():
+            print(f"error: there is no package at {package}", file=sys.stderr)
+            return 2
+    else:
+        profile = out / "profile.json"
+        profile.write_text(json.dumps({
+            "forensickle_config": True, "version": "2.0", "profile_name": "parity",
+            "artifacts": {a: {"parse": True, "collect": "upload"} for a in artifacts},
+        }), encoding="utf-8")
+        print(f"Collecting {', '.join(artifacts)} with Forensickle...")
+        collected = subprocess.run(
+            [str(agent), "collect", "--profile", str(profile), "--output", str(out / "ours")],
+            capture_output=True, encoding="utf-8", errors="replace",
+        )
+        if collected.returncode != 0:
+            print(f"error: the agent failed: {collected.stderr.strip() or collected.stdout.strip()}",
+                  file=sys.stderr)
+            return 2
+        [package] = (out / "ours").glob("forensickle_*.zip")
     # The other tools expect the endpoint's own folders, so the package is
     # written out by the agent, which puts each source back where it was
     # and checks it against the hash the manifest records.
-    extracted = out / "extracted"
+    extracted = out / ("package" if args.package else "extracted")
     with zipfile.ZipFile(package) as archive:
         manifest = json.loads(archive.read("manifest.json"))
     written = subprocess.run([str(agent), "extract", str(package), "--to", str(extracted)],
@@ -369,6 +414,33 @@ def main() -> int:
         print(f"error: the package could not be extracted: {written.stderr.strip() or written.stdout.strip()}",
               file=sys.stderr)
         return 2
+
+    if args.package:
+        # What the package does not hold, or holds without its files,
+        # cannot be given to the other tool.
+        held = {a for a, o in manifest["artifacts"].items()
+                if any(s.get("preserved") for s in o.get("source_files", []))}
+        missing = [a for a in artifacts if a not in held]
+        if missing:
+            print(f"not in the package with their files kept, and passed over: {', '.join(missing)}")
+        artifacts = [a for a in artifacts if a in held]
+        # A package made for another purpose holds the files of artifacts
+        # that are not compared here, and a tool pointed at a folder reads
+        # whatever it finds there: a database of the same kind that some
+        # other artifact kept would be counted as a record this artifact
+        # missed. So the tools are given a folder holding only the files of
+        # the artifacts compared.
+        whole, extracted = extracted, out / "extracted"
+        for source in (s for a in artifacts for s in manifest["artifacts"][a].get("source_files", [])
+                       if s.get("preserved")):
+            place = layout.restored(source)
+            if (extracted / place).exists() or not (whole / place).is_file():
+                continue
+            (extracted / place).parent.mkdir(parents=True, exist_ok=True)
+            try:
+                os.link(whole / place, extracted / place)
+            except OSError:
+                shutil.copy2(whole / place, extracted / place)
 
     results = {}
     for artifact, ref in ((a, r) for a in artifacts for r in RUNNERS[a]):
@@ -395,17 +467,27 @@ def main() -> int:
             (out / f"{label}.zimmerman.log").write_text(log, encoding="utf-8")
             try:
                 reference = harness.load_mapping(artifact, ref)
-                if reference.get("parse_collected"):
+                if reference.get("parse_collected") or args.package:
                     # A source read from a running volume changes between
                     # the reading the agent parsed and the copy it kept, and
                     # the other tool is given the copy. So the agent's parser
                     # is run on that same copy: the comparison is then of
-                    # two readings of the same bytes.
+                    # two readings of the same bytes. A package made
+                    # earlier is always read again, so that the parser
+                    # compared is the agent's own and not the one that
+                    # made the package.
                     kept = [s for s in outcome.get("source_files", []) if s.get("preserved")]
+                    kept = without_database_logs(kept, extracted)
                     again = out / f"{label}.same_bytes.jsonl"
+                    # Listed in a file: an artifact of thousands of
+                    # sources is more than a command line can hold, and a
+                    # path with an equals sign in it cannot be given on one.
+                    listed = out / f"{label}.sources.txt"
+                    listed.write_text(
+                        "".join(f"{s['original_path']}\t{extracted / layout.restored(s)}\n" for s in kept),
+                        encoding="utf-8")
                     ran = subprocess.run(
-                        [str(agent), "parse", artifact, "--output", str(again),
-                         *(f"{s['original_path']}={extracted / layout.restored(s)}" for s in kept)],
+                        [str(agent), "parse", artifact, "--output", str(again), f"@{listed}"],
                         capture_output=True, encoding="utf-8", errors="replace")
                     if ran.returncode != 0:
                         raise harness.BadInput(f"the agent could not parse the kept copy: {ran.stderr.strip()}")
@@ -440,7 +522,7 @@ def main() -> int:
     print("=" * 72)
     for artifact, verdict in results.items():
         print(f"{artifact:<22} {verdict}")
-    print(f"\nreports and both tools' output: {out.relative_to(ROOT)}")
+    print(f"\nreports and both tools' output: {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}")
     return 0 if all(v == "AT PARITY" for v in results.values()) else 1
 
 
