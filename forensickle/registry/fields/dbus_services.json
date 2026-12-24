@@ -1,0 +1,59 @@
+{
+  "artifact_id": "dbus_services",
+  "row": "One row for each service file.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/usr/share/dbus-1/system-services/org.freedesktop.hostname1.service"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "org.freedesktop.hostname1.service"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "bus": {
+      "description": "`system` (services started as the user named, root for most) or `session` (started as the user whose session asks).",
+      "example": "system"
+    },
+    "service_name": {
+      "description": "The bus name the service provides (`Name=`).",
+      "example": "org.freedesktop.hostname1"
+    },
+    "exec": {
+      "description": "The program D-Bus starts (`Exec=`).",
+      "example": "/bin/false"
+    },
+    "user": {
+      "description": "Whom the system bus starts it as (`User=`).",
+      "example": "root"
+    },
+    "systemd_service": {
+      "description": "The systemd unit started instead, where named; on a system run by systemd, `exec` is then not used.",
+      "example": "dbus-org.freedesktop.hostname1.service"
+    },
+    "apparmor_label": {
+      "description": "The AppArmor label D-Bus assumes for it."
+    },
+    "concern": {
+      "description": "An `Exec` that is a command that runs something from a folder anyone can write to, fetches a script and runs it, runs text decoded from base64, or wires a shell to the network; or a session service in a user's own folder whose program is in a home folder."
+    },
+    "text": {
+      "description": "The file whole.",
+      "example": "[D-BUS Service]\nName=org.freedesktop.hostname1\nExec=/bin/false\nUser=root\nSystemdService=dbus-org.freedesktop.hostname1.service\n"
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

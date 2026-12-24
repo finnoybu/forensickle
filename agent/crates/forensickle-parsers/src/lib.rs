@@ -62,6 +62,15 @@ mod kubernetes;
 mod kubelet_config;
 mod linux_boot;
 mod linux_initramfs;
+mod linux_access_lists;
+mod linux_concern;
+mod linux_dbus;
+mod linux_desktop;
+mod linux_git;
+mod linux_inetd;
+mod linux_init_jobs;
+mod linux_polkit;
+mod linux_vnc;
 mod kubernetes_manifests;
 mod ds_store;
 mod environment;
@@ -836,6 +845,14 @@ static PARSERS: &[&dyn Parser] = &[
     &kubelet_config::KubeletConfig,
     &linux_boot::BootConfig,
     &linux_initramfs::InitramfsConfig,
+    &linux_access_lists::AccessLists,
+    &linux_inetd::InetdServices,
+    &linux_init_jobs::InitJobs,
+    &linux_dbus::DbusServices,
+    &linux_polkit::PolkitRules,
+    &linux_desktop::DesktopEntries,
+    &linux_vnc::VncConfig,
+    &linux_git::GitConfig,
     &linux_binfmt::BinfmtHandlers,
     &linux_udev::UdevRules,
     &linux_network_hooks::NetworkHookScripts,

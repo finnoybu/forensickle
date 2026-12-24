@@ -1,0 +1,27 @@
+{
+  "artifact_id": "inetd_services",
+  "display_name": "Inetd Services",
+  "category": "Persistence",
+  "description": "The services xinetd and inetd start when someone connects to a port: each with its port, protocol, the user it runs as, the program started and its arguments, whether it is turned off, and the addresses xinetd lets in or keeps out. Few machines run either now; a service here that starts a shell is one of the oldest backdoors on Unix.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/xinetd.conf",
+        "/etc/xinetd.d/*",
+        "/etc/inetd.conf",
+        "/etc/inetd.d/*"
+      ],
+      "module": "inetd_services",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "network_activity",
+    "execution"
+  ]
+}

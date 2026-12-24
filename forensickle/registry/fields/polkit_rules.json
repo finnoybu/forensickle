@@ -1,0 +1,69 @@
+{
+  "artifact_id": "polkit_rules",
+  "row": "One row for each rules file, each .pkla section, and each administrators setting.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/etc/polkit-1/rules.d/49-admin.rules"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "49-admin.rules"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "form": {
+      "description": "`rules` (a JavaScript rules file), `pkla` (a section of a .pkla file), or `admin` (who counts as an administrator).",
+      "example": "rules"
+    },
+    "section": {
+      "description": "A .pkla section's or settings section's name."
+    },
+    "identity": {
+      "description": "The users and groups a .pkla section or admin setting names.",
+      "example": "unix-group:sudo"
+    },
+    "action": {
+      "description": "The actions a .pkla section applies to; for a rules file, each action id it compares with, in the order first named.",
+      "example": "org.freedesktop.systemd1.manage-units"
+    },
+    "result_any": {
+      "description": "A .pkla section's answer for any session: `yes`, `no`, `auth_self`, `auth_admin` and their `_keep` forms."
+    },
+    "result_inactive": {
+      "description": "Its answer for an inactive session."
+    },
+    "result_active": {
+      "description": "Its answer for the active session at the console."
+    },
+    "grants": {
+      "description": "For a rules file, whether it ever answers `YES` (without asking); for a .pkla section, whether any answer is `yes`.",
+      "example": true
+    },
+    "concern": {
+      "description": "A rules file that answers yes without naming any action, or a .pkla section that answers yes for every action (`*`)."
+    },
+    "text": {
+      "description": "A rules file whole."
+    },
+    "sha256": {
+      "description": "A rules file's SHA-256."
+    },
+    "line": {
+      "description": "The line a .pkla section or admin setting starts on."
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

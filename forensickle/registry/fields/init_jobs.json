@@ -1,0 +1,85 @@
+{
+  "artifact_id": "init_jobs",
+  "row": "One row for each Upstart job file and each inittab line.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/etc/init/ssh.conf"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "ssh.conf"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "program": {
+      "description": "`upstart` or `sysvinit` (inittab).",
+      "example": "upstart"
+    },
+    "job": {
+      "description": "The job's name (its file's name without `.conf` or `.override`), or the inittab line's identifier.",
+      "example": "ssh"
+    },
+    "description": {
+      "description": "The job's description.",
+      "example": "OpenSSH server"
+    },
+    "start_on": {
+      "description": "The events that start an Upstart job.",
+      "example": "runlevel [2345]"
+    },
+    "stop_on": {
+      "description": "The events that stop it.",
+      "example": "runlevel [!2345]"
+    },
+    "runlevels": {
+      "description": "An inittab line's runlevels."
+    },
+    "action": {
+      "description": "An inittab line's action: `respawn`, `once`, `wait`, `sysinit`, `ctrlaltdel` and the rest."
+    },
+    "command": {
+      "description": "What the job runs: its `exec` line, or its `script` block whole; an inittab line's command.",
+      "example": "/usr/sbin/sshd -D"
+    },
+    "pre_start": {
+      "description": "What an Upstart job runs before it starts."
+    },
+    "post_start": {
+      "description": "What it runs after it starts."
+    },
+    "respawn": {
+      "description": "Whether it is started again when it ends.",
+      "example": true
+    },
+    "user": {
+      "description": "Whom it runs as (`setuid`), where set."
+    },
+    "environment": {
+      "description": "The variables it sets (`env`)."
+    },
+    "manual": {
+      "description": "Whether the job starts only when asked (`manual`, often in a `.override` file).",
+      "example": false
+    },
+    "concern": {
+      "description": "A command, pre-start or post-start that is a command that runs something from a folder anyone can write to, fetches a script and runs it, runs text decoded from base64, or wires a shell to the network."
+    },
+    "line": {
+      "description": "The line an inittab entry is on."
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

@@ -2569,6 +2569,42 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Other ways to start a program or keep a way in, on Linux (2026-12-24)
+
+On Debian 13, Ubuntu 24.04, Rocky 9 and CentOS 7, made-up entries were
+written for each (a TCP wrappers rule that runs a command, a `+ +` line
+in `.rhosts`, an xinetd service that starts a shell, an Upstart job and
+an inittab line that respawn, a user's own D-Bus service, a polkit rule,
+launchers, a TigerVNC password set with `vncpasswd`, Git repositories
+with hooks), read beside each system's own files, then taken away.
+
+- `access_lists`, beside `tcpdchk -v` on Debian 13 and Ubuntu 24.04: the
+  same rules in the same order, daemons and clients the same. tcpdchk
+  gives a rule continued with `\` by its last line, Forensickle by its
+  first. Rocky 9 and CentOS 7 have no tcpdchk.
+- `inetd_services`: every service block of every file in
+  `/etc/xinetd.d`, as many as `grep -c service` counts (Debian's
+  `chargen` file holds two), and each line of `/etc/inetd.conf`.
+- `dbus_services`, beside the names the bus says it can start
+  (`ListActivatableNames`, by `dbus-send` or `busctl`): Debian 13 16
+  system and 6 session, Ubuntu 24.04 16 and 8, Rocky 9 14 system,
+  CentOS 7 10 and 2, the same names each time.
+- `polkit_rules`: the made-up rule that answers yes is marked as
+  granting, and `pkcheck` lets the user do that action without a
+  password while it still refuses another, on all four.
+- `desktop_entries`, beside Python's `configparser` reading the same
+  files: every file, with the same name and command.
+- `vnc_config`: the password `vncpasswd` was given, and the view-only
+  one, decoded. TigerVNC 1.14's log, after a connection and a failed
+  sign-in made on purpose: both connections, their ends and the failure,
+  with where from and when. Debian's `vncserver-config-defaults`, which
+  is Perl, is read as Perl.
+- `git_config`, beside `git config --file <file> --list`: 17, 16 and 16
+  settings on Debian 13, Ubuntu 24.04 and CentOS 7, every name and value
+  the same; every hook `find` lists but the samples. Rocky 9 has no Git.
+- `init_jobs`: the made-up job, its override and the inittab lines, and
+  Ubuntu's own Upstart files.
+
 ### How a Linux machine starts (2026-12-24)
 
 Ubuntu 24.04 was started a second time under UEFI with Secure Boot on

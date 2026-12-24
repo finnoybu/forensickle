@@ -1,0 +1,14 @@
+{
+  "artifact_id": "dbus_services",
+  "summary": "The programs D-Bus starts when a name is asked for.",
+  "what": [
+    "D-Bus starts a service when a program calls a bus name no running program holds, as a service file says: which program, and on the system bus as which user. Most system services name a systemd unit to start instead.",
+    "Forensickle gives every service file of the system and session buses, from the system's folders, snap's and Flatpak's, and each user's own."
+  ],
+  "why": [
+    "A service file added to the system bus's folders starts its program as root the first time anything asks for its name, with no unit, cron job or start-up file to show for it; one added to a user's own folder runs as them in every session that calls it."
+  ],
+  "notes": [
+    "A file whose `SystemdService` is set starts that unit on a systemd machine; the unit is in `systemd_services`."
+  ]
+}

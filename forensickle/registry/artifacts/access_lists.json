@@ -1,0 +1,38 @@
+{
+  "artifact_id": "access_lists",
+  "display_name": "Access Lists",
+  "category": "Persistence",
+  "description": "The files that let people in, or keep them out, by name: TCP wrappers' hosts.allow and hosts.deny (with the commands their spawn and twist options run on each connection), the hosts and users rsh and rlogin let in without a password (hosts.equiv, .rhosts, .shosts), who may use cron and at, pam_access's access.conf, the Kerberos principals each user's .k5login lets sign in as them, and netgroups. A '+ +' line in a .rhosts or an intruder's principal in root's .k5login is a way back in that needs no password and no key.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/hosts.allow",
+        "/etc/hosts.deny",
+        "/etc/hosts.equiv",
+        "/etc/shosts.equiv",
+        "~/.rhosts",
+        "~/.shosts",
+        "/etc/cron.allow",
+        "/etc/cron.deny",
+        "/etc/at.allow",
+        "/etc/at.deny",
+        "/etc/security/access.conf",
+        "/etc/security/access.d/*.conf",
+        "~/.k5login",
+        "/etc/netgroup"
+      ],
+      "module": "access_lists",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "lateral_movement",
+    "configuration",
+    "account_activity"
+  ]
+}

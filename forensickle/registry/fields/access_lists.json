@@ -1,0 +1,58 @@
+{
+  "artifact_id": "access_lists",
+  "row": "One row for each line that lets someone in or keeps them out.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/etc/hosts.allow"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "hosts.allow"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "program": {
+      "description": "Whose list it is: `tcp_wrappers`, `rsh` (hosts.equiv, .rhosts, .shosts), `cron`, `at`, `pam_access`, `kerberos` (.k5login) or `netgroup`.",
+      "example": "tcp_wrappers"
+    },
+    "list": {
+      "description": "`allow`, `deny`, or `trusted` (rsh's and Kerberos's lists of who is let in as is, and netgroups).",
+      "example": "allow"
+    },
+    "permission": {
+      "description": "`+` or `-`, where the line sets one: access.conf, and rsh's `-host` lines that keep a host out."
+    },
+    "who": {
+      "description": "The users, hosts, groups or principals the line names, as written.",
+      "example": "192.0.2.0/255.255.255.0"
+    },
+    "services": {
+      "description": "The daemons a TCP wrappers line applies to, the origins (terminals, hosts) of an access.conf line, or a netgroup's name.",
+      "example": "sshd"
+    },
+    "options": {
+      "description": "TCP wrappers' options, as written: `spawn` and `twist` run a command on each connection."
+    },
+    "concern": {
+      "description": "A line that lets anyone in (`+` for the host or user in an rsh list, `+ : ALL : ALL` in access.conf), or a TCP wrappers option that runs a command on each connection, with what `command_concern` says of the command."
+    },
+    "line": {
+      "description": "The line it starts on; TCP wrappers lines may go on over several with `\\`.",
+      "example": 2
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

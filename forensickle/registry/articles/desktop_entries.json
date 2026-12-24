@@ -1,0 +1,14 @@
+{
+  "artifact_id": "desktop_entries",
+  "summary": "The application launchers a desktop shows and opens files with.",
+  "what": [
+    "Each application on a Linux desktop has a `.desktop` file naming the command to run, the name and icon to show, and the kinds of file it opens. A person's own files in `~/.local/share/applications` come before the system's of the same name.",
+    "Forensickle gives every launcher in each home's applications folder and Desktop, the system's, and snap's and Flatpak's, with its command, name and file kinds."
+  ],
+  "why": [
+    "A launcher dropped in a person's applications folder with the name of a program they use, or claiming a kind of file, runs an intruder's command each time they start it or open such a file, under their name; one on the Desktop runs when clicked. Phishing for Linux desktops has used `.desktop` files for this."
+  ],
+  "notes": [
+    "Those in the autostart folders, which run at each sign-in, are in `xdg_autostart`."
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "artifact_id": "desktop_entries",
+  "row": "One row for each launcher.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/home/ada/.local/share/applications/lab.desktop"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "lab.desktop"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "scope": {
+      "description": "`system`, or `user` for one in a home folder.",
+      "example": "user"
+    },
+    "type": {
+      "description": "`Application`, `Link` or `Directory`.",
+      "example": "Application"
+    },
+    "entry_name": {
+      "description": "The name shown (`Name=`).",
+      "example": "Lab"
+    },
+    "exec": {
+      "description": "The command run (`Exec=`).",
+      "example": "/usr/bin/lab %U"
+    },
+    "try_exec": {
+      "description": "The program that must be there for the launcher to show."
+    },
+    "working_folder": {
+      "description": "The folder the command runs in (`Path=`)."
+    },
+    "terminal": {
+      "description": "Whether it runs in a terminal.",
+      "example": false
+    },
+    "hidden": {
+      "description": "Whether it is treated as removed."
+    },
+    "no_display": {
+      "description": "Whether it is left out of menus."
+    },
+    "mime_types": {
+      "description": "The kinds of file it says it opens.",
+      "example": [
+        "text/plain"
+      ]
+    },
+    "categories": {
+      "description": "The menu categories it is in.",
+      "example": [
+        "Utility"
+      ]
+    },
+    "url": {
+      "description": "A Link launcher's address."
+    },
+    "concern": {
+      "description": "An `Exec` that is a command that runs something from a folder anyone can write to, fetches a script and runs it, runs text decoded from base64, or wires a shell to the network."
+    },
+    "text": {
+      "description": "The file whole."
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

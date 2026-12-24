@@ -1,0 +1,39 @@
+{
+  "artifact_id": "git_config",
+  "display_name": "Git Settings and Hooks",
+  "category": "Persistence",
+  "description": "Git's settings, for the machine, each person and each repository, and the hooks in every repository under the homes, /srv, /opt and /var/www, bare ones included: each setting as git config --list gives it, each hook whole with its hash. Settings that make Git run a program or send its traffic elsewhere are marked: hooks run from another folder, a file-system monitor, a command in place of ssh, filters, aliases that run a shell command, rewritten URLs, TLS checks off. Each runs as whoever uses the repository: a way onto a developer's machine or build server, and a way to stay.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/gitconfig",
+        "~/.gitconfig",
+        "~/.config/git/config",
+        "~/**/*.git/config",
+        "~/**/*.git/hooks/*",
+        "/srv/**/*.git/config",
+        "/srv/**/*.git/hooks/*",
+        "/opt/**/*.git/config",
+        "/opt/**/*.git/hooks/*",
+        "/var/www/**/*.git/config",
+        "/var/www/**/*.git/hooks/*"
+      ],
+      "module": "git_config",
+      "source_type": "file",
+      "skip_folders": [
+        "node_modules",
+        ".rustup",
+        "~/.local/share/Trash"
+      ]
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution",
+    "configuration"
+  ]
+}

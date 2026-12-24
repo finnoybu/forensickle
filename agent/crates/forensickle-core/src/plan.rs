@@ -99,6 +99,12 @@ const LINUX_TRIAGE: &[&str] = &[
     "network_hook_scripts",
     "cloud_init",
     "tunnels",
+    "access_lists",
+    "inetd_services",
+    "init_jobs",
+    "dbus_services",
+    "polkit_rules",
+    "vnc_config",
 ];
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[
@@ -125,6 +131,8 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "boot_config",
     "boot_files",
     "initramfs_config",
+    "desktop_entries",
+    "git_config",
     "systemd_journal",
     "syslog",
     "auth_log",

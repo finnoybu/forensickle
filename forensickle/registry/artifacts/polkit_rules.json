@@ -1,0 +1,29 @@
+{
+  "artifact_id": "polkit_rules",
+  "display_name": "Polkit Rules",
+  "category": "System and Software",
+  "description": "Who polkit lets do what without a password: each JavaScript rules file (whole, with its hash, the actions it names and whether it answers yes without asking), each section of the older local authority's .pkla files (the users and groups, actions and answers), and who polkit counts as administrators. A rule that answers yes for every action is root by another door, and does not show in sudoers.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/polkit-1/rules.d/*.rules",
+        "/usr/share/polkit-1/rules.d/*.rules",
+        "/usr/local/share/polkit-1/rules.d/*.rules",
+        "/etc/polkit-1/localauthority/*/*.pkla",
+        "/var/lib/polkit-1/localauthority/*/*.pkla",
+        "/etc/polkit-1/localauthority.conf.d/*.conf"
+      ],
+      "module": "polkit_rules",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "privilege_escalation",
+    "configuration",
+    "persistence"
+  ]
+}

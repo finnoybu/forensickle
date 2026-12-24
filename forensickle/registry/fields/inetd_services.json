@@ -1,0 +1,94 @@
+{
+  "artifact_id": "inetd_services",
+  "row": "One row for each service, and one for xinetd's defaults.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/etc/xinetd.d/rsync"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "rsync"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "program": {
+      "description": "`xinetd` or `inetd`.",
+      "example": "xinetd"
+    },
+    "service": {
+      "description": "The service's name, as in /etc/services, or `defaults` for xinetd's defaults.",
+      "example": "rsync"
+    },
+    "disabled": {
+      "description": "Whether xinetd is told not to start it (`disable = yes`). An inetd line that is not commented out is on.",
+      "example": true
+    },
+    "socket_type": {
+      "description": "`stream`, `dgram` or another kind of socket.",
+      "example": "stream"
+    },
+    "protocol": {
+      "description": "`tcp` or `udp`.",
+      "example": "tcp"
+    },
+    "wait": {
+      "description": "Whether the server takes over the socket (`yes`) or is started for each connection (`no`, `nowait`).",
+      "example": "no"
+    },
+    "port": {
+      "description": "The port, where xinetd is given one; otherwise the service's own."
+    },
+    "user": {
+      "description": "Whom the server runs as.",
+      "example": "root"
+    },
+    "group": {
+      "description": "The group it runs as, where set."
+    },
+    "server": {
+      "description": "The program started on a connection; `internal` for inetd's own services.",
+      "example": "/usr/bin/rsync"
+    },
+    "server_args": {
+      "description": "Its arguments.",
+      "example": "--daemon"
+    },
+    "redirect": {
+      "description": "For xinetd, where the connection is passed on to."
+    },
+    "only_from": {
+      "description": "The addresses xinetd lets in."
+    },
+    "no_access": {
+      "description": "The addresses xinetd keeps out."
+    },
+    "settings": {
+      "description": "Every setting of an xinetd block, as written.",
+      "example": [
+        "disable = yes",
+        "socket_type = stream"
+      ]
+    },
+    "concern": {
+      "description": "A service whose server is a shell (directly or through tcpd), or whose command line is a command that runs something from a folder anyone can write to, fetches a script and runs it, runs text decoded from base64, or wires a shell to the network."
+    },
+    "line": {
+      "description": "The line the service starts on.",
+      "example": 3
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

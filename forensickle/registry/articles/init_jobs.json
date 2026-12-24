@@ -1,0 +1,14 @@
+{
+  "artifact_id": "init_jobs",
+  "summary": "Upstart jobs and SysV init's inittab.",
+  "what": [
+    "Before systemd, Upstart (Ubuntu up to 14.10, RHEL and CentOS 6) started the jobs in `/etc/init` on events and started them again when they stopped, and SysV init ran the lines of `/etc/inittab` on entering a runlevel. Many servers still run them.",
+    "Forensickle gives each job with what starts it, what it runs and as whom, and each inittab line with its runlevels and action. The scripts in `/etc/init.d` are in `initd_scripts`."
+  ],
+  "why": [
+    "A job with `respawn`, or an inittab line with the `respawn` action, keeps a program running and starts it again if it is killed: a simple way to stay on an older machine that looking at systemd's units does not find."
+  ],
+  "notes": [
+    "On a machine run by systemd these files are not used; one found there is still worth a look."
+  ]
+}

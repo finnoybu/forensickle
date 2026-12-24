@@ -1,0 +1,15 @@
+{
+  "artifact_id": "vnc_config",
+  "summary": "VNC servers' settings, start-up scripts, passwords and logged connections.",
+  "what": [
+    "VNC gives whoever connects a desktop. On Linux, TigerVNC, TightVNC, x11vnc and RealVNC keep each person's files in `~/.vnc` (or `~/.config/tigervnc`): `xstartup`, run each time the server starts, the settings, the password file and the server's log.",
+    "Forensickle gives each setting, the start-up script whole with its hash, the password decoded, and each connection accepted or closed and each failed sign-in the logs record."
+  ],
+  "why": [
+    "A VNC server left running, or one that asks no password, is a way in from the network; the logs say from where. `xstartup` runs at every start of the server and can be used to stay on the machine.",
+    "The password file is encrypted with DES under a key that is the same in every VNC program; the password is given decoded, as stored values are given everywhere."
+  ],
+  "notes": [
+    "Times in the logs are local time, as the server wrote them."
+  ]
+}

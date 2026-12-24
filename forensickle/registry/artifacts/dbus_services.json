@@ -1,0 +1,34 @@
+{
+  "artifact_id": "dbus_services",
+  "display_name": "D-Bus Services",
+  "category": "Persistence",
+  "description": "The programs D-Bus starts on request: each service file of the system and session buses, with the bus name it provides, the program started, the user the system bus starts it as, and the systemd unit started instead where one is named; from the system's folders, those snap and Flatpak export, and each user's own. A service file added here starts its program, as root on the system bus, the first time anything calls its name.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/usr/share/dbus-1/system-services/*.service",
+        "/usr/share/dbus-1/services/*.service",
+        "/usr/local/share/dbus-1/system-services/*.service",
+        "/usr/local/share/dbus-1/services/*.service",
+        "/etc/dbus-1/system-services/*.service",
+        "/etc/dbus-1/services/*.service",
+        "/var/lib/snapd/dbus-1/system-services/*.service",
+        "/var/lib/snapd/dbus-1/services/*.service",
+        "/var/lib/flatpak/exports/share/dbus-1/services/*.service",
+        "~/.local/share/dbus-1/services/*.service",
+        "~/.local/share/flatpak/exports/share/dbus-1/services/*.service"
+      ],
+      "module": "dbus_services",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution",
+    "privilege_escalation"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "artifact_id": "inetd_services",
+  "summary": "The services xinetd and inetd start on a connection.",
+  "what": [
+    "inetd and its successor xinetd listen on ports and start a program for each connection, as set in `/etc/inetd.conf` and `/etc/xinetd.d`. Systemd's socket units do the same now, and few machines run either.",
+    "Forensickle gives each service with its port, the program started, its arguments, the user it runs as and whether it is on."
+  ],
+  "why": [
+    "A line that starts `/bin/sh` on a port, as root, is one of the oldest Unix backdoors and still turns up on servers. On a machine that does not otherwise use inetd, any service here is worth a look."
+  ],
+  "notes": [
+    "Whether xinetd or inetd is running is in `process_list` and `systemd_services`."
+  ]
+}

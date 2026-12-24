@@ -1,0 +1,71 @@
+{
+  "artifact_id": "vnc_config",
+  "row": "One row for each setting, start-up script, password file and logged connection.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/home/ada/.vnc/passwd"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "passwd"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "program": {
+      "description": "`vnc` for the files the VNC servers share in `~/.vnc`, or `tigervnc` for TigerVNC's own.",
+      "example": "vnc"
+    },
+    "form": {
+      "description": "`setting`, `display` (a display and the user it is started for, in vncserver.users), `startup_script`, `password` (a password file), or `connection` (a logged event).",
+      "example": "password"
+    },
+    "setting": {
+      "description": "A setting's name, or a display (`:1`)."
+    },
+    "value": {
+      "description": "A setting's value or a display's user, as stored; a start-up script whole; a password file's bytes as hex; a logged event's line.",
+      "example": "dbd83cfd727a1458"
+    },
+    "password": {
+      "description": "The password, decoded from the password file.",
+      "example": "labpass1"
+    },
+    "view_only_password": {
+      "description": "The second password a TigerVNC password file can hold, for viewing only."
+    },
+    "event": {
+      "description": "A logged event: `accepted`, `closed`, or `auth_failure`."
+    },
+    "peer": {
+      "description": "The address and port of whoever connected, as the log writes it.",
+      "example": "192.0.2.4::53512"
+    },
+    "time": {
+      "description": "When, as the log writes it (local time).",
+      "example": "Thu Dec 24 11:05:09 2026"
+    },
+    "concern": {
+      "description": "A server that asks no password (`SecurityTypes=None`), or a start-up script with a line that is a command that runs something from a folder anyone can write to, fetches a script and runs it, runs text decoded from base64, or wires a shell to the network."
+    },
+    "sha256": {
+      "description": "A start-up script's SHA-256."
+    },
+    "line": {
+      "description": "The line it is on."
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

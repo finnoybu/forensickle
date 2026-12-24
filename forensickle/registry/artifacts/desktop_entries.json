@@ -1,0 +1,30 @@
+{
+  "artifact_id": "desktop_entries",
+  "display_name": "Desktop Entries",
+  "category": "Persistence",
+  "description": "The application launchers a Linux desktop shows and opens files with: each .desktop file in each person's applications folder and Desktop, the system's application folders, and those snap and Flatpak export, with the name shown, the command run, the kinds of file it opens and whether it is hidden. A launcher with the name of a program people use, or set to open a kind of file, runs an intruder's command each time; those in the autostart folders are in xdg_autostart.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.local/share/applications/*.desktop",
+        "~/.local/share/applications/*/*.desktop",
+        "~/Desktop/*.desktop",
+        "/usr/share/applications/*.desktop",
+        "/usr/local/share/applications/*.desktop",
+        "/var/lib/flatpak/exports/share/applications/*.desktop",
+        "~/.local/share/flatpak/exports/share/applications/*.desktop",
+        "/var/lib/snapd/desktop/applications/*.desktop"
+      ],
+      "module": "desktop_entries",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution"
+  ]
+}

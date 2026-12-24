@@ -1,0 +1,15 @@
+{
+  "artifact_id": "access_lists",
+  "summary": "Who is let in, or kept out, by name: TCP wrappers, rhosts, cron and at, access.conf, .k5login.",
+  "what": [
+    "Several old mechanisms decide who may connect or sign in by a list in a file: TCP wrappers (`hosts.allow`, `hosts.deny`) for the services built with it, the r-commands' trust files (`hosts.equiv`, `.rhosts`, `.shosts`), pam_access's `access.conf`, Kerberos's `.k5login` in each home, and the allow and deny lists of cron and at.",
+    "Forensickle gives each line that says something, with the program it is for, whether it allows or denies, whom it names, and what it applies to."
+  ],
+  "why": [
+    "A `+ +` line in a `.rhosts` lets any user from any host in without a password; a principal added to root's `.k5login` lets its holder sign in as root with their own Kerberos ticket. Neither shows in `authorized_keys` or the account files.",
+    "A `spawn` or `twist` option in `hosts.allow` runs a command each time someone connects to a wrapped service: a known backdoor."
+  ],
+  "notes": [
+    "Most current systems build sshd without TCP wrappers, so a line there may have no effect; it still shows what someone set."
+  ]
+}

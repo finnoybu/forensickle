@@ -47,8 +47,8 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 39 | 0 | 3 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 75 | 2 | 63 | 29 |
-| UAC artifacts for Linux (350) | 161 | 13 | 151 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 138 | 3 | 100 | 3 |
+| UAC artifacts for Linux (350) | 168 | 13 | 144 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 144 | 3 | 94 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -145,6 +145,15 @@ In the order they are proposed:
    (`boot_config`), every file in `/boot` and on the EFI System
    Partition, hashed (`boot_files`), and what the initramfs is built from
    (`initramfs_config`).
+9. **Other places a program is started from, or a way in kept.** Of the
+   rows marked "maybe" below. Done on 2026-12-24: TCP wrappers, the rsh
+   trust files, cron's and at's lists, `access.conf`, `.k5login` and
+   netgroups (`access_lists`), xinetd and inetd (`inetd_services`),
+   Upstart's jobs and `/etc/inittab` (`init_jobs`), D-Bus's services
+   (`dbus_services`), polkit's rules (`polkit_rules`), application
+   launchers (`desktop_entries`), VNC's settings, start-up scripts,
+   passwords and logged connections (`vnc_config`), and Git's settings
+   and hooks (`git_config`).
 
 ## Velociraptor
 
@@ -232,10 +241,10 @@ things that are not.
 | `Collection.DBConfig` | Not covered, maybe. The settings and logs of MySQL, PostgreSQL, MongoDB, Redis and OpenSearch |
 | `Collection.History` | Covered in part: `shell_history`, `program_histories`, `less_history`, `shell_configs`. Not read: `~/.zhistory`, `~/.nano_history` |
 | `ExtractKthread` | Covered: `process_list`. A kernel thread has no path and descends from pid 2, so one that claims a kernel thread's name and has a path shows |
-| `Collection.NetworkConfig` | Covered in part: `dns_config`, `hosts_file`, `firewall_rules`, and the hostname in `system_info`. Not read: `/etc/hosts.allow` and `/etc/hosts.deny`, and the network settings under `/proc/sys/net` |
+| `Collection.NetworkConfig` | Covered: `dns_config`, `hosts_file`, `firewall_rules`, the hostname in `system_info`, `/etc/hosts.allow` and `/etc/hosts.deny` in `access_lists` (since 2026-12-24), and the settings under `/proc/sys/net` in `kernel_settings` |
 | `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`, `certificate_stores`, `package_sources`, `package_keys`. Not read: the GRUB settings and initrd, sysctl settings, the cron and at allow and deny lists, the rsyslog, syslog-ng and journald settings, xinetd, Samba and NTP settings, the locate database, ACPI tables |
 | `Collection.SysLogs` | Covered in part: `auth_log`, `syslog`, `auditd`, `systemd_journal`, `login_records`, `package_manager_logs`. Not read: sudo's session recordings (`/var/log/sudo-io`), Samba's logs, `ufw.log`, apt's `term.log` |
-| `Collection.UserConfig` | Covered in part: `shell_configs`, `environment_vars`, `authorized_keys`, `known_hosts`, `ssh_config`. Not read: `~/.rhosts`, Chrome's `Preferences`, Jupyter's settings, Signal's files, the Korn shell's files |
+| `Collection.UserConfig` | Covered in part: `shell_configs`, `environment_vars`, `authorized_keys`, `known_hosts`, `ssh_config`, and `~/.rhosts` in `access_lists` (since 2026-12-24). Not read: Chrome's `Preferences`, Jupyter's settings, Signal's files, the Korn shell's files |
 | `Debian.GPGKeys` | Covered: `package_keys`, read from the key files without running `gpg`, with RPM's imported keys too (since 2026-12-23) |
 | `Detection.IncorrectPermissions` | Covered: `file_listing` (full profile) gives every file's owner, group and mode, which are what it checks |
 | `Detection.MemFD` | Covered: `process_list`. A process run from `memfd_create` has `on_disk` false, and the file it runs is still hashed |
@@ -536,12 +545,13 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/discord`, `files/applications/microsoft_teams`, `files/applications/signal`, `files/applications/skype`, `files/applications/slack`, `files/applications/telegram`, `files/applications/thunderbird`, `files/applications/viber` | Not covered, maybe: messaging and mail, mostly caches and databases taken whole |
 | `files/applications/dropbox` | macOS and Windows only: `dropbox_metadata` |
 | `files/applications/gedit`, `files/applications/gnome_text_editor`, `files/applications/geany`, `files/applications/libreoffice_mru`, `files/applications/wps_office_mru`, `files/applications/vlc` | Not covered, maybe: the recent files of editors, office programs and players |
-| `files/applications/git` | Not covered, maybe: Git's settings and the hooks of every repository. Git's stored passwords are read, in `credential_files` |
+| `files/applications/git` | Covered in part: `git_config`, the settings and hooks of the repositories under the homes, `/srv`, `/opt` and `/var/www` (since 2026-12-24). UAC searches the whole disk for repositories |
 | `files/applications/google_earth`, `files/applications/steam` | Not covered, low |
 | `files/applications/jenkins` | Not covered, maybe |
 | `files/applications/lesshst` | Covered: `less_history`. `~/.local/share/lesshst` is not looked for; `~/.lesshst` and `~/.local/state/lesshst` are |
 | `files/applications/mail`, `files/applications/screen` | Not covered, low: settings files |
-| `files/applications/meshagent`, `files/applications/nomachine`, `files/applications/rustdesk`, `files/applications/screenconnect`, `files/applications/splashtop`, `files/applications/thinlinc`, `files/applications/vnc` | Not covered, maybe: remote access. VNC's `xstartup` runs at each session and can be used to stay on the machine |
+| `files/applications/meshagent`, `files/applications/nomachine`, `files/applications/rustdesk`, `files/applications/screenconnect`, `files/applications/splashtop`, `files/applications/thinlinc` | Not covered, maybe: remote access |
+| `files/applications/vnc` | Covered: `vnc_config`, with the start-up script, the password decoded and the connections logged (since 2026-12-24) |
 | `files/applications/mongodb`, `files/applications/php`, `files/applications/ruby`, `files/applications/nano` | Not covered, maybe: the history files of the MongoDB shell, PHP, irb and nano |
 | `files/applications/mysql`, `files/applications/nodejs`, `files/applications/postgresql`, `files/applications/redis`, `files/applications/sqlite`, `files/applications/viminfo`, `files/applications/wget` | Covered: `program_histories` |
 | `files/applications/python` | Covered in part: `program_histories` reads `~/.python_history`. Python's start-up hooks (`.pth` files, `sitecustomize.py`, `usercustomize.py`), which run each time Python starts, are not read |
@@ -586,9 +596,9 @@ or a database, but that is not counted as covering anything here.
 | `files/system/aws_ssm_agent`, `files/system/azure_vm_agent` | Covered: `cloud_agents`, the agents' logs and settings, and the scripts and output of commands sent from the cloud, with SSM's records of each run (since 2026-12-23) |
 | `files/system/boot` | Covered: `boot_config` (GRUB's settings, menu, environment and scripts) and `boot_files` (every file in `/boot`, hashed), since 2026-12-24 |
 | `files/system/cloud_init` | Covered in part: `cloud_init`, the user and vendor data of each instance, what cloud-config asks for, the scripts cloud-init runs, its settings and the NoCloud seed (since 2026-12-23). Its logs are not read |
-| `files/system/dbus`, `files/system/polkit` | Not covered, maybe: services D-Bus starts on request, and who polkit lets do what; each can be used to stay on the machine |
+| `files/system/dbus`, `files/system/polkit` | Covered in part: `dbus_services`, every service file of the system and session buses, and `polkit_rules`, its rules and .pkla files (since 2026-12-24). Not read: the buses' own policies in `/etc/dbus-1`, and the defaults polkit's actions declare |
 | `files/system/dracut` | Covered: `initramfs_config` (since 2026-12-24), dracut's settings and every file of its modules, hashed |
-| `files/system/desktop` | Not covered, maybe: `.desktop` files anywhere in a home folder. Those in the autostart folders are read, in `xdg_autostart` |
+| `files/system/desktop` | Covered in part: `desktop_entries` reads those in each home's applications folder and on its Desktop (since 2026-12-24), and `xdg_autostart` those in the autostart folders. UAC takes any `.desktop` file in a home folder |
 | `files/system/dev_shm`, `files/system/run_shm` | Covered in part: `file_listing` lists `/dev/shm`, `/run/shm` and a `/tmp` held in memory, with every program in them hashed (since 2026-12-23). The files are not taken |
 | `files/system/efi` | Covered: `boot_files` (since 2026-12-24) lists and hashes every file on the EFI System Partition where it is mounted |
 | `files/system/etc` | Covered in part: some 30 artifacts read the files of `/etc` they are about (accounts, sudo, PAM, SSH, cron, systemd, firewall, DNS, modules and others). The folder is not taken whole |
@@ -597,12 +607,12 @@ or a database, but that is not counted as covering anything here.
 | `files/system/kubernetes` | Covered: `kubernetes_manifests`, the static pods of kubeadm, k3s and RKE2 and the manifests k3s and RKE2 apply at start, and `kubelet_config`, the kubelet's settings (`config.yaml`, `kubeadm-flags.env`, k3s's and RKE2's `kubelet.conf.d` and own settings) (since 2026-12-23) |
 | `files/system/linux_mru` | Covered: `recently_used`, from `~/.local/share/recently-used.xbel`. UAC looks anywhere in the home folder |
 | `files/system/networkmanager` | Covered: `network_history` |
-| `files/system/rhosts` | Not covered, maybe |
+| `files/system/rhosts` | Covered: `access_lists` (since 2026-12-24) |
 | `files/system/systemd` | Covered in part: `systemd_services`, `systemd_timers`, the units that run programs and the links that enable them, from every folder. Not read: systemd's own settings files, `~/.local/share/systemd`, and logind's sessions in `/run/systemd/sessions` |
 | `files/system/tmp`, `files/system/var_tmp` | Covered in part: `file_listing` (full profile) lists them with the hashes of any program, where they are on the machine's own volumes; a `/tmp` that is a volume of its own (tmpfs) is not listed. The files are not taken |
 | `files/system/trash`, `files/system/trash_info` | Covered: `freedesktop_trash` |
 | `files/system/udev` | Covered: `udev_rules`, each rule of each file, with the programs it runs and which file replaces another (since 2026-12-23) |
-| `files/system/upstart` | Not covered, maybe |
+| `files/system/upstart` | Covered: `init_jobs` (since 2026-12-24) |
 | `files/system/utmp` | Covered: `login_records` |
 | `files/system/var_spool` | Covered in part: `cron_jobs`, `at_jobs`. Mail and print spools are not read |
 | `files/system/vyatta`, `system/show` | Not covered, low: VyOS |
@@ -797,7 +807,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 161 (56 of them in part) / Windows or macOS only 13 / Not covered 151 / Out of scope 25.
+Counts (350 items): Covered 168 (60 of them in part) / Windows or macOS only 13 / Not covered 144 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -876,7 +886,7 @@ covered, and are left out of the counts.
 | `AptitudeLogFiles` | Not covered, low: aptitude's log, rarely present |
 | `APTSources` | Covered: `package_sources` (since 2026-12-23) |
 | `APTTrustKeys` | Covered: `package_keys` (since 2026-12-23) |
-| `CronAtAllowDenyFiles` | Not covered, maybe: who may use cron and at |
+| `CronAtAllowDenyFiles` | Covered: `access_lists` (since 2026-12-24) |
 | `DebianPackagesLogFiles` | Covered in part: `package_manager_logs` reads `dpkg.log` and apt's `history.log`. apt's `term.log` is not read |
 | `DebianPackagesStatus` | Covered: `installed_packages` |
 | `DebianVersion` | Not covered, low: the same facts come from `/etc/os-release` in `system_info` |
@@ -885,7 +895,7 @@ covered, and are left out of the counts.
 | `FreeDesktopTrashInfoFiles`, `FreeDesktopTrashFiles` | Covered: `freedesktop_trash` |
 | `GnomeTracker` | Not covered, maybe: GNOME's index of files |
 | `GTKRecentlyUsedDatabase` | Covered: `recently_used` |
-| `HostAccessPolicyConfiguration` | Not covered, maybe: TCP wrappers' allow and deny lists |
+| `HostAccessPolicyConfiguration` | Covered: `access_lists`, with the commands `spawn` and `twist` run (since 2026-12-24) |
 | `IPTablesRules` | Covered: `firewall_state` (since 2026-12-23) |
 | `KernelModules` | Covered in part: `kernel_modules` reads `/etc/modprobe.d`. The old `/etc/modules.conf` is not read |
 | `LessHistoryFile` | Covered: `less_history` |
@@ -937,17 +947,18 @@ covered, and are left out of the counts.
 | `LinuxTimezoneFile` | Covered: `system_info`, as `time_zone` |
 | `LinuxUdevRules` | Covered: `udev_rules` (since 2026-12-23) |
 | `LinuxUtmpFiles` | Covered: `login_records` |
-| `LinuxXinetd` | Not covered, maybe: services xinetd starts on a connection |
+| `LinuxXinetd` | Covered: `inetd_services` (since 2026-12-24) |
 | `ListProcessesPsCommand` | Covered: `process_list` |
 | `LoadedKernelModules` | Covered: `kernel_modules`, from `/proc/modules`, which `lsmod` prints |
 | `LocateDatabase` | Not covered, maybe: the names of every file at the last `updatedb` run, removed ones included |
-| `LoginPolicyConfiguration` | Covered in part: `local_accounts` (`passwd`, `shadow`) and `dns_config` (`nsswitch.conf`). Not read: `/etc/netgroup`, `/etc/security/access.conf`, `/root/.k5login` |
+| `LoginPolicyConfiguration` | Covered: `local_accounts` (`passwd`, `shadow`), `dns_config` (`nsswitch.conf`), and `access_lists` (`/etc/netgroup`, `/etc/security/access.conf`, `/root/.k5login`) (since 2026-12-24) |
 | `MySQLHistoryFile` | Covered: `program_histories` |
 | `NanoHistoryFile` | Not covered, low: nano's search and replace strings |
-| `NetgroupConfiguration`, `NtpConfFile`, `PCIDevicesInfoFiles` | Not covered, low |
+| `NetgroupConfiguration` | Covered: `access_lists` (since 2026-12-24) |
+| `NtpConfFile`, `PCIDevicesInfoFiles` | Not covered, low |
 | `PostgreSQLHistoryFile` | Covered: `program_histories`. `~` reaches every home folder in `/etc/passwd`, so the `postgres` account's is read |
 | `PythonHistoryFile` | Covered: `program_histories` |
-| `RHostsFile` | Not covered, maybe: hosts and users allowed in by `rsh` without a password |
+| `RHostsFile` | Covered: `access_lists` (since 2026-12-24) |
 | `SambaLogFiles` | Not covered, maybe: Samba's logs of who connected to shares |
 | `SecretsServiceDatabaseFile` | Not covered, maybe: SSSD's store of secrets |
 | `SQLiteHistoryFile` | Covered: `program_histories` |
@@ -993,9 +1004,9 @@ covered, and are left out of the counts.
 | `TriageInteractiveActivity` | Group: covered `FreeDesktopTrashInfoFiles`, `GTKRecentlyUsedDatabase`, `ThumbnailCacheFolder`, `Viminfo`, `WgetHSTSdatabase`; 6 of its 11 members are not |
 | `TriageNetwork` | Group: covered `DNSResolvConfFile`, `LinuxHostnameFile`, `UFWConfigFiles`, `UnixHostsFile`; 7 of its 11 members are not |
 | `TriagePersistence` | Group: all its members are covered (`AnacronFiles` in part) |
-| `TriageSystemConfiguration` | Group: covered `DebianPackagesStatus`, `KernelModules` (in part), `LinuxFstab`, `LinuxLoaderSystemPreloadFile`, `LinuxLocalTime`, `LinuxLSBInit` (in part), `LinuxNetworkManager` (in part), `LinuxPamConfigs`, `LinuxPasswdFile`, `LinuxProcMounts`, `LinuxSystemdOSRelease`, `LinuxTimezoneFile`, `LoginPolicyConfiguration` (in part), `NfsExportsFile`, `SshdConfigFile`, `SSHHostPubKeys`, `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixSudoersConfigurationFile`; 33 of its 54 members are not |
+| `TriageSystemConfiguration` | Group: covered `APTSources`, `APTTrustKeys`, `CronAtAllowDenyFiles`, `DebianPackagesStatus`, `KernelModules` (in part), `LinuxASLREnabled`, `LinuxCACertificates`, `LinuxFstab`, `LinuxGrubConfiguration`, `LinuxInitrdFiles` (in part), `LinuxKernelBootloader`, `LinuxKernelModuleRestrictions`, `LinuxKernelModuleTaintStatus`, `LinuxLoaderSystemPreloadFile`, `LinuxLocalTime`, `LinuxLSBInit` (in part), `LinuxNetworkManager` (in part), `LinuxPamConfigs`, `LinuxPasswdFile`, `LinuxProcMounts`, `LinuxRestrictedDmesgReadPrivileges`, `LinuxRestrictedKernelPointerReadPrivileges`, `LinuxSecureFsLinks`, `LinuxSecureSuidCoreDumps`, `LinuxSysctlConfigurationFiles`, `LinuxSystemdOSRelease`, `LinuxTimezoneFile`, `LinuxXinetd`, `LoginPolicyConfiguration`, `NetgroupConfiguration`, `NfsExportsFile`, `SshdConfigFile`, `SSHHostPubKeys`, `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixSudoersConfigurationFile`, `YumSources`; 17 of its 56 members are not, two of them Windows registry files |
 | `TriageSystemLogs` | Group: covered `DebianPackagesLogFiles` (in part), `LinuxAuditLogs`, `LinuxAuthLogs`, `LinuxCronLogs`, `LinuxDaemonLogFiles`, `LinuxKernelLogFiles`, `LinuxLastlogFile`, `LinuxMessagesLogFiles`, `LinuxSysLogFiles`, `LinuxSystemdJournalLogs`, `LinuxUtmpFiles`, `LinuxWtmp`, `UnixUtmpFile`; 3 of its 16 members are not |
-| `TriageUserConfiguration` | Group: covered `BashShellConfigurationFile`, `CShellConfigurationFile` (in part), `FishShellConfigurationFile`, `RootUserShellConfigs` (in part), `ShellProfileFile`, `SSHAuthorizedKeysFiles`, `SSHKnownHostsFiles`, `SshUserConfigFile`, `ZShellConfigurationFile`; 7 of its 16 members are not |
+| `TriageUserConfiguration` | Group: covered `BashShellConfigurationFile`, `CShellConfigurationFile` (in part), `FishShellConfigurationFile`, `RHostsFile`, `RootUserShellConfigs` (in part), `ShellProfileFile`, `SSHAuthorizedKeysFiles`, `SSHKnownHostsFiles`, `SshUserConfigFile`, `ZShellConfigurationFile`; 6 of its 16 members are not |
 | `TriageWebBrowserExtensions` | Group: none of its members is read on Linux |
 | `CupsJobCacheFile` | macOS only: `print_jobs` |
 | `UnixGroupsFile` | Covered: `local_groups` |
@@ -1007,8 +1018,8 @@ covered, and are left out of the counts.
 | `UnixUsersGroups` | Group: all its members are covered |
 | `UnixUtmpFile` | Covered: `login_records` |
 | `UserDownloadsDirectory` | Out of scope: a whole folder of a user's files |
-| `VNCPasswordFile` | Not covered, maybe: a VNC server's password, stored weakly |
-| `VNCPassword` | Group: none of its members is read on Linux |
+| `VNCPasswordFile` | Covered: `vnc_config`, with the password decoded (since 2026-12-24) |
+| `VNCPassword` | Group: covered `VNCPasswordFile`; its other member is a Windows registry value |
 | `BrowserCache` | Group: covered `ChromiumBasedBrowsersCache`, `FirefoxCache`; its other members are of Internet Explorer and Safari |
 | `BrowserHistory` | Group: covered `ChromiumBasedBrowsersHistoryDatabaseFile` (in part), `FirefoxHistory`; 2 of its 4 members are not |
 | `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage` | Not covered, maybe: the browsers' other stores |
@@ -1081,4 +1092,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 138 (117 whole, 21 in part) / Windows or macOS only 3 / Not covered 100 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 144 (124 whole, 20 in part) / Windows or macOS only 3 / Not covered 94 / Out of scope 3. Groups, not counted: 24.

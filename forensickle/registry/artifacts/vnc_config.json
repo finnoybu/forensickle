@@ -1,0 +1,36 @@
+{
+  "artifact_id": "vnc_config",
+  "display_name": "VNC",
+  "category": "Remote Access",
+  "description": "How the VNC servers on a Linux machine are set up, who connected, and their passwords: each person's start-up script (xstartup, run at every start of their server), settings, password file (decoded: VNC's key is the same everywhere and published) and the connections and failed sign-ins their servers logged, with the machine's TigerVNC settings and its map of displays to users. A server that asks no password is marked.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.vnc/xstartup",
+        "~/.vnc/config",
+        "~/.vnc/passwd",
+        "~/.vnc/*.log",
+        "~/.config/tigervnc/xstartup",
+        "~/.config/tigervnc/config",
+        "~/.config/tigervnc/passwd",
+        "~/.config/tigervnc/*.log",
+        "~/.local/state/tigervnc/*.log",
+        "/etc/tigervnc/vncserver.users",
+        "/etc/tigervnc/vncserver-config-defaults",
+        "/etc/tigervnc/vncserver-config-mandatory"
+      ],
+      "module": "vnc_config",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "lateral_movement",
+    "network_activity",
+    "credential_access",
+    "persistence"
+  ]
+}

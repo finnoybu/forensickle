@@ -1,0 +1,59 @@
+{
+  "artifact_id": "git_config",
+  "row": "One row for each setting and each hook.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/home/ada/src/lab/.git/config"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "config"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "scope": {
+      "description": "`system` (/etc/gitconfig), `global` (a person's own) or `repository`.",
+      "example": "repository"
+    },
+    "repository": {
+      "description": "The repository's folder: the working folder, or a bare repository's own.",
+      "example": "/home/ada/src/lab"
+    },
+    "form": {
+      "description": "`setting` or `hook`.",
+      "example": "setting"
+    },
+    "setting": {
+      "description": "A setting's full name as `git config --list` writes it (`remote.origin.url`), or a hook's name (`pre-commit`).",
+      "example": "remote.origin.url"
+    },
+    "value": {
+      "description": "A setting's value as stored, quotes and escapes read; a hook's text whole.",
+      "example": "https://example.invalid/lab.git"
+    },
+    "concern": {
+      "description": "For a setting: hooks run from another folder (`core.hooksPath`), a program run at each status (`core.fsmonitor`), a command in place of ssh, a proxy command, filters on files checked in or out, a shell command given the credentials, an alias that runs a shell command, fetches or pushes sent elsewhere (`url.*.insteadOf`), TLS checks off, every repository trusted (`safe.directory = *`), settings read from another file. For a hook, a line that is a command that runs something from a folder anyone can write to, fetches a script and runs it, runs text decoded from base64, or wires a shell to the network."
+    },
+    "sha256": {
+      "description": "A hook's SHA-256."
+    },
+    "line": {
+      "description": "The line a setting is on.",
+      "example": 6
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

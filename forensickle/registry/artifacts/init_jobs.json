@@ -1,0 +1,29 @@
+{
+  "artifact_id": "init_jobs",
+  "display_name": "Init Jobs (Upstart and inittab)",
+  "category": "Persistence",
+  "description": "What the init systems before systemd start: Upstart's jobs (/etc/init and each user's own), with the events that start and stop them, what they run, whether they are started again when they end, and as whom; and SysV init's /etc/inittab lines, with their runlevels and actions. A job or a respawn line added there keeps a program running on an older server, where a look at systemd's units does not find it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/init/*.conf",
+        "/etc/init/*.override",
+        "~/.config/upstart/*.conf",
+        "~/.init/*.conf",
+        "/etc/xdg/upstart/*.conf",
+        "/usr/share/upstart/sessions/*.conf",
+        "/etc/inittab"
+      ],
+      "module": "init_jobs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution"
+  ]
+}

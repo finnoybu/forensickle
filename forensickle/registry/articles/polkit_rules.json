@@ -1,0 +1,14 @@
+{
+  "artifact_id": "polkit_rules",
+  "summary": "Who polkit lets do what without a password.",
+  "what": [
+    "Polkit decides whether a program run by an ordinary user may ask a privileged service to act: manage units, install packages, mount disks, change the network. Rules in JavaScript (polkit 0.106 and later) or .pkla files (the older local authority, on Ubuntu up to 22.04 and Debian up to 11) say who may, and whether a password is asked.",
+    "Forensickle gives each rules file whole with the actions it names, each .pkla section with its users, actions and answers, and who polkit counts as administrators."
+  ],
+  "why": [
+    "A rule that answers yes to a user or group for every action, or for managing units or packages, gives root without a password and without any line in sudoers. Rules files are small and rarely looked at."
+  ],
+  "notes": [
+    "Whether a rule answers yes is read from its text; a rules file is a program, and what it decides in a given case can depend on more than the text shows."
+  ]
+}
