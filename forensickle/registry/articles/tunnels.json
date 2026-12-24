@@ -2,7 +2,7 @@
   "artifact_id": "tunnels",
   "summary": "The tunnels that make a machine reachable from the internet, or from a private network, through its own outgoing connections.",
   "what": [
-    "ngrok, Cloudflare's cloudflared and Tailscale connect out from the machine to their own service, and carry connections back in along that link. A firewall that stops connections coming in does not stop them.",
+    "ngrok, Cloudflare's cloudflared, Tailscale and VS Code's Remote Tunnels connect out from the machine to their own service, and carry connections back in along that link. A firewall that stops connections coming in does not stop them.",
     "Forensickle reads each tool's settings: which account it is tied to, what on the machine it makes reachable (a web server, SSH, a single port), and at what public name or private address. For Tailscale it reads each signed-in account, whether Tailscale SSH is on, which routes and exit node the machine offers or uses, and what serve or funnel exposes."
   ],
   "why": [

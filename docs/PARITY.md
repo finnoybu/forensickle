@@ -2558,6 +2558,18 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux VS Code Remote Tunnels (2026-12-23)
+
+`tunnels` also reads what `code tunnel` keeps in `~/.vscode/cli`: the
+tunnel it registered (`code_tunnel.json`), its sign-in (`token.json`),
+and the unit `code tunnel service install` writes. The forms are taken
+from the command line's source (`cli/src`). On Ubuntu 24.04 with VS Code
+1.151, `code tunnel user login` with a made-up token wrote a real
+`token.json`, sealed; it is given exactly as stored. Registering a
+tunnel and installing the service need a sign-in GitHub accepts, so
+those two files were checked against made-up ones in the source's form
+only.
+
 ### Linux AI agent skills (2026-12-23)
 
 `ai_agent_skills` reads the skills AI coding agents load. On Ubuntu 24.04

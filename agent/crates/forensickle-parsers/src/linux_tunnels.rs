@@ -25,11 +25,18 @@
 //!   not given; the file travels in the package when the profile collects
 //!   it.
 //!
+//! - VS Code (`~/.vscode/cli`, the older `~/.vscode-cli`): the tunnel
+//!   `code tunnel` registered (`tunnel`, reached at
+//!   `https://vscode.dev/tunnel/<name>`), the sign-in it keeps
+//!   (`credentials`, sealed with a key of the machine's, given as
+//!   stored), and the unit `code tunnel service install` writes
+//!   (`service`).
+//!
 //! Tokens are given as stored, as `credential_files` gives them: they
 //! are what lets someone run the tunnel elsewhere.
 //!
 //! Columns:
-//!   tool                `ngrok`, `cloudflared` or `tailscale`
+//!   tool                `ngrok`, `cloudflared`, `tailscale` or `vscode`
 //!   record              as above
 //!   label               the tunnel's, endpoint's or profile's name or id
 //!   account             the account it is tied to, where the file says
@@ -95,7 +102,9 @@ fn first(value: &Value, names: &[&str]) -> Option<String> {
 }
 
 fn tool_of(path: &str) -> Option<&'static str> {
-    if path.contains("ngrok") {
+    if path.contains("/.vscode") && (path.contains("/cli/") || path.contains("/.vscode-cli/")) {
+        Some("vscode")
+    } else if path.contains("ngrok") {
         Some("ngrok")
     } else if path.contains("cloudflared") {
         Some("cloudflared")
@@ -215,7 +224,7 @@ fn cloudflared_unit(text: &str, new: &dyn Fn(&str) -> Map<String, Value>, out: &
         let Some(command) = line.trim().strip_prefix("ExecStart=") else {
             continue;
         };
-        if !command.contains(" tunnel") {
+        if !command.contains(" tunnel") && !command.contains("\"tunnel\"") {
             continue;
         }
         let mut entry = new("service");
@@ -393,6 +402,49 @@ fn tailscale(state: &Value, new: &dyn Fn(&str) -> Map<String, Value>, out: &mut 
     }
 }
 
+// ---------------------------------------------------------------- VS Code
+
+/// VS Code's command line (`code tunnel`): the tunnel it registered
+/// (`code_tunnel.json`), the sign-in it keeps (`token.json`, sealed with a
+/// key of the machine's unless told not to), and the systemd unit
+/// `code tunnel service install` writes and links.
+fn vscode(name: &str, text: &str, new: &dyn Fn(&str) -> Map<String, Value>, out: &mut Entries) {
+    if name == "code_tunnel.json" {
+        let value: Value = serde_json::from_str(text).unwrap_or(Value::Null);
+        let mut entry = new("tunnel");
+        let label = first(&value, &["name"]);
+        put(
+            &mut entry,
+            "public",
+            json!(label
+                .as_deref()
+                .map(|name| format!("https://vscode.dev/tunnel/{name}"))),
+        );
+        put(&mut entry, "label", json!(label));
+        put(&mut entry, "settings", value);
+        out.push(entry);
+    } else if name.ends_with(".service") {
+        cloudflared_unit(text, new, out);
+    } else if name.starts_with("token") && name.ends_with(".json") {
+        // A JSON string: the credential sealed, or as JSON where sealing
+        // was turned off (`{"p": provider, "a": token, "r": refresh, "e":
+        // expiry}`).
+        let stored = serde_json::from_str::<Value>(text)
+            .ok()
+            .and_then(|value| value.as_str().map(str::to_string))
+            .unwrap_or_else(|| text.trim().to_string());
+        let mut entry = new("credentials");
+        if let Ok(plain) = serde_json::from_str::<Value>(&stored) {
+            put(&mut entry, "token", json!(first(&plain, &["a"])));
+            put(&mut entry, "settings", plain);
+        } else {
+            put(&mut entry, "token", stored);
+            put(&mut entry, "settings", json!({"sealed": true}));
+        }
+        out.push(entry);
+    }
+}
+
 // ------------------------------------------------------------------ parse
 
 fn read(source: &SourceFile, tool: &str, out: &mut Entries) -> Result<(), String> {
@@ -407,6 +459,7 @@ fn read(source: &SourceFile, tool: &str, out: &mut Entries) -> Result<(), String
     let text = text_of(source).map_err(|e| e.to_string())?;
     match tool {
         "ngrok" => ngrok(&crate::linux_credentials::yaml(&text)?, &new, out),
+        "vscode" => vscode(name, &text, &new, out),
         "cloudflared" if name.ends_with(".service") => cloudflared_unit(&text, &new, out),
         "cloudflared" if name == "token" => {
             let mut entry = new("service");
@@ -573,6 +626,38 @@ mod tests {
             assert_eq!(service["label"], "00000000-0000-4000-8000-00000000abcd");
             assert_eq!(service["token"], token.as_str());
         }
+    }
+
+    #[test]
+    fn vscode_tunnel_sign_in_and_service() {
+        let entries = read(&[
+            (
+                "/home/ada/.vscode/cli/code_tunnel.json",
+                r#"{"name":"labtunnel","id":"lab-id","cluster":"use2"}"#,
+            ),
+            ("/home/ada/.vscode/cli/token.json", "\"c2VhbGVkIG1hZGUtdXA=\""),
+            (
+                "/home/ada/.vscode/cli/code-tunnel.service",
+                "[Service]\nType=simple\nExecStart=/usr/share/code/bin/code-tunnel \"--verbose\" \"tunnel\" \"service\" \"internal-run\"\n",
+            ),
+        ]);
+        assert_eq!(entries.len(), 3);
+        let tunnel = entries.iter().find(|e| e["record"] == "tunnel").unwrap();
+        assert_eq!(tunnel["tool"], "vscode");
+        assert_eq!(tunnel["label"], "labtunnel");
+        assert_eq!(tunnel["public"], "https://vscode.dev/tunnel/labtunnel");
+        assert_eq!(tunnel["settings"]["cluster"], "use2");
+        let token = entries
+            .iter()
+            .find(|e| e["record"] == "credentials")
+            .unwrap();
+        assert_eq!(token["token"], "c2VhbGVkIG1hZGUtdXA=");
+        assert_eq!(token["settings"]["sealed"], true);
+        let service = entries.iter().find(|e| e["record"] == "service").unwrap();
+        assert!(service["settings"]["exec_start"]
+            .as_str()
+            .unwrap()
+            .contains("internal-run"));
     }
 
     #[test]

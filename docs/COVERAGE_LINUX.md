@@ -130,8 +130,8 @@ In the order they are proposed:
    cloudflared, Tailscale, rclone, VS Code's remote tunnels and its
    extensions, and the skills AI agents load. Done on 2026-12-23: rclone
    (`credential_files`), ngrok, cloudflared and Tailscale (`tunnels`),
-   VS Code's extensions (`vscode_extensions`), and the agents' skills
-   (`ai_agent_skills`). Still to do: VS Code's Remote Tunnels.
+   VS Code's extensions (`vscode_extensions`) and Remote Tunnels
+   (`tunnels`), and the agents' skills (`ai_agent_skills`).
 7. **Live state not yet read.** The firewall rules loaded in the kernel
    (as against the saved files `firewall_rules` reads), Unix sockets in
    `network_connections`, connection tracking, and loaded eBPF programs
@@ -539,7 +539,7 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/python` | Covered in part: `program_histories` reads `~/.python_history`. Python's start-up hooks (`.pth` files, `sitecustomize.py`, `usercustomize.py`), which run each time Python starts, are not read |
 | `files/applications/rclone` | Covered: `credential_files`, each remote of `rclone.conf` with its password shown as `rclone reveal` does (since 2026-12-23) |
 | `files/applications/teamviewer` | macOS and Windows only: `teamviewer` |
-| `files/applications/vscode` | Covered in part: `vscode_extensions`, the extensions of VS Code, its forks and its servers (since 2026-12-23). The Remote Tunnels' settings and the server's logs are not read |
+| `files/applications/vscode` | Covered in part: `vscode_extensions`, the extensions of VS Code, its forks and its servers, and `tunnels`, the Remote Tunnel `code tunnel` registered with its sign-in and service (since 2026-12-23). The server's logs are not read |
 | `files/applications/zerotier`, `network/zerotier-cli` | Not covered, maybe: ZeroTier's networks and peers |
 | `files/browsers/brave`, `files/browsers/opera` | Covered in part: `brave_history`, `opera_history`, `browser_session_storage`, and since 2026-12-23 the `browser_` artifacts (cookies, saved logins, form data, bookmarks, extensions, sessions, site pictures, suggestions, caches). Brave's Flatpak copy is read; its history is not |
 | `files/browsers/cache` | Covered: `browser_cache` (since 2026-12-23) |
@@ -719,7 +719,8 @@ Out of scope:
   `~/.vscode*/extensions/extensions.json`. A registered tunnel gives
   remote access; the server's logs show Remote-SSH sessions; an extension
   runs as the user. Done in part:
-  `vscode_extensions` since 2026-12-23; the tunnels are not read.
+  `vscode_extensions` and `tunnels` since 2026-12-23; the server's logs
+  are not read.
 - **Web server logs** (`files/logs/apache`, `files/logs/nginx`):
   `/var/log/apache2`, `/var/log/httpd`, `/var/log/nginx`. The requests
   that reached a web shell or an exploited site, the usual way into a

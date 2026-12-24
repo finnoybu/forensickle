@@ -2,7 +2,7 @@
   "artifact_id": "tunnels",
   "display_name": "Tunnels",
   "category": "Remote Access",
-  "description": "The tools that open a Linux machine to the internet or join it to a private network from the inside: ngrok's tunnels and endpoints, Cloudflare tunnels (cloudflared) with their ingress rules, credentials and service tokens, and Tailscale's signed-in accounts, preferences (Tailscale SSH, routes and exit nodes) and what serve or funnel exposes. Each with the account it is tied to, what it makes reachable on the machine, and the public name it is reached at. Tokens are given as stored; private keys are not.",
+  "description": "The tools that open a Linux machine to the internet or join it to a private network from the inside: ngrok's tunnels and endpoints, Cloudflare tunnels (cloudflared) with their ingress rules, credentials and service tokens, Tailscale's signed-in accounts, preferences (Tailscale SSH, routes and exit nodes) and what serve or funnel exposes, and VS Code's Remote Tunnels with the sign-in and service the code command line keeps. Each with the account it is tied to, what it makes reachable on the machine, and the public name it is reached at. Tokens are given as stored; private keys are not.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -16,7 +16,16 @@
         "/etc/cloudflared/*",
         "/usr/local/etc/cloudflared/*",
         "/etc/systemd/system/cloudflared*.service",
-        "/var/lib/tailscale/tailscaled.state"
+        "/var/lib/tailscale/tailscaled.state",
+        "~/.vscode/cli/code_tunnel.json",
+        "~/.vscode/cli/token*.json",
+        "~/.vscode/cli/*-tunnel.service",
+        "~/.vscode-insiders/cli/code_tunnel.json",
+        "~/.vscode-insiders/cli/token*.json",
+        "~/.vscode-insiders/cli/*-tunnel.service",
+        "~/.vscode-cli/code_tunnel.json",
+        "~/.vscode-cli/token*.json",
+        "~/.vscode-cli/*-tunnel.service"
       ],
       "module": "tunnels",
       "source_type": "file"

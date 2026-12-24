@@ -35,11 +35,11 @@
       "example": 317
     },
     "tool": {
-      "description": "`ngrok`, `cloudflared` or `tailscale`.",
+      "description": "`ngrok`, `cloudflared`, `tailscale` or `vscode`.",
       "example": "cloudflared"
     },
     "record": {
-      "description": "ngrok: `agent`, `tunnel`, `endpoint`. cloudflared: `tunnel`, `ingress`, `credentials`, `certificate`, `service`. Tailscale: `profile`, `serve`.",
+      "description": "ngrok: `agent`, `tunnel`, `endpoint`. cloudflared: `tunnel`, `ingress`, `credentials`, `certificate`, `service`. Tailscale: `profile`, `serve`. VS Code: `tunnel`, `credentials`, `service`.",
       "example": "ingress"
     },
     "label": {
@@ -67,7 +67,7 @@
       "example": "ssh"
     },
     "token": {
-      "description": "The token or secret, as stored: ngrok's authtoken, a Cloudflare tunnel's secret, service token or API token. It lets someone run the tunnel from elsewhere.",
+      "description": "The token or secret, as stored: ngrok's authtoken, a Cloudflare tunnel's secret, service token or API token, the VS Code command line's sign-in (sealed with a key of the machine's). It lets someone run the tunnel from elsewhere.",
       "example": "made-up-token"
     },
     "created": {
