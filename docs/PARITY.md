@@ -2558,6 +2558,17 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux packet and raw sockets (2026-12-23)
+
+`raw_sockets` lists the packet and raw sockets open now, from
+`/proc/net/packet`, `raw` and `raw6`, with their holders. On Ubuntu
+24.04, with `tcpdump -i any` running and a raw ICMP socket held open
+beside systemd-networkd's own: each of the four agrees with `ss -0ap`
+and `ss -wap` in kind, frame type or protocol, interface, address, state
+and the process and descriptor holding it. A raw socket bound to an
+interface with `SO_BINDTODEVICE` (`*%ens3` in `ss`) does not say so in
+`/proc`; the filter a packet socket has attached is not given either.
+
 ### Linux Unix sockets (2026-12-23)
 
 `unix_sockets` lists the Unix sockets open now, from `/proc/net/unix`,

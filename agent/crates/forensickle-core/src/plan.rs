@@ -112,6 +112,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "package_keys",
     "kernel_settings",
     "unix_sockets",
+    "raw_sockets",
     "sysctl_config",
     "systemd_journal",
     "syslog",

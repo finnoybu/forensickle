@@ -1,0 +1,16 @@
+{
+  "artifact_id": "raw_sockets",
+  "summary": "The packet and raw sockets open now: what is reading the network below the firewall.",
+  "what": [
+    "A packet socket takes the frames on an interface as they arrive, before the firewall sees them; a raw socket takes and sends IP packets of one protocol. Programs need special rights to open either.",
+    "Forensickle lists each one open when it runs, as `ss -0a` and `ss -wa` do, with the process holding it."
+  ],
+  "why": [
+    "A sniffer recording traffic holds a packet socket for every frame. So do backdoors such as BPFDoor, which listen on no port and wait for a packet with a secret pattern: no port shows open, but the packet socket does.",
+    "Raw ICMP sockets carry tunnels that hide data in pings, and are used by scanners."
+  ],
+  "notes": [
+    "A filter a socket has attached, the BPF program that picks the frames it wants, is not given: the kernel says it only through a netlink query (`ss -0b`).",
+    "Some system services hold such sockets in the ordinary course: systemd-networkd for LLDP and IPv6 neighbour discovery, DHCP clients, keepalived."
+  ]
+}

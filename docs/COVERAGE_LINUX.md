@@ -134,7 +134,8 @@ In the order they are proposed:
    (`tunnels`), and the agents' skills (`ai_agent_skills`).
 7. **Live state not yet read.** The firewall rules loaded in the kernel
    (as against the saved files `firewall_rules` reads), Unix sockets
-   (done on 2026-12-23: `unix_sockets`), connection tracking, and loaded eBPF programs
+   (done on 2026-12-23: `unix_sockets`, and raw and packet sockets in
+   `raw_sockets`), connection tracking, and loaded eBPF programs
    and kernel probes. Some of these need the kernel's own interfaces
    rather than a file, and are the hardest of the list.
 
@@ -619,7 +620,7 @@ or a database, but that is not counted as covering anything here.
 | `network/hostname` | Covered: `system_info` |
 | `network/ifconfig`, `network/ip` | Covered in part: `network_interfaces`, `arp_cache` and `routing_table` (since 2026-12-23). Not read: the routes of tables other than the main one, policy rules, the details of tunnels, and IPsec state. NetworkManager's saved profiles are in `network_history` |
 | `network/lsof` | Covered: `open_files`, `network_connections`, and `unix_sockets`, which gives a Unix socket's name beside its inode |
-| `network/netstat`, `network/ss` | Covered in part: `network_connections`, each TCP and UDP socket with its process. Unix sockets are in `unix_sockets` (since 2026-12-23). Not read: raw and packet sockets (`ss -0` shows the packet sockets sniffers and some backdoors use), routes and interface counts |
+| `network/netstat`, `network/ss` | Covered in part: `network_connections`, each TCP and UDP socket with its process. Unix sockets are in `unix_sockets`, and raw and packet sockets (those sniffers and some backdoors use) in `raw_sockets` (since 2026-12-23); routes in `routing_table`. Not read: interface counts |
 | `network/nfsstat` | Not covered, low |
 | `network/nmcli` | Covered in part: `network_history`, the saved profiles. The devices' state now is not read |
 | `network/procfs_information` | Covered in part: `network_connections` reads the host's own sockets. Those in other network namespaces (containers) are not read |

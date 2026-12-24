@@ -1,0 +1,74 @@
+{
+  "artifact_id": "raw_sockets",
+  "row": "One row for each packet or raw socket and process holding it.",
+  "columns": {
+    "family": {
+      "description": "`packet` (frames on an interface), `raw` or `raw6` (IP packets of one protocol).",
+      "example": "packet"
+    },
+    "type": {
+      "description": "For a packet socket: `raw` (whole frames) or `dgram` (without the link header).",
+      "example": "raw"
+    },
+    "protocol": {
+      "description": "What it takes. A packet socket: the frame type, `all` for every frame (a sniffer), `ip`, `ipv6`, `arp`, `lldp`, or the number in hexadecimal. A raw socket: the IP protocol, `icmp`, `ipv6-icmp`, `tcp`, `udp`, or the number.",
+      "example": "all"
+    },
+    "interface": {
+      "description": "The interface a packet socket is bound to. Empty for every interface.",
+      "example": "ens3"
+    },
+    "running": {
+      "description": "Whether a packet socket is taking frames.",
+      "example": true
+    },
+    "local_address": {
+      "description": "The address a raw socket is bound to. Empty where unbound.",
+      "example": "192.0.2.10"
+    },
+    "remote_address": {
+      "description": "The address a raw socket is connected to. Empty where not.",
+      "example": null
+    },
+    "state": {
+      "description": "A raw socket's state, as `ss` gives it.",
+      "example": "UNCONN"
+    },
+    "uid": {
+      "description": "The account, by number, that opened it.",
+      "example": 0
+    },
+    "inode": {
+      "description": "The kernel's number for the socket, by which `/proc/<pid>/fd` names it.",
+      "example": 26419
+    },
+    "pid": {
+      "description": "The process holding it. A socket held by several processes has a row for each.",
+      "example": 4242
+    },
+    "fd": {
+      "description": "The process's descriptor number for it.",
+      "example": 3
+    },
+    "process_name": {
+      "description": "The holding process's name.",
+      "example": "tcpdump"
+    },
+    "process_path": {
+      "description": "The holding process's program.",
+      "example": "/usr/bin/tcpdump"
+    },
+    "command_line": {
+      "description": "The holding process's command line.",
+      "example": "tcpdump -i any -w /tmp/x.pcap"
+    },
+    "process_parent_pid": {
+      "description": "The holding process's parent.",
+      "example": 1
+    },
+    "process_user": {
+      "description": "The account the holding process runs as.",
+      "example": "root"
+    }
+  }
+}

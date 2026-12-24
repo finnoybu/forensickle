@@ -104,7 +104,7 @@ fn line(text: &str) -> Option<Socket> {
 }
 
 /// Each socket inode, with the processes and descriptors that hold it.
-fn holders() -> HashMap<u64, Vec<(u32, u32)>> {
+pub(crate) fn holders() -> HashMap<u64, Vec<(u32, u32)>> {
     let mut held: HashMap<u64, Vec<(u32, u32)>> = HashMap::new();
     let Ok(processes) = std::fs::read_dir("/proc") else {
         return held;

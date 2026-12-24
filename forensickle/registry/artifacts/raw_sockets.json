@@ -1,0 +1,22 @@
+{
+  "artifact_id": "raw_sockets",
+  "display_name": "Packet and Raw Sockets",
+  "category": "Network",
+  "description": "The packet and raw sockets open now on a Linux machine, as ss -0a and ss -wa list them, with the processes holding each: what frames or IP protocol each takes, on which interface, and whether it is taking them. Sniffers open packet sockets, and so do backdoors that wait for a magic packet without listening on a port; tunnels and scanners use raw ICMP sockets.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "raw_sockets",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "system_state",
+    "persistence"
+  ]
+}
