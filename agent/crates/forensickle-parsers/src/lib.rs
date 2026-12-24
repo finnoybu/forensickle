@@ -161,6 +161,7 @@ mod ntfs_indexes;
 mod ntfs_logfile;
 mod ntfs_security;
 mod office;
+mod office_macros;
 mod ollama;
 mod onedrive;
 mod plist;
@@ -783,6 +784,7 @@ static PARSERS: &[&dyn Parser] = &[
     &network_history::NetworkHistory,
     &windows_search_index::WindowsSearchIndex,
     &wmi_repository::WmiRepository,
+    &office_macros::OfficeMacros,
     &srum::PROCESSOR_TIME,
     &srum::SIZE_IN_BYTES,
     &srum::TOTAL_USED,

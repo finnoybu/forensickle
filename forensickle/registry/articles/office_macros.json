@@ -1,0 +1,21 @@
+{
+  "artifact_id": "office_macros",
+  "summary": "The small programs, called macros, stored inside Word, Excel and PowerPoint documents: what each one is, whether it starts by itself, and its text.",
+  "what": [
+    "An Office document can carry a program written in a language called VBA. Such a program is a macro. A macro can do almost anything the person who opens the document can do: run other programs, fetch files from the internet, change files. Office asks before it runs one in a document from elsewhere, and a person can say yes.",
+    "Forensickle looks at the documents in the places a harmful one usually lands or hides: each person's Downloads, Desktop and Documents folders, the folder Outlook opens attachments from, and the folders Office loads templates and add-ins from each time it starts. For every document that carries macros it gives one row for each part of the program, called a module, with its size, a fingerprint of its text and the text itself."
+  ],
+  "why": [
+    "A document with a macro is one of the most common ways an attack begins. The row tells you at once whether a module has a procedure Office runs by itself, for example when the document is opened, and which words in it reach beyond the document, such as starting a program or downloading a file.",
+    "A macro in a template or add-in folder runs every time Word or Excel starts, so it is also a way to stay on a machine. A file there that nobody remembers adding deserves a close look.",
+    "Read together with Office Trusted Documents, which says for which documents a person pressed Enable Content, it shows both what a macro could do and whether it was allowed to."
+  ],
+  "notes": [
+    "A document with no macros gives no row. The notes under the table say how many documents were looked at.",
+    "Only the folders listed above are searched, not the whole disk. In Documents only the file types that exist to carry macros are looked at, and only three folders deep.",
+    "The text shown is the text stored in the document. Office also keeps a prepared copy of the program beside it and may run that copy. A document can be altered so that the two differ, and then the text shown is not what runs.",
+    "An older kind of macro, written as formulas in a hidden Excel sheet, is not read.",
+    "A password on the macro project does not hide the text. It is shown all the same.",
+    "The documents themselves are kept in the package."
+  ]
+}

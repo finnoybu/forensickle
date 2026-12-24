@@ -100,11 +100,11 @@ tools' own lists of what they read:
 - **SQLECmd maps:** 33 of 73, all for other vendors' programs: Dropbox
   (11), the older Google Drive client (4), Bitdefender (4), TeraCopy (2)
   and one each for twelve more.
-- **Velociraptor:** 17 of 205 not covered and 1 raw only. Memory (4:
+- **Velociraptor:** 16 of 205 not covered and 1 raw only. Memory (4:
   acquisition, threads, the memory map of a process, physical memory
   ranges). Recovering what was deleted (3: deleted files, change journal
   records carved from free space, searching shadow copies). Package
-  managers and one sync client (3: Chocolatey, WinGet, MegaSync). Office macros, NTFS extended
+  managers and one sync client (3: Chocolatey, WinGet, MegaSync). NTFS extended
   attributes, catalog files, the domain role, Recall, UEFI and two
   views of event tracing (one each).
 - **Forensickle's own artifacts collected and not parsed:** 5.
@@ -119,7 +119,7 @@ Recommended for what is left, 2026-12-06. Nothing here is decided:
   since nothing is decrypted.
 - **Later.** Worth doing, and each a project of its own: reading files
   out of shadow copies and searching them; recovering deleted files and
-  carving change journal records; Office macros; Dropbox, once it is
+  carving change journal records; Dropbox, once it is
   known what its current client leaves readable; Recall, UEFI and
   catalog files.
 - **To be decided, not scheduled.** Memory: acquisition, threads, a
@@ -832,7 +832,7 @@ listed at the end, by group, as out of scope.
 | Applications.TeamViewer.Incoming | Covered: `teamviewer` |
 | Applications.IISLogs | Covered: `iis_logs` |
 | Applications.ChocolateyPackages, Applications.WinGet, Applications.MegaSync | Not covered |
-| Applications.OfficeMacros | Not covered |
+| Applications.OfficeMacros | Covered: `office_macros`, in the folders it names and not the whole disk. Macros written as formulas in a sheet are not read |
 
 ### Event logs
 
