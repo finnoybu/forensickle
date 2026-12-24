@@ -2558,6 +2558,15 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux file listing: folders held in memory (2026-12-23)
+
+`file_listing` stayed on the machine's disk volumes and kept out of
+`/dev`, so it passed over `/dev/shm` and, where `/tmp` is a tmpfs (Debian
+13, Fedora), `/tmp`: the usual places a dropped program is left. Both
+are listed now. On Debian 13, with a program copied into each, the
+entries under `/dev/shm`, `/tmp` and `/var/tmp` agree with
+`find -xdev` (25 of 25), and both copies are hashed as `/usr/bin/true`.
+
 ### Linux kubelet settings (2026-12-23)
 
 `kubelet_config` reads the kubelet's settings files, flags files, and

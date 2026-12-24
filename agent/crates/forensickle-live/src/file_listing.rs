@@ -10,7 +10,9 @@
 //! looked up by its hash, whether or not it has run. Other volumes, the
 //! system's pseudo file systems and the volumes of snapshots and
 //! virtual memory are left alone, and on macOS a folder reached twice
-//! through a firmlink is listed once, by the path people use.
+//! through a firmlink is listed once, by the path people use. On Linux
+//! the folders programs are dropped in are listed wherever they are,
+//! memory included: `/tmp`, `/var/tmp`, `/dev/shm` (and `/run/shm`).
 //!
 //! It is a listing of millions of entries, so it is written as it is
 //! made, and stops at a ceiling with a note. It is for the full profile.
@@ -131,7 +133,13 @@ impl Scope {
         let places: &[&str] = if cfg!(target_os = "macos") {
             &["/", "/System/Volumes/Data"]
         } else {
-            &["/", "/home", "/boot", "/var", "/usr", "/opt", "/srv"]
+            // The folders programs are left in, often in memory (a
+            // tmpfs) and so on no volume of the machine's: `/tmp` (in
+            // memory on Debian 13 and Fedora), `/var/tmp`, `/dev/shm`.
+            &[
+                "/", "/home", "/boot", "/var", "/usr", "/opt", "/srv", "/tmp", "/var/tmp",
+                "/dev/shm",
+            ]
         };
         for place in places {
             if let Ok(about) = std::fs::metadata(place) {
@@ -147,8 +155,25 @@ impl Scope {
                 }
             }
         }
+        let mut roots = vec![PathBuf::from("/")];
+        if cfg!(target_os = "linux") {
+            // In `/dev` and `/run`, which are not gone into; `/run/shm`
+            // only where it is a folder of its own and not a link to
+            // `/dev/shm`.
+            for place in ["/dev/shm", "/run/shm"] {
+                let own = std::fs::symlink_metadata(place)
+                    .map(|about| about.is_dir())
+                    .unwrap_or(false);
+                if own {
+                    if let Ok(about) = std::fs::metadata(place) {
+                        devices.insert(about.dev());
+                    }
+                    roots.push(PathBuf::from(place));
+                }
+            }
+        }
         Scope {
-            roots: vec![PathBuf::from("/")],
+            roots,
             skipped,
             devices: Some(devices),
             most: MOST,

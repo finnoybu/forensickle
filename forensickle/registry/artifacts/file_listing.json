@@ -2,7 +2,7 @@
   "artifact_id": "file_listing",
   "display_name": "File Listing",
   "category": "File System",
-  "description": "Every file, folder and link on the machine's own volumes, as the file system has them now: where each is, what it is, how big, its four times, who owns it, its permissions and flags, and what a link leads to. A file that may be run, or is named as a library or a Windows program is, and is a program by its first bytes is hashed, so any program on the machine can be looked up by its hash whether or not it has run. Other volumes and the system's pseudo file systems are left alone, and on macOS a folder a firmlink reaches is listed once. Millions of entries, written as they are made, stopping at ten million entries with a note; for the Full profile.",
+  "description": "Every file, folder and link on the machine's own volumes, as the file system has them now: where each is, what it is, how big, its four times, who owns it, its permissions and flags, and what a link leads to. A file that may be run, or is named as a library or a Windows program is, and is a program by its first bytes is hashed, so any program on the machine can be looked up by its hash whether or not it has run. Other volumes and the system's pseudo file systems are left alone, and on macOS a folder a firmlink reaches is listed once. On Linux the folders programs are dropped in are listed even when held in memory: /tmp, /var/tmp and /dev/shm. Millions of entries, written as they are made, stopping at ten million entries with a note; for the Full profile.",
   "can_parse": true,
   "can_retain": false,
   "parse_location": "client",

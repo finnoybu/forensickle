@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 70 | 2 | 68 | 29 |
-| UAC artifacts for Linux (350) | 152 | 13 | 160 | 25 |
+| UAC artifacts for Linux (350) | 154 | 13 | 158 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 127 | 3 | 111 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -581,7 +581,7 @@ or a database, but that is not counted as covering anything here.
 | `files/system/cloud_init` | Covered in part: `cloud_init`, the user and vendor data of each instance, what cloud-config asks for, the scripts cloud-init runs, its settings and the NoCloud seed (since 2026-12-23). Its logs are not read |
 | `files/system/dbus`, `files/system/dracut`, `files/system/polkit` | Not covered, maybe: services D-Bus starts on request, initramfs modules, and who polkit lets do what; each can be used to stay on the machine |
 | `files/system/desktop` | Not covered, maybe: `.desktop` files anywhere in a home folder. Those in the autostart folders are read, in `xdg_autostart` |
-| `files/system/dev_shm`, `files/system/run_shm` | Not covered, worth adding: `file_listing` does not go into `/dev` or `/run` |
+| `files/system/dev_shm`, `files/system/run_shm` | Covered in part: `file_listing` lists `/dev/shm`, `/run/shm` and a `/tmp` held in memory, with every program in them hashed (since 2026-12-23). The files are not taken |
 | `files/system/efi` | Not covered, maybe: `file_listing` does not go into the EFI System Partition, which is a volume of its own |
 | `files/system/etc` | Covered in part: some 30 artifacts read the files of `/etc` they are about (accounts, sudo, PAM, SSH, cron, systemd, firewall, DNS, modules and others). The folder is not taken whole |
 | `files/system/gvfs_metadata`, `files/system/tracker`, `files/system/kactivitymanagerd` | Not covered, maybe: what GNOME and KDE keep of files used |
@@ -789,7 +789,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 152 (54 of them in part) / Windows or macOS only 13 / Not covered 160 / Out of scope 25.
+Counts (350 items): Covered 154 (56 of them in part) / Windows or macOS only 13 / Not covered 158 / Out of scope 25.
 
 ## ForensicArtifacts
 
