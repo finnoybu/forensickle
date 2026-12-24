@@ -373,7 +373,10 @@ impl LiveCollector for PackageFileChanges {
     }
 }
 
-#[cfg(test)]
+// Unix only: the fixture writes package lists that name files by
+// absolute Unix paths under the temp folder, which on Windows is a
+// drive path that cannot be written that way.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
