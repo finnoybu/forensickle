@@ -108,6 +108,8 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "software_packages",
     "package_sources",
     "package_keys",
+    "kernel_settings",
+    "sysctl_config",
     "systemd_journal",
     "syslog",
     "auth_log",

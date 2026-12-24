@@ -1,0 +1,15 @@
+{
+  "artifact_id": "kernel_settings",
+  "summary": "How the running Linux kernel is set, value by value.",
+  "what": [
+    "The kernel exposes hundreds of settings under `/proc/sys`: how it handles crashes, memory, networking, security limits and modules. Forensickle gives you each with its value at the moment of collection, as `sysctl -a` does."
+  ],
+  "why": [
+    "Some settings, once changed, help an intruder: `kernel.core_pattern` beginning with `|` runs a program as root each time a program crashes; `kernel.yama.ptrace_scope` at 0 lets any process read another's memory; `net.ipv4.ip_forward` at 1 turns the machine into a router; `kernel.randomize_va_space` at 0 turns off address randomization.",
+    "A change made with `sysctl -w` or by writing to `/proc/sys` is lost at restart and leaves no file. Compared with Sysctl Settings, what is written to be set at start, it shows what was changed while the machine ran."
+  ],
+  "notes": [
+    "Settings whose values change by themselves (counters, random numbers, the kernel's entropy) differ from one collection to the next.",
+    "`sysctl -a` leaves out the settings procps calls deprecated (`base_reachable_time` and `retrans_time`) and those that read as empty; they are listed here. `fs.binfmt_misc` is listed as `sysctl -a` lists it; binfmt_misc Handlers reads it in full."
+  ]
+}

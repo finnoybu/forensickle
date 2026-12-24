@@ -2558,6 +2558,26 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux kernel settings and sysctl files (2026-12-23)
+
+`kernel_settings` gives each setting under `/proc/sys` with its value
+now; `sysctl_config` gives the settings of `/etc/sysctl.conf` and the
+`sysctl.d` folders in the order they are applied, with the one in
+effect for each key. On Debian 13 (1194 settings) and Rocky 9 (1044),
+every setting `sysctl -a` lists is given, with the same value, but for
+counters that move between two readings and values of several lines,
+which `sysctl -a` writes a line at a time. Given here and not by
+`sysctl -a`: those procps calls deprecated (`base_reachable_time`,
+`retrans_time`), those that read as empty, and on Rocky 9 the parallel
+port's `autoprobe`, which `sysctl -a` cannot read. The files' order is
+that of `systemd-sysctl --cat-config`. Each setting in effect has the
+value the kernel has, written in decimal or hex, but for one written to
+a made-up file and not applied; `net.ipv4.ip_forward`, changed live
+with `sysctl -w`, shows only in `kernel_settings`. A first reading took
+`-net.ipv4.conf.all.rp_filter`, with no value, for a setting: in
+`sysctl.d` it keeps the key out of a `*` setting above it, and is marked
+`excluded`.
+
 ### Linux network hook scripts (2026-12-23)
 
 `network_hook_scripts` gives the scripts ifupdown, NetworkManager,

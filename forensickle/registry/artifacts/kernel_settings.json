@@ -1,0 +1,21 @@
+{
+  "artifact_id": "kernel_settings",
+  "display_name": "Kernel Settings",
+  "category": "System and Software",
+  "description": "Each setting of the running Linux kernel under /proc/sys, with its value now, as sysctl -a gives them. A setting changed while the machine runs and not written to a file shows only here: core_pattern set to run a program at each crash, module loading, ptrace limits, IP forwarding, address randomization.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "kernel_settings",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "system_state",
+    "configuration"
+  ]
+}

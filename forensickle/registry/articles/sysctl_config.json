@@ -1,0 +1,15 @@
+{
+  "artifact_id": "sysctl_config",
+  "summary": "The kernel settings a Linux machine is told to apply at every start.",
+  "what": [
+    "Early in each start, systemd-sysctl (or `sysctl --system`) reads `/etc/sysctl.conf` and the files of the `sysctl.d` folders and sets the kernel's settings from them. A file of `/etc/sysctl.d` replaces one of the same name that a package installs, and a later setting of a key wins.",
+    "Forensickle gives you each setting in the order it is applied, marking the one in effect for each key and the files replaced."
+  ],
+  "why": [
+    "A setting written here is made again at every start: `kernel.core_pattern` set to `|` and a program runs that program as root at each crash, a known way to stay on a machine. Others weaken the machine for good, such as turning off address randomization or allowing any process to trace another.",
+    "Set against Kernel Settings, it shows a setting changed while the machine ran, which no file records."
+  ],
+  "notes": [
+    "Packages ship many of these, mostly in `/usr/lib/sysctl.d`; look first at files in `/etc` and at recent ones."
+  ]
+}

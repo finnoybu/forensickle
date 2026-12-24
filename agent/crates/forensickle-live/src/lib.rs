@@ -19,6 +19,7 @@ mod exe;
 mod file_listing;
 mod handles;
 mod linux_network;
+mod linux_kernel_settings;
 mod linux_package_files;
 mod linux_state;
 mod linux_usb;
@@ -261,6 +262,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &linux_network::LinuxRoutes,
     &linux_usb::LinuxUsbDevices,
     &linux_package_files::PackageFileChanges,
+    &linux_kernel_settings::KernelSettings,
     &mac_network::MacInterfaces,
     &mac_network::MacNeighbours,
     &mac_network::RoutingTable,

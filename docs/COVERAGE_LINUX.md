@@ -46,9 +46,9 @@ Each item is one of:
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
-| osquery tables that Linux has (169) | 67 | 2 | 71 | 29 |
-| UAC artifacts for Linux (350) | 136 | 13 | 176 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 113 | 3 | 125 | 3 |
+| osquery tables that Linux has (169) | 68 | 2 | 70 | 29 |
+| UAC artifacts for Linux (350) | 137 | 13 | 175 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 120 | 3 | 118 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -115,8 +115,10 @@ In the order they are proposed:
    of the account files (`local_accounts`, `local_groups`), the SSH
    sign-in files (`shell_configs`), static pods and k3s's manifests
    (`kubernetes_manifests`), `binfmt_misc` handlers (`binfmt_handlers`),
-   udev rules (`udev_rules`), and the scripts network tools run as an
-   interface changes (`network_hook_scripts`).
+   udev rules (`udev_rules`), the scripts network tools run as an
+   interface changes (`network_hook_scripts`), and the kernel's settings,
+   live and as written to be set at start (`kernel_settings`,
+   `sysctl_config`).
 5. **Server logs.** Apache, nginx and Tomcat, the usual record of a
    break-in to a Linux server; and the logs of the AWS and Azure agents,
    which keep the commands run on the machine from the cloud's console.
@@ -417,7 +419,7 @@ tables are counted, though each needs its build option.
 | `sshd_config` | Covered: `ssh_config` |
 | `sudoers` | Covered: `sudoers` |
 | `suid_bin` | Covered: `file_listing` (full profile), whose `mode` keeps the set-user and set-group bits, with every program hashed |
-| `system_controls` | Not covered: worth adding |
+| `system_controls` | Covered: `kernel_settings`, each setting under `/proc/sys` with its value now, and `sysctl_config`, those written to be set at start (since 2026-12-23) |
 | `ulimit_info` | Not covered: low |
 | `usb_devices` | Covered: `usb_devices`, the devices attached now (since 2026-12-23) |
 | `intel_me_info` | Not covered: low |
@@ -480,10 +482,11 @@ Out of scope:
   `/run/sysctl.d/*.conf`. An attacker changes `kernel.core_pattern` (a
   program run as root at each crash), `net.ipv4.ip_forward` (to pivot),
   `kernel.randomize_va_space`, `kernel.yama.ptrace_scope` and the
-  logging settings.
+  logging settings. Done: `kernel_settings` and `sysctl_config` since
+  2026-12-23.
 
-Counts: Covered 67 (14 of them in part) / Windows or macOS only 2 /
-Not covered 71 (6 worth adding, 26 maybe, 39 low) / Out of scope 29.
+Counts: Covered 68 (14 of them in part) / Windows or macOS only 2 /
+Not covered 70 (5 worth adding, 26 maybe, 39 low) / Out of scope 29.
 
 ## UAC
 
@@ -637,7 +640,7 @@ or a database, but that is not counted as covering anything here.
 | `system/binfmt_misc` | Covered: `binfmt_handlers`, the handlers in the kernel and those the `binfmt.d` files register at start (since 2026-12-23) |
 | `system/bpftool`, `system/ebpf` | Not covered, worth adding |
 | `system/chkconfig`, `system/runlevel`, `system/service` | Covered in part: `initd_scripts`, the scripts and their runlevel links. Which run now is not read |
-| `system/coredump` | Covered in part: `crash_reports` reads systemd-coredump's files. `core_pattern`, which can hand each crash to a program, is not read |
+| `system/coredump` | Covered: `crash_reports` reads systemd-coredump's files, and `kernel_settings` gives `kernel.core_pattern`, which can hand each crash to a program (since 2026-12-23) |
 | `system/date`, `system/hwclock` | Not covered, low |
 | `system/efibootmgr`, `system/efivars`, `system/mokutil` | Not covered, maybe: UEFI boot entries, Secure Boot state and enrolled keys |
 | `system/env` | Covered: `process_environment`, every process's |
@@ -654,7 +657,7 @@ or a database, but that is not counted as covering anything here.
 | `system/socket_files` | Covered in part: `file_listing` (full profile) lists sockets as a kind. It does not go into `/run`, where most are |
 | `system/sshd` | Covered in part: `ssh_config` reads the server's files. The settings in effect after defaults and `Match` blocks are not worked out |
 | `system/sudo_lectured` | Not covered, maybe: who has used sudo at least once. When they last did is in `sudo_timestamps` |
-| `system/sysctl` | Not covered, maybe: the kernel's settings |
+| `system/sysctl` | Covered: `kernel_settings` and `sysctl_config` (since 2026-12-23) |
 | `system/systemctl` | Covered in part: `systemd_services`, `systemd_timers`. Which units are loaded and running, and when each timer next runs, are not read |
 | `system/timedatectl` | Covered in part: `system_info` gives the time zone. Whether the clock is kept by the network is not read |
 | `system/ulimit`, `system/vmstat`, `system/free` | Not covered, low: readings of one moment |
@@ -768,7 +771,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 136 (58 of them in part) / Windows or macOS only 13 / Not covered 176 / Out of scope 25.
+Counts (350 items): Covered 137 (57 of them in part) / Windows or macOS only 13 / Not covered 175 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -897,7 +900,7 @@ covered, and are left out of the counts.
 | `LinuxServices` | Group: covered `LinuxLSBInit` (in part), `LinuxSysVInit`, `LinuxSystemdServices`; 1 of its 4 members is not |
 | `LinuxSSDTTables` | Not covered, low: firmware tables |
 | `LinuxSudoReplayLogs` | Not covered, maybe: sudo's recordings of sessions, where it is set to keep them |
-| `LinuxSysctlConfigurationFiles` | Not covered, maybe: kernel settings applied at start-up |
+| `LinuxSysctlConfigurationFiles` | Covered: `sysctl_config`, in the order applied, with the setting in effect for each key (since 2026-12-23) |
 | `LinuxSysLogFiles` | Covered: `syslog` |
 | `LinuxSyslogNgConfigs`, `LinuxSystemdJournalConfig` | Not covered, maybe: where the logs are sent, and what is left out of them |
 | `LinuxSystemdJournalLogs` | Covered: `systemd_journal` |
@@ -936,7 +939,7 @@ covered, and are left out of the counts.
 | `LinuxProcArp` | Covered: `arp_cache` (since 2026-12-23) |
 | `LinuxProcMounts` | Covered: `mount_info`, from `/proc/self/mountinfo`, the fuller form of the same table |
 | `LinuxProcSysHardeningSettings` | Group: none of its members is read on Linux |
-| `LinuxRestrictedDmesgReadPrivileges`, `LinuxRestrictedKernelPointerReadPrivileges`, `LinuxSecureFsLinks`, `LinuxSecureSuidCoreDumps`, `LinuxSyncookieState`, `LinuxSysctlCmd` | Not covered, maybe: kernel settings read from `/proc/sys` |
+| `LinuxRestrictedDmesgReadPrivileges`, `LinuxRestrictedKernelPointerReadPrivileges`, `LinuxSecureFsLinks`, `LinuxSecureSuidCoreDumps`, `LinuxSyncookieState`, `LinuxSysctlCmd` | Covered: `kernel_settings`, which gives every setting under `/proc/sys` (since 2026-12-23) |
 | `ApacheKafkaLogFiles` | Not covered, low |
 | `HAProxyLogFiles`, `JenkinsLogFile` | Not covered, maybe: server application logs |
 | `OsqueryLogFiles` | Out of scope: the log of a tool that watches the endpoint |
@@ -1050,4 +1053,4 @@ Out of scope:
   are the record of exploitation, of web shells being used, and of
   data taken.
 
-Counts: Covered 113 (94 whole, 19 in part) / Windows or macOS only 3 / Not covered 125 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 120 (101 whole, 19 in part) / Windows or macOS only 3 / Not covered 118 / Out of scope 3. Groups, not counted: 24.

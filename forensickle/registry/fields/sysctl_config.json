@@ -1,0 +1,62 @@
+{
+  "artifact_id": "sysctl_config",
+  "row": "One row for each kernel setting written in a sysctl file.",
+  "columns": {
+    "path": {
+      "description": "The file the setting is written in.",
+      "example": "/etc/sysctl.d/99-sysctl.conf"
+    },
+    "name": {
+      "description": "The file's name, without its folder. The files of all the folders are applied in the order of their names.",
+      "example": "99-sysctl.conf"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it. Files applied at start are opened then.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 2355
+    },
+    "line": {
+      "description": "The setting's line in its file, from 1.",
+      "example": 12
+    },
+    "key": {
+      "description": "The setting, with `.` between its parts as `sysctl` names it. A key written with `/` between its parts is turned round to match. A key can hold `*`, for each matching setting.",
+      "example": "kernel.core_pattern"
+    },
+    "value": {
+      "description": "The value as written. Empty for a key kept out of a `*` setting.",
+      "example": "|/tmp/.x %p"
+    },
+    "ignore_errors": {
+      "description": "True for a line with `-` before it, which may fail without a word, for instance where the setting does not exist.",
+      "example": false
+    },
+    "excluded": {
+      "description": "True for a key with `-` before it and no value: it is kept out of a `*` setting above it, and not set.",
+      "example": false
+    },
+    "order": {
+      "description": "The setting's place in the order all are applied in at start, from 1. Empty for a file that is replaced or passed over.",
+      "example": 37
+    },
+    "in_effect": {
+      "description": "True for the last setting of its key, the value the kernel is given at start. Kernel Settings shows whether it still has it.",
+      "example": true
+    },
+    "overridden_by": {
+      "description": "The file of the same name in a weightier folder that replaces this one: `/etc/sysctl.d`, then `/run/sysctl.d`, then `/usr/local/lib/sysctl.d`, then `/usr/lib/sysctl.d`.",
+      "example": "/etc/sysctl.d/10-ptrace.conf"
+    },
+    "error": {
+      "description": "What could not be read. Empty when all of it was.",
+      "example": null
+    }
+  }
+}

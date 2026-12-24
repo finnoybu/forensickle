@@ -1,0 +1,22 @@
+{
+  "artifact_id": "kernel_settings",
+  "row": "One row for each setting of the running kernel.",
+  "columns": {
+    "key": {
+      "description": "The setting, as `sysctl` names it: its path under `/proc/sys` with `.` between the parts. A `.` within a part, as in a VLAN's name, is written `/`.",
+      "example": "kernel.core_pattern"
+    },
+    "value": {
+      "description": "Its value now, as the kernel gives it. Several values are separated by tabs.",
+      "example": "|/usr/lib/systemd/systemd-coredump %P %u %g %s %t 9223372036854775808 %h"
+    },
+    "writable": {
+      "description": "Whether root can change it.",
+      "example": true
+    },
+    "error": {
+      "description": "Why it could not be read: some settings can be read by root only, and some not at all until set.",
+      "example": null
+    }
+  }
+}

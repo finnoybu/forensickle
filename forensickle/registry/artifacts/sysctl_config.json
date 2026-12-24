@@ -1,0 +1,28 @@
+{
+  "artifact_id": "sysctl_config",
+  "display_name": "Sysctl Settings",
+  "category": "System and Software",
+  "description": "The kernel settings written to be set at each start, from /etc/sysctl.conf and the sysctl.d folders, in the order they are applied, with the value of each key that wins and which file replaces another of the same name.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 60,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/sysctl.conf",
+        "/etc/sysctl.d/*.conf",
+        "/run/sysctl.d/*.conf",
+        "/usr/local/lib/sysctl.d/*.conf",
+        "/usr/lib/sysctl.d/*.conf",
+        "/lib/sysctl.d/*.conf"
+      ],
+      "module": "sysctl_config",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "persistence"
+  ]
+}
