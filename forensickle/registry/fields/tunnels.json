@@ -1,0 +1,94 @@
+{
+  "artifact_id": "tunnels",
+  "row": "One row for each tunnel, rule, credential, token or signed-in account in each file.",
+  "columns": {
+    "path": {
+      "description": "The file read.",
+      "example": "/home/ada/.cloudflared/config.yml"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "config.yml"
+    },
+    "username": {
+      "description": "The account whose home the file is in.",
+      "example": "ada"
+    },
+    "file_created": {
+      "description": "When the file was made, where the file system keeps that: about when the tool was set up.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_modified": {
+      "description": "When the file's content last changed.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 317
+    },
+    "tool": {
+      "description": "`ngrok`, `cloudflared` or `tailscale`.",
+      "example": "cloudflared"
+    },
+    "record": {
+      "description": "ngrok: `agent`, `tunnel`, `endpoint`. cloudflared: `tunnel`, `ingress`, `credentials`, `certificate`, `service`. Tailscale: `profile`, `serve`.",
+      "example": "ingress"
+    },
+    "label": {
+      "description": "The tunnel's or endpoint's name, a Cloudflare tunnel's id, a Tailscale profile's name.",
+      "example": "00000000-0000-4000-8000-00000000abcd"
+    },
+    "account": {
+      "description": "The account it is tied to: Cloudflare's account tag, Tailscale's login name.",
+      "example": "ada@example.invalid"
+    },
+    "control": {
+      "description": "The server it connects to, where the file names one: a self-hosted Tailscale control server stands out here.",
+      "example": "https://controlplane.tailscale.com"
+    },
+    "public": {
+      "description": "The name or address it is reached at: an ngrok domain or URL, a Cloudflare host name, a tailnet, a served address.",
+      "example": "ssh.example.invalid"
+    },
+    "local": {
+      "description": "What it serves on the machine: a port, an address or a service URL.",
+      "example": "ssh://localhost:22"
+    },
+    "protocol": {
+      "description": "The protocol: `http`, `tcp`, `tls`, `ssh`, `https`...",
+      "example": "ssh"
+    },
+    "token": {
+      "description": "The token or secret, as stored: ngrok's authtoken, a Cloudflare tunnel's secret, service token or API token. It lets someone run the tunnel from elsewhere.",
+      "example": "made-up-token"
+    },
+    "created": {
+      "description": "When a Tailscale profile signed in.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "current": {
+      "description": "The Tailscale profile in use.",
+      "example": true
+    },
+    "settings": {
+      "description": "Everything else filed with it, as stored. A Tailscale profile's preferences are under `prefs` (`RunSSH`, `AdvertiseRoutes`, `ExitNodeID`...), without its private keys; a served address says whether funnel opens it to the internet.",
+      "example": {
+        "prefs": {
+          "RunSSH": true
+        }
+      }
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": null
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "artifact_id": "tunnels",
+  "summary": "The tunnels that make a machine reachable from the internet, or from a private network, through its own outgoing connections.",
+  "what": [
+    "ngrok, Cloudflare's cloudflared and Tailscale connect out from the machine to their own service, and carry connections back in along that link. A firewall that stops connections coming in does not stop them.",
+    "Forensickle reads each tool's settings: which account it is tied to, what on the machine it makes reachable (a web server, SSH, a single port), and at what public name or private address. For Tailscale it reads each signed-in account, whether Tailscale SSH is on, which routes and exit node the machine offers or uses, and what serve or funnel exposes."
+  ],
+  "why": [
+    "Intruders install these tools to keep a way back in that survives a changed password or a closed port, and to take data out over a connection that looks like ordinary web traffic.",
+    "The account a tunnel is tied to, and its token, are what an investigation can take to the provider; the token also lets the tunnel be run from elsewhere, so it is evidence and a risk both."
+  ],
+  "notes": [
+    "Tokens are given as stored. The private keys in Tailscale's state and in an older Cloudflare certificate are not given; the files travel in the package when the profile collects them.",
+    "A tunnel started from the command line with its options typed out leaves no settings file; the process list, shell history and the tool's logs may show it."
+  ]
+}

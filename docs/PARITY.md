@@ -2558,6 +2558,23 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux tunnels (2026-12-23)
+
+`tunnels` reads ngrok's, cloudflared's and Tailscale's settings. On
+Ubuntu 24.04 with ngrok 3.39, cloudflared 2026.12.2 and Tailscale
+1.106.6, all installed from their makers: an ngrok file with tunnels and
+an endpoint that `ngrok config check` passes; a cloudflared
+configuration that `cloudflared tunnel ingress validate` passes, with
+its credentials, and the token and unit `cloudflared service install`
+writes; and a Tailscale node signed in to a headscale control server
+on the same machine, with Tailscale SSH, routes and an exit node
+offered, and a port served with `tailscale serve`. ngrok's tunnels agree
+with PyYAML; each ingress rule's service with `cloudflared tunnel
+ingress rule`; the service's account and tunnel with its token decoded;
+all 28 Tailscale preferences with `tailscale debug prefs`; the account
+and tailnet with `tailscale status`; the served port with `tailscale
+serve status`. No private key from Tailscale's state is in the results.
+
 ### Linux rclone (2026-12-23)
 
 `credential_files` reads `rclone.conf`: each remote with its storage,

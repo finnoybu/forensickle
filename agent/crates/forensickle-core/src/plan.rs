@@ -98,6 +98,7 @@ const LINUX_TRIAGE: &[&str] = &[
     "udev_rules",
     "network_hook_scripts",
     "cloud_init",
+    "tunnels",
 ];
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[

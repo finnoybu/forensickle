@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 68 | 2 | 70 | 29 |
-| UAC artifacts for Linux (350) | 144 | 13 | 168 | 25 |
+| UAC artifacts for Linux (350) | 147 | 13 | 165 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 125 | 3 | 113 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -129,7 +129,8 @@ In the order they are proposed:
 6. **Tools for remote access and for taking data out.** ngrok,
    cloudflared, Tailscale, rclone, VS Code's remote tunnels and its
    extensions, and the skills AI agents load. Done on 2026-12-23: rclone
-   (`credential_files`).
+   (`credential_files`), and ngrok, cloudflared and Tailscale
+   (`tunnels`).
 7. **Live state not yet read.** The firewall rules loaded in the kernel
    (as against the saved files `firewall_rules` reads), Unix sockets in
    `network_connections`, connection tracking, and loaded eBPF programs
@@ -520,7 +521,7 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/ark`, `files/applications/dolphin`, `files/applications/dragon_player`, `files/applications/gwenview`, `files/applications/katesession`, `files/applications/okular`, `files/applications/kde_mru` | Not covered, maybe: the recent files of KDE programs |
 | `files/applications/aspera_connect`, `files/applications/filezilla`, `files/applications/synology_drive`, `files/applications/qnap_qsync` | Not covered, maybe: file transfer and sync |
 | `files/applications/atftp`, `files/applications/calc` | Not covered, low: history files of little-used programs |
-| `files/applications/cloudflared`, `files/applications/ngrok` | Not covered, worth adding: tunnels |
+| `files/applications/cloudflared`, `files/applications/ngrok` | Covered: `tunnels`, each tunnel with its account, token, what it serves and where it is reached; cloudflared's ingress rules, credentials and service token (since 2026-12-23) |
 | `files/applications/discord`, `files/applications/microsoft_teams`, `files/applications/signal`, `files/applications/skype`, `files/applications/slack`, `files/applications/telegram`, `files/applications/thunderbird`, `files/applications/viber` | Not covered, maybe: messaging and mail, mostly caches and databases taken whole |
 | `files/applications/dropbox` | macOS and Windows only: `dropbox_metadata` |
 | `files/applications/gedit`, `files/applications/gnome_text_editor`, `files/applications/geany`, `files/applications/libreoffice_mru`, `files/applications/wps_office_mru`, `files/applications/vlc` | Not covered, maybe: the recent files of editors, office programs and players |
@@ -621,7 +622,7 @@ or a database, but that is not counted as covering anything here.
 | `network/procfs_information` | Covered in part: `network_connections` reads the host's own sockets. Those in other network namespaces (containers) are not read |
 | `network/resolvectl` | Covered in part: `dns_config`, systemd-resolved's settings. Its cache of names lately looked up is not read (`dns_cache` reads Windows') |
 | `network/showmount` | Not covered, maybe: which clients have mounted this machine's NFS exports. The exports are in `nfs_exports` |
-| `network/tailscale` | Not covered, worth adding |
+| `network/tailscale` | Covered: `tunnels`, each signed-in account with its control server, tailnet and preferences, and what serve or funnel exposes; the private keys are not given (since 2026-12-23) |
 | `network/wg` | Not covered, maybe: WireGuard's interfaces and peers. Those NetworkManager keeps are in `network_history` |
 | `packages/0install`, `packages/conary`, `packages/equo`, `packages/guix`, `packages/ipkg`, `packages/kiss`, `packages/nix`, `packages/opkg`, `packages/paludis`, `packages/pisi`, `packages/portage`, `packages/qlist`, `packages/soar`, `packages/swupd`, `packages/synopkg`, `packages/tazpkg`, `packages/xbps`, `packages/slackpkg` | Not covered, low: package managers of less common distributions |
 | `packages/apk`, `packages/pacman`, `packages/yay` | Not covered, maybe: Alpine's and Arch's packages |
@@ -705,7 +706,8 @@ Out of scope:
   `network/tailscale`): `~/.config/ngrok/ngrok.yml`, `~/.ngrok2/ngrok.yml`;
   `/etc/cloudflared/*.yml`, `~/.cloudflared/*.yml`;
   `/var/lib/tailscale/tailscaled.state`. The account and the services
-  opened to the internet, a common way in and out for an intruder.
+  opened to the internet, a common way in and out for an intruder. Done:
+  `tunnels` since 2026-12-23.
 - **rclone** (`files/applications/rclone`): `~/.config/rclone/rclone.conf`.
   The remote stores set up, the usual tool for taking data out. Done:
   `credential_files` since 2026-12-23.
@@ -780,7 +782,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 144 (59 of them in part) / Windows or macOS only 13 / Not covered 168 / Out of scope 25.
+Counts (350 items): Covered 147 (59 of them in part) / Windows or macOS only 13 / Not covered 165 / Out of scope 25.
 
 ## ForensicArtifacts
 

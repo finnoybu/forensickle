@@ -1,0 +1,613 @@
+//! `tunnels`: the tools that open a machine to the internet, or join it to
+//! a private network, from the inside: ngrok, Cloudflare's tunnel
+//! (`cloudflared`) and Tailscale. Each gets past a firewall by connecting
+//! out, and so is a favourite way back in for an intruder, and a way out
+//! for data. What is read is which account each is tied to, and what it
+//! makes reachable from where.
+//!
+//! - ngrok (`~/.config/ngrok/ngrok.yml`, the older `~/.ngrok2/ngrok.yml`):
+//!   the agent's settings and its token (`agent`), each tunnel named in
+//!   the file (`tunnel`) and each endpoint (`endpoint`): the local address
+//!   and port it serves, and the public name or address it is given.
+//! - cloudflared (`~/.cloudflared`, `/etc/cloudflared`,
+//!   `/usr/local/etc/cloudflared`): the tunnel a configuration runs
+//!   (`tunnel`) and each of its ingress rules (`ingress`), public host
+//!   name to local service; each tunnel's credentials (`credentials`); the
+//!   account certificate's token (`certificate`; its private key is not
+//!   read); and the token a service was installed with (`service`), from
+//!   `/etc/cloudflared/token` or a systemd unit, with the account and
+//!   tunnel it names.
+//! - Tailscale (`/var/lib/tailscale/tailscaled.state`): each account
+//!   signed in (`profile`), with its control server, tailnet, when it
+//!   signed in, and its preferences: Tailscale SSH, routes and exit node
+//!   offered, the exit node used; and each address `tailscale serve` or
+//!   `funnel` makes reachable (`serve`). The private keys in the state are
+//!   not given; the file travels in the package when the profile collects
+//!   it.
+//!
+//! Tokens are given as stored, as `credential_files` gives them: they
+//! are what lets someone run the tunnel elsewhere.
+//!
+//! Columns:
+//!   tool                `ngrok`, `cloudflared` or `tailscale`
+//!   record              as above
+//!   label               the tunnel's, endpoint's or profile's name or id
+//!   account             the account it is tied to, where the file says
+//!   control             the server it connects to, where not the default
+//!   public              the name or address it is reached at
+//!   local               what it serves on the machine: an address, port
+//!                       or service
+//!   protocol            `http`, `tcp`, `tls`...
+//!   token               the token or secret, as stored
+//!   created             when a Tailscale profile signed in, UTC epoch ms
+//!   current             the Tailscale profile in use
+//!   settings            everything else filed with it, as stored
+//!   error               what could not be read
+
+use forensickle_core::Platform;
+use serde_json::{json, Map, Value};
+
+use crate::mac_startup::{begin, file_name, text_of};
+use crate::{ParseError, Parser, SourceFile};
+
+const FIELDS: &[&str] = &[
+    "path",
+    "name",
+    "username",
+    "user_sid",
+    "file_created",
+    "file_modified",
+    "file_accessed",
+    "file_changed",
+    "file_size",
+    "tool",
+    "record",
+    "label",
+    "account",
+    "control",
+    "public",
+    "local",
+    "protocol",
+    "token",
+    "created",
+    "current",
+    "settings",
+    "error",
+];
+
+type Entries = Vec<Map<String, Value>>;
+
+fn put(entry: &mut Map<String, Value>, key: &str, value: impl Into<Value>) {
+    entry.insert(key.into(), value.into());
+}
+
+/// A value as text: a port written as a number is still an address.
+fn text(value: Option<&Value>) -> Option<String> {
+    match value? {
+        Value::String(text) if !text.is_empty() => Some(text.clone()),
+        Value::Number(number) => Some(number.to_string()),
+        _ => None,
+    }
+}
+
+fn first(value: &Value, names: &[&str]) -> Option<String> {
+    names.iter().find_map(|name| text(value.get(name)))
+}
+
+fn tool_of(path: &str) -> Option<&'static str> {
+    if path.contains("ngrok") {
+        Some("ngrok")
+    } else if path.contains("cloudflared") {
+        Some("cloudflared")
+    } else if path.contains("tailscale") {
+        Some("tailscale")
+    } else {
+        None
+    }
+}
+
+// ------------------------------------------------------------------ ngrok
+
+fn ngrok(config: &Value, new: &dyn Fn(&str) -> Map<String, Value>, out: &mut Entries) {
+    // Version 3 files the agent's settings under `agent`; version 2 at the
+    // top, beside the tunnels.
+    let agent = config.get("agent").unwrap_or(config);
+    let mut settings = agent.as_object().cloned().unwrap_or_default();
+    if config.get("agent").is_none() {
+        settings.remove("tunnels");
+        settings.remove("endpoints");
+    }
+    let mut entry = new("agent");
+    put(&mut entry, "token", json!(first(agent, &["authtoken"])));
+    put(
+        &mut entry,
+        "control",
+        json!(first(agent, &["connect_url", "server_addr"])),
+    );
+    if let Some(version) = text(config.get("version")) {
+        settings.insert("version".into(), json!(version));
+    }
+    put(&mut entry, "settings", Value::Object(settings));
+    out.push(entry);
+    if let Some(tunnels) = config.get("tunnels").and_then(Value::as_object) {
+        for (name, tunnel) in tunnels {
+            let mut entry = new("tunnel");
+            put(&mut entry, "label", name.clone());
+            put(&mut entry, "protocol", json!(first(tunnel, &["proto"])));
+            put(&mut entry, "local", json!(first(tunnel, &["addr"])));
+            let public = first(
+                tunnel,
+                &["domain", "hostname", "subdomain", "url", "remote_addr"],
+            );
+            put(&mut entry, "public", json!(public));
+            put(&mut entry, "settings", tunnel.clone());
+            out.push(entry);
+        }
+    }
+    if let Some(endpoints) = config.get("endpoints").and_then(Value::as_array) {
+        for endpoint in endpoints {
+            let mut entry = new("endpoint");
+            put(&mut entry, "label", json!(first(endpoint, &["name"])));
+            put(&mut entry, "public", json!(first(endpoint, &["url"])));
+            let upstream = endpoint.get("upstream").unwrap_or(&Value::Null);
+            put(&mut entry, "local", json!(first(upstream, &["url"])));
+            put(
+                &mut entry,
+                "protocol",
+                json!(first(upstream, &["protocol"])),
+            );
+            put(&mut entry, "settings", endpoint.clone());
+            out.push(entry);
+        }
+    }
+}
+
+// ------------------------------------------------------------ cloudflared
+
+fn cloudflared_config(config: &Value, new: &dyn Fn(&str) -> Map<String, Value>, out: &mut Entries) {
+    let tunnel = first(config, &["tunnel"]);
+    let mut settings = config.as_object().cloned().unwrap_or_default();
+    settings.remove("ingress");
+    let mut entry = new("tunnel");
+    put(&mut entry, "label", json!(tunnel));
+    // An older configuration serves one place: `url`, at `hostname`.
+    put(&mut entry, "local", json!(first(config, &["url"])));
+    put(&mut entry, "public", json!(first(config, &["hostname"])));
+    put(&mut entry, "settings", Value::Object(settings));
+    out.push(entry);
+    if let Some(rules) = config.get("ingress").and_then(Value::as_array) {
+        for rule in rules {
+            let mut entry = new("ingress");
+            put(&mut entry, "label", json!(tunnel));
+            put(&mut entry, "public", json!(first(rule, &["hostname"])));
+            let service = first(rule, &["service"]);
+            put(
+                &mut entry,
+                "protocol",
+                json!(service
+                    .as_deref()
+                    .and_then(|s| s.split_once("://"))
+                    .map(|(scheme, _)| scheme.to_string())),
+            );
+            put(&mut entry, "local", json!(service));
+            put(&mut entry, "settings", rule.clone());
+            out.push(entry);
+        }
+    }
+}
+
+/// A tunnel token: base64 of `{"a": account, "t": tunnel, "s": secret,
+/// "e": endpoint}`.
+fn tunnel_token(token: &str, entry: &mut Map<String, Value>) {
+    put(entry, "token", token);
+    let decoded = crate::timeline::base64(token.trim())
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+    if let Some(value) = decoded {
+        put(entry, "label", json!(first(&value, &["t"])));
+        put(entry, "account", json!(first(&value, &["a"])));
+        put(entry, "control", json!(first(&value, &["e"])));
+    }
+}
+
+/// The `--token` or `--token-file` a cloudflared unit runs with.
+fn cloudflared_unit(text: &str, new: &dyn Fn(&str) -> Map<String, Value>, out: &mut Entries) {
+    for line in text.lines() {
+        let Some(command) = line.trim().strip_prefix("ExecStart=") else {
+            continue;
+        };
+        if !command.contains(" tunnel") {
+            continue;
+        }
+        let mut entry = new("service");
+        let words: Vec<&str> = command.split_whitespace().collect();
+        let after = |flag: &str| {
+            words.iter().enumerate().find_map(|(i, word)| {
+                word.strip_prefix(&format!("{flag}="))
+                    .or_else(|| (*word == flag).then(|| words.get(i + 1).copied()).flatten())
+            })
+        };
+        if let Some(token) = after("--token") {
+            tunnel_token(token, &mut entry);
+        }
+        let mut settings = Map::new();
+        settings.insert("exec_start".into(), json!(command));
+        if let Some(file) = after("--token-file") {
+            settings.insert("token_file".into(), json!(file));
+        }
+        put(&mut entry, "settings", Value::Object(settings));
+        out.push(entry);
+    }
+}
+
+/// The account certificate's `ARGO TUNNEL TOKEN` block; its key and
+/// certificate blocks are not read.
+fn cloudflared_certificate(
+    text: &str,
+    new: &dyn Fn(&str) -> Map<String, Value>,
+    out: &mut Entries,
+) {
+    let begin_mark = "-----BEGIN ARGO TUNNEL TOKEN-----";
+    let Some(start) = text.find(begin_mark) else {
+        return;
+    };
+    let body = &text[start + begin_mark.len()..];
+    let body = body.split("-----END").next().unwrap_or("");
+    let bytes = crate::timeline::base64(body).unwrap_or_default();
+    let mut entry = new("certificate");
+    match serde_json::from_slice::<Value>(&bytes) {
+        Ok(value) => {
+            put(&mut entry, "account", json!(first(&value, &["accountID"])));
+            put(&mut entry, "token", json!(first(&value, &["apiToken"])));
+            put(&mut entry, "control", json!(first(&value, &["endpoint"])));
+            put(&mut entry, "settings", value);
+        }
+        Err(_) => put(
+            &mut entry,
+            "token",
+            String::from_utf8_lossy(&bytes).into_owned(),
+        ),
+    }
+    out.push(entry);
+}
+
+// -------------------------------------------------------------- Tailscale
+
+fn decoded(value: &Value) -> Option<Vec<u8>> {
+    crate::timeline::base64(value.as_str()?)
+}
+
+const PRIVATE: [&str; 3] = ["PrivateNodeKey", "OldPrivateNodeKey", "NetworkLockKey"];
+
+fn tailscale(state: &Value, new: &dyn Fn(&str) -> Map<String, Value>, out: &mut Entries) {
+    let current = state
+        .get("_current-profile")
+        .and_then(decoded)
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
+    let profiles: Value = state
+        .get("_profiles")
+        .and_then(decoded)
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or(Value::Null);
+    for (id, profile) in profiles.as_object().into_iter().flatten() {
+        let key = format!("profile-{id}");
+        let mut prefs: Value = state
+            .get(&key)
+            .and_then(decoded)
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or(Value::Null);
+        for holder in ["Config", "Persist"] {
+            if let Some(Value::Object(held)) = prefs.get_mut(holder) {
+                held.retain(|name, _| !PRIVATE.contains(&name.as_str()));
+            }
+        }
+        let mut entry = new("profile");
+        put(&mut entry, "label", json!(first(profile, &["Name"])));
+        let user = profile.get("UserProfile").unwrap_or(&Value::Null);
+        put(&mut entry, "account", json!(first(user, &["LoginName"])));
+        put(
+            &mut entry,
+            "control",
+            json!(first(profile, &["ControlURL"])),
+        );
+        let network = profile.get("NetworkProfile").unwrap_or(&Value::Null);
+        put(&mut entry, "public", json!(first(network, &["DomainName"])));
+        let created = text(profile.get("Created"))
+            .and_then(|written| crate::ai_tools::written_time(&written));
+        put(&mut entry, "created", json!(created));
+        put(
+            &mut entry,
+            "current",
+            current.as_deref() == Some(key.as_str()),
+        );
+        let mut settings = Map::new();
+        settings.insert("profile".into(), profile.clone());
+        settings.insert("prefs".into(), prefs);
+        put(&mut entry, "settings", Value::Object(settings));
+        out.push(entry);
+    }
+    // What `tailscale serve` and `funnel` make reachable: `_serve/<profile>`.
+    for (key, value) in state.as_object().into_iter().flatten() {
+        let Some(profile) = key.strip_prefix("_serve/") else {
+            continue;
+        };
+        let Some(serve) = decoded(value).and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        else {
+            continue;
+        };
+        let funnel = serve.get("AllowFunnel").cloned().unwrap_or(Value::Null);
+        for (port, handler) in serve
+            .get("TCP")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            if handler.get("HTTPS").and_then(Value::as_bool) == Some(true)
+                || handler.get("HTTP").and_then(Value::as_bool) == Some(true)
+            {
+                continue; // given with its web handlers below
+            }
+            let mut entry = new("serve");
+            put(&mut entry, "label", profile);
+            put(&mut entry, "public", json!(format!(":{port}")));
+            let forward = first(handler, &["TCPForward"]);
+            put(&mut entry, "local", json!(forward));
+            let protocol = if handler.get("TerminateTLS").is_some() {
+                "tls"
+            } else {
+                "tcp"
+            };
+            put(&mut entry, "protocol", protocol);
+            put(&mut entry, "settings", handler.clone());
+            out.push(entry);
+        }
+        for (host, web) in serve
+            .get("Web")
+            .and_then(Value::as_object)
+            .into_iter()
+            .flatten()
+        {
+            for (path, handler) in web
+                .get("Handlers")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+            {
+                let mut entry = new("serve");
+                put(&mut entry, "label", profile);
+                put(&mut entry, "public", format!("{host}{path}"));
+                put(
+                    &mut entry,
+                    "local",
+                    json!(first(handler, &["Proxy", "Path", "Text"])),
+                );
+                put(&mut entry, "protocol", "https");
+                let mut settings = handler.as_object().cloned().unwrap_or_default();
+                settings.insert(
+                    "funnel".into(),
+                    json!(funnel.get(host).and_then(Value::as_bool).unwrap_or(false)),
+                );
+                put(&mut entry, "settings", Value::Object(settings));
+                out.push(entry);
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------ parse
+
+fn read(source: &SourceFile, tool: &str, out: &mut Entries) -> Result<(), String> {
+    let path = source.original_path.as_str();
+    let name = file_name(path);
+    let new = |record: &str| {
+        let mut entry = begin(source, FIELDS);
+        put(&mut entry, "tool", tool);
+        put(&mut entry, "record", record);
+        entry
+    };
+    let text = text_of(source).map_err(|e| e.to_string())?;
+    match tool {
+        "ngrok" => ngrok(&crate::linux_credentials::yaml(&text)?, &new, out),
+        "cloudflared" if name.ends_with(".service") => cloudflared_unit(&text, &new, out),
+        "cloudflared" if name == "token" => {
+            let mut entry = new("service");
+            tunnel_token(text.trim(), &mut entry);
+            out.push(entry);
+        }
+        "cloudflared" if name.ends_with(".pem") => cloudflared_certificate(&text, &new, out),
+        "cloudflared" if name.ends_with(".json") => {
+            let value: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+            if value.get("TunnelID").is_some() || value.get("TunnelSecret").is_some() {
+                let mut entry = new("credentials");
+                put(&mut entry, "label", json!(first(&value, &["TunnelID"])));
+                put(&mut entry, "account", json!(first(&value, &["AccountTag"])));
+                put(&mut entry, "token", json!(first(&value, &["TunnelSecret"])));
+                put(&mut entry, "control", json!(first(&value, &["Endpoint"])));
+                put(&mut entry, "settings", value);
+                out.push(entry);
+            }
+        }
+        "cloudflared" if name.ends_with(".yml") || name.ends_with(".yaml") => {
+            cloudflared_config(&crate::linux_credentials::yaml(&text)?, &new, out)
+        }
+        "tailscale" => {
+            let state: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+            tailscale(&state, &new, out);
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+pub struct Tunnels;
+
+impl Parser for Tunnels {
+    fn artifact_id(&self) -> &'static str {
+        "tunnels"
+    }
+
+    fn platforms(&self) -> &'static [Platform] {
+        &[Platform::Linux]
+    }
+
+    fn fields(&self) -> &'static [&'static str] {
+        FIELDS
+    }
+
+    fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        let mut out = Entries::new();
+        for source in sources {
+            let Some(tool) = tool_of(&source.original_path) else {
+                continue;
+            };
+            if let Err(why) = read(source, tool, &mut out) {
+                let mut entry = begin(source, FIELDS);
+                put(&mut entry, "tool", tool);
+                put(&mut entry, "error", why);
+                out.push(entry);
+            }
+        }
+        Ok(out.into_iter().map(Value::Object).collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(files: &[(&str, &str)]) -> Vec<Value> {
+        let sources: Vec<SourceFile> = files
+            .iter()
+            .map(|(path, text)| SourceFile::from_bytes(*path, text.as_bytes().to_vec()))
+            .collect();
+        let entries = Tunnels.parse(&sources).unwrap();
+        crate::assert_declared_fields("tunnels", FIELDS, &entries);
+        entries
+    }
+
+    fn b64(bytes: &[u8]) -> String {
+        crate::unified_log::base64(bytes)
+    }
+
+    #[test]
+    fn ngrok_agent_tunnels_and_endpoints() {
+        let entries = read(&[(
+            "/home/ada/.config/ngrok/ngrok.yml",
+            "version: \"3\"\nagent:\n    authtoken: made-up-token\n    api_key: made-up-key\ntunnels:\n    web:\n        proto: http\n        addr: 8080\n        domain: lab.example.invalid\n    ssh:\n        proto: tcp\n        addr: 22\nendpoints:\n    - name: shell\n      url: https://shell.example.invalid\n      upstream:\n          url: 8081\n",
+        )]);
+        assert_eq!(entries.len(), 4);
+        assert_eq!(entries[0]["record"], "agent");
+        assert_eq!(entries[0]["token"], "made-up-token");
+        assert_eq!(entries[0]["settings"]["api_key"], "made-up-key");
+        assert_eq!(entries[0]["settings"]["version"], "3");
+        let ssh = entries.iter().find(|e| e["label"] == "ssh").unwrap();
+        assert_eq!(ssh["protocol"], "tcp");
+        assert_eq!(ssh["local"], "22");
+        let web = entries.iter().find(|e| e["label"] == "web").unwrap();
+        assert_eq!(web["public"], "lab.example.invalid");
+        let shell = entries.iter().find(|e| e["record"] == "endpoint").unwrap();
+        assert_eq!(shell["public"], "https://shell.example.invalid");
+        assert_eq!(shell["local"], "8081");
+        let old = read(&[(
+            "/home/ada/.ngrok2/ngrok.yml",
+            "authtoken: old-token\nregion: eu\ntunnels:\n  web:\n    proto: http\n    addr: 80\n",
+        )]);
+        assert_eq!(old[0]["token"], "old-token");
+        assert!(old[0]["settings"].get("tunnels").is_none());
+        assert_eq!(old[1]["local"], "80");
+    }
+
+    #[test]
+    fn cloudflared_config_credentials_certificate_and_service() {
+        let token =
+            b64(br#"{"a":"0123abcd","t":"00000000-0000-4000-8000-00000000abcd","s":"c2VjcmV0"}"#);
+        let certificate = format!(
+            "-----BEGIN PRIVATE KEY-----\nTUFERS1VUA==\n-----END PRIVATE KEY-----\n-----BEGIN ARGO TUNNEL TOKEN-----\n{}\n-----END ARGO TUNNEL TOKEN-----\n",
+            b64(br#"{"zoneID":"z0","accountID":"0123abcd","apiToken":"made-up-api"}"#)
+        );
+        let unit = format!("[Service]\nExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run --token {token}\n");
+        let entries = read(&[
+            (
+                "/home/ada/.cloudflared/config.yml",
+                "tunnel: 00000000-0000-4000-8000-00000000abcd\ncredentials-file: /home/ada/.cloudflared/x.json\ningress:\n  - hostname: ssh.example.invalid\n    service: ssh://localhost:22\n  - service: http_status:404\n",
+            ),
+            (
+                "/home/ada/.cloudflared/00000000-0000-4000-8000-00000000abcd.json",
+                r#"{"AccountTag":"0123abcd","TunnelSecret":"c2VjcmV0","TunnelID":"00000000-0000-4000-8000-00000000abcd"}"#,
+            ),
+            ("/home/ada/.cloudflared/cert.pem", &certificate),
+            ("/etc/systemd/system/cloudflared.service", &unit),
+            ("/etc/cloudflared/token", &token),
+        ]);
+        let tunnel = entries.iter().find(|e| e["record"] == "tunnel").unwrap();
+        assert_eq!(tunnel["label"], "00000000-0000-4000-8000-00000000abcd");
+        assert!(tunnel["settings"].get("ingress").is_none());
+        let rules: Vec<&Value> = entries
+            .iter()
+            .filter(|e| e["record"] == "ingress")
+            .collect();
+        assert_eq!(rules.len(), 2);
+        assert_eq!(rules[0]["public"], "ssh.example.invalid");
+        assert_eq!(rules[0]["local"], "ssh://localhost:22");
+        assert_eq!(rules[0]["protocol"], "ssh");
+        assert_eq!(rules[1]["public"], Value::Null);
+        let credentials = entries
+            .iter()
+            .find(|e| e["record"] == "credentials")
+            .unwrap();
+        assert_eq!(credentials["account"], "0123abcd");
+        assert_eq!(credentials["token"], "c2VjcmV0");
+        let cert = entries
+            .iter()
+            .find(|e| e["record"] == "certificate")
+            .unwrap();
+        assert_eq!(cert["account"], "0123abcd");
+        assert_eq!(cert["token"], "made-up-api");
+        assert!(!cert.to_string().contains("TUFERS1VUA"));
+        let services: Vec<&Value> = entries
+            .iter()
+            .filter(|e| e["record"] == "service")
+            .collect();
+        assert_eq!(services.len(), 2);
+        for service in services {
+            assert_eq!(service["account"], "0123abcd");
+            assert_eq!(service["label"], "00000000-0000-4000-8000-00000000abcd");
+            assert_eq!(service["token"], token.as_str());
+        }
+    }
+
+    #[test]
+    fn tailscale_profiles_and_serve_without_private_keys() {
+        let profiles = br#"{"b14f":{"ID":"b14f","Name":"ada","ControlURL":"https://controlplane.example.invalid","Created":"2026-12-23T15:00:00.5Z","UserProfile":{"ID":1,"LoginName":"ada@example.invalid"},"NetworkProfile":{"DomainName":"lab.example.invalid"},"NodeID":"n1"}}"#;
+        let prefs = br#"{"ControlURL":"https://controlplane.example.invalid","RunSSH":true,"AdvertiseRoutes":["0.0.0.0/0","::/0"],"Hostname":"labnode","Config":{"PrivateNodeKey":"privkey:made-up","NetworkLockKey":"nlpriv:made-up","NodeID":"n1"}}"#;
+        let serve = br#"{"TCP":{"443":{"HTTPS":true},"2222":{"TCPForward":"127.0.0.1:22"}},"Web":{"labnode.lab.example.invalid:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3000"}}}},"AllowFunnel":{"labnode.lab.example.invalid:443":true}}"#;
+        let state = json!({
+            "_machinekey": b64(b"privkey:made-up-machine"),
+            "_current-profile": b64(b"profile-b14f"),
+            "_profiles": b64(profiles),
+            "profile-b14f": b64(prefs),
+            "_serve/b14f": b64(serve),
+        })
+        .to_string();
+        let entries = read(&[("/var/lib/tailscale/tailscaled.state", &state)]);
+        let text = Value::Array(entries.clone()).to_string();
+        assert!(!text.contains("made-up"), "a private key was given");
+        let profile = entries.iter().find(|e| e["record"] == "profile").unwrap();
+        assert_eq!(profile["label"], "ada");
+        assert_eq!(profile["account"], "ada@example.invalid");
+        assert_eq!(profile["control"], "https://controlplane.example.invalid");
+        assert_eq!(profile["public"], "lab.example.invalid");
+        assert_eq!(profile["created"], 1798038000500i64);
+        assert_eq!(profile["current"], true);
+        assert_eq!(profile["settings"]["prefs"]["RunSSH"], true);
+        assert_eq!(profile["settings"]["prefs"]["Config"]["NodeID"], "n1");
+        let served: Vec<&Value> = entries.iter().filter(|e| e["record"] == "serve").collect();
+        assert_eq!(served.len(), 2);
+        let tcp = served.iter().find(|e| e["protocol"] == "tcp").unwrap();
+        assert_eq!(tcp["public"], ":2222");
+        assert_eq!(tcp["local"], "127.0.0.1:22");
+        let web = served.iter().find(|e| e["protocol"] == "https").unwrap();
+        assert_eq!(web["public"], "labnode.lab.example.invalid:443/");
+        assert_eq!(web["local"], "http://127.0.0.1:3000");
+        assert_eq!(web["settings"]["funnel"], true);
+    }
+}

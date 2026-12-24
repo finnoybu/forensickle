@@ -1,0 +1,31 @@
+{
+  "artifact_id": "tunnels",
+  "display_name": "Tunnels",
+  "category": "Remote Access",
+  "description": "The tools that open a Linux machine to the internet or join it to a private network from the inside: ngrok's tunnels and endpoints, Cloudflare tunnels (cloudflared) with their ingress rules, credentials and service tokens, and Tailscale's signed-in accounts, preferences (Tailscale SSH, routes and exit nodes) and what serve or funnel exposes. Each with the account it is tied to, what it makes reachable on the machine, and the public name it is reached at. Tokens are given as stored; private keys are not.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.config/ngrok/ngrok.yml",
+        "~/.ngrok2/ngrok.yml",
+        "~/.cloudflared/*",
+        "/etc/cloudflared/*",
+        "/usr/local/etc/cloudflared/*",
+        "/etc/systemd/system/cloudflared*.service",
+        "/var/lib/tailscale/tailscaled.state"
+      ],
+      "module": "tunnels",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "persistence",
+    "lateral_movement",
+    "data_exfiltration"
+  ]
+}
