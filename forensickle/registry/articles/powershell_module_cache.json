@@ -1,0 +1,18 @@
+{
+  "artifact_id": "powershell_module_cache",
+  "summary": "PowerShell's own list of the add-on modules it has looked into and the commands each one offers. A module can stay on the list after it has been removed from the machine.",
+  "what": [
+    "PowerShell is the command prompt and scripting language built into Windows. Its commands come in bundles called modules. So that it can find a command quickly without opening every module again, PowerShell keeps a cache: a file, one for each person, listing the modules it has examined, when each module's file was last changed, and the commands and types each provides.",
+    "Forensickle reads that file and gives you one row for each module in it, with the module's path and name, the date its file carried, and its commands with their kinds."
+  ],
+  "why": [
+    "The cache is written by PowerShell for its own use, so it records modules that were present on the machine whether or not anyone meant to leave a trace. A module that has since been deleted can still be named here, along with every command it offered, until PowerShell next tidies the file.",
+    "That makes it a way to learn that a toolkit was on the machine, and what it could do, after the toolkit itself is gone."
+  ],
+  "notes": [
+    "A row shows that PowerShell examined the module, not that any of its commands were run. For what was typed, see PowerShell ReadLine History.",
+    "`time_local` is the module file's own date as the machine's clock showed it, with no time zone. It is not when the module was used.",
+    "Most rows are the modules that come with Windows and PowerShell. Look for paths outside the usual folders.",
+    "If the file is damaged part of the way through, the rows read before the damage are given and a last row says where reading stopped."
+  ]
+}

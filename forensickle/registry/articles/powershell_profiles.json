@@ -1,0 +1,18 @@
+{
+  "artifact_id": "powershell_profiles",
+  "summary": "The scripts PowerShell runs by itself every time it starts, for everyone on the machine and for each person. Anything written into one runs again at the next start.",
+  "what": [
+    "PowerShell is the command prompt and scripting language built into Windows. Each time it starts, before anything is typed, it looks in a few fixed places for a script called a profile and runs any it finds. People use profiles to set up their prompt, shortcuts and tools. There can be one for all users and one for each person, and each can apply to every PowerShell program or to one of them, such as the console or the editor.",
+    "Forensickle reads these scripts and gives you one row for each one found. You get where it is, whose it is, which PowerShell programs run it, its dates, its size, how many lines it has and a fingerprint of its contents. The script itself is kept in the package, so its text can be read."
+  ],
+  "why": [
+    "A profile is a way to make something run again without installing anything: no administrator rights are needed to write one's own, and it runs quietly each time PowerShell opens. That makes it a known place to hide a command that should keep coming back.",
+    "A profile that was changed around the time of an incident, one in the all-users folder that nobody remembers writing, or one for a person who never uses PowerShell, is worth reading line by line."
+  ],
+  "notes": [
+    "Most machines have no profile scripts at all, so an empty table is ordinary.",
+    "The table describes each script. To see what it does, read the file kept in the package.",
+    "A script in the all-users folder runs for every account, including administrators.",
+    "PowerShell can be started with profiles switched off, so a profile is not proof that its contents ran. For what was typed, see PowerShell ReadLine History."
+  ]
+}

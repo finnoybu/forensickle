@@ -1,0 +1,62 @@
+{
+  "artifact_id": "powershell_profiles",
+  "row": "One row for each PowerShell profile script found, for all users and for each user.",
+  "columns": {
+    "path": {
+      "description": "Full path of the profile script.",
+      "example": "C:\\Users\\ada\\Documents\\WindowsPowerShell\\Microsoft.PowerShell_profile.ps1"
+    },
+    "name": {
+      "description": "The script's file name.",
+      "example": "Microsoft.PowerShell_profile.ps1"
+    },
+    "username": {
+      "description": "The account whose profile folder the script is in. Empty for a script all users share.",
+      "example": "ada"
+    },
+    "file_accessed": {
+      "description": "When the script was last read, as the file system has it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the script last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the script, in bytes.",
+      "example": "412"
+    },
+    "scope": {
+      "description": "`all_users` for a script in PowerShell's own folder, which runs for everyone. `user` for one in a person's own folder.",
+      "example": "user"
+    },
+    "edition": {
+      "description": "`windows_powershell` for the PowerShell built into Windows, `powershell` for PowerShell 6 and later.",
+      "example": "windows_powershell"
+    },
+    "wow64": {
+      "description": "`true` for a script in the folder of the 32-bit Windows PowerShell.",
+      "example": "false"
+    },
+    "host": {
+      "description": "Which PowerShell programs run the script: `all` for `profile.ps1`, and for a script named for one program `console`, `ise`, `vscode` or `other`. Empty for a file PowerShell does not run by its name.",
+      "example": "console"
+    },
+    "host_id": {
+      "description": "For a script named for one program, the part of its name before `_profile.ps1`, as written.",
+      "example": "Microsoft.PowerShell"
+    },
+    "sha256": {
+      "description": "SHA-256 of the script's contents. Empty if it could not be read.",
+      "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    "lines": {
+      "description": "How many lines the script has.",
+      "example": "14"
+    },
+    "error": {
+      "description": "Why the script could not be read. Empty otherwise.",
+      "example": "Access is denied. (os error 5)"
+    }
+  }
+}

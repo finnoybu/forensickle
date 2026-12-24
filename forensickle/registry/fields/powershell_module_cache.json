@@ -1,0 +1,54 @@
+{
+  "artifact_id": "powershell_module_cache",
+  "row": "One row for each module recorded in a PowerShell module cache file.",
+  "columns": {
+    "username": {
+      "description": "The account whose profile folder the cache file is in.",
+      "example": "ada"
+    },
+    "edition": {
+      "description": "`windows_powershell` for the PowerShell built into Windows, `powershell` for PowerShell 6 and later.",
+      "example": "powershell"
+    },
+    "module_path": {
+      "description": "Full path of the module's file, as the cache records it.",
+      "example": "C:\\Users\\ada\\Documents\\PowerShell\\Modules\\Notes\\1.0.0\\Notes.psd1"
+    },
+    "module_name": {
+      "description": "The module's name: its file name without the folder or the extension.",
+      "example": "Notes"
+    },
+    "time_local": {
+      "description": "The module file's modified time when PowerShell looked into it, as the machine's clock showed it. It carries no time zone.",
+      "example": "2026-03-04 09:12:44.5287037"
+    },
+    "command_count": {
+      "description": "How many commands the module makes available.",
+      "example": "3"
+    },
+    "commands": {
+      "description": "The commands, each written as its name and kind, such as `Get-Note (Function)`, joined by `|`. The kinds are Alias, Function, Filter, Cmdlet, ExternalScript, Application, Script, Workflow and Configuration.",
+      "example": "Get-Note (Function)|New-Note (Function)|gn (Alias)"
+    },
+    "types_analysed": {
+      "description": "`false` when PowerShell had not looked for the types the module defines.",
+      "example": "true"
+    },
+    "type_count": {
+      "description": "How many .NET types the module defines.",
+      "example": "1"
+    },
+    "types": {
+      "description": "The .NET types the module defines.",
+      "example": "Notes.Note"
+    },
+    "error": {
+      "description": "Why the rest of the cache file could not be read. Rows read before it are still given.",
+      "example": "the cache ends in the middle of a module"
+    },
+    "offset": {
+      "description": "On a row with an `error`, how far into the cache file reading stopped, in bytes. Empty otherwise.",
+      "example": "20480"
+    }
+  }
+}

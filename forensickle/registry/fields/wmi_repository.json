@@ -1,0 +1,117 @@
+{
+  "artifact_id": "wmi_repository",
+  "row": "One row for each WMI event filter, consumer, filter-to-consumer binding and timer read from the repository files, whether in use or found in space no longer in use.",
+  "columns": {
+    "in_use": {
+      "description": "`true` for an object the repository's index lists. `false` for a record found in space no longer in use.",
+      "example": "true"
+    },
+    "found_in": {
+      "description": "`index` for an object in use, `unused_page` for a record in a page the repository no longer lists, `unused_space` for one in a listed page outside its current records.",
+      "example": "index"
+    },
+    "offset": {
+      "description": "Where the record starts in `OBJECTS.DATA`, in bytes. For a record found in more than one place, the first.",
+      "example": "1589248"
+    },
+    "copies": {
+      "description": "For a record not in use, how many places the same record was found in. Empty for an object in use.",
+      "example": "2"
+    },
+    "matches_current": {
+      "description": "For a record not in use: `true` when an object in use has the same class and properties, so this is an older copy of something still there. `false` when none has, so it was deleted or has changed since. Empty for an object in use.",
+      "example": "false"
+    },
+    "written": {
+      "description": "When the object was last written, as the record itself has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "record": {
+      "description": "`binding`, `filter`, `consumer` or `timer`. A binding row also carries its filter's query and its consumer's action.",
+      "example": "binding"
+    },
+    "namespace": {
+      "description": "The WMI namespace the object is kept in. Empty for a record not in use, unless it matches one that is.",
+      "example": "ROOT\\subscription"
+    },
+    "class": {
+      "description": "The object's WMI class. For a consumer it says what kind it is, such as `CommandLineEventConsumer` or `ActiveScriptEventConsumer`.",
+      "example": "CommandLineEventConsumer"
+    },
+    "name": {
+      "description": "The object's name, or a timer's ID. Empty for a binding, which has none of its own.",
+      "example": "Updater"
+    },
+    "creator_sid": {
+      "description": "The security identifier of the account that created the object.",
+      "example": "S-1-5-21-1111111111-2222222222-3333333333-1001"
+    },
+    "bound": {
+      "description": "For a filter or consumer, true if a binding uses it. Empty for bindings and timers.",
+      "example": "true"
+    },
+    "filter": {
+      "description": "For a binding, the name of the filter it joins.",
+      "example": "UpdaterFilter"
+    },
+    "filter_namespace": {
+      "description": "For a binding, the namespace that filter is in.",
+      "example": "ROOT\\subscription"
+    },
+    "consumer": {
+      "description": "For a binding, the name of the consumer it joins.",
+      "example": "Updater"
+    },
+    "consumer_class": {
+      "description": "For a binding, the class of that consumer.",
+      "example": "CommandLineEventConsumer"
+    },
+    "consumer_namespace": {
+      "description": "For a binding, the namespace that consumer is in.",
+      "example": "ROOT\\subscription"
+    },
+    "query": {
+      "description": "The filter's query: the question asked of the system that sets the consumer off.",
+      "example": "SELECT * FROM __InstanceModificationEvent WITHIN 60 WHERE TargetInstance ISA 'Win32_PerfFormattedData_PerfOS_System'"
+    },
+    "query_language": {
+      "description": "The language the filter's query is written in.",
+      "example": "WQL"
+    },
+    "event_namespace": {
+      "description": "The namespace the filter's query is asked of.",
+      "example": "root\\cimv2"
+    },
+    "command_line": {
+      "description": "For a command-line consumer, the command line it runs.",
+      "example": "powershell.exe -NoProfile -File C:\\ProgramData\\update.ps1"
+    },
+    "executable_path": {
+      "description": "For a command-line consumer, the program it names to run.",
+      "example": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+    },
+    "working_directory": {
+      "description": "For a command-line consumer, the folder the command is run in.",
+      "example": "C:\\ProgramData"
+    },
+    "script_engine": {
+      "description": "For a script consumer, the scripting engine that runs the script.",
+      "example": "VBScript"
+    },
+    "script_text": {
+      "description": "For a script consumer, the script itself.",
+      "example": "Set s = CreateObject(\"WScript.Shell\"): s.Run \"calc.exe\""
+    },
+    "script_file": {
+      "description": "For a script consumer, the file the script is in, where it is not given as text.",
+      "example": "C:\\ProgramData\\update.vbs"
+    },
+    "properties": {
+      "description": "Every property of the object, by name. 64-bit numbers are given as text, as WMI gives them."
+    },
+    "error": {
+      "description": "For a binding, which of its filter and consumer was not found. Otherwise why a record, or the repository, could not be read.",
+      "example": "not found: its consumer"
+    }
+  }
+}
