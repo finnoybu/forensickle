@@ -2558,6 +2558,18 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux connection tracking (2026-12-23)
+
+`connection_tracking` reads the kernel's table of tracked connections
+over netlink (ctnetlink), as `conntrack -L` does. Ubuntu 24.04's kernel
+has no `/proc/net/nf_conntrack`; Debian 13's and Rocky 9's do; netlink
+answers on all three. After some web requests and pings, collected and
+set beside `conntrack -L` for IPv4 and IPv6 at once: 13 of 13 on
+Debian, 45 of 45 on Rocky, and 143 in both lists of Ubuntu's 144 and
+146 (connections began and were forgotten between the two readings)
+agree in state, the reply's addresses and ports, the `UNREPLIED` and
+`ASSURED` marks and the firewall's mark.
+
 ### Linux packet and raw sockets (2026-12-23)
 
 `raw_sockets` lists the packet and raw sockets open now, from

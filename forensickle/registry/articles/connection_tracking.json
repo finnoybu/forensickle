@@ -1,0 +1,16 @@
+{
+  "artifact_id": "connection_tracking",
+  "summary": "The connections the kernel's firewall is keeping track of, ended ones included.",
+  "what": [
+    "Linux's firewall keeps a table of every connection through it, so it can let the answers back in and translate addresses. A connection stays in the table for a while after it ends: about two minutes after a TCP connection closes, half a minute for UDP, and up to five days for an established connection left quiet.",
+    "Forensickle reads the table from the kernel, as `conntrack -L` does: each connection as it was opened and as its answers come back."
+  ],
+  "why": [
+    "The socket list shows only what is open at the moment; this table still holds connections a program made and already closed, such as a download or a beacon a minute ago.",
+    "It shows traffic through the machine as well as to it: connections forwarded to another host, translated for a container, or redirected."
+  ],
+  "notes": [
+    "Needs root, and connection tracking in use: it is wherever a firewall with state, Docker or NAT is. Where it is not, the table is empty.",
+    "Packet and byte counts, and start times, are kept only where the kernel is told to (`nf_conntrack_acct`, `nf_conntrack_timestamp`)."
+  ]
+}

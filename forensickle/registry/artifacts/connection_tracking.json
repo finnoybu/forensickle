@@ -1,0 +1,22 @@
+{
+  "artifact_id": "connection_tracking",
+  "display_name": "Connection Tracking",
+  "category": "Network",
+  "description": "The connections the Linux kernel's firewall is tracking now, as conntrack -L lists them: each with its protocol, state, addresses and ports as opened and as answered, address translation, the kernel's marks, and the time before it is forgotten. The table keeps connections for minutes or days after they end, so it shows ones a program has already closed, and those forwarded through the machine or to its containers.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "connection_tracking",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "system_state",
+    "lateral_movement"
+  ]
+}

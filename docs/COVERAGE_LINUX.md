@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 70 | 2 | 68 | 29 |
-| UAC artifacts for Linux (350) | 148 | 13 | 164 | 25 |
+| UAC artifacts for Linux (350) | 149 | 13 | 163 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 126 | 3 | 112 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -135,7 +135,7 @@ In the order they are proposed:
 7. **Live state not yet read.** The firewall rules loaded in the kernel
    (as against the saved files `firewall_rules` reads), Unix sockets
    (done on 2026-12-23: `unix_sockets`, and raw and packet sockets in
-   `raw_sockets`), connection tracking, and loaded eBPF programs
+   `raw_sockets`), connection tracking (done: `connection_tracking`), connection tracking, and loaded eBPF programs
    and kernel probes. Some of these need the kernel's own interfaces
    rather than a file, and are the hardest of the list.
 
@@ -615,7 +615,7 @@ or a database, but that is not counted as covering anything here.
 | `hardware/lsscsi` | Windows only: `scsi_devices` |
 | `hardware/lsusb` | Covered: `usb_devices` (since 2026-12-23) |
 | `network/arp` | Covered: `arp_cache` (since 2026-12-23) |
-| `network/conntrack` | Not covered, worth adding |
+| `network/conntrack` | Covered: `connection_tracking`, from the kernel over netlink, `/proc/net/nf_conntrack` or not (since 2026-12-23) |
 | `network/firewall-cmd`, `network/iptables`, `network/ip6tables`, `network/nft`, `network/ufw` | Covered in part: `firewall_rules` reads the rules the machine loads as it starts (iptables' saved sets, nftables, firewalld, ufw). The rules in the kernel now are not read |
 | `network/hostname` | Covered: `system_info` |
 | `network/ifconfig`, `network/ip` | Covered in part: `network_interfaces`, `arp_cache` and `routing_table` (since 2026-12-23). Not read: the routes of tables other than the main one, policy rules, the details of tunnels, and IPsec state. NetworkManager's saved profiles are in `network_history` |
@@ -767,7 +767,8 @@ Out of scope:
   listing with hashes, as `file_listing` makes elsewhere, would show them.
 - **Connection tracking** (`network/conntrack`): `/proc/net/nf_conntrack`.
   Recent connections that have closed or have no socket on the machine
-  (forwarded or NATed), such as short beacons.
+  (forwarded or NATed), such as short beacons. Done:
+  `connection_tracking` since 2026-12-23.
 - **binfmt_misc** (`system/binfmt_misc`): `/proc/sys/fs/binfmt_misc/*`,
   `/etc/binfmt.d`, `/usr/lib/binfmt.d`. A handler registered here runs a
   program of the intruder's whenever a file of a given kind is run.
@@ -788,7 +789,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 148 (60 of them in part) / Windows or macOS only 13 / Not covered 164 / Out of scope 25.
+Counts (350 items): Covered 149 (60 of them in part) / Windows or macOS only 13 / Not covered 163 / Out of scope 25.
 
 ## ForensicArtifacts
 
