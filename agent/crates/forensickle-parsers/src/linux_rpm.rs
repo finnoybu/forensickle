@@ -403,6 +403,13 @@ pub struct PackagedFile {
     /// package's; 2 not installed (left out, as documentation can be); 3
     /// shared over the network; 4 of the wrong architecture.
     pub state: u64,
+    /// The size, owner and group, time (Unix seconds) and link target
+    /// recorded.
+    pub size: Option<u64>,
+    pub owner: Option<String>,
+    pub group: Option<String>,
+    pub modified: Option<u64>,
+    pub link_target: Option<String>,
 }
 
 /// Each file of each package in an RPM database, from its header's
@@ -440,6 +447,20 @@ pub(crate) fn packaged_files(
         );
         let algorithm = header.number(5011).unwrap_or(1);
         let verify = header.numbers(1045);
+        let sizes = {
+            let long = header.numbers(5008);
+            if long.is_empty() {
+                header.numbers(1028)
+            } else {
+                long
+            }
+        };
+        let (owners, groups, times, links) = (
+            header.texts(1039),
+            header.texts(1040),
+            header.numbers(1034),
+            header.texts(1036),
+        );
         for (n, base) in bases.iter().enumerate() {
             let folder = indexes
                 .get(n)
@@ -460,6 +481,11 @@ pub(crate) fn packaged_files(
                 // checked.
                 verify_digest: verify.get(n).is_none_or(|flags| flags & 1 != 0),
                 state: states.get(n).copied().unwrap_or(0),
+                size: sizes.get(n).copied(),
+                owner: owners.get(n).cloned(),
+                group: groups.get(n).cloned(),
+                modified: times.get(n).copied(),
+                link_target: links.get(n).filter(|l| !l.is_empty()).cloned(),
             });
         }
     })?;

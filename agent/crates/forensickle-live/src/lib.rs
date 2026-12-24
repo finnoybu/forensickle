@@ -28,6 +28,7 @@ mod linux_kernel_settings;
 mod linux_raw_sockets;
 mod linux_unix_sockets;
 mod linux_package_files;
+mod linux_packaged_files;
 mod linux_state;
 mod linux_usb;
 mod mac_checks;
@@ -277,6 +278,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &linux_bpf::BpfPrograms,
     &linux_firewall_state::FirewallState,
     &linux_container_changes::ContainerFileChanges,
+    &linux_packaged_files::PackageFiles,
     &mac_network::MacInterfaces,
     &mac_network::MacNeighbours,
     &mac_network::RoutingTable,

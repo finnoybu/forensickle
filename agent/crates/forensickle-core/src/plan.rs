@@ -756,6 +756,7 @@ mod tests {
             id.starts_with("claude_code_")
                 || id == "certificate_stores"
                 || id == "package_file_changes"
+                || id == "package_files"
                 || id.starts_with("codex_")
                 || id.starts_with("copilot_cli_")
                 || id.starts_with("ollama_")

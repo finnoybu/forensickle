@@ -2558,6 +2558,15 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux package files (2026-12-24)
+
+`package_files` gives every file each package put in place. Beside
+`dpkg -L` for every package: 136,736 of 136,736 on Debian 13 and
+140,181 of 140,181 on Ubuntu 24.04. Beside `rpm -qa --qf` with each
+file's name, size, mode, owner, group, digest, time and link target:
+57,210 of 57,210 on Rocky 9 and 44,007 of 44,007 on CentOS 7 agree on
+every one.
+
 ### Linux container file changes (2026-12-23)
 
 `container_file_changes` walks each container's writable layer and

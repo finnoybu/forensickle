@@ -1,0 +1,22 @@
+{
+  "artifact_id": "package_files",
+  "display_name": "Package Files",
+  "category": "System and Software",
+  "description": "Every file each installed package put in place, as dpkg and RPM record it (dpkg -L, rpm -ql): with the digest recorded, whether it is a settings file, where dpkg-divert moved it, and for RPM its kind, permissions, size, owner, group, time and link target. Beside the file listing it shows which files in the system's folders no package owns, and which package a file came from. Hundreds of thousands of entries.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "package_files",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "system_state",
+    "persistence"
+  ]
+}

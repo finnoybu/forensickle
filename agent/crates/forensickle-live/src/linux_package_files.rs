@@ -78,7 +78,7 @@ struct Check {
 
 /// dpkg's diversions: where each diverted path now is, unless the package
 /// that diverted it is the one checking it.
-fn diversions(text: &str) -> HashMap<String, (String, String)> {
+pub(crate) fn diversions(text: &str) -> HashMap<String, (String, String)> {
     let lines: Vec<&str> = text.lines().collect();
     lines
         .chunks_exact(3)
@@ -321,7 +321,7 @@ fn run(checks: &[Check]) -> Vec<Value> {
     found.into_iter().map(|(_, entry)| entry).collect()
 }
 
-const RPM_DATABASES: [&str; 5] = [
+pub(crate) const RPM_DATABASES: [&str; 5] = [
     "/var/lib/rpm/rpmdb.sqlite",
     "/usr/lib/sysimage/rpm/rpmdb.sqlite",
     "/var/lib/rpm/Packages.db",

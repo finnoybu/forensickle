@@ -46,7 +46,7 @@ Each item is one of:
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
-| osquery tables that Linux has (169) | 71 | 2 | 67 | 29 |
+| osquery tables that Linux has (169) | 73 | 2 | 65 | 29 |
 | UAC artifacts for Linux (350) | 154 | 13 | 158 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 127 | 3 | 111 | 3 |
 
@@ -370,7 +370,7 @@ tables are counted, though each needs its build option.
 | `containerd_namespaces` | Covered in part: `containerd_containers` gives each record's namespace. Not read: the namespace's own labels |
 | `containerd_snapshot_labels`, `containerd_snapshots` | Not covered: low |
 | `cpu_features` | Not covered: low (filled only on ARM) |
-| `deb_package_files` | Not covered: worth adding |
+| `deb_package_files` | Covered: `package_files` (full profile), with `package_file_changes` for the files that no longer match (since 2026-12-24) |
 | `deb_packages` | Covered: `installed_packages`, with the older status copies too |
 | `flatpak_packages` | Not covered: maybe |
 | `iptables` | Covered: `firewall_state`, the rules loaded in the kernel now (nftables, and iptables' older tables), with `firewall_rules` for the saved rule sets of iptables, nftables, ufw and firewalld (since 2026-12-23) |
@@ -385,7 +385,7 @@ tables are counted, though each needs its build option.
 | `portage_keywords`, `portage_packages`, `portage_use` | Not covered: low (Gentoo) |
 | `process_namespaces` | Not covered: maybe |
 | `process_open_pipes` | Covered in part: `open_files` lists each pipe end with its inode. The process at the other end is not matched |
-| `rpm_package_files` | Not covered: worth adding |
+| `rpm_package_files` | Covered: `package_files` (full profile), with size, mode, owner, group and digest, and `package_file_changes` (since 2026-12-24) |
 | `rpm_packages` | Covered: `installed_packages` |
 | `secureboot_certificates` | Not covered: low |
 | `selinux_settings` | Not covered: maybe |
@@ -475,13 +475,13 @@ Out of scope:
 - `deb_package_files`: the files each package put in place and their
   MD5 sums. `/var/lib/dpkg/info/*.list` and `*.md5sums`. Lets an
   examiner see which system programs were replaced since install, and
-  which files on disk no package owns. Done in part:
-  `package_file_changes` gives the files that no longer match; the
-  lists of each package's files are not given.
+  which files on disk no package owns. Done: `package_file_changes`
+  gives the files that no longer match, and `package_files` (since
+  2026-12-24) every package's files.
 - `rpm_package_files`: the same for RPM, from the database
   `installed_packages` already reads (`/var/lib/rpm/rpmdb.sqlite`,
-  `Packages`): each file's path, size, hash and mode. Done in part:
-  `package_file_changes`, as for dpkg.
+  `Packages`): each file's path, size, hash and mode. Done:
+  `package_file_changes` and `package_files`, as for dpkg.
 - `docker_container_fs_changes`: what each container wrote or deleted
   over its image. The writable layer, `/var/lib/docker/overlay2/<id>/diff/`
   (the layer is named in `/var/lib/docker/image/overlay2/layerdb/mounts/<container>/mount-id`).
@@ -495,8 +495,8 @@ Out of scope:
   logging settings. Done: `kernel_settings` and `sysctl_config` since
   2026-12-23.
 
-Counts: Covered 71 (11 of them in part) / Windows or macOS only 2 /
-Not covered 67 (2 worth adding, 26 maybe, 39 low) / Out of scope 29.
+Counts: Covered 73 (11 of them in part) / Windows or macOS only 2 /
+Not covered 65 (none worth adding, 26 maybe, 39 low) / Out of scope 29.
 
 ## UAC
 

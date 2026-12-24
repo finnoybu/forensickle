@@ -1,0 +1,16 @@
+{
+  "artifact_id": "package_files",
+  "summary": "Which package each of the system's files came from.",
+  "what": [
+    "dpkg and RPM keep a list of every file each package installed, with a digest of each.",
+    "Forensickle gives the whole list, as `dpkg -L` and `rpm -ql` do, with what each manager records of each file."
+  ],
+  "why": [
+    "A program in `/usr/bin` or a library in `/usr/lib` that no package owns was put there some other way, and is worth a look. Set beside `file_listing` this is quick to find.",
+    "The digest recorded says what the file should be; `package_file_changes` lists the files that no longer match."
+  ],
+  "notes": [
+    "Full profile only: a machine has hundreds of thousands of packaged files.",
+    "Files of other installers (pip, npm, snaps, Flatpak, programs built by hand) are not in these lists."
+  ]
+}

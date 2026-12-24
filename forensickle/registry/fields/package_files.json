@@ -1,0 +1,74 @@
+{
+  "artifact_id": "package_files",
+  "row": "One row for each file each package put in place.",
+  "columns": {
+    "manager": {
+      "description": "`dpkg` or `rpm`.",
+      "example": "dpkg"
+    },
+    "package": {
+      "description": "The package: for RPM with its version, for dpkg with its architecture where several are installed.",
+      "example": "coreutils"
+    },
+    "path": {
+      "description": "The file, folder or link the package put in place.",
+      "example": "/usr/bin/ls"
+    },
+    "kind": {
+      "description": "RPM's record of what it is: `file`, `folder`, `link`, `socket`, `pipe`, `device`.",
+      "example": "file"
+    },
+    "mode": {
+      "description": "RPM's record of its permissions, in octal.",
+      "example": "755"
+    },
+    "size": {
+      "description": "RPM's record of its size in bytes.",
+      "example": 142312
+    },
+    "owner": {
+      "description": "RPM's record of its owner.",
+      "example": "root"
+    },
+    "group": {
+      "description": "RPM's record of its group.",
+      "example": "root"
+    },
+    "modified": {
+      "description": "RPM's record of when it was last changed, as built.",
+      "example": "2026-11-03 10:00:00 UTC"
+    },
+    "link_target": {
+      "description": "RPM's record of what a link leads to.",
+      "example": "../lib64/libc.so.6"
+    },
+    "algorithm": {
+      "description": "The digest's algorithm: `md5` for dpkg, `sha256` on current RPM systems.",
+      "example": "md5"
+    },
+    "digest": {
+      "description": "The digest the package recorded for the file.",
+      "example": "0123456789abcdef0123456789abcdef"
+    },
+    "config_file": {
+      "description": "True for a settings file, which is expected to be changed.",
+      "example": false
+    },
+    "documentation": {
+      "description": "True for a file RPM marks as documentation.",
+      "example": false
+    },
+    "ghost": {
+      "description": "True for a file an RPM package owns but did not put in place (a log, a cache).",
+      "example": false
+    },
+    "state": {
+      "description": "RPM's state for the file: `installed`, `replaced` (by another package's), `not_installed` (left out, as documentation can be), `net_shared`, `wrong_architecture`.",
+      "example": "installed"
+    },
+    "diverted_to": {
+      "description": "Where `dpkg-divert` moved the package's copy, for another's to take its place.",
+      "example": "/usr/bin/ls.distrib"
+    }
+  }
+}
