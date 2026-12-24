@@ -2558,6 +2558,20 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux VS Code extensions (2026-12-23)
+
+`vscode_extensions` reads each editor's list of extensions and each
+extension's `package.json`. On Ubuntu 24.04 with VS Code 1.151 and
+osquery 5.24, six extensions installed with `code --install-extension`
+(one at a version asked for, which left the newer version's folder
+behind), and one folder copied in by hand: for the six osquery lists,
+the id, gallery id, version, publisher, publisher id, install time,
+pre-release mark and edition agree with its `vscode_extensions` table.
+osquery reads the list only; the folder copied in and the one left
+behind are given here, marked as not listed. A first reading missed the
+gallery id of the extension installed at a version asked for, which VS
+Code files only in its metadata.
+
 ### Linux tunnels (2026-12-23)
 
 `tunnels` reads ngrok's, cloudflared's and Tailscale's settings. On

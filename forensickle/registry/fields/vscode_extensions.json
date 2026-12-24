@@ -1,0 +1,119 @@
+{
+  "artifact_id": "vscode_extensions",
+  "row": "One row for each extension an editor lists or has a folder for.",
+  "columns": {
+    "path": {
+      "description": "The file read: the extension's `package.json`, or the editor's list where the folder is gone.",
+      "example": "/home/ada/.vscode/extensions/redhat.vscode-yaml-2.0.0/package.json"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "package.json"
+    },
+    "username": {
+      "description": "The account whose home the extension is in.",
+      "example": "ada"
+    },
+    "file_created": {
+      "description": "When the manifest was made, where the file system keeps that: about when the extension arrived.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_modified": {
+      "description": "When the manifest last changed.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_accessed": {
+      "description": "When the manifest was last opened, as the file system has it: often when the editor last started.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_changed": {
+      "description": "When the manifest's record in the file system last changed.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_size": {
+      "description": "The size of the manifest in bytes.",
+      "example": 2048
+    },
+    "edition": {
+      "description": "The editor: `vscode`, `vscode_insiders`, `vscodium`, `cursor`, `windsurf`, `trae`, `antigravity`, `code_server`, or a remote server (`vscode_server` and the like).",
+      "example": "vscode"
+    },
+    "extension": {
+      "description": "The extension's id, `publisher.name`.",
+      "example": "redhat.vscode-yaml"
+    },
+    "uuid": {
+      "description": "The gallery's id for the extension.",
+      "example": "2061917f-f76a-458a-8da9-f162de22b97e"
+    },
+    "version": {
+      "description": "The version installed.",
+      "example": "2.0.0"
+    },
+    "display_name": {
+      "description": "The name it shows, as its manifest gives it. `%name%` is a key to its translations.",
+      "example": "YAML"
+    },
+    "publisher": {
+      "description": "The publisher, as the manifest gives it.",
+      "example": "redhat"
+    },
+    "publisher_name": {
+      "description": "The publisher's name in the gallery, from the editor's list.",
+      "example": "Red Hat"
+    },
+    "publisher_id": {
+      "description": "The gallery's id for the publisher.",
+      "example": "eed56242-9699-4317-8bc7-e9f4b9bdd3ac"
+    },
+    "installed": {
+      "description": "When the editor installed it.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "source": {
+      "description": "Where it came from: `gallery` (the marketplace), `vsix` (a file), `resource`.",
+      "example": "gallery"
+    },
+    "prerelease": {
+      "description": "Whether a pre-release version was installed.",
+      "example": false
+    },
+    "target_platform": {
+      "description": "The platform the build is for.",
+      "example": "linux-x64"
+    },
+    "listed": {
+      "description": "Whether the editor's own list names it. A folder it does not name was copied in by hand, or is an old version.",
+      "example": true
+    },
+    "obsolete": {
+      "description": "Removed: its folder is marked in `.obsolete` and waits to be deleted.",
+      "example": false
+    },
+    "folder": {
+      "description": "The extension's folder.",
+      "example": "/home/ada/.vscode/extensions/redhat.vscode-yaml-2.0.0"
+    },
+    "main": {
+      "description": "The script the editor runs for it (`browser` for the web editor).",
+      "example": "./dist/extension"
+    },
+    "activation_events": {
+      "description": "When it is started. `*`, or `onStartupFinished`, is at every start.",
+      "example": [
+        "onLanguage:yaml"
+      ]
+    },
+    "metadata": {
+      "description": "The editor's list entry for it, as stored.",
+      "example": {
+        "source": "gallery",
+        "pinned": false
+      }
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": null
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "artifact_id": "vscode_extensions",
+  "display_name": "VS Code Extensions",
+  "category": "Persistence",
+  "description": "The extensions of VS Code and the editors built on it (VSCodium, Cursor, Windsurf, Trae, Antigravity, code-server), and of the servers they install for remote work: each with its version, publisher, where it came from and when, the script it runs and when it starts. Folders the editor's own list does not name, copied in by hand or left from an old version, are given too.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.vscode/extensions/extensions.json",
+        "~/.vscode/extensions/.obsolete",
+        "~/.vscode/extensions/*/package.json",
+        "~/.vscode-insiders/extensions/extensions.json",
+        "~/.vscode-insiders/extensions/.obsolete",
+        "~/.vscode-insiders/extensions/*/package.json",
+        "~/.vscode-oss/extensions/extensions.json",
+        "~/.vscode-oss/extensions/.obsolete",
+        "~/.vscode-oss/extensions/*/package.json",
+        "~/.cursor/extensions/extensions.json",
+        "~/.cursor/extensions/.obsolete",
+        "~/.cursor/extensions/*/package.json",
+        "~/.windsurf/extensions/extensions.json",
+        "~/.windsurf/extensions/.obsolete",
+        "~/.windsurf/extensions/*/package.json",
+        "~/.trae/extensions/extensions.json",
+        "~/.trae/extensions/.obsolete",
+        "~/.trae/extensions/*/package.json",
+        "~/.antigravity/extensions/extensions.json",
+        "~/.antigravity/extensions/.obsolete",
+        "~/.antigravity/extensions/*/package.json",
+        "~/.vscode-server/extensions/extensions.json",
+        "~/.vscode-server/extensions/.obsolete",
+        "~/.vscode-server/extensions/*/package.json",
+        "~/.vscode-server-insiders/extensions/extensions.json",
+        "~/.vscode-server-insiders/extensions/.obsolete",
+        "~/.vscode-server-insiders/extensions/*/package.json",
+        "~/.cursor-server/extensions/extensions.json",
+        "~/.cursor-server/extensions/.obsolete",
+        "~/.cursor-server/extensions/*/package.json",
+        "~/.windsurf-server/extensions/extensions.json",
+        "~/.windsurf-server/extensions/.obsolete",
+        "~/.windsurf-server/extensions/*/package.json",
+        "~/.local/share/code-server/extensions/extensions.json",
+        "~/.local/share/code-server/extensions/.obsolete",
+        "~/.local/share/code-server/extensions/*/package.json"
+      ],
+      "module": "vscode_extensions",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution",
+    "configuration"
+  ]
+}

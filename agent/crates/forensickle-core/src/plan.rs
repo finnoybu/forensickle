@@ -117,6 +117,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "auth_log",
     "web_server_logs",
     "cloud_agents",
+    "vscode_extensions",
     "auditd",
     "installed_packages",
     "package_manager_logs",

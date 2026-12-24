@@ -193,6 +193,7 @@ mod user_history;
 mod user_profiles;
 mod userassist;
 mod usn;
+mod vscode_extensions;
 mod w3c;
 pub mod web_storage;
 mod wer;
@@ -834,6 +835,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_web_logs::WebServerLogs,
     &linux_cloud_agents::CloudAgents,
     &linux_tunnels::Tunnels,
+    &vscode_extensions::VsCodeExtensions,
     &app_databases::WINDOWS_NOTIFICATIONS,
     &app_databases::NOTIFICATION_HANDLERS,
     &app_databases::DIAGNOSTIC_DATA_EVENTS,

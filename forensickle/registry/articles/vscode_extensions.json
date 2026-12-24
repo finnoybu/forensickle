@@ -1,0 +1,16 @@
+{
+  "artifact_id": "vscode_extensions",
+  "summary": "The extensions installed in VS Code and the editors built on it, with where each came from.",
+  "what": [
+    "VS Code, and the editors built on it, run extensions: small programs written in JavaScript that start with the editor, with the rights of the person using it. Each editor keeps them in a folder of its own, with a list of what it installed, from where and when.",
+    "Forensickle reads the list and each extension's folder. A folder the list does not name is given too: an extension copied in by hand, or an old version waiting to be removed."
+  ],
+  "why": [
+    "Malicious extensions have been published to the marketplaces under names like popular ones, and a planted extension runs every time the editor starts: a way in, and a way to stay.",
+    "The servers VS Code installs on a machine worked on remotely (`~/.vscode-server`) have their own extensions, which run on that machine."
+  ],
+  "notes": [
+    "An extension's manifest names its entry script; the script itself, and the rest of the folder, are not read here.",
+    "Times in the list are the editor's; the manifest's file times are the file system's."
+  ]
+}

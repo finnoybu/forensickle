@@ -46,9 +46,9 @@ Each item is one of:
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
-| osquery tables that Linux has (169) | 68 | 2 | 70 | 29 |
-| UAC artifacts for Linux (350) | 147 | 13 | 165 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 125 | 3 | 113 | 3 |
+| osquery tables that Linux has (169) | 69 | 2 | 69 | 29 |
+| UAC artifacts for Linux (350) | 148 | 13 | 164 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 126 | 3 | 112 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -129,8 +129,8 @@ In the order they are proposed:
 6. **Tools for remote access and for taking data out.** ngrok,
    cloudflared, Tailscale, rclone, VS Code's remote tunnels and its
    extensions, and the skills AI agents load. Done on 2026-12-23: rclone
-   (`credential_files`), and ngrok, cloudflared and Tailscale
-   (`tunnels`).
+   (`credential_files`), ngrok, cloudflared and Tailscale (`tunnels`),
+   and VS Code's extensions (`vscode_extensions`).
 7. **Live state not yet read.** The firewall rules loaded in the kernel
    (as against the saved files `firewall_rules` reads), Unix sockets in
    `network_connections`, connection tracking, and loaded eBPF programs
@@ -358,7 +358,7 @@ tables are counted, though each needs its build option.
 | `user_groups` | Covered: `local_groups` (members), `local_accounts` (primary group) |
 | `user_ssh_keys` | Covered: `ssh_keys`, the private keys and whether each is encrypted, with their type (since 2026-12-23) |
 | `users` | Covered: `local_accounts` |
-| `vscode_extensions` | Not covered: worth adding |
+| `vscode_extensions` | Covered: `vscode_extensions` (since 2026-12-23). Folders its list does not name are given too |
 | `ycloud_instance_metadata` | Not covered: maybe. Asked of the cloud's metadata service |
 | `apparmor_profiles` | Not covered: maybe |
 | `apt_sources` | Covered: `package_sources` (since 2026-12-23) |
@@ -459,7 +459,8 @@ Out of scope:
   Cursor, Windsurf). `~/.vscode/extensions/extensions.json` and each
   extension's `package.json`, the same under `~/.vscode-oss`,
   `~/.cursor`, `~/.windsurf`, `~/.vscode-server`. Malicious extensions
-  are a known way in and a way to stay.
+  are a known way in and a way to stay. Done since
+  2026-12-23.
 - `apt_sources`: the repositories apt installs from. `/etc/apt/sources.list`,
   `/etc/apt/sources.list.d/*.list` and `*.sources`, with the keys in
   `/etc/apt/trusted.gpg.d/` and `/etc/apt/keyrings/`. A repository an
@@ -491,8 +492,8 @@ Out of scope:
   logging settings. Done: `kernel_settings` and `sysctl_config` since
   2026-12-23.
 
-Counts: Covered 68 (14 of them in part) / Windows or macOS only 2 /
-Not covered 70 (5 worth adding, 26 maybe, 39 low) / Out of scope 29.
+Counts: Covered 69 (14 of them in part) / Windows or macOS only 2 /
+Not covered 69 (4 worth adding, 26 maybe, 39 low) / Out of scope 29.
 
 ## UAC
 
@@ -536,7 +537,7 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/python` | Covered in part: `program_histories` reads `~/.python_history`. Python's start-up hooks (`.pth` files, `sitecustomize.py`, `usercustomize.py`), which run each time Python starts, are not read |
 | `files/applications/rclone` | Covered: `credential_files`, each remote of `rclone.conf` with its password shown as `rclone reveal` does (since 2026-12-23) |
 | `files/applications/teamviewer` | macOS and Windows only: `teamviewer` |
-| `files/applications/vscode` | Not covered, worth adding: VS Code's Remote Tunnels and server, and its extensions |
+| `files/applications/vscode` | Covered in part: `vscode_extensions`, the extensions of VS Code, its forks and its servers (since 2026-12-23). The Remote Tunnels' settings and the server's logs are not read |
 | `files/applications/zerotier`, `network/zerotier-cli` | Not covered, maybe: ZeroTier's networks and peers |
 | `files/browsers/brave`, `files/browsers/opera` | Covered in part: `brave_history`, `opera_history`, `browser_session_storage`, and since 2026-12-23 the `browser_` artifacts (cookies, saved logins, form data, bookmarks, extensions, sessions, site pictures, suggestions, caches). Brave's Flatpak copy is read; its history is not |
 | `files/browsers/cache` | Covered: `browser_cache` (since 2026-12-23) |
@@ -715,7 +716,8 @@ Out of scope:
   `~/.vscode/cli/code_tunnel.json`, `~/.vscode-server/data/logs`,
   `~/.vscode*/extensions/extensions.json`. A registered tunnel gives
   remote access; the server's logs show Remote-SSH sessions; an extension
-  runs as the user.
+  runs as the user. Done in part:
+  `vscode_extensions` since 2026-12-23; the tunnels are not read.
 - **Web server logs** (`files/logs/apache`, `files/logs/nginx`):
   `/var/log/apache2`, `/var/log/httpd`, `/var/log/nginx`. The requests
   that reached a web shell or an exploited site, the usual way into a
@@ -782,7 +784,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 147 (59 of them in part) / Windows or macOS only 13 / Not covered 165 / Out of scope 25.
+Counts (350 items): Covered 148 (60 of them in part) / Windows or macOS only 13 / Not covered 164 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -840,7 +842,7 @@ covered, and are left out of the counts.
 | `HadoopAppLogs`, `HadoopAppRoot`, `HadoopYarnLogs` | Not covered, low |
 | `FlatpakAppPaths` | Not covered, maybe: what is installed besides the system's packages |
 | `NpmPackagesPath`, `PythonDistInfoPath` | Covered: `software_packages` (since 2026-12-23) |
-| `VSCodeExtensionsPath` | Not covered, maybe: extensions can run code and are a known way in |
+| `VSCodeExtensionsPath` | Covered: `vscode_extensions` (since 2026-12-23) |
 | `PythonDistInfo` | Covered: `software_packages` (since 2026-12-23) |
 | `PythonEggInfo`, `PythonWheelInfo`, `RubyGems` | Not covered, low |
 | `SignalApplicationContent`, `SignalDatabase` | Not covered, maybe: Signal's database is encrypted with a key kept beside it |
@@ -1065,4 +1067,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 125 (105 whole, 20 in part) / Windows or macOS only 3 / Not covered 113 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 126 (106 whole, 20 in part) / Windows or macOS only 3 / Not covered 112 / Out of scope 3. Groups, not counted: 24.
