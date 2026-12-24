@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 70 | 2 | 68 | 29 |
-| UAC artifacts for Linux (350) | 149 | 13 | 163 | 25 |
+| UAC artifacts for Linux (350) | 150 | 13 | 162 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 126 | 3 | 112 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -135,7 +135,8 @@ In the order they are proposed:
 7. **Live state not yet read.** The firewall rules loaded in the kernel
    (as against the saved files `firewall_rules` reads), Unix sockets
    (done on 2026-12-23: `unix_sockets`, and raw and packet sockets in
-   `raw_sockets`), connection tracking (done: `connection_tracking`), connection tracking, and loaded eBPF programs
+   `raw_sockets`), connection tracking (done: `connection_tracking`),
+   kernel probes and ftrace hooks (done: `kernel_hooks`), connection tracking, and loaded eBPF programs
    and kernel probes. Some of these need the kernel's own interfaces
    rather than a file, and are the hardest of the list.
 
@@ -655,7 +656,7 @@ or a database, but that is not counted as covering anything here.
 | `system/date`, `system/hwclock` | Not covered, low |
 | `system/efibootmgr`, `system/efivars`, `system/mokutil` | Not covered, maybe: UEFI boot entries, Secure Boot state and enrolled keys |
 | `system/env` | Covered: `process_environment`, every process's |
-| `system/ftrace` | Not covered, worth adding |
+| `system/ftrace` | Covered: `kernel_hooks`, every item: ftrace's hooked and touched functions, kprobe and uprobe events, the kprobe list, and each module's functions and symbols beside the module lists (since 2026-12-23) |
 | `system/getent` | Covered in part: `local_accounts`, `local_groups` from the local files. Accounts from LDAP, SSSD or NIS are not read |
 | `system/ha-manager`, `system/pvecm`, `system/pvesubscription`, `system/pveversion` | Not covered, low: Proxmox |
 | `system/pveum` | Not covered, maybe: Proxmox's users and groups |
@@ -789,7 +790,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 149 (60 of them in part) / Windows or macOS only 13 / Not covered 163 / Out of scope 25.
+Counts (350 items): Covered 150 (60 of them in part) / Windows or macOS only 13 / Not covered 162 / Out of scope 25.
 
 ## ForensicArtifacts
 

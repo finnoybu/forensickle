@@ -1,0 +1,16 @@
+{
+  "artifact_id": "kernel_hooks",
+  "summary": "The hooks placed in the running kernel, and the modules whose code is in it.",
+  "what": [
+    "The kernel lets code attach to its own functions: ftrace calls a callback whenever a function runs, kprobes and uprobes stop at a kernel function or a place in a program. Tracing tools, security software and eBPF programs use these in the ordinary course.",
+    "Forensickle reads, from the kernel's tracing files, each function hooked now and since start, each probe defined or registered, and for each module the functions and symbols it owns, beside whether the kernel's module lists show it."
+  ],
+  "why": [
+    "Kernel rootkits such as Diamorphine, Reptile and PUMAKIT hook system calls this way, to hide files, processes and connections, and then remove themselves from the module list. Their hooks still show here, often naming the module that owns them.",
+    "A module whose functions ftrace can trace, or whose symbols are in `/proc/kallsyms`, but which neither `/proc/modules` nor `/sys/module` lists, is one that was hidden."
+  ],
+  "notes": [
+    "Needs root and tracefs. A rootkit that hides from these files too will not show; a memory image is the deeper check.",
+    "Ordinary hooks are common: systemd's BPF programs, eBPF security agents, `perf` and tracing tools all leave entries."
+  ]
+}

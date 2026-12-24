@@ -1,0 +1,23 @@
+{
+  "artifact_id": "kernel_hooks",
+  "display_name": "Kernel Hooks",
+  "category": "Persistence",
+  "description": "Where the running Linux kernel's functions are hooked, and which modules own kernel code: the functions with ftrace callbacks attached now and since start, the kprobes and uprobes defined, every kprobe registered, and for each module the functions ftrace can trace and its symbols, beside whether the module lists show it. Kernel rootkits hook through ftrace and kprobes and hide from the module list; this is where they still show.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "kernel_hooks",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "anti_forensics",
+    "system_state",
+    "privilege_escalation"
+  ]
+}

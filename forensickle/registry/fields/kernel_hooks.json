@@ -1,0 +1,58 @@
+{
+  "artifact_id": "kernel_hooks",
+  "row": "One row for each hook, probe, or module owning kernel code.",
+  "columns": {
+    "record": {
+      "description": "`ftrace_hook` (a callback attached now), `ftrace_touched` (one at any time since start), `kprobe_event`, `uprobe_event` (probes defined through tracefs), `kprobe` (every kprobe registered), `module_code` (a module owning kernel code).",
+      "example": "ftrace_hook"
+    },
+    "function": {
+      "description": "The kernel function hooked.",
+      "example": "__x64_sys_getdents64"
+    },
+    "module": {
+      "description": "The module the function or probe belongs to; for `module_code`, the module.",
+      "example": "ext4"
+    },
+    "kind": {
+      "description": "A probe's kind: `p` at a function's entry, `r` at its return; in the kprobe list, `k`, `r` or `f`.",
+      "example": "p"
+    },
+    "event": {
+      "description": "A probe event's group and name.",
+      "example": "kprobes/myprobe"
+    },
+    "target": {
+      "description": "Where a probe is placed: a kernel function and offset, or a program and offset for a uprobe.",
+      "example": "/usr/bin/bash:0x4245c0"
+    },
+    "arguments": {
+      "description": "What a probe event records, as written.",
+      "example": "dfd=%di"
+    },
+    "detail": {
+      "description": "The rest as the kernel writes it: a hook's count, flags, trampoline and owner; a kprobe's flags (`DISABLED`, `FTRACE`, `GONE`). For `module_code`, it says where the name is the kernel's for code that is no module's (`bpf`, `__builtin__ftrace`).",
+      "example": "(1) R   D   M \ttramp: ftrace_regs_caller+0x0/0x65 (call_direct_funcs+0x0/0x20)"
+    },
+    "ftrace_functions": {
+      "description": "For `module_code`: the module's functions ftrace can trace.",
+      "example": 58
+    },
+    "kallsyms_symbols": {
+      "description": "For `module_code`: the module's symbols in `/proc/kallsyms`.",
+      "example": 120
+    },
+    "in_proc_modules": {
+      "description": "For `module_code`: whether `/proc/modules` lists the module. One with code that is not listed may have been hidden.",
+      "example": true
+    },
+    "in_sys_module": {
+      "description": "For `module_code`: whether `/sys/module` has it.",
+      "example": true
+    },
+    "source": {
+      "description": "The file the row was read from.",
+      "example": "/sys/kernel/tracing/enabled_functions"
+    }
+  }
+}

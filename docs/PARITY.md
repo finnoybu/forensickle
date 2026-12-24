@@ -2558,6 +2558,21 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux kernel hooks (2026-12-23)
+
+`kernel_hooks` reads what UAC's `ftrace` artifacts read. On Debian 13,
+with a kprobe event and a uprobe event defined, the function tracer on
+for one function and a module loaded: the hooked functions agree with
+`enabled_functions`, the probe events with `kprobe_events` and
+`uprobe_events`, the kprobe registered with `kprobes/list`; and on
+Debian, Ubuntu 24.04 and Rocky 9, each module's function count agrees
+with UAC's count from `available_filter_functions` and its symbol count
+with UAC's from `/proc/kallsyms`. After the tracer was turned off,
+`touched_functions` still named the function it had hooked. A first
+reading gave `bpf` and `__builtin__ftrace` as modules missing from
+`/proc/modules`, which would read as hidden ones; they are the kernel's
+names for code no module owns, and are now marked so.
+
 ### Linux connection tracking (2026-12-23)
 
 `connection_tracking` reads the kernel's table of tracked connections

@@ -114,6 +114,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "unix_sockets",
     "raw_sockets",
     "connection_tracking",
+    "kernel_hooks",
     "sysctl_config",
     "systemd_journal",
     "syslog",
