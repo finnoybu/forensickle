@@ -1,0 +1,71 @@
+{
+  "artifact_id": "boot_config",
+  "row": "One row for each setting, menu entry, password, script and kernel command line.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/boot/grub/grub.cfg"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "grub.cfg"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "program": {
+      "description": "Whose setting it is: `grub`, `systemd-boot` (Boot Loader Specification entries and loader.conf), or `kernel` (a kernel command line).",
+      "example": "grub"
+    },
+    "form": {
+      "description": "`setting` (a setting in a settings file), `menu_entry` (something the menu can start), `environment` (a value in grubenv), `password` (a user GRUB asks for a password), `script` (a script in /etc/grub.d), `command_line` (a kernel command line: /etc/kernel/cmdline, or /proc/cmdline for the running kernel).",
+      "example": "menu_entry"
+    },
+    "setting": {
+      "description": "The setting's or variable's name; for a password, the user; for a script, its name.",
+      "example": "GRUB_CMDLINE_LINUX"
+    },
+    "value": {
+      "description": "The value as stored. A password's hash is given as stored.",
+      "example": "console=tty0 console=ttyS0,115200"
+    },
+    "title": {
+      "description": "A menu entry's title, after the titles of the submenus it is in, joined by `>`.",
+      "example": "Advanced options for Debian GNU/Linux>Debian GNU/Linux, with Linux 6.12.122+deb13-amd64"
+    },
+    "kernel": {
+      "description": "The kernel a menu entry starts (or what it chain-loads).",
+      "example": "/boot/vmlinuz-6.12.122+deb13-amd64"
+    },
+    "initrd": {
+      "description": "The initramfs images it loads, separated by spaces.",
+      "example": "/boot/initrd.img-6.12.122+deb13-amd64"
+    },
+    "options": {
+      "description": "The options it gives the kernel, as written; for a command line, the whole line.",
+      "example": "root=PARTUUID=fa6159d0-1def-4585-9286-ac4187b0fdcd ro quiet"
+    },
+    "concern": {
+      "description": "What the kernel options do to open the machine: SELinux, AppArmor or auditing turned off, modules let in unsigned, IMA not enforcing, a program started in place of init, a root shell left on a console, units masked, the initramfs stopping at a shell; and for the running kernel, a start in single-user or emergency mode."
+    },
+    "line": {
+      "description": "The line it is on.",
+      "example": 12
+    },
+    "sha256": {
+      "description": "A script's SHA-256."
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

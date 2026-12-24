@@ -60,6 +60,8 @@ mod containerd;
 mod docker;
 mod kubernetes;
 mod kubelet_config;
+mod linux_boot;
+mod linux_initramfs;
 mod kubernetes_manifests;
 mod ds_store;
 mod environment;
@@ -832,6 +834,8 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_package_keys::PackageKeys,
     &kubernetes_manifests::KubernetesManifests,
     &kubelet_config::KubeletConfig,
+    &linux_boot::BootConfig,
+    &linux_initramfs::InitramfsConfig,
     &linux_binfmt::BinfmtHandlers,
     &linux_udev::UdevRules,
     &linux_network_hooks::NetworkHookScripts,
@@ -949,6 +953,16 @@ pub fn plist_json(bytes: &[u8]) -> Result<Value, String> {
 /// files; each entry holds `fields`.
 pub fn firewall_loaded(nft: bool, text: &str, fields: &[&str]) -> Vec<Value> {
     linux_firewall::loaded(nft, text, fields)
+}
+
+/// What an X.509 certificate in DER says, put in `entry` under the
+/// columns `certificate_stores` gives: subject, issuer, serial number,
+/// dates, algorithms, key size and the extensions it reads.
+pub fn certificate_fields(
+    der: &[u8],
+    entry: &mut serde_json::Map<String, Value>,
+) -> Result<(), String> {
+    certificates::certificate(der, entry)
 }
 
 pub use linux_rpm::PackagedFile;

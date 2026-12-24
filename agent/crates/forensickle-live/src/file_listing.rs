@@ -57,7 +57,7 @@ use serde_json::{json, Map, Value};
 
 use crate::{LiveCollector, LiveError};
 
-const FIELDS: &[&str] = &[
+pub(crate) const FIELDS: &[&str] = &[
     "path",
     "name",
     "kind",
@@ -86,7 +86,7 @@ const FIELDS: &[&str] = &[
 pub const MOST: usize = 10_000_000;
 
 /// A program larger than this is said to be one and not hashed.
-const HASH_LIMIT: u64 = 512 * 1024 * 1024;
+pub(crate) const HASH_LIMIT: u64 = 512 * 1024 * 1024;
 
 /// Folders no listing goes into: the system's view of itself, other
 /// volumes, and the volumes of the system's own housekeeping.
@@ -516,7 +516,7 @@ fn name_of_group(_gid: u32) -> Option<String> {
 
 /// One thing in a folder, as an entry.
 #[cfg(not(windows))]
-fn describe(path: &Path, about: &std::fs::Metadata) -> Map<String, Value> {
+pub(crate) fn describe(path: &Path, about: &std::fs::Metadata) -> Map<String, Value> {
     use std::os::unix::fs::{FileTypeExt, MetadataExt};
     let mut entry: Map<String, Value> = FIELDS
         .iter()
@@ -635,7 +635,7 @@ fn describe(path: &Path, about: &std::fs::Metadata) -> Map<String, Value> {
 }
 
 #[cfg(windows)]
-fn describe(_path: &Path, _about: &std::fs::Metadata) -> Map<String, Value> {
+pub(crate) fn describe(_path: &Path, _about: &std::fs::Metadata) -> Map<String, Value> {
     Map::new()
 }
 

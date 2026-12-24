@@ -1,0 +1,16 @@
+{
+  "artifact_id": "uefi_boot_entries",
+  "summary": "What the firmware starts, and in what order.",
+  "what": [
+    "UEFI firmware keeps a list of what it can start: each option names a file on a partition, or a network or device, and `BootOrder` says which it tries first. `efibootmgr` shows and changes them from Linux.",
+    "Forensickle reads every boot, driver, system preparation and recovery option from `/sys/firmware/efi/efivars`, with its device path written out, its place in the order, and which option started the running system."
+  ],
+  "why": [
+    "A bootkit can be put first in the order as a boot option of its own, or start from a driver option, which runs before any boot option. An option whose file is not the system's usual loader, on the EFI partition, or which started the running system when another is first in the order, is worth a look.",
+    "Network options (PXE, HTTP) placed first start whatever a server on the network sends."
+  ],
+  "notes": [
+    "Empty on a machine started by a BIOS rather than UEFI.",
+    "The files the options name are on the EFI System Partition; `boot_files` lists and hashes them."
+  ]
+}

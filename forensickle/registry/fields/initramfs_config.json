@@ -1,0 +1,58 @@
+{
+  "artifact_id": "initramfs_config",
+  "row": "One row for each setting, each kernel module named, and each script.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/usr/lib/dracut/modules.d/90crypt/module-setup.sh"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "module-setup.sh"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "program": {
+      "description": "Which builder it is for: `dracut`, `initramfs-tools` or `mkinitcpio`.",
+      "example": "dracut"
+    },
+    "form": {
+      "description": "`setting` (a setting), `kernel_module` (a module the image is told to hold), or `script` (a hook, a boot script, or a file of a dracut module).",
+      "example": "script"
+    },
+    "setting": {
+      "description": "A setting's name (without the `+` of `+=`); a kernel module's name; a script's name.",
+      "example": "module-setup.sh"
+    },
+    "value": {
+      "description": "A setting's value as stored, quotes taken off; a module's arguments."
+    },
+    "module": {
+      "description": "For a script, the dracut module (`90crypt`), the initramfs-tools stage of start (`init-top`), or the mkinitcpio folder (`hooks`, `install`) it belongs to.",
+      "example": "90crypt"
+    },
+    "concern": {
+      "description": "For `kernel_cmdline`, the kernel options dracut builds into the image, what they do to open the machine, as `boot_config` marks them."
+    },
+    "line": {
+      "description": "The line a setting or module is on."
+    },
+    "sha256": {
+      "description": "A script's SHA-256.",
+      "example": "3f1c5a0e3fb54ea4d3ef4b8f1f6f5b8f8ad8c5c2d2f2a1e3a0c1b1e1a1b1c1d1"
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "artifact_id": "boot_files",
+  "row": "One row for each file, folder and link in /boot and on the EFI System Partition.",
+  "columns": {
+    "path": {
+      "description": "Its full path.",
+      "example": "/Users/ada/Documents/report.pdf"
+    },
+    "name": {
+      "description": "Its own name, without the folder.",
+      "example": "report.pdf"
+    },
+    "kind": {
+      "description": "`file`, `folder`, `link`, `socket`, `pipe`, `device` or `other`.",
+      "example": "file"
+    },
+    "size": {
+      "description": "Its size in bytes. A folder's is the size of its own entry, not of what it holds.",
+      "example": "48211"
+    },
+    "created": {
+      "description": "When it was made, as the file system has it. Empty where the file system keeps no such time.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When its contents were last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "accessed": {
+      "description": "When it was last read.",
+      "example": "2026-03-05 07:40:10 UTC"
+    },
+    "changed": {
+      "description": "When its record in the file system last changed, which no ordinary program can set.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "owner_id": {
+      "description": "The owner's user number.",
+      "example": "501"
+    },
+    "owner": {
+      "description": "The owner's account name, where the number has one.",
+      "example": "ada"
+    },
+    "group_id": {
+      "description": "The group's number.",
+      "example": "20"
+    },
+    "group": {
+      "description": "The group's name, where the number has one.",
+      "example": "staff"
+    },
+    "mode": {
+      "description": "The permissions as four octal digits, with the set-user, set-group and sticky bits.",
+      "example": "0644"
+    },
+    "inode": {
+      "description": "Its inode number in the file system.",
+      "example": "12345678"
+    },
+    "link_target": {
+      "description": "For a link, what it leads to, as written in the link.",
+      "example": "../shared/report.pdf"
+    },
+    "flags": {
+      "description": "The file system's flags as words: `hidden`, `immutable`, `append_only`, `compressed`, `restricted`, `no_dump`, and `dot` for a name that begins with a dot. On Linux, `immutable`, `append_only`, `compressed` and `no_dump` are what `lsattr` shows as `i`, `a`, `c` and `d`; `hidden` and `restricted` are macOS's own.",
+      "example": "hidden, dot"
+    },
+    "capabilities": {
+      "description": "Linux only. The capabilities a program is given when it runs, whoever runs it, from its `security.capability` attribute, as `getcap` writes them: `cap_net_raw=ep`. `e` is in effect when it starts, `p` permitted, `i` inheritable. A copy of a program given `cap_setuid` or `cap_dac_override` is a way to root that its permissions do not show.",
+      "example": "cap_net_raw=ep"
+    },
+    "program": {
+      "description": "True if the file begins as a program does: a kernel with an EFI stub and the EFI loaders do.",
+      "example": "true"
+    },
+    "md5": {
+      "description": "The file's MD5. Every file is hashed, up to 512 MB; empty for folders and links.",
+      "example": "11111111111111111111111111111111"
+    },
+    "sha1": {
+      "description": "The file's SHA-1. Every file is hashed, up to 512 MB; empty for folders and links.",
+      "example": "2222222222222222222222222222222222222222"
+    },
+    "sha256": {
+      "description": "The file's SHA-256. Every file is hashed, up to 512 MB; empty for folders and links.",
+      "example": "3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "role": {
+      "description": "What the file is for, by its name and place: `kernel`, `initramfs`, `microcode`, `kernel_info` (System.map, config, symvers), `grub_module`, `grub_asset` (fonts, themes), `config`, `efi_program`, or `other`; empty for folders and links.",
+      "example": "initramfs"
+    },
+    "volume": {
+      "description": "`boot` (the /boot folder) or `efi` (the EFI System Partition).",
+      "example": "boot"
+    },
+    "file_system": {
+      "description": "The file system the file is on.",
+      "example": "ext4"
+    },
+    "error": {
+      "description": "Why a file could not be read or hashed; empty when it was."
+    }
+  }
+}

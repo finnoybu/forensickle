@@ -1,0 +1,46 @@
+{
+  "artifact_id": "boot_config",
+  "display_name": "Boot Configuration",
+  "category": "System and Software",
+  "description": "How the Linux kernel is started, and with what options: GRUB's settings (/etc/default/grub), the menu it starts from (grub.cfg, custom.cfg, user.cfg) with each entry's kernel, initramfs and options, GRUB's environment block, its passwords, the scripts that write its menu, Boot Loader Specification entries and systemd-boot's settings, and the kernel command line set for unified images and the one the running kernel was started with. Kernel options that turn off SELinux, AppArmor, auditing or module signing, or start a program in place of init, are marked.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/default/grub",
+        "/etc/default/grub.d/*",
+        "/boot/grub/grub.cfg",
+        "/boot/grub2/grub.cfg",
+        "/boot/grub/custom.cfg",
+        "/boot/grub2/custom.cfg",
+        "/boot/grub2/user.cfg",
+        "/boot/grub/grubenv",
+        "/boot/grub2/grubenv",
+        "/boot/efi/EFI/*/grub.cfg",
+        "/boot/efi/EFI/*/grubenv",
+        "/boot/efi/EFI/*/user.cfg",
+        "/efi/EFI/*/grub.cfg",
+        "/etc/grub.d/*",
+        "/boot/loader/entries/*.conf",
+        "/boot/efi/loader/entries/*.conf",
+        "/efi/loader/entries/*.conf",
+        "/boot/loader/loader.conf",
+        "/boot/efi/loader/loader.conf",
+        "/efi/loader/loader.conf",
+        "/etc/kernel/cmdline",
+        "/proc/cmdline"
+      ],
+      "module": "boot_config",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "persistence",
+    "anti_forensics",
+    "system_state"
+  ]
+}

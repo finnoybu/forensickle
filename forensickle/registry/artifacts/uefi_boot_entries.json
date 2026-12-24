@@ -1,0 +1,22 @@
+{
+  "artifact_id": "uefi_boot_entries",
+  "display_name": "UEFI Boot Entries",
+  "category": "System and Software",
+  "description": "What the UEFI firmware is set to start, and in what order: each boot option (Boot####) with its name, the disk partition and file it starts, whether it is active, its place in BootOrder, and whether it started the running system or is set to start next; and the driver, system preparation and recovery options the same way, as efibootmgr shows them. A boot option that starts a loader from an unexpected file or partition is how a bootkit is made to run before the system.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "uefi_boot_entries",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "system_state",
+    "configuration",
+    "persistence"
+  ]
+}

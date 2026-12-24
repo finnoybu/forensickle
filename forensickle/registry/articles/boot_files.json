@@ -1,0 +1,16 @@
+{
+  "artifact_id": "boot_files",
+  "summary": "Every file in /boot and on the EFI System Partition, hashed.",
+  "what": [
+    "The firmware runs a loader from the EFI System Partition (shim, then GRUB or systemd-boot), which loads a kernel and initramfs from /boot. These files are put in place by packages, but the initramfs is built on the machine, and anything can be added to either place.",
+    "Forensickle lists every file, folder and link in /boot and on the EFI partition where it is mounted (`/boot/efi` or `/efi`), with the same details as `file_listing`, every file hashed, and what each is for."
+  ],
+  "why": [
+    "Bootkits replace or add a loader on the EFI partition; Linux implants have been put into an initramfs, which runs as root before the system and is rebuilt from hooks on the machine. A loader whose hash is not the vendor's, a file no package put there, or an initramfs changed after its kernel was installed, is worth a look.",
+    "`package_file_changes` checks the files packages installed in /boot, but not an initramfs, which is built on the machine, nor anything added."
+  ],
+  "notes": [
+    "An EFI partition that is not mounted is not read.",
+    "Times on the EFI partition (FAT) are kept in local time to two seconds, and FAT has no owners or permissions: those shown are the mount's."
+  ]
+}

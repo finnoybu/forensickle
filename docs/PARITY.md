@@ -2569,6 +2569,41 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### How a Linux machine starts (2026-12-24)
+
+Ubuntu 24.04 was started a second time under UEFI with Secure Boot on
+(OVMF with Microsoft's keys), beside Debian 13, Rocky 9 and CentOS 7,
+which start from a BIOS.
+
+- `secure_boot`, beside `mokutil --pk`, `--kek`, `--db`, `--dbx` and
+  `--list-enrolled`: PK 1 certificate, KEK 2, db 2, dbx 372 hashes,
+  shim's MokList 1 certificate and MokListX 1 hash, every SHA-1
+  fingerprint and hash the same; Secure Boot on, setup mode off, as
+  `mokutil --sb-state` says. On the BIOS machines it gives only the
+  kernel's lockdown mode, as `/sys/kernel/security/lockdown` has it.
+- `uefi_boot_entries`, beside `efibootmgr -v`: 8 of 8 boot options agree
+  on name, whether active, place in the order and which started the
+  system, and each disk and file path is written the same. The network
+  options' addresses are written in full where efibootmgr runs the two
+  together. The firmware's own recovery option, which efibootmgr does
+  not list, is given as well.
+- `boot_config`, beside `grubby --info=ALL` on Rocky 9 (Boot Loader
+  Specification entries) and CentOS 7 (`linux16` entries in grub.cfg):
+  every entry's title, kernel and options agree, `root=` among the
+  options where grubby gives it apart. On Debian 13 and Ubuntu 24.04
+  every kernel in grub.cfg is found, submenus included. The settings in
+  `/etc/default/grub` agree with what bash has after reading the file,
+  except `GRUB_DISTRIBUTOR`, a command bash runs, which is given as
+  written.
+- `boot_files`, beside `find /boot /efi -type f` and `sha256sum`: 634,
+  385, 317 and 587 files, every hash the same, the EFI partition's files
+  marked as on it. On Rocky 9 the EFI partition is mounted on demand,
+  with systemd's placeholder beneath it; the files are given as on the
+  FAT volume.
+- `initramfs_config`: every dracut, initramfs-tools and mkinitcpio file
+  `find` lists is read, but for settings files holding only comments,
+  which give no row; every dracut setting a line sets is given.
+
 ### Linux package files (2026-12-24)
 
 `package_files` gives every file each package put in place. Beside

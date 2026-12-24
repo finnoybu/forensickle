@@ -1,0 +1,102 @@
+{
+  "artifact_id": "secure_boot",
+  "row": "One row for each setting, and one for each key or hash in a list.",
+  "columns": {
+    "record": {
+      "description": "`setting` (one value), or `signature` (a key or hash in a list).",
+      "example": "signature"
+    },
+    "variable": {
+      "description": "The firmware variable it was read from: `SecureBoot`, `SetupMode`, `AuditMode`, `DeployedMode`, `PK`, `KEK`, `db`, `dbx`, their `Default` forms, shim's `MokListRT`, `MokListXRT`, `MokSBStateRT`, `MokListTrustedRT`, `SbatLevelRT`; and `lockdown`, the kernel's lockdown mode.",
+      "example": "db"
+    },
+    "value": {
+      "description": "A setting's value as stored: `1` or `0`, or text (`SbatLevelRT`, `lockdown`). For a certificate that could not be read, why.",
+      "example": "1"
+    },
+    "concern": {
+      "description": "For a setting that leaves the machine open: Secure Boot off, setup mode, audit mode, shim's own check turned off, kernel lockdown off."
+    },
+    "signature_type": {
+      "description": "What a list entry is: `x509` (a certificate), `sha256` (the hash of an image) and the other kinds a list can hold.",
+      "example": "x509"
+    },
+    "owner": {
+      "description": "The GUID of who enrolled the entry. Microsoft's is 77fa9abd-0359-4d32-bd60-28f4e78f784b.",
+      "example": "77fa9abd-0359-4d32-bd60-28f4e78f784b"
+    },
+    "hash": {
+      "description": "A hash entry's value, as hex: in `db` an image allowed to start, in `dbx` one that may never start."
+    },
+    "subject": {
+      "description": "Whom a certificate names, the most particular part first (CN=..., O=...).",
+      "example": "CN=Microsoft Corporation UEFI CA 2011, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    "issuer": {
+      "description": "Who signed the certificate, written the same way.",
+      "example": "CN=Microsoft Corporation Third Party Marketplace Root, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+    },
+    "serial_number": {
+      "description": "The certificate's serial number, as hex.",
+      "example": "6108d3c4000000000004"
+    },
+    "not_before": {
+      "description": "When the certificate begins to be valid.",
+      "example": "2011-06-27 21:22:45 UTC"
+    },
+    "not_after": {
+      "description": "When it stops being valid. Firmware does not check this: an expired key still lets in what it signed.",
+      "example": "2026-06-27 21:32:45 UTC"
+    },
+    "signature_algorithm": {
+      "description": "How the issuer signed it.",
+      "example": "sha256WithRSAEncryption"
+    },
+    "self_signed": {
+      "description": "True where subject and issuer are the same: a root.",
+      "example": false
+    },
+    "public_key_algorithm": {
+      "description": "The kind of key it holds.",
+      "example": "RSA"
+    },
+    "key_bits": {
+      "description": "The size of its key.",
+      "example": 2048
+    },
+    "is_ca": {
+      "description": "Whether it may sign other certificates.",
+      "example": true
+    },
+    "subject_key_id": {
+      "description": "The identifier of its key, as hex.",
+      "example": "13adbf4309bd82709c8cd54f316ed522988a1bd4"
+    },
+    "authority_key_id": {
+      "description": "The identifier of the key that signed it, as hex.",
+      "example": "45665243e17e5811bfd64e9e2355083b3a226aa8"
+    },
+    "key_usage": {
+      "description": "What its key may be used for.",
+      "example": [
+        "digital signature",
+        "certificate signing",
+        "CRL signing"
+      ]
+    },
+    "extended_key_usage": {
+      "description": "The purposes it is limited to, where it names any."
+    },
+    "sha1": {
+      "description": "The SHA-1 fingerprint of a certificate, as mokutil gives it.",
+      "example": "46def63b5ce61cf8ba0de2e6639c1019d0ed14f3"
+    },
+    "sha256": {
+      "description": "The SHA-256 fingerprint of a certificate."
+    },
+    "source": {
+      "description": "The file it was read from.",
+      "example": "/sys/firmware/efi/efivars/db-d719b2cb-3d3a-4596-a3bc-dad00e67656f"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "artifact_id": "initramfs_config",
+  "summary": "What the initramfs is built from: settings, modules and hook scripts.",
+  "what": [
+    "The initramfs is a small system the kernel runs first, as root, to find and mount the real one. Unlike the kernel, it is built on the machine, by dracut (Red Hat, Fedora, SUSE), initramfs-tools (Debian, Ubuntu) or mkinitcpio (Arch), from settings and hook scripts, each time a kernel is installed or the image is rebuilt.",
+    "Forensickle reads each builder's settings, the kernel modules it is told to add, and every hook, boot script and dracut module file, with each script's SHA-256."
+  ],
+  "why": [
+    "A hook or dracut module added by an intruder is copied into every image built after it, and runs at every start before any security software; it has been used to implant backdoors that survive reinstalling the system's packages.",
+    "Files under /etc are the administrator's: a hook there, or a dracut module whose hash is not the vendor's, is worth a look. `package_file_changes` shows packaged scripts that were changed."
+  ],
+  "notes": [
+    "The images themselves are in /boot; `boot_files` lists and hashes them."
+  ]
+}

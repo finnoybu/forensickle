@@ -1,0 +1,16 @@
+{
+  "artifact_id": "secure_boot",
+  "summary": "Whether Secure Boot is on, and the keys and hashes it decides by.",
+  "what": [
+    "UEFI Secure Boot lets the firmware start only what is signed by a key it trusts. The platform key (PK) and key exchange keys (KEK) say who may change the lists; `db` holds the certificates and hashes allowed, `dbx` those banned. On Linux, shim adds keys of its own (machine owner keys, enrolled with mokutil) and a switch that turns its check off.",
+    "Forensickle reads each setting and every entry of each list from `/sys/firmware/efi/efivars` and shim's `/sys/firmware/efi/mok-variables`, with what each certificate says, and the kernel's lockdown mode."
+  ],
+  "why": [
+    "Bootkits such as BlackLotus, and the Linux bootkits shown since, start before the kernel and can hide from everything it reports. Secure Boot turned off, the firmware left in setup mode, an unfamiliar certificate in `db` or among the machine owner keys, or shim's check turned off is how they are let in.",
+    "A `dbx` that lacks the hashes of known vulnerable boot loaders leaves the machine open to them; comparing its entries with the published revocation list shows which."
+  ],
+  "notes": [
+    "Empty, apart from lockdown, on a machine started by a BIOS rather than UEFI.",
+    "Firmware does not check certificate dates; an expired certificate still lets in what it signed."
+  ]
+}

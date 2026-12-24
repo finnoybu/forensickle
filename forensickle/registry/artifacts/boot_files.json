@@ -1,0 +1,23 @@
+{
+  "artifact_id": "boot_files",
+  "display_name": "Boot Files",
+  "category": "File System",
+  "description": "Every file the machine starts from, with its hashes: everything in /boot (kernels, initramfs images, microcode, GRUB, its modules and settings) and on the EFI System Partition (shim, GRUB, systemd-boot and any other loader the firmware can run), each with its times, owner, permissions and MD5, SHA-1 and SHA-256, and what it is for. A bootkit or an initramfs rebuilt with an intruder's hook is a changed or added file here; file_listing hashes only programs and does not go into the EFI partition.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "boot_files",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "system_state",
+    "persistence",
+    "file_knowledge",
+    "anti_forensics"
+  ]
+}

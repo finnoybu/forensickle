@@ -1,0 +1,57 @@
+{
+  "artifact_id": "uefi_boot_entries",
+  "row": "One row for each boot, driver, system preparation or recovery option.",
+  "columns": {
+    "entry": {
+      "description": "The option's variable: `Boot0007`, `Driver0001` and the like.",
+      "example": "Boot0007"
+    },
+    "kind": {
+      "description": "`Boot`, `Driver`, `SysPrep` or `PlatformRecovery`.",
+      "example": "Boot"
+    },
+    "description": {
+      "description": "The name the firmware's menu shows.",
+      "example": "ubuntu"
+    },
+    "active": {
+      "description": "Whether the option is turned on.",
+      "example": true
+    },
+    "hidden": {
+      "description": "Whether it is left out of the firmware's menu.",
+      "example": false
+    },
+    "order": {
+      "description": "Its place in `BootOrder` (or `DriverOrder`), from 1; empty when it is not in the order.",
+      "example": 1
+    },
+    "current": {
+      "description": "Whether this option started the running system (`BootCurrent`).",
+      "example": true
+    },
+    "next": {
+      "description": "Whether it is set to start once, at the next start (`BootNext`).",
+      "example": false
+    },
+    "device_path": {
+      "description": "Where it starts from, written as efibootmgr writes it; a network option's addresses are written in full, local<->remote.",
+      "example": "HD(15,GPT,69f35c6b-98ba-4835-9f9b-ccb60ba002e6,0x2800,0x35000)/File(\\EFI\\ubuntu\\shimx64.efi)"
+    },
+    "partition_guid": {
+      "description": "The GPT partition it starts from, for an option that starts a file from a disk.",
+      "example": "69f35c6b-98ba-4835-9f9b-ccb60ba002e6"
+    },
+    "file_path": {
+      "description": "The file it starts, on that partition.",
+      "example": "\\EFI\\ubuntu\\shimx64.efi"
+    },
+    "optional_data": {
+      "description": "What follows the path, as hex: arguments some loaders take."
+    },
+    "source": {
+      "description": "The file it was read from.",
+      "example": "/sys/firmware/efi/efivars/Boot0007-8be4df61-93ca-11d2-aa0d-00e098032b8c"
+    }
+  }
+}

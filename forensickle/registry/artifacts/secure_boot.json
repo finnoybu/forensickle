@@ -1,0 +1,23 @@
+{
+  "artifact_id": "secure_boot",
+  "display_name": "Secure Boot",
+  "category": "System and Software",
+  "description": "Whether UEFI Secure Boot is on, and every key and hash it decides by: the firmware's settings (SecureBoot, SetupMode, AuditMode), the certificates and hashes in PK, KEK, db and dbx and their defaults, shim's machine owner keys (MokList, MokListX) and whether shim's own check is turned off, and the kernel's lockdown mode. A bootkit runs before the kernel and is what Secure Boot is there to stop; a key enrolled by an intruder, setup mode, or shim's check turned off is how one gets in.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "secure_boot",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "system_state",
+    "configuration",
+    "persistence",
+    "anti_forensics"
+  ]
+}

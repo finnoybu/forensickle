@@ -1,0 +1,16 @@
+{
+  "artifact_id": "boot_config",
+  "summary": "How the kernel is started, and with what options.",
+  "what": [
+    "GRUB starts the kernel on most Linux machines. `grub-mkconfig` writes its menu (`grub.cfg`) from `/etc/default/grub` and the scripts in `/etc/grub.d`; GRUB also reads `custom.cfg` and `user.cfg` beside it if they are there, and keeps a small environment block (`grubenv`). Red Hat, Fedora and systemd-boot keep one file for each kernel instead, as the Boot Loader Specification sets out.",
+    "Forensickle reads each setting, each menu entry with its kernel, initramfs and options, the passwords GRUB asks for, the scripts' hashes, and the kernel command line: the one set for unified kernel images, and the one the running kernel was started with."
+  ],
+  "why": [
+    "A menu entry added to start another kernel or initramfs, `init=` pointing to a program of an intruder's choosing, or options that turn off SELinux, AppArmor, auditing or module signing are set here, before anything on the running system can see them. They survive a reinstall of the packages and leave nothing in the usual places.",
+    "The running kernel's command line shows what it was actually started with, which can differ from the menu when someone edited the entry at the console."
+  ],
+  "notes": [
+    "`/etc/grub.d/40_custom` and `custom.cfg` are where an administrator adds entries of their own; what they add appears as menu entries, and the script's hash shows when it was changed.",
+    "GRUB passwords are PBKDF2 hashes, given as stored."
+  ]
+}

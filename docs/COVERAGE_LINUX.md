@@ -44,11 +44,11 @@ Each item is one of:
 
 | | Covered | Windows or macOS only | Not covered | Out of scope |
 |---|---|---|---|---|
-| Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
+| Velociraptor's own Linux artifacts (63) | 39 | 0 | 3 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
-| osquery tables that Linux has (169) | 73 | 2 | 65 | 29 |
-| UAC artifacts for Linux (350) | 155 | 13 | 157 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 127 | 3 | 111 | 3 |
+| osquery tables that Linux has (169) | 75 | 2 | 63 | 29 |
+| UAC artifacts for Linux (350) | 161 | 13 | 151 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 138 | 3 | 100 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -138,6 +138,13 @@ In the order they are proposed:
    (`kernel_hooks`), loaded eBPF programs, maps and links
    (`bpf_programs`), and the firewall rules loaded in the kernel, as
    against the saved files `firewall_rules` reads (`firewall_state`).
+8. **How the machine starts.** Of the rows marked "maybe" below. Done on
+   2026-12-24: Secure Boot's settings, keys and hashes, shim's included
+   (`secure_boot`), the firmware's boot entries (`uefi_boot_entries`),
+   GRUB's settings and menu and the kernel's command line
+   (`boot_config`), every file in `/boot` and on the EFI System
+   Partition, hashed (`boot_files`), and what the initramfs is built from
+   (`initramfs_config`).
 
 ## Velociraptor
 
@@ -156,7 +163,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `Generic.Applications.Chrome.SessionStorage` | Covered: `browser_session_storage`, for Chrome, Brave, Edge, Vivaldi and Opera |
 | `Generic.Client.Info` | Covered: `system_info` |
 | `Generic.Network.InterfaceAddresses` | Covered: `network_interfaces` (since 2026-12-23) |
-| `Generic.System.EfiSignatures` | Not covered, maybe. The Secure Boot variables (PK, KEK, db, dbx) under `/sys/firmware/efi/efivars` |
+| `Generic.System.EfiSignatures` | Covered: `secure_boot` (since 2026-12-24), every certificate and hash in PK, KEK, db and dbx under `/sys/firmware/efi/efivars`, with shim's own lists |
 | `Generic.System.HostsFile` | Covered: `hosts_file` |
 | `Generic.System.Pstree`, `Generic.System.ProcessSiblings` | Covered: `process_list`. Each process names its parent |
 | `Applications.Chrome.Extensions`, `Applications.Chrome.Extensions.Upload` | Covered: `browser_extensions` (since 2026-12-23) |
@@ -302,8 +309,8 @@ Out of scope:
 and `process_modules`, here Windows and macOS only at first, were given a
 Linux source on 2026-12-23.
 
-Counts. Velociraptor's own (63): Covered 38 / Windows or macOS only 0 /
-Not covered 4 / Out of scope 21. The exchange (61): Covered 28 / Windows
+Counts. Velociraptor's own (63): Covered 39 / Windows or macOS only 0 /
+Not covered 3 / Out of scope 21. The exchange (61): Covered 28 / Windows
 or macOS only 0 / Not covered 2 / Out of scope 31.
 
 ## osquery
@@ -340,7 +347,7 @@ tables are counted, though each needs its build option.
 | `groups` | Covered: `local_groups` |
 | `interface_addresses`, `interface_details` | Covered: `network_interfaces` (since 2026-12-23) |
 | `jetbrains_plugins` | Not covered: maybe |
-| `kernel_info` | Covered in part: `system_info` (kernel release and version). Not read: the boot command line (`/proc/cmdline`) and the kernel image path |
+| `kernel_info` | Covered: `system_info` (kernel release and version) and `boot_config` (the running kernel's command line, `/proc/cmdline`, which names its image; since 2026-12-24) |
 | `listening_ports` | Covered: `network_connections` for TCP and UDP, and `unix_sockets` for Unix sockets (since 2026-12-23) |
 | `logged_in_users` | Covered: `login_records` (`utmp`) |
 | `memory_devices` | Not covered: low |
@@ -352,7 +359,7 @@ tables are counted, though each needs its build option.
 | `processes` | Covered: `process_list` |
 | `python_packages` | Covered: `software_packages`, the distributions in the shared folders, `~/.local` and pipx (since 2026-12-23) |
 | `routes` | Covered in part: `routing_table` (since 2026-12-23), the main table. The routes of other tables are not read |
-| `secureboot` | Not covered: maybe |
+| `secureboot` | Covered: `secure_boot` (since 2026-12-24) |
 | `ssh_configs` | Covered: `ssh_config` |
 | `startup_items` | Covered: `xdg_autostart`, `systemd_services` |
 | `system_info` | Covered in part: `system_info` (host name, vendor, model, hardware UUID, CPU, memory). Not read: serial numbers and board details |
@@ -387,7 +394,7 @@ tables are counted, though each needs its build option.
 | `process_open_pipes` | Covered in part: `open_files` lists each pipe end with its inode. The process at the other end is not matched |
 | `rpm_package_files` | Covered: `package_files` (full profile), with size, mode, owner, group and digest, and `package_file_changes` (since 2026-12-24) |
 | `rpm_packages` | Covered: `installed_packages` |
-| `secureboot_certificates` | Not covered: low |
+| `secureboot_certificates` | Covered: `secure_boot` (since 2026-12-24), with what each certificate says |
 | `selinux_settings` | Not covered: maybe |
 | `shadow` | Covered: `local_accounts` |
 | `shared_memory` | Not covered: low |
@@ -495,8 +502,8 @@ Out of scope:
   logging settings. Done: `kernel_settings` and `sysctl_config` since
   2026-12-23.
 
-Counts: Covered 73 (11 of them in part) / Windows or macOS only 2 /
-Not covered 65 (none worth adding, 26 maybe, 39 low) / Out of scope 29.
+Counts: Covered 75 (10 of them in part) / Windows or macOS only 2 /
+Not covered 63 (none worth adding, 25 maybe, 38 low) / Out of scope 29.
 
 ## UAC
 
@@ -577,12 +584,13 @@ or a database, but that is not counted as covering anything here.
 | `files/ssh/known_hosts` | Covered: `known_hosts` |
 | `files/ssh/public_keys` | Covered: `ssh_keys` (since 2026-12-23). The machine's own keys are in `ssh_host_keys` |
 | `files/system/aws_ssm_agent`, `files/system/azure_vm_agent` | Covered: `cloud_agents`, the agents' logs and settings, and the scripts and output of commands sent from the cloud, with SSM's records of each run (since 2026-12-23) |
-| `files/system/boot` | Not covered, maybe: GRUB's settings and `/boot` |
+| `files/system/boot` | Covered: `boot_config` (GRUB's settings, menu, environment and scripts) and `boot_files` (every file in `/boot`, hashed), since 2026-12-24 |
 | `files/system/cloud_init` | Covered in part: `cloud_init`, the user and vendor data of each instance, what cloud-config asks for, the scripts cloud-init runs, its settings and the NoCloud seed (since 2026-12-23). Its logs are not read |
-| `files/system/dbus`, `files/system/dracut`, `files/system/polkit` | Not covered, maybe: services D-Bus starts on request, initramfs modules, and who polkit lets do what; each can be used to stay on the machine |
+| `files/system/dbus`, `files/system/polkit` | Not covered, maybe: services D-Bus starts on request, and who polkit lets do what; each can be used to stay on the machine |
+| `files/system/dracut` | Covered: `initramfs_config` (since 2026-12-24), dracut's settings and every file of its modules, hashed |
 | `files/system/desktop` | Not covered, maybe: `.desktop` files anywhere in a home folder. Those in the autostart folders are read, in `xdg_autostart` |
 | `files/system/dev_shm`, `files/system/run_shm` | Covered in part: `file_listing` lists `/dev/shm`, `/run/shm` and a `/tmp` held in memory, with every program in them hashed (since 2026-12-23). The files are not taken |
-| `files/system/efi` | Not covered, maybe: `file_listing` does not go into the EFI System Partition, which is a volume of its own |
+| `files/system/efi` | Covered: `boot_files` (since 2026-12-24) lists and hashes every file on the EFI System Partition where it is mounted |
 | `files/system/etc` | Covered in part: some 30 artifacts read the files of `/etc` they are about (accounts, sudo, PAM, SSH, cron, systemd, firewall, DNS, modules and others). The folder is not taken whole |
 | `files/system/gvfs_metadata`, `files/system/tracker`, `files/system/kactivitymanagerd` | Not covered, maybe: what GNOME and KDE keep of files used |
 | `files/system/job_scheduler` | Covered in part: `cron_jobs`, `at_jobs`. anacron's record of when each job last ran is not read |
@@ -653,7 +661,7 @@ or a database, but that is not counted as covering anything here.
 | `system/chkconfig`, `system/runlevel`, `system/service` | Covered in part: `initd_scripts`, the scripts and their runlevel links. Which run now is not read |
 | `system/coredump` | Covered: `crash_reports` reads systemd-coredump's files, and `kernel_settings` gives `kernel.core_pattern`, which can hand each crash to a program (since 2026-12-23) |
 | `system/date`, `system/hwclock` | Not covered, low |
-| `system/efibootmgr`, `system/efivars`, `system/mokutil` | Not covered, maybe: UEFI boot entries, Secure Boot state and enrolled keys |
+| `system/efibootmgr`, `system/efivars`, `system/mokutil` | Covered: `uefi_boot_entries` (what efibootmgr shows) and `secure_boot` (Secure Boot's settings and enrolled keys, shim's included), since 2026-12-24 |
 | `system/env` | Covered: `process_environment`, every process's |
 | `system/ftrace` | Covered: `kernel_hooks`, every item: ftrace's hooked and touched functions, kprobe and uprobe events, the kprobe list, and each module's functions and symbols beside the module lists (since 2026-12-23) |
 | `system/getent` | Covered in part: `local_accounts`, `local_groups` from the local files. Accounts from LDAP, SSSD or NIS are not read |
@@ -789,7 +797,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 155 (56 of them in part) / Windows or macOS only 13 / Not covered 157 / Out of scope 25.
+Counts (350 items): Covered 161 (56 of them in part) / Windows or macOS only 13 / Not covered 151 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -854,7 +862,7 @@ covered, and are left out of the counts.
 | `XChatLogs`, `JavaCacheFiles` | Not covered, low |
 | `KubernetesCertificates` | Covered: `credential_files`, which reads `/etc/kubernetes/*.conf` |
 | `KubernetesClusterDatabase` | Covered: `kubernetes_objects` |
-| `KubernetesKubelet` | Not covered, low: a whole folder |
+| `KubernetesKubelet` | Covered in part: `kubelet_config` reads its settings files (`config.yaml`, `kubeadm-flags.env`); the rest of the folder is not read |
 | `KubernetesKubeletConfiguration` | Covered: `kubelet_config` reads `/var/lib/kubelet/config.yaml` and the kubelet's other settings files, `credential_files` the kubeconfig `/etc/kubernetes/kubelet.conf` (since 2026-12-23) |
 | `KubernetesKubeletNetworkPKI` | Not covered, low: certificates and keys, nothing to parse |
 | `KubernetesKubeletPod` | Not covered, low: a whole folder |
@@ -893,10 +901,10 @@ covered, and are left out of the counts.
 | `LinuxDistributionRelease` | Not covered, low: the same facts come from `/etc/os-release` in `system_info` |
 | `LinuxDSDTTable` | Not covered, low: firmware tables |
 | `LinuxFstab` | Covered: `mount_info` |
-| `LinuxGrubConfiguration` | Not covered, maybe: how the kernel is started, and with what options |
+| `LinuxGrubConfiguration` | Covered: `boot_config` (since 2026-12-24) |
 | `LinuxHostnameFile` | Covered: `system_info` |
 | `LinuxIfUpDownScripts` | Covered: `network_hook_scripts`, with NetworkManager's, networkd-dispatcher's, dhclient's and ppp's too (since 2026-12-23) |
-| `LinuxInitrdFiles` | Not covered, maybe: a whole image, nothing to parse without unpacking it |
+| `LinuxInitrdFiles` | Covered in part: `boot_files` lists and hashes the images and `initramfs_config` reads what they are built from (since 2026-12-24); the images are not unpacked |
 | `LinuxIssueFile` | Not covered, low |
 | `LinuxKerberosConfiguration` | Not covered, maybe: Kerberos settings |
 | `LinuxKernelLogFiles` | Covered: `syslog`, which reads `kern.log` |
@@ -953,7 +961,7 @@ covered, and are left out of the counts.
 | `XDGAutostartEntries` | Covered: `xdg_autostart` |
 | `YumSources` | Covered: `package_sources` (since 2026-12-23) |
 | `ZeitgeistDatabase` | Not covered, maybe: files and applications a user opened, with times, on desktops that run Zeitgeist |
-| `LinuxASLREnabled`, `LinuxIgnoreICMPBroadcasts`, `LinuxKernelBootloader`, `LinuxKernelModuleRestrictions`, `LinuxKernelModuleTaintStatus`, `LinuxNetworkIpForwardingState`, `LinuxNetworkPathFilteringSettings`, `LinuxNetworkRedirectState` | Not covered, maybe: kernel settings read from `/proc/sys` |
+| `LinuxASLREnabled`, `LinuxIgnoreICMPBroadcasts`, `LinuxKernelBootloader`, `LinuxKernelModuleRestrictions`, `LinuxKernelModuleTaintStatus`, `LinuxNetworkIpForwardingState`, `LinuxNetworkPathFilteringSettings`, `LinuxNetworkRedirectState` | Covered: `kernel_settings`, which reads all of `/proc/sys` |
 | `LinuxProcArp` | Covered: `arp_cache` (since 2026-12-23) |
 | `LinuxProcMounts` | Covered: `mount_info`, from `/proc/self/mountinfo`, the fuller form of the same table |
 | `LinuxProcSysHardeningSettings` | Group: none of its members is read on Linux |
@@ -1073,4 +1081,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 127 (108 whole, 19 in part) / Windows or macOS only 3 / Not covered 111 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 138 (117 whole, 21 in part) / Windows or macOS only 3 / Not covered 100 / Out of scope 3. Groups, not counted: 24.
