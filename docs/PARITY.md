@@ -2558,6 +2558,16 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux rclone (2026-12-23)
+
+`credential_files` reads `rclone.conf`: each remote with its storage,
+place, account and secret. rclone hides passwords with a key in its own
+source; they are shown as `rclone reveal` shows them, and kept as stored
+in `settings`. On Debian 13 with rclone 1.60, four remotes made with
+`rclone config create` (SFTP, crypt with two passwords, S3, WebDAV):
+each remote's settings agree with Python's reading of the file, and each
+password shown agrees with `rclone reveal`.
+
 ### Linux cloud agents (2026-12-23)
 
 `cloud_agents` reads what AWS's Systems Manager agent and Azure's Linux

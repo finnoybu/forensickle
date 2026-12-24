@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 68 | 2 | 70 | 29 |
-| UAC artifacts for Linux (350) | 143 | 13 | 169 | 25 |
+| UAC artifacts for Linux (350) | 144 | 13 | 168 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 125 | 3 | 113 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -128,7 +128,8 @@ In the order they are proposed:
    Azure agents, with the commands they ran (`cloud_agents`).
 6. **Tools for remote access and for taking data out.** ngrok,
    cloudflared, Tailscale, rclone, VS Code's remote tunnels and its
-   extensions, and the skills AI agents load.
+   extensions, and the skills AI agents load. Done on 2026-12-23: rclone
+   (`credential_files`).
 7. **Live state not yet read.** The firewall rules loaded in the kernel
    (as against the saved files `firewall_rules` reads), Unix sockets in
    `network_connections`, connection tracking, and loaded eBPF programs
@@ -532,7 +533,7 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/mongodb`, `files/applications/php`, `files/applications/ruby`, `files/applications/nano` | Not covered, maybe: the history files of the MongoDB shell, PHP, irb and nano |
 | `files/applications/mysql`, `files/applications/nodejs`, `files/applications/postgresql`, `files/applications/redis`, `files/applications/sqlite`, `files/applications/viminfo`, `files/applications/wget` | Covered: `program_histories` |
 | `files/applications/python` | Covered in part: `program_histories` reads `~/.python_history`. Python's start-up hooks (`.pth` files, `sitecustomize.py`, `usercustomize.py`), which run each time Python starts, are not read |
-| `files/applications/rclone` | Not covered, worth adding |
+| `files/applications/rclone` | Covered: `credential_files`, each remote of `rclone.conf` with its password shown as `rclone reveal` does (since 2026-12-23) |
 | `files/applications/teamviewer` | macOS and Windows only: `teamviewer` |
 | `files/applications/vscode` | Not covered, worth adding: VS Code's Remote Tunnels and server, and its extensions |
 | `files/applications/zerotier`, `network/zerotier-cli` | Not covered, maybe: ZeroTier's networks and peers |
@@ -706,7 +707,8 @@ Out of scope:
   `/var/lib/tailscale/tailscaled.state`. The account and the services
   opened to the internet, a common way in and out for an intruder.
 - **rclone** (`files/applications/rclone`): `~/.config/rclone/rclone.conf`.
-  The remote stores set up, the usual tool for taking data out.
+  The remote stores set up, the usual tool for taking data out. Done:
+  `credential_files` since 2026-12-23.
 - **VS Code remote access** (`files/applications/vscode`):
   `~/.vscode/cli/code_tunnel.json`, `~/.vscode-server/data/logs`,
   `~/.vscode*/extensions/extensions.json`. A registered tunnel gives
@@ -778,7 +780,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 143 (59 of them in part) / Windows or macOS only 13 / Not covered 169 / Out of scope 25.
+Counts (350 items): Covered 144 (59 of them in part) / Windows or macOS only 13 / Not covered 168 / Out of scope 25.
 
 ## ForensicArtifacts
 

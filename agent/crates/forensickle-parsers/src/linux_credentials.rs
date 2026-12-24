@@ -40,12 +40,18 @@
 //!   `netrc`      `.netrc`, a machine each
 //!   `npm`, `pypi`, `cargo`, `gh`, `terraform`: each registry or host's
 //!                token or password
+//!   `rclone`     each remote of `rclone.conf`: its storage, where it
+//!                is, the account, and its password (shown as `rclone
+//!                reveal` would; `settings` keeps it as stored) or token.
+//!                A configuration encrypted with a password of its own
+//!                has the file entry only
 //!   `gnupg`      the private keys, key rings and trust database: the
 //!                file entry only, with what is text given whole
 //!
 //! `~/.kube/config` and `gh`'s `hosts.yml` are YAML; what is read of them
-//! is YAML as kubectl and gh write it (blocks, not flow). One that cannot
-//! be read so still has its `file` entry, whole, with the `error`.
+//! is YAML as tools write it (blocks, lists and maps in brackets, anchors
+//! named but not followed). One that cannot be read so still has its
+//! `file` entry, whole, with the `error`.
 //!
 //! A file under `/run/user/<uid>/` is a person's by that number; the
 //! `username` is left empty there.
@@ -220,6 +226,8 @@ fn tool(path: &str) -> Option<&'static str> {
         "gnupg"
     } else if path.contains("/.terraform.d/") {
         "terraform"
+    } else if name == "rclone.conf" || name == ".rclone.conf" {
+        "rclone"
     } else {
         return None;
     })
@@ -305,6 +313,7 @@ fn read_text(
             terraform(&json_of(text)?, new, out);
             Ok(())
         }
+        Some("rclone") => rclone(text, new, out),
         _ => Ok(()),
     }
 }
@@ -963,6 +972,95 @@ struct Line {
 /// and quoted scalars, and `|` and `>` blocks of text. Values are given as
 /// the text written (`null` and `~` as none). Flow collections other than
 /// an empty `{}` or `[]` are given as written.
+// ---------------------------------------------------------------- rclone
+
+/// The key rclone hides its passwords with (`rclone obscure`). It is in
+/// rclone's source: the hiding keeps a password from being read at a
+/// glance, and is undone by `rclone reveal`.
+const RCLONE_KEY: [u8; 32] = [
+    0x9c, 0x93, 0x5b, 0x48, 0x73, 0x0a, 0x55, 0x4d, 0x6b, 0xfd, 0x7c, 0x63, 0xc8, 0x86, 0xa9, 0x2b,
+    0xd3, 0x90, 0x19, 0x8e, 0xb8, 0x12, 0x8a, 0xfb, 0xf4, 0xde, 0x16, 0x2b, 0x8b, 0x95, 0xf6, 0x38,
+];
+
+/// A password as `rclone obscure` wrote it, shown: base64 (for URLs) of a
+/// 16-byte counter and the password in AES-256 counter mode.
+fn rclone_reveal(obscured: &str) -> Option<String> {
+    use aes::cipher::generic_array::GenericArray;
+    use aes::cipher::{BlockEncrypt, KeyInit};
+    let bytes = crate::timeline::base64(obscured)?;
+    if bytes.len() < 16 {
+        return None;
+    }
+    let cipher = aes::Aes256::new_from_slice(&RCLONE_KEY).ok()?;
+    let mut counter: [u8; 16] = bytes[..16].try_into().ok()?;
+    let mut plain = Vec::with_capacity(bytes.len() - 16);
+    for chunk in bytes[16..].chunks(16) {
+        let mut block = GenericArray::from(counter);
+        cipher.encrypt_block(&mut block);
+        plain.extend(chunk.iter().zip(block.iter()).map(|(c, k)| c ^ k));
+        for byte in counter.iter_mut().rev() {
+            *byte = byte.wrapping_add(1);
+            if *byte != 0 {
+                break;
+            }
+        }
+    }
+    String::from_utf8(plain).ok()
+}
+
+/// Each `[remote]`: `type` is its storage; the place, account and secret
+/// are under the names its storage uses.
+fn rclone(text: &str, new: &New, out: &mut Entries) -> Result<(), String> {
+    if text.contains("RCLONE_ENCRYPT_V0:") {
+        return Err("the configuration is encrypted with a password of its own".into());
+    }
+    let from = out.len();
+    ini(text, new, out, &[], &[]);
+    for entry in &mut out[from..] {
+        let settings = entry["settings"].clone();
+        if let Some((_, host)) = first(
+            &settings,
+            &["host", "url", "endpoint", "server", "hostname"],
+        ) {
+            entry["host"] = json!(host);
+        }
+        let logins = [
+            "user",
+            "username",
+            "access_key_id",
+            "account",
+            "client_id",
+            "client_email",
+        ];
+        if let Some((_, login)) = first(&settings, &logins) {
+            entry["login"] = json!(login);
+        }
+        let hidden = ["pass", "password", "password2", "key_file_pass"];
+        let plain = [
+            "secret_access_key",
+            "token",
+            "key",
+            "bearer_token",
+            "client_secret",
+            "sas_url",
+            "service_account_credentials",
+        ];
+        if let Some((kind, value)) = first(&settings, &hidden) {
+            entry["secret_kind"] = json!(kind);
+            entry["secret"] = json!(rclone_reveal(&value).unwrap_or(value));
+        } else if let Some((kind, value)) = first(&settings, &plain) {
+            if kind == "token" {
+                if let Ok(token) = serde_json::from_str::<Value>(&value) {
+                    entry["expires"] = json!(when(token.get("expiry")));
+                }
+            }
+            entry["secret_kind"] = json!(kind);
+            entry["secret"] = json!(value);
+        }
+    }
+    Ok(())
+}
+
 pub(crate) fn yaml(text: &str) -> Result<Value, String> {
     let mut lines: Vec<Line> = Vec::new();
     for raw in text.lines() {
@@ -1741,6 +1839,34 @@ users:
             r#"{"credentials":{"app.example.invalid":{"token":"tf.madeup"}}}"#,
         );
         assert_eq!(creds(&terraform)[0]["secret"], "tf.madeup");
+    }
+
+    #[test]
+    fn rclone_remotes_with_passwords_shown() {
+        let entries = one(
+            "/home/ada/.config/rclone/rclone.conf",
+            "[box]\ntype = sftp\nhost = 192.0.2.5\nuser = ada\npass = YmJiYmJiYmJiYmJiYmJiYp3gcEWbAw\n\n[cloud]\ntype = drive\ntoken = {\"access_token\":\"at\",\"refresh_token\":\"rt\",\"expiry\":\"2024-03-01T10:20:30Z\"}\n",
+        );
+        let found = creds(&entries);
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0]["section"], "box");
+        assert_eq!(found[0]["host"], "192.0.2.5");
+        assert_eq!(found[0]["login"], "ada");
+        assert_eq!(found[0]["secret_kind"], "pass");
+        assert_eq!(found[0]["secret"], "potato");
+        assert_eq!(
+            found[0]["settings"]["pass"],
+            "YmJiYmJiYmJiYmJiYmJiYp3gcEWbAw"
+        );
+        assert_eq!(found[1]["settings"]["type"], "drive");
+        assert_eq!(found[1]["secret_kind"], "token");
+        assert_eq!(found[1]["expires"], 1_709_288_430_000i64);
+        let locked = one(
+            "/home/ada/.config/rclone/rclone.conf",
+            "# Encrypted rclone configuration File\n\nRCLONE_ENCRYPT_V0:\nAAAA\n",
+        );
+        assert!(creds(&locked).is_empty());
+        assert!(locked[0]["error"].is_string());
     }
 
     #[test]
