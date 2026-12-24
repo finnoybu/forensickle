@@ -545,14 +545,15 @@ Not yet done for Claude Code and Codex, and backlogged:
 - Claude Code's `ide` folder, whose files hold a token, and three small
   files under `sessions` named by a process id and 64 hexadecimal
   digits, whose contents are not known.
-- Codex's `archived_sessions` folder. A session a person archives is
-  moved there out of `sessions`, under the same file name, and is not
-  collected. This is from Codex's published source and has not been seen
-  on a machine.
-- Session files Codex has compressed. A switch that is off unless
-  turned on (`local_thread_store_compression`) rewrites a session file
-  untouched for a week as `.jsonl.zst`, which the paths collected do not
-  match and the parser does not read. Also from the source alone.
+- Codex's `archived_sessions` folder, and session files Codex has
+  compressed, on a machine. Both are collected and read
+  (`codex_events`, `codex_sessions`): a session a person archives is
+  moved into that folder out of `sessions` under the same file name, and
+  its entries say `archived`; a switch that is off unless turned on
+  (`local_thread_store_compression`) rewrites a session file untouched
+  for a week as `.jsonl.zst`, which is unpacked and read as the lines it
+  holds. Both are from Codex's published source and are covered by tests
+  on made-up files. Neither has been seen on a machine.
 - Two small files in Codex's `.sandbox` folder, not yet looked at.
 - Codex's tables of goals, memories, queued requests, projects and
   attachments, which were empty on that machine and are not read until

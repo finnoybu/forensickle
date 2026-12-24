@@ -147,6 +147,9 @@
 //!   session_id          from the line that begins the file
 //!   session_file_id     the file's name, which holds when the session
 //!                       began and its ID
+//!   archived            true for a file in `archived_sessions`, where
+//!                       Codex moves the file of a session the person
+//!                       archives
 //!   turn_id, call_id
 //!   role, text          a message's; for the model's reasoning, the
 //!                       summary of it
@@ -186,7 +189,7 @@
 //!                       whose shape is new
 //!
 //! `codex_sessions`: one entry for each session file.
-//!   session_id, session_file_id
+//!   session_id, session_file_id, archived
 //!   is_helper, parent_session_id, agent_role
 //!   cwds, cli_versions, originators, models
 //!   git_branch, git_commit, git_repository
@@ -357,13 +360,30 @@ pub(crate) fn each_line(source: &SourceFile, each: &mut EachLine<'_>) -> Result<
         path: source.original_path.clone(),
         source: e,
     };
-    let mut reader = BufReader::new(source.open().map_err(io)?);
+    let opened = source.open().map_err(io)?;
+    // A file a tool has compressed (`.jsonl.zst`) is read as the lines it
+    // holds. One that cannot be unpacked is told as a line that could
+    // not be read, with the lines before it.
+    let packed = source.original_path.to_ascii_lowercase().ends_with(".zst");
+    let mut reader: Box<dyn BufRead + '_> = if packed {
+        match ruzstd::decoding::StreamingDecoder::new(opened) {
+            Ok(decoder) => Box::new(BufReader::new(decoder)),
+            Err(e) => return each(0, Err(format!("could not be unpacked: {e}")), ""),
+        }
+    } else {
+        Box::new(BufReader::new(opened))
+    };
     let mut bytes = Vec::new();
     let mut number = 0u64;
     loop {
         bytes.clear();
-        if reader.read_until(b'\n', &mut bytes).map_err(io)? == 0 {
-            return Ok(());
+        match reader.read_until(b'\n', &mut bytes) {
+            Ok(0) => return Ok(()),
+            Ok(_) => {}
+            Err(e) if packed => {
+                return each(number + 1, Err(format!("could not be unpacked: {e}")), "");
+            }
+            Err(e) => return Err(io(e)),
         }
         number += 1;
         let line = String::from_utf8_lossy(&bytes);
@@ -388,6 +408,30 @@ pub(crate) fn project_folder(path: &str) -> Option<&str> {
 pub(crate) fn file_stem(path: &str) -> Option<&str> {
     let name = path.rsplit(['\\', '/']).next()?;
     Some(name.rsplit_once('.').map_or(name, |(stem, _)| stem))
+}
+
+/// A Codex session file's name without `.jsonl`, or `.jsonl.zst` where
+/// Codex has compressed it.
+fn codex_file_id(path: &str) -> Option<&str> {
+    let name = path.rsplit(['\\', '/']).next()?;
+    let lower = name.to_ascii_lowercase();
+    let cut = [".jsonl.zst", ".jsonl"]
+        .iter()
+        .find(|end| lower.ends_with(*end))
+        .map_or(0, |end| end.len());
+    if cut == 0 {
+        return file_stem(path);
+    }
+    name.get(..name.len() - cut)
+}
+
+/// Whether a Codex session file is one the person archived: Codex moves
+/// such a file out of `sessions` into `archived_sessions` beside it.
+fn codex_archived(path: &str) -> bool {
+    path.split(['\\', '/'])
+        .rev()
+        .skip(1)
+        .any(|folder| folder.eq_ignore_ascii_case("archived_sessions"))
 }
 
 /// Adds a value to a list of the distinct ones seen, in the order seen.
@@ -1226,7 +1270,7 @@ impl Parser for ClaudeCodeHistory {
     }
 }
 
-const CODEX_EVENT_FIELDS: [&str; 42] = [
+const CODEX_EVENT_FIELDS: [&str; 43] = [
     "source",
     "username",
     "user_sid",
@@ -1267,6 +1311,7 @@ const CODEX_EVENT_FIELDS: [&str; 42] = [
     "encrypted",
     "agent_role",
     "session_file_id",
+    "archived",
     "raw",
     "error",
 ];
@@ -1562,11 +1607,13 @@ impl Parser for CodexEvents {
         for source in sources {
             // The line that begins a file says which session it is of.
             let mut session: Option<String> = None;
-            let file = file_stem(&source.original_path).map(str::to_string);
+            let file = codex_file_id(&source.original_path).map(str::to_string);
+            let archived = codex_archived(&source.original_path);
             each_line(source, &mut |number, read, stored| {
                 let mut entry = blank(source, &CODEX_EVENT_FIELDS);
                 put(&mut entry, "line", json!(number));
                 put(&mut entry, "session_file_id", json!(file));
+                put(&mut entry, "archived", json!(archived));
                 count += 1;
                 let line = match read {
                     Ok(line) => line,
@@ -1733,12 +1780,13 @@ impl Parser for CodexEvents {
 
 pub struct CodexSessions;
 
-const CODEX_SESSION_FIELDS: [&str; 29] = [
+const CODEX_SESSION_FIELDS: [&str; 30] = [
     "source",
     "username",
     "user_sid",
     "session_id",
     "session_file_id",
+    "archived",
     "is_helper",
     "parent_session_id",
     "agent_role",
@@ -1958,7 +2006,12 @@ impl Parser for CodexSessions {
             put(
                 &mut entry,
                 "session_file_id",
-                json!(file_stem(&source.original_path)),
+                json!(codex_file_id(&source.original_path)),
+            );
+            put(
+                &mut entry,
+                "archived",
+                json!(codex_archived(&source.original_path)),
             );
             put(&mut entry, "is_helper", json!(origin.parent.is_some()));
             put(&mut entry, "parent_session_id", json!(origin.parent));
@@ -2979,6 +3032,102 @@ mod tests {
         assert_eq!(empty["lines"], 0);
         assert_eq!(empty["session_id"], Value::Null);
         assert_eq!(empty["commands_run"], 0);
+    }
+
+    #[test]
+    fn an_archived_codex_session_says_so_and_a_compressed_one_is_read() {
+        let plain = rollout();
+        let mut packed = Vec::new();
+        ruzstd::encoding::compress(
+            &plain[..],
+            &mut packed,
+            ruzstd::encoding::CompressionLevel::Fastest,
+        );
+        let name = "rollout-2024-03-01T10-20-30-abc";
+        let moved = format!("C:\\Users\\ada\\.codex\\archived_sessions\\{name}.jsonl");
+        let compressed = format!("{ROLLOUT}.zst");
+        let both = format!("/home/ada/.codex/archived_sessions/{name}.jsonl.zst");
+        let sources = [
+            SourceFile::from_bytes(ROLLOUT, plain.clone()),
+            SourceFile::from_bytes(moved.as_str(), plain.clone()),
+            SourceFile::from_bytes(compressed.as_str(), packed.clone()),
+            SourceFile::from_bytes(both.as_str(), packed.clone()),
+            // A compressed file that is cut short, and one that is not
+            // compressed at all.
+            SourceFile::from_bytes(
+                "C:\\Users\\ada\\.codex\\sessions\\cut.jsonl.zst",
+                packed[..packed.len() / 2].to_vec(),
+            ),
+            SourceFile::from_bytes(
+                "C:\\Users\\ada\\.codex\\sessions\\plain.jsonl.zst",
+                plain.clone(),
+            ),
+        ];
+        let sessions = CodexSessions.parse(&sources).unwrap();
+        crate::assert_declared_fields("codex_sessions", &CODEX_SESSION_FIELDS, &sessions);
+        assert_eq!(sessions.len(), 6);
+        let archived: Vec<bool> = sessions
+            .iter()
+            .map(|session| session["archived"].as_bool().unwrap())
+            .collect();
+        assert_eq!(archived, [false, true, false, true, false, false]);
+        // The four hold the same session, however they are kept.
+        for session in &sessions[..4] {
+            assert_eq!(session["session_file_id"], name);
+            for field in [
+                "session_id",
+                "lines",
+                "commands_run",
+                "first_time",
+                "records",
+            ] {
+                assert_eq!(session[field], sessions[0][field], "{field}");
+            }
+            assert_eq!(session["error"], Value::Null);
+        }
+        assert_eq!(sessions[4]["session_file_id"], "cut");
+        assert_eq!(sessions[5]["session_file_id"], "plain");
+
+        let events = CodexEvents.parse(&sources).unwrap();
+        crate::assert_declared_fields("codex_events", &CODEX_EVENT_FIELDS, &events);
+        let of =
+            |path: &str| -> Vec<&Value> { events.iter().filter(|e| e["source"] == path).collect() };
+        let live = of(ROLLOUT);
+        for path in [moved.as_str(), compressed.as_str(), both.as_str()] {
+            let same = of(path);
+            assert_eq!(same.len(), live.len(), "{path}");
+            for (one, other) in same.iter().zip(&live) {
+                assert_eq!(one["text"], other["text"]);
+                assert_eq!(one["command"], other["command"]);
+                assert_eq!(one["archived"], path.contains("archived_sessions"));
+            }
+        }
+        assert!(live.iter().all(|e| e["archived"] == false));
+        // What cannot be unpacked is told, after any lines read before.
+        for path in [
+            "C:\\Users\\ada\\.codex\\sessions\\cut.jsonl.zst",
+            "C:\\Users\\ada\\.codex\\sessions\\plain.jsonl.zst",
+        ] {
+            let last = *of(path).last().unwrap();
+            assert!(
+                last["error"]
+                    .as_str()
+                    .unwrap()
+                    .starts_with("could not be unpacked"),
+                "{path}: {last}"
+            );
+        }
+
+        assert!(codex_archived(
+            "/home/ada/.codex/archived_sessions/2024/a.jsonl"
+        ));
+        // A file of that name is not a folder of it.
+        assert!(!codex_archived(
+            "/home/ada/.codex/sessions/archived_sessions"
+        ));
+        assert_eq!(codex_file_id("a/b/rollout-1.JSONL.ZST"), Some("rollout-1"));
+        assert_eq!(codex_file_id("a/b/rollout-1.jsonl"), Some("rollout-1"));
+        assert_eq!(codex_file_id("a/b/other.txt"), Some("other"));
     }
 
     #[test]
