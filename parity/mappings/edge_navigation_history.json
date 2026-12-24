@@ -7,7 +7,8 @@
       "csv": "*EdgeBrowser_NavigationHistory*.csv",
       "key": [
         "SourceFile",
-        "ID"
+        "ID",
+        "URL"
       ],
       "record_tolerance": 0.0,
       "value_tolerance": 0.0,
@@ -27,7 +28,10 @@
         "Title": "exact",
         "URL": "exact",
         "VisitCount": "number"
-      }
+      },
+      "notes": [
+        "The number a row carries is not its own alone: several addresses can share one. A record is therefore told apart by its number and its address together."
+      ]
     }
   }
 }
