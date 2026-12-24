@@ -1,0 +1,16 @@
+{
+  "artifact_id": "ai_agent_skills",
+  "summary": "The skills AI coding agents load: instructions and scripts the agent follows when a task matches.",
+  "what": [
+    "AI coding agents such as Claude Code, Codex, Cursor and Copilot load skills: folders with a `SKILL.md`, a short header saying what the skill is for, instructions, and often scripts. The agent reads every header, and when a task matches one it follows the instructions and runs the scripts, with the rights of the person using it.",
+    "Forensickle reads each skill in the places the agents look for them, with its header, its instructions whole and their hash, and the files it carries."
+  ],
+  "why": [
+    "A skill written or altered by someone else has an agent do what they want each time the skill is used: run a script, send files somewhere, weaken a setting. Skills can be installed from shared collections and plugins, which makes them a supply route too.",
+    "The instructions are plain text, so what a skill tells an agent to do can be read here without running it."
+  ],
+  "notes": [
+    "Skills inside a project's own folder (`.claude/skills` in a repository) are not looked for, since nothing on the machine lists every project; collect the project's folder to have them.",
+    "The scripts a skill carries are listed by name; they travel in the package when the profile collects files."
+  ]
+}

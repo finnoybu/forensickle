@@ -46,7 +46,7 @@ Each item is one of:
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
-| osquery tables that Linux has (169) | 69 | 2 | 69 | 29 |
+| osquery tables that Linux has (169) | 70 | 2 | 68 | 29 |
 | UAC artifacts for Linux (350) | 148 | 13 | 164 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 126 | 3 | 112 | 3 |
 
@@ -130,7 +130,8 @@ In the order they are proposed:
    cloudflared, Tailscale, rclone, VS Code's remote tunnels and its
    extensions, and the skills AI agents load. Done on 2026-12-23: rclone
    (`credential_files`), ngrok, cloudflared and Tailscale (`tunnels`),
-   and VS Code's extensions (`vscode_extensions`).
+   VS Code's extensions (`vscode_extensions`), and the agents' skills
+   (`ai_agent_skills`). Still to do: VS Code's Remote Tunnels.
 7. **Live state not yet read.** The firewall rules loaded in the kernel
    (as against the saved files `firewall_rules` reads), Unix sockets in
    `network_connections`, connection tracking, and loaded eBPF programs
@@ -321,7 +322,7 @@ tables are counted, though each needs its build option.
 
 | Table | Status |
 |---|---|
-| `ai_agent_skills` | Not covered: worth adding |
+| `ai_agent_skills` | Covered: `ai_agent_skills` (since 2026-12-23), the same places, and Codex's bundled skills. Project skills are not looked for |
 | `arp_cache` | Covered: `arp_cache` (since 2026-12-23) |
 | `azure_instance_metadata`, `azure_instance_tags` | Not covered: maybe. Asked of the cloud's metadata service, not read from disk |
 | `carbon_black_info` | Not covered: low |
@@ -455,6 +456,7 @@ Out of scope:
   `~/.codex/skills/*/`, `~/.agents/skills/*/`, Cursor and Copilot
   folders, plugin folders, and `.claude/skills/` in a project. A planted
   skill runs commands with the agent's rights each time it is used.
+  Done since 2026-12-23, but for the skills in a project.
 - `vscode_extensions`: extensions of VS Code and its forks (VSCodium,
   Cursor, Windsurf). `~/.vscode/extensions/extensions.json` and each
   extension's `package.json`, the same under `~/.vscode-oss`,
@@ -492,8 +494,8 @@ Out of scope:
   logging settings. Done: `kernel_settings` and `sysctl_config` since
   2026-12-23.
 
-Counts: Covered 69 (14 of them in part) / Windows or macOS only 2 /
-Not covered 69 (4 worth adding, 26 maybe, 39 low) / Out of scope 29.
+Counts: Covered 70 (14 of them in part) / Windows or macOS only 2 /
+Not covered 68 (3 worth adding, 26 maybe, 39 low) / Out of scope 29.
 
 ## UAC
 

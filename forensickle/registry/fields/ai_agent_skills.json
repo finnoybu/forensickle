@@ -1,0 +1,108 @@
+{
+  "artifact_id": "ai_agent_skills",
+  "row": "One row for each skill.",
+  "columns": {
+    "path": {
+      "description": "The skill's `SKILL.md`.",
+      "example": "/home/ada/.claude/skills/c-user/SKILL.md"
+    },
+    "name": {
+      "description": "The file's name: `SKILL.md`.",
+      "example": "SKILL.md"
+    },
+    "username": {
+      "description": "The account whose home the skill is in. Empty for a skill for the whole machine.",
+      "example": "ada"
+    },
+    "file_created": {
+      "description": "When `SKILL.md` was made, where the file system keeps that: about when the skill arrived.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_modified": {
+      "description": "When `SKILL.md` last changed.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_accessed": {
+      "description": "When `SKILL.md` was last opened, as the file system has it: often when an agent last read it.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_size": {
+      "description": "The size of `SKILL.md` in bytes.",
+      "example": 512
+    },
+    "agent": {
+      "description": "The agent it is for: `claude`, `codex`, `cursor`, `copilot`, or `agents` (`~/.agents/skills`, which several share).",
+      "example": "claude"
+    },
+    "scope": {
+      "description": "`user` (a person's own), `plugin` (from a Claude Code plugin), `system` (for the whole machine), or `bundled` (shipped with the agent).",
+      "example": "user"
+    },
+    "skill": {
+      "description": "The skill's name, from its header.",
+      "example": "c-user"
+    },
+    "description": {
+      "description": "What the header says it is for: the agent reads this to decide when to use it.",
+      "example": "Formats release notes"
+    },
+    "version": {
+      "description": "Its version, from the header's `metadata.version`.",
+      "example": "1.2"
+    },
+    "license": {
+      "description": "The licence its header declares.",
+      "example": "MIT"
+    },
+    "compatibility": {
+      "description": "What its header says it needs: a product, packages, network access.",
+      "example": null
+    },
+    "allowed_tools": {
+      "description": "The tools its header lets it use without asking, as written.",
+      "example": "Bash(ls:*) Read"
+    },
+    "directory": {
+      "description": "The skill's folder.",
+      "example": "/home/ada/.claude/skills/c-user"
+    },
+    "resource_count": {
+      "description": "Files in the folder other than `SKILL.md`, leaving out those whose name, or a folder's, begins with a dot.",
+      "example": 2
+    },
+    "script_count": {
+      "description": "Files under `scripts/`: what the skill may have the agent run.",
+      "example": 1
+    },
+    "resources": {
+      "description": "Those files, by their path in the folder.",
+      "example": [
+        "reference.md",
+        "scripts/run.sh"
+      ]
+    },
+    "sha256": {
+      "description": "The SHA-256 of `SKILL.md`.",
+      "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    "text": {
+      "description": "`SKILL.md` whole: the instructions the agent follows.",
+      "example": "---\nname: c-user\n..."
+    },
+    "frontmatter": {
+      "description": "The header, as stored.",
+      "example": {
+        "name": "c-user",
+        "license": "MIT"
+      }
+    },
+    "error": {
+      "description": "What could not be read: a header missing or not YAML.",
+      "example": null
+    }
+  }
+}

@@ -2558,6 +2558,18 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux AI agent skills (2026-12-23)
+
+`ai_agent_skills` reads the skills AI coding agents load. On Ubuntu 24.04
+with osquery 5.24, a made-up skill was placed in each folder an agent
+might look in (and some no agent does), for ada, for root and for the
+whole machine; osquery's `ai_agent_skills` table, asked as each user,
+reported nine. For each of the nine, the name, description, version,
+licence, compatibility, allowed tools, file and script counts, user and
+scope agree, and the SHA-256 of `SKILL.md` agrees with `sha256sum`.
+Codex's bundled skills, under `~/.codex/skills/.system`, which osquery
+passes over, are given too.
+
 ### Linux VS Code extensions (2026-12-23)
 
 `vscode_extensions` reads each editor's list of extensions and each

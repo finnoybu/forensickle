@@ -15,6 +15,7 @@ use forensickle_core::Platform;
 use serde_json::Value;
 
 mod accounts;
+mod ai_agent_skills;
 mod ai_tool_stores;
 mod ai_tools;
 mod amcache;
@@ -836,6 +837,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_cloud_agents::CloudAgents,
     &linux_tunnels::Tunnels,
     &vscode_extensions::VsCodeExtensions,
+    &ai_agent_skills::AiAgentSkills,
     &app_databases::WINDOWS_NOTIFICATIONS,
     &app_databases::NOTIFICATION_HANDLERS,
     &app_databases::DIAGNOSTIC_DATA_EVENTS,

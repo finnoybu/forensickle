@@ -1,0 +1,41 @@
+{
+  "artifact_id": "ai_agent_skills",
+  "display_name": "AI Agent Skills",
+  "category": "AI Tools",
+  "description": "The skill packages AI coding agents load: each person's skills for Claude Code, Codex (its bundled ones included), Cursor, Copilot and the agents that share ~/.agents/skills, the skills of Claude Code's plugins, and Codex's skills for the whole machine. Each with its name, description, version, licence and the tools it is allowed, its SKILL.md whole with its SHA-256, and the files and scripts it carries.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.claude/skills/*/SKILL.md",
+        "~/.claude/skills/*/**/*",
+        "~/.codex/skills/*/SKILL.md",
+        "~/.codex/skills/*/**/*",
+        "~/.codex/skills/.system/*/SKILL.md",
+        "~/.codex/skills/.system/*/**/*",
+        "~/.cursor/skills/*/SKILL.md",
+        "~/.cursor/skills/*/**/*",
+        "~/.copilot/skills/*/SKILL.md",
+        "~/.copilot/skills/*/**/*",
+        "~/.agents/skills/*/SKILL.md",
+        "~/.agents/skills/*/**/*",
+        "/etc/codex/skills/*/SKILL.md",
+        "/etc/codex/skills/*/**/*",
+        "~/.claude/plugins/marketplaces/**/skills/*/SKILL.md",
+        "~/.claude/plugins/marketplaces/**/skills/*/**/*",
+        "~/.claude/plugins/cache/**/skills/*/SKILL.md",
+        "~/.claude/plugins/cache/**/skills/*/**/*"
+      ],
+      "module": "ai_agent_skills",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "execution",
+    "configuration"
+  ]
+}
