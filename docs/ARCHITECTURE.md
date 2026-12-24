@@ -460,7 +460,7 @@ Agent (`forensickle-agent`):
   the values it is calculated from, and its boot history.
 - `view <package>`: write a self-contained HTML report from a package, for
   viewing offline. `--open` opens it in the default browser.
-- All 424 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
+- All 425 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
   on) expand to every user profile on the machine, with `*` and `?` wildcards
   and `**` for any depth of folders. `%ALLDRIVES%` stands for every drive
   (each has a recycle bin of its own), and a last part written
@@ -842,7 +842,7 @@ reads it. Such a mistake must cost one artifact and not the collection:
 
 ## What does not exist yet
 
-- **Parsers.** 237 of 243 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 238 of 244 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
   and which were not. The other 6 are collected and not parsed:
   sources no reference tool reads, no product was installed to test

@@ -1,0 +1,24 @@
+{
+  "artifact_id": "shadow_copy_files",
+  "display_name": "Shadow Copy Files",
+  "category": "File System",
+  "description": "Earlier states of chosen files, read out of each volume shadow copy: the registry hives, the event logs, the usage monitor's database and the prefetch files as they were when a copy was made. Each is compared with the file as it is now, and only a state that differs, and that no later copy also holds, is kept. In no built-in profile because of its size, which depends on how many copies a machine has: collected only where a config file names it or it is ticked in the window.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 1800,
+  "only_when_asked": true,
+  "platforms": {
+    "windows": {
+      "source_paths": [],
+      "module": "shadow_copy_files",
+      "source_type": "live_data",
+      "keeps_found_files": true
+    }
+  },
+  "investigative_tags": [
+    "file_access",
+    "anti_forensics",
+    "system_state"
+  ]
+}
