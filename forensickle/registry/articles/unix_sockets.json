@@ -1,0 +1,16 @@
+{
+  "artifact_id": "unix_sockets",
+  "summary": "The Unix sockets open now, and the processes holding them.",
+  "what": [
+    "Programs on one machine talk to each other through Unix domain sockets: a name in the file system, or an abstract name with no file, that one program listens on and others connect to.",
+    "Forensickle lists each socket open when it runs, as `ss -xa` does, with the process holding it: its program, command line and account."
+  ],
+  "why": [
+    "Some sockets hand whoever reaches them great power: Docker's and containerd's make a caller root, an SSH agent's signs in as its owner. Which processes hold them, and which have connected, matters.",
+    "A program listening on a socket where network tools do not look, under an abstract name with no file, is a way to hide a backdoor or a channel between pieces of malware."
+  ],
+  "notes": [
+    "The socket at the other end of a connection is not given: the kernel says it only through a netlink query, not in `/proc`.",
+    "This is what is open at the moment of collection, and is gone when the machine is turned off."
+  ]
+}

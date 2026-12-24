@@ -1,0 +1,22 @@
+{
+  "artifact_id": "unix_sockets",
+  "display_name": "Unix Sockets",
+  "category": "Network",
+  "description": "The Unix domain sockets open now on a Linux machine, as ss -xa lists them: each with the name it is bound to (a file, or an abstract name with no file), its type and state, and the processes holding it. Programs on the machine talk through these: Docker's and containerd's sockets, SSH agents, D-Bus. A backdoor can listen on one where network tools do not look.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "unix_sockets",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "system_state",
+    "lateral_movement"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "artifact_id": "unix_sockets",
+  "row": "One row for each Unix socket and process holding it.",
+  "columns": {
+    "socket_path": {
+      "description": "The name the socket is bound to: a file's path, or `@` and a name for an abstract socket. Empty for one not bound, as most connected sockets are.",
+      "example": "/run/docker.sock"
+    },
+    "abstract": {
+      "description": "Whether it is bound to a name with no file: such a socket shows in no listing of files.",
+      "example": false
+    },
+    "type": {
+      "description": "`stream`, `dgram` or `seqpacket`.",
+      "example": "stream"
+    },
+    "state": {
+      "description": "`LISTEN`, `ESTAB`, `UNCONN`, `CONNECTING` or `CLOSING`, as `ss` names them.",
+      "example": "LISTEN"
+    },
+    "inode": {
+      "description": "The kernel's number for the socket, by which `/proc/<pid>/fd` names it.",
+      "example": 21345
+    },
+    "ref_count": {
+      "description": "How many references the kernel holds to it.",
+      "example": 2
+    },
+    "pid": {
+      "description": "The process holding it. A socket held by several processes has a row for each.",
+      "example": 812
+    },
+    "fd": {
+      "description": "The process's descriptor number for it.",
+      "example": 3
+    },
+    "process_name": {
+      "description": "The holding process's name.",
+      "example": "dockerd"
+    },
+    "process_path": {
+      "description": "The holding process's program.",
+      "example": "/usr/bin/dockerd"
+    },
+    "command_line": {
+      "description": "The holding process's command line.",
+      "example": "/usr/bin/dockerd -H fd://"
+    },
+    "process_parent_pid": {
+      "description": "The holding process's parent.",
+      "example": 1
+    },
+    "process_user": {
+      "description": "The account the holding process runs as.",
+      "example": "root"
+    }
+  }
+}

@@ -2558,6 +2558,16 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux Unix sockets (2026-12-23)
+
+`unix_sockets` lists the Unix sockets open now, from `/proc/net/unix`,
+with the processes holding each from `/proc/<pid>/fd`. On Ubuntu 24.04,
+Debian 13 and Rocky 9, collected and then set beside `ss -xap` at once:
+every socket either lists (411, 147 and 84) agrees in type, state, name
+and the processes and descriptors holding it. Sockets opened or closed
+in the moment between the two are in one list only. The socket at the
+other end, which `ss` asks the kernel for over netlink, is not given.
+
 ### Linux VS Code Remote Tunnels (2026-12-23)
 
 `tunnels` also reads what `code tunnel` keeps in `~/.vscode/cli`: the

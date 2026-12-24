@@ -133,8 +133,8 @@ In the order they are proposed:
    VS Code's extensions (`vscode_extensions`) and Remote Tunnels
    (`tunnels`), and the agents' skills (`ai_agent_skills`).
 7. **Live state not yet read.** The firewall rules loaded in the kernel
-   (as against the saved files `firewall_rules` reads), Unix sockets in
-   `network_connections`, connection tracking, and loaded eBPF programs
+   (as against the saved files `firewall_rules` reads), Unix sockets
+   (done on 2026-12-23: `unix_sockets`), connection tracking, and loaded eBPF programs
    and kernel probes. Some of these need the kernel's own interfaces
    rather than a file, and are the hardest of the list.
 
@@ -340,14 +340,14 @@ tables are counted, though each needs its build option.
 | `interface_addresses`, `interface_details` | Covered: `network_interfaces` (since 2026-12-23) |
 | `jetbrains_plugins` | Not covered: maybe |
 | `kernel_info` | Covered in part: `system_info` (kernel release and version). Not read: the boot command line (`/proc/cmdline`) and the kernel image path |
-| `listening_ports` | Covered in part: `network_connections`, TCP and UDP. Unix sockets are not listed |
+| `listening_ports` | Covered: `network_connections` for TCP and UDP, and `unix_sockets` for Unix sockets (since 2026-12-23) |
 | `logged_in_users` | Covered: `login_records` (`utmp`) |
 | `memory_devices` | Not covered: low |
 | `npm_packages` | Covered: `software_packages`, the packages npm installed for every user (since 2026-12-23) |
 | `os_version` | Covered: `system_info` |
 | `platform_info` | Not covered: low (firmware vendor, version and date in `/sys/class/dmi/id/bios_*`) |
 | `process_memory_map` | Covered in part: `process_modules` (since 2026-12-23), the files mapped. Memory with no file behind it is not listed |
-| `process_open_sockets` | Covered in part: `network_connections`, TCP and UDP with the owning process. Unix sockets are not listed |
+| `process_open_sockets` | Covered: `network_connections`, TCP and UDP with the owning process, and `unix_sockets`, Unix sockets with the processes holding them (since 2026-12-23) |
 | `processes` | Covered: `process_list` |
 | `python_packages` | Covered: `software_packages`, the distributions in the shared folders, `~/.local` and pipx (since 2026-12-23) |
 | `routes` | Covered in part: `routing_table` (since 2026-12-23), the main table. The routes of other tables are not read |
@@ -494,7 +494,7 @@ Out of scope:
   logging settings. Done: `kernel_settings` and `sysctl_config` since
   2026-12-23.
 
-Counts: Covered 70 (14 of them in part) / Windows or macOS only 2 /
+Counts: Covered 70 (12 of them in part) / Windows or macOS only 2 /
 Not covered 68 (3 worth adding, 26 maybe, 39 low) / Out of scope 29.
 
 ## UAC
@@ -618,8 +618,8 @@ or a database, but that is not counted as covering anything here.
 | `network/firewall-cmd`, `network/iptables`, `network/ip6tables`, `network/nft`, `network/ufw` | Covered in part: `firewall_rules` reads the rules the machine loads as it starts (iptables' saved sets, nftables, firewalld, ufw). The rules in the kernel now are not read |
 | `network/hostname` | Covered: `system_info` |
 | `network/ifconfig`, `network/ip` | Covered in part: `network_interfaces`, `arp_cache` and `routing_table` (since 2026-12-23). Not read: the routes of tables other than the main one, policy rules, the details of tunnels, and IPsec state. NetworkManager's saved profiles are in `network_history` |
-| `network/lsof` | Covered: `open_files`, `network_connections`. A UNIX socket is given by its inode, not its path |
-| `network/netstat`, `network/ss` | Covered in part: `network_connections`, each TCP and UDP socket with its process. Not read: UNIX, raw and packet sockets (`ss -0` shows the packet sockets sniffers and some backdoors use), routes and interface counts |
+| `network/lsof` | Covered: `open_files`, `network_connections`, and `unix_sockets`, which gives a Unix socket's name beside its inode |
+| `network/netstat`, `network/ss` | Covered in part: `network_connections`, each TCP and UDP socket with its process. Unix sockets are in `unix_sockets` (since 2026-12-23). Not read: raw and packet sockets (`ss -0` shows the packet sockets sniffers and some backdoors use), routes and interface counts |
 | `network/nfsstat` | Not covered, low |
 | `network/nmcli` | Covered in part: `network_history`, the saved profiles. The devices' state now is not read |
 | `network/procfs_information` | Covered in part: `network_connections` reads the host's own sockets. Those in other network namespaces (containers) are not read |
