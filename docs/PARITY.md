@@ -346,7 +346,7 @@ difference is a difference in parsing.
 | `ai_tool_credentials` | The kept files, read again by `parity/check_ai_tools.py` | n/a | Checked (2026-12-06) as the artifact then was, hashed and not read: 3 of 3 sign-in files reported with the SHA-256 the manifest records. Since 2026-12-07 each file is kept and given whole. **Agrees with the files** (2026-12-08): 5 of 5 in size, SHA-256 (the manifest's and the kept file's), whether it is text and its words |
 | The AI tool artifacts, a data folder moved by a variable | A folder made for the purpose | n/a | Checked (2026-12-06): with `CODEX_HOME` naming a second folder holding a copy of the history file, `codex_history` read both, 10 entries from 2 files for 5 from 1, and nothing else changed. The variable was set in the agent's own environment. That the machine's and each signed-in account's settings are read was checked on a variable every account has: all three values came back, the accounts' as stored and not expanded. No account on the test machine has either variable set in its own settings |
 | `wmi_persistence` | Velociraptor, Windows.Persistence.PermanentWMIEvents | 10 of 10 | **At parity** (2026-12-02), on the one subscription Windows ships with. No command-line or script consumer was there to compare |
-| `wmi_repository` | none | n/a | Collected, not parsed |
+| `wmi_repository` | none | n/a | No reference tool was run. Checked against `wmi_persistence` on the same machine (2026-12-24): the binding, filter and consumer of the one subscription Windows ships with, all 22 fields the two share equal and every property equal. All 2,567 objects the index lists, of every class, were read to their exact length. Nothing was in unused space on that machine, so reading records there is checked only by tests on a made-up repository |
 | `bits_jobs` | Velociraptor, Windows.Forensics.BITS | 17 of 17 | **At parity** (2026-12-02): 92 of 93 job records matched with every value equal, and all 136 file records equal, the files checked by hand. The one job that differs had an error, and the reference reads its times from the wrong place |
 | `defender_logs` | Velociraptor, Windows.Forensics.MPLog, its line rows | 10 of 10 | **At parity** (2026-12-02): all 6,832 lines of a known kind matched, kinds and times equal on every one. 28 differ where the reference misreads an empty program name. No detection was in the log, so threat names and hashes in lines were not compared. The detection file was checked against its own bytes, not a tool |
 | `iis_logs` | none run | n/a | Not compared. Checked against a plain reading of the collected files (2026-12-02): 17 lines in two logs, every value equal |
@@ -928,10 +928,21 @@ WMI subscriptions (`wmi_persistence`, `wmi_repository`):
 - One entry for each binding, with its filter's question and its
   consumer's command or script on the same row, and one for each filter,
   consumer and timer, bound or not.
-- **A subscription that has been deleted is not reported.** Traces of one
-  can remain in the repository's files. `wmi_repository` collects those
-  files whole for a tool made to search them; Forensickle does not read
-  them.
+- **`wmi_persistence` does not report a subscription that has been
+  deleted.** Traces of one can remain in the repository's files, which
+  `wmi_repository` reads without asking WMI. It gives the same objects in
+  the same fields, and with them every record of a subscription class it
+  finds in space no longer in use: in a page the map no longer lists, or
+  in a listed page outside the records it lists. Each says whether an
+  object in use has the same class and properties (an old copy) or none
+  has (deleted, or changed since).
+- A record found in unused space does not say which namespace it was in.
+  It is given the namespace of the object in use it matches, and none
+  otherwise. A record that runs past the end of its page is read from
+  the bytes that follow in the file, which need not be its own.
+- Only the layout Windows Vista and later write is read. A repository in
+  the older layout is reported as an error. Objects held inside a
+  property are not read.
 - A machine whose WMI service is not running or is damaged reports
   nothing, and says why.
 
