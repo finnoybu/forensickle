@@ -291,10 +291,16 @@ Not collected, and why:
 Noted 2026-12-03, from going through what investigators commonly ask
 for. None is started, and none is decided:
 
-1. **One timeline across artifacts.** Every source an investigator
-   usually combines is collected (event logs, browser activity, file
-   system times, execution evidence, Defender), and each is reported on
-   its own. Nothing puts them in one order.
+1. **One timeline across artifacts**: done 2026-12-24. It is made
+   afterwards from a package, by `forensickle-agent timeline`, and not by
+   the agent as it collects: a package already taken can be put in order,
+   and what a time means can be corrected without collecting again.
+   Every artifact feeds it but those with an entry for every file, which
+   are added when asked for. Which fields are times and what each means
+   is in `forensickle/registry/timeline.json`. Run on a full package
+   from the second machine it gave 424,628 lines from 114 artifacts in 6
+   seconds. Not done: the report does not show the timeline; it is a
+   file to open in another program.
 2. **Browsers' saved logins and sessions**: done 2026-12-04
    (`browser_logins`, `browser_sessions`).
 3. **Outlook data files**: done 2026-12-06 (`outlook_data_files`), each

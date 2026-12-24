@@ -214,6 +214,23 @@ For a build with the command line only and no window, add `--no-default-features
 
 On Linux, `agent/linux/build.sh` makes the standard build, one file that runs on any Linux of the same processor (see [On Linux](#on-linux)). It is for the command line only. `cargo build --release` makes one with the window, which needs a C library at least as new as the one it was built with and so may not start on an older system.
 
+### One timeline from a package
+
+A package reports each artifact on its own. To see them together, in the order things happened:
+
+```
+forensickle-agent timeline <package>
+```
+
+This writes `<package>_timeline.csv` beside the package, with one line for every time in every artifact's entries: when (in UTC), what the time means (`created`, `modified`, `run`, `visited`, `logged` and so on), the artifact, the field the time was in, the file or key it was read from, the account, a line saying what the entry is, and where the whole entry is in the package. Nothing is collected and the package is not changed, so it works on a package from any machine, made at any time.
+
+- An entry with several times makes several lines. `time_field` tells them apart: `last_run` is when a program ran, and `file_created` on the same entry is when the file that records it was created.
+- Every time is UTC. A source that records local time without saying which zone has that kept as text by its parser, and text is not put on the timeline; the command names the fields it left out for that reason.
+- Artifacts with an entry for every file (the file table, the change journal, the registry read whole) are left out, since they are millions of lines that bury the rest. Name one with `--artifact`, or give `--all`.
+- `--from` and `--to` keep it to a span of time, `--artifact` to chosen artifacts, and an `--output` ending in anything but `.csv` writes JSON, one line to a line.
+
+Which fields are times and what each means is not built into the program's code. It is in `forensickle/registry/timeline.json`, where an artifact can be given its own answers.
+
 ## Usage
 
 Start the program with no command and it opens a window: choose where the package goes, pick a profile (or tick the artifacts yourself), watch the collection run, then open the report.
@@ -239,6 +256,8 @@ forensickle-agent view <package> --open    Show the report for an existing packa
 forensickle-agent extract <package> --to <folder>
                                            Write a package out as files, each source back at the
                                            path it had, and check every one against its hash
+forensickle-agent timeline <package>       Write every time in a package's results as one
+                                           timeline, in order (--from, --to, --artifact, --all)
 forensickle-agent identity                 Show how this machine identifies itself
 ```
 
