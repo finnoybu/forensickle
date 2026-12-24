@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 73 | 2 | 65 | 29 |
-| UAC artifacts for Linux (350) | 154 | 13 | 158 | 25 |
+| UAC artifacts for Linux (350) | 155 | 13 | 157 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 127 | 3 | 111 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -635,7 +635,7 @@ or a database, but that is not counted as covering anything here.
 | `packages/dpkg` | Covered: `installed_packages`, and `package_file_changes` (full profile), the files `dpkg -V` and `debsums` find changed or missing (since 2026-12-23) |
 | `packages/flatpak`, `packages/snap` | Not covered, maybe |
 | `packages/npm`, `packages/pip` | Covered: `software_packages` (since 2026-12-23) |
-| `packages/package_owns_file` | Not covered, maybe: which package each program belongs to. dpkg's lists of each package's files are not read |
+| `packages/package_owns_file` | Covered: `package_files` (full profile) gives the package of every file dpkg and RPM put in place (since 2026-12-24) |
 | `packages/rpm` | Covered: `installed_packages`, and `package_file_changes` (full profile), the files whose content `rpm -V` finds changed, missing, or replaced by a link (since 2026-12-23) |
 | `process/deleted` | Covered in part: `process_list` says when a running program is no longer on disk and hashes the file that runs; `open_files` marks deleted files held open. The program and the files are not copied out |
 | `process/hash_running_processes`, `process/ps`, `process/pstree`, `process/top` | Covered: `process_list` |
@@ -789,7 +789,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 154 (56 of them in part) / Windows or macOS only 13 / Not covered 158 / Out of scope 25.
+Counts (350 items): Covered 155 (56 of them in part) / Windows or macOS only 13 / Not covered 157 / Out of scope 25.
 
 ## ForensicArtifacts
 
