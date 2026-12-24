@@ -25,6 +25,7 @@ mod linux_conntrack;
 mod linux_firewall_state;
 mod linux_kernel_hooks;
 mod linux_boot_files;
+mod linux_security_modules;
 mod linux_uefi;
 mod linux_kernel_settings;
 mod linux_raw_sockets;
@@ -279,6 +280,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &linux_kernel_hooks::KernelHooks,
     &linux_uefi::SecureBoot,
     &linux_uefi::UefiBootEntries,
+    &linux_security_modules::SecurityModules,
     &linux_boot_files::BootFiles,
     &linux_bpf::BpfPrograms,
     &linux_firewall_state::FirewallState,

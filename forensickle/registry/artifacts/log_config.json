@@ -1,0 +1,39 @@
+{
+  "artifact_id": "log_config",
+  "display_name": "Log Settings",
+  "category": "Logs",
+  "description": "What the logging daemons keep, throw away and send elsewhere: rsyslog's rules, modules and inputs (the older selector lines and RainerScript alike, with the rulesets and conditions each rule is in), syslog-ng's sources, destinations, filters and log paths, and the journal's settings, those of the programs that upload it to another machine or take it in included. Rules that throw messages away or run a program with each one, a journal kept only in memory, and every machine logs are sent to are marked: an intruder who wants no record changes these.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/etc/rsyslog.conf",
+        "/etc/rsyslog.d/*.conf",
+        "/etc/rsyslog.d/*.frule",
+        "/etc/syslog.conf",
+        "/etc/syslog-ng/syslog-ng.conf",
+        "/etc/syslog-ng/conf.d/*.conf",
+        "/etc/syslog-ng/conf-d/*.conf",
+        "/etc/syslog-ng/*.conf",
+        "/etc/systemd/journald.conf",
+        "/etc/systemd/journald.conf.d/*.conf",
+        "/usr/lib/systemd/journald.conf.d/*.conf",
+        "/run/systemd/journald.conf.d/*.conf",
+        "/etc/systemd/journal-upload.conf",
+        "/etc/systemd/journal-upload.conf.d/*.conf",
+        "/etc/systemd/journal-remote.conf",
+        "/etc/systemd/journal-remote.conf.d/*.conf"
+      ],
+      "module": "log_config",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "anti_forensics",
+    "configuration",
+    "log_activity"
+  ]
+}

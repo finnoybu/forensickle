@@ -105,6 +105,8 @@ const LINUX_TRIAGE: &[&str] = &[
     "dbus_services",
     "polkit_rules",
     "vnc_config",
+    "log_config",
+    "security_modules",
 ];
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[
@@ -133,6 +135,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "initramfs_config",
     "desktop_entries",
     "git_config",
+    "sudo_sessions",
     "systemd_journal",
     "syslog",
     "auth_log",

@@ -1,0 +1,15 @@
+{
+  "artifact_id": "sudo_sessions",
+  "summary": "The sessions sudo recorded, keystrokes and screen included.",
+  "what": [
+    "With `Defaults log_input, log_output` (or `LOG_INPUT:` and `LOG_OUTPUT:` on a sudoers line), sudo keeps a folder for each command it runs, by default under `/var/log/sudo-io`: who ran what as whom, from where and when, the keystrokes, what the terminal showed, and the timing `sudoreplay` plays them back by.",
+    "Forensickle reads each session, compressed or not, from `log.json` where sudo wrote one (1.9.4 and later) and from the older `log` otherwise."
+  ],
+  "why": [
+    "It is the one record of what was done inside a root shell started with `sudo -s` or `sudo su`: shell history inside it may be turned off or deleted, the recording is kept by sudo, owned by root.",
+    "Sessions recorded by a user whose account was taken over show what the intruder typed."
+  ],
+  "notes": [
+    "Sudo can be set to keep the recordings elsewhere (`iolog_dir`); `sudoers` shows where. Only the first 4 MiB of each session's input and output are given as text; the files travel whole when the profile collects them."
+  ]
+}

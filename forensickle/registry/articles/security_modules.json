@@ -1,0 +1,15 @@
+{
+  "artifact_id": "security_modules",
+  "summary": "SELinux's and AppArmor's state, settings, policy and profiles.",
+  "what": [
+    "Linux security modules confine what programs may do beyond the usual file permissions: SELinux on RHEL, Fedora, Rocky and their kin, AppArmor on Debian, Ubuntu and SUSE. Each has a state in the running kernel and settings in files that set it at start.",
+    "Forensickle reads the loaded modules, SELinux's state, settings, booleans and policy modules, and AppArmor's profiles, their modes, those turned off at start, and the processes they confine."
+  ],
+  "why": [
+    "`setenforce 0` turns SELinux's enforcement off until the next start without changing any file; Forensickle shows the state now beside what the files say. A boolean turned on (such as `httpd_execmem`), a policy module added at priority 400, or a domain made permissive lets one program do what the policy otherwise stops.",
+    "An AppArmor profile disabled, or put in complain mode, leaves the program it confined free."
+  ],
+  "notes": [
+    "Read from the running system: `/sys/fs/selinux`, `/sys/kernel/security`, `/var/lib/selinux` and `/etc/apparmor.d`. Processes are given only for AppArmor; SELinux labels every process."
+  ]
+}

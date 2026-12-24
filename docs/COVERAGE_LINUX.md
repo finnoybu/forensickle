@@ -46,9 +46,9 @@ Each item is one of:
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 39 | 0 | 3 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
-| osquery tables that Linux has (169) | 75 | 2 | 63 | 29 |
-| UAC artifacts for Linux (350) | 168 | 13 | 144 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 144 | 3 | 94 | 3 |
+| osquery tables that Linux has (169) | 77 | 2 | 61 | 29 |
+| UAC artifacts for Linux (350) | 171 | 10 | 144 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 148 | 3 | 90 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -154,6 +154,13 @@ In the order they are proposed:
    launchers (`desktop_entries`), VNC's settings, start-up scripts,
    passwords and logged connections (`vnc_config`), and Git's settings
    and hooks (`git_config`).
+10. **What is logged, and what is enforced.** Of the rows marked "maybe"
+   below. Done on 2026-12-24: rsyslog's, syslog-ng's and the journal's
+   settings, with what they throw away and where they send logs
+   (`log_config`), sudo's session recordings, keystrokes and screen
+   included (`sudo_sessions`), and SELinux's and AppArmor's state,
+   booleans, policy modules, profiles and confined processes
+   (`security_modules`).
 
 ## Velociraptor
 
@@ -242,8 +249,8 @@ things that are not.
 | `Collection.History` | Covered in part: `shell_history`, `program_histories`, `less_history`, `shell_configs`. Not read: `~/.zhistory`, `~/.nano_history` |
 | `ExtractKthread` | Covered: `process_list`. A kernel thread has no path and descends from pid 2, so one that claims a kernel thread's name and has a path shows |
 | `Collection.NetworkConfig` | Covered: `dns_config`, `hosts_file`, `firewall_rules`, the hostname in `system_info`, `/etc/hosts.allow` and `/etc/hosts.deny` in `access_lists` (since 2026-12-24), and the settings under `/proc/sys/net` in `kernel_settings` |
-| `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`, `certificate_stores`, `package_sources`, `package_keys`. Not read: the GRUB settings and initrd, sysctl settings, the cron and at allow and deny lists, the rsyslog, syslog-ng and journald settings, xinetd, Samba and NTP settings, the locate database, ACPI tables |
-| `Collection.SysLogs` | Covered in part: `auth_log`, `syslog`, `auditd`, `systemd_journal`, `login_records`, `package_manager_logs`. Not read: sudo's session recordings (`/var/log/sudo-io`), Samba's logs, `ufw.log`, apt's `term.log` |
+| `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`, `certificate_stores`, `package_sources`, `package_keys`, `boot_config` and `boot_files` (GRUB and the initrd), `sysctl_config`, `access_lists` (the cron and at lists), `inetd_services` (xinetd), and `log_config` (the rsyslog, syslog-ng and journald settings) (since 2026-12-24). Not read: Samba and NTP settings, the locate database, ACPI tables |
+| `Collection.SysLogs` | Covered in part: `auth_log`, `syslog`, `auditd`, `systemd_journal`, `login_records`, `package_manager_logs`, and sudo's session recordings in `sudo_sessions` (since 2026-12-24). Not read: Samba's logs, `ufw.log`, apt's `term.log` |
 | `Collection.UserConfig` | Covered in part: `shell_configs`, `environment_vars`, `authorized_keys`, `known_hosts`, `ssh_config`, and `~/.rhosts` in `access_lists` (since 2026-12-24). Not read: Chrome's `Preferences`, Jupyter's settings, Signal's files, the Korn shell's files |
 | `Debian.GPGKeys` | Covered: `package_keys`, read from the key files without running `gpg`, with RPM's imported keys too (since 2026-12-23) |
 | `Detection.IncorrectPermissions` | Covered: `file_listing` (full profile) gives every file's owner, group and mode, which are what it checks |
@@ -252,7 +259,7 @@ things that are not.
 | `Forensics.EnvironmentVariables` | Covered: `environment_vars`, `shell_configs` |
 | `Forensics.ProcFD` | Covered: `open_files` |
 | `Forensics.RecentlyUsed` | Covered: `recently_used` |
-| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files. Not read: the GRUB settings and initrd, anacron, netplan and `/etc/network/interfaces`, the rsyslog settings, `ufw.log` |
+| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files, the GRUB settings and initrd (`boot_config`, `boot_files`), and the rsyslog settings (`log_config`) (since 2026-12-24). Not read: anacron, netplan and `/etc/network/interfaces`, `ufw.log` |
 | `Network.NM.Connections` | Covered in part: `network_history`, each NetworkManager connection with when it was last used and the access points seen. The live state Velociraptor asks `nmcli` for (active connections, addresses, routes) is not read |
 | `Sys.APTHistory` | Covered: `package_manager_logs` |
 | `Sys.JournalCtl` | Covered: `systemd_journal`, read from the files rather than from `journalctl` |
@@ -378,7 +385,7 @@ tables are counted, though each needs its build option.
 | `users` | Covered: `local_accounts` |
 | `vscode_extensions` | Covered: `vscode_extensions` (since 2026-12-23). Folders its list does not name are given too |
 | `ycloud_instance_metadata` | Not covered: maybe. Asked of the cloud's metadata service |
-| `apparmor_profiles` | Not covered: maybe |
+| `apparmor_profiles` | Covered: `security_modules`, each profile with its mode, attachment and hash (since 2026-12-24) |
 | `apt_sources` | Covered: `package_sources` (since 2026-12-23) |
 | `containerd_container_envs`, `containerd_container_labels`, `containerd_container_specs`, `containerd_containers` | Covered: `containerd_containers`, read from containerd's own database, so stopped containers are included |
 | `containerd_image_labels`, `containerd_images` | Covered: `containerd_containers` (`image` records, with labels) |
@@ -404,7 +411,7 @@ tables are counted, though each needs its build option.
 | `rpm_package_files` | Covered: `package_files` (full profile), with size, mode, owner, group and digest, and `package_file_changes` (since 2026-12-24) |
 | `rpm_packages` | Covered: `installed_packages` |
 | `secureboot_certificates` | Covered: `secure_boot` (since 2026-12-24), with what each certificate says |
-| `selinux_settings` | Not covered: maybe |
+| `selinux_settings` | Covered: `security_modules`, the settings and booleans of `/sys/fs/selinux`, with `/etc/selinux/config` and the policy modules (since 2026-12-24) |
 | `shadow` | Covered: `local_accounts` |
 | `shared_memory` | Not covered: low |
 | `snap_packages` | Not covered: maybe |
@@ -511,8 +518,8 @@ Out of scope:
   logging settings. Done: `kernel_settings` and `sysctl_config` since
   2026-12-23.
 
-Counts: Covered 75 (10 of them in part) / Windows or macOS only 2 /
-Not covered 63 (none worth adding, 25 maybe, 38 low) / Out of scope 29.
+Counts: Covered 77 (10 of them in part) / Windows or macOS only 2 /
+Not covered 61 (none worth adding, 23 maybe, 38 low) / Out of scope 29.
 
 ## UAC
 
@@ -574,7 +581,7 @@ or a database, but that is not counted as covering anything here.
 | `files/logs/journal`, `files/logs/run_log` | Covered: `systemd_journal`, from `/var/log/journal` and `/run/log/journal` |
 | `files/logs/postfix` | Covered in part: `syslog` reads `mail.log` and `maillog`. `mail.err`, `mail.warn`, `mail.info` and `postfix*` are not read |
 | `files/logs/var_adm` | Not covered, low: `/var/adm` is rarely used on Linux |
-| `files/logs/var_log` | Covered in part: `syslog`, `auth_log`, `auditd`, `login_records`, `package_manager_logs`, `systemd_journal`, `crash_reports` and the libvirt logs in `virtual_machines`. Not the rest of `/var/log` |
+| `files/logs/var_log` | Covered in part: `syslog`, `auth_log`, `auditd`, `login_records`, `package_manager_logs`, `systemd_journal`, `crash_reports`, the libvirt logs in `virtual_machines`, and sudo's session recordings in `sudo_sessions` (since 2026-12-24). Not the rest of `/var/log` |
 | `files/logs/wazuh` | Not covered, maybe |
 | `files/packages/apt`, `files/packages/dnf`, `files/packages/yum` | Covered: `package_hooks`, the commands and plugins package managers run, and `package_sources` (since 2026-12-23) |
 | `files/packages/dpkg` | Covered: `installed_packages`, `package_manager_logs` |
@@ -664,7 +671,7 @@ or a database, but that is not counted as covering anything here.
 | `storage/btrfs` | macOS only: `volume_snapshots`. Btrfs snapshots and deleted subvolumes are not read |
 | `storage/df`, `storage/findmnt`, `storage/mount` | Covered: `mount_info` |
 | `storage/zpool` | Not covered, maybe: `zpool history` keeps the commands run on each pool |
-| `system/aa-status`, `system/getenforce`, `system/sestatus` | macOS and Windows only: `security_settings`. AppArmor and SELinux are not read |
+| `system/aa-status`, `system/getenforce`, `system/sestatus` | Covered: `security_modules`, from the files these commands read (since 2026-12-24) |
 | `system/auditctl` | Covered in part: `audit_rules` reads the rules files. The rules the kernel has now and its audit status are not read |
 | `system/binfmt_misc` | Covered: `binfmt_handlers`, the handlers in the kernel and those the `binfmt.d` files register at start (since 2026-12-23) |
 | `system/bpftool`, `system/ebpf` | Covered: `bpf_programs`, from the kernel by the `bpf` system call, with pins and holders; the instructions are not dumped, the tag and sizes identify them (since 2026-12-23) |
@@ -807,7 +814,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 168 (60 of them in part) / Windows or macOS only 13 / Not covered 144 / Out of scope 25.
+Counts (350 items): Covered 171 (60 of them in part) / Windows or macOS only 10 / Not covered 144 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -931,14 +938,14 @@ covered, and are left out of the counts.
 | `LinuxPamConfigs` | Covered: `pam_config` |
 | `LinuxPasswdFile` | Covered: `local_accounts` |
 | `LinuxReleaseInfo` | Group: covered `LinuxSystemdOSRelease`; 2 of its 3 members are not |
-| `LinuxRsyslogConfigs` | Not covered, maybe: where the logs are sent, and what is left out of them |
+| `LinuxRsyslogConfigs` | Covered: `log_config` (since 2026-12-24) |
 | `LinuxScheduleFiles` | Group: all its members are covered (`AnacronFiles` in part) |
 | `LinuxServices` | Group: covered `LinuxLSBInit` (in part), `LinuxSysVInit`, `LinuxSystemdServices`; 1 of its 4 members is not |
 | `LinuxSSDTTables` | Not covered, low: firmware tables |
-| `LinuxSudoReplayLogs` | Not covered, maybe: sudo's recordings of sessions, where it is set to keep them |
+| `LinuxSudoReplayLogs` | Covered: `sudo_sessions`, with what was typed and shown (since 2026-12-24) |
 | `LinuxSysctlConfigurationFiles` | Covered: `sysctl_config`, in the order applied, with the setting in effect for each key (since 2026-12-23) |
 | `LinuxSysLogFiles` | Covered: `syslog` |
-| `LinuxSyslogNgConfigs`, `LinuxSystemdJournalConfig` | Not covered, maybe: where the logs are sent, and what is left out of them |
+| `LinuxSyslogNgConfigs`, `LinuxSystemdJournalConfig` | Covered: `log_config` (since 2026-12-24) |
 | `LinuxSystemdJournalLogs` | Covered: `systemd_journal` |
 | `LinuxSystemdOSRelease` | Covered: `system_info`. `/usr/lib/os-release`, read where `/etc/os-release` is missing, is not |
 | `LinuxSystemdServices` | Covered: `systemd_services`, for every system and user unit folder and their drop-ins, those of `system.control` included. The definition's `/etc/systemd/systemd.attached` is not a folder systemd uses; its `system.attached` (portable services) is not read |
@@ -1004,7 +1011,7 @@ covered, and are left out of the counts.
 | `TriageInteractiveActivity` | Group: covered `FreeDesktopTrashInfoFiles`, `GTKRecentlyUsedDatabase`, `ThumbnailCacheFolder`, `Viminfo`, `WgetHSTSdatabase`; 6 of its 11 members are not |
 | `TriageNetwork` | Group: covered `DNSResolvConfFile`, `LinuxHostnameFile`, `UFWConfigFiles`, `UnixHostsFile`; 7 of its 11 members are not |
 | `TriagePersistence` | Group: all its members are covered (`AnacronFiles` in part) |
-| `TriageSystemConfiguration` | Group: covered `APTSources`, `APTTrustKeys`, `CronAtAllowDenyFiles`, `DebianPackagesStatus`, `KernelModules` (in part), `LinuxASLREnabled`, `LinuxCACertificates`, `LinuxFstab`, `LinuxGrubConfiguration`, `LinuxInitrdFiles` (in part), `LinuxKernelBootloader`, `LinuxKernelModuleRestrictions`, `LinuxKernelModuleTaintStatus`, `LinuxLoaderSystemPreloadFile`, `LinuxLocalTime`, `LinuxLSBInit` (in part), `LinuxNetworkManager` (in part), `LinuxPamConfigs`, `LinuxPasswdFile`, `LinuxProcMounts`, `LinuxRestrictedDmesgReadPrivileges`, `LinuxRestrictedKernelPointerReadPrivileges`, `LinuxSecureFsLinks`, `LinuxSecureSuidCoreDumps`, `LinuxSysctlConfigurationFiles`, `LinuxSystemdOSRelease`, `LinuxTimezoneFile`, `LinuxXinetd`, `LoginPolicyConfiguration`, `NetgroupConfiguration`, `NfsExportsFile`, `SshdConfigFile`, `SSHHostPubKeys`, `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixSudoersConfigurationFile`, `YumSources`; 17 of its 56 members are not, two of them Windows registry files |
+| `TriageSystemConfiguration` | Group: covered `APTSources`, `APTTrustKeys`, `CronAtAllowDenyFiles`, `DebianPackagesStatus`, `KernelModules` (in part), `LinuxASLREnabled`, `LinuxCACertificates`, `LinuxFstab`, `LinuxGrubConfiguration`, `LinuxInitrdFiles` (in part), `LinuxKernelBootloader`, `LinuxKernelModuleRestrictions`, `LinuxKernelModuleTaintStatus`, `LinuxLoaderSystemPreloadFile`, `LinuxLocalTime`, `LinuxLSBInit` (in part), `LinuxNetworkManager` (in part), `LinuxPamConfigs`, `LinuxPasswdFile`, `LinuxProcMounts`, `LinuxRestrictedDmesgReadPrivileges`, `LinuxRestrictedKernelPointerReadPrivileges`, `LinuxRsyslogConfigs`, `LinuxSecureFsLinks`, `LinuxSecureSuidCoreDumps`, `LinuxSysctlConfigurationFiles`, `LinuxSyslogNgConfigs`, `LinuxSystemdJournalConfig`, `LinuxSystemdOSRelease`, `LinuxTimezoneFile`, `LinuxXinetd`, `LoginPolicyConfiguration`, `NetgroupConfiguration`, `NfsExportsFile`, `SshdConfigFile`, `SSHHostPubKeys`, `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixSudoersConfigurationFile`, `YumSources`; 14 of its 56 members are not, two of them Windows registry files |
 | `TriageSystemLogs` | Group: covered `DebianPackagesLogFiles` (in part), `LinuxAuditLogs`, `LinuxAuthLogs`, `LinuxCronLogs`, `LinuxDaemonLogFiles`, `LinuxKernelLogFiles`, `LinuxLastlogFile`, `LinuxMessagesLogFiles`, `LinuxSysLogFiles`, `LinuxSystemdJournalLogs`, `LinuxUtmpFiles`, `LinuxWtmp`, `UnixUtmpFile`; 3 of its 16 members are not |
 | `TriageUserConfiguration` | Group: covered `BashShellConfigurationFile`, `CShellConfigurationFile` (in part), `FishShellConfigurationFile`, `RHostsFile`, `RootUserShellConfigs` (in part), `ShellProfileFile`, `SSHAuthorizedKeysFiles`, `SSHKnownHostsFiles`, `SshUserConfigFile`, `ZShellConfigurationFile`; 6 of its 16 members are not |
 | `TriageWebBrowserExtensions` | Group: none of its members is read on Linux |
@@ -1092,4 +1099,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 144 (124 whole, 20 in part) / Windows or macOS only 3 / Not covered 94 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 148 (128 whole, 20 in part) / Windows or macOS only 3 / Not covered 90 / Out of scope 3. Groups, not counted: 24.

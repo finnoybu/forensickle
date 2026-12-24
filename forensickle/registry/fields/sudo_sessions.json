@@ -1,0 +1,101 @@
+{
+  "artifact_id": "sudo_sessions",
+  "row": "One row for each session.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/var/log/sudo-io/00/00/01/log.json"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "log.json"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "session": {
+      "description": "The session's folder, as `sudoreplay` names it.",
+      "example": "00/00/01"
+    },
+    "time": {
+      "description": "When the command was run, UTC epoch ms.",
+      "example": 1798110000250
+    },
+    "user": {
+      "description": "Who ran sudo.",
+      "example": "ada"
+    },
+    "host": {
+      "description": "The machine it was run on, where sudo wrote it.",
+      "example": "lab"
+    },
+    "run_user": {
+      "description": "Whom the command ran as.",
+      "example": "root"
+    },
+    "run_group": {
+      "description": "The group it ran as, where one was asked for."
+    },
+    "tty": {
+      "description": "The terminal sudo was run from.",
+      "example": "/dev/pts/1"
+    },
+    "cwd": {
+      "description": "The folder it was run from.",
+      "example": "/home/ada"
+    },
+    "command": {
+      "description": "The program run, by its full path; in the older `log` file, the whole command line.",
+      "example": "/usr/bin/bash"
+    },
+    "arguments": {
+      "description": "Its arguments, the program's name first, where `log.json` keeps them.",
+      "example": [
+        "bash"
+      ]
+    },
+    "environment": {
+      "description": "The command's environment, where `log.json` keeps it."
+    },
+    "rows": {
+      "description": "The terminal's height when the session started.",
+      "example": 24
+    },
+    "columns": {
+      "description": "Its width.",
+      "example": 80
+    },
+    "duration": {
+      "description": "Seconds from the start to the last thing recorded.",
+      "example": 1.76
+    },
+    "input": {
+      "description": "What was typed, and what was piped in: the first 4 MiB. Passwords typed to programs run in the session are among it.",
+      "example": "id\r"
+    },
+    "output": {
+      "description": "What the terminal showed, and what went to standard output and error: the first 4 MiB, escape sequences kept.",
+      "example": "root@lab:~# id\r\nuid=0(root)\r\n"
+    },
+    "input_size": {
+      "description": "Bytes of input recorded, uncompressed.",
+      "example": 3
+    },
+    "output_size": {
+      "description": "Bytes of output recorded, uncompressed.",
+      "example": 29
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

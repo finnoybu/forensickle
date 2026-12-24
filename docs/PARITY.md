@@ -2569,6 +2569,38 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### What a Linux machine logs, and what it enforces (2026-12-24)
+
+On Debian 13, Ubuntu 24.04, Rocky 9 and CentOS 7, with made-up rsyslog
+rules (a rule that throws messages away, a forwarding rule inside an
+`if` block, a legacy `@@` forward), a journald drop-in keeping the
+journal in memory, sudo set to record sessions, and on Rocky 9 and
+CentOS 7 `setenforce 0` with a boolean turned on, then all taken away.
+
+- `log_config`: rsyslog's stock files on Ubuntu 24.04, Rocky 9 and
+  CentOS 7, statement for statement (Rocky 9's `rsyslog.conf` has 12,
+  RainerScript objects over several lines among them), and the made-up
+  rules with their conditions, forwards and the messages thrown away;
+  Ubuntu's own rule that throws away cloud-init's messages is marked.
+  The journal's settings agree with `systemd-analyze cat-config
+  systemd/journald.conf`. Debian's default `syslog-ng.conf`, from its
+  package, gives its 68 statements, each source, destination, filter and
+  log path.
+- `sudo_sessions`, beside `sudoreplay -l`: every session (19, 14, 8 and
+  12), with the same user, run-as user, folder, terminal and command;
+  what was typed and shown, uncompressed, and how long each ran from
+  the timing file. sudo 1.9 writes `log.json` beside `log`; CentOS 7's
+  sudo 1.8 writes only `log`, which is read in its place.
+- `security_modules`: on Rocky 9, 366 booleans as `getsebool -a` gives
+  them and 441 policy modules as `semodule -lfull` gives them, priority,
+  language and whether enabled the same; on CentOS 7, 316 and 407, its
+  policy store under `/etc/selinux`. `setenforce 0` shows as not
+  enforcing though set to at start, as `sestatus` says. On Debian 13 and
+  Ubuntu 24.04, 112 and 118 AppArmor profiles and their modes, and 1 and
+  13 confined processes, as `aa-status --json` gives them. The loaded
+  modules agree with `/sys/kernel/security/lsm` on all but CentOS 7,
+  whose kernel has no such list.
+
 ### Other ways to start a program or keep a way in, on Linux (2026-12-24)
 
 On Debian 13, Ubuntu 24.04, Rocky 9 and CentOS 7, made-up entries were

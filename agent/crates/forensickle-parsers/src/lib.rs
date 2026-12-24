@@ -62,6 +62,8 @@ mod kubernetes;
 mod kubelet_config;
 mod linux_boot;
 mod linux_initramfs;
+mod linux_log_config;
+mod linux_sudo_io;
 mod linux_access_lists;
 mod linux_concern;
 mod linux_dbus;
@@ -853,6 +855,8 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_desktop::DesktopEntries,
     &linux_vnc::VncConfig,
     &linux_git::GitConfig,
+    &linux_log_config::LogConfig,
+    &linux_sudo_io::SudoSessions,
     &linux_binfmt::BinfmtHandlers,
     &linux_udev::UdevRules,
     &linux_network_hooks::NetworkHookScripts,

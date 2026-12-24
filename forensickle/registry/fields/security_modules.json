@@ -1,0 +1,58 @@
+{
+  "artifact_id": "security_modules",
+  "row": "One row for each module, setting, boolean, policy module, profile or confined process.",
+  "columns": {
+    "module": {
+      "description": "`lsm`, `selinux` or `apparmor`.",
+      "example": "selinux"
+    },
+    "form": {
+      "description": "`lsm` (a loaded module), `setting`, `boolean`, `policy_module`, `profile`, `disabled_profile`, `complain_profile` (forced into complain mode at start) or `process`.",
+      "example": "setting"
+    },
+    "name": {
+      "description": "The module's, setting's, boolean's, policy module's or profile's name; for a process, its profile.",
+      "example": "mode"
+    },
+    "value": {
+      "description": "A setting's value; a boolean `on` or `off`; a policy module's language (`pp`, `cil`); an LSM's place in the order; for a disabled profile, the file it points to.",
+      "example": "enforcing"
+    },
+    "mode": {
+      "description": "An AppArmor profile's or process's mode: `enforce`, `complain`, `kill`, `unconfined` and the rest."
+    },
+    "attach": {
+      "description": "The programs an AppArmor profile attaches to, as the kernel gives them (`<unknown>` for a profile attached by name only).",
+      "example": "/usr/sbin/cupsd"
+    },
+    "hash": {
+      "description": "The hash of an AppArmor profile's compiled policy: SHA-256, or SHA-1 on older kernels. The same profile loaded on two machines has the same hash.",
+      "example": null
+    },
+    "priority": {
+      "description": "A policy module's priority: 100 for the distribution's, 400 for those added with `semodule -i`."
+    },
+    "enabled": {
+      "description": "Whether a policy module is enabled; a boolean's state once its pending change is committed."
+    },
+    "local": {
+      "description": "For a boolean, whether it was set with `semanage boolean` (kept in `booleans.local`); for a policy module, whether it is at priority 400."
+    },
+    "pid": {
+      "description": "A confined process's id."
+    },
+    "process": {
+      "description": "A confined process's name."
+    },
+    "concern": {
+      "description": "SELinux not enforcing now though set to at start (`setenforce 0`), not running though set to, or set not to enforce at start; a policy module that makes a domain permissive."
+    },
+    "path": {
+      "description": "Where it was read from.",
+      "example": "/sys/fs/selinux/enforce"
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

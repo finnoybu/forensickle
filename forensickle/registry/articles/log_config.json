@@ -1,0 +1,15 @@
+{
+  "artifact_id": "log_config",
+  "summary": "What the logging daemons keep, throw away and send elsewhere.",
+  "what": [
+    "Linux machines log through rsyslog (Debian, Ubuntu, RHEL and their kin), syslog-ng (SUSE in some releases, and many appliances), and the systemd journal, often all at once: the journal takes every message and passes them to rsyslog, which writes the files in `/var/log` and may send them on.",
+    "Forensickle reads each daemon's settings and gives each rule with which messages it takes, what it does with them, and where they go."
+  ],
+  "why": [
+    "Before acting, an intruder who wants no record may add a rule that throws away sshd's or sudo's messages, keep the journal only in memory so it is lost at restart, or stop logs going to the central server. A rule that runs a program with each message runs it as root each time a message comes.",
+    "Where logs were sent is where copies may be: a central server holds what the machine's own files have lost."
+  ],
+  "notes": [
+    "Settings are given file by file, in the order the daemons read them. The logs themselves are in `syslog`, `systemd_journal` and the other log artifacts."
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "artifact_id": "log_config",
+  "row": "One row for each rule, setting or statement.",
+  "columns": {
+    "path": {
+      "description": "The file, by its full path.",
+      "example": "/etc/rsyslog.conf"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "rsyslog.conf"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
+    },
+    "program": {
+      "description": "`rsyslog`, `syslogd` (`/etc/syslog.conf`), `syslog-ng`, `journald`, `journal-upload` or `journal-remote`.",
+      "example": "rsyslog"
+    },
+    "form": {
+      "description": "rsyslog: `rule`, `module`, `input`, `include`, `template`, `ruleset` or `setting`. syslog-ng: the statement's kind (`source`, `destination`, `filter`, `log`, `options`, `include`, `version` and the rest). The journal's programs: `setting`.",
+      "example": "rule"
+    },
+    "setting": {
+      "description": "A module's, input's, template's, ruleset's or syslog-ng object's name; a setting's name."
+    },
+    "selector": {
+      "description": "Which messages a rule is for: rsyslog's selector (`auth,authpriv.*`), property filter or `if` condition, with the conditions of the blocks it is in; for a syslog-ng log path, its sources, filters and parsers.",
+      "example": "auth,authpriv.*"
+    },
+    "action": {
+      "description": "What an rsyslog rule does with them, as written.",
+      "example": "/var/log/auth.log"
+    },
+    "value": {
+      "description": "A setting's value; a statement's text, its whitespace run together."
+    },
+    "destination": {
+      "description": "Where messages go: files, pipes, programs, users, or machines, as written.",
+      "example": [
+        "/var/log/auth.log"
+      ]
+    },
+    "remote": {
+      "description": "The machines messages are sent to (`host:port`, or the URL the journal is uploaded to)."
+    },
+    "ruleset": {
+      "description": "The rsyslog ruleset the rule is in."
+    },
+    "concern": {
+      "description": "A rule that throws the messages it matches away (`stop`, `~`, `/dev/null`), one that runs a program with each message (with what is said of its command: one that runs something from a folder anyone can write to, fetches a script and runs it, runs text decoded from base64, or wires a shell to the network), or a journal not kept, or kept only in memory."
+    },
+    "line": {
+      "description": "The line it starts on.",
+      "example": 7
+    },
+    "error": {
+      "description": "Why the file, or a part of it, could not be read; empty when it was."
+    }
+  }
+}

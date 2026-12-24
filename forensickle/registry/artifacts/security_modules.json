@@ -1,0 +1,23 @@
+{
+  "artifact_id": "security_modules",
+  "display_name": "Security Modules (SELinux, AppArmor)",
+  "category": "System and Software",
+  "description": "The kernel's security modules and what they are set to: which are loaded; for SELinux, whether it enforces now and whether it is set to at start, the policy, every boolean (those set by hand marked) and every policy module with its priority (those added by hand, and those that make a domain permissive, marked); for AppArmor, every profile loaded and its mode, the profiles turned off or forced into complain mode at start, and each process a profile confines. Turning these down is a step most intrusions on a hardened server take.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "security_modules",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "system_state",
+    "anti_forensics",
+    "privilege_escalation"
+  ]
+}

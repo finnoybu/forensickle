@@ -1,0 +1,24 @@
+{
+  "artifact_id": "sudo_sessions",
+  "display_name": "Sudo Session Recordings",
+  "category": "Program Execution",
+  "description": "The sessions sudo recorded, when it is set to (log_input, log_output): for each command, who ran it, as whom, from which terminal and folder, when, and for how long, with what was typed and what the screen showed, from the files sudoreplay plays back, compressed or not. The one record on a Linux machine of what someone did inside a root shell.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/log/sudo-io/**/*"
+      ],
+      "module": "sudo_sessions",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "program_execution",
+    "account_activity",
+    "privilege_escalation"
+  ]
+}
