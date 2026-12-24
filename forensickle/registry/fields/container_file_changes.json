@@ -1,0 +1,82 @@
+{
+  "artifact_id": "container_file_changes",
+  "row": "One row for each thing in a container's writable layer.",
+  "columns": {
+    "engine": {
+      "description": "`docker` or `podman`.",
+      "example": "docker"
+    },
+    "container_id": {
+      "description": "The container's id.",
+      "example": "3f0c5e7b2a91d4c6e8f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f7"
+    },
+    "container_name": {
+      "description": "The container's name.",
+      "example": "web"
+    },
+    "image": {
+      "description": "The image it was made from.",
+      "example": "docker.io/library/alpine:3"
+    },
+    "change": {
+      "description": "`added` (not in the image), `changed` (in the image too: replaced, or a folder something in it changed), `deleted` (in the image, deleted in the container).",
+      "example": "added"
+    },
+    "path": {
+      "description": "Where it is in the container.",
+      "example": "/tmp/kworker"
+    },
+    "kind": {
+      "description": "`file`, `folder`, `link`, `socket`, `pipe` or `device`; empty for a deletion.",
+      "example": "file"
+    },
+    "size": {
+      "description": "Its size in bytes.",
+      "example": 18456
+    },
+    "modified": {
+      "description": "When its contents last changed.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "changed": {
+      "description": "When its record last changed: contents, name or permissions.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "mode": {
+      "description": "Its permissions, in octal.",
+      "example": "755"
+    },
+    "owner_id": {
+      "description": "Its owner's number, as on the host (a rootless container's are shifted).",
+      "example": 0
+    },
+    "group_id": {
+      "description": "Its group's number.",
+      "example": 0
+    },
+    "link_target": {
+      "description": "What a link leads to.",
+      "example": "/usr/bin/busybox"
+    },
+    "opaque": {
+      "description": "For a folder: true if it hides the image's folder of the same name, as when the folder was deleted and made again.",
+      "example": false
+    },
+    "program": {
+      "description": "Whether the file is a program by its first bytes.",
+      "example": true
+    },
+    "sha256": {
+      "description": "The file's SHA-256, for files up to 64 MB.",
+      "example": "b381cc8c55ec524b9fa92897f0882e855357468b4a763519cec47e05994d61ff"
+    },
+    "layer": {
+      "description": "The container's writable layer, as a folder on the host.",
+      "example": "/var/lib/docker/overlay2/5d1e.../diff"
+    },
+    "by_engine": {
+      "description": "True for what the engine made itself as places to mount the container's name, addresses and secrets on (`/etc/hosts`, `/etc/resolv.conf`, `/run/.containerenv`, `/run/secrets`), and for the folders every container has something mounted on (`/run`, `/dev`, `/proc`, `/sys`). `docker diff` and `podman diff` leave these out. What is in those folders otherwise is not marked.",
+      "example": false
+    }
+  }
+}

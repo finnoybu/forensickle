@@ -1,0 +1,23 @@
+{
+  "artifact_id": "container_file_changes",
+  "display_name": "Container File Changes",
+  "category": "File and Folder Activity",
+  "description": "The files each Docker and Podman container has added, changed or deleted since it was made from its image, as docker diff and podman diff list them, running or stopped, rootless containers included: each with where it is in the container, what it is, its size, times, permissions and owner, whether it is a program, and its SHA-256. A tool dropped in a container, a program replaced or a log removed shows here whether or not the container's logs say anything.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "container_file_changes",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "file_access",
+    "execution",
+    "persistence",
+    "anti_forensics"
+  ]
+}

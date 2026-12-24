@@ -20,6 +20,7 @@ mod file_listing;
 mod handles;
 mod linux_network;
 mod linux_bpf;
+mod linux_container_changes;
 mod linux_conntrack;
 mod linux_firewall_state;
 mod linux_kernel_hooks;
@@ -275,6 +276,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &linux_kernel_hooks::KernelHooks,
     &linux_bpf::BpfPrograms,
     &linux_firewall_state::FirewallState,
+    &linux_container_changes::ContainerFileChanges,
     &mac_network::MacInterfaces,
     &mac_network::MacNeighbours,
     &mac_network::RoutingTable,

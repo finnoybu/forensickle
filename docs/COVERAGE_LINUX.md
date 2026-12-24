@@ -46,7 +46,7 @@ Each item is one of:
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
-| osquery tables that Linux has (169) | 70 | 2 | 68 | 29 |
+| osquery tables that Linux has (169) | 71 | 2 | 67 | 29 |
 | UAC artifacts for Linux (350) | 154 | 13 | 158 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 127 | 3 | 111 | 3 |
 
@@ -401,7 +401,7 @@ tables are counted, though each needs its build option.
 | `disk_encryption` | Windows only: `bitlocker_volumes`. LUKS is not read |
 | `dns_resolvers` | Covered: `dns_config` |
 | `docker_container_envs` | Covered: `docker_containers` |
-| `docker_container_fs_changes` | Not covered: worth adding |
+| `docker_container_fs_changes` | Covered: `container_file_changes`, Docker's and Podman's containers, rootless ones included (since 2026-12-23) |
 | `docker_container_labels`, `docker_container_mounts`, `docker_container_networks`, `docker_container_ports` | Covered: `docker_containers`, read from the engine's files, so removed or stopped containers are included |
 | `docker_container_processes` | Not covered: low. The processes are in `process_list`, not tied to their container |
 | `docker_containers` | Covered: `docker_containers` |
@@ -486,7 +486,7 @@ Out of scope:
   over its image. The writable layer, `/var/lib/docker/overlay2/<id>/diff/`
   (the layer is named in `/var/lib/docker/image/overlay2/layerdb/mounts/<container>/mount-id`).
   It is the record of what was done inside a container, which no host
-  log keeps.
+  log keeps. Done: `container_file_changes` since 2026-12-23.
 - `system_controls`: the kernel's settings. `/proc/sys/**` live, and
   `/etc/sysctl.conf`, `/etc/sysctl.d/*.conf`, `/usr/lib/sysctl.d/*.conf`,
   `/run/sysctl.d/*.conf`. An attacker changes `kernel.core_pattern` (a
@@ -495,8 +495,8 @@ Out of scope:
   logging settings. Done: `kernel_settings` and `sysctl_config` since
   2026-12-23.
 
-Counts: Covered 70 (11 of them in part) / Windows or macOS only 2 /
-Not covered 68 (3 worth adding, 26 maybe, 39 low) / Out of scope 29.
+Counts: Covered 71 (11 of them in part) / Windows or macOS only 2 /
+Not covered 67 (2 worth adding, 26 maybe, 39 low) / Out of scope 29.
 
 ## UAC
 

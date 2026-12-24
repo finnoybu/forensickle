@@ -117,6 +117,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "kernel_hooks",
     "bpf_programs",
     "firewall_state",
+    "container_file_changes",
     "sysctl_config",
     "kubelet_config",
     "systemd_journal",

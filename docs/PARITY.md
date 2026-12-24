@@ -2558,6 +2558,21 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux container file changes (2026-12-23)
+
+`container_file_changes` walks each container's writable layer and
+looks for each thing in the image's layers beneath. Set beside
+`docker diff` on Debian 13 (Docker 26, overlay2), with a stopped and a
+running Alpine container that dropped a program, changed `passwd`,
+deleted `motd`, added an SSH key and deleted and remade a folder: 16 of
+16 paths agree, change for change, the image's files the remade folder
+hides among them. Beside `podman diff` on Rocky 9: four root containers
+and two rootless ones agree. The places the engine makes to mount the
+container's names and secrets on (`/etc/resolv.conf`,
+`/run/.containerenv`, `/run/secrets`) and the folders every container
+mounts over (`/run`, `/dev`) are given and marked `by_engine`, since
+both `diff`s leave them out. The dropped program is hashed.
+
 ### Linux file listing: folders held in memory (2026-12-23)
 
 `file_listing` stayed on the machine's disk volumes and kept out of

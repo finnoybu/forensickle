@@ -434,7 +434,7 @@ mod linux {
 
 /// Whether a file's first bytes are a program's: Mach-O, fat Mach-O,
 /// ELF, or a Windows program.
-fn is_program(head: &[u8]) -> bool {
+pub(crate) fn is_program(head: &[u8]) -> bool {
     if head.len() < 4 {
         return false;
     }

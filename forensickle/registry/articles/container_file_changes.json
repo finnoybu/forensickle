@@ -1,0 +1,16 @@
+{
+  "artifact_id": "container_file_changes",
+  "summary": "What each container changed of the files it was made with.",
+  "what": [
+    "A container's files are its image's, read-only, with a writable layer on top that holds everything the container changes. Deleting a file of the image leaves a mark in that layer in its place.",
+    "Forensickle walks each Docker and Podman container's writable layer, running or stopped, and says of each thing in it whether the container added it, changed it or deleted it, as `docker diff` does."
+  ],
+  "why": [
+    "Containers are a common way in, through the service they run, and what an intruder leaves behind inside one is in its layer: tools in `/tmp`, a changed `passwd`, a web shell, a deleted log.",
+    "Programs in the layer are hashed, so they can be looked up."
+  ],
+  "notes": [
+    "Docker's `overlay2` and Podman's `overlay` storage are read; containers of Kubernetes' containerd are not.",
+    "A container removed with `docker rm` takes its layer with it."
+  ]
+}
