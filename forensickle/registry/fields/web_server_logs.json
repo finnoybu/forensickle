@@ -1,0 +1,140 @@
+{
+  "artifact_id": "web_server_logs",
+  "row": "One row for each line of each web server log.",
+  "columns": {
+    "path": {
+      "description": "The log file, by its full path.",
+      "example": "/var/log/apache2/access.log.1"
+    },
+    "name": {
+      "description": "The log file's name, without its folder.",
+      "example": "access.log.1"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed. For a log being written, about its last line.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes, compressed where it is.",
+      "example": 524288
+    },
+    "line": {
+      "description": "The line's number in its file, from 1, after any compression is undone.",
+      "example": 1042
+    },
+    "server": {
+      "description": "`apache`, `nginx` or `tomcat`, from the folder the log is in.",
+      "example": "apache"
+    },
+    "log": {
+      "description": "`access` (a line for each request) or `error`.",
+      "example": "access"
+    },
+    "timestamp": {
+      "description": "When the request was answered, in UTC: an access log's time carries its zone.",
+      "example": "2026-12-23 15:00:01 UTC"
+    },
+    "time_written": {
+      "description": "An error line's time as written. It carries no zone and is the server's local time, so it is not turned into UTC.",
+      "example": "Wed Dec 23 10:00:00.123456 2026"
+    },
+    "site": {
+      "description": "The site the request was for, where the log names it (Debian's `other_vhosts_access.log`).",
+      "example": "example.invalid"
+    },
+    "server_port": {
+      "description": "The port the request came in on, where the log names it.",
+      "example": 443
+    },
+    "client_ip": {
+      "description": "The address the request came from, or its name where the server looks names up.",
+      "example": "192.0.2.7"
+    },
+    "ident": {
+      "description": "What an identd on the client said, which servers almost never ask. Usually empty.",
+      "example": null
+    },
+    "remote_user": {
+      "description": "The user the request signed in as, through the web server's own sign-in (Basic authentication and the like).",
+      "example": "ada"
+    },
+    "method": {
+      "description": "The request's method.",
+      "example": "POST"
+    },
+    "uri": {
+      "description": "The path asked for, without its query.",
+      "example": "/uploads/shell.php"
+    },
+    "query": {
+      "description": "The query after `?`, as sent. Commands given to a web shell are often here.",
+      "example": "cmd=id"
+    },
+    "http_version": {
+      "description": "The protocol version the client asked with.",
+      "example": "HTTP/1.1"
+    },
+    "request": {
+      "description": "The request line as sent, whole. A line that is not a request at all (bytes of TLS sent to a plain port, a scanner's probe) shows only here.",
+      "example": "GET /uploads/shell.php?cmd=id HTTP/1.1"
+    },
+    "status": {
+      "description": "The status the server answered with.",
+      "example": 200
+    },
+    "bytes_sent": {
+      "description": "The bytes of the answer, as the log has them. Empty where none were sent.",
+      "example": 512
+    },
+    "referer": {
+      "description": "The page the client said it came from.",
+      "example": "https://example.invalid/"
+    },
+    "user_agent": {
+      "description": "What the client said it was: a browser, `curl`, a scanner.",
+      "example": "curl/8.5.0"
+    },
+    "forwarded_for": {
+      "description": "Where a proxy said the request came from, in RHEL's nginx `main` form.",
+      "example": "198.51.100.4"
+    },
+    "level": {
+      "description": "An error line's level: `error`, `warn`, `notice` and the like.",
+      "example": "error"
+    },
+    "module": {
+      "description": "The Apache module an error line comes from.",
+      "example": "php"
+    },
+    "pid": {
+      "description": "The server process that wrote an error line.",
+      "example": 4242
+    },
+    "client": {
+      "description": "The client an error line names.",
+      "example": "192.0.2.7:51000"
+    },
+    "message": {
+      "description": "The rest of an error line.",
+      "example": "PHP Warning: ..."
+    },
+    "other": {
+      "description": "Quoted fields after the user agent that have no column of their own, as a site's own log form adds them.",
+      "example": [
+        "example.invalid"
+      ]
+    },
+    "text": {
+      "description": "The line as written.",
+      "example": "192.0.2.7 - - [23/Dec/2026:10:00:01 -0500] \"GET / HTTP/1.1\" 200 512 \"-\" \"curl/8.5.0\""
+    },
+    "error": {
+      "description": "What could not be read: a line in a form not read here, or a file that could not be opened.",
+      "example": null
+    }
+  }
+}

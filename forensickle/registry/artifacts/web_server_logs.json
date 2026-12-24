@@ -1,0 +1,30 @@
+{
+  "artifact_id": "web_server_logs",
+  "display_name": "Web Server Logs",
+  "category": "Logs",
+  "description": "The access and error logs of Apache, nginx and Tomcat on Linux, rotated and compressed ones included: each request with its time, client, request line, status, size, referer and user agent, and each error with its level, client and message. The usual record of a break-in to a web server, of a web shell being used, and of data taken.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/log/apache2/*",
+        "/var/log/httpd/*",
+        "/var/log/nginx/*",
+        "/var/log/tomcat*/localhost_access_log*",
+        "/var/lib/tomcat*/logs/localhost_access_log*",
+        "/usr/share/tomcat*/logs/localhost_access_log*",
+        "/opt/tomcat*/logs/localhost_access_log*"
+      ],
+      "module": "web_server_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network",
+    "execution",
+    "logs"
+  ]
+}

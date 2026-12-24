@@ -2558,6 +2558,23 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux web server logs (2026-12-23)
+
+`web_server_logs` reads each line of Apache's, nginx's and Tomcat's
+access logs and of Apache's and nginx's error logs, rotated ones and
+those compressed with gzip included. Apache on Debian 13 (Debian's
+layout) and Rocky 9 (RHEL's), and nginx on Ubuntu 24.04 with RHEL's
+`main` form, were sent the same requests (pages, missing pages, a query,
+a POST, HTTP/1.0, a quoted user agent, a forwarded address, bytes of TLS
+sent to the plain port, a path climbing out of the site), and the logs
+rotated twice. Every line of every file is given, and in each access
+line (42, 44 and 45 of them) the client, time, request, status, size,
+user, referer and user agent agree with a reading of the line by a
+regular expression for the combined form. A first reading took
+Apache's start-up line (`AH00558`, written before its log form is set)
+for an access line it could not read; a file's name now says which log
+it is.
+
 ### Linux cloud-init (2026-12-23)
 
 `cloud_init` gives each document cloud-init was given or made, each

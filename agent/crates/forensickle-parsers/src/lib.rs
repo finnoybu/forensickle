@@ -40,6 +40,7 @@ mod linux_cloud_init;
 mod linux_network_hooks;
 mod linux_sysctl;
 mod linux_udev;
+mod linux_web_logs;
 mod linux_package_config;
 mod linux_package_keys;
 mod cfb;
@@ -828,6 +829,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_network_hooks::NetworkHookScripts,
     &linux_sysctl::SysctlConfig,
     &linux_cloud_init::CloudInit,
+    &linux_web_logs::WebServerLogs,
     &app_databases::WINDOWS_NOTIFICATIONS,
     &app_databases::NOTIFICATION_HANDLERS,
     &app_databases::DIAGNOSTIC_DATA_EVENTS,

@@ -114,6 +114,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "systemd_journal",
     "syslog",
     "auth_log",
+    "web_server_logs",
     "auditd",
     "installed_packages",
     "package_manager_logs",

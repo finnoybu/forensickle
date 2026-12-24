@@ -47,8 +47,8 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 68 | 2 | 70 | 29 |
-| UAC artifacts for Linux (350) | 138 | 13 | 174 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 120 | 3 | 118 | 3 |
+| UAC artifacts for Linux (350) | 141 | 13 | 171 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 125 | 3 | 113 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -123,6 +123,8 @@ In the order they are proposed:
 5. **Server logs.** Apache, nginx and Tomcat, the usual record of a
    break-in to a Linux server; and the logs of the AWS and Azure agents,
    which keep the commands run on the machine from the cloud's console.
+   Done on 2026-12-23: Apache's, nginx's and Tomcat's access logs and
+   Apache's and nginx's error logs (`web_server_logs`).
 6. **Tools for remote access and for taking data out.** ngrok,
    cloudflared, Tailscale, rclone, VS Code's remote tunnels and its
    extensions, and the skills AI agents load.
@@ -229,7 +231,7 @@ things that are not.
 | `Forensics.EnvironmentVariables` | Covered: `environment_vars`, `shell_configs` |
 | `Forensics.ProcFD` | Covered: `open_files` |
 | `Forensics.RecentlyUsed` | Covered: `recently_used` |
-| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files. Not read: web server logs (Apache, nginx), the GRUB settings and initrd, anacron, netplan and `/etc/network/interfaces`, the rsyslog settings, `ufw.log` |
+| `Forensics.Targets` | Covered in part: what the rows above name for logs, cron, systemd, SSH, accounts, packages, browsers and shell files. Not read: the GRUB settings and initrd, anacron, netplan and `/etc/network/interfaces`, the rsyslog settings, `ufw.log` |
 | `Network.NM.Connections` | Covered in part: `network_history`, each NetworkManager connection with when it was last used and the access points seen. The live state Velociraptor asks `nmcli` for (active connections, addresses, routes) is not read |
 | `Sys.APTHistory` | Covered: `package_manager_logs` |
 | `Sys.JournalCtl` | Covered: `systemd_journal`, read from the files rather than from `journalctl` |
@@ -539,9 +541,10 @@ or a database, but that is not counted as covering anything here.
 | `files/browsers/edge`, `files/browsers/vivaldi` | Covered: `browser_session_storage`, and since 2026-12-23 `edge_history`, `vivaldi_history`, Edge's own records and the `browser_` artifacts |
 | `files/browsers/firefox` | Covered in part: `firefox_history`, Flatpak and Snap included. Cookies, logins, extensions and the rest are read on macOS and Windows only |
 | `files/browsers/konqueror` | Not covered, low |
-| `files/logs/apache`, `files/logs/nginx` | Not covered, worth adding: web server logs. `iis_logs` reads IIS's on Windows |
+| `files/logs/apache`, `files/logs/nginx` | Covered: `web_server_logs`, each access and error line, rotated and compressed logs included (since 2026-12-23) |
 | `files/logs/cloudlinux`, `files/logs/imunify360` | Not covered, low |
-| `files/logs/cpanel`, `files/logs/directadmin`, `files/logs/litespeed`, `files/logs/modsecurity`, `files/logs/plesk`, `files/logs/tomcat` | Not covered, maybe: hosting panels and other web servers |
+| `files/logs/tomcat` | Covered in part: `web_server_logs`, Tomcat's access logs (`localhost_access_log*`). `catalina.out` and its other logs are not read |
+| `files/logs/cpanel`, `files/logs/directadmin`, `files/logs/litespeed`, `files/logs/modsecurity`, `files/logs/plesk` | Not covered, maybe: hosting panels and other web servers |
 | `files/logs/csf_lfd`, `files/logs/fail2ban` | Not covered, maybe: what blocked logins and addresses |
 | `files/logs/dovecot`, `files/logs/exim`, `files/logs/proftpd`, `files/logs/pureftpd`, `files/logs/vsftpd` | Not covered, maybe: mail and FTP servers' own logs. What they send to syslog is read in `syslog` |
 | `files/logs/journal`, `files/logs/run_log` | Covered: `systemd_journal`, from `/var/log/journal` and `/run/log/journal` |
@@ -711,7 +714,7 @@ Out of scope:
 - **Web server logs** (`files/logs/apache`, `files/logs/nginx`):
   `/var/log/apache2`, `/var/log/httpd`, `/var/log/nginx`. The requests
   that reached a web shell or an exploited site, the usual way into a
-  Linux server.
+  Linux server. Done: `web_server_logs` since 2026-12-23.
 - **Package manager hooks** (`files/packages/apt`, `files/packages/dnf`,
   `files/packages/yum`): `/etc/apt/apt.conf.d/*`, `/etc/dnf/pluginconf.d`,
   the `dnf-plugins` folders under `/usr/lib/python3*/site-packages`,
@@ -773,7 +776,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 138 (58 of them in part) / Windows or macOS only 13 / Not covered 174 / Out of scope 25.
+Counts (350 items): Covered 141 (59 of them in part) / Windows or macOS only 13 / Not covered 171 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -961,7 +964,7 @@ covered, and are left out of the counts.
 | `ZShellConfigurationFile` | Covered: `shell_configs` |
 | `ZShellHistoryFile` | Covered in part: `shell_history` reads `~/.zsh_history`. `~/.zhistory` is not read |
 | `TomcatFiles` | Group: none of its members is read on Linux |
-| `TomcatLogFiles` | Not covered, worth adding: web server logs |
+| `TomcatLogFiles` | Covered in part: `web_server_logs`, Tomcat's access logs. `catalina.out` and its other logs are not read |
 | `TomcatPasswordFile` | Not covered, maybe: the accounts of Tomcat's manager, a common way in |
 | `TriageApplicationConfigsAndLogs` | Group: none of its members is read on Linux |
 | `TriageDatabaseConfigsAndLogs` | Group: none of its members is read on Linux |
@@ -1006,9 +1009,9 @@ covered, and are left out of the counts.
 | `FirefoxHistory` | Covered: `firefox_history` |
 | `FirefoxAddOns` | Covered: `browser_extensions` (since 2026-12-23) |
 | `OperaHistoryFile` | Not covered, low: the history of Opera before version 15 |
-| `ApacheAccessLogs` | Not covered, worth adding: web server logs |
+| `ApacheAccessLogs` | Covered: `web_server_logs` |
 | `ApacheConfigurationFolder`, `ApacheDefaultSiteConfigurationFile` | Not covered, maybe: web server settings |
-| `ApacheErrorLogs`, `NginxAccessLogs`, `NginxErrorLogs` | Not covered, worth adding: web server logs |
+| `ApacheErrorLogs`, `NginxAccessLogs`, `NginxErrorLogs` | Covered: `web_server_logs` |
 | `WordpressConfigFile` | Not covered, maybe: holds the database password |
 
 Out of scope:
@@ -1053,6 +1056,7 @@ Out of scope:
   `/var/log/apache2/*`, `/var/log/httpd/*`, `/var/log/nginx/*`,
   `/opt/tomcat*/logs/*`, `/var/lib/tomcat*/logs/*`. On a server these
   are the record of exploitation, of web shells being used, and of
-  data taken.
+  data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
+  logs only.
 
-Counts: Covered 120 (101 whole, 19 in part) / Windows or macOS only 3 / Not covered 118 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 125 (105 whole, 20 in part) / Windows or macOS only 3 / Not covered 113 / Out of scope 3. Groups, not counted: 24.

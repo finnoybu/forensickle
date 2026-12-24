@@ -1,0 +1,17 @@
+{
+  "artifact_id": "web_server_logs",
+  "summary": "Every request a Linux web server answered, and every error it wrote.",
+  "what": [
+    "Apache, nginx and Tomcat write a line for each request to their access logs, and their problems to error logs. They rotate them, often daily or weekly, and compress the older ones.",
+    "Forensickle reads each line of each log, the rotated and compressed ones included, and splits it into its parts: when, from where, what was asked for, how it was answered, and what the client said it was."
+  ],
+  "why": [
+    "A break-in through a web site shows here: the scanning before it, the request that exploited it, and every use of a web shell after, often with the commands in the query.",
+    "The size of the answers shows data taken, and the user agent often names the tool used."
+  ],
+  "notes": [
+    "Access log times carry their zone and are given in UTC; error log times carry none and are given as written, in the server's local time.",
+    "A site can be set to log in a form of its own; a line in a form not read here is given whole in `text`, with an error saying so.",
+    "Logs a site writes to another folder (set with `CustomLog`, `access_log` or the like) are not read; the server's settings say where they are."
+  ]
+}
