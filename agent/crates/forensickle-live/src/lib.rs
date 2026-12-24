@@ -19,6 +19,7 @@ mod exe;
 mod file_listing;
 mod handles;
 mod linux_network;
+mod linux_bpf;
 mod linux_conntrack;
 mod linux_kernel_hooks;
 mod linux_kernel_settings;
@@ -271,6 +272,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &linux_raw_sockets::RawSockets,
     &linux_conntrack::ConnectionTracking,
     &linux_kernel_hooks::KernelHooks,
+    &linux_bpf::BpfPrograms,
     &mac_network::MacInterfaces,
     &mac_network::MacNeighbours,
     &mac_network::RoutingTable,

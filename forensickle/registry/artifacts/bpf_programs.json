@@ -1,0 +1,23 @@
+{
+  "artifact_id": "bpf_programs",
+  "display_name": "eBPF Programs",
+  "category": "Persistence",
+  "description": "The eBPF programs loaded in the running Linux kernel, the maps they keep data in, and the links that attach them, as bpftool lists them: each with its type, name, hash, when and by whom it was loaded, where it attaches, the files that pin it and the processes that hold it. eBPF rootkits and implants hide files, processes and traffic or wait for a magic packet this way; tracing tools, security agents, systemd and container networking use it in the ordinary course.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "bpf_programs",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "anti_forensics",
+    "system_state",
+    "execution"
+  ]
+}

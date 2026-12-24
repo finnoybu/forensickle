@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 70 | 2 | 68 | 29 |
-| UAC artifacts for Linux (350) | 150 | 13 | 162 | 25 |
+| UAC artifacts for Linux (350) | 152 | 13 | 160 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 126 | 3 | 112 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -133,12 +133,11 @@ In the order they are proposed:
    VS Code's extensions (`vscode_extensions`) and Remote Tunnels
    (`tunnels`), and the agents' skills (`ai_agent_skills`).
 7. **Live state not yet read.** The firewall rules loaded in the kernel
-   (as against the saved files `firewall_rules` reads), Unix sockets
-   (done on 2026-12-23: `unix_sockets`, and raw and packet sockets in
-   `raw_sockets`), connection tracking (done: `connection_tracking`),
-   kernel probes and ftrace hooks (done: `kernel_hooks`), connection tracking, and loaded eBPF programs
-   and kernel probes. Some of these need the kernel's own interfaces
-   rather than a file, and are the hardest of the list.
+   (as against the saved files `firewall_rules` reads). Done on
+   2026-12-23: Unix sockets (`unix_sockets`), raw and packet sockets
+   (`raw_sockets`), connection tracking (`connection_tracking`), kernel
+   probes and ftrace hooks (`kernel_hooks`), and loaded eBPF programs,
+   maps and links (`bpf_programs`).
 
 ## Velociraptor
 
@@ -650,7 +649,7 @@ or a database, but that is not counted as covering anything here.
 | `system/aa-status`, `system/getenforce`, `system/sestatus` | macOS and Windows only: `security_settings`. AppArmor and SELinux are not read |
 | `system/auditctl` | Covered in part: `audit_rules` reads the rules files. The rules the kernel has now and its audit status are not read |
 | `system/binfmt_misc` | Covered: `binfmt_handlers`, the handlers in the kernel and those the `binfmt.d` files register at start (since 2026-12-23) |
-| `system/bpftool`, `system/ebpf` | Not covered, worth adding |
+| `system/bpftool`, `system/ebpf` | Covered: `bpf_programs`, from the kernel by the `bpf` system call, with pins and holders; the instructions are not dumped, the tag and sizes identify them (since 2026-12-23) |
 | `system/chkconfig`, `system/runlevel`, `system/service` | Covered in part: `initd_scripts`, the scripts and their runlevel links. Which run now is not read |
 | `system/coredump` | Covered: `crash_reports` reads systemd-coredump's files, and `kernel_settings` gives `kernel.core_pattern`, which can hand each crash to a program (since 2026-12-23) |
 | `system/date`, `system/hwclock` | Not covered, low |
@@ -776,11 +775,12 @@ Out of scope:
   Done: `binfmt_handlers` since 2026-12-23.
 - **eBPF programs** (`system/bpftool`, `system/ebpf`): the kernel's list
   of loaded programs, and `/sys/fs/bpf`. eBPF is how current Linux
-  rootkits and backdoors hide and listen.
+  rootkits and backdoors hide and listen. Done: `bpf_programs` since
+  2026-12-23.
 - **ftrace and kprobes** (`system/ftrace`): `/sys/kernel/tracing/enabled_functions`,
   `kprobe_events`, `uprobe_events`, `/sys/kernel/debug/kprobes/list`.
   Kernel rootkits hook system calls this way, and the hook's owner is
-  often named.
+  often named. Done: `kernel_hooks` since 2026-12-23.
 - **File capabilities** (`system/getcap`): the `security.capability`
   attribute of each file. A program given `cap_setuid` is a way back to
   root as good as a setuid file, and is not seen in the mode. Done:
@@ -790,7 +790,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 150 (60 of them in part) / Windows or macOS only 13 / Not covered 162 / Out of scope 25.
+Counts (350 items): Covered 152 (60 of them in part) / Windows or macOS only 13 / Not covered 160 / Out of scope 25.
 
 ## ForensicArtifacts
 

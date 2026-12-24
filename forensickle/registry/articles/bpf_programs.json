@@ -1,0 +1,17 @@
+{
+  "artifact_id": "bpf_programs",
+  "summary": "The eBPF programs running in the kernel, their maps, and what keeps them there.",
+  "what": [
+    "eBPF lets a program run inside the kernel, on a system call, a network packet, a kernel function or a security check. Its data lives in maps, and it stays loaded while a process holds it, a file in the BPF file system pins it, or a link attaches it.",
+    "Forensickle asks the kernel for every program, map and link, as `bpftool` does, so no tool needs installing, and adds the pinning files and holding processes."
+  ],
+  "why": [
+    "eBPF rootkits and implants such as ebpfkit, TripleCross and boopkit hide files, processes and connections, read what is typed, or wait for a magic packet, with no kernel module to find.",
+    "An unexpected program, one loaded by an unknown process, or one pinned where nothing should be, is worth a look. Its tag identifies the same code on other machines."
+  ],
+  "notes": [
+    "Needs root. Ordinary programs are common: systemd's (`restrict_filesy`, `sd_devices`...), snapd's, container networking's and security agents'.",
+    "Classic BPF socket filters, such as `tcpdump`'s or BPFDoor's, are not listed here; `raw_sockets` shows the sockets that carry them.",
+    "The instructions themselves are not dumped; the tag and sizes identify a program."
+  ]
+}

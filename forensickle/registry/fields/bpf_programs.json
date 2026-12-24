@@ -1,0 +1,113 @@
+{
+  "artifact_id": "bpf_programs",
+  "row": "One row for each eBPF program, map and link.",
+  "columns": {
+    "record": {
+      "description": "`program`, `map` or `link`.",
+      "example": "program"
+    },
+    "id": {
+      "description": "The kernel's id for it.",
+      "example": 42
+    },
+    "type": {
+      "description": "A program's type (`kprobe`, `tracepoint`, `xdp`, `lsm`, `cgroup_skb`...), a map's (`hash`, `ringbuf`...), or a link's (`cgroup`, `tracing`, `xdp`...).",
+      "example": "lsm"
+    },
+    "name": {
+      "description": "The name given when it was loaded; the kernel keeps the first 15 characters.",
+      "example": "restrict_filesy"
+    },
+    "tag": {
+      "description": "A program's hash of its instructions, as bpftool shows it.",
+      "example": "aae89fa01fe7ee91"
+    },
+    "loaded": {
+      "description": "When a program was loaded.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "uid": {
+      "description": "The user number that loaded a program.",
+      "example": 0
+    },
+    "username": {
+      "description": "That user's name.",
+      "example": "root"
+    },
+    "gpl": {
+      "description": "Whether a program declared a GPL-compatible licence.",
+      "example": true
+    },
+    "map_ids": {
+      "description": "The ids of the maps a program uses.",
+      "example": [
+        3,
+        4
+      ]
+    },
+    "xlated_size": {
+      "description": "A program's size in bytes as the kernel verified it.",
+      "example": 784
+    },
+    "jited_size": {
+      "description": "Its size compiled to machine code.",
+      "example": 448
+    },
+    "verified_insns": {
+      "description": "The instructions the verifier went through.",
+      "example": 31
+    },
+    "run_count": {
+      "description": "How often a program ran, where `kernel.bpf_stats_enabled` is on.",
+      "example": null
+    },
+    "run_time_ns": {
+      "description": "How long it ran in all, where counted.",
+      "example": null
+    },
+    "btf_id": {
+      "description": "The id of the type information loaded with it.",
+      "example": 12
+    },
+    "key_size": {
+      "description": "A map's key size in bytes.",
+      "example": 4
+    },
+    "value_size": {
+      "description": "A map's value size in bytes.",
+      "example": 8
+    },
+    "max_entries": {
+      "description": "A map's capacity.",
+      "example": 16
+    },
+    "flags": {
+      "description": "A map's flags.",
+      "example": 0
+    },
+    "program_id": {
+      "description": "The program a link attaches.",
+      "example": 42
+    },
+    "attach_type": {
+      "description": "How a link attaches: `cgroup_inet_egress`, `lsm_mac`, `trace_fentry`, `tcx_ingress`...",
+      "example": "lsm_mac"
+    },
+    "target": {
+      "description": "Where a link attaches: a cgroup's path, an interface, a tracepoint, a network namespace, or the kernel type it hooks.",
+      "example": "/system.slice/example.service"
+    },
+    "pinned": {
+      "description": "The files in the BPF file system that keep it loaded.",
+      "example": [
+        "/sys/fs/bpf/example"
+      ]
+    },
+    "holders": {
+      "description": "The processes holding it open, as `name(pid)`.",
+      "example": [
+        "systemd(1)"
+      ]
+    }
+  }
+}

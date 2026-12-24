@@ -2558,6 +2558,18 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux eBPF programs (2026-12-23)
+
+`bpf_programs` asks the kernel for each eBPF program, map and link by
+the `bpf` system call, and set beside `bpftool -j -f prog`, `map` and
+`link show`: on Debian 13, 17 programs, 5 maps (one a lab map pinned
+in `/sys/fs/bpf`, removed after) and 2 links; on Ubuntu 24.04, 51
+programs, a map and a link; on Rocky 9, 12 programs. Type, name, tag,
+GPL, user, maps used, sizes, load time, pins, holding processes, and a
+link's program and attach type all agree. On Rocky `bpftool` lists 3
+maps more: its own, made while it runs (they take new ids each time
+and `bpftool` holds them).
+
 ### Linux kernel hooks (2026-12-23)
 
 `kernel_hooks` reads what UAC's `ftrace` artifacts read. On Debian 13,
