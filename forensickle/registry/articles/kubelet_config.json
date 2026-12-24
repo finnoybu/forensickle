@@ -1,0 +1,16 @@
+{
+  "artifact_id": "kubelet_config",
+  "summary": "How a Kubernetes node's kubelet is set up, and who may ask it to run things.",
+  "what": [
+    "The kubelet runs every pod on a Kubernetes node. Its settings come from a configuration file, flags, and, under k3s and RKE2, their own settings file, which can pass the kubelet flags of its own.",
+    "Forensickle gives each setting from each of these files, and marks the few that open the node."
+  ],
+  "why": [
+    "A kubelet that lets anonymous requests in, or allows every request, lets anyone who reaches port 10250 run commands in any container on the node; attackers look for these, and some change them to keep a way in.",
+    "The settings also say where static pods are read from (see `kubernetes_manifests`), and k3s's settings hold the cluster's join token."
+  ],
+  "notes": [
+    "What is given is what the files say; the kubelet's defaults fill in what they leave out. A running kubelet reports what it uses at `/configz`.",
+    "Flags given on a service's command line are in `systemd_services`."
+  ]
+}

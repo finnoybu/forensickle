@@ -118,8 +118,8 @@ In the order they are proposed:
    udev rules (`udev_rules`), the scripts network tools run as an
    interface changes (`network_hook_scripts`), the kernel's settings,
    live and as written to be set at start (`kernel_settings`,
-   `sysctl_config`), and what cloud-init was given and runs
-   (`cloud_init`). Still to do: the kubelet's own settings.
+   `sysctl_config`), what cloud-init was given and runs
+   (`cloud_init`), and the kubelet's own settings (`kubelet_config`).
 5. **Server logs.** Apache, nginx and Tomcat, the usual record of a
    break-in to a Linux server; and the logs of the AWS and Azure agents,
    which keep the commands run on the machine from the cloud's console.
@@ -586,7 +586,7 @@ or a database, but that is not counted as covering anything here.
 | `files/system/etc` | Covered in part: some 30 artifacts read the files of `/etc` they are about (accounts, sudo, PAM, SSH, cron, systemd, firewall, DNS, modules and others). The folder is not taken whole |
 | `files/system/gvfs_metadata`, `files/system/tracker`, `files/system/kactivitymanagerd` | Not covered, maybe: what GNOME and KDE keep of files used |
 | `files/system/job_scheduler` | Covered in part: `cron_jobs`, `at_jobs`. anacron's record of when each job last ran is not read |
-| `files/system/kubernetes` | Covered in part: `kubernetes_manifests`, the static pods of kubeadm, k3s and RKE2 and the manifests k3s and RKE2 apply at start (since 2026-12-23). The kubelet's own settings (`/var/lib/kubelet/config.yaml`) are not read |
+| `files/system/kubernetes` | Covered: `kubernetes_manifests`, the static pods of kubeadm, k3s and RKE2 and the manifests k3s and RKE2 apply at start, and `kubelet_config`, the kubelet's settings (`config.yaml`, `kubeadm-flags.env`, k3s's and RKE2's `kubelet.conf.d` and own settings) (since 2026-12-23) |
 | `files/system/linux_mru` | Covered: `recently_used`, from `~/.local/share/recently-used.xbel`. UAC looks anywhere in the home folder |
 | `files/system/networkmanager` | Covered: `network_history` |
 | `files/system/rhosts` | Not covered, maybe |
@@ -754,9 +754,8 @@ Out of scope:
   `/var/lib/rancher/{k3s,rke2}/agent/pod-manifests`,
   `/var/lib/rancher/{k3s,rke2}/agent/etc`. A static pod runs whether or not
   the cluster knows of it; a manifest is applied again at every start; an
-  anonymous kubelet lets anyone run containers. Done in part:
-  `kubernetes_manifests` since 2026-12-23; the kubelet's settings are not
-  read.
+  anonymous kubelet lets anyone run containers. Done:
+  `kubernetes_manifests` and `kubelet_config` since 2026-12-23.
 - **udev rules** (`files/system/udev`): `/etc/udev/rules.d`,
   `/usr/lib/udev/rules.d`, `/run/udev/rules.d`. A `RUN+=` rule runs a
   program as root when a device appears, a known way of staying on the
@@ -790,7 +789,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 152 (55 of them in part) / Windows or macOS only 13 / Not covered 160 / Out of scope 25.
+Counts (350 items): Covered 152 (54 of them in part) / Windows or macOS only 13 / Not covered 160 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -856,7 +855,7 @@ covered, and are left out of the counts.
 | `KubernetesCertificates` | Covered: `credential_files`, which reads `/etc/kubernetes/*.conf` |
 | `KubernetesClusterDatabase` | Covered: `kubernetes_objects` |
 | `KubernetesKubelet` | Not covered, low: a whole folder |
-| `KubernetesKubeletConfiguration` | Covered in part: `credential_files` reads `/etc/kubernetes/kubelet.conf`. `/var/lib/kubelet/config.yaml` is not read |
+| `KubernetesKubeletConfiguration` | Covered: `kubelet_config` reads `/var/lib/kubelet/config.yaml` and the kubelet's other settings files, `credential_files` the kubeconfig `/etc/kubernetes/kubelet.conf` (since 2026-12-23) |
 | `KubernetesKubeletNetworkPKI` | Not covered, low: certificates and keys, nothing to parse |
 | `KubernetesKubeletPod` | Not covered, low: a whole folder |
 | `KubernetesKubeletPodManifest` | Covered: `kubernetes_manifests` (since 2026-12-23) |
@@ -1074,4 +1073,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 127 (107 whole, 20 in part) / Windows or macOS only 3 / Not covered 111 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 127 (108 whole, 19 in part) / Windows or macOS only 3 / Not covered 111 / Out of scope 3. Groups, not counted: 24.

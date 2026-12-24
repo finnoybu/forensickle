@@ -1,0 +1,54 @@
+{
+  "artifact_id": "kubelet_config",
+  "row": "One row for each setting.",
+  "columns": {
+    "path": {
+      "description": "The settings file, by its full path on the node.",
+      "example": "/var/lib/kubelet/config.yaml"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "config.yaml"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 1586
+    },
+    "program": {
+      "description": "Whose setting it is: `kubelet`, `k3s` or `rke2`.",
+      "example": "kubelet"
+    },
+    "form": {
+      "description": "`config` (a configuration file), `flag` (a command-line flag set in a file, or a k3s `kubelet-arg`), `environment` (a variable of a service's environment file).",
+      "example": "config"
+    },
+    "setting": {
+      "description": "The setting: a dotted path in a configuration file, a flag, or a variable's name.",
+      "example": "authentication.anonymous.enabled"
+    },
+    "value": {
+      "description": "The value as stored; a list or object as JSON. Tokens are given as stored.",
+      "example": false
+    },
+    "concern": {
+      "description": "For the few settings that open the node, what they do: anonymous requests let in, every request allowed, the read-only port open, pods fetched from a web address, the admin kubeconfig readable by every user.",
+      "example": "anonymous requests to the kubelet are let in"
+    },
+    "line": {
+      "description": "The line of a flags or environment file.",
+      "example": 1
+    },
+    "error": {
+      "description": "What could not be read. Empty when all of it was.",
+      "example": null
+    }
+  }
+}

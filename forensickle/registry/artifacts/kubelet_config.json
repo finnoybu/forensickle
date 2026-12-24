@@ -1,0 +1,41 @@
+{
+  "artifact_id": "kubelet_config",
+  "display_name": "Kubelet Settings",
+  "category": "System and Software",
+  "description": "The settings of a Kubernetes node's kubelet, and of k3s and RKE2, which run it: the kubelet's configuration files (kubeadm's, EKS's and the drop-in folders), its flags as set in files, and k3s's and RKE2's settings and service environment files, one row for each setting. Settings that let anyone who reaches the kubelet run commands in the node's containers (anonymous requests, every request allowed, the read-only port, pods fetched from a web address) are marked, as is an admin kubeconfig every user can read.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/lib/kubelet/config.yaml",
+        "/var/lib/kubelet/kubeadm-flags.env",
+        "/etc/default/kubelet",
+        "/etc/sysconfig/kubelet",
+        "/etc/kubernetes/kubelet/kubelet-config.json",
+        "/etc/kubernetes/kubelet/config.json.d/*",
+        "/etc/kubernetes/kubelet.conf.d/*",
+        "/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/*",
+        "/var/lib/rancher/rke2/agent/etc/kubelet.conf.d/*",
+        "/etc/rancher/k3s/config.yaml",
+        "/etc/rancher/k3s/config.yaml.d/*",
+        "/etc/rancher/rke2/config.yaml",
+        "/etc/rancher/rke2/config.yaml.d/*",
+        "/etc/systemd/system/k3s*.service.env",
+        "/etc/default/k3s*",
+        "/etc/sysconfig/k3s*",
+        "/etc/default/rke2-*",
+        "/etc/sysconfig/rke2-*"
+      ],
+      "module": "kubelet_config",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "lateral_movement",
+    "privilege_escalation"
+  ]
+}

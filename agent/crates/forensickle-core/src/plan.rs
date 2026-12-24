@@ -118,6 +118,7 @@ const LINUX_STANDARD_EXTRA: &[&str] = &[
     "bpf_programs",
     "firewall_state",
     "sysctl_config",
+    "kubelet_config",
     "systemd_journal",
     "syslog",
     "auth_log",

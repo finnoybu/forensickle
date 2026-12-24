@@ -59,6 +59,7 @@ mod device_records;
 mod containerd;
 mod docker;
 mod kubernetes;
+mod kubelet_config;
 mod kubernetes_manifests;
 mod ds_store;
 mod environment;
@@ -828,6 +829,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_package_config::PackageHooks,
     &linux_package_keys::PackageKeys,
     &kubernetes_manifests::KubernetesManifests,
+    &kubelet_config::KubeletConfig,
     &linux_binfmt::BinfmtHandlers,
     &linux_udev::UdevRules,
     &linux_network_hooks::NetworkHookScripts,

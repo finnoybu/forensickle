@@ -2558,6 +2558,18 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux kubelet settings (2026-12-23)
+
+`kubelet_config` reads the kubelet's settings files, flags files, and
+k3s's and RKE2's own settings. On Ubuntu 24.04 with k3s, each setting of
+k3s's `kubelet.conf.d` file was set beside what the running kubelet
+reports at `/configz`: 44 of 45 agree, and the other is an empty
+`crashLoopBackOff: {}` the kubelet fills with its default. With a lab
+`/etc/rancher/k3s/config.yaml` (a `kubelet-arg` opening the read-only
+port, and `write-kubeconfig-mode: "0644"`) and k3s restarted, `/configz`
+showed the port as the flag row gives it, and both rows carry their
+concern; the file was removed and k3s restarted after.
+
 ### Linux firewall rules loaded (2026-12-23)
 
 `firewall_state` reads the rules in force by the system's
