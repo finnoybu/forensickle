@@ -1,0 +1,16 @@
+{
+  "artifact_id": "firewall_state",
+  "summary": "The firewall rules in force in the kernel now.",
+  "what": [
+    "Linux's firewall rules live in the kernel. The files `firewall_rules` reads are what is loaded as the machine starts; rules added, changed or flushed since are only in the kernel.",
+    "Forensickle lists them with the system's own `nft list ruleset`, which holds the rules of nftables, firewalld, Docker, Kubernetes and iptables where it runs on nftables, and `iptables-save` where the older iptables tables are in use."
+  ],
+  "why": [
+    "An intruder who opens a port, forwards traffic to another host, or blocks a security tool's updates with a command leaves no trace in the saved files.",
+    "Each rule's counters show whether traffic has matched it since it was loaded."
+  ],
+  "notes": [
+    "Needs root, and `nft` or `iptables-save` installed (one is, wherever a firewall is in use).",
+    "Compare with `firewall_rules`: a rule here and in no file was made by hand or by a program since the machine started."
+  ]
+}

@@ -48,7 +48,7 @@ Each item is one of:
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 70 | 2 | 68 | 29 |
 | UAC artifacts for Linux (350) | 152 | 13 | 160 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 126 | 3 | 112 | 3 |
+| ForensicArtifacts definitions for Linux (244) | 127 | 3 | 111 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -132,12 +132,12 @@ In the order they are proposed:
    (`credential_files`), ngrok, cloudflared and Tailscale (`tunnels`),
    VS Code's extensions (`vscode_extensions`) and Remote Tunnels
    (`tunnels`), and the agents' skills (`ai_agent_skills`).
-7. **Live state not yet read.** The firewall rules loaded in the kernel
-   (as against the saved files `firewall_rules` reads). Done on
-   2026-12-23: Unix sockets (`unix_sockets`), raw and packet sockets
-   (`raw_sockets`), connection tracking (`connection_tracking`), kernel
-   probes and ftrace hooks (`kernel_hooks`), and loaded eBPF programs,
-   maps and links (`bpf_programs`).
+7. **Live state.** Done on 2026-12-23: Unix sockets (`unix_sockets`),
+   raw and packet sockets (`raw_sockets`), connection tracking
+   (`connection_tracking`), kernel probes and ftrace hooks
+   (`kernel_hooks`), loaded eBPF programs, maps and links
+   (`bpf_programs`), and the firewall rules loaded in the kernel, as
+   against the saved files `firewall_rules` reads (`firewall_state`).
 
 ## Velociraptor
 
@@ -373,7 +373,7 @@ tables are counted, though each needs its build option.
 | `deb_package_files` | Not covered: worth adding |
 | `deb_packages` | Covered: `installed_packages`, with the older status copies too |
 | `flatpak_packages` | Not covered: maybe |
-| `iptables` | Covered in part: `firewall_rules`, the saved rule sets of iptables, nftables, ufw and firewalld. Not read: the rules loaded in the kernel now |
+| `iptables` | Covered: `firewall_state`, the rules loaded in the kernel now (nftables, and iptables' older tables), with `firewall_rules` for the saved rule sets of iptables, nftables, ufw and firewalld (since 2026-12-23) |
 | `kernel_keys` | Not covered: low |
 | `kernel_modules` | Covered: `kernel_modules` (`/proc/modules`, with what is set to load at boot) |
 | `lxd_certificates`, `lxd_cluster`, `lxd_cluster_members`, `lxd_images`, `lxd_instance_config`, `lxd_instance_devices`, `lxd_instances`, `lxd_networks`, `lxd_storage_pools` | Not covered: maybe. `virtual_machines` reads libvirt and VirtualBox, not LXD |
@@ -495,7 +495,7 @@ Out of scope:
   logging settings. Done: `kernel_settings` and `sysctl_config` since
   2026-12-23.
 
-Counts: Covered 70 (12 of them in part) / Windows or macOS only 2 /
+Counts: Covered 70 (11 of them in part) / Windows or macOS only 2 /
 Not covered 68 (3 worth adding, 26 maybe, 39 low) / Out of scope 29.
 
 ## UAC
@@ -616,7 +616,7 @@ or a database, but that is not counted as covering anything here.
 | `hardware/lsusb` | Covered: `usb_devices` (since 2026-12-23) |
 | `network/arp` | Covered: `arp_cache` (since 2026-12-23) |
 | `network/conntrack` | Covered: `connection_tracking`, from the kernel over netlink, `/proc/net/nf_conntrack` or not (since 2026-12-23) |
-| `network/firewall-cmd`, `network/iptables`, `network/ip6tables`, `network/nft`, `network/ufw` | Covered in part: `firewall_rules` reads the rules the machine loads as it starts (iptables' saved sets, nftables, firewalld, ufw). The rules in the kernel now are not read |
+| `network/firewall-cmd`, `network/iptables`, `network/ip6tables`, `network/nft`, `network/ufw` | Covered: `firewall_state` reads the rules in the kernel now, by `nft list ruleset` and `iptables-save` (firewalld's and ufw's are among them), and `firewall_rules` the rules the machine loads as it starts (iptables' saved sets, nftables, firewalld, ufw) (since 2026-12-23) |
 | `network/hostname` | Covered: `system_info` |
 | `network/ifconfig`, `network/ip` | Covered in part: `network_interfaces`, `arp_cache` and `routing_table` (since 2026-12-23). Not read: the routes of tables other than the main one, policy rules, the details of tunnels, and IPsec state. NetworkManager's saved profiles are in `network_history` |
 | `network/lsof` | Covered: `open_files`, `network_connections`, and `unix_sockets`, which gives a Unix socket's name beside its inode |
@@ -790,7 +790,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 152 (60 of them in part) / Windows or macOS only 13 / Not covered 160 / Out of scope 25.
+Counts (350 items): Covered 152 (55 of them in part) / Windows or macOS only 13 / Not covered 160 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -879,7 +879,7 @@ covered, and are left out of the counts.
 | `GnomeTracker` | Not covered, maybe: GNOME's index of files |
 | `GTKRecentlyUsedDatabase` | Covered: `recently_used` |
 | `HostAccessPolicyConfiguration` | Not covered, maybe: TCP wrappers' allow and deny lists |
-| `IPTablesRules` | Not covered, worth adding: the firewall rules loaded in the kernel. `firewall_rules` reads only the saved rule files |
+| `IPTablesRules` | Covered: `firewall_state` (since 2026-12-23) |
 | `KernelModules` | Covered in part: `kernel_modules` reads `/etc/modprobe.d`. The old `/etc/modules.conf` is not read |
 | `LessHistoryFile` | Covered: `less_history` |
 | `LinuxAtJobs` | Covered: `at_jobs` |
@@ -1051,7 +1051,8 @@ Out of scope:
 - `IPTablesRules`: the firewall rules loaded in the kernel (`iptables`
   and `nftables`), as opposed to the saved files `firewall_rules`
   reads. An attacker who opens a port or redirects traffic often does
-  not save the change, so only the loaded rules show it.
+  not save the change, so only the loaded rules show it. Done:
+  `firewall_state`.
 - `LinuxIfUpDownScripts`: `/etc/network/if-up.d/*`,
   `/etc/network/if-down.d/*` (with `if-pre-up.d` and `if-post-down.d`).
   Run as root each time an interface comes up or goes down: a known
@@ -1073,4 +1074,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 126 (106 whole, 20 in part) / Windows or macOS only 3 / Not covered 112 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 127 (107 whole, 20 in part) / Windows or macOS only 3 / Not covered 111 / Out of scope 3. Groups, not counted: 24.

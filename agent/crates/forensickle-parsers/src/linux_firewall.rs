@@ -187,6 +187,34 @@ impl Parser for LinuxFirewall {
 
 type Begin<'a> = dyn Fn(&str, usize, &str) -> Map<String, Value> + 'a;
 
+/// The rules as `iptables-save` or `nft list ruleset` writes those
+/// loaded now, read as the saved files are, each entry holding only
+/// `fields` (every one of them, empty where the line does not say it).
+pub(crate) fn loaded(nft: bool, text: &str, fields: &[&str]) -> Vec<Value> {
+    let entry = |record: &str, line: usize, said: &str| {
+        let mut entry = Map::new();
+        for field in fields {
+            entry.insert((*field).to_string(), Value::Null);
+        }
+        entry.insert("record".into(), json!(record));
+        entry.insert("line".into(), json!(line));
+        entry.insert("text".into(), json!(said));
+        entry
+    };
+    let mut entries = Vec::new();
+    if nft {
+        nftables(text, &entry, &mut entries);
+    } else {
+        iptables(text, &entry, &mut entries);
+    }
+    for entry in &mut entries {
+        if let Value::Object(entry) = entry {
+            entry.retain(|key, _| fields.contains(&key.as_str()));
+        }
+    }
+    entries
+}
+
 /// Where firewalld ships what it knows of services, and where a file of
 /// the same name is used in its place.
 const SHIPPED: &str = "/usr/lib/firewalld/services/";

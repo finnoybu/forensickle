@@ -1,0 +1,98 @@
+{
+  "artifact_id": "firewall_state",
+  "row": "One row for each line of the loaded ruleset.",
+  "columns": {
+    "record": {
+      "description": "`table`, `chain`, `set`, `map`, `flowtable` (a block of nftables), `hook` (a base chain's type, hook, priority and policy), `rule`, `element` (a line in a set, map or flowtable, or a table's flags), `iptables_chain` (a chain of an older iptables table).",
+      "example": "rule"
+    },
+    "program": {
+      "description": "The command the line is from: `nft`, `iptables-save`, `ip6tables-save` or their legacy forms.",
+      "example": "nft"
+    },
+    "family": {
+      "description": "`ip`, `ip6`, `inet`, `arp`, `bridge` or `netdev`.",
+      "example": "inet"
+    },
+    "table": {
+      "description": "The table: for nftables its family and name, for iptables its name.",
+      "example": "inet firewalld"
+    },
+    "chain": {
+      "description": "The chain, or for a line in a set or map, the set or map.",
+      "example": "INPUT"
+    },
+    "handle": {
+      "description": "nftables' handle for the table, chain, set or rule.",
+      "example": 12
+    },
+    "hook": {
+      "description": "Where a base chain hooks in: `input`, `output`, `forward`, `prerouting`, `postrouting`, `ingress`.",
+      "example": "input"
+    },
+    "priority": {
+      "description": "A base chain's priority, as written.",
+      "example": "filter"
+    },
+    "policy": {
+      "description": "What a base chain does with what no rule covers.",
+      "example": "drop"
+    },
+    "action": {
+      "description": "What a rule does: `accept`, `drop`, `reject`, `jump X`, `dnat to ...`, or for iptables its target.",
+      "example": "accept"
+    },
+    "protocol": {
+      "description": "The protocol a rule is for.",
+      "example": "tcp"
+    },
+    "source": {
+      "description": "The source address it matches; one it negates begins with `!`.",
+      "example": "192.0.2.0/24"
+    },
+    "destination": {
+      "description": "The destination address it matches.",
+      "example": "192.0.2.1"
+    },
+    "source_port": {
+      "description": "The source port it matches.",
+      "example": "53"
+    },
+    "destination_port": {
+      "description": "The destination port it matches.",
+      "example": "22"
+    },
+    "in_interface": {
+      "description": "The interface traffic comes in on.",
+      "example": "eth0"
+    },
+    "out_interface": {
+      "description": "The interface traffic goes out on.",
+      "example": "eth0"
+    },
+    "state": {
+      "description": "The connection states it is for.",
+      "example": "established,related"
+    },
+    "comment": {
+      "description": "The comment given with the rule.",
+      "example": "allow ssh"
+    },
+    "packets": {
+      "description": "Packets the rule or chain has counted since it was loaded, where it counts.",
+      "example": 7
+    },
+    "bytes": {
+      "description": "Bytes counted.",
+      "example": 420
+    },
+    "line": {
+      "description": "The line of the command's output.",
+      "example": 5
+    },
+    "text": {
+      "description": "The line as the command wrote it.",
+      "example": "tcp dport 22 counter packets 7 bytes 420 accept"
+    }
+  }
+}

@@ -21,6 +21,7 @@ mod handles;
 mod linux_network;
 mod linux_bpf;
 mod linux_conntrack;
+mod linux_firewall_state;
 mod linux_kernel_hooks;
 mod linux_kernel_settings;
 mod linux_raw_sockets;
@@ -273,6 +274,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &linux_conntrack::ConnectionTracking,
     &linux_kernel_hooks::KernelHooks,
     &linux_bpf::BpfPrograms,
+    &linux_firewall_state::FirewallState,
     &mac_network::MacInterfaces,
     &mac_network::MacNeighbours,
     &mac_network::RoutingTable,

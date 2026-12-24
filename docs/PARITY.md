@@ -2558,6 +2558,20 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux firewall rules loaded (2026-12-23)
+
+`firewall_state` reads the rules in force by the system's
+`nft -a list ruleset`, and `iptables-save -c` where the kernel's older
+iptables tables are in use. Set beside `nft -j list ruleset`: on Debian
+13 (iptables on nf_tables, libvirt's rules, and a lab table added on
+the command line and removed after) 34 rules and 25 chains, on Ubuntu
+24.04 (Kubernetes' rules) 237 rules and 85 chains, on Rocky 9
+(firewalld) 153 rules and 105 chains; every rule's handle, counters and
+action, and every base chain's hook and policy, agree. On CentOS 7
+(legacy iptables, no `nft`), with a lab IPv4 and IPv6 rule loaded and
+removed after, the rules and policies agree with `iptables -S` and
+`iptables -L -v -x`.
+
 ### Linux eBPF programs (2026-12-23)
 
 `bpf_programs` asks the kernel for each eBPF program, map and link by

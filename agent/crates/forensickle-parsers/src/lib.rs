@@ -940,6 +940,13 @@ pub fn plist_json(bytes: &[u8]) -> Result<Value, String> {
     plist::read(bytes).map(|list| list.to_json())
 }
 
+/// The firewall rules loaded now, from what `nft list ruleset` (`nft`)
+/// or `iptables-save` writes, read as `firewall_rules` reads the saved
+/// files; each entry holds `fields`.
+pub fn firewall_loaded(nft: bool, text: &str, fields: &[&str]) -> Vec<Value> {
+    linux_firewall::loaded(nft, text, fields)
+}
+
 pub use linux_rpm::PackagedFile;
 
 /// Each file of each package in the RPM database at `database`
