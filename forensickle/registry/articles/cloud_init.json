@@ -1,0 +1,17 @@
+{
+  "artifact_id": "cloud_init",
+  "summary": "What a cloud machine was told to do when it was made, and at each start since.",
+  "what": [
+    "Most Linux cloud images run cloud-init. When the machine is made, it reads user data given in the cloud console or by an automation tool, and does what it asks: add users and SSH keys, write files, install packages, run commands. It keeps a copy for each instance it has run as, and has folders of scripts it runs at every start.",
+    "Forensickle gives you each document as a whole and, from cloud-config, a row for each command, user, key, file, package and password, and each script in cloud-init's folders."
+  ],
+  "why": [
+    "Anyone who can set an instance's user data (a cloud account, a stolen key, a template) can run commands on it as root, add an account or a key. `bootcmd` and `per-boot` scripts run again at every start.",
+    "Several instance folders on one disk show it was cloned or moved; the user data of each says how each copy was set up."
+  ],
+  "notes": [
+    "User data can hold passwords and keys; they are given as written.",
+    "An `include` part names addresses cloud-init fetched more from; what was fetched is in the log, not here.",
+    "`cloud-init query userdata` gives the same user data on the running machine."
+  ]
+}

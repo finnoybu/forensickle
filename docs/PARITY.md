@@ -2558,6 +2558,21 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux cloud-init (2026-12-23)
+
+`cloud_init` gives each document cloud-init was given or made, each
+thing a cloud-config asks for (commands at each start and at the first,
+users, SSH keys, files, packages, passwords), and each script in
+cloud-init's folders. On Debian 13, Ubuntu 24.04 and Rocky 9, each built
+from a NoCloud seed, the user data matches `cloud-init query userdata`,
+and in every cloud-config file (user data, the `cloud-config.txt`
+cloud-init wrote, and `/etc/cloud`) the users, keys and passwords are
+those PyYAML reads. A made-up `per-boot` script is listed. A first
+reading failed on what the YAML reader it shares with the credential
+readers did not take: lists and maps written in flow style, plain texts
+continued on the next line (as cloud-init writes long keys), and
+anchors; the reader takes them now.
+
 ### Linux kernel settings and sysctl files (2026-12-23)
 
 `kernel_settings` gives each setting under `/proc/sys` with its value

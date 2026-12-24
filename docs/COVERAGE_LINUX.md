@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 68 | 2 | 70 | 29 |
-| UAC artifacts for Linux (350) | 137 | 13 | 175 | 25 |
+| UAC artifacts for Linux (350) | 138 | 13 | 174 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 120 | 3 | 118 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -111,14 +111,15 @@ In the order they are proposed:
    `binfmt_misc` handlers, Kubernetes static pods and kubelet settings,
    the kernel's settings (`sysctl`, with `kernel.core_pattern`), and the
    copies of the account files kept before the last change
-   (`/etc/shadow-` and the like). Done so far, on 2026-12-23: the copies
-   of the account files (`local_accounts`, `local_groups`), the SSH
-   sign-in files (`shell_configs`), static pods and k3s's manifests
+   (`/etc/shadow-` and the like). Done on 2026-12-23: the copies of the
+   account files (`local_accounts`, `local_groups`), the SSH sign-in
+   files (`shell_configs`), static pods and k3s's manifests
    (`kubernetes_manifests`), `binfmt_misc` handlers (`binfmt_handlers`),
    udev rules (`udev_rules`), the scripts network tools run as an
-   interface changes (`network_hook_scripts`), and the kernel's settings,
+   interface changes (`network_hook_scripts`), the kernel's settings,
    live and as written to be set at start (`kernel_settings`,
-   `sysctl_config`).
+   `sysctl_config`), and what cloud-init was given and runs
+   (`cloud_init`). Still to do: the kubelet's own settings.
 5. **Server logs.** Apache, nginx and Tomcat, the usual record of a
    break-in to a Linux server; and the logs of the AWS and Azure agents,
    which keep the commands run on the machine from the cloud's console.
@@ -567,7 +568,7 @@ or a database, but that is not counted as covering anything here.
 | `files/ssh/public_keys` | Covered: `ssh_keys` (since 2026-12-23). The machine's own keys are in `ssh_host_keys` |
 | `files/system/aws_ssm_agent`, `files/system/azure_vm_agent` | Not covered, worth adding: cloud agents that run commands sent from the cloud's console |
 | `files/system/boot` | Not covered, maybe: GRUB's settings and `/boot` |
-| `files/system/cloud_init` | Not covered, worth adding |
+| `files/system/cloud_init` | Covered in part: `cloud_init`, the user and vendor data of each instance, what cloud-config asks for, the scripts cloud-init runs, its settings and the NoCloud seed (since 2026-12-23). Its logs are not read |
 | `files/system/dbus`, `files/system/dracut`, `files/system/polkit` | Not covered, maybe: services D-Bus starts on request, initramfs modules, and who polkit lets do what; each can be used to stay on the machine |
 | `files/system/desktop` | Not covered, maybe: `.desktop` files anywhere in a home folder. Those in the autostart folders are read, in `xdg_autostart` |
 | `files/system/dev_shm`, `files/system/run_shm` | Not covered, worth adding: `file_listing` does not go into `/dev` or `/run` |
@@ -730,7 +731,8 @@ Out of scope:
   `/var/lib/cloud/scripts/per-{boot,instance,once}`,
   `/var/lib/cloud/instances/*/user-data.txt`, `/var/lib/cloud/data`. The
   per-boot scripts run at every start; user-data shows what ran when the
-  machine was made.
+  machine was made. Done in part:
+  `cloud_init` since 2026-12-23; the logs are not read.
 - **Kubernetes node files** (`files/system/kubernetes`):
   `/var/lib/kubelet/config.yaml`, `/var/lib/kubelet/kubeadm-flags.env`,
   `/var/lib/rancher/{k3s,rke2}/server/manifests`,
@@ -771,7 +773,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 137 (57 of them in part) / Windows or macOS only 13 / Not covered 175 / Out of scope 25.
+Counts (350 items): Covered 138 (58 of them in part) / Windows or macOS only 13 / Not covered 174 / Out of scope 25.
 
 ## ForensicArtifacts
 

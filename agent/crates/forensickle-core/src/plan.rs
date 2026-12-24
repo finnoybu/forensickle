@@ -97,6 +97,7 @@ const LINUX_TRIAGE: &[&str] = &[
     "binfmt_handlers",
     "udev_rules",
     "network_hook_scripts",
+    "cloud_init",
 ];
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[

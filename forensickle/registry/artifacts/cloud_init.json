@@ -1,0 +1,36 @@
+{
+  "artifact_id": "cloud_init",
+  "display_name": "cloud-init",
+  "category": "Persistence",
+  "description": "What cloud-init was given and runs: the user data and vendor data of each instance the machine has run as (a cloned machine keeps the earlier ones), the scripts it runs at every start, once per instance or once ever, the machine's own cloud-init settings, and the NoCloud seed. Each document, and from cloud-config the commands it runs at every start (bootcmd) and at the first (runcmd), the users and SSH keys it adds, the files it writes, the packages it installs and the passwords it sets.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 60,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/lib/cloud/instances/*/user-data.txt",
+        "/var/lib/cloud/instances/*/vendor-data.txt",
+        "/var/lib/cloud/instances/*/vendor-data2.txt",
+        "/var/lib/cloud/instances/*/cloud-config.txt",
+        "/var/lib/cloud/instances/*/scripts/*",
+        "/var/lib/cloud/scripts/per-boot/*",
+        "/var/lib/cloud/scripts/per-instance/*",
+        "/var/lib/cloud/scripts/per-once/*",
+        "/var/lib/cloud/scripts/vendor/*",
+        "/etc/cloud/cloud.cfg",
+        "/etc/cloud/cloud.cfg.d/*.cfg",
+        "/var/lib/cloud/seed/*/user-data",
+        "/var/lib/cloud/seed/*/vendor-data"
+      ],
+      "module": "cloud_init",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "persistence",
+    "configuration",
+    "user_activity"
+  ]
+}

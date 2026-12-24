@@ -1008,8 +1008,11 @@ fn block(lines: &mut [Line], at: &mut usize, indent: usize) -> Result<Value, Str
 fn list(lines: &mut [Line], at: &mut usize, indent: usize) -> Result<Value, String> {
     let mut items = Vec::new();
     while *at < lines.len() && lines[*at].indent == indent && is_item(&lines[*at].text) {
-        let rest = lines[*at].text[1..].trim_start().to_string();
-        if rest.is_empty() {
+        let rest = strip_properties(lines[*at].text[1..].trim_start()).to_string();
+        if rest.starts_with('|') || rest.starts_with('>') {
+            *at += 1;
+            items.push(block_text(lines, at, indent, &rest));
+        } else if rest.is_empty() || rest.starts_with('#') {
             *at += 1;
             if *at < lines.len() && lines[*at].indent > indent {
                 let inner = lines[*at].indent;
@@ -1025,11 +1028,226 @@ fn list(lines: &mut [Line], at: &mut usize, indent: usize) -> Result<Value, Stri
             lines[*at].text = rest;
             items.push(block(lines, at, inner)?);
         } else {
-            items.push(scalar(&rest));
             *at += 1;
+            items.push(value_at(lines, at, indent, &rest));
         }
     }
     Ok(Value::Array(items))
+}
+
+/// A value written after a key or a dash: an anchor (`&name`) or tag
+/// (`!!str`) before it passed over; a flow collection (`[...]`, `{...}`)
+/// read, over as many lines as it takes; a quoted text or a plain one
+/// continued on the lines after it that are further in than `indent`.
+fn value_at(lines: &[Line], at: &mut usize, indent: usize, rest: &str) -> Value {
+    let rest = strip_properties(rest);
+    let mut text = rest.to_string();
+    if text.starts_with('[') || text.starts_with('{') {
+        while !balanced(&text) && *at < lines.len() {
+            text.push(' ');
+            text.push_str(&lines[*at].text);
+            *at += 1;
+        }
+        return flow(&text).unwrap_or_else(|| json!(text));
+    }
+    let quote = text.chars().next().filter(|c| *c == '"' || *c == '\'');
+    if let Some(quote) = quote {
+        while !closed(&text, quote) && *at < lines.len() {
+            text.push(' ');
+            text.push_str(&lines[*at].text);
+            *at += 1;
+        }
+        return scalar(&text);
+    }
+    while *at < lines.len()
+        && lines[*at].indent > indent
+        && !is_item(&lines[*at].text)
+        && key_of(&lines[*at].text).is_none()
+    {
+        text.push(' ');
+        text.push_str(&lines[*at].text);
+        *at += 1;
+    }
+    scalar(&text)
+}
+
+/// A `|` or `>` block of text: the lines after it further in than
+/// `indent`, kept as lines (`|`) or joined (`>`), with its last line break
+/// unless `-` says not.
+fn block_text(lines: &[Line], at: &mut usize, indent: usize, indicator: &str) -> Value {
+    let mut body = Vec::new();
+    let start = lines.get(*at).map_or(0, |line| line.indent);
+    while *at < lines.len() && lines[*at].indent > indent {
+        let extra = lines[*at].indent.saturating_sub(start);
+        body.push(format!("{}{}", " ".repeat(extra), lines[*at].text));
+        *at += 1;
+    }
+    let joined = if indicator.starts_with('|') {
+        body.join("\n")
+    } else {
+        body.join(" ")
+    };
+    json!(if indicator.contains('-') {
+        joined
+    } else {
+        joined + "\n"
+    })
+}
+
+/// A value without the anchor or tag written before it.
+fn strip_properties(mut rest: &str) -> &str {
+    while rest.starts_with('&') || rest.starts_with('!') {
+        rest = rest
+            .split_once(' ')
+            .map_or("", |(_, after)| after.trim_start());
+    }
+    rest
+}
+
+/// Whether a quoted text written from its first character is closed.
+fn closed(text: &str, quote: char) -> bool {
+    let mut chars = text.chars().skip(1).peekable();
+    while let Some(c) = chars.next() {
+        if quote == '"' && c == '\\' {
+            chars.next();
+        } else if c == quote {
+            if quote == '\'' && chars.peek() == Some(&'\'') {
+                chars.next();
+            } else {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Whether a flow collection's brackets are all closed, quotes minded.
+fn balanced(text: &str) -> bool {
+    let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        match quote {
+            Some('"') if c == '\\' => {
+                chars.next();
+            }
+            Some(q) if c == q => quote = None,
+            Some(_) => {}
+            None => match c {
+                '"' | '\'' => quote = Some(c),
+                '[' | '{' => depth += 1,
+                ']' | '}' => depth -= 1,
+                _ => {}
+            },
+        }
+    }
+    depth <= 0 && quote.is_none()
+}
+
+/// A flow collection, `[a, "b", {c: d}]`, read whole.
+fn flow(text: &str) -> Option<Value> {
+    let chars: Vec<char> = text.chars().collect();
+    let mut at = 0;
+    let value = flow_value(&chars, &mut at)?;
+    skip_space(&chars, &mut at);
+    (at >= chars.len() || chars[at] == '#').then_some(value)
+}
+
+fn skip_space(chars: &[char], at: &mut usize) {
+    while *at < chars.len() && chars[*at].is_whitespace() {
+        *at += 1;
+    }
+}
+
+fn flow_value(chars: &[char], at: &mut usize) -> Option<Value> {
+    skip_space(chars, at);
+    match chars.get(*at)? {
+        '[' => {
+            *at += 1;
+            let mut items = Vec::new();
+            loop {
+                skip_space(chars, at);
+                match chars.get(*at)? {
+                    ']' => {
+                        *at += 1;
+                        return Some(Value::Array(items));
+                    }
+                    ',' => *at += 1,
+                    _ => items.push(flow_value(chars, at)?),
+                }
+            }
+        }
+        '{' => {
+            *at += 1;
+            let mut map = Map::new();
+            loop {
+                skip_space(chars, at);
+                match chars.get(*at)? {
+                    '}' => {
+                        *at += 1;
+                        return Some(Value::Object(map));
+                    }
+                    ',' => *at += 1,
+                    _ => {
+                        let key = flow_scalar(chars, at, true)?;
+                        skip_space(chars, at);
+                        let value = if chars.get(*at) == Some(&':') {
+                            *at += 1;
+                            flow_value(chars, at)?
+                        } else {
+                            Value::Null
+                        };
+                        let key = match key {
+                            Value::String(text) => text,
+                            Value::Null => String::new(),
+                            other => other.to_string(),
+                        };
+                        map.insert(key, value);
+                    }
+                }
+            }
+        }
+        _ => flow_scalar(chars, at, false),
+    }
+}
+
+/// A text in a flow collection: quoted, or plain up to the next `,`,
+/// bracket, or (for a key) `: `.
+fn flow_scalar(chars: &[char], at: &mut usize, key: bool) -> Option<Value> {
+    skip_space(chars, at);
+    let start = *at;
+    if let Some(&quote) = chars.get(*at).filter(|c| **c == '"' || **c == '\'') {
+        *at += 1;
+        while *at < chars.len() {
+            if quote == '"' && chars[*at] == '\\' {
+                *at += 2;
+                continue;
+            }
+            if chars[*at] == quote {
+                if quote == '\'' && chars.get(*at + 1) == Some(&'\'') {
+                    *at += 2;
+                    continue;
+                }
+                *at += 1;
+                let text: String = chars[start..*at].iter().collect();
+                return Some(scalar(&text));
+            }
+            *at += 1;
+        }
+        return None;
+    }
+    while *at < chars.len() {
+        let c = chars[*at];
+        if c == ',' || c == ']' || c == '}' || c == '[' || c == '{' {
+            break;
+        }
+        if key && c == ':' && chars.get(*at + 1).is_none_or(|n| n.is_whitespace()) {
+            break;
+        }
+        *at += 1;
+    }
+    let text: String = chars[start..*at].iter().collect();
+    Some(scalar(text.trim()))
 }
 
 /// The key of a `key: value` line, and where its value begins.
@@ -1062,7 +1280,7 @@ fn mapping(lines: &mut [Line], at: &mut usize, indent: usize) -> Result<Value, S
         let Some((key, from)) = key_of(&lines[*at].text) else {
             return Err(format!("could not read YAML from: {}", lines[*at].text));
         };
-        let rest = lines[*at].text[from..].trim().to_string();
+        let rest = strip_properties(lines[*at].text[from..].trim()).to_string();
         *at += 1;
         let value = if rest.is_empty() || rest.starts_with('#') {
             match lines.get(*at) {
@@ -1077,25 +1295,9 @@ fn mapping(lines: &mut [Line], at: &mut usize, indent: usize) -> Result<Value, S
                 _ => Value::Null,
             }
         } else if rest.starts_with('|') || rest.starts_with('>') {
-            let mut body = Vec::new();
-            let start = lines.get(*at).map_or(0, |line| line.indent);
-            while *at < lines.len() && lines[*at].indent > indent {
-                let extra = lines[*at].indent.saturating_sub(start);
-                body.push(format!("{}{}", " ".repeat(extra), lines[*at].text));
-                *at += 1;
-            }
-            let joined = if rest.starts_with('|') {
-                body.join("\n")
-            } else {
-                body.join(" ")
-            };
-            json!(if rest.contains('-') {
-                joined
-            } else {
-                joined + "\n"
-            })
+            block_text(lines, at, indent, &rest)
         } else {
-            scalar(&rest)
+            value_at(lines, at, indent, &rest)
         };
         map.insert(key, value);
     }
@@ -1554,5 +1756,23 @@ users:
         assert_eq!(value["e"], "one\ntwo\n");
         assert_eq!(value["f"], json!(["x", "y"]));
         assert_eq!(value["g"], json!([{"h": "1", "i": "2"}]));
+    }
+
+    #[test]
+    fn yaml_flow_collections_continued_texts_and_anchors() {
+        let value = yaml(
+            "keys: [\"ssh-ed25519 AAAA lab\", b]\nmap: {expire: false, users: [{name: ada, password: 'x, y'}],\n  type: text}\nlong: a plain text\n  that goes on\nquoted: \"one\n  two\"\nlogs:\n - &base |\n   [loggers]\n   keys=root\n - *base\nempty: []\n",
+        )
+        .unwrap();
+        assert_eq!(value["keys"], json!(["ssh-ed25519 AAAA lab", "b"]));
+        assert_eq!(value["map"]["expire"], "false");
+        assert_eq!(value["map"]["users"][0]["name"], "ada");
+        assert_eq!(value["map"]["users"][0]["password"], "x, y");
+        assert_eq!(value["map"]["type"], "text");
+        assert_eq!(value["long"], "a plain text that goes on");
+        assert_eq!(value["quoted"], "one two");
+        assert_eq!(value["logs"][0], "[loggers]\nkeys=root\n");
+        assert_eq!(value["logs"][1], "*base");
+        assert_eq!(value["empty"], json!([]));
     }
 }

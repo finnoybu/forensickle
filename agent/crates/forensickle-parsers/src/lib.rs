@@ -36,6 +36,7 @@ mod cabinet;
 mod certificates;
 mod linux_binfmt;
 mod linux_certificates;
+mod linux_cloud_init;
 mod linux_network_hooks;
 mod linux_sysctl;
 mod linux_udev;
@@ -826,6 +827,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_udev::UdevRules,
     &linux_network_hooks::NetworkHookScripts,
     &linux_sysctl::SysctlConfig,
+    &linux_cloud_init::CloudInit,
     &app_databases::WINDOWS_NOTIFICATIONS,
     &app_databases::NOTIFICATION_HANDLERS,
     &app_databases::DIAGNOSTIC_DATA_EVENTS,
