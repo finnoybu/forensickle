@@ -1,0 +1,38 @@
+{
+  "artifact_id": "cloud_agents",
+  "display_name": "Cloud Agents",
+  "category": "Remote Access",
+  "description": "What AWS's Systems Manager agent and Azure's Linux agent were told to do on a Linux machine and what they wrote: the scripts of commands sent from the cloud (Run Command, Custom Script) with their output, SSM's record of each document it ran, Session Manager sessions, a registration to an AWS account, the agents' and handlers' settings and reports, and the agents' logs.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/log/amazon/ssm/*",
+        "/var/log/amazon/ssm/audits/*",
+        "/etc/amazon/ssm/amazon-ssm-agent.json",
+        "/etc/amazon/ssm/seelog.xml",
+        "/var/lib/amazon/ssm/registration",
+        "/var/lib/amazon/ssm/Vault/Store/*",
+        "/var/lib/amazon/ssm/*/document/orchestration/**/*",
+        "/var/lib/amazon/ssm/*/document/state/*/*",
+        "/var/lib/amazon/ssm/*/session/orchestration/**/*",
+        "/var/log/waagent.log*",
+        "/var/log/azure/**/*",
+        "/etc/waagent.conf",
+        "/var/lib/waagent/*/download/**/*",
+        "/var/lib/waagent/*/config/*.settings",
+        "/var/lib/waagent/*/status/*.status"
+      ],
+      "module": "cloud_agents",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "persistence",
+    "lateral_movement"
+  ]
+}

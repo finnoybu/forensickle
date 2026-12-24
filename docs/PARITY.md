@@ -2558,6 +2558,22 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Linux cloud agents (2026-12-23)
+
+`cloud_agents` reads what AWS's Systems Manager agent and Azure's Linux
+agent were told to do and wrote. The places and forms were taken from
+the agents' own source (SSM's `appconfig`, `runscript` and `contracts`;
+both Azure run-command handlers' `exec` and `cmds`). With the real
+agents installed, SSM on Ubuntu 24.04 (255 lines) and `waagent` on
+Debian 13 (14 lines), every log line is given, and each one's time,
+level and message agree with a regular-expression reading; SSM's times
+are given as written, waagent's in UTC. The agents run commands only
+when their cloud sends them, so a command folder, a state record, a
+session file and a registration were made by hand in SSM's layout on
+Ubuntu: each is collected and read. The command came out first as three
+rows, one per file, until the parser asked to be given its files
+together. The registration's private key is not in the results.
+
 ### Linux web server logs (2026-12-23)
 
 `web_server_logs` reads each line of Apache's, nginx's and Tomcat's

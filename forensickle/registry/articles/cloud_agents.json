@@ -1,0 +1,16 @@
+{
+  "artifact_id": "cloud_agents",
+  "summary": "The commands a cloud ran on a Linux machine through its own agent, and what they printed.",
+  "what": [
+    "AWS's Systems Manager agent and Azure's Linux agent run on most cloud machines. Both take commands from the cloud's console or API and run them as root: Run Command on both, Custom Script on Azure, and Session Manager shells on AWS.",
+    "Each writes the script it was sent to a folder, runs it there, and keeps what it printed beside it. Forensickle gives each such folder as a row, with the script and its output, and reads the agents' records of each run, their settings and their logs."
+  ],
+  "why": [
+    "Someone who holds the cloud account, or a key to it, needs no password or SSH key for the machine: a command sent through the agent runs as root and shows in no sign-in record. The agent's folders are often the only trace on the machine.",
+    "A machine registered by hand to an AWS account (a hybrid activation) can be one an intruder tied to an account of their own."
+  ],
+  "notes": [
+    "The agents remove old folders on their own schedule, and SSM can be set to remove them as soon as a command ends; the cloud's own logs (CloudTrail, the Activity Log) keep the record that outlasts them.",
+    "SSM's registration holds a private key; it is not given in the results, and the file travels in the package when the profile collects it."
+  ]
+}

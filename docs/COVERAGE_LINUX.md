@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 38 | 0 | 4 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 68 | 2 | 70 | 29 |
-| UAC artifacts for Linux (350) | 141 | 13 | 171 | 25 |
+| UAC artifacts for Linux (350) | 143 | 13 | 169 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 125 | 3 | 113 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -124,7 +124,8 @@ In the order they are proposed:
    break-in to a Linux server; and the logs of the AWS and Azure agents,
    which keep the commands run on the machine from the cloud's console.
    Done on 2026-12-23: Apache's, nginx's and Tomcat's access logs and
-   Apache's and nginx's error logs (`web_server_logs`).
+   Apache's and nginx's error logs (`web_server_logs`), and the AWS and
+   Azure agents, with the commands they ran (`cloud_agents`).
 6. **Tools for remote access and for taking data out.** ngrok,
    cloudflared, Tailscale, rclone, VS Code's remote tunnels and its
    extensions, and the skills AI agents load.
@@ -569,7 +570,7 @@ or a database, but that is not counted as covering anything here.
 | `files/ssh/environment`, `files/ssh/rc` | Covered: `shell_configs`, with `runs` set to `ssh_login`, reads `~/.ssh/rc`, `/etc/ssh/sshrc` and `~/.ssh/environment` (since 2026-12-23) |
 | `files/ssh/known_hosts` | Covered: `known_hosts` |
 | `files/ssh/public_keys` | Covered: `ssh_keys` (since 2026-12-23). The machine's own keys are in `ssh_host_keys` |
-| `files/system/aws_ssm_agent`, `files/system/azure_vm_agent` | Not covered, worth adding: cloud agents that run commands sent from the cloud's console |
+| `files/system/aws_ssm_agent`, `files/system/azure_vm_agent` | Covered: `cloud_agents`, the agents' logs and settings, and the scripts and output of commands sent from the cloud, with SSM's records of each run (since 2026-12-23) |
 | `files/system/boot` | Not covered, maybe: GRUB's settings and `/boot` |
 | `files/system/cloud_init` | Covered in part: `cloud_init`, the user and vendor data of each instance, what cloud-config asks for, the scripts cloud-init runs, its settings and the NoCloud seed (since 2026-12-23). Its logs are not read |
 | `files/system/dbus`, `files/system/dracut`, `files/system/polkit` | Not covered, maybe: services D-Bus starts on request, initramfs modules, and who polkit lets do what; each can be used to stay on the machine |
@@ -729,7 +730,8 @@ Out of scope:
   `files/system/azure_vm_agent`): `/var/log/amazon/ssm/*.log`,
   `/etc/amazon/ssm`; `/var/log/waagent.log`, `/var/log/azure`,
   `/var/lib/waagent/run-command/download`. The commands and scripts run on
-  the machine from the cloud's console, with their output.
+  the machine from the cloud's console, with their output. Done:
+  `cloud_agents` since 2026-12-23.
 - **cloud-init** (`files/system/cloud_init`):
   `/var/lib/cloud/scripts/per-{boot,instance,once}`,
   `/var/lib/cloud/instances/*/user-data.txt`, `/var/lib/cloud/data`. The
@@ -776,7 +778,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 141 (59 of them in part) / Windows or macOS only 13 / Not covered 171 / Out of scope 25.
+Counts (350 items): Covered 143 (59 of them in part) / Windows or macOS only 13 / Not covered 169 / Out of scope 25.
 
 ## ForensicArtifacts
 

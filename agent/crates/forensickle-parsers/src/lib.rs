@@ -36,6 +36,7 @@ mod cabinet;
 mod certificates;
 mod linux_binfmt;
 mod linux_certificates;
+mod linux_cloud_agents;
 mod linux_cloud_init;
 mod linux_network_hooks;
 mod linux_sysctl;
@@ -830,6 +831,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_sysctl::SysctlConfig,
     &linux_cloud_init::CloudInit,
     &linux_web_logs::WebServerLogs,
+    &linux_cloud_agents::CloudAgents,
     &app_databases::WINDOWS_NOTIFICATIONS,
     &app_databases::NOTIFICATION_HANDLERS,
     &app_databases::DIAGNOSTIC_DATA_EVENTS,

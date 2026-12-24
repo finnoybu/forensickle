@@ -23,8 +23,8 @@
     }
   },
   "investigative_tags": [
-    "network",
+    "network_activity",
     "execution",
-    "logs"
+    "data_exfiltration"
   ]
 }
