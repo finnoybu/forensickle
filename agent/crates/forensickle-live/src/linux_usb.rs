@@ -186,7 +186,9 @@ impl LiveCollector for LinuxUsbDevices {
     }
 }
 
-#[cfg(test)]
+// Unix only: the fixture links an interface to its driver with a
+// symlink, which std offers only on Unix.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
