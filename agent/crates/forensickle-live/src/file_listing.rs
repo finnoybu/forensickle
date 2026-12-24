@@ -214,6 +214,8 @@ fn flag_words(flags: u32, name: &str) -> Vec<&'static str> {
 }
 
 /// The names of the capabilities, by number, as `getcap` writes them.
+/// Read on Linux only; the tests of the reading run everywhere.
+#[cfg(any(target_os = "linux", test))]
 const CAPABILITIES: [&str; 41] = [
     "cap_chown",
     "cap_dac_override",
@@ -265,6 +267,7 @@ const CAPABILITIES: [&str; 41] = [
 /// (permitted). A capability the kernel has no name for is given by its
 /// number. Version 3 records the user that is root in the namespace the
 /// marks are for, given after them when it is not 0.
+#[cfg(any(target_os = "linux", test))]
 fn capability_text(data: &[u8]) -> Option<String> {
     let word = |at: usize| -> Option<u32> {
         Some(u32::from_le_bytes(data.get(at..at + 4)?.try_into().ok()?))
