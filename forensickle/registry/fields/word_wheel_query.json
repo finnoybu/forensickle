@@ -11,7 +11,7 @@
       "example": "ada"
     },
     "key_path": {
-      "description": "The registry key, from the hive's root.",
+      "description": "The registry key the term was read from, from the hive's root. Windows 10 can keep a second list in a key under `WordWheelQuery`; a term from such a list has that key here.",
       "example": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\WordWheelQuery"
     },
     "key_last_write": {
@@ -31,7 +31,7 @@
       "example": "invoice 2026"
     },
     "last_used": {
-      "description": "The key's last write time, on the most recent entry (`mru_position` 0) only. Empty on the others.",
+      "description": "The key's last write time, on the most recent entry (`mru_position` 0) of each key only. Empty on the others.",
       "example": "2026-03-04 09:12:44 UTC"
     }
   }

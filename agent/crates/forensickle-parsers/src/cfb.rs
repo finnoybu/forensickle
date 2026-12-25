@@ -69,6 +69,11 @@ fn table(bytes: &[u8]) -> Vec<u32> {
         .collect()
 }
 
+/// Whether a file begins as a compound file does.
+pub(crate) fn is_compound(data: &[u8]) -> bool {
+    data.starts_with(&SIGNATURE)
+}
+
 pub(crate) fn open(data: &[u8]) -> Result<Compound, String> {
     if data.get(..8) != Some(&SIGNATURE[..]) {
         return Err("not a compound file: it does not begin as one".to_string());

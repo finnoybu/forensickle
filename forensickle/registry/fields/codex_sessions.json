@@ -10,6 +10,10 @@
       "description": "The session file's name without its extension, which holds when the session began and its identifier.",
       "example": "rollout-2026-03-04T09-12-44-0a1b2c3d-0000-0000-0000-000000000001"
     },
+    "archived": {
+      "description": "True if the file was in `archived_sessions`, where Codex moves the file of a session the person archives.",
+      "example": "false"
+    },
     "is_helper": {
       "description": "True if the file is a helper's, one that names a session that started it.",
       "example": "false"

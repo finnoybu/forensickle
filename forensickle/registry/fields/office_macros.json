@@ -1,0 +1,84 @@
+{
+  "artifact_id": "office_macros",
+  "row": "One row for each module of each document that holds a macro project.",
+  "columns": {
+    "path": {
+      "description": "Full path of the document.",
+      "example": "C:\\Users\\ada\\Downloads\\invoice.docm"
+    },
+    "name": {
+      "description": "The document's file name.",
+      "example": "invoice.docm"
+    },
+    "username": {
+      "description": "The account whose profile folder the script is in. Empty for a script all users share.",
+      "example": "ada"
+    },
+    "file_accessed": {
+      "description": "When the script was last read, as the file system has it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the script last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the script, in bytes.",
+      "example": "412"
+    },
+    "container": {
+      "description": "The kind of file the document is: `compound_file` for the older formats (`.doc`, `.xls`, `.ppt`), `zip` for the current ones (`.docm`, `.xlsm`, `.pptm`).",
+      "example": "zip"
+    },
+    "project": {
+      "description": "The name of the macro project.",
+      "example": "VBAProject"
+    },
+    "module": {
+      "description": "The module's name.",
+      "example": "Module1"
+    },
+    "stream": {
+      "description": "The stream inside the document that the module is kept in.",
+      "example": "Module1"
+    },
+    "module_kind": {
+      "description": "`standard` for a module of procedures; `document_or_class` for the code behind a document, a sheet or a form, or a class.",
+      "example": "standard"
+    },
+    "code_size": {
+      "description": "The size of the module's text, in bytes.",
+      "example": "1842"
+    },
+    "lines": {
+      "description": "How many lines the text has.",
+      "example": "61"
+    },
+    "code_sha256": {
+      "description": "The SHA-256 of the text as stored.",
+      "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
+    "runs_by_itself": {
+      "description": "True if the module has a procedure Office runs without being asked: on opening, closing or creating a document, or on starting.",
+      "example": "true"
+    },
+    "auto_procedures": {
+      "description": "The procedures Office runs by itself, as named in the text.",
+      "example": "[\"Document_Open\"]"
+    },
+    "keywords": {
+      "description": "Words found in the text that say it reaches beyond the document: running a program, making an object, calling into Windows, fetching from a network.",
+      "example": "[\"shell\", \"createobject\"]"
+    },
+    "code": {
+      "description": "The module's text, with the attribute lines Office keeps at its start. No more than 256 KB of it."
+    },
+    "code_truncated": {
+      "description": "True if the text is longer than what `code` holds.",
+      "example": "false"
+    },
+    "error": {
+      "description": "Why the document or the module could not be read. Empty otherwise."
+    }
+  }
+}

@@ -395,6 +395,33 @@ any other host is refused.
 `view --output <file>` still writes the one-file report for such a package;
 it shows the large artifact's counts and says where its entries are.
 
+## One timeline from a package
+
+`forensickle-agent timeline <package>` writes every time in every
+artifact's entries as one file, in order. It is made from a package and not
+during a collection: a package already taken can be put in order on another
+machine, and what a time means can be corrected without collecting again.
+
+- **What is a time.** A field whose name ends in a word that names one
+  (`created`, `last_run`, `visit_time`, `key_last_write`) and whose value is
+  a whole number of milliseconds between 1980 and 2200, or a list of them.
+  A length of time (`foreground_cycle_time`) and a time not yet come
+  (`expires`) are not.
+- **What it means.** One word for each line: `created`, `modified`,
+  `accessed`, `run`, `visited`, `logged` and so on, from the field's name.
+  Both rules are data, in `forensickle/registry/timeline.json`, built into
+  the agent; an artifact can be given its own answers there, and its own
+  choice of the fields that describe an entry in a line.
+- **A line.** `time`, `meaning`, `artifact`, `time_field`, `source`, `user`,
+  `description`, and `entry_file` with `entry_index`: the file in the
+  package the whole entry is in and its place there, counted from 0.
+- **UTC only.** Every number a parser reports is UTC. Local time with no
+  zone is kept as text by the parser that meets it, and text is not placed;
+  the command names the fields left out for that reason.
+- **Size.** Artifacts with an entry for every file are left out unless
+  named or `--all` is given. Lines are sorted in runs of 400,000 written
+  beside the output and merged, so the whole is never held at once.
+
 ## Repository layout
 
 ```
@@ -460,7 +487,7 @@ Agent (`forensickle-agent`):
   the values it is calculated from, and its boot history.
 - `view <package>`: write a self-contained HTML report from a package, for
   viewing offline. `--open` opens it in the default browser.
-- All 382 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
+- All 425 registry definitions load. Per-user paths (`%APPDATA%`, `~`, and so
   on) expand to every user profile on the machine, with `*` and `?` wildcards
   and `**` for any depth of folders. `%ALLDRIVES%` stands for every drive
   (each has a recycle bin of its own), and a last part written
@@ -842,7 +869,7 @@ reads it. Such a mistake must cost one artifact and not the collection:
 
 ## What does not exist yet
 
-- **Parsers.** 236 of 242 Windows artifacts are ported. Each is compared with a
+- **Parsers.** 238 of 244 Windows artifacts are ported. Each is compared with a
   reference tool where one could be run; `docs/PARITY.md` says which were
   and which were not. The other 6 are collected and not parsed:
   sources no reference tool reads, no product was installed to test
@@ -930,7 +957,7 @@ into `var/demo/venv` on the first run and writes only under `var/demo/`.
 ## Roadmap
 
 1. **Windows standalone collector.** Largely in place: locked files, the
-   NTFS artifacts, and 227 of 233 Windows artifacts parsed, each compared
+   NTFS artifacts, and 238 of 244 Windows artifacts parsed, each compared
    with Zimmerman's tools or Velociraptor where one could be run. What is
    left: the six artifacts not yet parsed, live registry reads, an
    installer, and the gaps listed in [COVERAGE.md](COVERAGE.md).
@@ -954,10 +981,12 @@ Smaller things waiting their turn:
   directly, keeps an index beside it, and shows every row of any artifact
   at once, without the limits a browser puts on a page (a package has to
   be picked by hand, and a search or a sort of a large artifact reads all
-  of it first). It builds the timeline: every entry with a time, from
+  of it first). It shows the timeline: every entry with a time, from
   every artifact, in one order. The timeline belongs to the viewer, not
-  the collector. The viewer is to be the foundation of the tenant's
-  viewer later.
+  the collector, and the first half of that is built: the `timeline`
+  command makes it from a package as a file (see "One timeline from a
+  package"). The viewer is to be the foundation of the tenant's viewer
+  later.
 
 ## Open questions
 

@@ -1,0 +1,22 @@
+{
+ "artifact_id": "shadow_copy_files",
+ "summary": "Earlier versions of the most useful system files, taken from the saved earlier states of a drive that Windows keeps.",
+ "what": [
+  "Windows can take a shadow copy of a drive: a frozen picture of everything on it at one moment. Volume Shadow Copies lists the copies a machine has. This table looks inside each one.",
+  "It does not take everything. It looks for the files an investigation most often wants an earlier version of: the registry, the Windows event logs, the database behind Task Manager's usage history, and the prefetch files that record programs being run.",
+  "You get one row for each of those files in each shadow copy, saying whether it differs from the file as it is on the drive today. The versions that differ are kept in the package, so they can be examined like any other collected file."
+ ],
+ "why": [
+  "An earlier version shows what something looked like before it was changed. An event log that was cleared yesterday may be whole in a copy made last week. A registry setting that was changed to hide something still has its old value there. A prefetch file that was deleted is still in the copy.",
+  "Comparing versions also tells you roughly when a change happened: between the copy that has the old state and the one that has the new."
+ ],
+ "notes": [
+  "Not in any built-in profile, because how much it takes depends on how many shadow copies the machine has and can be many gigabytes. Name it in a config file, or tick it in the window.",
+  "A file is kept once. If two copies hold the same version, the later copy's is kept and the row for the earlier one says so. A version that matches the file on the drive today is not kept at all.",
+  "Two files are judged the same by size and modified time, not by comparing their contents.",
+  "A kept file is named by its path inside the shadow copy, which begins `\\\\?\\GLOBALROOT\\Device\\HarddiskVolumeShadowCopy`, so it cannot be mistaken for the file on the drive.",
+  "The kept files are not parsed here. Open them with the tool you would use for the live file.",
+  "Nothing is mounted or changed. Reading a shadow copy needs administrator rights.",
+  "A machine with no shadow copies gives no rows."
+ ]
+}

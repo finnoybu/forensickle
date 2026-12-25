@@ -10,21 +10,30 @@
   "platforms": {
     "windows": {
       "source_paths": [
-        "%CODEX_HOME%\\sessions\\**\\*.jsonl"
+        "%CODEX_HOME%\\sessions\\**\\*.jsonl",
+        "%CODEX_HOME%\\sessions\\**\\*.jsonl.zst",
+        "%CODEX_HOME%\\archived_sessions\\**\\*.jsonl",
+        "%CODEX_HOME%\\archived_sessions\\**\\*.jsonl.zst"
       ],
       "module": "codex_events",
       "source_type": "file"
     },
     "macos": {
       "source_paths": [
-        "~/.codex/sessions/**/*.jsonl"
+        "~/.codex/sessions/**/*.jsonl",
+        "~/.codex/sessions/**/*.jsonl.zst",
+        "~/.codex/archived_sessions/**/*.jsonl",
+        "~/.codex/archived_sessions/**/*.jsonl.zst"
       ],
       "module": "codex_events",
       "source_type": "file"
     },
     "linux": {
       "source_paths": [
-        "~/.codex/sessions/**/*.jsonl"
+        "~/.codex/sessions/**/*.jsonl",
+        "~/.codex/sessions/**/*.jsonl.zst",
+        "~/.codex/archived_sessions/**/*.jsonl",
+        "~/.codex/archived_sessions/**/*.jsonl.zst"
       ],
       "module": "codex_events",
       "source_type": "file"

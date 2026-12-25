@@ -5,7 +5,7 @@
 //! since deleted, logs since cleared, registry hives as they were. This
 //! lists the copies a machine has, so that it is known what earlier states
 //! exist and from when, and whether there are fewer than there should be.
-//! It reads nothing out of them.
+//! It reads nothing out of them: `shadow_copy_files` does that.
 //!
 //! One entry for each shadow copy, and one for each volume that has space
 //! set aside for them, told apart by `record`.
@@ -205,7 +205,7 @@ fn state_name(state: u64) -> String {
 }
 
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
-fn entries(
+pub(crate) fn entries(
     copies: &[Map<String, Value>],
     storage: &[Map<String, Value>],
     volumes: &[Map<String, Value>],

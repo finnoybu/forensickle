@@ -10,7 +10,7 @@
     "It can also show when there are fewer copies than you would expect. Shadow copies are sometimes deleted on purpose, for instance by malicious software that wants to stop files being restored, so a machine with none, or with very little space allowed for them, is worth a closer look."
   ],
   "notes": [
-    "Forensickle only lists the shadow copies. It reads nothing out of them and does not create, open or change any.",
+    "This table only lists the shadow copies. Shadow Copy Files reads chosen files out of them. Neither creates or changes a copy.",
     "Having no shadow copies is not unusual. Many machines have the feature turned off, and Windows removes old copies by itself when space runs short.",
     "Most of the true or false columns describe technical properties of a copy and rarely matter to a general reader."
   ]

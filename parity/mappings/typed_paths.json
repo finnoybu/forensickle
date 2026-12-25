@@ -38,7 +38,13 @@
         "ValueType",
         "HivePath"
       ],
+      "exclude_theirs": {
+        "ValueName": [
+          ""
+        ]
+      },
       "notes": [
+        "RECmd writes a row with no value name for a TypedPaths key that holds no values. There is no typed path in it, so the row is left out.",
         "CollectedFrom is added by the comparison: it is the hive each of RECmd's rows was read from.",
         "RECmd's own columns about its batch file (description, category, comment and so on) are not compared."
       ]

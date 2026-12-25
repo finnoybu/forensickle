@@ -12,6 +12,7 @@ mod layout;
 mod package;
 mod recover;
 mod serve;
+mod timeline;
 mod view;
 mod watch;
 
@@ -116,8 +117,38 @@ enum Command {
         /// Where to write the entries.
         #[arg(short, long, value_name = "FILE")]
         output: PathBuf,
-        /// Each source as `<path it had on the endpoint>=<file to read>`.
+        /// Each source as `<path it had on the endpoint>=<file to read>`,
+        /// or `@<file>` for a file that lists sources one to a line, each
+        /// as the path it had, a tab, and the file to read: more sources
+        /// than a command line can hold, or a path with `=` in it.
         sources: Vec<String>,
+    },
+    /// Write one timeline from a package: every time in every artifact's
+    /// entries, in one order, each with what it means and where the whole
+    /// entry is. Nothing is collected and the package is not changed.
+    Timeline {
+        /// A package written by `collect`.
+        package: PathBuf,
+        /// Where to write it: a CSV file if the name ends in .csv, and
+        /// otherwise JSON, one line to a line. Defaults to the package's
+        /// name with _timeline.csv.
+        #[arg(short, long, value_name = "FILE")]
+        output: Option<PathBuf>,
+        /// Only this artifact. May be given more than once.
+        #[arg(short, long, value_name = "ID")]
+        artifact: Vec<String>,
+        /// Also the artifacts with an entry for every file (the file
+        /// table, the change journal and the like), which are left out
+        /// unless named.
+        #[arg(long)]
+        all: bool,
+        /// Only times at or after this, in UTC: 2026-03-04 or
+        /// 2026-03-04T09:12:44.
+        #[arg(long, value_name = "TIME")]
+        from: Option<String>,
+        /// Only times before this, in UTC.
+        #[arg(long, value_name = "TIME")]
+        to: Option<String>,
     },
     /// Show the report for a package. For a small package that is one
     /// self-contained HTML file, written beside the package. A package with
@@ -426,16 +457,34 @@ fn run(cli: Cli) -> Result<(), String> {
             .into_iter()
             .find_map(|platform| forensickle_parsers::lookup(&artifact, platform))
             .ok_or_else(|| format!("no parser for '{artifact}'"))?;
-            let sources = sources
+            // On the command line a source is split at its first `=`. A
+            // name on the endpoint can hold one, so a list in a file is
+            // split at a tab, which no name on Windows can hold.
+            let owned = |(original, local): (&str, &str)| (original.to_string(), local.to_string());
+            let mut pairs = Vec::new();
+            for given in &sources {
+                match given.strip_prefix('@') {
+                    Some(list) => {
+                        let text = std::fs::read_to_string(list)
+                            .map_err(|e| format!("cannot read {list}: {e}"))?;
+                        for line in text.lines().filter(|line| !line.trim().is_empty()) {
+                            pairs.push(line.split_once('\t').map(owned).ok_or_else(|| {
+                                format!("'{line}' in {list} is not <original path>, a tab, <file>")
+                            })?);
+                        }
+                    }
+                    None => pairs.push(
+                        given
+                            .split_once('=')
+                            .map(owned)
+                            .ok_or_else(|| format!("'{given}' is not <original path>=<file>"))?,
+                    ),
+                }
+            }
+            let sources: Vec<_> = pairs
                 .iter()
-                .map(|pair| {
-                    pair.split_once('=')
-                        .map(|(original, local)| {
-                            forensickle_parsers::SourceFile::new(original, local)
-                        })
-                        .ok_or_else(|| format!("'{pair}' is not <original path>=<file>"))
-                })
-                .collect::<Result<Vec<_>, String>>()?;
+                .map(|(original, local)| forensickle_parsers::SourceFile::new(original, local))
+                .collect();
             let file = std::fs::File::create(&output)
                 .map_err(|e| format!("cannot write {}: {e}", output.display()))?;
             let mut out = std::io::BufWriter::new(file);
@@ -477,6 +526,59 @@ fn run(cli: Cli) -> Result<(), String> {
                     }
                     Err(e) => outln!("  cannot be examined: {e}"),
                 }
+            }
+            Ok(())
+        }
+        Command::Timeline {
+            package,
+            output,
+            artifact,
+            all,
+            from,
+            to,
+        } => {
+            let output = output.unwrap_or_else(|| {
+                let stem = package
+                    .file_stem()
+                    .map(|stem| stem.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                package.with_file_name(format!("{stem}_timeline.csv"))
+            });
+            let wanted = timeline::Wanted {
+                artifacts: artifact,
+                all,
+                from: from.as_deref().map(timeline::moment_of).transpose()?,
+                to: to.as_deref().map(timeline::moment_of).transpose()?,
+            };
+            let made = timeline::make(&package, &output, &wanted, &mut |progress| {
+                outln!("  {progress}")
+            })?;
+            outln!(
+                "\n{} lines from {} artifacts written to {}",
+                made.lines,
+                made.by_artifact.len(),
+                output.display()
+            );
+            if let (Some(first), Some(last)) = (made.first, made.last) {
+                outln!(
+                    "from {} to {}, all in UTC",
+                    forensickle_core::time::utc_iso(first),
+                    forensickle_core::time::utc_iso(last)
+                );
+            }
+            if !made.left_out.is_empty() {
+                outln!(
+                    "left out, having an entry for every file (name one with --artifact, or \
+                     give --all): {}",
+                    made.left_out.join(", ")
+                );
+            }
+            if !made.text_times.is_empty() {
+                outln!(
+                    "not placed, being times kept as text (local time, or as the source \
+                     wrote them): {}",
+                    made.text_times.join(", ")
+                );
             }
             Ok(())
         }

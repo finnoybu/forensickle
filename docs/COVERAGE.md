@@ -95,16 +95,18 @@ After the seven items above, each list was counted again against the
 tools' own lists of what they read:
 
 - **Zimmerman's tools:** 2 of 17 not covered. bstrings (strings in any
-  file) and VSCMount (reading files out of shadow copies).
+  file) and VSCMount (reading files out of shadow copies; since 2026-12-24
+  `shadow_copy_files` reads a chosen set of files out of each copy, which
+  is part of what mounting one is for and not all of it).
 - **RECmd plugins:** none.
 - **SQLECmd maps:** 33 of 73, all for other vendors' programs: Dropbox
   (11), the older Google Drive client (4), Bitdefender (4), TeraCopy (2)
   and one each for twelve more.
-- **Velociraptor:** 17 of 205 not covered and 1 raw only. Memory (4:
+- **Velociraptor:** 16 of 205 not covered and 1 raw only. Memory (4:
   acquisition, threads, the memory map of a process, physical memory
   ranges). Recovering what was deleted (3: deleted files, change journal
   records carved from free space, searching shadow copies). Package
-  managers and one sync client (3: Chocolatey, WinGet, MegaSync). Office macros, NTFS extended
+  managers and one sync client (3: Chocolatey, WinGet, MegaSync). NTFS extended
   attributes, catalog files, the domain role, Recall, UEFI and two
   views of event tracing (one each).
 - **Forensickle's own artifacts collected and not parsed:** 5.
@@ -117,9 +119,14 @@ Recommended for what is left, 2026-12-06. Nothing here is decided:
   `defender_support_logs` and `av_logs`; the domain role; NTFS extended
   attributes; WinGet and Chocolatey. `dpapi_keys` to stay unparsed,
   since nothing is decrypted.
-- **Later.** Worth doing, and each a project of its own: reading files
-  out of shadow copies and searching them; recovering deleted files and
-  carving change journal records; Office macros; Dropbox, once it is
+- **Later.** Worth doing, and each a project of its own: searching
+  shadow copies, and reading out of them more than the chosen files
+  `shadow_copy_files` takes (2026-12-24: the registry hives, the event
+  logs, the usage monitor's database and the prefetch files, each kept
+  where it differs from the file as it is now and from the later copies;
+  the kept files are not parsed, and the file table of a copy is not
+  read); recovering deleted files and
+  carving change journal records; Dropbox, once it is
   known what its current client leaves readable; Recall, UEFI and
   catalog files.
 - **To be decided, not scheduled.** Memory: acquisition, threads, a
@@ -291,10 +298,16 @@ Not collected, and why:
 Noted 2026-12-03, from going through what investigators commonly ask
 for. None is started, and none is decided:
 
-1. **One timeline across artifacts.** Every source an investigator
-   usually combines is collected (event logs, browser activity, file
-   system times, execution evidence, Defender), and each is reported on
-   its own. Nothing puts them in one order.
+1. **One timeline across artifacts**: done 2026-12-24. It is made
+   afterwards from a package, by `forensickle-agent timeline`, and not by
+   the agent as it collects: a package already taken can be put in order,
+   and what a time means can be corrected without collecting again.
+   Every artifact feeds it but those with an entry for every file, which
+   are added when asked for. Which fields are times and what each means
+   is in `forensickle/registry/timeline.json`. Run on a full package
+   from the second machine it gave 424,628 lines from 114 artifacts in 6
+   seconds. Not done: the report does not show the timeline; it is a
+   file to open in another program.
 2. **Browsers' saved logins and sessions**: done 2026-12-04
    (`browser_logins`, `browser_sessions`).
 3. **Outlook data files**: done 2026-12-06 (`outlook_data_files`), each
@@ -545,14 +558,15 @@ Not yet done for Claude Code and Codex, and backlogged:
 - Claude Code's `ide` folder, whose files hold a token, and three small
   files under `sessions` named by a process id and 64 hexadecimal
   digits, whose contents are not known.
-- Codex's `archived_sessions` folder. A session a person archives is
-  moved there out of `sessions`, under the same file name, and is not
-  collected. This is from Codex's published source and has not been seen
-  on a machine.
-- Session files Codex has compressed. A switch that is off unless
-  turned on (`local_thread_store_compression`) rewrites a session file
-  untouched for a week as `.jsonl.zst`, which the paths collected do not
-  match and the parser does not read. Also from the source alone.
+- Codex's `archived_sessions` folder, and session files Codex has
+  compressed, on a machine. Both are collected and read
+  (`codex_events`, `codex_sessions`): a session a person archives is
+  moved into that folder out of `sessions` under the same file name, and
+  its entries say `archived`; a switch that is off unless turned on
+  (`local_thread_store_compression`) rewrites a session file untouched
+  for a week as `.jsonl.zst`, which is unpacked and read as the lines it
+  holds. Both are from Codex's published source and are covered by tests
+  on made-up files. Neither has been seen on a machine.
 - Two small files in Codex's `.sandbox` folder, not yet looked at.
 - Codex's tables of goals, memories, queued requests, projects and
   attachments, which were empty on that machine and are not read until
@@ -597,7 +611,7 @@ Comet browser.
 | SumECmd | User Access Logging | Covered: `user_access_logging` |
 | WxTCmd | the Windows timeline | Covered: `windows_timeline` |
 | bstrings | strings in any file | Not covered |
-| VSCMount | mounts shadow copies, to read files out of them | Not covered. `volume_shadow_copies` lists the copies a machine has; nothing is read out of them |
+| VSCMount | mounts shadow copies, to read files out of them | Covered in part. `volume_shadow_copies` lists the copies a machine has, and `shadow_copy_files` reads a chosen set of files out of each without mounting it, keeping the states that differ from the file as it is now. Any other file in a copy is not reached |
 | rla | replays a hive's transaction logs | Covered: every registry artifact does this as it reads |
 
 Hasher, TimeApp, iisGeolocate, XWFIM and the Explorer programs (Timeline,
@@ -831,7 +845,7 @@ listed at the end, by group, as out of scope.
 | Applications.TeamViewer.Incoming | Covered: `teamviewer` |
 | Applications.IISLogs | Covered: `iis_logs` |
 | Applications.ChocolateyPackages, Applications.WinGet, Applications.MegaSync | Not covered |
-| Applications.OfficeMacros | Not covered |
+| Applications.OfficeMacros | Covered: `office_macros`, in the folders it names and not the whole disk. Macros written as formulas in a sheet are not read |
 
 ### Event logs
 
