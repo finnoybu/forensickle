@@ -706,6 +706,15 @@ fn collect_on(
 ) -> io::Result<Run> {
     std::fs::create_dir_all(output_dir)?;
     space::check(output_dir)?;
+    // What the profile asks to be looked for in shadow copies as well.
+    forensickle_live::look_in_shadow_copies(
+        profile
+            .files
+            .iter()
+            .filter(|file| file.shadow_copies)
+            .map(|file| (file.name.clone(), file.patterns.clone()))
+            .collect(),
+    );
     let listed = |folder: &Path| -> Vec<PathBuf> {
         std::fs::read_dir(folder)
             .map(|entries| entries.flatten().map(|entry| entry.path()).collect())

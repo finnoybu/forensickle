@@ -12,6 +12,7 @@ mod layout;
 mod package;
 mod recover;
 mod serve;
+mod shadow;
 mod timeline;
 mod view;
 mod watch;
@@ -149,6 +150,27 @@ enum Command {
         /// Only times before this, in UTC.
         #[arg(long, value_name = "TIME")]
         to: Option<String>,
+    },
+    /// Read the files a package kept from shadow copies with the parsers
+    /// of the artifacts they belong to, and write what the copies hold
+    /// that the volume no longer does. The package must have been
+    /// collected with shadow_copy_files. Nothing is collected and the
+    /// package is not changed.
+    Shadow {
+        /// A package written by `collect`.
+        package: PathBuf,
+        /// The folder to write a file for each artifact under. Defaults
+        /// to the package's name with _shadow.
+        #[arg(short, long, value_name = "FOLDER")]
+        output: Option<PathBuf>,
+        /// Only this artifact. May be given more than once.
+        #[arg(short, long, value_name = "ID")]
+        artifact: Vec<String>,
+        /// Also the entries that are on the volume too, and the artifacts
+        /// with an entry for every record of every log or key of a hive,
+        /// which are left out unless named.
+        #[arg(long)]
+        all: bool,
     },
     /// Show the report for a package. For a small package that is one
     /// self-contained HTML file, written beside the package. A package with
@@ -578,6 +600,53 @@ fn run(cli: Cli) -> Result<(), String> {
                     "not placed, being times kept as text (local time, or as the source \
                      wrote them): {}",
                     made.text_times.join(", ")
+                );
+            }
+            Ok(())
+        }
+        Command::Shadow {
+            package,
+            output,
+            artifact,
+            all,
+        } => {
+            let output = output.unwrap_or_else(|| {
+                let stem = package
+                    .file_stem()
+                    .map(|stem| stem.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                package.with_file_name(format!("{stem}_shadow"))
+            });
+            let wanted = shadow::Wanted {
+                artifacts: artifact,
+                all,
+            };
+            let made = shadow::read(&package, &output, &wanted, &mut |progress| {
+                outln!("  {progress}")
+            })?;
+            let written: u64 = made.by_artifact.values().map(|counts| counts.written).sum();
+            outln!(
+                "\n{written} entries of {} artifacts written under {}",
+                made.by_artifact.len(),
+                output.display()
+            );
+            for (artifact, counts) in &made.by_artifact {
+                for error in &counts.errors {
+                    outln!("{artifact}: not read: {error}");
+                }
+            }
+            if made.not_in_package > 0 {
+                outln!(
+                    "{} files in the copies are as they are on the volume now, which this \
+                     package did not keep, and were read without them: collect the artifacts \
+                     themselves in the same run to have them",
+                    made.not_in_package
+                );
+            }
+            if !made.left_out.is_empty() {
+                outln!(
+                    "left out, being large (name one with --artifact, or give --all): {}",
+                    made.left_out.join(", ")
                 );
             }
             Ok(())

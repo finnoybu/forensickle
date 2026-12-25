@@ -231,6 +231,23 @@ This writes `<package>_timeline.csv` beside the package, with one line for every
 
 Which fields are times and what each means is not built into the program's code. It is in `forensickle/registry/timeline.json`, where an artifact can be given its own answers.
 
+### What the shadow copies add
+
+A package collected with `shadow_copy_files` holds earlier versions of registry hives, event logs and other files, taken from the machine's shadow copies. To read them:
+
+```
+forensickle-agent shadow <package>
+```
+
+This writes a folder `<package>_shadow` beside the package, with one file for each artifact those files belong to. Each earlier version is read with the same parser as the live file, and each entry says which copy it came from (`shadow_copy`), when that copy was made, and whether the entry is on the drive today (`also_now`).
+
+- An entry is written once. The copies are read from the latest to the earliest, and an entry a later copy already gave is not repeated. So an entry names the last copy that still held it.
+- Entries that are on the drive today are left out, so what remains is what the copies add: a deleted account, a removed service, a program whose trace was cleared. Give `--all` to see them too.
+- That needs the live files in the same package. Collect the artifacts you care about (or a whole profile) in the same run as `shadow_copy_files`. Without them every entry is written and `also_now` is empty, since nothing says which are new.
+- The event logs and the registry read whole are left out unless named with `--artifact` or `--all`, because they are millions of lines.
+
+A config file can also name files of your own to look for in every copy: under `files`, give the file `"shadow_copies": true`.
+
 ## Usage
 
 Start the program with no command and it opens a window: choose where the package goes, pick a profile (or tick the artifacts yourself), watch the collection run, then open the report.
@@ -258,6 +275,9 @@ forensickle-agent extract <package> --to <folder>
                                            path it had, and check every one against its hash
 forensickle-agent timeline <package>       Write every time in a package's results as one
                                            timeline, in order (--from, --to, --artifact, --all)
+forensickle-agent shadow <package>         Read the files kept from shadow copies and write what
+                                           they hold that the drive no longer does (--artifact,
+                                           --all)
 forensickle-agent identity                 Show how this machine identifies itself
 ```
 

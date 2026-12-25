@@ -376,6 +376,10 @@ pub struct AskedFile {
     /// Whether to keep the files in the package.
     #[serde(default = "default_upload")]
     pub collect: Collect,
+    /// Whether to look for the same patterns in every shadow copy as
+    /// well, where the collection takes `shadow_copy_files` (Windows).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shadow_copies: bool,
 }
 
 fn default_upload() -> Collect {
