@@ -19,7 +19,7 @@
       "example": "C:"
     },
     "group": {
-      "description": "What kind of file it is: `registry`, `event logs`, `usage monitor` or `prefetch`.",
+      "description": "What kind of file it is: `registry`, `event logs`, `usage monitor` or `prefetch`, or `asked for:` and a name for a file the config file asked to be looked for in copies.",
       "example": "event logs"
     },
     "path": {
@@ -59,7 +59,7 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "state": {
-      "description": "How this state of the file compares: `differs from the file now`, `not on the volume now`, `same as the file now`, or `same as in a later copy`. Two files are taken to be the same when their size and modified time are equal; their contents are not compared.",
+      "description": "How this state of the file compares: `differs from the file now`, `not on the volume now`, `same as the file now`, or `same as in a later copy`. Two files are taken to be the same when their size and modified time are equal; their contents are not compared. A registry hive must also agree in the counters and the time of last write in its first block, since Windows writes to a hive without changing the file's modified time.",
       "example": "differs from the file now"
     },
     "same_as_copy": {

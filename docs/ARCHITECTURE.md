@@ -395,6 +395,40 @@ any other host is refused.
 `view --output <file>` still writes the one-file report for such a package;
 it shows the large artifact's counts and says where its entries are.
 
+## Reading what was kept from shadow copies
+
+`forensickle-agent shadow <package>` reads the files `shadow_copy_files`
+kept with the parsers of the artifacts they belong to. Like the timeline it
+is made from a package and not during a collection.
+
+- **Which file a copy held.** The survey says of every file in every copy
+  whether it was kept, is the same as in a later copy, or is the same as
+  the file on the volume. Following that gives the artifact's whole set of
+  files as the copy had it: a hive from one place and its logs from
+  another. A file that is as on the volume is read from the package where
+  another artifact of the same collection kept it.
+- **Which artifacts.** Every Windows definition with a parser whose source
+  paths name a kept file. Nothing is listed for this in the code: a
+  definition's own paths decide it.
+- **What is written.** Copies are read from the latest to the earliest and
+  an entry is written the first time it is seen, with the copy's number
+  and time. Entries that the files on the volume give too are marked
+  `also_now` and left out unless `--all` is given. Two entries are the
+  same when everything the parser reports is the same, how the hive had to
+  be read aside.
+- **What it cannot say.** Without the artifact's live files in the package
+  nothing says which entries are new, and all are written. A copy whose
+  files are all as on the volume, or all read already for a later copy, is
+  passed over.
+
+How a hive in a copy is told from the hive on the volume matters here.
+Windows writes to a registry hive without changing the file's modified
+time, so the survey compares a hive by its own first block as well: the
+sequence numbers, the time of last write and the checksum. The first
+version of the survey compared size and time alone and took every older
+`SYSTEM`, `SAM` and `NTUSER.DAT` for the file as it is now; that was found
+by running this command on a real package and is corrected.
+
 ## One timeline from a package
 
 `forensickle-agent timeline <package>` writes every time in every
@@ -467,7 +501,9 @@ Agent (`forensickle-agent`):
   table, every line), shown in the report under "Asked for", and written
   into the manifest with its patterns under `asked`, so a package says
   what was asked for. Patterns reach the machine's own volumes alone, as
-  every definition's do. Example:
+  every definition's do. A file with `"shadow_copies": true` is looked
+  for in every shadow copy as well, by the same patterns, where the
+  collection takes `shadow_copy_files`. Example:
 
   ```json
   {"forensickle_config": true, "version": "2.1", "profile_name": "case 12",

@@ -55,6 +55,7 @@ mod process_modules;
 mod processes;
 mod shadow_copies;
 mod shadow_copy_files;
+pub use shadow_copy_files::look_in_shadow_copies;
 mod system_state;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]

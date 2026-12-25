@@ -21,6 +21,11 @@
 //! The file table is not among them: it cannot be read as a file, in a
 //! copy or out of one.
 //!
+//! A profile can name more to look for: a file it asks for (its `files`)
+//! with `shadow_copies` set is looked for in every copy as well, by the
+//! same patterns, and reported in a group named for it. See
+//! `look_in_shadow_copies`.
+//!
 //! A copy is read through its device
 //! (`\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy3\...`), which Windows
 //! serves as a volume of its own. Nothing is mounted, no drive letter is
@@ -35,11 +40,19 @@
 //!   - not where a later copy has the same file with the same size and
 //!     modified time: that one is kept, and this entry says which it is.
 //!
-//! Size and time are compared and not contents, since a hive in use
-//! cannot be read to compare it and reading every copy of every file
-//! twice would take as long as keeping them. A file changed without its
-//! size or time changing would be passed over; Windows writes the time
-//! whenever it writes the file.
+//! Size and time are compared and not contents, since reading every copy
+//! of every file twice would take as long as keeping them. A file changed
+//! without its size or time changing would be passed over; Windows writes
+//! the time whenever it writes the file.
+//!
+//! A registry hive is the exception: Windows writes to a hive without
+//! changing the file's modified time, which can stand for months while
+//! the hive changes daily. A hive says of itself how often it has been
+//! written and when, in its first block, so for a hive that is compared
+//! as well: the two sequence numbers, the time of last write and the
+//! block's checksum. A hive on the volume is in use, and its first block
+//! is read from the volume itself. Where that cannot be read, the hive in
+//! the copy is kept, since nothing says it is the same.
 //!
 //! A kept file is named in the package and the manifest by its path in
 //! the copy, device and all, so it cannot be taken for the file on the
@@ -72,7 +85,9 @@
 //! Needs administrator rights, as reading a copy does.
 
 use std::collections::HashMap;
+use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
@@ -138,6 +153,86 @@ const WANTED: [(&str, &str); 26] = [
     ("prefetch", r"Windows\Prefetch\*.db"),
     ("prefetch", r"Windows\Prefetch\Layout.ini"),
 ];
+
+/// What a profile asked to be looked for as well: a name for each, and
+/// its patterns as the profile wrote them.
+static ASKED: Mutex<Vec<(String, Vec<String>)>> = Mutex::new(Vec::new());
+
+/// Sets what is looked for in every copy beside the files above: for each
+/// name, patterns written as a definition's source paths are
+/// (`%USERPROFILE%\Documents\*.xlsx`, `C:\Temp\**\*.log`). Each is
+/// reported in the group `asked for: <name>`. Given before a collection;
+/// an empty list looks for nothing more.
+pub fn look_in_shadow_copies(asked: Vec<(String, Vec<String>)>) {
+    *ASKED.lock().unwrap_or_else(|e| e.into_inner()) = asked;
+}
+
+/// A pattern as a profile writes it, as a drive (none for any drive) and
+/// a path from the top of the volume. `None` for one that names no place
+/// on a volume.
+fn from_top(pattern: &str) -> Option<(Option<String>, String)> {
+    let pattern = pattern.trim().replace('/', "\\");
+    let lower = pattern.to_lowercase();
+    let folders = [
+        ("~", r"Users\*"),
+        ("%userprofile%", r"Users\*"),
+        ("%localappdata%", r"Users\*\AppData\Local"),
+        ("%appdata%", r"Users\*\AppData\Roaming"),
+        ("%systemroot%", "Windows"),
+        ("%windir%", "Windows"),
+        ("%programdata%", "ProgramData"),
+        ("%allusersprofile%", "ProgramData"),
+        ("%public%", r"Users\Public"),
+        ("%programfiles%", "Program Files"),
+        ("%programfiles(x86)%", "Program Files (x86)"),
+        ("%systemdrive%", ""),
+    ];
+    for (name, folder) in folders {
+        if let Some(rest) = lower.strip_prefix(name) {
+            let rest = pattern[pattern.len() - rest.len()..].trim_start_matches('\\');
+            let path = match (folder.is_empty(), rest.is_empty()) {
+                (true, _) => rest.to_string(),
+                (false, true) => folder.to_string(),
+                (false, false) => format!(r"{folder}\{rest}"),
+            };
+            return (!path.is_empty()).then_some((None, path));
+        }
+    }
+    let bytes = pattern.as_bytes();
+    let drive =
+        bytes.len() > 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && bytes[2] == b'\\';
+    drive.then(|| {
+        (
+            Some(pattern[..2].to_uppercase()),
+            pattern[3..].trim_start_matches('\\').to_string(),
+        )
+    })
+}
+
+/// What a registry hive says of its own state, from its first block: its
+/// two sequence numbers, when it was last written, and the block's
+/// checksum. `None` for a file that is not a hive or cannot be read.
+fn hive_mark(mut from: impl Read) -> Option<Vec<u8>> {
+    let mut block = Vec::with_capacity(512);
+    from.by_ref().take(512).read_to_end(&mut block).ok()?;
+    if !block.starts_with(b"regf") {
+        return None;
+    }
+    let mut mark = block[4..block.len().min(20)].to_vec();
+    if block.len() == 512 {
+        mark.extend_from_slice(&block[508..]);
+    }
+    Some(mark)
+}
+
+/// The mark of the hive at `path`. One in use cannot be opened, and is
+/// read from its volume.
+fn hive_mark_of(path: &Path) -> Option<Vec<u8>> {
+    match std::fs::File::open(path) {
+        Ok(file) => hive_mark(file),
+        Err(_) => hive_mark(forensickle_core::rawread::open(path).ok()?),
+    }
+}
 
 /// One shadow copy to look in.
 #[cfg_attr(not(any(windows, test)), allow(dead_code))]
@@ -254,6 +349,36 @@ fn found_under(root: &Path, pattern: &str) -> Vec<String> {
     for (index, name) in names.iter().enumerate() {
         let last = index + 1 == names.len();
         let mut next = Vec::new();
+        // `**` is the folders reached and every folder under them.
+        if *name == "**" && !last {
+            let mut within = reached.clone();
+            let mut depth = 0;
+            while !within.is_empty() && depth < 32 {
+                let mut deeper = Vec::new();
+                for folder in &within {
+                    let Ok(listing) = std::fs::read_dir(root.join(folder)) else {
+                        continue;
+                    };
+                    for entry in listing.flatten() {
+                        // A link to a folder is not gone into: it can
+                        // lead back to where this began.
+                        if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+                            let own = entry.file_name().to_string_lossy().into_owned();
+                            deeper.push(if folder.is_empty() {
+                                own
+                            } else {
+                                format!(r"{folder}\{own}")
+                            });
+                        }
+                    }
+                }
+                next.extend(deeper.iter().cloned());
+                within = deeper;
+                depth += 1;
+            }
+            reached.extend(next);
+            continue;
+        }
         for folder in &reached {
             let Ok(listing) = std::fs::read_dir(root.join(folder)) else {
                 continue;
@@ -298,15 +423,45 @@ fn size_and_time(path: &Path) -> Option<(u64, Option<i64>)> {
 /// earliest, so that of several copies holding the same state of a file
 /// the latest is the one kept.
 fn survey(copies: &[Copy]) -> Vec<Value> {
+    let asked = ASKED.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    survey_for(copies, &asked)
+}
+
+/// As `survey`, looking as well for what `asked` names: see
+/// `look_in_shadow_copies`.
+fn survey_for(copies: &[Copy], asked: &[(String, Vec<String>)]) -> Vec<Value> {
     let mut order: Vec<&Copy> = copies.iter().collect();
     order.sort_by_key(|copy| std::cmp::Reverse((copy.created, copy.number)));
     // The copy that keeps each state of each file: drive, path, size and
     // modified time, to the number of that copy.
-    let mut kept: HashMap<(String, String, u64, Option<i64>), Option<u64>> = HashMap::new();
+    type State = (String, String, u64, Option<i64>, Option<Vec<u8>>);
+    let mut kept: HashMap<State, Option<u64>> = HashMap::new();
+    // What each hive on the volume says of itself, asked once.
+    let mut live_marks: HashMap<PathBuf, Option<Vec<u8>>> = HashMap::new();
+    // The files always looked for, on every drive, then what was asked.
+    let mut wanted: Vec<(String, Option<String>, String)> = WANTED
+        .iter()
+        .map(|(group, pattern)| (group.to_string(), None, pattern.to_string()))
+        .collect();
+    for (name, patterns) in asked {
+        for pattern in patterns {
+            if let Some((drive, path)) = from_top(pattern) {
+                wanted.push((format!("asked for: {name}"), drive, path));
+            }
+        }
+    }
     let mut entries = Vec::new();
     for copy in order {
-        for (group, pattern) in WANTED {
+        let mut looked: std::collections::HashSet<String> = std::collections::HashSet::new();
+        for (group, drive, pattern) in &wanted {
+            if drive.is_some() && drive.as_deref() != copy.drive.as_deref() {
+                continue;
+            }
             for relative in found_under(&copy.root, pattern) {
+                // A file two patterns name is reported once.
+                if !looked.insert(relative.to_lowercase()) {
+                    continue;
+                }
                 let mut entry = Map::new();
                 for field in FIELDS {
                     entry.insert(field.to_string(), Value::Null);
@@ -350,13 +505,26 @@ fn survey(copies: &[Copy]) -> Vec<Value> {
                     entry.insert("live_size".into(), json!(live_size));
                     entry.insert("live_modified".into(), json!(live_modified));
                 }
+                // A hive is told apart by what it says of itself as well.
+                let mark = (group == "registry")
+                    .then(|| hive_mark_of(&in_copy))
+                    .flatten();
+                let same_mark = mark.is_none()
+                    || copy.live.as_ref().is_some_and(|live| {
+                        let on_volume = live.join(&relative);
+                        *live_marks
+                            .entry(on_volume.clone())
+                            .or_insert_with(|| hive_mark_of(&on_volume))
+                            == mark
+                    });
                 let key = (
                     copy.drive.clone().unwrap_or_default().to_lowercase(),
                     relative.to_lowercase(),
                     size,
                     modified,
+                    mark,
                 );
-                let state = if live == Some((size, modified)) && modified.is_some() {
+                let state = if live == Some((size, modified)) && modified.is_some() && same_mark {
                     "same as the file now"
                 } else if let Some(holder) = kept.get(&key).filter(|_| modified.is_some()) {
                     entry.insert("same_as_copy".into(), json!(holder));
@@ -412,6 +580,132 @@ mod tests {
             drive: Some("C:".into()),
             root: root.to_path_buf(),
             live: Some(live.to_path_buf()),
+        }
+    }
+
+    /// A hive's first block, with the sequence number given.
+    fn hive(sequence: u32) -> Vec<u8> {
+        let mut block = vec![0u8; 512];
+        block[..4].copy_from_slice(b"regf");
+        block[4..8].copy_from_slice(&sequence.to_le_bytes());
+        block[8..12].copy_from_slice(&sequence.to_le_bytes());
+        block
+    }
+
+    #[test]
+    fn a_hive_is_told_apart_by_what_it_says_of_itself() {
+        let (live, older, newer) = (
+            volume("hive-live"),
+            volume("hive-older"),
+            volume("hive-newer"),
+        );
+        let system = r"Windows\System32\config\SYSTEM";
+        let sam = r"Windows\System32\config\SAM";
+        // Windows has written to the hive twice and never changed the
+        // file's time or its size.
+        put(&live, system, &hive(9), 0);
+        put(&newer, system, &hive(7), 0);
+        put(&older, system, &hive(7), 0);
+        // One that has not been written to at all.
+        for root in [&live, &older, &newer] {
+            put(root, sam, &hive(3), 0);
+        }
+        let copies = [copy(&older, &live, 1), copy(&newer, &live, 2)];
+        let entries = survey(&copies);
+        let shape: Vec<(u64, &str, &str, bool)> = entries
+            .iter()
+            .map(|entry| {
+                (
+                    entry["copy_number"].as_u64().unwrap(),
+                    entry["path"].as_str().unwrap().rsplit('\\').next().unwrap(),
+                    entry["state"].as_str().unwrap(),
+                    entry["keep"].as_bool().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            shape,
+            [
+                (2, "SYSTEM", "differs from the file now", true),
+                (2, "SAM", "same as the file now", false),
+                (1, "SYSTEM", "same as in a later copy", false),
+                (1, "SAM", "same as the file now", false),
+            ]
+        );
+        for root in [live, older, newer] {
+            let _ = std::fs::remove_dir_all(root);
+        }
+    }
+
+    #[test]
+    fn a_pattern_a_profile_writes_is_a_path_from_the_top_of_a_volume() {
+        let any = |path: &str| Some((None, path.to_string()));
+        assert_eq!(
+            from_top(r"~\Documents\*.xlsx"),
+            any(r"Users\*\Documents\*.xlsx")
+        );
+        assert_eq!(
+            from_top(r"%LOCALAPPDATA%\Temp\**\*.log"),
+            any(r"Users\*\AppData\Local\Temp\**\*.log")
+        );
+        assert_eq!(from_top("%SystemRoot%/Tasks/*"), any(r"Windows\Tasks\*"));
+        assert_eq!(
+            from_top(r"d:\Staging\*.zip"),
+            Some((Some("D:".to_string()), r"Staging\*.zip".to_string()))
+        );
+        // Names no place on a volume.
+        assert_eq!(from_top(r"%NOWHERE%\a"), None);
+        assert_eq!(from_top("notes.txt"), None);
+    }
+
+    #[test]
+    fn what_a_profile_asks_for_is_looked_for_in_every_copy_as_well() {
+        let (live, older) = (volume("asked-live"), volume("asked-older"));
+        put(&older, r"Users\ada\Documents\plan.xlsx", b"sheet", 10);
+        put(
+            &older,
+            r"Users\ada\Documents\old\deep\plan.xlsx",
+            b"older sheet",
+            5,
+        );
+        put(&older, r"Users\ada\Documents\notes.txt", b"notes", 10);
+        put(&live, r"Users\ada\Documents\plan.xlsx", b"sheet", 10);
+        let asked = vec![(
+            "sheets".to_string(),
+            vec![
+                r"~\Documents\**\*.xlsx".to_string(),
+                // For another drive than the copy is of.
+                r"D:\**\*.xlsx".to_string(),
+            ],
+        )];
+        let entries = survey_for(&[copy(&older, &live, 1)], &asked);
+        let shape: Vec<(&str, &str, &str)> = entries
+            .iter()
+            .map(|entry| {
+                (
+                    entry["group"].as_str().unwrap(),
+                    entry["path"].as_str().unwrap(),
+                    entry["state"].as_str().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            shape,
+            [
+                (
+                    "asked for: sheets",
+                    r"C:\Users\ada\Documents\old\deep\plan.xlsx",
+                    "not on the volume now"
+                ),
+                (
+                    "asked for: sheets",
+                    r"C:\Users\ada\Documents\plan.xlsx",
+                    "same as the file now"
+                ),
+            ]
+        );
+        for root in [live, older] {
+            let _ = std::fs::remove_dir_all(root);
         }
     }
 
