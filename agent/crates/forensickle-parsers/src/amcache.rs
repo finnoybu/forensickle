@@ -35,6 +35,12 @@
 //!   appx_package_full_name, appx_package_relative_id
 //!                              for files of a packaged app
 //!   other                      any value on the key not listed above, by name
+//!   deleted                    true for a record whose key has been deleted
+//!                              and is still in the hive's unused space.
+//!                              A value of it is given only where the
+//!                              value's record and data are unused space
+//!                              too; even so it may have been written over
+//!                              and freed again: a lead to corroborate
 //!   on_disk_*                  what is at `path` on the endpoint now, filled
 //!                              in by the agent (see `ON_DISK_FIELDS`):
 //!                              found, size, modified time, MD5, SHA-1,
@@ -46,7 +52,7 @@
 //! Builds before Windows 10 1709 kept this under `Root\File`, which is not
 //! read yet.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
@@ -71,6 +77,7 @@ impl Parser for Amcache {
             "hive_state",
             "key_name",
             "key_last_write",
+            "deleted",
             "path",
             "name",
             "extension",
@@ -138,14 +145,19 @@ impl Parser for Amcache {
                 ParseError::Malformed(format!("{}: {e}", source.original_path))
             };
             // Program names, by the ID files refer to them with.
+            // A program that has been deleted still names the files that
+            // refer to it, where no program there now has its ID.
             let mut programs = BTreeMap::new();
             if let Some(key) = hive.open(r"Root\InventoryApplication").map_err(malformed)? {
-                for program in key.subkeys().map_err(malformed)? {
-                    let name = values_of(&program)
+                let listed = with_deleted(&hive, &key, r"Root\InventoryApplication");
+                for (program, deleted) in listed.map_err(malformed)? {
+                    let name = values_of(&program, deleted)
                         .ok()
                         .and_then(|mut values| values.remove("name"))
                         .and_then(|(_, value)| value.as_str().map(str::to_string));
-                    programs.insert(program.name().to_lowercase(), name);
+                    programs
+                        .entry(program.name().to_lowercase())
+                        .or_insert(name);
                 }
             }
             let Some(files) = hive
@@ -154,15 +166,17 @@ impl Parser for Amcache {
             else {
                 continue;
             };
-            for file in files.subkeys().map_err(malformed)? {
+            let listed = with_deleted(&hive, &files, r"Root\InventoryApplicationFile");
+            for (file, deleted) in listed.map_err(malformed)? {
                 // One unreadable key does not cost the rest of the hive.
-                let Ok(values) = values_of(&file) else {
+                let Ok(values) = values_of(&file, deleted) else {
                     continue;
                 };
                 entries.push(entry(
                     &source.original_path,
                     state,
                     &file,
+                    deleted,
                     values,
                     &programs,
                 ));
@@ -221,11 +235,54 @@ pub(crate) fn load_hives_of<'a>(
     Ok(hives)
 }
 
+/// The keys under `parent`, whose path from the root is `path`: those
+/// there now, each with `false`, then those that were deleted and are
+/// still in the hive's unused space, each with `true`.
+///
+/// A deleted key that has the name and the time of last write of a key
+/// there now is an old copy of that key and is left out; so is a second
+/// copy of a deleted key. What a deleted key holds is unused space too and
+/// may have been written over, so it is a lead to corroborate.
+pub(crate) fn with_deleted<'h>(
+    hive: &'h Hive,
+    parent: &Key<'h>,
+    path: &str,
+) -> Result<Vec<(Key<'h>, bool)>, hive::HiveError> {
+    let mut keys: Vec<(Key<'h>, bool)> = parent
+        .subkeys()?
+        .into_iter()
+        .map(|key| (key, false))
+        .collect();
+    let mut seen: HashSet<(String, Option<i64>)> = keys
+        .iter()
+        .map(|(key, _)| (key.name().to_lowercase(), key.last_write()))
+        .collect();
+    for found in hive.deleted_keys() {
+        let under = found
+            .parent
+            .as_deref()
+            .is_some_and(|parent| parent.eq_ignore_ascii_case(path));
+        if under && seen.insert((found.key.name().to_lowercase(), found.key.last_write())) {
+            keys.push((found.key, true));
+        }
+    }
+    Ok(keys)
+}
+
 /// A key's values by lower-cased name, each with its name as written and
-/// its data as text or a number.
-fn values_of(key: &Key) -> Result<BTreeMap<String, (String, Value)>, hive::HiveError> {
+/// its data as text or a number. Of a deleted key, the values that can
+/// still be read.
+fn values_of(
+    key: &Key,
+    deleted: bool,
+) -> Result<BTreeMap<String, (String, Value)>, hive::HiveError> {
     let mut values = BTreeMap::new();
-    for value in key.values()? {
+    let read = if deleted {
+        key.values_left()
+    } else {
+        key.values()?
+    };
+    for value in read {
         let data = if let Some(text) = value.string() {
             json!(text)
         } else if let Some(number) = value.number() {
@@ -312,6 +369,7 @@ fn entry(
     source: &str,
     state: &str,
     key: &Key,
+    deleted: bool,
     mut values: BTreeMap<String, (String, Value)>,
     programs: &BTreeMap<String, Option<String>>,
 ) -> Value {
@@ -334,6 +392,7 @@ fn entry(
     put("hive_state", json!(state));
     put("key_name", json!(key.name()));
     put("key_last_write", json!(key.last_write()));
+    put("deleted", json!(deleted));
     let path = take("lowercaselongpath");
     let extension = path.as_str().and_then(|p| {
         let leaf = p.rsplit(['\\', '/']).next()?;
@@ -431,8 +490,9 @@ impl Parser for Inventory {
             else {
                 continue;
             };
-            for item in key.subkeys().map_err(malformed)? {
-                let Ok(mut values) = values_of(&item) else {
+            let path = format!("Root\\{}", self.key);
+            for (item, deleted) in with_deleted(&hive, &key, &path).map_err(malformed)? {
+                let Ok(mut values) = values_of(&item, deleted) else {
                     continue;
                 };
                 let mut entry = Map::new();
@@ -440,6 +500,7 @@ impl Parser for Inventory {
                 entry.insert("hive_state".into(), json!(state));
                 entry.insert("key_name".into(), json!(item.name()));
                 entry.insert("key_last_write".into(), json!(item.last_write()));
+                entry.insert("deleted".into(), json!(deleted));
                 let mut other = Map::new();
                 for (field, name, kind) in self.values {
                     let stored = match kind {
@@ -532,6 +593,7 @@ pub static PROGRAMS: Inventory = Inventory {
         "hive_state",
         "key_name",
         "key_last_write",
+        "deleted",
         "program_id",
         "name",
         "version",
@@ -578,6 +640,7 @@ pub static SHORTCUTS: Inventory = Inventory {
         "hive_state",
         "key_name",
         "key_last_write",
+        "deleted",
         "path",
         "target_path",
         "aumid",
@@ -612,6 +675,7 @@ pub static DEVICE_CONTAINERS: Inventory = Inventory {
         "hive_state",
         "key_name",
         "key_last_write",
+        "deleted",
         "friendly_name",
         "model_name",
         "model_number",
@@ -687,6 +751,7 @@ pub static DEVICE_PNPS: Inventory = Inventory {
         "hive_state",
         "key_name",
         "key_last_write",
+        "deleted",
         "description",
         "bus_reported_description",
         "model",
@@ -758,6 +823,7 @@ pub static DRIVER_BINARIES: Inventory = Inventory {
         "hive_state",
         "key_name",
         "key_last_write",
+        "deleted",
         "name",
         "sha1",
         "driver_id",
@@ -811,6 +877,7 @@ pub static DRIVER_PACKAGES: Inventory = Inventory {
         "hive_state",
         "key_name",
         "key_last_write",
+        "deleted",
         "inf",
         "provider",
         "version",
@@ -880,6 +947,72 @@ mod tests {
         let root_key = b.key("Root", 0, &[], &[programs, files]);
         let top = b.key("{top}", 0, &[], &[root_key]);
         b.finish(top, primary, secondary)
+    }
+
+    #[test]
+    fn a_deleted_record_is_reported_apart_and_an_old_copy_is_not() {
+        const MARCH: u64 = 133_537_248_000_000_000;
+        let mut b = Builder::new();
+        let name = b.value("Name", Data::Text("Notepad++"));
+        let program = b.key("0000abc", MARCH, &[name], &[]);
+        let name = b.value("Name", Data::Text("Gone Tool"));
+        let gone_program = b.key("0000dead", MARCH, &[name], &[]);
+        let programs = b.key("InventoryApplication", 0, &[], &[program]);
+
+        let values = [
+            b.value("ProgramId", Data::Text("0000abc")),
+            b.value("Name", Data::Text("notepad++.exe")),
+        ];
+        let file = b.key("notepad++.exe|1234", MARCH, &values, &[]);
+        // The same key as it was written before, left behind in free space.
+        let old = b.key("notepad++.exe|1234", MARCH, &[], &[]);
+        let values = [
+            b.value("ProgramId", Data::Text("0000dead")),
+            b.value("LowerCaseLongPath", Data::Text(r"c:\users\public\gone.exe")),
+            b.value("Name", Data::Text("gone.exe")),
+        ];
+        let gone = b.key("gone.exe|77", MARCH + 1, &values, &[]);
+        // One with nothing left of it but its key.
+        let bare = b.key("bare.exe|5", MARCH + 2, &[], &[]);
+        let files = b.key("InventoryApplicationFile", 0, &[], &[file]);
+        let root_key = b.key("Root", 0, &[], &[programs, files]);
+        let top = b.key("{top}", 0, &[], &[root_key]);
+        b.adopt(programs, root_key);
+        b.adopt(files, root_key);
+        b.adopt(root_key, top);
+        b.adopt(gone_program, programs);
+        b.free_key(gone_program);
+        for deleted in [old, gone, bare] {
+            b.adopt(deleted, files);
+            b.free_key(deleted);
+        }
+        let sources = [SourceFile::from_bytes(PATH, b.finish(top, 1, 1))];
+
+        let entries = parse(&sources);
+        let told: Vec<(&str, bool)> = entries
+            .iter()
+            .map(|e| (e["key_name"].as_str().unwrap(), e["deleted"] == true))
+            .collect();
+        assert_eq!(
+            told,
+            [
+                ("notepad++.exe|1234", false),
+                ("gone.exe|77", true),
+                ("bare.exe|5", true),
+            ]
+        );
+        assert_eq!(entries[1]["path"], r"c:\users\public\gone.exe");
+        // Named by a program that is deleted as well.
+        assert_eq!(entries[1]["program_name"], "Gone Tool");
+        assert_eq!(entries[2]["name"], Value::Null);
+
+        let programs = PROGRAMS.parse(&sources).unwrap();
+        crate::assert_declared_fields("amcache_programs", PROGRAMS.fields(), &programs);
+        let told: Vec<(&str, bool)> = programs
+            .iter()
+            .map(|e| (e["name"].as_str().unwrap(), e["deleted"] == true))
+            .collect();
+        assert_eq!(told, [("Notepad++", false), ("Gone Tool", true)]);
     }
 
     fn parse(sources: &[SourceFile]) -> Vec<Value> {
@@ -1003,7 +1136,13 @@ mod tests {
     #[test]
     fn every_inventory_declares_exactly_the_fields_it_reports() {
         for inventory in INVENTORIES {
-            let mut expected = vec!["source", "hive_state", "key_name", "key_last_write"];
+            let mut expected = vec![
+                "source",
+                "hive_state",
+                "key_name",
+                "key_last_write",
+                "deleted",
+            ];
             expected.extend(inventory.values.iter().map(|(field, _, _)| *field));
             expected.push("other");
             assert_eq!(inventory.fields, expected.as_slice(), "{}", inventory.id);

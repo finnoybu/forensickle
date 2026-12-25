@@ -13,6 +13,8 @@
     "The command columns show only the first program a task runs. The `actions` column lists everything it does, in order.",
     "What sets a task off, its triggers, is not read here. The task's file has that. See Scheduled Tasks.",
     "A last result of 0 means the run reported success. Other numbers are Windows' own codes.",
-    "The last run times are the most recent only. Earlier runs are not kept here."
+    "The last run times are the most recent only. Earlier runs are not kept here.",
+    "A row marked `deleted` was recovered from leftover space after Windows removed the record. Its details may be incomplete or wrong, so treat it as a lead to confirm elsewhere.",
+    "A value that was taken off a task's key can still be in the hive. It is shown in `removed_values`, apart from what the key has now. A security descriptor found only there means it was removed from the task after the task was made."
   ]
 }

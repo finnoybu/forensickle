@@ -13,6 +13,7 @@
     "The connected and paired columns are as Windows last recorded them in its inventory. They are not a live reading.",
     "The time on a row is when Windows last wrote that record. It is not necessarily when the device was plugged in or last used.",
     "The computer itself appears as a device, marked by the `is_machine_container` column.",
-    "For the separate functions of each device and the drivers they use, see Amcache Plug and Play Devices. For connection history of USB hardware, see USB Devices."
+    "For the separate functions of each device and the drivers they use, see Amcache Plug and Play Devices. For connection history of USB hardware, see USB Devices.",
+    "A row marked `deleted` was recovered from leftover space after Windows removed the record. Its details may be incomplete or wrong, so treat it as a lead to confirm elsewhere."
   ]
 }

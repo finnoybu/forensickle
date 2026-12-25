@@ -13,6 +13,7 @@
     "A row shows that Windows inventoried the file. It does not show that the driver was loaded. For drivers registered to start, see Services and Drivers. For those in memory at collection, see Loaded Drivers.",
     "The signed and in-box columns are what Windows recorded when it took the inventory. They are not a fresh check of the file.",
     "The inventory can still list a driver file that has since been removed from disk.",
-    "The time on a row is when Windows last wrote that record, not when the driver was installed or used."
+    "The time on a row is when Windows last wrote that record, not when the driver was installed or used.",
+    "A row marked `deleted` was recovered from leftover space after Windows removed the record. Its details may be incomplete or wrong, so treat it as a lead to confirm elsewhere."
   ]
 }

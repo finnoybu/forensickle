@@ -43,6 +43,10 @@
 //!                         as Windows stores them
 //!   key_path, key_last_write
 //!                         the account's key and when it was last written
+//!   deleted               true for an account that has been deleted and
+//!                         whose key is still in the hive's unused space.
+//!                         What is read of it may have been written over
+//!                         since: a lead to corroborate
 //!   error                 what could not be read of it
 
 use std::collections::HashMap;
@@ -50,11 +54,11 @@ use std::collections::HashMap;
 use forensickle_core::Platform;
 use serde_json::{json, Value};
 
-use crate::amcache::{hive_state, load_hives};
+use crate::amcache::{hive_state, load_hives, with_deleted};
 use crate::hive::{self, filetime_ms, Hive, Key};
 use crate::{ParseError, Parser, SourceFile};
 
-const FIELDS: [&str; 35] = [
+const FIELDS: [&str; 36] = [
     "source",
     "hive_state",
     "rid",
@@ -89,6 +93,7 @@ const FIELDS: [&str; 35] = [
     "reset_data",
     "key_path",
     "key_last_write",
+    "deleted",
     "error",
 ];
 
@@ -232,18 +237,26 @@ fn accounts(hive: &Hive) -> Result<Vec<Value>, hive::HiveError> {
     // the account's number for a type.
     let mut created: HashMap<String, Option<i64>> = HashMap::new();
     if let Some(names) = users.subkey("Names")? {
-        for name in names.subkeys()? {
-            created.insert(name.name().to_lowercase(), name.last_write());
+        // A deleted account's name is a deleted key as well. A name in
+        // use now is the account that has it now.
+        for (name, _) in with_deleted(hive, &names, r"SAM\Domains\Account\Users\Names")? {
+            created
+                .entry(name.name().to_lowercase())
+                .or_insert(name.last_write());
         }
     }
     let mut entries = Vec::new();
-    for user in users.subkeys()? {
+    for (user, deleted) in with_deleted(hive, &users, r"SAM\Domains\Account\Users")? {
         let name = user.name();
         let Ok(rid) = u32::from_str_radix(&name, 16) else {
             // `Names`, and anything else that is no account.
             continue;
         };
-        let values = user.values_readable();
+        let values = if deleted {
+            user.values_left()
+        } else {
+            user.values_readable()
+        };
         let f = value(&values, "F").map(|f| &f.data[..]);
         let v = value(&values, "V").map(|v| &v.data[..]);
         let text = |name: &str| {
@@ -326,6 +339,7 @@ fn accounts(hive: &Hive) -> Result<Vec<Value>, hive::HiveError> {
             "reset_data": text("ResetData"),
             "key_path": format!(r"SAM\Domains\Account\Users\{name}"),
             "key_last_write": written,
+            "deleted": deleted,
             "error": (!wrong.is_empty()).then(|| wrong.join("; ")),
         }));
     }
@@ -578,6 +592,49 @@ mod tests {
             bytes.extend(number.to_le_bytes());
         }
         bytes
+    }
+
+    #[test]
+    fn an_account_that_was_deleted_is_still_reported_and_said_to_be() {
+        let mut b = Builder::new();
+        let values = [
+            b.value("F", Data::Raw(3, f(1004, 0x0010, MARCH, 3, 0))),
+            b.value("V", Data::Raw(3, table(V_TEXT, &[(0x0C, wide("mallory"))]))),
+        ];
+        let gone = b.key("000003EC", MARCH, &values, &[]);
+        let gone_name = b.key("mallory", MARCH, &[], &[]);
+        let names = b.key("Names", MARCH, &[], &[]);
+        let users = b.key("Users", MARCH, &[], &[names]);
+        let domain_v = b.value("V", Data::Raw(3, [vec![0u8; 40], sid(None)].concat()));
+        let account = b.key("Account", MARCH, &[domain_v], &[users]);
+        let domains = b.key("Domains", MARCH, &[], &[account]);
+        let sam = b.key("SAM", MARCH, &[], &[domains]);
+        let root = b.key("ROOT", MARCH, &[], &[sam]);
+        for (child, parent) in [
+            (gone_name, names),
+            (gone, users),
+            (names, users),
+            (users, account),
+            (account, domains),
+            (domains, sam),
+            (sam, root),
+        ] {
+            b.adopt(child, parent);
+        }
+        b.free_key(gone);
+        b.free_key(gone_name);
+        let source =
+            SourceFile::from_bytes(r"C:\Windows\System32\config\SAM", b.finish(root, 1, 1));
+
+        let entries = LocalAccounts.parse(&[source]).unwrap();
+        crate::assert_declared_fields("local_accounts", &FIELDS, &entries);
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0]["rid"], 1004);
+        assert_eq!(entries[0]["username"], "mallory");
+        assert_eq!(entries[0]["deleted"], true);
+        assert_eq!(entries[0]["logon_count"], 3);
+        assert!(entries[0]["created"].is_i64());
+        assert!(entries[0]["sid"].as_str().unwrap().ends_with("-1004"));
     }
 
     fn sam() -> Vec<u8> {

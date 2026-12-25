@@ -889,6 +889,53 @@ impl<'h> Key<'h> {
             .collect()
     }
 
+    /// The values of a deleted key that are still its own.
+    ///
+    /// Deleting a key frees its list of values, each value's record and
+    /// each value's data. A cell among them that is in use again has been
+    /// given to something else, so a value is given only when its record
+    /// and its data are both still unused space, and it still reads as a
+    /// value. Unused space can have been used and freed again in between,
+    /// so what is given is still a lead to corroborate.
+    pub fn values_left(&self) -> Vec<Value> {
+        let free = |offset: u32| {
+            self.hive
+                .bins
+                .u32_at(offset as usize)
+                .is_some_and(|size| (size as i32) > 0)
+        };
+        let count = (u32_at(self.cell, 36).unwrap_or(0) as usize).min(4096);
+        let at = u32_at(self.cell, 40).unwrap_or(u32::MAX);
+        let Ok(list) = self.hive.cell(at) else {
+            return Vec::new();
+        };
+        if !free(at) {
+            return Vec::new();
+        }
+        (0..count)
+            .filter_map(|index| {
+                let offset = u32_at(list, index * 4)?;
+                if !free(offset) {
+                    return None;
+                }
+                let record = self.hive.cell(offset).ok()?;
+                let stored = u32_at(record, 4)?;
+                let apart = stored & 0x8000_0000 == 0 && stored != 0;
+                if apart && !free(u32_at(record, 8)?) {
+                    return None;
+                }
+                let value = self.value(offset).ok()?;
+                let named = value.name.len() <= 512
+                    && !value
+                        .name
+                        .chars()
+                        .any(|c| c.is_control() || c == '\u{fffd}');
+                let typed = value.kind <= 11 || value.kind >> 12 == 0x5f5e;
+                (named && typed).then_some(value)
+            })
+            .collect()
+    }
+
     /// Values taken off this key whose records are still in the hive.
     ///
     /// Removing a value lowers the key's count and frees the value's cell;
@@ -1282,6 +1329,36 @@ pub mod build {
             self.bins[at..at + 4].copy_from_slice(&size.abs().to_le_bytes());
         }
 
+        /// Deletes a key as Windows does: its cell, its list of values,
+        /// each value and each value's data are freed, and their
+        /// contents left.
+        pub fn free_key(&mut self, key: u32) {
+            let word =
+                |bins: &[u8], at: usize| u32::from_le_bytes(bins[at..at + 4].try_into().unwrap());
+            let count = word(&self.bins, key as usize + 4 + 36);
+            let list = word(&self.bins, key as usize + 4 + 40);
+            if count > 0 && list != u32::MAX {
+                for index in 0..count as usize {
+                    let value = word(&self.bins, list as usize + 4 + index * 4);
+                    let stored = word(&self.bins, value as usize + 4 + 4);
+                    if stored & 0x8000_0000 == 0 && stored != 0 {
+                        self.free(word(&self.bins, value as usize + 4 + 8));
+                    }
+                    self.free(value);
+                }
+                self.free(list);
+            }
+            self.free(key);
+        }
+
+        /// Marks a freed cell as in use again, as when Windows gives its
+        /// room to something else.
+        pub fn reuse(&mut self, offset: u32) {
+            let at = offset as usize;
+            let size = i32::from_le_bytes(self.bins[at..at + 4].try_into().unwrap());
+            self.bins[at..at + 4].copy_from_slice(&(-size.abs()).to_le_bytes());
+        }
+
         /// Takes the last value off a key as Windows does: the count goes
         /// down by one and the value's cell is freed, and the key's list of
         /// values is left as it was.
@@ -1493,6 +1570,41 @@ mod tests {
         // A key that has lost nothing has nothing to report, whatever is
         // left over in the unused end of its list.
         assert!(hive.root().unwrap().values_removed().is_empty());
+    }
+
+    #[test]
+    fn a_deleted_key_gives_only_the_values_that_are_still_its_own() {
+        let mut b = Builder::new();
+        let kept = b.value("Path", Data::Text(r"C:\Tools\gone.exe"));
+        let taken = b.value("Publisher", Data::Text("Someone"));
+        let small = b.value("Start", Data::Dword(2));
+        let gone = b.key("Gone", WRITTEN, &[kept, taken, small], &[]);
+        let parent = b.key("Programs", 0, &[], &[]);
+        b.adopt(gone, parent);
+        b.free_key(gone);
+        // The room of one value's record has been given to something else.
+        b.reuse(taken);
+        let root = b.key("ROOT", 0, &[], &[parent]);
+        b.adopt(parent, root);
+        let hive = Hive::load(b.finish(root, 1, 1), &[]).unwrap();
+
+        let deleted = hive.deleted_keys();
+        assert_eq!(deleted.len(), 1);
+        assert_eq!(deleted[0].parent.as_deref(), Some("Programs"));
+        let names: Vec<String> = deleted[0]
+            .key
+            .values_left()
+            .into_iter()
+            .map(|value| value.name)
+            .collect();
+        assert_eq!(names, ["Path", "Start"]);
+        // A key that is there now has nothing left over to give this way.
+        assert!(hive
+            .open("Programs")
+            .unwrap()
+            .unwrap()
+            .values_left()
+            .is_empty());
     }
 
     /// 2026-01-02 03:04:05.678 UTC.

@@ -354,6 +354,26 @@ def test_the_reference_tools_own_records_can_be_set_aside(tmp_path, monkeypatch)
     assert report["records"]["theirs"] == 3
 
 
+def test_a_recovered_record_is_compared_for_being_there_and_not_by_value(tmp_path, monkeypatch):
+    mapping = json.loads(json.dumps(MAPPING))
+    mapping["references"]["ref"]["presence_only_where"] = {"deleted": True}
+    (tmp_path / "widgets.json").write_text(json.dumps(mapping), encoding="utf-8")
+    monkeypatch.setattr(harness, "MAPPINGS", tmp_path)
+    ours = [dict(row, deleted=False) for row in OURS]
+    # What the reference reads where the record's value used to be.
+    ours.append({"id": 9, "path": "c:\\gone.exe", "user": None, "deleted": True})
+    theirs = THEIRS + [{"Id": 9, "Path": "c:\\gone.exe", "Owner": "\x01\x02 left over"}]
+    report = harness.compare("widgets", "ref", ours, theirs)
+    assert report["at_parity"], report["reasons"]
+    assert report["records"]["matched"] == len(THEIRS) + 1
+    assert report["records"]["presence_only"] == 1
+    assert "values not compared (deleted is true): 1" in harness.render(report)
+    # Without the rule the same pair is a difference.
+    del mapping["references"]["ref"]["presence_only_where"]
+    (tmp_path / "widgets.json").write_text(json.dumps(mapping), encoding="utf-8")
+    assert not harness.compare("widgets", "ref", ours, theirs)["at_parity"]
+
+
 def test_services_compare_whichever_way_each_tool_writes_them():
     c = harness.COMPARATORS
     assert c["control_set"]("ROOT\\ControlSet001\\Services") == c["control_set"](1) == 1

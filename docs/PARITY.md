@@ -435,6 +435,11 @@ Services, and how it differs from RECmd's Services plugin:
   key, whether or not it configures a service. RECmd writes Disabled and
   Adapter for a key with no Start or Type value; Forensickle reports nothing
   there, because the key says nothing.
+- **Deleted records in other artifacts.** The same is done for the Amcache
+  inventories, local accounts and the task cache (see the second machine
+  under "How narrow the sample is"), with one difference: there a value of
+  a deleted key is given only where its record and its data are both still
+  unused space.
 - **Deleted services.** Both tools look through the hive's free space for
   keys Windows has deleted and not yet written over. Forensickle marks each
   with `deleted`. Such a key's values were stored apart and may have been
@@ -4550,10 +4555,14 @@ artifacts being compared a table at a time:
 
 | Result | Comparisons |
 |---|---|
-| At parity, every record found and every compared value equal | 90 |
+| At parity, every record found and every compared value equal | 94 |
 | Nothing to compare: neither tool found a record | 21 |
 | Not compared: the other tool gave nothing for what Forensickle read | 8 |
-| Below par | 7 |
+| Below par | 3 |
+
+That is how it stands since 2026-12-25. On the first run (2026-12-24) 90
+were at parity and 7 below par; four of the seven were one gap, since
+closed.
 
 The eight not compared are the ones not compared on the test machine either,
 for the reasons given in the tables above: `browser_addresses`, Chromium form
@@ -4563,14 +4572,30 @@ or plugin does not read the layout found; and `office_mru`,
 `mru_lists` and the operations of `windows_timeline`, where Forensickle found
 nothing either and the other tool wrote no file to say so.
 
-The seven below par were each followed to their cause:
+The seven below par on the first run were each followed to their cause:
 
 - `amcache` (285 records), `amcache_programs` (12), `local_accounts` (2) and
   `task_cache` (2 values): the other tool also reports keys and values that
   have been deleted and are still in a hive's unused space. Every one of
-  these was found in an unused cell of its hive. Forensickle reports what a
-  hive holds now and does not recover what was deleted from it. This is a
-  gap, and the larger one this comparison found.
+  these was found in an unused cell of its hive, and Forensickle did not
+  look there for these artifacts. It does now (2026-12-25), and all four are
+  at parity on this package:
+  - `amcache`: 1,434 of 1,434 records, 286 of them deleted. `amcache_programs`:
+    143 of 143, 12 deleted. Each deleted record is marked `deleted`. A deleted
+    record is compared for being there and not value by value: what it
+    pointed to is unused space as well, part of it written over since, and
+    the two tools differ in what they make of that. Forensickle gives a
+    value of a deleted record only where the value's record and its data
+    are both still unused space, so text that now belongs to something else
+    is not given as the record's own; the other tool gives whatever is
+    there. 233 of the deleted file records still have their path.
+  - `local_accounts`: 7 of 7 accounts, 2 of them deleted, every value equal,
+    the deleted two included: name, times, counts and flags.
+  - `task_cache`: 266 of 266 tasks, every value equal. The two security
+    descriptors had been taken off tasks that are still there. Forensickle
+    gives such a value apart, in `removed_values`, and not as if the key
+    still had it; the comparison reads it from there. A deleted task is
+    reported too and marked `deleted`; this hive holds none.
 - `event_logs` (10 of 22,285 payloads): one true-or-false value of a Group
   Policy event, stored in four bytes of which the lowest is zero and another
   is not. Forensickle calls it true and the other tool false. Which of the

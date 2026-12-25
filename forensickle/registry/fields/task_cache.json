@@ -26,6 +26,10 @@
       "description": "When that key was last written.",
       "example": "2026-03-04 09:12:44 UTC"
     },
+    "deleted": {
+      "description": "True if the record was deleted and was recovered from space the hive has not yet reused. What it pointed to may have been written over since, so its values may be missing or wrong: a lead to confirm elsewhere.",
+      "example": "false"
+    },
     "path": {
       "description": "The task's name with its folder, as `Tasks` has it.",
       "example": "\\Example\\Updater"
@@ -61,6 +65,10 @@
     "security_descriptor": {
       "description": "Who may read and run the task, as the text stored.",
       "example": "D:(A;;FA;;;BA)"
+    },
+    "removed_values": {
+      "description": "Values that were taken off the task's key and whose records are still in the hive, by name: text as text, anything else as hex. The key does not have them now. Empty where nothing was taken off.",
+      "example": "{\"SecurityDescriptor\": \"D:P(A;;FA;;;BA)\"}"
     },
     "hash": {
       "description": "The SHA-256 the service keeps of the task's file, in hex.",

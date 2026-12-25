@@ -28,7 +28,15 @@
 //!                        as stored. `date` is when the task says it was
 //!                        registered, as text
 //!   schema               the version of the task format, as a number
+//!   deleted              true for a task whose key under `Tasks` has been
+//!                        deleted and is still in the hive's unused
+//!                        space. What is read of it may have been
+//!                        written over since: a lead to corroborate
 //!   security_descriptor  who may read and run the task, as text
+//!   removed_values       values that were taken off the task's key and
+//!                        whose records are still in the hive, by name:
+//!                        text as text, anything else as hex. The key
+//!                        does not have them now
 //!   hash                 the SHA-256 the service keeps of the task's file
 //!   created, last_run, last_completed
 //!                        when the task was made, when it last started,
@@ -64,7 +72,7 @@ use std::collections::{HashMap, HashSet};
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 
-use crate::amcache::{hive_state, load_hives};
+use crate::amcache::{hive_state, load_hives, with_deleted};
 use crate::hive::{self, Hive, HiveError, Key};
 use crate::run_keys::{HiveKind, Place};
 use crate::services::{utf16, windows_folder};
@@ -75,7 +83,7 @@ pub struct TaskCache;
 
 const CACHE: &str = r"Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache";
 
-const FIELDS: [&str; 35] = [
+const FIELDS: [&str; 37] = [
     "source",
     "hive_state",
     "task_id",
@@ -83,6 +91,7 @@ const FIELDS: [&str; 35] = [
     "in_tree",
     "key_path",
     "key_last_write",
+    "deleted",
     "path",
     "uri",
     "author",
@@ -92,6 +101,7 @@ const FIELDS: [&str; 35] = [
     "version",
     "schema",
     "security_descriptor",
+    "removed_values",
     "hash",
     "created",
     "last_run",
@@ -346,10 +356,26 @@ fn tasks(hive: &Hive) -> Result<Vec<Map<String, Value>>, HiveError> {
 
     let mut seen = HashSet::new();
     if let Some(key) = cache.subkey("Tasks")? {
-        for task in key.subkeys()? {
+        for (task, deleted) in with_deleted(hive, &key, &format!(r"{CACHE}\Tasks"))? {
             let id = task.name();
             seen.insert(id.to_lowercase());
-            let values = task.values()?;
+            let values = if deleted {
+                task.values_left()
+            } else {
+                task.values()?
+            };
+            // What was taken off a key that is still there.
+            let removed: Map<String, Value> = if deleted {
+                Map::new()
+            } else {
+                task.values_removed()
+                    .into_iter()
+                    .map(|value| {
+                        let shown = value.string().unwrap_or_else(|| hex(&value.data));
+                        (value.name, json!(shown))
+                    })
+                    .collect()
+            };
             let named = |name: &str| values.iter().find(|v| v.name.eq_ignore_ascii_case(name));
             let text = |name: &str| named(name).and_then(hive::Value::string);
             let mut entry = blank(&id);
@@ -357,6 +383,10 @@ fn tasks(hive: &Hive) -> Result<Vec<Map<String, Value>>, HiveError> {
             place(&mut entry, &id);
             entry.insert("key_path".into(), json!(format!(r"{CACHE}\Tasks\{id}")));
             entry.insert("key_last_write".into(), json!(task.last_write()));
+            entry.insert("deleted".into(), json!(deleted));
+            if !removed.is_empty() {
+                entry.insert("removed_values".into(), Value::Object(removed));
+            }
             entry.insert("path".into(), json!(text("Path")));
             entry.insert("uri".into(), json!(text("URI")));
             entry.insert("author".into(), json!(text("Author")));
@@ -408,6 +438,7 @@ fn tasks(hive: &Hive) -> Result<Vec<Map<String, Value>>, HiveError> {
         if seen.insert(id.to_lowercase()) {
             let mut entry = blank(id);
             entry.insert("in_tasks".into(), json!(false));
+            entry.insert("deleted".into(), json!(false));
             place(&mut entry, id);
             entries.push(entry);
         }
@@ -574,6 +605,48 @@ mod tests {
             .fold(cache, |inner, name| b.key(name, 0, &[], &[inner]));
         let root = b.key("ROOT", 0, &[], &[key]);
         SourceFile::from_bytes(r"C:\Windows\System32\config\SOFTWARE", b.finish(root, 1, 1))
+    }
+
+    #[test]
+    fn a_deleted_task_and_a_value_taken_off_a_task_are_told_apart() {
+        let mut b = Builder::new();
+        let path = b.value("Path", Data::Text(r"\Vendor\Updater"));
+        let descriptor = b.value("SecurityDescriptor", Data::Text("D:(A;;FA;;;BA)"));
+        let updater = b.key(UPDATER, MARCH, &[path, descriptor], &[]);
+        b.remove_last_value(updater, descriptor);
+        let path = b.value("Path", Data::Text(r"\Gone"));
+        let gone = b.key(UNSEEN, MARCH, &[path], &[]);
+        let tasks = b.key("Tasks", 0, &[], &[updater]);
+        b.adopt(gone, tasks);
+        b.free_key(gone);
+        // Every key on the way says which key it is under.
+        let mut inner = b.key("TaskCache", 0, &[], &[tasks]);
+        b.adopt(tasks, inner);
+        for name in CACHE.rsplit('\\').skip(1) {
+            let outer = b.key(name, 0, &[], &[inner]);
+            b.adopt(inner, outer);
+            inner = outer;
+        }
+        let root = b.key("ROOT", 0, &[], &[inner]);
+        b.adopt(inner, root);
+        let source =
+            SourceFile::from_bytes(r"C:\Windows\System32\config\SOFTWARE", b.finish(root, 1, 1));
+
+        let entries = TaskCache.parse(&[source]).unwrap();
+        crate::assert_declared_fields("task_cache", &FIELDS, &entries);
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["task_id"], UPDATER);
+        assert_eq!(entries[0]["deleted"], false);
+        // The key does not have it now, and it is given apart.
+        assert_eq!(entries[0]["security_descriptor"], Value::Null);
+        assert_eq!(
+            entries[0]["removed_values"],
+            json!({"SecurityDescriptor": "D:(A;;FA;;;BA)"})
+        );
+        assert_eq!(entries[1]["task_id"], UNSEEN);
+        assert_eq!(entries[1]["deleted"], true);
+        assert_eq!(entries[1]["path"], r"\Gone");
+        assert_eq!(entries[1]["removed_values"], Value::Null);
     }
 
     #[test]

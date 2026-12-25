@@ -12,6 +12,7 @@
   "notes": [
     "A package in the driver store has been added to the machine. That does not mean its hardware was ever plugged in or that the driver is in use now.",
     "The inventory is a snapshot Windows takes now and then, so a package added very recently may not be listed yet.",
-    "The date and version are the ones the package states about itself. They are not when it was installed. The `key_last_write` column is closer to when Windows last recorded it."
+    "The date and version are the ones the package states about itself. They are not when it was installed. The `key_last_write` column is closer to when Windows last recorded it.",
+    "A row marked `deleted` was recovered from leftover space after Windows removed the record. Its details may be incomplete or wrong, so treat it as a lead to confirm elsewhere."
   ]
 }

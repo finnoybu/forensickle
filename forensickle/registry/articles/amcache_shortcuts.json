@@ -12,6 +12,7 @@
   "notes": [
     "A shortcut existing does not show that anyone clicked it.",
     "Only Start menu shortcuts that Windows inventoried are listed. Shortcuts on the desktop and the ones Windows makes for recently opened files are not here. For those, see LNK Files.",
-    "The `key_last_write` time is when Windows last recorded the shortcut, not when it was created or used."
+    "The `key_last_write` time is when Windows last recorded the shortcut, not when it was created or used.",
+    "A row marked `deleted` was recovered from leftover space after Windows removed the record. Its details may be incomplete or wrong, so treat it as a lead to confirm elsewhere."
   ]
 }

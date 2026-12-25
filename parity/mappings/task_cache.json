@@ -56,13 +56,17 @@
         "RECmd reads each task's key under Tasks. Forensickle also says whether the task is shown in the tree the scheduler's tools walk, and reports a task the tree names that Tasks does not have; those are not compared.",
         "RECmd gives the program a task runs. Forensickle gives every action, and the handler a task calls where it runs no program.",
         "For a task whose actions RECmd cannot read it gives an error in place of the program. Forensickle reads them, and that value is not compared.",
-        "RECmd gives a task's last result as a signed number, Forensickle as the unsigned number Windows documents. They are compared as the same 32 bits."
+        "RECmd gives a task's last result as a signed number, Forensickle as the unsigned number Windows documents. They are compared as the same 32 bits.",
+        "RECmd gives a value that was taken off a task's key and is still in the hive as if the key had it. Forensickle reports what the key has now and gives such a value apart, in removed_values; the security descriptor is compared with the one there where the key has none."
       ],
       "rewrite_theirs": {
         "Command": [
           "^Error parsing Actions binary$",
           ""
         ]
+      },
+      "fallback_ours": {
+        "SecurityDescriptor": "removed_values.SecurityDescriptor"
       }
     }
   }

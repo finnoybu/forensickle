@@ -8,6 +8,9 @@
       "key": [
         "KeyName"
       ],
+      "presence_only_where": {
+        "deleted": true
+      },
       "record_tolerance": 0.0,
       "value_tolerance": 0.0,
       "fields": {
@@ -74,8 +77,13 @@
       },
       "notes": [
         "AmcacheParser writes False where the hive records no value (HiddenArp is absent for store apps, InboxModernApp for installed programs). Forensickle reports nothing there, so those two columns are compared only where the reference says True.",
-        "InstallDateArpLastModified, InstallDateMsi, OSVersionAtInstallTime, InstallDateFromLinkFile, Type and Manufacturer were empty in every reference row seen so far: covered but unproven."
-      ]
+        "InstallDateArpLastModified, InstallDateMsi, OSVersionAtInstallTime, InstallDateFromLinkFile, Type and Manufacturer were empty in every reference row seen so far: covered but unproven.",
+        "A record recovered from the hive's unused space (deleted is true) is compared for being there and not value by value: what such a record points to may have been written over since, and each tool reads whatever is there now. Where a key has a deleted record and another of the same name, none of that key's records are compared by value.",
+        "AmcacheParser gives one row to a key that is in the hive both as it is now and as a deleted copy with the same time of last write, and fills it from the deleted copy. Forensickle reports the key as it is now. ProgramId is allowed to differ on such a record (1 of 131 on the second machine), since the deleted copy's value had been written over."
+      ],
+      "value_tolerances": {
+        "ProgramId": 0.01
+      }
     }
   }
 }

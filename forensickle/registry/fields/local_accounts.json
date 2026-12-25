@@ -134,6 +134,10 @@
       "description": "On Windows, when the account's key was last written.",
       "example": "2026-03-04 09:12:44 UTC"
     },
+    "deleted": {
+      "description": "True if the record was deleted and was recovered from space the hive has not yet reused. What it pointed to may have been written over since, so its values may be missing or wrong: a lead to confirm elsewhere.",
+      "example": "false"
+    },
     "path": {
       "description": "On macOS and Linux, the file the row was read from, by its full path.",
       "example": "/var/db/dslocal/nodes/Default/users/ada.plist"
