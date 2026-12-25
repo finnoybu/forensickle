@@ -54,6 +54,7 @@ mod process_list;
 mod process_modules;
 mod processes;
 mod shadow_copies;
+mod shadow_copy_files;
 mod system_state;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -249,6 +250,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &dns_cache::DnsCache,
     &arp_cache::ArpCache,
     &shadow_copies::ShadowCopies,
+    &shadow_copy_files::ShadowCopyFiles,
     &net_sessions::NetSessions,
     &handles::Handles,
     &wmi_persistence::WmiPersistence,

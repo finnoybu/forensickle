@@ -1,0 +1,78 @@
+{
+  "artifact_id": "shadow_copy_files",
+  "row": "One row for each of the chosen files found in each volume shadow copy.",
+  "columns": {
+    "copy_id": {
+      "description": "The shadow copy's identifier, as `volume_shadow_copies` gives it.",
+      "example": "3f2a9c1e-5b7d-4e8a-9c0b-1d2e3f4a5b6c"
+    },
+    "copy_number": {
+      "description": "The number at the end of the copy's device name.",
+      "example": "3"
+    },
+    "copy_created": {
+      "description": "When the shadow copy was made. The file is as it was at this moment.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "drive": {
+      "description": "The drive the shadow copy is of.",
+      "example": "C:"
+    },
+    "group": {
+      "description": "What kind of file it is: `registry`, `event logs`, `usage monitor` or `prefetch`.",
+      "example": "event logs"
+    },
+    "path": {
+      "description": "Where the file is on the drive.",
+      "example": "C:\\Windows\\System32\\winevt\\Logs\\Security.evtx"
+    },
+    "shadow_path": {
+      "description": "Where the file was read from: its path inside the shadow copy. A kept file is named by this path in the package, so it cannot be taken for the file on the drive.",
+      "example": "\\\\?\\GLOBALROOT\\Device\\HarddiskVolumeShadowCopy3\\Windows\\System32\\winevt\\Logs\\Security.evtx"
+    },
+    "size": {
+      "description": "The file's size in the shadow copy, in bytes.",
+      "example": "20975616"
+    },
+    "created": {
+      "description": "When the file was created, as the shadow copy has it.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "modified": {
+      "description": "When the file was last modified, as the shadow copy has it.",
+      "example": "2026-03-01 22:05:10 UTC"
+    },
+    "accessed": {
+      "description": "When the file was last accessed, as the shadow copy has it.",
+      "example": "2026-03-01 22:05:10 UTC"
+    },
+    "live_found": {
+      "description": "Whether the file is on the drive now. `false` for a file deleted since the copy was made.",
+      "example": "true"
+    },
+    "live_size": {
+      "description": "The size of the file on the drive now, in bytes. Empty if it is not there.",
+      "example": "1118208"
+    },
+    "live_modified": {
+      "description": "When the file on the drive now was last modified. Empty if it is not there.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "state": {
+      "description": "How this state of the file compares: `differs from the file now`, `not on the volume now`, `same as the file now`, or `same as in a later copy`. Two files are taken to be the same when their size and modified time are equal; their contents are not compared.",
+      "example": "differs from the file now"
+    },
+    "same_as_copy": {
+      "description": "For `same as in a later copy`: the number of the copy whose file is kept in place of this one.",
+      "example": "5"
+    },
+    "keep": {
+      "description": "`true` if this is a state of the file found nowhere else, which is kept in the package when the profile keeps this artifact's sources.",
+      "example": "true"
+    },
+    "error": {
+      "description": "Why the file's details could not be read, if they could not.",
+      "example": ""
+    }
+  }
+}

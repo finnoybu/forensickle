@@ -95,7 +95,9 @@ After the seven items above, each list was counted again against the
 tools' own lists of what they read:
 
 - **Zimmerman's tools:** 2 of 17 not covered. bstrings (strings in any
-  file) and VSCMount (reading files out of shadow copies).
+  file) and VSCMount (reading files out of shadow copies; since 2026-12-24
+  `shadow_copy_files` reads a chosen set of files out of each copy, which
+  is part of what mounting one is for and not all of it).
 - **RECmd plugins:** none.
 - **SQLECmd maps:** 33 of 73, all for other vendors' programs: Dropbox
   (11), the older Google Drive client (4), Bitdefender (4), TeraCopy (2)
@@ -117,8 +119,13 @@ Recommended for what is left, 2026-12-06. Nothing here is decided:
   `defender_support_logs` and `av_logs`; the domain role; NTFS extended
   attributes; WinGet and Chocolatey. `dpapi_keys` to stay unparsed,
   since nothing is decrypted.
-- **Later.** Worth doing, and each a project of its own: reading files
-  out of shadow copies and searching them; recovering deleted files and
+- **Later.** Worth doing, and each a project of its own: searching
+  shadow copies, and reading out of them more than the chosen files
+  `shadow_copy_files` takes (2026-12-24: the registry hives, the event
+  logs, the usage monitor's database and the prefetch files, each kept
+  where it differs from the file as it is now and from the later copies;
+  the kept files are not parsed, and the file table of a copy is not
+  read); recovering deleted files and
   carving change journal records; Dropbox, once it is
   known what its current client leaves readable; Recall, UEFI and
   catalog files.
@@ -604,7 +611,7 @@ Comet browser.
 | SumECmd | User Access Logging | Covered: `user_access_logging` |
 | WxTCmd | the Windows timeline | Covered: `windows_timeline` |
 | bstrings | strings in any file | Not covered |
-| VSCMount | mounts shadow copies, to read files out of them | Not covered. `volume_shadow_copies` lists the copies a machine has; nothing is read out of them |
+| VSCMount | mounts shadow copies, to read files out of them | Covered in part. `volume_shadow_copies` lists the copies a machine has, and `shadow_copy_files` reads a chosen set of files out of each without mounting it, keeping the states that differ from the file as it is now. Any other file in a copy is not reached |
 | rla | replays a hive's transaction logs | Covered: every registry artifact does this as it reads |
 
 Hasher, TimeApp, iisGeolocate, XWFIM and the Explorer programs (Timeline,
