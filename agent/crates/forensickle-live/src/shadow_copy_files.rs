@@ -104,6 +104,7 @@ const FIELDS: [&str; 18] = [
 
 /// What is looked for: the kind, and a path from the top of the volume.
 /// A `*` stands for any run of characters in one name.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 const WANTED: [(&str, &str); 26] = [
     ("registry", r"Windows\System32\config\SYSTEM"),
     ("registry", r"Windows\System32\config\SYSTEM.LOG*"),
@@ -225,6 +226,7 @@ fn copies_of(listed: &[Value]) -> Vec<Copy> {
 /// Whether `name` is matched by `pattern`, in which a `*` stands for any
 /// run of characters. Letters match whatever their case, as Windows
 /// names do.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn matches(pattern: &str, name: &str) -> bool {
     let (pattern, name) = (pattern.to_lowercase(), name.to_lowercase());
     let mut parts = pattern.split('*');
@@ -248,6 +250,7 @@ fn matches(pattern: &str, name: &str) -> bool {
 
 /// The files under `root` a pattern names, each as its path from `root`
 /// in the names the folders really have.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn found_under(root: &Path, pattern: &str) -> Vec<String> {
     let mut reached = vec![String::new()];
     let names: Vec<&str> = pattern.split('\\').collect();
@@ -280,6 +283,7 @@ fn found_under(root: &Path, pattern: &str) -> Vec<String> {
 }
 
 /// A file's size and its modified time, if it can be asked.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn size_and_time(path: &Path) -> Option<(u64, Option<i64>)> {
     let metadata = std::fs::metadata(path).ok()?;
     metadata.is_file().then(|| {
@@ -297,6 +301,7 @@ fn size_and_time(path: &Path) -> Option<(u64, Option<i64>)> {
 /// one to keep. The copies are gone through from the latest made to the
 /// earliest, so that of several copies holding the same state of a file
 /// the latest is the one kept.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn survey(copies: &[Copy]) -> Vec<Value> {
     let mut order: Vec<&Copy> = copies.iter().collect();
     order.sort_by_key(|copy| std::cmp::Reverse((copy.created, copy.number)));
@@ -427,6 +432,9 @@ mod tests {
         assert!(!matches("a*c*e", "abde"));
     }
 
+    // The paths are written with backslashes, which only Windows takes
+    // for folders.
+    #[cfg(windows)]
     #[test]
     fn only_a_state_of_a_file_not_held_elsewhere_is_kept() {
         let (live, older, newer) = (volume("live"), volume("older"), volume("newer"));
