@@ -957,7 +957,7 @@ into `var/demo/venv` on the first run and writes only under `var/demo/`.
 ## Roadmap
 
 1. **Windows standalone collector.** Largely in place: locked files, the
-   NTFS artifacts, and 227 of 233 Windows artifacts parsed, each compared
+   NTFS artifacts, and 238 of 244 Windows artifacts parsed, each compared
    with Zimmerman's tools or Velociraptor where one could be run. What is
    left: the six artifacts not yet parsed, live registry reads, an
    installer, and the gaps listed in [COVERAGE.md](COVERAGE.md).
