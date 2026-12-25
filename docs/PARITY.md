@@ -4258,7 +4258,10 @@ beside the artifacts that read particular keys and say what they mean.
   `00 00 01 00`: EvtxECmd reads the first byte and says False; Windows
   itself, asked with `wevtutil`, says true, and so does Forensickle. On
   the test machine 2 of 61,863 compared payloads differ for this reason,
-  and the comparison allows one in ten thousand for it.
+  and on a second machine 10 of 22,285. There the Group Policy log was
+  read with `wevtutil` too: it holds 1,237 of these values, and Windows
+  shows every one as Forensickle does. The comparison allows one payload
+  in a thousand for it.
 
 ### What an event is (`event_logs`)
 
@@ -4555,14 +4558,15 @@ artifacts being compared a table at a time:
 
 | Result | Comparisons |
 |---|---|
-| At parity, every record found and every compared value equal | 94 |
+| At parity, every record found and every compared value equal | 95 |
 | Nothing to compare: neither tool found a record | 21 |
 | Not compared: the other tool gave nothing for what Forensickle read | 8 |
-| Below par | 3 |
+| Below par | 2 |
 
 That is how it stands since 2026-12-25. On the first run (2026-12-24) 90
 were at parity and 7 below par; four of the seven were one gap, since
-closed.
+closed, and a fifth (`event_logs`) was found to be the other tool's reading
+and not a fault, which the comparison now allows for.
 
 The eight not compared are the ones not compared on the test machine either,
 for the reasons given in the tables above: `browser_addresses`, Chromium form
@@ -4598,8 +4602,10 @@ The seven below par on the first run were each followed to their cause:
     reported too and marked `deleted`; this hive holds none.
 - `event_logs` (10 of 22,285 payloads): one true-or-false value of a Group
   Policy event, stored in four bytes of which the lowest is zero and another
-  is not. Forensickle calls it true and the other tool false. Which of the
-  two Windows itself shows has not been checked.
+  is not. Forensickle calls it true and the other tool false. Windows
+  itself, asked with `wevtutil` for the same log (2026-12-25), shows true:
+  all 1,237 of that log's values are shown as Forensickle shows them. Not a
+  fault, and the comparison now allows for it.
 - `prefetch` (1 of 242): the program's path. The other tool takes the first
   file of that name the prefetch file lists and says the path does not match
   the file's hash; Forensickle takes the one whose path does. Not a fault.
