@@ -445,6 +445,14 @@ fn project(
     Ok(())
 }
 
+/// Whether this is the small file Office writes beside a document while
+/// it is open, naming who has it open. It carries the document's
+/// extension and is no document, so it is passed over without an error.
+fn owner_file(path: &str, data: &[u8]) -> bool {
+    let name = path.rsplit(['\\', '/']).next().unwrap_or(path);
+    name.starts_with("~$") && data.len() <= 512
+}
+
 impl Parser for OfficeMacros {
     fn artifact_id(&self) -> &'static str {
         "office_macros"
@@ -494,7 +502,7 @@ impl Parser for OfficeMacros {
                 if let Err(why) = read {
                     entries.push(failed(Some("compound_file"), why));
                 }
-            } else if !data.is_empty() {
+            } else if !data.is_empty() && !owner_file(&source.original_path, &data) {
                 // Neither kind of document: a file with a document's
                 // name that is something else is worth telling.
                 entries.push(failed(
@@ -781,6 +789,15 @@ mod tests {
                 ),
             ]
         );
+        // The file Office keeps beside an open document is no document
+        // and is no error either.
+        let mut owner = vec![3u8];
+        owner.extend(b"ada");
+        owner.resize(162, 0x20);
+        let beside = OfficeMacros
+            .parse(&[SourceFile::from_bytes(r"C:\x\~$Normal.dotm", owner)])
+            .unwrap();
+        assert!(beside.is_empty());
         assert_eq!(entries[0]["module"], "Gone");
         assert_eq!(entries[0]["project"], "Broken");
         assert_eq!(
