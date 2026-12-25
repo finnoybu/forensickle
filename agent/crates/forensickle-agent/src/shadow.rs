@@ -498,7 +498,15 @@ fn read_from<R: Read + Seek>(
                 match survey.place(*number, &held.path.to_lowercase()) {
                     Some((place, is_now)) => {
                         from_copy |= !is_now;
-                        places.push((held.path.as_str(), place));
+                        // The path as the volume's own file spells it, where
+                        // that file is in the package: an entry names the
+                        // file it is from, and the same entry from a copy
+                        // must not look different for the path's letter case.
+                        let spelled = survey
+                            .from_volume
+                            .get(&held.path.to_lowercase())
+                            .map_or(held.path.as_str(), |(written, _)| written.as_str());
+                        places.push((spelled, place));
                     }
                     None => made.not_in_package += 1,
                 }
@@ -661,7 +669,12 @@ mod tests {
                 "results/hosts_file.json",
                 &json!({
                     "entries": [],
-                    "source_files": [{"original_path": HOSTS, "package_path": "sources/now/hosts"}],
+                    // Spelled as the collector spells the Windows folder,
+                    // which is not how a shadow copy's path spells it.
+                    "source_files": [{
+                        "original_path": HOSTS.replace("Windows", "WINDOWS"),
+                        "package_path": "sources/now/hosts",
+                    }],
                 })
                 .to_string(),
             );
