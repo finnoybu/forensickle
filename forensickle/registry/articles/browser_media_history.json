@@ -12,7 +12,7 @@
   "notes": [
     "Play time is the time the page spent playing. It does not show a person was watching or listening.",
     "Titles, artists and albums are whatever the page supplied. Many pages give none, and those columns are then empty.",
-    "Firefox and Safari are not covered. On a Mac, Arc and Vivaldi keep the same file and are read too. Their rows have `arc` or `vivaldi` in the `browser` column.",
+    "Firefox and Safari are not covered. On a Mac, Vivaldi keeps the same file and is read too. Its rows have `vivaldi` in the `browser` column.",
     "A browser profile with no such database gives no rows. A database that could not be read gives one row saying why in `error`.",
     "On Linux the same files are read from each browser's folder under `~/.config` (Firefox's under `~/.mozilla` or `~/.config/mozilla`), and from the folders a browser installed as a snap or from Flathub keeps them in. Chromium's rows have `chromium` in the `browser` column."
   ]

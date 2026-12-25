@@ -7,7 +7,7 @@
       "example": "C:\\Users\\ada\\AppData\\Local\\Google\\Chrome\\User Data\\Default\\Session Storage"
     },
     "browser": {
-      "description": "The browser, told from the path: `chrome`, `edge`, `brave`, `opera`, `vivaldi`, `arc` (on macOS only) or `chromium` (on Linux only). Empty where the path is not one it recognises.",
+      "description": "The browser, told from the path: `chrome`, `edge`, `brave`, `opera`, `vivaldi` or `chromium` (on Linux only). Empty where the path is not one it recognises.",
       "example": "chrome"
     },
     "profile": {

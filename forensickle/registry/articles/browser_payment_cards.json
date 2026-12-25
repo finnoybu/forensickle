@@ -14,7 +14,7 @@
     "Last four digits, network and bank are shown only for cards that came from the person's account. Use counts and dates are shown only for cards saved in the browser.",
     "A card being here shows it was saved or synced. It does not show a purchase was made.",
     "The name on a card need not be the name of the person who uses the machine.",
-    "On a Mac, Arc and Vivaldi keep the same file and are read too. Their rows have `arc` or `vivaldi` in the `browser` column.",
+    "On a Mac, Vivaldi keeps the same file and is read too. Its rows have `vivaldi` in the `browser` column.",
     "On Linux the same files are read from each browser's folder under `~/.config` (Firefox's under `~/.mozilla` or `~/.config/mozilla`), and from the folders a browser installed as a snap or from Flathub keeps them in. Chromium's rows have `chromium` in the `browser` column."
   ]
 }

@@ -3,7 +3,7 @@
   "row": "One row for each extension installed in a browser profile.",
   "columns": {
     "browser": {
-      "description": "The browser the row is from, worked out from the file's folder: `chrome`, `edge`, `brave`, `opera` or `firefox`, and on macOS also `arc`, `vivaldi` or `safari`. On Linux also `chromium` or `vivaldi`.",
+      "description": "The browser the row is from, worked out from the file's folder: `chrome`, `edge`, `brave`, `opera` or `firefox`, and on macOS also `vivaldi` or `safari`. On Linux also `chromium` or `vivaldi`.",
       "example": "chrome"
     },
     "profile": {

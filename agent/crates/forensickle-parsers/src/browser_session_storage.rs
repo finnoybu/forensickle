@@ -1,7 +1,7 @@
 //! What pages kept in a Chromium browser's session storage: the values a
 //! page's scripts set with `sessionStorage`, which live as long as the
 //! tab and which the browser writes to disk so that a tab can be
-//! restored. Chrome, Edge, Brave, Opera, Arc and Vivaldi keep it the
+//! restored. Chrome, Edge, Brave, Opera and Vivaldi keep it the
 //! same way, in a LevelDB store named `Session Storage` in each profile
 //! (see `leveldb` and `web_storage`). What is there is what pages were
 //! open lately and what they were doing: a shopping basket, a form half

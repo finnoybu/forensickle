@@ -3,7 +3,7 @@
   "row": "One row for each page a site picture was shown for, and one for each picture kept for no page still listed.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to, from its folder: `chrome`, `edge`, `brave`, `opera`, `firefox`, or on macOS `arc`, `vivaldi` or `safari`. On Linux also `chromium` or `vivaldi`.",
+      "description": "The browser the file belongs to, from its folder: `chrome`, `edge`, `brave`, `opera`, `firefox`, or on macOS `vivaldi` or `safari`. On Linux also `chromium` or `vivaldi`.",
       "example": "chrome"
     },
     "profile": {

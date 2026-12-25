@@ -3,7 +3,7 @@
   "row": "One row for each bookmark, folder or separator in each bookmarks file, backup copies included.",
   "columns": {
     "browser": {
-      "description": "The browser the file belongs to, told from its path, such as `chrome`, `edge`, `brave`, `opera`, `firefox`, or on macOS `arc`, `vivaldi` or `safari`. On Linux also `chromium` or `vivaldi`.",
+      "description": "The browser the file belongs to, told from its path, such as `chrome`, `edge`, `brave`, `opera`, `firefox`, or on macOS `vivaldi` or `safari`. On Linux also `chromium` or `vivaldi`.",
       "example": "chrome"
     },
     "profile": {

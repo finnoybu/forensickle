@@ -77,7 +77,7 @@ const FIELDS: [&str; COUNT] = {
 
 /// Where each browser keeps its caches on a Mac, under a person's home
 /// folder. The folders in it are its profiles.
-const MAC_CHROMIUM: [(&str, &str); 18] = [
+const MAC_CHROMIUM: [(&str, &str); 17] = [
     ("Library/Caches/Google/Chrome", "Chrome"),
     ("Library/Caches/Google/Chrome Beta", "Chrome Beta"),
     ("Library/Caches/Google/Chrome Dev", "Chrome Dev"),
@@ -104,7 +104,6 @@ const MAC_CHROMIUM: [(&str, &str); 18] = [
         "Opera Developer",
     ),
     ("Library/Caches/Vivaldi", "Vivaldi"),
-    ("Library/Caches/Arc/User Data", "Arc"),
 ];
 const MAC_FIREFOX: [&str; 1] = ["Library/Caches/Firefox/Profiles"];
 

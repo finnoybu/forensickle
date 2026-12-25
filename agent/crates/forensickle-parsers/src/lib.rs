@@ -583,7 +583,6 @@ static PARSERS: &[&dyn Parser] = &[
     &browser::Chromium("edge_history"),
     &browser::Chromium("brave_history"),
     &browser::Chromium("opera_history"),
-    &browser::Chromium("arc_history"),
     &browser::Chromium("vivaldi_history"),
     &browser::Firefox,
     &browser::Safari,

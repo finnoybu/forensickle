@@ -2,7 +2,7 @@
   "artifact_id": "browser_suggestions",
   "summary": "What a browser learned from the address bar: things typed and the pages they led to, how often, and the sites shown on the new tab page.",
   "what": [
-    "As you type in the address bar, the browser offers to finish what you are typing. To do that well it remembers what you typed before and where you ended up. Chrome, Edge, Brave and Opera, and Arc and Vivaldi on a Mac, keep three records for this in each browser profile: the suggestions you picked, a tally of where each bit of typed text did and did not lead, and the list of sites shown on the new tab page.",
+    "As you type in the address bar, the browser offers to finish what you are typing. To do that well it remembers what you typed before and where you ended up. Chrome, Edge, Brave and Opera, and Vivaldi on a Mac, keep three records for this in each browser profile: the suggestions you picked, a tally of where each bit of typed text did and did not lead, and the list of sites shown on the new tab page.",
     "Forensickle reads all three and gives you one row for each entry in them, and the `record` column says which it is. A row can show the text typed, the page it led to, how many times, and when it was last used. On a Mac, the sites on Safari's start page are included as well."
   ],
   "why": [

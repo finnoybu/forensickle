@@ -3,7 +3,7 @@
   "row": "One row for each page of each tab: the page a tab was showing and, where the browser keeps them, the pages gone back and forward through in it.",
   "columns": {
     "browser": {
-      "description": "The browser, told from the path: `chrome`, `edge`, `brave`, `opera`, `firefox` or, on macOS, `arc`, `vivaldi` or `safari`. On Linux also `chromium` or `vivaldi`.",
+      "description": "The browser, told from the path: `chrome`, `edge`, `brave`, `opera`, `firefox` or, on macOS, `vivaldi` or `safari`. On Linux also `chromium` or `vivaldi`.",
       "example": "chrome"
     },
     "profile": {

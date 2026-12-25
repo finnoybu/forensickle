@@ -2,7 +2,7 @@
   "artifact_id": "browser_favicons",
   "summary": "The small site icons a browser saves, listed against the pages they were shown for. They are stored apart from the history, so they can name pages the history no longer has.",
   "what": [
-    "A favicon is the small picture a website shows on its browser tab and beside its bookmarks. Browsers save these icons so they do not have to fetch them again, and they keep a note of which pages each icon belongs to. Chrome, Edge, Brave, Opera and Firefox all do this, and so do Arc, Vivaldi and Safari on a Mac.",
+    "A favicon is the small picture a website shows on its browser tab and beside its bookmarks. Browsers save these icons so they do not have to fetch them again, and they keep a note of which pages each icon belongs to. Chrome, Edge, Brave, Opera and Firefox all do this, and so do Vivaldi and Safari on a Mac.",
     "Forensickle reads each browser's store of icons and gives you one row for each page an icon was shown for, with the page's address, where the icon came from and when it was last fetched. An icon kept for no page still listed gets a row too."
   ],
   "why": [

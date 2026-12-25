@@ -2,8 +2,8 @@
 
 `docs/COVERAGE.md` says what the reference tools read on Windows that
 Forensickle does not. This says the same for macOS: every macOS artifact
-of eight tools and collections, one by one, against the 214 artifacts
-Forensickle has for macOS, 212 of them read by a parser.
+of eight tools and collections, one by one, against the 213 artifacts
+Forensickle has for macOS, 211 of them read by a parser.
 
 Inventoried 2026-12-11 from each project's public repository as it stood
 that day: Velociraptor (release v0.77.4, and its artifact exchange),
@@ -52,7 +52,7 @@ Each item is one of:
 | mac_apt plugins for macOS (58) | 53 | 0 | 0 | 5 | 0 |
 | osquery tables that a Mac has (158) | 89 | 0 | 3 | 36 | 30 |
 | UAC artifacts for macOS (231) | 89 | 1 | 2 | 117 | 22 |
-| Aftermath modules (33) | 28 | 0 | 0 | 2 | 3 |
+| Aftermath modules (33) | 27 | 0 | 0 | 3 | 3 |
 | APOLLO databases a Mac has (14) | 14 | 0 | 0 | 0 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 89 | 1 | 1 | 96 | 14 |
 
@@ -64,11 +64,11 @@ not read; an item covered in part is counted as covered.
 
 What the counts say:
 
-- **Two hundred and twelve artifacts are covered,** 53 of them the
-  AI tool artifacts and 159 the rest: `process_list`,
-  `network_connections`, `hosts_file`, the history of eight browsers
+- **Two hundred and eleven artifacts are covered,** 53 of them the
+  AI tool artifacts and 158 the rest: `process_list`,
+  `network_connections`, `hosts_file`, the history of seven browsers
   (`chrome_history`, `edge_history`, `brave_history`, `opera_history`,
-  `arc_history`, `vivaldi_history`,
+  `vivaldi_history`,
   `firefox_history`, `safari_history`), `launch_agents`,
   `launch_daemons`, `installed_apps`, `launch_services`,
   `launchpad_items`, `spotlight_app_list`, `code_signatures`,
@@ -267,7 +267,7 @@ In the order they are proposed:
    Safari, whose files are its own: its cookies, bookmarks and reading
    list, tabs, extensions, site pictures and the sites of its start
    page are read into the same artifacts. Safari keeps saved sign-ins,
-   addresses and cards in the keychain and not in files. Arc, Vivaldi and
+   addresses and cards in the keychain and not in files. Vivaldi and
    the trial channels of Chrome, Edge and Brave are read from their
    own folders (2026-12-14). OneDrive and Google Drive are read by
    the parsers written for Windows (`onedrive_files`, `onedrive_logs`,
@@ -464,7 +464,7 @@ evidence on a Mac. The process list it compares with is its own
 | `Generic.Network.InterfaceAddresses` | Covered: `network_interfaces` |
 | `Generic.Client.Info` | Covered: `system_info` |
 | `Generic.Applications.Chrome.Cache` | Covered: `browser_cache` |
-| `Generic.Applications.Chrome.SessionStorage` | Covered: `browser_session_storage` (2026-12-21), each value of each tab's map with its session and site, for Chrome, Edge, Brave, Opera, Arc and Vivaldi |
+| `Generic.Applications.Chrome.SessionStorage` | Covered: `browser_session_storage` (2026-12-21), each value of each tab's map with its session and site, for Chrome, Edge, Brave, Opera and Vivaldi |
 | `Generic.System.EfiSignatures` | Not covered |
 
 Out of scope:
@@ -523,7 +523,7 @@ Every plugin that reads a Mac. Its two for phones (`ios_apps`,
 |---|---|
 | `airport_preferences` | Covered in part: `network_history`. The Wi-Fi agent's own preference file is not named |
 | `autostart` | Covered in part: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items`. The other places it looks are in the Velociraptor table above, under `Detection.Autoruns` |
-| `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read too (`browser_suggestions`, `browser_sessions`, `browser_extensions`). Arc and Vivaldi are read too (`arc_history`, `vivaldi_history`); Island is not named |
+| `chrome` | Covered: `chrome_history`, `brave_history`, `edge_history`, `opera_history`. History, downloads and searches. Its top sites, sessions and extensions are read too (`browser_suggestions`, `browser_sessions`, `browser_extensions`). Vivaldi is read too (`vivaldi_history`); Arc and Island are not named |
 | `firefox` | Covered: `firefox_history`, and its extensions (`browser_extensions`) |
 | `safari` | Covered: `safari_history` for history and downloads, and Safari's part of `browser_bookmarks` (with the reading list), `browser_suggestions` (the sites of its start page), `browser_extensions`, `browser_sessions` (closed tabs and windows, tab groups, tabs on other devices) and `browser_cookies`. The last session is read where Safari still writes it, which the test Mac's does not |
 | `fsevents` | Covered: `fsevents`. Read on the test Mac 2026-12-14: 2,085 files, 5.58 million changes, none that could not be read |
@@ -770,7 +770,7 @@ Out of scope:
 | `LaunchItems`, `Cron`, `LoginItems` | Covered: `launch_agents`, `launch_daemons`, `cron_jobs`, `login_items` |
 | `BTM` | Covered: `login_items` |
 | `SystemRecon` | Covered: `system_info` |
-| `Arc` | Covered: `arc_history` |
+| `Arc` | Not covered: Arc is no longer developed, and its history was dropped on 2026-12-25 |
 | `Slack` | Not covered |
 | `ProvenanceTracking` | Covered: `exec_policy` |
 | `ConfigurationProfiles` | Covered: `configuration_profiles`, `managed_preferences` |

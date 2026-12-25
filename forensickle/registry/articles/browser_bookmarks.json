@@ -2,7 +2,7 @@
   "artifact_id": "browser_bookmarks",
   "summary": "The pages a person chose to save in their browser, with the folders they filed them in and when each was added. Older copies can still hold bookmarks deleted since.",
   "what": [
-    "A bookmark is a page someone asked the browser to remember. Chrome, Edge, Brave and Opera, and Arc and Vivaldi on a Mac, keep a profile's bookmarks in a file named `Bookmarks`, with the copy from before the last change beside it as `Bookmarks.bak`. Firefox keeps bookmarks in its history database and saves backup copies every so often. On a Mac, Safari keeps its bookmarks and its reading list together in one file.",
+    "A bookmark is a page someone asked the browser to remember. Chrome, Edge, Brave and Opera, and Vivaldi on a Mac, keep a profile's bookmarks in a file named `Bookmarks`, with the copy from before the last change beside it as `Bookmarks.bak`. Firefox keeps bookmarks in its history database and saves backup copies every so often. On a Mac, Safari keeps its bookmarks and its reading list together in one file.",
     "Forensickle reads those files and gives you one row for each bookmark, folder and separator in each of them, backups included. A row shows the name, the address, the folders it sits in and when it was added."
   ],
   "why": [

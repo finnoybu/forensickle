@@ -3,7 +3,7 @@
   "row": "One row for each thing kept in a browser's cache, for every browser profile.",
   "columns": {
     "browser": {
-      "description": "The browser, such as `Chrome`, `Edge`, `Brave`, `Opera`, `Vivaldi`, `Arc`, `Chromium` or `Firefox`, with its channel where it is not the ordinary one, as in `Chrome Beta`.",
+      "description": "The browser, such as `Chrome`, `Edge`, `Brave`, `Opera`, `Vivaldi`, `Chromium` or `Firefox`, with its channel where it is not the ordinary one, as in `Chrome Beta`.",
       "example": "Chrome"
     },
     "profile": {

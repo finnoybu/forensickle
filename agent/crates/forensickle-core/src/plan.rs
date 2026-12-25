@@ -238,7 +238,6 @@ const MACOS_STANDARD_EXTRA: &[&str] = &[
     "brave_history",
     "opera_history",
     "firefox_history",
-    "arc_history",
     "vivaldi_history",
     "browser_extensions",
     "system_log",

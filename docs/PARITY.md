@@ -1555,7 +1555,7 @@ where they were: 11,619 things in 1.5 seconds, none with an error.
   with the entries, so it was compared by script.
 - **A newer Chromium keeps the hash of what an answer depended on in a
   new form.** The old form is read too, on made-up data only.
-- **Not seen on a real machine**: Arc and Vivaldi, which were not
+- **Not seen on a real machine**: Vivaldi, which was not
   installed, a Firefox entry encrypted by the browser (said to be so and
   not read), and Firefox entries from before version 4.
 - **Not read**: Safari's cache, the layout Chromium uses on Windows, and

@@ -2,7 +2,7 @@
   "artifact_id": "browser_session_storage",
   "display_name": "Browser Session Storage",
   "category": "Web Activity",
-  "description": "What pages kept in a Chromium browser's session storage: the values a page's scripts set for the life of a tab, which the browser writes to disk so that a tab can be restored. For each value, the site, the browsing session and the tab's map it belongs to, as the store last had it. What is there is what pages were open lately and what they were doing: a basket, a form half filled, a token, the step of a sign-in. Chrome, Edge, Brave, Opera, Arc and Vivaldi; on Linux, Chrome, Edge, Brave, Opera and Vivaldi.",
+  "description": "What pages kept in a Chromium browser's session storage: the values a page's scripts set for the life of a tab, which the browser writes to disk so that a tab can be restored. For each value, the site, the browsing session and the tab's map it belongs to, as the store last had it. What is there is what pages were open lately and what they were doing: a basket, a form half filled, a token, the step of a sign-in. Chrome, Edge, Brave, Opera and Vivaldi; on Linux, Chrome, Edge, Brave, Opera and Vivaldi.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -20,7 +20,6 @@
     },
     "macos": {
       "source_paths": [
-        "~/Library/Application Support/Arc/User Data/*/Session Storage/*",
         "~/Library/Application Support/BraveSoftware/Brave-Browser-Beta/*/Session Storage/*",
         "~/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/*/Session Storage/*",
         "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Session Storage/*",
