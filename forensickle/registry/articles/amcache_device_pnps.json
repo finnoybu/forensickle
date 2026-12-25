@@ -13,6 +13,7 @@
     "One physical device can appear as several rows, one for each of its functions. The `container_id` column ties them together and matches Amcache Device Containers.",
     "This is an inventory, not a history of connections. It does not list each time a device was plugged in.",
     "The time on a row is when Windows last wrote that record. Install dates are in their own columns where Windows recorded them.",
-    "Expect many rows for ordinary internal hardware. Most of the table describes the computer itself."
+    "Expect many rows for ordinary internal hardware. Most of the table describes the computer itself.",
+    "A row marked `deleted` was recovered from leftover space after Windows removed the record. Its details may be incomplete or wrong, so treat it as a lead to confirm elsewhere."
   ]
 }

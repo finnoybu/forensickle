@@ -13,6 +13,7 @@
     "This is a list of programs that were installed or found, not of programs that were used. For signs of use, see Prefetch or Background Activity Moderator.",
     "Windows refreshes the inventory now and then, so a program installed very recently may be missing, and one removed recently may still be listed.",
     "The several install date columns come from different sources and often disagree a little.",
-    "A program that is a single file copied onto the machine, with no installer, will usually not appear here. Its file may still appear in Amcache Files."
+    "A program that is a single file copied onto the machine, with no installer, will usually not appear here. Its file may still appear in Amcache Files.",
+    "A row marked `deleted` was recovered from leftover space after Windows removed the record. Its details may be incomplete or wrong, so treat it as a lead to confirm elsewhere."
   ]
 }

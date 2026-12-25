@@ -1198,6 +1198,11 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
     # out what they did not look for; with it, a value Forensickle reports
     # where the reference has none is a difference.
     blank_must_match = ref.get("blank_is_blank", [])
+    # Forensickle's records whose values are not compared, only that the
+    # record is there: {"field": value}. For a record recovered from space
+    # a file no longer uses, where what it pointed to may have been written
+    # over since and each tool reads whatever is there now.
+    presence_only: dict = ref.get("presence_only_where", {})
     for name, named in (("value_tolerances", field_tolerances),
                         ("blank_is_blank", [] if blank_must_match == "all" else blank_must_match)):
         unknown = sorted(f for f in named if not fields.get(f))
@@ -1331,6 +1336,17 @@ def compare(artifact: str, reference: str, ours: list[dict], theirs: list[dict])
             "excluded_theirs": excluded,
             "excluded_ours": excluded_ours,
         }
+        if presence_only:
+            def only_presence(row: dict) -> bool:
+                return all(lookup(row, f) == v for f, v in presence_only.items())
+            # Where a key has such a record and others, which of them the
+            # reference's rows answer to cannot be told, so none of that
+            # key's pairs are compared by value.
+            unsure = {k for k, rows in mine.items() if any(only_presence(r) for r in rows)}
+            held = [(a, b) for a, b in pairs if key_of(a, False) not in unsure]
+            result["records"]["presence_only"] = len(pairs) - len(held)
+            result["records"]["presence_only_where"] = presence_only
+            pairs = held
         for field in covered:
             mode = modes.get(field, "text")
             if mode == "skip" or field in key_fields:
@@ -1417,6 +1433,9 @@ def render(r: dict) -> str:
                     f" ({100 * (1 - rec['missed_fraction']):.1f}% of theirs)"]
         out.append(f"  only in ours {rec['only_ours']}, only in theirs {rec['only_theirs']}"
                    f" (allowed: {100 * rec['tolerance']:.1f}%)")
+        if "presence_only" in rec:
+            where = ", ".join(f"{f} is {json.dumps(v)}" for f, v in rec["presence_only_where"].items())
+            out.append(f"  matched and their values not compared ({where}): {rec['presence_only']}")
         # Both are always said, none included: what was left out of a
         # comparison is part of what it found.
         out.append(f"  left out by the mapping before comparing: {rec.get('excluded_ours', 0)} of Forensickle's "

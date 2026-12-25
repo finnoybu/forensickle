@@ -7,6 +7,9 @@
       "key": [
         "KeyName"
       ],
+      "presence_only_where": {
+        "deleted": true
+      },
       "record_tolerance": 0.0,
       "value_tolerance": 0.0,
       "fields": {
@@ -71,7 +74,8 @@
         "AmcacheParser writes False or 0 where the hive records no value; Forensickle reports nothing there. Those columns are compared only where the reference holds a real value (true_only, nonzero).",
         "AmcacheParser writes the key's last-write time to the second.",
         "Sha256 and Description were empty in every reference row seen so far. A registry value Forensickle does not name is kept under 'other'.",
-        "Windows sometimes stores a version string where the link date belongs. AmcacheParser writes 0001-01-01 for those; Forensickle reports no link_date and keeps the stored text in link_date_text."
+        "Windows sometimes stores a version string where the link date belongs. AmcacheParser writes 0001-01-01 for those; Forensickle reports no link_date and keeps the stored text in link_date_text.",
+        "A record recovered from the hive's unused space (deleted is true) is compared for being there and not value by value: what such a record points to may have been written over since, and each tool reads whatever is there now. Where a key has a deleted record and another of the same name, none of that key's records are compared by value."
       ],
       "csv": "*_Amcache_*FileEntries.csv"
     }

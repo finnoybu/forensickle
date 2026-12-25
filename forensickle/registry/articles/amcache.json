@@ -13,6 +13,7 @@
     "A row shows that Windows saw the file. It is not proof by itself that the program was run. For signs of a program being started, see Prefetch and UserAssist.",
     "The time on a row is when Windows last wrote that record. It is not reliably the time the program ran.",
     "For a large file Windows fingerprints only the first part of it, about 31 megabytes, so the hash will not match one taken of the whole file.",
-    "Versions of Windows before Windows 10 version 1709 kept this inventory in a different layout, which is not read yet."
+    "Versions of Windows before Windows 10 version 1709 kept this inventory in a different layout, which is not read yet.",
+    "A row marked `deleted` was recovered from leftover space after Windows removed the record. Its details may be incomplete or wrong, so treat it as a lead to confirm elsewhere."
   ]
 }

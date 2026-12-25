@@ -14,6 +14,10 @@
       "description": "When the package's registry key was last written.",
       "example": "2026-03-04 09:12:44 UTC"
     },
+    "deleted": {
+      "description": "True if the record was deleted and was recovered from space the hive has not yet reused. What it pointed to may have been written over since, so its values may be missing or wrong: a lead to confirm elsewhere.",
+      "example": "false"
+    },
     "inf": {
       "description": "The package's setup file (INF).",
       "example": "oem12.inf"
