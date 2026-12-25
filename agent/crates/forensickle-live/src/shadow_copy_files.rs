@@ -568,6 +568,7 @@ mod tests {
 
     /// Writes a file under `root` with a modified time `seconds` after a
     /// fixed moment.
+    #[cfg_attr(not(windows), allow(dead_code))]
     fn put(root: &Path, relative: &str, contents: &[u8], seconds: u64) {
         let path = root.join(relative);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -589,6 +590,7 @@ mod tests {
     }
 
     /// A hive's first block, with the sequence number given.
+    #[cfg_attr(not(windows), allow(dead_code))]
     fn hive(sequence: u32) -> Vec<u8> {
         let mut block = vec![0u8; 512];
         block[..4].copy_from_slice(b"regf");
@@ -597,6 +599,8 @@ mod tests {
         block
     }
 
+    // Written by paths with backslashes: Windows only, as above.
+    #[cfg(windows)]
     #[test]
     fn a_hive_is_told_apart_by_what_it_says_of_itself() {
         let (live, older, newer) = (
@@ -663,6 +667,8 @@ mod tests {
         assert_eq!(from_top("notes.txt"), None);
     }
 
+    // Written by paths with backslashes: Windows only, as above.
+    #[cfg(windows)]
     #[test]
     fn what_a_profile_asks_for_is_looked_for_in_every_copy_as_well() {
         let (live, older) = (volume("asked-live"), volume("asked-older"));
