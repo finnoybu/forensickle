@@ -41,6 +41,7 @@ mod linux_cloud_agents;
 mod linux_cloud_init;
 mod linux_network_hooks;
 mod linux_sysctl;
+mod linux_remote_desktop;
 mod linux_tunnels;
 mod linux_udev;
 mod linux_web_logs;
@@ -866,6 +867,7 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_web_logs::WebServerLogs,
     &linux_cloud_agents::CloudAgents,
     &linux_tunnels::Tunnels,
+    &linux_remote_desktop::RemoteDesktopTools,
     &vscode_extensions::VsCodeExtensions,
     &ai_agent_skills::AiAgentSkills,
     &app_databases::WINDOWS_NOTIFICATIONS,

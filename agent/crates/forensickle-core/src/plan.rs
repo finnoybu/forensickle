@@ -99,6 +99,7 @@ const LINUX_TRIAGE: &[&str] = &[
     "network_hook_scripts",
     "cloud_init",
     "tunnels",
+    "remote_desktop_tools",
     "access_lists",
     "inetd_services",
     "init_jobs",

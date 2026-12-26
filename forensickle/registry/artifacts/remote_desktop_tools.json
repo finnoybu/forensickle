@@ -1,0 +1,40 @@
+{
+  "artifact_id": "remote_desktop_tools",
+  "display_name": "Remote Desktop Tools",
+  "category": "Remote Access",
+  "description": "The remote-control programs that run as a service on a Linux machine: RustDesk, NoMachine and MeshCentral's agent (MeshAgent). For each, the server it answers to and the identity it has there, how it is set up, and what its logs record: RustDesk's identity, rendezvous or self-hosted server, saved peers and logs; NoMachine's server and node settings in force, the sessions it has served and its server, daemon and session logs; and the MeshCentral server and device group a MeshAgent was enrolled with. Passwords are given as stored; RustDesk's key pair is not.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.config/rustdesk/*.toml",
+        "~/.config/rustdesk/peers/*.toml",
+        "~/.local/share/logs/RustDesk/*/*.log",
+        "/usr/NX/etc/server.cfg",
+        "/usr/NX/etc/node.cfg",
+        "/usr/NX/var/log/*.log",
+        "/usr/NX/var/log/history",
+        "~/.nx/*/session",
+        "~/.nx/node/*/session",
+        "/usr/local/mesh_services/*/*.msh",
+        "/usr/local/mesh_services/*/*.log",
+        "/usr/local/mesh_services/*/*.db",
+        "/usr/local/mesh/*.msh",
+        "/usr/local/mesh/*.log",
+        "/opt/meshagent/*.msh",
+        "/opt/meshagent/*.log"
+      ],
+      "module": "remote_desktop_tools",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "persistence",
+    "lateral_movement",
+    "account_activity"
+  ]
+}

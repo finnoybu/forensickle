@@ -47,7 +47,7 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 39 | 0 | 3 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
 | osquery tables that Linux has (169) | 77 | 2 | 61 | 29 |
-| UAC artifacts for Linux (350) | 171 | 10 | 144 | 25 |
+| UAC artifacts for Linux (350) | 177 | 10 | 138 | 25 |
 | ForensicArtifacts definitions for Linux (244) | 148 | 3 | 90 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
@@ -557,7 +557,9 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/jenkins` | Not covered, maybe |
 | `files/applications/lesshst` | Covered: `less_history`. `~/.local/share/lesshst` is not looked for; `~/.lesshst` and `~/.local/state/lesshst` are |
 | `files/applications/mail`, `files/applications/screen` | Not covered, low: settings files |
-| `files/applications/meshagent`, `files/applications/nomachine`, `files/applications/rustdesk`, `files/applications/screenconnect`, `files/applications/splashtop`, `files/applications/thinlinc` | Not covered, maybe: remote access |
+| `files/applications/meshagent`, `files/applications/nomachine` | Covered: `remote_desktop_tools` (since 2026-12-26), the MeshCentral server and device group an agent was enrolled with, and NoMachine's settings in force, served sessions and server, daemon and session logs |
+| `files/applications/rustdesk` | Covered in part: `remote_desktop_tools` (since 2026-12-26), its identity, the server it registers with, saved peers and logs. Not read: the session recordings in `~/Videos/RustDesk` |
+| `files/applications/screenconnect`, `files/applications/splashtop`, `files/applications/thinlinc` | Not covered, maybe: remote access. Left out on 2026-12-26 because no real files could be made to read: ScreenConnect's installer is built by a paid instance, and Splashtop's needs an account |
 | `files/applications/vnc` | Covered: `vnc_config`, with the start-up script, the password decoded and the connections logged (since 2026-12-24) |
 | `files/applications/mongodb`, `files/applications/php`, `files/applications/ruby`, `files/applications/nano` | Not covered, maybe: the history files of the MongoDB shell, PHP, irb and nano |
 | `files/applications/mysql`, `files/applications/nodejs`, `files/applications/postgresql`, `files/applications/redis`, `files/applications/sqlite`, `files/applications/viminfo`, `files/applications/wget` | Covered: `program_histories` |
@@ -565,7 +567,8 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/rclone` | Covered: `credential_files`, each remote of `rclone.conf` with its password shown as `rclone reveal` does (since 2026-12-23) |
 | `files/applications/teamviewer` | macOS and Windows only: `teamviewer` |
 | `files/applications/vscode` | Covered in part: `vscode_extensions`, the extensions of VS Code, its forks and its servers, and `tunnels`, the Remote Tunnel `code tunnel` registered with its sign-in and service (since 2026-12-23). The server's logs are not read |
-| `files/applications/zerotier`, `network/zerotier-cli` | Not covered, maybe: ZeroTier's networks and peers |
+| `files/applications/zerotier` | Covered: `tunnels` (since 2026-12-26), the node's address, each network joined with what it is let do to the machine, the saved peers, the port and the control token |
+| `network/zerotier-cli` | Covered in part: `tunnels`, from the node's files. Not read: the peers and paths of the running node, which only the node itself can list |
 | `files/browsers/brave`, `files/browsers/opera` | Covered in part: `brave_history`, `opera_history`, `browser_session_storage`, and since 2026-12-23 the `browser_` artifacts (cookies, saved logins, form data, bookmarks, extensions, sessions, site pictures, suggestions, caches). Brave's Flatpak copy is read; its history is not |
 | `files/browsers/cache` | Covered: `browser_cache` (since 2026-12-23) |
 | `files/browsers/chrome`, `files/browsers/chromium` | Covered: `chrome_history` (Chrome and Chromium, Flatpak and Snap included), `browser_session_storage`, and since 2026-12-23 the rest of the profile, as for Brave |
@@ -652,7 +655,7 @@ or a database, but that is not counted as covering anything here.
 | `network/resolvectl` | Covered in part: `dns_config`, systemd-resolved's settings. Its cache of names lately looked up is not read (`dns_cache` reads Windows') |
 | `network/showmount` | Not covered, maybe: which clients have mounted this machine's NFS exports. The exports are in `nfs_exports` |
 | `network/tailscale` | Covered: `tunnels`, each signed-in account with its control server, tailnet and preferences, and what serve or funnel exposes; the private keys are not given (since 2026-12-23) |
-| `network/wg` | Not covered, maybe: WireGuard's interfaces and peers. Those NetworkManager keeps are in `network_history` |
+| `network/wg` | Covered in part: `tunnels` (since 2026-12-26), each interface and peer in `/etc/wireguard`, with the commands run as an interface comes up; those NetworkManager keeps are in `network_history`. Not read: the peers and last handshakes of an interface that is up, which are in the kernel and in no file |
 | `packages/0install`, `packages/conary`, `packages/equo`, `packages/guix`, `packages/ipkg`, `packages/kiss`, `packages/nix`, `packages/opkg`, `packages/paludis`, `packages/pisi`, `packages/portage`, `packages/qlist`, `packages/soar`, `packages/swupd`, `packages/synopkg`, `packages/tazpkg`, `packages/xbps`, `packages/slackpkg` | Not covered, low: package managers of less common distributions |
 | `packages/apk`, `packages/pacman`, `packages/yay` | Not covered, maybe: Alpine's and Arch's packages |
 | `packages/cargo` | Not covered, low |
@@ -814,7 +817,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 171 (60 of them in part) / Windows or macOS only 10 / Not covered 144 / Out of scope 25.
+Counts (350 items): Covered 177 (63 of them in part) / Windows or macOS only 10 / Not covered 138 / Out of scope 25.
 
 ## ForensicArtifacts
 

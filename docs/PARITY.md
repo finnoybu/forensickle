@@ -2219,6 +2219,24 @@ On the same Debian 13 machine, from one collection:
   allows (a 4-byte header and five records of 52 bytes), and the
   terminal's device number was that of the first pseudo-terminal. Not
   compared with another tool: none was found that reads this form.
+- Remote access tools (2026-12-26): WireGuard and ZeroTier in `tunnels`,
+  and RustDesk, NoMachine and MeshAgent in the new
+  `remote_desktop_tools`. Read on Ubuntu 26.04 with each tool installed
+  from its maker and started once: wireguard-tools 1.0.20250521,
+  ZeroTier 1.16.2, RustDesk 1.5.5, NoMachine 10.3.10 and a MeshAgent
+  enrolled with MeshCentral 1.3.3. `tunnels` gave 12 entries from 12
+  files and `remote_desktop_tools` 142 from 15, none with an error. Set
+  beside the files themselves: the WireGuard interface and its one peer
+  with the private and preshared keys held back; the ZeroTier node's
+  address, the one network it had asked to join and its six saved
+  peers; RustDesk's identity for the service and for the person signed
+  in, the rendezvous server, and all 87 lines of its three logs with
+  their times; NoMachine's 32 settings in force, one section, the one
+  session it had served (the desktop itself) and 16 log lines; and the
+  MeshAgent's server and device group. No other tool was run: UAC
+  copies these files and reads none of them. Not yet seen on real
+  records: a RustDesk peer file, which needs a connection made from
+  the machine, and a NoMachine session that came from another address.
 - `sudoers` and `pam_config` read with no errors. Not compared with
   another tool.
 

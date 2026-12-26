@@ -1,0 +1,19 @@
+{
+  "artifact_id": "remote_desktop_tools",
+  "summary": "RustDesk, NoMachine and MeshCentral's agent: which server each answers to, how each is set up, and what their logs record.",
+  "what": [
+    "RustDesk, NoMachine and MeshAgent each run as a service and give someone elsewhere the machine's screen, keyboard, files or a shell. RustDesk and MeshAgent connect out to a server and are reached through it, so no port needs to be open; NoMachine listens for connections itself.",
+    "Forensickle reads, for RustDesk, its identity and password as stored, the server it registers with (the public one or a self-hosted one), the machines it has connected to and its logs; for NoMachine, the settings in force, the sessions it has served and its server, daemon and session logs; for MeshAgent, the MeshCentral server and device group it was enrolled with."
+  ],
+  "why": [
+    "These are ordinary support tools, which is why intruders use them: they survive a changed password, look like administration, and with RustDesk and MeshAgent anyone can run the server at the other end.",
+    "The server a tool answers to says who controls it. A RustDesk client pointed at a self-hosted server, or a MeshAgent enrolled with a server nobody in the organization runs, is the finding. The logs give when the service first started, which is close to when it was installed."
+  ],
+  "notes": [
+    "RustDesk's id and password are sealed with a key of the machine's and are given as stored, not decoded. Its key pair is not given.",
+    "NoMachine's logs give local time with no offset, so their times are not converted to UTC. A NoMachine setting that is commented out is not in force and is not listed.",
+    "Read on a machine where each tool had been installed and started. NoMachine had served one session, the desktop itself, so a session that came from another address has not yet been seen on real records; nor has a saved RustDesk peer, which needs a connection made from the machine. Both follow the files' layout.",
+    "NoMachine removes a session's own folder and log from `~/.nx` when the session ends cleanly, so those logs are there for sessions still running and for ones that failed.",
+    "MeshAgent's own database (`meshagent.db`) is not read; it travels in the package when the profile collects it."
+  ]
+}

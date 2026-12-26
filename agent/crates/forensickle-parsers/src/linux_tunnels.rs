@@ -32,11 +32,27 @@
 //!   stored), and the unit `code tunnel service install` writes
 //!   (`service`).
 //!
+//! - WireGuard (`/etc/wireguard/*.conf`): each interface (`interface`),
+//!   with its addresses, the port it listens on, and the commands
+//!   `wg-quick` runs as root as the interface comes up and goes down
+//!   (`PostUp`, `PreDown` and the like, under `settings`: a place to stay
+//!   on a machine as well as a way in); and each peer (`peer`): its
+//!   public key, where it is reached, and the addresses routed to it. The
+//!   private and preshared keys are not given.
+//! - ZeroTier (`/var/lib/zerotier-one`): the node's own address
+//!   (`node`), each network joined (`network`, by its 16-digit id, with
+//!   what the network is let do to this machine: set routes, the default
+//!   route, DNS), each peer the node keeps (`peer`, by its address), the
+//!   port it listens on and the node's own settings (`settings`), and the
+//!   token that lets a local program control the node (`credentials`).
+//!   The node's secret identity is not read.
+//!
 //! Tokens are given as stored, as `credential_files` gives them: they
 //! are what lets someone run the tunnel elsewhere.
 //!
 //! Columns:
-//!   tool                `ngrok`, `cloudflared`, `tailscale` or `vscode`
+//!   tool                `ngrok`, `cloudflared`, `tailscale`, `vscode`,
+//!                       `wireguard` or `zerotier`
 //!   record              as above
 //!   label               the tunnel's, endpoint's or profile's name or id
 //!   account             the account it is tied to, where the file says
@@ -110,6 +126,10 @@ fn tool_of(path: &str) -> Option<&'static str> {
         Some("cloudflared")
     } else if path.contains("tailscale") {
         Some("tailscale")
+    } else if path.starts_with("/etc/wireguard/") {
+        Some("wireguard")
+    } else if path.contains("/zerotier-one/") {
+        Some("zerotier")
     } else {
         None
     }
@@ -447,6 +467,167 @@ fn vscode(name: &str, text: &str, new: &dyn Fn(&str) -> Map<String, Value>, out:
 
 // ------------------------------------------------------------------ parse
 
+// -------------------------------------------------------------- WireGuard
+
+/// The keys of a WireGuard file that are secrets: said to be there, and
+/// not given.
+const WIREGUARD_SECRET: [&str; 2] = ["privatekey", "presharedkey"];
+
+fn wireguard(name: &str, body: &str, new: &dyn Fn(&str) -> Map<String, Value>, out: &mut Entries) {
+    // One section at a time: its kind, its settings, and the comment
+    // written just above or inside it, which is where a peer is named.
+    let mut section: Option<(String, Map<String, Value>, Option<String>)> = None;
+    let mut comment: Option<String> = None;
+    let interface = name.strip_suffix(".conf").unwrap_or(name);
+    let close = |section: Option<(String, Map<String, Value>, Option<String>)>,
+                     out: &mut Entries| {
+        let Some((kind, settings, note)) = section else {
+            return;
+        };
+        let get = |key: &str| {
+            settings
+                .iter()
+                .find(|(name, _)| name.eq_ignore_ascii_case(key))
+                .and_then(|(_, value)| text(Some(value)))
+        };
+        let mut entry = new(&kind);
+        if kind == "interface" {
+            put(&mut entry, "label", interface);
+            put(&mut entry, "local", json!(get("Address")));
+            put(&mut entry, "protocol", "udp");
+        } else {
+            put(&mut entry, "label", json!(note));
+            put(&mut entry, "account", json!(get("PublicKey")));
+            put(&mut entry, "public", json!(get("Endpoint")));
+            put(&mut entry, "local", json!(get("AllowedIPs")));
+        }
+        put(&mut entry, "settings", Value::Object(settings));
+        out.push(entry);
+    };
+    for line in body.lines() {
+        let line = line.trim();
+        if let Some(note) = line.strip_prefix('#') {
+            let note = note.trim();
+            if !note.is_empty() {
+                match section.as_mut() {
+                    Some((_, settings, own)) if settings.is_empty() && own.is_none() => {
+                        *own = Some(note.to_string());
+                    }
+                    _ => comment = Some(note.to_string()),
+                }
+            }
+            continue;
+        }
+        if let Some(kind) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            close(section.take(), out);
+            section = Some((kind.trim().to_ascii_lowercase(), Map::new(), comment.take()));
+            continue;
+        }
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        comment = None;
+        let Some((_, settings, _)) = section.as_mut() else {
+            continue;
+        };
+        let (key, value) = (key.trim(), value.trim());
+        // A setting may be given more than once (`Address`, `PostUp`): the
+        // values are kept in order, joined as the file's own lists are.
+        let value = if WIREGUARD_SECRET.contains(&key.to_ascii_lowercase().as_str()) {
+            json!("(not given)")
+        } else {
+            match settings.get(key).and_then(Value::as_str) {
+                Some(before) if key.to_ascii_lowercase().starts_with("p") => {
+                    json!(format!("{before}\n{value}"))
+                }
+                Some(before) => json!(format!("{before}, {value}")),
+                None => json!(value),
+            }
+        };
+        settings.insert(key.to_string(), value);
+    }
+    close(section.take(), out);
+}
+
+// --------------------------------------------------------------- ZeroTier
+
+fn zerotier(
+    path: &str,
+    name: &str,
+    source: &SourceFile,
+    new: &dyn Fn(&str) -> Map<String, Value>,
+    out: &mut Entries,
+) -> Result<(), String> {
+    // A peer's file is not text: the peer is named by the file.
+    if path.contains("/peers.d/") {
+        if let Some(address) = name.strip_suffix(".peer") {
+            let mut entry = new("peer");
+            put(&mut entry, "label", address);
+            out.push(entry);
+        }
+        return Ok(());
+    }
+    let body = text_of(source).map_err(|e| e.to_string())?;
+    if path.contains("/networks.d/") {
+        // `<id>.local.conf` holds what the network is let do here;
+        // `<id>.conf` what the network's controller sent, as `key=value`
+        // lines, empty until the controller answers.
+        let Some(id) = name
+            .strip_suffix(".local.conf")
+            .or_else(|| name.strip_suffix(".conf"))
+        else {
+            return Ok(());
+        };
+        let mut settings = Map::new();
+        for line in body.lines() {
+            if let Some((key, value)) = line.split_once('=') {
+                if !key.is_empty() && value.chars().all(|c| !c.is_control()) {
+                    settings.insert(key.to_string(), json!(value));
+                }
+            }
+        }
+        if settings.is_empty() && !name.ends_with(".local.conf") {
+            return Ok(());
+        }
+        let mut entry = new("network");
+        put(&mut entry, "label", id);
+        // The controller's own name for the network.
+        put(&mut entry, "public", json!(text(settings.get("n"))));
+        put(&mut entry, "settings", Value::Object(settings));
+        out.push(entry);
+        return Ok(());
+    }
+    match name {
+        "identity.public" => {
+            let mut parts = body.trim().split(':');
+            let mut entry = new("node");
+            put(&mut entry, "label", json!(parts.next()));
+            let _kind = parts.next();
+            put(&mut entry, "account", json!(parts.next()));
+            out.push(entry);
+        }
+        "authtoken.secret" => {
+            let mut entry = new("credentials");
+            put(&mut entry, "token", body.trim());
+            out.push(entry);
+        }
+        "zerotier-one.port" => {
+            let mut entry = new("settings");
+            put(&mut entry, "local", body.trim());
+            put(&mut entry, "protocol", "udp");
+            out.push(entry);
+        }
+        "local.conf" => {
+            let value: Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+            let mut entry = new("settings");
+            put(&mut entry, "settings", value);
+            out.push(entry);
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 fn read(source: &SourceFile, tool: &str, out: &mut Entries) -> Result<(), String> {
     let path = source.original_path.as_str();
     let name = file_name(path);
@@ -456,8 +637,12 @@ fn read(source: &SourceFile, tool: &str, out: &mut Entries) -> Result<(), String
         put(&mut entry, "record", record);
         entry
     };
+    if tool == "zerotier" {
+        return zerotier(path, name, source, &new, out);
+    }
     let text = text_of(source).map_err(|e| e.to_string())?;
     match tool {
+        "wireguard" if name.ends_with(".conf") => wireguard(name, &text, &new, out),
         "ngrok" => ngrok(&crate::linux_credentials::yaml(&text)?, &new, out),
         "vscode" => vscode(name, &text, &new, out),
         "cloudflared" if name.ends_with(".service") => cloudflared_unit(&text, &new, out),
@@ -694,5 +879,100 @@ mod tests {
         assert_eq!(web["public"], "labnode.lab.example.invalid:443/");
         assert_eq!(web["local"], "http://127.0.0.1:3000");
         assert_eq!(web["settings"]["funnel"], true);
+    }
+    #[test]
+    fn wireguard_interface_and_peers_without_their_secret_keys() {
+        let entries = read(&[(
+            "/etc/wireguard/lab0.conf",
+            "# lab\n[Interface]\nPrivateKey = made-up-private-key\nAddress = 10.99.7.2/24\nAddress = fd00::2/64\nListenPort = 51820\nPostUp = /bin/true\nPostUp = /bin/echo up\n\n[Peer]\n# lab-peer\nPublicKey = made-up-public-key\nPresharedKey = made-up-shared-key\nAllowedIPs = 10.99.7.0/24, 192.168.250.0/24\nEndpoint = vpn.example.invalid:51820\n\n# second\n[Peer]\nPublicKey = other-public-key\n",
+        )]);
+        assert_eq!(entries.len(), 3);
+        let interface = &entries[0];
+        assert_eq!(
+            (
+                &interface["tool"],
+                &interface["record"],
+                &interface["label"]
+            ),
+            (&json!("wireguard"), &json!("interface"), &json!("lab0"))
+        );
+        assert_eq!(interface["local"], "10.99.7.2/24, fd00::2/64");
+        assert_eq!(interface["settings"]["PrivateKey"], "(not given)");
+        assert_eq!(interface["settings"]["ListenPort"], "51820");
+        assert_eq!(interface["settings"]["PostUp"], "/bin/true\n/bin/echo up");
+        let peer = &entries[1];
+        assert_eq!(
+            (&peer["record"], &peer["label"], &peer["account"]),
+            (
+                &json!("peer"),
+                &json!("lab-peer"),
+                &json!("made-up-public-key")
+            )
+        );
+        assert_eq!(peer["public"], "vpn.example.invalid:51820");
+        assert_eq!(peer["local"], "10.99.7.0/24, 192.168.250.0/24");
+        assert_eq!(peer["settings"]["PresharedKey"], "(not given)");
+        assert_eq!(
+            (&entries[2]["label"], &entries[2]["account"]),
+            (&json!("second"), &json!("other-public-key"))
+        );
+        let text = serde_json::to_string(&entries).unwrap();
+        assert!(!text.contains("made-up-private-key") && !text.contains("made-up-shared-key"));
+    }
+
+    #[test]
+    fn zerotier_node_networks_peers_and_token() {
+        let entries = read(&[
+            (
+                "/var/lib/zerotier-one/identity.public",
+                "0123456789:0:abcdef0123",
+            ),
+            ("/var/lib/zerotier-one/authtoken.secret", "made-up-token"),
+            ("/var/lib/zerotier-one/zerotier-one.port", "9993"),
+            (
+                "/var/lib/zerotier-one/networks.d/0123456789abcdef.local.conf",
+                "allowManaged=0\nallowGlobal=0\nallowDefault=0\nallowDNS=0\n",
+            ),
+            (
+                "/var/lib/zerotier-one/networks.d/0123456789abcdef.conf",
+                "\n",
+            ),
+            (
+                "/var/lib/zerotier-one/networks.d/fedcba9876543210.conf",
+                "n=lab-net\nnwid=fedcba9876543210\n",
+            ),
+            (
+                "/var/lib/zerotier-one/peers.d/62f865ae71.peer",
+                "\u{2}not text",
+            ),
+            ("/var/lib/zerotier-one/planet", "\u{1}not text"),
+        ]);
+        assert!(entries.iter().all(|e| e["tool"] == "zerotier"));
+        assert_eq!(entries.len(), 6);
+        let node = entries.iter().find(|e| e["record"] == "node").unwrap();
+        assert_eq!(
+            (&node["label"], &node["account"]),
+            (&json!("0123456789"), &json!("abcdef0123"))
+        );
+        let token = entries
+            .iter()
+            .find(|e| e["record"] == "credentials")
+            .unwrap();
+        assert_eq!(token["token"], "made-up-token");
+        let port = entries.iter().find(|e| e["record"] == "settings").unwrap();
+        assert_eq!(port["local"], "9993");
+        let networks: Vec<&Value> = entries
+            .iter()
+            .filter(|e| e["record"] == "network")
+            .collect();
+        assert_eq!(networks.len(), 2);
+        assert_eq!(networks[0]["label"], "0123456789abcdef");
+        assert_eq!(networks[0]["settings"]["allowManaged"], "0");
+        assert_eq!(
+            (&networks[1]["label"], &networks[1]["public"]),
+            (&json!("fedcba9876543210"), &json!("lab-net"))
+        );
+        let peer = entries.iter().find(|e| e["record"] == "peer").unwrap();
+        assert_eq!(peer["label"], "62f865ae71");
     }
 }

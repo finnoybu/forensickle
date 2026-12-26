@@ -1,0 +1,108 @@
+{
+  "artifact_id": "remote_desktop_tools",
+  "row": "One row for each setting, identity, saved peer, enrolment, served session and log line of each tool.",
+  "columns": {
+    "path": {
+      "description": "The file read.",
+      "example": "/usr/NX/var/log/server.log"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "server.log"
+    },
+    "username": {
+      "description": "The account whose home the file is in.",
+      "example": "ada"
+    },
+    "file_created": {
+      "description": "When the file was made, where the file system keeps that: about when the tool was set up.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_modified": {
+      "description": "When the file's content last changed.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed.",
+      "example": "2026-12-23 15:00:00 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 317
+    },
+    "tool": {
+      "description": "`rustdesk`, `nomachine` or `meshagent`.",
+      "example": "nomachine"
+    },
+    "record": {
+      "description": "RustDesk: `identity`, `settings`, `local_settings`, `peer`, `log`. NoMachine: `setting`, `section`, `session`, `log`. MeshAgent: `enrolment`, `log`.",
+      "example": "log"
+    },
+    "label": {
+      "description": "A setting's name, a RustDesk peer's id, a NoMachine session's id or the kind of a section, a MeshCentral device group's name, or for a log line the log it is from: the file's name, or the folder a RustDesk or NoMachine session log is in.",
+      "example": "server.log"
+    },
+    "value": {
+      "description": "A NoMachine setting's value, as stored and out of its quotes, or a served session's status.",
+      "example": "NX,SSH"
+    },
+    "server": {
+      "description": "The server the tool answers to: RustDesk's rendezvous server, or the self-hosted one where one is set; the MeshCentral server an agent was enrolled with; the host and port of a server a NoMachine section names.",
+      "example": "wss://mesh.example.invalid:443/agent.ashx"
+    },
+    "account": {
+      "description": "The identity it has there: RustDesk's own id as stored, sealed with a key of the machine's; a MeshCentral device group's id; for a RustDesk peer, the user name on the other side.",
+      "example": "0xABCDEF"
+    },
+    "local_user": {
+      "description": "The account on this machine a NoMachine session was for.",
+      "example": "ada"
+    },
+    "remote": {
+      "description": "The other side: a RustDesk peer's host name, or the address a NoMachine session came from.",
+      "example": "192.0.2.9"
+    },
+    "timestamp": {
+      "description": "When a log line was written, where the log states its offset from UTC, as RustDesk's does; for a NoMachine session, when it was made. Empty for NoMachine's log lines, which give local time only.",
+      "example": "2026-03-04 14:12:44 UTC"
+    },
+    "timestamp_local": {
+      "description": "The time as the log writes it: for RustDesk with its offset from UTC, for NoMachine local time to the millisecond with no offset stated.",
+      "example": "2026-03-04 09:12:44.123456 -05:00"
+    },
+    "level": {
+      "description": "A log line's level, where it has one: `INFO`, `WARN`, `ERROR`, `DEBUG`.",
+      "example": "INFO"
+    },
+    "component": {
+      "description": "The part of the program a line is from: for RustDesk the source file and line, for NoMachine the part named and the process that wrote it.",
+      "example": "NXSERVER (process 96587)"
+    },
+    "message": {
+      "description": "A log line's text. Lines with no time of their own are joined to the line before.",
+      "example": "Listening for connections on any interface on port 4000."
+    },
+    "token": {
+      "description": "RustDesk's permanent password, as stored: sealed with a key of the machine's.",
+      "example": "01made-up-password"
+    },
+    "settings": {
+      "description": "Everything else filed with it, as stored: a RustDesk file's other settings (its `options` hold a self-hosted server, relay and key where set, and `key_pair` reads `(not given)`), a peer's saved details, the lines of a NoMachine section, every column of a served session, and the rest of a MeshAgent's enrolment (`MeshType`, `ServerID`).",
+      "example": {
+        "MeshType": "2"
+      }
+    },
+    "line": {
+      "description": "The line of the file it is on, for a setting, a section, a session or a log line.",
+      "example": "12"
+    },
+    "error": {
+      "description": "What could not be read of the file.",
+      "example": ""
+    }
+  }
+}
