@@ -1,0 +1,24 @@
+{
+  "artifact_id": "gnome_app_usage",
+  "display_name": "GNOME Application Usage",
+  "category": "Program Execution",
+  "description": "GNOME's own tally of the programs a person uses on a Linux desktop, ~/.local/share/gnome-shell/application_state: each program with a score for how much it is used and when it last had the focus. The desktop keeps it to order the programs it offers, and it is a short list of what was run from the desktop and when each was last in front.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.local/share/gnome-shell/application_state"
+      ],
+      "module": "gnome_app_usage",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "user_activity",
+    "device_usage"
+  ]
+}

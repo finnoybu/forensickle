@@ -1,0 +1,18 @@
+{
+  "artifact_id": "gnome_app_usage",
+  "summary": "Which programs a person used on a GNOME desktop, how much, and when each was last in front.",
+  "what": [
+    "GNOME, the desktop of Ubuntu, Fedora and Debian among others, keeps a tally of the programs each person uses so it can offer the most used first. It is one small file in the person's home folder, with a score for each program and the time it last had the focus.",
+    "Forensickle gives a row for each program with its score and that time."
+  ],
+  "why": [
+    "It shows that a program was used from the desktop by this person, and when it was last in front of them, whether or not the program left any record of its own.",
+    "The scores rank programs against each other: what this person spent their time in, and what was opened once and left."
+  ],
+  "notes": [
+    "The score is not a count. It grows while a program has the focus and the desktop cuts every score down from time to time, so it compares programs and says nothing exact about how long or how often.",
+    "Only programs with a window on the GNOME desktop are tallied. Commands run in a terminal are not, though the terminal is.",
+    "The file is written from time to time and when the person signs out, so the last minutes before a crash or a power cut can be missing.",
+    "Read on GNOME 50 as Ubuntu 26.04 installs it. Other desktops, KDE among them, keep nothing in this form."
+  ]
+}

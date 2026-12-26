@@ -1,0 +1,96 @@
+{
+  "artifact_id": "editor_recent_files",
+  "row": "One row for each file or folder a program remembers, in each of the places it remembers it.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path: a program's settings or state.",
+      "example": "/home/ada/.config/libreoffice/4/user/registrymodifications.xcu"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "registrymodifications.xcu"
+    },
+    "username": {
+      "description": "The account whose home folder the file is in.",
+      "example": "ada"
+    },
+    "file_modified": {
+      "description": "When the file read was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When the file read was last opened, as the file system has it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the file read last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file read, in bytes.",
+      "example": 20480
+    },
+    "application": {
+      "description": "`LibreOffice`, `Visual Studio Code`, or for an editor built from it the name of its settings folder (`VSCodium`, `Cursor`).",
+      "example": "Visual Studio Code"
+    },
+    "record": {
+      "description": "What kind of memory the row is. `recent`: a program's own list of recent documents. For Visual Studio Code also `workspace` (a folder it keeps state for), `opened_file` (a file opened in a folder), `open_editor` (a file left open there when the window closed), `window` (a window as last used), `known_folder` (a folder it has opened at any time) and `saved_version` (a copy kept when a file was saved).",
+      "example": "recent"
+    },
+    "order": {
+      "description": "The place in the program's list, from 0 for the first, which is the latest used.",
+      "example": 0
+    },
+    "target_type": {
+      "description": "`file`, `folder` or `workspace` (a file that names several folders to open together).",
+      "example": "file"
+    },
+    "uri": {
+      "description": "The address as the program writes it.",
+      "example": "file:///home/ada/Documents/My%20report.odt"
+    },
+    "target_path": {
+      "description": "Where that is on the machine, with escapes such as `%20` undone. Empty for an address that is not a local file, such as a folder on another machine opened over SSH.",
+      "example": "/home/ada/Documents/My report.odt"
+    },
+    "title": {
+      "description": "LibreOffice's title for the document.",
+      "example": "My report"
+    },
+    "file_type": {
+      "description": "The form LibreOffice opened the document as, by its own name: `writer8`, `calc8`, `Text`, `MS Word 2007 XML`.",
+      "example": "writer8"
+    },
+    "pinned": {
+      "description": "Whether the document is pinned to the top of LibreOffice's menu.",
+      "example": false
+    },
+    "read_only": {
+      "description": "Whether LibreOffice last opened the document without leave to change it.",
+      "example": false
+    },
+    "workspace": {
+      "description": "The folder a Visual Studio Code row belongs to.",
+      "example": "/home/ada/work/site"
+    },
+    "timestamp": {
+      "description": "When a saved version was kept. The other kinds of row carry no time of their own: the times of the file read say when the program last wrote it.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "saved_copy": {
+      "description": "Where the copy of a saved version is kept.",
+      "example": "/home/ada/.config/Code/User/History/-5c1d/Ab1c.html"
+    },
+    "details": {
+      "description": "What else the row gives: for a recent item its label and, where it is on another machine, how that machine is reached; for a window, whether it was the last one used or one left open; for a known folder, the profile it opens with; for a saved version, what caused it where the editor says.",
+      "example": {
+        "remote": "ssh-remote+build"
+      }
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": "not read: the file names no folder or workspace"
+    }
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "artifact_id": "gvfs_metadata",
+  "row": "One row for each file a store has something noted for, and one for each change in a journal.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path: a metadata store, or the journal of one.",
+      "example": "/home/ada/.local/share/gvfs-metadata/home"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "home"
+    },
+    "username": {
+      "description": "The account whose home folder the file is in.",
+      "example": "ada"
+    },
+    "file_modified": {
+      "description": "When the file read was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When the file read was last opened, as the file system has it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the file read last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file read, in bytes.",
+      "example": 20480
+    },
+    "record": {
+      "description": "`stored` for a file as a store has it, with everything noted for it. `journal` for one change, made since the store was last written.",
+      "example": "journal"
+    },
+    "store": {
+      "description": "Which store: `home` for the person's home folder, `root` for the rest of the machine, and for any other volume a name made from its id or label (`uuid-1A2B-3C4D`).",
+      "example": "home"
+    },
+    "tree_path": {
+      "description": "The file's path within that store: under the home folder for `home`, from the top of the volume for the others.",
+      "example": "/Documents/plan.odt"
+    },
+    "target_path": {
+      "description": "The file's full path, for `home` and `root`. Empty for another volume, whose store does not say where it was attached.",
+      "example": "/home/ada/Documents/plan.odt"
+    },
+    "timestamp": {
+      "description": "For a change, when it was made. For a stored file, when what is noted last changed, where the store gives a time that can be true.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "action": {
+      "description": "Of a change: `set`, `set_list`, `unset` (one thing no longer noted), `copy` (everything noted for another file copied to this one, as when a file is moved or copied in the file manager) or `remove` (everything noted for the file dropped, as when it is deleted there).",
+      "example": "set"
+    },
+    "key": {
+      "description": "Of a change, what was noted. `nautilus-icon-position`, `emblems`, `annotation`, `trusted` and an editor's own keys are common.",
+      "example": "annotation"
+    },
+    "value": {
+      "description": "Of a change, the value noted: text, or a list.",
+      "example": "to send on Friday"
+    },
+    "source_path": {
+      "description": "Of a copy, the path within the store it was copied from.",
+      "example": "/Downloads/plan.odt"
+    },
+    "metadata": {
+      "description": "Of a stored file, everything noted for it, by key.",
+      "example": {
+        "annotation": "to send on Friday",
+        "emblems": [
+          "important"
+        ]
+      }
+    },
+    "note": {
+      "description": "What to know about the row: a time the store gives that cannot be true and is left out.",
+      "example": "the store's time for this file cannot be true and is not given"
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": "part of the store could not be read: it points outside itself"
+    }
+  }
+}

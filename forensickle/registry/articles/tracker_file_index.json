@@ -1,0 +1,19 @@
+{
+  "artifact_id": "tracker_file_index",
+  "summary": "GNOME's search index: a list of a person's files with their times, kinds, and some of the words in their documents.",
+  "what": [
+    "So that the desktop's search can find files by what is in them, GNOME runs an indexer in the background (Tracker, renamed LocalSearch in newer versions). It walks the usual folders of the home folder, such as Documents, Downloads, Pictures and Music, and writes each file's name, size and times, its type, and what it could read from inside: a title, a date, and for documents the text.",
+    "Forensickle reads that index and gives a row for each file, with the start of a document's text."
+  ],
+  "why": [
+    "It is a second record of what was in a person's folders, kept in a different place. A file deleted while the indexer was not running, or just before the machine was seized, can still be listed here with its name, size, times and the start of its text.",
+    "The text lets documents be searched for a word or a name without opening each one, and shows what a document said even where the document itself is gone.",
+    "The times the index holds are those the files had when it last looked, which can differ from what the file system shows now if times were changed afterward."
+  ],
+  "notes": [
+    "The indexer only watches certain folders, by default the well known ones in the home folder and not the whole of it. Hidden files and folders are skipped.",
+    "It removes a file from the index when it sees the file go, so what is deleted while the desktop is running usually leaves the index soon after. What it has not yet noticed is still there.",
+    "Text is taken from plain text, office documents, PDFs and web pages. Only its first 2,000 characters are given here.",
+    "Read on the index LocalSearch 3.11 writes on Ubuntu 26.04, a single database. Tracker before 3.8 split the index over several database files; those are not read and the row says so. Tracker 2, in `~/.cache/tracker`, is not read either."
+  ]
+}

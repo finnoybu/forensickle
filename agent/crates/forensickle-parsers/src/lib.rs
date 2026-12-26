@@ -43,11 +43,15 @@ mod linux_network_hooks;
 mod linux_sysctl;
 mod linux_remote_desktop;
 mod linux_database_logs;
+mod linux_editor_recent;
 mod linux_fail2ban;
 mod linux_ftp_logs;
+mod linux_gnome_usage;
+mod linux_gvfs_metadata;
 mod linux_mail_logs;
 mod linux_samba_logs;
 mod log_lines;
+mod linux_tracker;
 mod linux_tunnels;
 mod linux_udev;
 mod linux_web_logs;
@@ -879,6 +883,11 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_ftp_logs::FtpServerLogs,
     &linux_samba_logs::SambaLogs,
     &linux_fail2ban::Fail2ban,
+    &linux_gnome_usage::GnomeAppUsage,
+    &linux_gnome_usage::GnomeSessionActivity,
+    &linux_gvfs_metadata::GvfsMetadata,
+    &linux_tracker::TrackerFileIndex,
+    &linux_editor_recent::EditorRecentFiles,
     &vscode_extensions::VsCodeExtensions,
     &ai_agent_skills::AiAgentSkills,
     &app_databases::WINDOWS_NOTIFICATIONS,

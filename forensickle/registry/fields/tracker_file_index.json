@@ -1,0 +1,90 @@
+{
+  "artifact_id": "tracker_file_index",
+  "row": "One row for each file in the index. A file the index holds as more than one kind of thing has a row for each, as does a folder the indexer watches for more than one kind.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path: the index's database.",
+      "example": "/home/ada/.cache/tracker3/files/meta.db"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "meta.db"
+    },
+    "username": {
+      "description": "The account whose home folder the file is in.",
+      "example": "ada"
+    },
+    "file_modified": {
+      "description": "When the file read was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When the file read was last opened, as the file system has it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the file read last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file read, in bytes.",
+      "example": 20480
+    },
+    "uri": {
+      "description": "The file's address as the index writes it.",
+      "example": "file:///home/ada/Documents/My%20report.odt"
+    },
+    "target_path": {
+      "description": "Where that is on the machine, with escapes such as `%20` undone.",
+      "example": "/home/ada/Documents/My report.odt"
+    },
+    "file_name": {
+      "description": "The file's name.",
+      "example": "My report.odt"
+    },
+    "size": {
+      "description": "The file's size in bytes when it was indexed.",
+      "example": 18220
+    },
+    "modified": {
+      "description": "When the file was last changed, as the index has it.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "accessed": {
+      "description": "When the file was last opened, as the index has it.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "created": {
+      "description": "What the index calls the file's creation. Linux file systems often do not give one, and the index then writes the last change here.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "kind": {
+      "description": "What the index holds the file as: `Documents`, `Pictures`, `Audio`, `Video`, `Software`, or `FileSystem` for a folder. Empty for a file it only lists and could say nothing more about.",
+      "example": "Documents"
+    },
+    "mime_type": {
+      "description": "The file's type.",
+      "example": "application/vnd.oasis.opendocument.text"
+    },
+    "title": {
+      "description": "The title found inside the file.",
+      "example": "Quarterly figures"
+    },
+    "content_created": {
+      "description": "When the file itself says its content was made: a document's creation date, a photo's time taken.",
+      "example": "2026-03-01 08:00:00 UTC"
+    },
+    "text": {
+      "description": "The start of the words the indexer took from a document, 2,000 characters at most.",
+      "example": "Quarterly figures for the board. Revenue rose in the north and fell"
+    },
+    "text_length": {
+      "description": "How many characters the indexer took from the document in all.",
+      "example": 5120
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": "the database has no table of files with rows"
+    }
+  }
+}

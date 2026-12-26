@@ -47,8 +47,8 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 39 | 0 | 3 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 29 | 0 | 1 | 31 |
 | osquery tables that Linux has (169) | 77 | 2 | 61 | 29 |
-| UAC artifacts for Linux (350) | 181 | 10 | 134 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 153 | 3 | 85 | 3 |
+| UAC artifacts for Linux (350) | 185 | 10 | 130 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 155 | 3 | 83 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -551,7 +551,9 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/cloudflared`, `files/applications/ngrok` | Covered: `tunnels`, each tunnel with its account, token, what it serves and where it is reached; cloudflared's ingress rules, credentials and service token (since 2026-12-23) |
 | `files/applications/discord`, `files/applications/microsoft_teams`, `files/applications/signal`, `files/applications/skype`, `files/applications/slack`, `files/applications/telegram`, `files/applications/thunderbird`, `files/applications/viber` | Not covered, maybe: messaging and mail, mostly caches and databases taken whole |
 | `files/applications/dropbox` | macOS and Windows only: `dropbox_metadata` |
-| `files/applications/gedit`, `files/applications/gnome_text_editor`, `files/applications/geany`, `files/applications/libreoffice_mru`, `files/applications/wps_office_mru`, `files/applications/vlc` | Not covered, maybe: the recent files of editors, office programs and players |
+| `files/applications/gnome_text_editor` | Covered: `recently_used` (since 2026-12-26) reads the list GNOME Text Editor keeps for itself. Its session file and unsaved drafts are not read |
+| `files/applications/libreoffice_mru` | Covered: `editor_recent_files` (since 2026-12-26), the documents behind LibreOffice's Recent Documents menu, in order |
+| `files/applications/gedit`, `files/applications/geany`, `files/applications/wps_office_mru`, `files/applications/vlc` | Not covered, maybe: the recent files of other editors, office programs and players. None is installed with Ubuntu 26.04, so no real files were at hand on 2026-12-26 |
 | `files/applications/git` | Covered in part: `git_config`, the settings and hooks of the repositories under the homes, `/srv`, `/opt` and `/var/www` (since 2026-12-24). UAC searches the whole disk for repositories |
 | `files/applications/google_earth`, `files/applications/steam` | Not covered, low |
 | `files/applications/jenkins` | Not covered, maybe |
@@ -566,7 +568,7 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/python` | Covered in part: `program_histories` reads `~/.python_history`. Python's start-up hooks (`.pth` files, `sitecustomize.py`, `usercustomize.py`), which run each time Python starts, are not read |
 | `files/applications/rclone` | Covered: `credential_files`, each remote of `rclone.conf` with its password shown as `rclone reveal` does (since 2026-12-23) |
 | `files/applications/teamviewer` | macOS and Windows only: `teamviewer` |
-| `files/applications/vscode` | Covered in part: `vscode_extensions`, the extensions of VS Code, its forks and its servers, and `tunnels`, the Remote Tunnel `code tunnel` registered with its sign-in and service (since 2026-12-23). The server's logs are not read |
+| `files/applications/vscode` | Covered in part: `vscode_extensions`, the extensions of VS Code, its forks and its servers, and `tunnels`, the Remote Tunnel `code tunnel` registered with its sign-in and service (since 2026-12-23), and `editor_recent_files` (since 2026-12-26), the folders and files it remembers and each copy it kept when a file was saved. The server's logs are not read |
 | `files/applications/zerotier` | Covered: `tunnels` (since 2026-12-26), the node's address, each network joined with what it is let do to the machine, the saved peers, the port and the control token |
 | `network/zerotier-cli` | Covered in part: `tunnels`, from the node's files. Not read: the peers and paths of the running node, which only the node itself can list |
 | `files/browsers/brave`, `files/browsers/opera` | Covered in part: `brave_history`, `opera_history`, `browser_session_storage`, and since 2026-12-23 the `browser_` artifacts (cookies, saved logins, form data, bookmarks, extensions, sessions, site pictures, suggestions, caches). Brave's Flatpak copy is read; its history is not |
@@ -615,10 +617,12 @@ or a database, but that is not counted as covering anything here.
 | `files/system/dev_shm`, `files/system/run_shm` | Covered in part: `file_listing` lists `/dev/shm`, `/run/shm` and a `/tmp` held in memory, with every program in them hashed (since 2026-12-23). The files are not taken |
 | `files/system/efi` | Covered: `boot_files` (since 2026-12-24) lists and hashes every file on the EFI System Partition where it is mounted |
 | `files/system/etc` | Covered in part: some 30 artifacts read the files of `/etc` they are about (accounts, sudo, PAM, SSH, cron, systemd, firewall, DNS, modules and others). The folder is not taken whole |
-| `files/system/gvfs_metadata`, `files/system/tracker`, `files/system/kactivitymanagerd` | Not covered, maybe: what GNOME and KDE keep of files used |
+| `files/system/gvfs_metadata` | Covered: `gvfs_metadata` (since 2026-12-26), the stores read into each file and what is noted for it, and the journals into each change with its time. UAC copies the files and reads none of them |
+| `files/system/tracker` | Covered in part: `tracker_file_index` (since 2026-12-26), the index Tracker 3 and LocalSearch keep, with each file's times, kind and the start of its text. Tracker 2's index and Tracker 3's before 3.8, which is spread over several files, are not read |
+| `files/system/kactivitymanagerd` | Not covered, maybe: what KDE keeps of files used |
 | `files/system/job_scheduler` | Covered in part: `cron_jobs`, `at_jobs`. anacron's record of when each job last ran is not read |
 | `files/system/kubernetes` | Covered: `kubernetes_manifests`, the static pods of kubeadm, k3s and RKE2 and the manifests k3s and RKE2 apply at start, and `kubelet_config`, the kubelet's settings (`config.yaml`, `kubeadm-flags.env`, k3s's and RKE2's `kubelet.conf.d` and own settings) (since 2026-12-23) |
-| `files/system/linux_mru` | Covered: `recently_used`, from `~/.local/share/recently-used.xbel`. UAC looks anywhere in the home folder |
+| `files/system/linux_mru` | Covered: `recently_used`, from `~/.local/share/recently-used.xbel` and GNOME Text Editor's own list. UAC looks anywhere in the home folder |
 | `files/system/networkmanager` | Covered: `network_history` |
 | `files/system/rhosts` | Covered: `access_lists` (since 2026-12-24) |
 | `files/system/systemd` | Covered in part: `systemd_services`, `systemd_timers`, the units that run programs and the links that enable them, from every folder. Not read: systemd's own settings files, `~/.local/share/systemd`, and logind's sessions in `/run/systemd/sessions` |
@@ -820,7 +824,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 181 (63 of them in part) / Windows or macOS only 10 / Not covered 134 / Out of scope 25.
+Counts (350 items): Covered 185 (64 of them in part) / Windows or macOS only 10 / Not covered 130 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -905,9 +909,9 @@ covered, and are left out of the counts.
 | `DebianPackagesStatus` | Covered: `installed_packages` |
 | `DebianVersion` | Not covered, low: the same facts come from `/etc/os-release` in `system_info` |
 | `DNSResolvConfFile` | Covered: `dns_config` |
-| `GnomeApplicationState` | Not covered, maybe: GNOME's count of how often each application was used |
+| `GnomeApplicationState` | Covered: `gnome_app_usage` (since 2026-12-26), each program with GNOME's score for it and when it last had the focus. Beside it `gnome_session_activity` reads when the session was active and when not, which this list does not name |
 | `FreeDesktopTrashInfoFiles`, `FreeDesktopTrashFiles` | Covered: `freedesktop_trash` |
-| `GnomeTracker` | Not covered, maybe: GNOME's index of files |
+| `GnomeTracker` | Covered in part: `tracker_file_index` (since 2026-12-26) reads the index of Tracker 3 and LocalSearch in `~/.cache/tracker3`. The paths this names are Tracker 2's, which are not read |
 | `GTKRecentlyUsedDatabase` | Covered: `recently_used` |
 | `HostAccessPolicyConfiguration` | Covered: `access_lists`, with the commands `spawn` and `twist` run (since 2026-12-24) |
 | `IPTablesRules` | Covered: `firewall_state` (since 2026-12-23) |
@@ -1015,7 +1019,7 @@ covered, and are left out of the counts.
 | `TriageApplicationConfigsAndLogs` | Group: none of its members is read on Linux |
 | `TriageDatabaseConfigsAndLogs` | Group: none of its members is read on Linux |
 | `TriageHistoryFiles` | Group: all its members are covered (`RootUserShellHistory` in part, `ZShellHistoryFile` in part) |
-| `TriageInteractiveActivity` | Group: covered `FreeDesktopTrashInfoFiles`, `GTKRecentlyUsedDatabase`, `ThumbnailCacheFolder`, `Viminfo`, `WgetHSTSdatabase`; 6 of its 11 members are not |
+| `TriageInteractiveActivity` | Group: covered `FreeDesktopTrashInfoFiles`, `GnomeApplicationState`, `GnomeTracker` (in part), `GTKRecentlyUsedDatabase`, `ThumbnailCacheFolder`, `Viminfo`, `WgetHSTSdatabase`; 4 of its 11 members are not |
 | `TriageNetwork` | Group: covered `DNSResolvConfFile`, `LinuxHostnameFile`, `UFWConfigFiles`, `UnixHostsFile`; 7 of its 11 members are not |
 | `TriagePersistence` | Group: all its members are covered (`AnacronFiles` in part) |
 | `TriageSystemConfiguration` | Group: covered `APTSources`, `APTTrustKeys`, `CronAtAllowDenyFiles`, `DebianPackagesStatus`, `KernelModules` (in part), `LinuxASLREnabled`, `LinuxCACertificates`, `LinuxFstab`, `LinuxGrubConfiguration`, `LinuxInitrdFiles` (in part), `LinuxKernelBootloader`, `LinuxKernelModuleRestrictions`, `LinuxKernelModuleTaintStatus`, `LinuxLoaderSystemPreloadFile`, `LinuxLocalTime`, `LinuxLSBInit` (in part), `LinuxNetworkManager` (in part), `LinuxPamConfigs`, `LinuxPasswdFile`, `LinuxProcMounts`, `LinuxRestrictedDmesgReadPrivileges`, `LinuxRestrictedKernelPointerReadPrivileges`, `LinuxRsyslogConfigs`, `LinuxSecureFsLinks`, `LinuxSecureSuidCoreDumps`, `LinuxSysctlConfigurationFiles`, `LinuxSyslogNgConfigs`, `LinuxSystemdJournalConfig`, `LinuxSystemdOSRelease`, `LinuxTimezoneFile`, `LinuxXinetd`, `LoginPolicyConfiguration`, `NetgroupConfiguration`, `NfsExportsFile`, `SshdConfigFile`, `SSHHostPubKeys`, `UnixGroupsFile`, `UnixLocalTimeConfigurationFile`, `UnixPasswdFile`, `UnixShadowFile`, `UnixSudoersConfigurationFile`, `YumSources`; 14 of its 56 members are not, two of them Windows registry files |
@@ -1106,4 +1110,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 153 (133 whole, 20 in part) / Windows or macOS only 3 / Not covered 85 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 155 (134 whole, 21 in part) / Windows or macOS only 3 / Not covered 83 / Out of scope 3. Groups, not counted: 24.

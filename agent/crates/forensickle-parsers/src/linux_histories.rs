@@ -656,7 +656,7 @@ impl Parser for RecentlyUsed {
 }
 
 /// `%20` and the like in a URI, undone.
-fn percent_decoded(text: &str) -> String {
+pub(crate) fn percent_decoded(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut at = 0;
@@ -679,7 +679,10 @@ fn percent_decoded(text: &str) -> String {
 
 fn bookmarks(source: &SourceFile, document: &roxmltree::Document<'_>, entries: &mut Vec<Value>) {
     let time = |node: roxmltree::Node<'_, '_>, name: &str| {
-        node.attribute(name).and_then(crate::wer::iso_time)
+        // A time is written in UTC, or with how far from UTC it is.
+        node.attribute(name).and_then(|text| {
+            crate::ai_tools::written_time(text).or_else(|| crate::wer::iso_time(text))
+        })
     };
     for bookmark in document
         .root_element()
@@ -1185,7 +1188,7 @@ $2nd\n\
     fn each_file_each_program_used_is_an_entry() {
         let xbel = r#"<?xml version="1.0" encoding="UTF-8"?>
 <xbel version="1.0" xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks" xmlns:mime="http://www.freedesktop.org/standards/shared-mime-info">
-  <bookmark href="file:///home/ada/lab%20file.txt" added="2024-03-01T09:30:00.123456Z" modified="2024-03-01T09:31:00Z" visited="2024-03-01T09:30:00Z">
+  <bookmark href="file:///home/ada/lab%20file.txt" added="2024-03-01T09:30:00.123456Z" modified="2024-03-01T09:31:00Z" visited="2024-03-01T04:30:00.500000-05">
     <title>lab</title>
     <info><metadata owner="http://freedesktop.org">
       <mime:mime-type type="text/plain"/>
@@ -1210,6 +1213,8 @@ $2nd\n\
         assert_eq!(first["title"], "lab");
         assert_eq!(first["mime_type"], "text/plain");
         assert_eq!(first["added"], 1_709_285_400_123_i64);
+        // A time written with how far it is from UTC.
+        assert_eq!(first["visited"], 1_709_285_400_500_i64);
         assert_eq!(first["application"], "gedit");
         assert_eq!(first["application_exec"], "'gedit %u'");
         assert_eq!(first["application_count"], 2);

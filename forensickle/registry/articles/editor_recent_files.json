@@ -1,0 +1,20 @@
+{
+  "artifact_id": "editor_recent_files",
+  "summary": "The files and folders LibreOffice and Visual Studio Code remember a person working on.",
+  "what": [
+    "Programs that edit files keep their own memory of what was opened in them. LibreOffice keeps the list behind its Recent Documents menu in its settings. Visual Studio Code, and the editors built from it, keep a good deal more: the list behind Open Recent, a small folder of state for every folder ever opened, and a copy of a file each time it is saved.",
+    "Forensickle reads these and gives a row for each file or folder remembered, saying which program remembered it and in what way."
+  ],
+  "why": [
+    "These lists are the program's own, so clearing the desktop's recent files does not touch them. They name documents and source folders a person worked on, including ones that have since been deleted or were on a drive no longer attached.",
+    "Visual Studio Code's saved versions give times: each row is a moment a named file was saved, and the copy kept beside it is the file as it was then, which can be recovered even if the file is gone.",
+    "A folder opened on another machine through the editor shows as an address naming that machine, which is a lead to where else the person worked."
+  ],
+  "notes": [
+    "LibreOffice keeps no time for a recent document, only the order. It keeps a small picture of each document's first page with the entry, which is not given.",
+    "For Visual Studio Code only saved versions carry their own time. For a folder's state, the times of the state file read say when the editor last had that folder open.",
+    "The editor writes the list behind Open Recent when it closes in the ordinary way; one that was killed can leave the list short.",
+    "Read on LibreOffice 26.2 and Visual Studio Code 1.151 as installed on Ubuntu 26.04, with real documents and a real folder opened. The editors built from Visual Studio Code keep the same files under their own folder names and were not installed to check. LibreOffice installed as a snap or a Flatpak keeps the same file in that package's own folder, which is looked in but was not checked.",
+    "GNOME Text Editor keeps its recent files in a list of its own in the form the desktop uses; that list is read by `recently_used`."
+  ]
+}

@@ -2264,6 +2264,32 @@ On the same Debian 13 machine, from one collection:
   records: a recipient Exim refuses (it refuses none from the machine
   itself), a host signing in to Exim, an upload or a deletion in an FTP
   log, and a Samba sign-in that was let in for a named account.
+- Desktop activity (2026-12-26): `gnome_app_usage`,
+  `gnome_session_activity`, `gvfs_metadata`, `tracker_file_index` and
+  `editor_recent_files`, all new, and GNOME Text Editor's own list
+  added to `recently_used`. Read on the GNOME 50 desktop of Ubuntu
+  26.04, none unread. `gnome_app_usage` gave the 11 programs the
+  desktop had tallied. `gnome_session_activity` gave 10 changes between
+  active and away over four hours. `tracker_file_index` gave 6,093
+  rows for the 6,062 files LocalSearch 3.11 had indexed, 2,334 of them
+  with text, from a 37 MB database read with its write-ahead log.
+  `gvfs_metadata` gave 5 files with something noted, from GVfs 1.60: a
+  note, an emblem, an icon's place and a folder's sort order, set for
+  the purpose. Four of the five came from a store whose times cannot be
+  true, a fault of the library that writes it, and are given without
+  one; the fifth has its time. Both journals were empty when collected,
+  the stores having just been rewritten; the journal's form was taken
+  from the bytes of a real one holding three changes, and is checked by
+  a test. `editor_recent_files` gave 8: the two documents LibreOffice
+  26.2 had opened, in order, and from Visual Studio Code 1.151 the
+  folder opened, its window, and the files opened and left open in it.
+  `recently_used` gave the two files opened in GNOME Text Editor, whose
+  visited time is written with an offset from UTC and was not read
+  before. No other tool was run: UAC copies these files and reads none
+  of them. Not yet seen on real files: the list behind Visual Studio
+  Code's Open Recent and its saved versions, which the editor did not
+  write when it was started and stopped by a script, and a store for a
+  volume other than the machine's own.
 - `sudoers` and `pam_config` read with no errors. Not compared with
   another tool.
 

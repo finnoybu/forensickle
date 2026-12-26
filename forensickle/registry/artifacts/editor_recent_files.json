@@ -1,0 +1,52 @@
+{
+  "artifact_id": "editor_recent_files",
+  "display_name": "Editor and Office Recent Files",
+  "category": "File and Folder Activity",
+  "description": "What editors and office programs on Linux remember of the files and folders a person worked on, kept by the program itself and so still there when the desktop's own list of recent files is cleared. LibreOffice: the documents behind its Recent Documents menu, in order. Visual Studio Code and the editors built from it (VSCodium, Cursor, Windsurf): the list behind Open Recent, every folder ever opened, the files opened and left open in each, the window last used, and each copy kept when a file was saved, with when.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.config/libreoffice/4/user/registrymodifications.xcu",
+        "~/snap/libreoffice/current/.config/libreoffice/4/user/registrymodifications.xcu",
+        "~/.var/app/org.libreoffice.LibreOffice/config/libreoffice/4/user/registrymodifications.xcu",
+        "~/.config/Code/User/globalStorage/storage.json",
+        "~/.config/Code/User/globalStorage/state.vscdb*",
+        "~/.config/Code/User/workspaceStorage/*/workspace.json",
+        "~/.config/Code/User/workspaceStorage/*/state.vscdb*",
+        "~/.config/Code/User/History/*/entries.json",
+        "~/.config/Code - Insiders/User/globalStorage/storage.json",
+        "~/.config/Code - Insiders/User/globalStorage/state.vscdb*",
+        "~/.config/Code - Insiders/User/workspaceStorage/*/workspace.json",
+        "~/.config/Code - Insiders/User/workspaceStorage/*/state.vscdb*",
+        "~/.config/Code - Insiders/User/History/*/entries.json",
+        "~/.config/VSCodium/User/globalStorage/storage.json",
+        "~/.config/VSCodium/User/globalStorage/state.vscdb*",
+        "~/.config/VSCodium/User/workspaceStorage/*/workspace.json",
+        "~/.config/VSCodium/User/workspaceStorage/*/state.vscdb*",
+        "~/.config/VSCodium/User/History/*/entries.json",
+        "~/.config/Cursor/User/globalStorage/storage.json",
+        "~/.config/Cursor/User/globalStorage/state.vscdb*",
+        "~/.config/Cursor/User/workspaceStorage/*/workspace.json",
+        "~/.config/Cursor/User/workspaceStorage/*/state.vscdb*",
+        "~/.config/Cursor/User/History/*/entries.json",
+        "~/.config/Windsurf/User/globalStorage/storage.json",
+        "~/.config/Windsurf/User/globalStorage/state.vscdb*",
+        "~/.config/Windsurf/User/workspaceStorage/*/workspace.json",
+        "~/.config/Windsurf/User/workspaceStorage/*/state.vscdb*",
+        "~/.config/Windsurf/User/History/*/entries.json"
+      ],
+      "module": "editor_recent_files",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "file_access",
+    "file_knowledge",
+    "user_activity",
+    "execution"
+  ]
+}

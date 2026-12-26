@@ -1,0 +1,25 @@
+{
+  "artifact_id": "tracker_file_index",
+  "display_name": "Desktop Search Index (Tracker)",
+  "category": "File and Folder Activity",
+  "description": "The index GNOME keeps of a person's files so the desktop can search them, ~/.cache/tracker3/files/meta.db: each file in the folders it watches with its name, size and times, what kind of thing it is, the title found in it, and for documents the start of the words in them. A list of what was in those folders when the indexer last looked, kept apart from the files themselves.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.cache/tracker3/files/meta.db*"
+      ],
+      "module": "tracker_file_index",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "file_knowledge",
+    "file_access",
+    "deleted_items",
+    "user_activity"
+  ]
+}

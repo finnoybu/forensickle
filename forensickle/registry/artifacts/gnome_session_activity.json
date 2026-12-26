@@ -1,0 +1,24 @@
+{
+  "artifact_id": "gnome_session_activity",
+  "display_name": "GNOME Session Activity",
+  "category": "Program Execution",
+  "description": "Each time the person at a GNOME desktop went from away to active or back, ~/.local/share/gnome-shell/session-active-history.json. The desktop notes these to keep its screen time, and they give the stretches in which someone was at the machine using it, to the second.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.local/share/gnome-shell/session-active-history.json"
+      ],
+      "module": "gnome_session_activity",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "user_activity",
+    "device_usage",
+    "system_state"
+  ]
+}

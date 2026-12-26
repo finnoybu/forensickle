@@ -1,0 +1,21 @@
+{
+  "artifact_id": "gvfs_metadata",
+  "summary": "The small facts a Linux desktop keeps about files a person handled, and when each was noted.",
+  "what": [
+    "GNOME's file manager and the programs built on the same library keep facts about files that the file system has no place for: a note or an emblem a person put on a file, where an icon was left on the desktop, how a folder was sorted, where the cursor was when a document was closed, whether a launcher was marked as trusted. They are kept in each person's home folder, in a store for the home folder, one for the rest of the machine, and one for each other volume, such as a USB stick. Beside each store is a journal of the changes made since the store was last written.",
+    "Forensickle gives a row for each file a store has something noted for, with all of it, and a row for each change in a journal with the time it was made."
+  ],
+  "why": [
+    "A file is named here because someone handled it on the desktop. It stays named after the file is deleted from a terminal or the volume it was on is taken away, so the stores are a list of files and folders that were there and were touched.",
+    "A store for a volume that is no longer attached shows the names of files on it that were handled, which is often all that is left of a USB stick's contents.",
+    "A launcher marked `trusted` is one a person, or something acting as them, allowed to run from the desktop.",
+    "The journal's changes carry times to the second: when a note was written, when a file was moved or deleted in the file manager."
+  ],
+  "notes": [
+    "Not every file a person opened is here: only those something was noted for. Browsing a folder in list view notes nothing.",
+    "A store's times are kept as seconds after a base. The library that writes them has been seen to write the time of the store's top entry wrongly, which leaves the rest of the store's times unusable; on a store like that the times are left out and the row says so. The journal's times are not affected.",
+    "The journal holds only the changes since its store was last rewritten, which happens when it fills or about once a minute while changes are being made, so most changes are found in the store, without their own time, and a journal is often empty.",
+    "A path in a volume's store is from the top of that volume. Which volume it was is in the store's name: its id or its label.",
+    "Read on GVfs 1.60 as Ubuntu 26.04 installs it, with notes and emblems set on real files."
+  ]
+}

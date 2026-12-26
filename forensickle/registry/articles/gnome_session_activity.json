@@ -1,0 +1,17 @@
+{
+  "artifact_id": "gnome_session_activity",
+  "summary": "When someone was actually at a GNOME desktop using it, and when they were away.",
+  "what": [
+    "Newer versions of GNOME keep a screen time feature, and for it the desktop writes down each moment the session turns active or inactive: the person comes back and unlocks, or goes idle and the screen locks. It is one small file in the person's home folder.",
+    "Forensickle gives a row for each change, with the time, the state before and after, and how long the state before had lasted."
+  ],
+  "why": [
+    "A sign-in record says a session was open. This says whether anyone was using it. An action placed inside an active stretch was done with someone at the desktop; one inside an inactive stretch was not done by hand at that screen.",
+    "The stretches put a person at the machine, or away from it, at a given time."
+  ],
+  "notes": [
+    "The desktop keeps a few weeks of this history and drops what is older.",
+    "It records the desktop session only. Someone signed in over SSH, or at a text console, is not seen by it.",
+    "Read on GNOME 50 as Ubuntu 26.04 installs it. GNOME before 48 does not write the file."
+  ]
+}

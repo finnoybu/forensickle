@@ -1,0 +1,54 @@
+{
+  "artifact_id": "gnome_app_usage",
+  "row": "One row for each program in the tally.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path: GNOME's tally of programs used.",
+      "example": "/home/ada/.local/share/gnome-shell/application_state"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "application_state"
+    },
+    "username": {
+      "description": "The account whose home folder the file is in.",
+      "example": "ada"
+    },
+    "file_modified": {
+      "description": "When the file read was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When the file read was last opened, as the file system has it.",
+      "example": "2026-03-04 09:15:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the file read last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file read, in bytes.",
+      "example": 20480
+    },
+    "application": {
+      "description": "The program, by the name of its desktop file. One installed as a snap is written with the snap's name first.",
+      "example": "org.gnome.Nautilus.desktop"
+    },
+    "context": {
+      "description": "The list the program is in, where the desktop keeps more than one. Usually empty.",
+      "example": ""
+    },
+    "score": {
+      "description": "The desktop's measure of how much the program is used. It rises while the program has the focus and is cut down as time passes, so it ranks programs against each other and is no count of starts or of minutes.",
+      "example": 67
+    },
+    "last_seen": {
+      "description": "When the program last had the focus.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": "not read: unexpected end of stream"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "artifact_id": "gvfs_metadata",
+  "display_name": "Desktop File Metadata (GVfs)",
+  "category": "File and Folder Activity",
+  "description": "What a Linux desktop itself notes about the files a person handled, ~/.local/share/gvfs-metadata: for each file, things such as a note or an emblem put on it, where its icon was left, how its folder was sorted, where an editor's cursor was, and whether a launcher was marked trusted to run. Read from the stores, one for the home folder, one for the rest of the machine and one for each other volume, and from the journals beside them, which give each change with its time. A file named there was handled on the desktop, whether or not it is still there.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "~/.local/share/gvfs-metadata/*"
+      ],
+      "module": "gvfs_metadata",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "file_access",
+    "file_knowledge",
+    "user_activity",
+    "external_devices",
+    "deleted_items"
+  ]
+}
