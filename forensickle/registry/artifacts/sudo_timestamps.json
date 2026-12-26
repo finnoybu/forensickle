@@ -19,7 +19,9 @@
       "source_paths": [
         "/run/sudo/ts/*",
         "/var/run/sudo/ts/*",
-        "/var/lib/sudo/ts/*"
+        "/var/lib/sudo/ts/*",
+        "/run/sudo-rs/ts/*",
+        "/var/run/sudo-rs/ts/*"
       ],
       "module": "sudo_timestamps",
       "source_type": "file"

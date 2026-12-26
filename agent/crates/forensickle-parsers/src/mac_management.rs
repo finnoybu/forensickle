@@ -39,6 +39,11 @@
 //!                         the start is the one the machine was in when
 //!                         collected. On Linux a file may be named for
 //!                         the user's number, not their name
+//!   The Rust `sudo` (sudo-rs, the default on Ubuntu from 25.10) keeps
+//!   files of its own form in `/run/sudo-rs/ts`: a magic number and a
+//!   version, then `tty` and `ppid` records. Those are read into the
+//!   same fields, with `any_user` empty (it has no such flag) and both
+//!   times counted from the machine's start, to the millisecond.
 //!
 //! `gatekeeper_last_rejection`: one entry for the last program
 //! Gatekeeper refused, where it has refused one: `rejected_at`,
@@ -234,10 +239,93 @@ fields!(SUDO_FIELDS:
     "session_started_since_boot", "authenticated_since_boot",
 );
 
+/// How a timestamp file of the Rust `sudo` begins: its magic number,
+/// 0x50D0, low byte first. The other `sudo` begins a file with a record
+/// version of 1 or 2, so the two cannot be taken for each other.
+const SUDO_RS_MAGIC: [u8; 2] = [0xD0, 0x50];
+
+/// The records of a timestamp file of the Rust `sudo`, version 2 of its
+/// form: after the magic number and the version, each record is its
+/// length in two bytes and then the scope (1 for a terminal: its device
+/// number and the session; 2 for a parent process: the parent and the
+/// session; then when the session's or parent's process started), the
+/// user who gave the password, when, and whether the record is in use
+/// (0xFF) or not (0). Both times are counted from the machine's start.
+fn sudo_rs_records(bytes: &[u8]) -> Result<Vec<Value>, String> {
+    let version = bytes.get(2..4).map(|b| u16::from_le_bytes([b[0], b[1]]));
+    if version != Some(2) {
+        return Err(match version {
+            Some(version) => format!("version {version} of the Rust sudo's file is not known"),
+            None => "the file is cut short after its magic number".to_string(),
+        });
+    }
+    let mut records = Vec::new();
+    let mut at = 4;
+    while at < bytes.len() {
+        let Some(size) = bytes
+            .get(at..at + 2)
+            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+        else {
+            return Err(format!("the record at byte {at} is cut short"));
+        };
+        let Some(record) = bytes.get(at + 2..at + 2 + usize::from(size)) else {
+            return Err(format!(
+                "the record at byte {at} says it is {size} bytes long"
+            ));
+        };
+        let i32_at = |from: usize| {
+            record
+                .get(from..from + 4)
+                .map(|b| i32::from_le_bytes(b.try_into().unwrap()))
+        };
+        let i64_at = |from: usize| {
+            record
+                .get(from..from + 8)
+                .map(|b| i64::from_le_bytes(b.try_into().unwrap()))
+        };
+        // Seconds and billionths of a second, as milliseconds.
+        let ms_at =
+            |from: usize| Some(i64_at(from)?.checked_mul(1000)? + i64_at(from + 8)? / 1_000_000);
+        // Where the scope ends and the rest begins.
+        let (kind, terminal_or_parent, session, rest) = match record.first() {
+            Some(1) => ("tty", i64_at(1), i32_at(9), 13),
+            Some(2) => ("ppid", i32_at(1).map(i64::from), i32_at(5), 9),
+            other => {
+                return Err(format!(
+                    "the record at byte {at} has a scope that is not known: {other:?}"
+                ))
+            }
+        };
+        let enabled = record.get(rest + 36).copied();
+        if record.len() != rest + 37 || !matches!(enabled, Some(0 | 0xFF)) {
+            return Err(format!(
+                "the record at byte {at} is not of the form a {kind} record has"
+            ));
+        }
+        records.push(json!({
+            "record_type": kind,
+            "disabled": enabled == Some(0),
+            "any_user": Value::Null,
+            "auth_user_id": i32_at(rest + 16).map(|id| id as u32),
+            "session_id": session,
+            "session_started": Value::Null,
+            "authenticated": Value::Null,
+            "session_started_since_boot": ms_at(rest),
+            "authenticated_since_boot": ms_at(rest + 20),
+            "terminal_or_parent": terminal_or_parent,
+        }));
+        at += 2 + usize::from(size);
+    }
+    Ok(records)
+}
+
 /// The records of one of `sudo`'s timestamp files. Each begins with its
 /// version and its own length, so a record of a length not known is
 /// stepped over by that length.
 fn sudo_records(bytes: &[u8], since_boot: bool) -> Result<Vec<Value>, String> {
+    if bytes.starts_with(&SUDO_RS_MAGIC) {
+        return sudo_rs_records(bytes);
+    }
     let u16_at = |at: usize| {
         bytes
             .get(at..at + 2)
@@ -328,7 +416,8 @@ impl Parser for SudoTimestamps {
         for source in sources {
             let user = file_name(&source.original_path);
             // macOS keeps them in /var/db/sudo; Linux in /run/sudo,
-            // /var/run/sudo or /var/lib/sudo.
+            // /var/run/sudo or /var/lib/sudo, and the Rust sudo in
+            // /run/sudo-rs.
             let since_boot = !source.original_path.starts_with("/var/db/");
             match sudo_records(&bytes_of(source)?, since_boot) {
                 Ok(records) => {
@@ -800,6 +889,101 @@ mod tests {
         );
         assert_eq!(entries[3]["sudo_user"], "grace");
         assert!(entries[3]["error"].is_string());
+    }
+
+    /// A record of the Rust `sudo`: its length, then the record.
+    fn rs_record(
+        scope: &[u8],
+        user: u32,
+        started: (i64, i64),
+        given: (i64, i64),
+        enabled: u8,
+    ) -> Vec<u8> {
+        let mut body = scope.to_vec();
+        body.extend(started.0.to_le_bytes());
+        body.extend(started.1.to_le_bytes());
+        body.extend(user.to_le_bytes());
+        body.extend(given.0.to_le_bytes());
+        body.extend(given.1.to_le_bytes());
+        body.push(enabled);
+        let mut out = (body.len() as u16).to_le_bytes().to_vec();
+        out.extend(body);
+        out
+    }
+
+    #[test]
+    fn the_rust_sudos_files_are_read_into_the_same_fields() {
+        let mut tty = vec![1];
+        tty.extend(0x8803u64.to_le_bytes());
+        tty.extend(4242i32.to_le_bytes());
+        let mut ppid = vec![2];
+        ppid.extend(4299i32.to_le_bytes());
+        ppid.extend(4300i32.to_le_bytes());
+        let mut bytes = vec![0xD0, 0x50, 2, 0];
+        bytes.extend(rs_record(
+            &tty,
+            1000,
+            (50, 250_000_000),
+            (829, 999_999_999),
+            0xFF,
+        ));
+        bytes.extend(rs_record(&ppid, 1001, (60, 0), (900, 1_000_000), 0));
+        let mut cut = bytes.clone();
+        cut.truncate(bytes.len() - 10);
+        let entries = SudoTimestamps
+            .parse(&[
+                SourceFile::from_bytes("/run/sudo-rs/ts/1000", bytes),
+                SourceFile::from_bytes("/run/sudo-rs/ts/1001", cut),
+                SourceFile::from_bytes("/run/sudo-rs/ts/1002", vec![0xD0, 0x50, 3, 0]),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("sudo_timestamps", SudoTimestamps.fields(), &entries);
+        assert_eq!(entries.len(), 4);
+        let tty = &entries[0];
+        assert_eq!(
+            (&tty["sudo_user"], &tty["record_type"], &tty["disabled"]),
+            (&json!("1000"), &json!("tty"), &json!(false))
+        );
+        assert_eq!(
+            (
+                &tty["auth_user_id"],
+                &tty["session_id"],
+                &tty["terminal_or_parent"]
+            ),
+            (&json!(1000), &json!(4242), &json!(0x8803))
+        );
+        assert_eq!(
+            (
+                &tty["session_started_since_boot"],
+                &tty["authenticated_since_boot"]
+            ),
+            (&json!(50_250), &json!(829_999))
+        );
+        assert_eq!(
+            (
+                &tty["session_started"],
+                &tty["authenticated"],
+                &tty["any_user"]
+            ),
+            (&Value::Null, &Value::Null, &Value::Null)
+        );
+        let ppid = &entries[1];
+        assert_eq!(
+            (
+                &ppid["record_type"],
+                &ppid["disabled"],
+                &ppid["auth_user_id"]
+            ),
+            (&json!("ppid"), &json!(true), &json!(1001))
+        );
+        assert_eq!(
+            (&ppid["terminal_or_parent"], &ppid["session_id"]),
+            (&json!(4299), &json!(4300))
+        );
+        assert_eq!(ppid["authenticated_since_boot"], json!(900_001));
+        assert_eq!(entries[2]["sudo_user"], "1001");
+        assert!(entries[2]["error"].is_string());
+        assert!(entries[3]["error"].as_str().unwrap().contains("version 3"));
     }
 
     #[test]

@@ -2211,6 +2211,14 @@ On the same Debian 13 machine, from one collection:
   `/var/run/sudo/ts/...`, `/var/run` being a link to `/run`: since then
   a file two patterns reach through different folders is found once, on
   macOS and Linux.
+- `sudo_timestamps` and the Rust `sudo` (2026-12-26): Ubuntu 26.04 runs
+  sudo-rs 0.2.13 by default, which keeps its files in `/run/sudo-rs/ts`
+  in a form of its own, so the artifact found nothing there. The folder
+  is now read and the form parsed. On a real machine the one file, 264
+  bytes, gave five `tty` records and no errors, which is what its size
+  allows (a 4-byte header and five records of 52 bytes), and the
+  terminal's device number was that of the first pseudo-terminal. Not
+  compared with another tool: none was found that reads this form.
 - `sudoers` and `pam_config` read with no errors. Not compared with
   another tool.
 
