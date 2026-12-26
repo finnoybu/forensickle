@@ -14,6 +14,8 @@
     "The cached pages and pictures themselves are not copied. There are thousands of them. Forensickle reads them where they are and records what each one is.",
     "Where the stored copy is compressed, the hash is of the compressed copy and will not match the hash of the file as a reader would see it. An item fetched in pieces has no hash.",
     "Browsers remove older items to make room, so the cache mostly covers recent activity.",
-    "On a Mac the caches are under `~/Library/Caches`. On Linux they are under `~/.cache`, or for a browser installed as a snap or from Flathub under the folder it is given there. Only the home folders under `/home`, and root's, are searched."
+    "On a Mac the caches are under `~/Library/Caches`. On Linux they are under `~/.cache`, or for a browser installed as a snap or from Flathub under the folder it is given there. Only the home folders under `/home`, and root's, are searched.",
+    "On Windows the caches are under `AppData\\Local` in each profile folder. Chrome, Edge, Brave, Opera and Vivaldi keep a cache there as one set of files for everything in it, so the `source` column names the file an item's body is in where it has one of its own, and otherwise the shared file its record is in.",
+    "On Windows, when a Chromium browser's cache is full it drops what it holds of older items but keeps a record of each. Such an item has a row with its address, the site it was fetched for and when it was last used, and a note in the `error` column saying it was dropped. It shows the item was fetched even though nothing of it is left."
   ]
 }

@@ -67,11 +67,11 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "last_used": {
-      "description": "When the browser last used it. For a Chromium browser, taken from the cache's index.",
+      "description": "When the browser last used it. For a Chromium browser, taken from the cache's index, or on Windows from the entry's own record.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "entry_modified": {
-      "description": "When the cache entry was last written. Firefox only.",
+      "description": "When the cache entry was last written. Firefox, and Chromium browsers on Windows.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "expiry_time": {

@@ -24,7 +24,8 @@
 //!                       when it was asked for and answered (Chromium).
 //!                       Asking again whether it had changed moves both
 //!   last_used           when the browser last took it from the cache
-//!   entry_modified      when the entry was last written (Firefox)
+//!   entry_modified      when the entry was last written (Firefox, and
+//!                       Chromium on Windows)
 //!   expiry_time         when the browser takes it to be out of date
 //!                       (Firefox)
 //!   fetch_count         how often it was used (Firefox)
@@ -36,7 +37,15 @@
 //!                       A cookie is said to be there and is not given
 //!   cache_key           what the browser keeps it under
 //!   file_created, file_modified
-//!   error               why the file could not be read, or not all of it
+//!   error               why the file could not be read, or not all of it;
+//!                       or that the browser dropped the thing to make
+//!                       room and kept only its record (Chromium on
+//!                       Windows)
+//!
+//! On Windows a Chromium cache is one set of files for everything in it.
+//! `source` is then the file a thing's body is in where it has one of its
+//! own, and otherwise the file of blocks its record is in, and the file
+//! times are that file's.
 //!
 //! The files are read where they are. They are not kept in the package:
 //! there are thousands, and they hold the pages and pictures themselves.
@@ -49,7 +58,8 @@ use std::path::{Path, PathBuf};
 
 use forensickle_core::Platform;
 use forensickle_parsers::browser_cache::{
-    chromium_entry, chromium_index, chromium_pieces, firefox_entry, CACHE_FIELDS,
+    chromium_blocks, chromium_entry, chromium_index, chromium_pieces, firefox_entry,
+    is_chromium_block_index, CACHE_FIELDS,
 };
 use serde_json::{json, Map, Value};
 
@@ -142,23 +152,82 @@ const LINUX_FIREFOX: [&str; 3] = [
     ".var/app/org.mozilla.firefox/cache/mozilla/firefox",
 ];
 
+/// The same on Windows, under the profile's local application data. A
+/// browser keeps everything of a profile in one folder there, so only the
+/// folders of it that hold what was fetched are looked in (`WINDOWS_WITHIN`).
+/// Opera's profile is the folder itself in older versions and a folder in
+/// it in newer ones, so both are looked for.
+const WINDOWS_CHROMIUM: [(&str, &str); 19] = [
+    (r"AppData\Local\Google\Chrome\User Data", "Chrome"),
+    (r"AppData\Local\Google\Chrome Beta\User Data", "Chrome Beta"),
+    (r"AppData\Local\Google\Chrome Dev\User Data", "Chrome Dev"),
+    (
+        r"AppData\Local\Google\Chrome SxS\User Data",
+        "Chrome Canary",
+    ),
+    (r"AppData\Local\Chromium\User Data", "Chromium"),
+    (r"AppData\Local\Microsoft\Edge\User Data", "Edge"),
+    (r"AppData\Local\Microsoft\Edge Beta\User Data", "Edge Beta"),
+    (r"AppData\Local\Microsoft\Edge Dev\User Data", "Edge Dev"),
+    (r"AppData\Local\Microsoft\Edge SxS\User Data", "Edge Canary"),
+    (
+        r"AppData\Local\BraveSoftware\Brave-Browser\User Data",
+        "Brave",
+    ),
+    (
+        r"AppData\Local\BraveSoftware\Brave-Browser-Beta\User Data",
+        "Brave Beta",
+    ),
+    (
+        r"AppData\Local\BraveSoftware\Brave-Browser-Nightly\User Data",
+        "Brave Nightly",
+    ),
+    (r"AppData\Local\Opera Software", "Opera"),
+    (r"AppData\Local\Opera Software\Opera Stable", "Opera"),
+    (r"AppData\Local\Opera Software\Opera GX Stable", "Opera GX"),
+    (r"AppData\Local\Opera Software\Opera Next", "Opera Beta"),
+    (
+        r"AppData\Local\Opera Software\Opera Developer",
+        "Opera Developer",
+    ),
+    (r"AppData\Local\Vivaldi\User Data", "Vivaldi"),
+    (
+        r"AppData\Local\Vivaldi\User Data Snapshot",
+        "Vivaldi Snapshot",
+    ),
+];
+const WINDOWS_FIREFOX: [&str; 1] = [r"AppData\Local\Mozilla\Firefox\Profiles"];
+/// The folders of a Chromium profile on Windows that hold what was
+/// fetched: the cache itself, and those that extensions have to themselves.
+const WINDOWS_WITHIN: [&str; 2] = ["Cache", "Storage"];
+
 /// Where to look under a person's home folder: the folder that must be
-/// readable for any cache to be, and the browsers' own folders.
+/// readable for any cache to be, the browsers' own folders, and the
+/// folders of a profile to look in where it holds more than caches.
 struct Places {
     caches: &'static str,
     chromium: &'static [(&'static str, &'static str)],
     firefox: &'static [&'static str],
+    within: &'static [&'static str],
 }
 
 const MAC: Places = Places {
     caches: "Library/Caches",
     chromium: &MAC_CHROMIUM,
     firefox: &MAC_FIREFOX,
+    within: &[],
 };
 const LINUX: Places = Places {
     caches: "",
     chromium: &LINUX_CHROMIUM,
     firefox: &LINUX_FIREFOX,
+    within: &[],
+};
+const WINDOWS: Places = Places {
+    caches: r"AppData\Local",
+    chromium: &WINDOWS_CHROMIUM,
+    firefox: &WINDOWS_FIREFOX,
+    within: &WINDOWS_WITHIN,
 };
 
 /// How far below a profile a cache is looked for: one that an extension
@@ -285,6 +354,61 @@ fn chromium_cache(
     Ok(())
 }
 
+/// The things in one Chromium cache of the older kind, which is an `index`
+/// and files of blocks, with a file apiece for what is too large for one.
+/// Chromium keeps its cache so on Windows.
+fn chromium_block_cache(
+    owner: &Owner<'_>,
+    folder: &Path,
+    sink: &mut Sink<'_>,
+) -> Result<(), LiveError> {
+    let mut read = |name: &str| {
+        let path = folder.join(name);
+        let found = path.symlink_metadata().ok()?;
+        if !found.is_file() || found.len() > LARGEST {
+            return None;
+        }
+        std::fs::read(path).ok()
+    };
+    // The times of each file named, looked up once.
+    let mut times: HashMap<String, (Value, Value)> = HashMap::new();
+    let mut each = |read: Map<String, Value>, error: Option<String>, file: &str| {
+        let path = folder.join(file);
+        let mut entry = entry(owner, &path);
+        let (created, modified) = times.entry(file.to_string()).or_insert_with(|| {
+            let found = path.symlink_metadata().ok();
+            let time = |time: Option<std::io::Result<std::time::SystemTime>>| {
+                json!(time
+                    .and_then(Result::ok)
+                    .map(forensickle_core::time::epoch_ms))
+            };
+            (
+                time(found.as_ref().map(|found| found.created())),
+                time(found.as_ref().map(|found| found.modified())),
+            )
+        });
+        entry.insert("file_created".into(), created.clone());
+        entry.insert("file_modified".into(), modified.clone());
+        entry.extend(read);
+        entry.insert("error".into(), json!(error));
+        sink(Value::Object(entry))
+    };
+    match chromium_blocks(&mut read, &mut each)? {
+        Ok(()) => Ok(()),
+        Err(why) => sink(failed(owner, &folder.join("index"), why)),
+    }
+}
+
+/// Whether a folder's `index` is that of a cache kept in blocks.
+fn kept_in_blocks(folder: &Path) -> bool {
+    use std::io::Read;
+    let mut start = [0u8; 4];
+    std::fs::File::open(folder.join("index"))
+        .and_then(|mut file| file.read_exact(&mut start))
+        .is_ok()
+        && is_chromium_block_index(&start)
+}
+
 /// The caches at any depth of a Chromium profile: the profile's own, and
 /// those that extensions have to themselves.
 fn chromium_profile(
@@ -299,6 +423,9 @@ fn chromium_profile(
     };
     if inside.iter().any(|path| name_of(path) == "index-dir") {
         return chromium_cache(owner, folder, &inside, sink);
+    }
+    if inside.iter().any(|path| name_of(path) == "data_1") && kept_in_blocks(folder) {
+        return chromium_block_cache(owner, folder, sink);
     }
     for next in inside {
         // What scripts were compiled to, which has no address of its own
@@ -344,16 +471,20 @@ fn caches(
             Ok(profiles) => {
                 for profile in profiles.iter().filter(|path| is_folder(path)) {
                     let name = name_of(profile);
-                    chromium_profile(
-                        &Owner {
-                            username,
-                            browser,
-                            profile: &name,
-                        },
-                        profile,
-                        0,
-                        sink,
-                    )?;
+                    let owner = Owner {
+                        username,
+                        browser,
+                        profile: &name,
+                    };
+                    if places.within.is_empty() {
+                        chromium_profile(&owner, profile, 0, sink)?;
+                    }
+                    for within in places.within {
+                        let folder = profile.join(within);
+                        if is_folder(&folder) {
+                            chromium_profile(&owner, &folder, 1, sink)?;
+                        }
+                    }
                 }
             }
             Err(why) => sink(failed(
@@ -419,7 +550,7 @@ impl LiveCollector for BrowserCache {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -443,13 +574,16 @@ impl LiveCollector for BrowserCache {
         &self,
         sink: &mut dyn FnMut(Value) -> Result<(), LiveError>,
     ) -> Result<(), LiveError> {
+        let drive = std::env::var("SYSTEMDRIVE").unwrap_or_else(|_| "C:".into());
+        let users = format!(r"{drive}\Users");
         let (folder, own, places) = match Platform::current() {
-            Platform::Linux => ("/home", "/root", &LINUX),
-            _ => ("/Users", "/var/root", &MAC),
+            Platform::Linux => ("/home", Some("/root"), &LINUX),
+            Platform::Windows => (users.as_str(), None, &WINDOWS),
+            _ => ("/Users", Some("/var/root"), &MAC),
         };
         let mut homes: Vec<PathBuf> = listed(Path::new(folder)).unwrap_or_default();
         homes.retain(|home| is_folder(home));
-        homes.push(PathBuf::from(own));
+        homes.extend(own.map(PathBuf::from));
         for home in homes {
             caches(&home, places, &name_of(&home), sink)?;
         }
@@ -580,6 +714,100 @@ mod tests {
                 ("Firefox", "made.default-release"),
                 ("Firefox", "other.default")
             ]
+        );
+    }
+
+    /// The files of a cache kept in blocks that holds one thing, with
+    /// nothing known of the answer.
+    #[cfg(windows)]
+    fn block_cache(address: &str) -> [(&'static str, Vec<u8>); 2] {
+        let mut index = 0xc103_cac3u32.to_le_bytes().to_vec();
+        index.resize(368, 0);
+        index.extend(0xa001_0000u32.to_le_bytes());
+        let key = format!("1/0/{address}");
+        let mut data = vec![0u8; 8192 + 256];
+        data[8192 + 32..8192 + 36].copy_from_slice(&(key.len() as u32).to_le_bytes());
+        data[8192 + 96..8192 + 96 + key.len()].copy_from_slice(key.as_bytes());
+        [("index", index), ("data_1", data)]
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn on_windows_the_caches_are_found_in_a_profile_and_nothing_else_of_it_is_read() {
+        let root = std::env::temp_dir().join(format!("fs-cache-windows-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let write = |path: &str, bytes: &[u8]| {
+            let path = root.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, bytes).unwrap();
+        };
+        let chrome = r"AppData\Local\Google\Chrome\User Data";
+        for (name, bytes) in block_cache("https://example.com/a") {
+            write(
+                &format!(r"{chrome}\Default\Cache\Cache_Data\{name}"),
+                &bytes,
+            );
+            // What the browser keeps for its own drawing is no one's page.
+            write(&format!(r"{chrome}\Default\GPUCache\{name}"), &bytes);
+            write(&format!(r"{chrome}\ShaderCache\{name}"), &bytes);
+        }
+        // An extension's own cache, kept the newer way.
+        let own = format!(r"{chrome}\Profile 1\Storage\ext\abc\def\Cache\Cache_Data");
+        write(&format!(r"{own}\00000000000000cd_0"), b"damaged");
+        write(&format!(r"{own}\index-dir\the-real-index"), b"x");
+        // Opera's profile is the folder itself, or a folder in it.
+        let opera = r"AppData\Local\Opera Software";
+        for (name, bytes) in block_cache("https://example.com/old") {
+            write(
+                &format!(r"{opera}\Opera Stable\Cache\Cache_Data\{name}"),
+                &bytes,
+            );
+        }
+        for (name, bytes) in block_cache("https://example.com/new") {
+            write(
+                &format!(r"{opera}\Opera GX Stable\Default\Cache\Cache_Data\{name}"),
+                &bytes,
+            );
+        }
+        write(
+            r"AppData\Local\Mozilla\Firefox\Profiles\made.default-release\cache2\entries\0A1B",
+            b"damaged",
+        );
+
+        let mut entries = Vec::new();
+        caches(&root, &WINDOWS, "ada", &mut |entry| {
+            entries.push(entry);
+            Ok(())
+        })
+        .unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+        forensickle_parsers::assert_declared_fields("browser_cache", &FIELDS, &entries);
+        let found: Vec<(&str, &str, Option<&str>)> = entries
+            .iter()
+            .map(|entry| {
+                assert!(entry["error"].is_string() && entry["username"] == "ada");
+                assert!(entry["file_modified"].is_number());
+                (
+                    entry["browser"].as_str().unwrap(),
+                    entry["profile"].as_str().unwrap(),
+                    entry["url"].as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            found,
+            [
+                ("Chrome", "Default", Some("https://example.com/a")),
+                ("Chrome", "Profile 1", None),
+                ("Opera", "Opera Stable", Some("https://example.com/old")),
+                ("Opera GX", "Default", Some("https://example.com/new")),
+                ("Firefox", "made.default-release", None),
+            ]
+        );
+        let first = entries[0]["source"].as_str().unwrap();
+        assert!(
+            first.ends_with(r"\Default\Cache\Cache_Data\data_1"),
+            "{first}"
         );
     }
 }
