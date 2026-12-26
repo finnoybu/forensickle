@@ -8,6 +8,11 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "windows": {
+      "source_paths": [],
+      "module": "browser_cache",
+      "source_type": "live_data"
+    },
     "macos": {
       "source_paths": [],
       "module": "browser_cache",
