@@ -233,7 +233,7 @@ impl Parser for SshHostKeys {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {

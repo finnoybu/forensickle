@@ -8,6 +8,24 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/.viminfo",
+        "~/.local/state/nvim/shada/main.shada",
+        "~/.local/share/nvim/shada/main.shada",
+        "~/.python_history",
+        "~/.sqlite_history",
+        "~/.psql_history",
+        "~/.mysql_history",
+        "~/.mariadb_history",
+        "~/.node_repl_history",
+        "~/.rediscli_history",
+        "~/.valkeycli_history",
+        "~/.wget-hsts"
+      ],
+      "module": "program_histories",
+      "source_type": "file"
+    },
     "linux": {
       "source_paths": [
         "~/.viminfo",

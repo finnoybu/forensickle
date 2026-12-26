@@ -1,6 +1,6 @@
 {
   "artifact_id": "program_histories",
-  "summary": "What people typed into programs other than the command prompt on Linux: text editors, database tools, Python and others. These often remain when the main command history has been cleared.",
+  "summary": "What people typed into programs other than the command prompt, on a Mac or Linux machine: text editors, database tools, Python and others. These often remain when the main command history has been cleared.",
   "what": [
     "Many programs you type into keep their own memory of what was typed, so that you can call a line back later. The text editors vim and Neovim remember commands, searches, copied text and the files they opened, with where the cursor was left. The command line tools for databases such as PostgreSQL, MySQL, MariaDB, SQLite and Redis remember each statement sent. Python and Node remember each line typed at their prompts. The download tool wget keeps a list of sites that told it to use secure connections only. Each keeps this in a file in the person's home folder.",
     "Forensickle reads these files and gives you one row for each remembered thing. The `program` column says which program it came from, and `record` says what kind of thing it is."

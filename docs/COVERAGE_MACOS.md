@@ -50,7 +50,7 @@ Each item is one of:
 | Velociraptor's own macOS artifacts (28) | 21 | 0 | 0 | 2 | 5 |
 | Velociraptor's exchange, macOS artifacts (27) | 19 | 0 | 0 | 3 | 5 |
 | mac_apt plugins for macOS (58) | 53 | 0 | 0 | 5 | 0 |
-| osquery tables that a Mac has (158) | 89 | 0 | 3 | 36 | 30 |
+| osquery tables that a Mac has (158) | 91 | 0 | 3 | 34 | 30 |
 | UAC artifacts for macOS (231) | 89 | 1 | 2 | 117 | 22 |
 | Aftermath modules (33) | 27 | 0 | 0 | 3 | 3 |
 | APOLLO databases a Mac has (14) | 14 | 0 | 0 | 0 | 0 |
@@ -615,7 +615,8 @@ only about a file the query names (`file`, `hash` and the like).
 | `safari_extensions` | Covered: `browser_extensions`, from Safari's own lists of them: the identifier, the developer's team, whether it is on, since when, and the sites it may read |
 | `homebrew_packages`, `macports_packages`, `npm_packages`, `python_packages` | Covered: `software_packages`. On the test Mac 2026-12-15: 13 formulae and 7 casks, as osquery lists; 64 ports, as the registry holds; 9 Python distributions, as osquery lists. No package was installed by npm |
 | `package_install_history` | Covered: `installed_apps`, which reads the installer's history |
-| `package_bom`, `jetbrains_plugins`, `vscode_extensions`, `ai_agent_skills`, `browser_plugins`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
+| `vscode_extensions`, `ai_agent_skills` | Covered: `vscode_extensions` and `ai_agent_skills`, the readers written for Linux, from the same folders in each home. On the test Mac 2026-12-26: one extension of one editor and seven skills, no errors |
+| `package_bom`, `jetbrains_plugins`, `browser_plugins`, `chrome_search_engines`, `app_schemes` | Not covered: what was installed, and what programs added to other programs |
 | `logged_in_users` | Covered: `utmpx` |
 | `location_services` | Covered: `location_services`, which also gives each program that asked |
 | `last` | Covered: `login_history` |

@@ -3,7 +3,7 @@
   "summary": "Git's settings and the hooks in every repository.",
   "what": [
     "Git runs programs its settings name: hooks at commits, checkouts, merges and pushes, a file-system monitor at each status, filters on files as they are checked in or out, a command in place of ssh, and aliases that begin with `!`. Settings are kept for the machine, for each person and in each repository.",
-    "Forensickle reads `/etc/gitconfig`, each person's settings, and every repository's settings and hooks under the homes, `/srv`, `/opt` and `/var/www`, bare repositories among them. Git's own sample hooks, which do not run, are left out."
+    "Forensickle reads `/etc/gitconfig`, each person's settings, and every repository's settings and hooks under the homes, and on Linux under `/srv`, `/opt` and `/var/www`, bare repositories among them. On a Mac it also reads the machine-wide settings that Homebrew's Git and Apple's own Git use. Git's own sample hooks, which do not run, are left out."
   ],
   "why": [
     "A hook or fsmonitor setting added to a repository runs as whoever next uses it: a developer, or a build server's account with its secrets. `core.hooksPath` in a person's settings runs hooks from a folder of the intruder's for every repository they touch. `url.<x>.insteadOf` quietly sends fetches and pushes to another server.",

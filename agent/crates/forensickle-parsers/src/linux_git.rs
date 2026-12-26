@@ -9,8 +9,11 @@
 //!
 //! Read from `/etc/gitconfig`, each person's `~/.gitconfig` and
 //! `~/.config/git/config`, and every repository's `config` and `hooks`
-//! under the homes, `/srv`, `/opt` and `/var/www`, bare repositories
-//! (`name.git`) among them. The sample hooks Git puts in every new
+//! under the homes, and on Linux `/srv`, `/opt` and `/var/www`, bare
+//! repositories (`name.git`) among them. On a Mac the machine's settings
+//! are also where Homebrew's Git reads them (`/opt/homebrew/etc/gitconfig`,
+//! `/usr/local/etc/gitconfig`) and where Apple's Git comes with its own
+//! (`share/git-core/gitconfig` in the command line tools and in Xcode). The sample hooks Git puts in every new
 //! repository (`*.sample`) do not run and are left out. Git's stored
 //! passwords are read in `credential_files`.
 //!
@@ -60,6 +63,13 @@ const FIELDS: &[&str] = &[
     "line",
     "error",
 ];
+
+/// Whether a file holds settings for the whole machine: `/etc/gitconfig`,
+/// and on a Mac the one Homebrew's Git reads (`<prefix>/etc/gitconfig`)
+/// and the one Apple's Git comes with (`.../share/git-core/gitconfig`).
+fn system_file(path: &str) -> bool {
+    path.ends_with("/etc/gitconfig") || path.ends_with("/share/git-core/gitconfig")
+}
 
 pub struct GitConfig;
 
@@ -210,7 +220,7 @@ impl Parser for GitConfig {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -234,7 +244,7 @@ impl Parser for GitConfig {
                 }
             };
             let text = String::from_utf8_lossy(&bytes);
-            let (scope, repository) = if path == "/etc/gitconfig" {
+            let (scope, repository) = if system_file(path) {
                 ("system", None)
             } else if path.ends_with("/.gitconfig") || path.ends_with("/.config/git/config") {
                 ("global", None)
@@ -355,4 +365,25 @@ mod tests {
         );
         assert!(sample.is_empty());
     }
+
+    #[test]
+    fn a_macs_settings_for_the_whole_machine_are_system_wherever_git_reads_them() {
+        for path in [
+            "/etc/gitconfig",
+            "/opt/homebrew/etc/gitconfig",
+            "/usr/local/etc/gitconfig",
+            "/Library/Developer/CommandLineTools/usr/share/git-core/gitconfig",
+        ] {
+            let entries = read(path, "[credential]\n\thelper = osxkeychain\n");
+            assert_eq!(entries[0]["scope"], "system", "{path}");
+            assert_eq!(entries[0]["setting"], "credential.helper");
+        }
+        let mine = read("/Users/ada/.gitconfig", "[user]\n\tname = Ada Lab\n");
+        assert_eq!(mine[0]["scope"], "global");
+        assert_eq!(mine[0]["username"], "ada");
+        let repo = read("/Users/ada/src/lab/.git/config", "[core]\n\tbare = false\n");
+        assert_eq!(repo[0]["scope"], "repository");
+        assert_eq!(repo[0]["repository"], "/Users/ada/src/lab");
+    }
+
 }

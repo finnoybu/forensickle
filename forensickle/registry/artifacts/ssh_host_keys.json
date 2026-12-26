@@ -8,6 +8,13 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "macos": {
+      "source_paths": [
+        "/etc/ssh/ssh_host_*.pub"
+      ],
+      "module": "ssh_host_keys",
+      "source_type": "file"
+    },
     "linux": {
       "source_paths": [
         "/etc/ssh/ssh_host_*.pub"

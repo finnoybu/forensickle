@@ -2,12 +2,33 @@
   "artifact_id": "git_config",
   "display_name": "Git Settings and Hooks",
   "category": "Persistence",
-  "description": "Git's settings, for the machine, each person and each repository, and the hooks in every repository under the homes, /srv, /opt and /var/www, bare ones included: each setting as git config --list gives it, each hook whole with its hash. Settings that make Git run a program or send its traffic elsewhere are marked: hooks run from another folder, a file-system monitor, a command in place of ssh, filters, aliases that run a shell command, rewritten URLs, TLS checks off. Each runs as whoever uses the repository: a way onto a developer's machine or build server, and a way to stay.",
+  "description": "Git's settings, for the machine, each person and each repository, and the hooks in every repository under the homes (and on Linux /srv, /opt and /var/www), bare ones included: each setting as git config --list gives it, each hook whole with its hash. Settings that make Git run a program or send its traffic elsewhere are marked: hooks run from another folder, a file-system monitor, a command in place of ssh, filters, aliases that run a shell command, rewritten URLs, TLS checks off. Each runs as whoever uses the repository: a way onto a developer's machine or build server, and a way to stay.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
   "timeout": 600,
   "platforms": {
+    "macos": {
+      "source_paths": [
+        "/etc/gitconfig",
+        "/opt/homebrew/etc/gitconfig",
+        "/usr/local/etc/gitconfig",
+        "/Library/Developer/CommandLineTools/usr/share/git-core/gitconfig",
+        "/Applications/Xcode.app/Contents/Developer/usr/share/git-core/gitconfig",
+        "~/.gitconfig",
+        "~/.config/git/config",
+        "~/**/*.git/config",
+        "~/**/*.git/hooks/*"
+      ],
+      "module": "git_config",
+      "source_type": "file",
+      "skip_folders": [
+        "node_modules",
+        ".rustup",
+        "~/.Trash",
+        "~/Library/Caches"
+      ]
+    },
     "linux": {
       "source_paths": [
         "/etc/gitconfig",

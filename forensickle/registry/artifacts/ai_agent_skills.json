@@ -8,6 +8,30 @@
   "parse_location": "client",
   "timeout": 120,
   "platforms": {
+    "macos": {
+      "source_paths": [
+        "~/.claude/skills/*/SKILL.md",
+        "~/.claude/skills/*/**/*",
+        "~/.codex/skills/*/SKILL.md",
+        "~/.codex/skills/*/**/*",
+        "~/.codex/skills/.system/*/SKILL.md",
+        "~/.codex/skills/.system/*/**/*",
+        "~/.cursor/skills/*/SKILL.md",
+        "~/.cursor/skills/*/**/*",
+        "~/.copilot/skills/*/SKILL.md",
+        "~/.copilot/skills/*/**/*",
+        "~/.agents/skills/*/SKILL.md",
+        "~/.agents/skills/*/**/*",
+        "/etc/codex/skills/*/SKILL.md",
+        "/etc/codex/skills/*/**/*",
+        "~/.claude/plugins/marketplaces/**/skills/*/SKILL.md",
+        "~/.claude/plugins/marketplaces/**/skills/*/**/*",
+        "~/.claude/plugins/cache/**/skills/*/SKILL.md",
+        "~/.claude/plugins/cache/**/skills/*/**/*"
+      ],
+      "module": "ai_agent_skills",
+      "source_type": "file"
+    },
     "linux": {
       "source_paths": [
         "~/.claude/skills/*/SKILL.md",

@@ -1,8 +1,8 @@
 {
   "artifact_id": "ssh_host_keys",
-  "summary": "The keys this Linux machine's SSH server shows to anyone who connects, each with its fingerprint. They are how other machines recognise this one.",
+  "summary": "The keys this machine's SSH server shows to anyone who connects, each with its fingerprint. They are how other machines recognise this one.",
   "what": [
-    "SSH is the usual way to sign in to a Linux machine from another computer. So that people connecting can be sure they have reached the right machine, the machine's SSH server has keys of its own and shows the public half to everyone who connects. The connecting computer remembers that key.",
+    "SSH is the usual way to sign in to a Mac or Linux machine from another computer. So that people connecting can be sure they have reached the right machine, the machine's SSH server has keys of its own and shows the public half to everyone who connects. The connecting computer remembers that key.",
     "Forensickle reads the public key files and gives you one row for each of the machine's public keys, with its type and a short fingerprint that identifies it."
   ],
   "why": [
@@ -13,6 +13,7 @@
     "Only the public keys are collected. The private keys that sit beside them are left alone.",
     "The keys are read from the usual place, `/etc/ssh`. If the server's settings point to keys kept somewhere else, those are not followed.",
     "The keys are normally made once, when the server is first set up. Keys that are newer than the machine suggest they were made again.",
-    "A host certificate file, one whose name ends `-cert.pub`, also gives a row. Its fingerprint is of the certificate, so it will not match an entry in another machine's Known Hosts."
+    "A host certificate file, one whose name ends `-cert.pub`, also gives a row. Its fingerprint is of the certificate, so it will not match an entry in another machine's Known Hosts.",
+    "On a Mac the keys are made the first time Remote Login is switched on, so a Mac that has never had it on may have none."
   ]
 }

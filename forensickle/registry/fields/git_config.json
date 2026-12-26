@@ -23,7 +23,7 @@
       "example": 512
     },
     "scope": {
-      "description": "`system` (/etc/gitconfig), `global` (a person's own) or `repository`.",
+      "description": "`system` (for the whole machine: `/etc/gitconfig`, and on a Mac the files Homebrew's and Apple's Git read), `global` (a person's own) or `repository`.",
       "example": "repository"
     },
     "repository": {
