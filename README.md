@@ -11,7 +11,7 @@ It is built for people who need forensic data without a forensics department: so
 
 Forensickle is a forensics tool only. It does not monitor endpoints, block threats, or replace an EDR or XDR product.
 
-> **Where it stands.** On Windows it parses 237 of the 243 artifacts it defines, each compared with Eric Zimmerman's tools, Velociraptor or Autopsy where one of them reads the same thing (see `docs/PARITY.md`). On macOS it parses 211 of the 213 artifacts it defines. It has been run on macOS 12 to 27, on Apple silicon and on Intel (two Macs, and virtual machines of macOS 13, 14, 15 and 26), and checked against mac_apt, osquery and Velociraptor, and the unified log against Apple's own command. Where each artifact is kept was checked on every one of those versions (see `docs/COVERAGE_MACOS.md`). On Linux it parses all 153 artifacts it defines, checked on Debian, Ubuntu, Rocky Linux, CentOS, Fedora and openSUSE against the systems' own commands and other tools (see `docs/PARITY.md`), with what four other tools read listed in `docs/COVERAGE_LINUX.md`. The server side is a prototype.
+> **Where it stands.** On Windows it parses 237 of the 243 artifacts it defines, each compared with Eric Zimmerman's tools, Velociraptor or Autopsy where one of them reads the same thing (see `docs/PARITY.md`). On macOS it parses 211 of the 213 artifacts it defines. It has been run on macOS 12 to 27, on Apple silicon and on Intel (two Macs, and virtual machines of macOS 13, 14, 15 and 26), and checked against mac_apt, osquery and Velociraptor, and the unified log against Apple's own command. Where each artifact is kept was checked on every one of those versions (see `docs/COVERAGE_MACOS.md`). On Linux it parses all 159 artifacts it defines, checked on Debian, Ubuntu, Rocky Linux, CentOS, Fedora and openSUSE against the systems' own commands and other tools (see `docs/PARITY.md`), with what four other tools read listed in `docs/COVERAGE_LINUX.md`. The server side is a prototype.
 
 ## Get Started Quick
 
@@ -77,7 +77,7 @@ The standard Linux build is one file with everything it needs inside it. Build i
    ```
    A large package is shown by the program itself instead, to a browser on the same machine. To read one from a machine with no browser, copy the package to one that has.
 
-It has been run on Debian 13, Ubuntu 24.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6. It is for the command line and has no window.
+It has been run on Debian 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6. It is for the command line and has no window.
 
 Two things to know:
 
@@ -107,10 +107,10 @@ The sections below say how it works, what it collects and how each artifact was 
 
 | Area | State |
 | --- | --- |
-| Artifact definitions | 424 defined across Windows, macOS and Linux |
+| Artifact definitions | 430 defined across Windows, macOS and Linux |
 | Windows artifacts parsed on the endpoint | 237 of 243, listed by group below |
 | macOS artifacts parsed on the endpoint | 211 of 213, listed by group below. The rest are collected and not yet parsed |
-| Linux artifacts parsed on the endpoint | 153 of 153, listed by group below |
+| Linux artifacts parsed on the endpoint | 159 of 159, listed by group below |
 | Comparison with other tools | Each parsed Windows artifact is compared with Eric Zimmerman's tools, Velociraptor, Autopsy or more than one of them. On macOS, each artifact another tool reads is compared with mac_apt, osquery or Velociraptor, and the unified log with Apple's `log show`; the three were run beside the agent on macOS 14, 15, 26 and 27. On Linux, artifacts are compared with Velociraptor, Hindsight and SQLECmd where they read the same thing, and otherwise with the system's own commands (`journalctl`, `dpkg-query`, `rpm`, `docker inspect`, `kubectl` and the like). Results are in [docs/PARITY.md](docs/PARITY.md). What other tools read that Forensickle does not is in [docs/COVERAGE.md](docs/COVERAGE.md) for Windows, in [docs/COVERAGE_MACOS.md](docs/COVERAGE_MACOS.md) for eight macOS tools and collections, and in [docs/COVERAGE_LINUX.md](docs/COVERAGE_LINUX.md) for four Linux ones |
 | Collection speed | Artifacts are read side by side, and each drive's file table on its own physical disk. A full collection of the Windows test machine, with two file tables, every folder's index on both drives and the whole registry, took 3 minutes 2 seconds (2026-12-04); most of that is reading the folders' indexes on its hard disk. A full collection of the macOS 27 test Mac took 95 seconds (2026-12-21), and of a lightly used macOS 13 to 26 in a virtual machine between half a minute and a minute and a half |
 | Source file collection | Working, including locked files on Windows (NTFS). On macOS it needs Full Disk Access, and two folders macOS keeps from every program even then (the machine's KnowledgeC and, from macOS 27, each user's permissions database) are reported as not read. An artifact macOS keeps every source of is reported as kept by macOS and not as an error: it is there, and only an image of the disk has it. That is so of network use, Screen Time and the Quick Look thumbnail cache on every version tried while System Integrity Protection is on, and of the built-in malware protection's events on macOS 14 and 15; with that protection off they are read |

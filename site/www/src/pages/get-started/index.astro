@@ -75,7 +75,7 @@ This writes <code>agent/target/release/forensickle-linux-x86_64</code> and says 
 <li><strong>Read the report.</strong> This writes it beside the package, as an HTML file to open in any browser:
 <pre>sudo ./forensickle-linux-x86_64 view &lt;package&gt;</pre></li>
 </ol>
-<p class="soft">It has been run on Debian 13, Ubuntu 24.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6.</p>
+<p class="soft">It has been run on Debian 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6.</p>
 </section>
 
 <section class="stack h-green" id="profiles">
@@ -91,6 +91,9 @@ This writes <code>agent/target/release/forensickle-linux-x86_64</code> and says 
 <section class="stack h-teal" id="report">
 <h2><small>Report</small>Reading the report</h2>
 <p>Every package carries its own report. It opens in any browser, with no server and no internet connection. A table in the report is one artifact: one kind of record the machine keeps. If a table or a column is unfamiliar, look it up in <a href={`${DOCS}/`}>the docs</a>, where every artifact has a page in plain words and every column is described.</p>
+<p>The report shows each artifact in a table of its own. To see them together, in the order things happened, ask for a timeline:</p>
+<pre>forensickle-agent timeline &lt;package&gt;</pre>
+<p class="soft">This writes a spreadsheet file beside the package with one line for every time in every table: when, what the time means, which artifact it came from and whose account. Every time is in UTC. The very largest tables, such as the list of every file, are left out unless you ask for them.</p>
 <p>A package is an ordinary zip file: a manifest, a log of the collection, the report, a file of results for each artifact, and any source files collected. To write the collected files back out at the paths they had, so that other forensic tools can be pointed at them:</p>
 <pre>forensickle-agent extract &lt;package&gt; --to &lt;folder&gt;</pre>
 <p class="soft">Each file is checked against the hash the manifest records for it as it is written.</p>
@@ -105,6 +108,8 @@ This writes <code>agent/target/release/forensickle-linux-x86_64</code> and says 
 <tr><th>profile &lt;name&gt;</th><td>Prints a profile you can edit and pass to <code>collect</code>.</td></tr>
 <tr><th>collect</th><td>Runs a collection and writes the package, with its report inside.</td></tr>
 <tr><th>view &lt;package&gt;</th><td>Shows the report for a package.</td></tr>
+<tr><th>timeline &lt;package&gt;</th><td>Writes every time in a package's tables as one list, in the order things happened.</td></tr>
+<tr><th>shadow &lt;package&gt;</th><td>Reads the earlier versions of files a package kept from Windows shadow copies.</td></tr>
 <tr><th>extract &lt;package&gt;</th><td>Writes a package out as files and checks each against its hash.</td></tr>
 <tr><th>identity</th><td>Shows how this machine identifies itself. Writes nothing.</td></tr>
 </tbody></table></div>
