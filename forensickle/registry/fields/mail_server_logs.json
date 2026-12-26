@@ -1,0 +1,98 @@
+{
+  "artifact_id": "mail_server_logs",
+  "row": "One row for each record of each log. A record is one line, with any lines that go on from it.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path.",
+      "example": "/var/log/exim4/mainlog"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "mainlog"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed. For a log being written, about its last line.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes, compressed where it is.",
+      "example": 524288
+    },
+    "line": {
+      "description": "The line the record starts on, from 1, after any compression is undone.",
+      "example": 1042
+    },
+    "server": {
+      "description": "`exim` or `dovecot`, from the file's path.",
+      "example": "exim"
+    },
+    "log": {
+      "description": "For Exim, which of its logs by the file's name: `main`, `reject` (what it refused, with the headers of the message) or `panic` (what it could not go on from). `server` for Dovecot.",
+      "example": "main"
+    },
+    "timestamp": {
+      "description": "When the line was written, in UTC, where Exim is set to write its zone.",
+      "example": "2026-12-23 15:00:01 UTC"
+    },
+    "time_written": {
+      "description": "The time as written: the server's local time, and for Dovecot's usual form without the year.",
+      "example": "2026-12-23 10:00:01"
+    },
+    "pid": {
+      "description": "The process that wrote the line, where it gives it.",
+      "example": 4001
+    },
+    "level": {
+      "description": "Dovecot's level: `Info`, `Warning`, `Error`, `Fatal`, `Panic`, `Debug`.",
+      "example": "Info"
+    },
+    "component": {
+      "description": "The Dovecot process that wrote the line: `imap-login`, `pop3-login`, `auth-worker`, `master`.",
+      "example": "imap-login"
+    },
+    "message_id": {
+      "description": "The name Exim gives a message while it has it, the same on every line about that message.",
+      "example": "1xhYXf-00000000UGw-1sxK"
+    },
+    "event": {
+      "description": "What an Exim line records: `received` (a message taken in), `delivered`, `failed` (a delivery that will not be tried again), `deferred` (one that will), `completed`, or `rejected` (a recipient or message refused).",
+      "example": "received"
+    },
+    "sender": {
+      "description": "Who the message is from, as the envelope has it. Empty for a bounce, which has no sender.",
+      "example": "ada@example.org"
+    },
+    "recipient": {
+      "description": "Who the message is to, as it was addressed.",
+      "example": "grace@example.net"
+    },
+    "user": {
+      "description": "For Dovecot, the account that signed in or tried to. For Exim, the account a remote host signed in as, or the local account that handed the message over.",
+      "example": "ada"
+    },
+    "client": {
+      "description": "The address the other side connected from.",
+      "example": "192.0.2.7"
+    },
+    "message": {
+      "description": "The line after its time and, for Exim, the message's name.",
+      "example": "<= ada@example.org H=mail.example.org [192.0.2.7] P=esmtps S=356"
+    },
+    "details": {
+      "description": "What else the line gives. For Exim under its own letters: `H` the host, `P` the protocol, `S` the size, `R` the router (on a bounce, the message it is about), `T` the transport (on a message taken in with subjects logged, the subject), `A` how the host signed in, `X` the encryption, `id` the message's own id, and `delivered_to` where a delivery went. For Dovecot `method`, `lip` (the server's own address) and `session`.",
+      "example": {
+        "H": "mail.example.org [192.0.2.7]",
+        "P": "esmtps",
+        "S": "356"
+      }
+    },
+    "error": {
+      "description": "What could not be read. A line in a form not read here is given whole in `message`, with this saying so.",
+      "example": "the line is in no form read here"
+    }
+  }
+}

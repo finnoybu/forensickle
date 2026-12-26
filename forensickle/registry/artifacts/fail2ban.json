@@ -1,0 +1,24 @@
+{
+  "artifact_id": "fail2ban",
+  "display_name": "fail2ban",
+  "category": "Logs",
+  "description": "What fail2ban saw and did on Linux. Its log, rotated and compressed ones included: each failed sign-in it found in the machine's logs with the address it came from, and each address it blocked and let go, by the service guarded. Its database: the blocks themselves with when each began, how long it is for, how many times that address has been blocked, and the log lines that earned it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/log/fail2ban.log*",
+        "/var/lib/fail2ban/fail2ban.sqlite3*"
+      ],
+      "module": "fail2ban",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "authentication"
+  ]
+}

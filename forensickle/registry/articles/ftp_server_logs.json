@@ -1,0 +1,17 @@
+{
+  "artifact_id": "ftp_server_logs",
+  "summary": "Who connected to a Linux FTP server, who was refused, and every file sent or taken.",
+  "what": [
+    "vsftpd writes each connection, sign-in and transfer to its log, and where it is set to, every command the client sent and every answer. It can also write each transfer to `xferlog` in the form FTP servers have shared for decades.",
+    "Forensickle reads each line of both, the rotated and compressed ones included, into the account, the client's address, what was done, to which file, and how much."
+  ],
+  "why": [
+    "Files taken from a server, or tools put on it, are here by name and size with the address they went to or came from.",
+    "A run of failed sign-ins followed by one that works is a password guessed; an anonymous sign-in that uploads is a server used as a drop."
+  ],
+  "notes": [
+    "Both logs give local time with no zone, so times are as written.",
+    "vsftpd logs to `/var/log/vsftpd.log` in its own form by default, and writes `xferlog` only where `xferlog_std_format` or `dual_log_enable` is set.",
+    "Read on vsftpd 3.0.5 as Ubuntu 26.04 installs it, with real downloads and a refused sign-in. Uploads, deletions and renames were not made on the real server and follow the same form. The logs of ProFTPD and Pure-FTPd in their own folders are not read."
+  ]
+}

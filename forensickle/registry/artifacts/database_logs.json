@@ -1,0 +1,33 @@
+{
+  "artifact_id": "database_logs",
+  "display_name": "Database Server Logs",
+  "category": "Logs",
+  "description": "The logs MySQL, MariaDB, PostgreSQL, MongoDB, Redis and Valkey keep on Linux, rotated and compressed ones included: sign-ins let in and refused with the address they came from, the server's starts, stops and errors, and, where the server is set to log them, the statements run, who ran them and what they cost. Where a break-in to a database shows, and what was read or changed.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/log/mysql/*.log*",
+        "/var/log/mysql/*.err*",
+        "/var/log/mysqld.log*",
+        "/var/log/mariadb/*.log*",
+        "/var/log/postgresql/*",
+        "/var/lib/pgsql/data/log/*",
+        "/var/lib/pgsql/data/pg_log/*",
+        "/var/log/mongodb/*",
+        "/var/log/redis/*",
+        "/var/log/valkey/*"
+      ],
+      "module": "database_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "authentication",
+    "data_exfiltration"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "artifact_id": "samba_logs",
+  "display_name": "Samba Logs",
+  "category": "Logs",
+  "description": "The logs of a Linux machine that shares files and printers the Windows way, rotated ones included. Samba keeps a log for each of its services and, as commonly set, one for each machine that connects: sign-ins tried, with the account, domain, workstation, the address they came from and the result, and, where the log level is raised, each file opened and closed. Sign-ins written as JSON by Samba's audit are read into the same columns.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/log/samba/log.*",
+        "/var/log/samba/*.log*"
+      ],
+      "module": "samba_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "authentication",
+    "lateral_movement",
+    "file_activity"
+  ]
+}

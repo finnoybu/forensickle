@@ -45,10 +45,10 @@ Each item is one of:
 | | Covered | Windows or macOS only | Not covered | Out of scope |
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 39 | 0 | 3 | 21 |
-| Velociraptor's exchange, Linux artifacts (61) | 28 | 0 | 2 | 31 |
+| Velociraptor's exchange, Linux artifacts (61) | 29 | 0 | 1 | 31 |
 | osquery tables that Linux has (169) | 77 | 2 | 61 | 29 |
-| UAC artifacts for Linux (350) | 177 | 10 | 138 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 148 | 3 | 90 | 3 |
+| UAC artifacts for Linux (350) | 181 | 10 | 134 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 153 | 3 | 85 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -245,12 +245,12 @@ things that are not.
 | `Collection.Autoruns` | Covered in part: `cron_jobs`, `at_jobs`, `systemd_services`, `systemd_timers`, `initd_scripts`. Not read: `/etc/anacrontab` and `/var/spool/anacron` |
 | `Collection.BrowserExtensions` | Covered: `browser_extensions` (since 2026-12-23) |
 | `Collection.BrowserHistory` | Covered in part: `chrome_history` (with Chromium, the snap's too), `brave_history`, `opera_history`, `firefox_history`. Not read: Yandex, the profiles of Chrome Remote Desktop, `Archived History`, and old Opera's `global_history.dat` |
-| `Collection.DBConfig` | Not covered, maybe. The settings and logs of MySQL, PostgreSQL, MongoDB, Redis and OpenSearch |
+| `Collection.DBConfig` | Covered in part: `database_logs` (since 2026-12-26), the logs of MySQL, MariaDB, PostgreSQL, MongoDB, Redis and Valkey. Not read: their settings, and OpenSearch |
 | `Collection.History` | Covered in part: `shell_history`, `program_histories`, `less_history`, `shell_configs`. Not read: `~/.zhistory`, `~/.nano_history` |
 | `ExtractKthread` | Covered: `process_list`. A kernel thread has no path and descends from pid 2, so one that claims a kernel thread's name and has a path shows |
 | `Collection.NetworkConfig` | Covered: `dns_config`, `hosts_file`, `firewall_rules`, the hostname in `system_info`, `/etc/hosts.allow` and `/etc/hosts.deny` in `access_lists` (since 2026-12-24), and the settings under `/proc/sys/net` in `kernel_settings` |
 | `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`, `certificate_stores`, `package_sources`, `package_keys`, `boot_config` and `boot_files` (GRUB and the initrd), `sysctl_config`, `access_lists` (the cron and at lists), `inetd_services` (xinetd), and `log_config` (the rsyslog, syslog-ng and journald settings) (since 2026-12-24). Not read: Samba and NTP settings, the locate database, ACPI tables |
-| `Collection.SysLogs` | Covered in part: `auth_log`, `syslog`, `auditd`, `systemd_journal`, `login_records`, `package_manager_logs`, and sudo's session recordings in `sudo_sessions` (since 2026-12-24). Not read: Samba's logs, `ufw.log`, apt's `term.log` |
+| `Collection.SysLogs` | Covered in part: `auth_log`, `syslog`, `auditd`, `systemd_journal`, `login_records`, `package_manager_logs`, and sudo's session recordings in `sudo_sessions` (since 2026-12-24). Samba's logs are in `samba_logs` (since 2026-12-26). Not read: `ufw.log`, apt's `term.log` |
 | `Collection.UserConfig` | Covered in part: `shell_configs`, `environment_vars`, `authorized_keys`, `known_hosts`, `ssh_config`, and `~/.rhosts` in `access_lists` (since 2026-12-24). Not read: Chrome's `Preferences`, Jupyter's settings, Signal's files, the Korn shell's files |
 | `Debian.GPGKeys` | Covered: `package_keys`, read from the key files without running `gpg`, with RPM's imported keys too (since 2026-12-23) |
 | `Detection.IncorrectPermissions` | Covered: `file_listing` (full profile) gives every file's owner, group and mode, which are what it checks |
@@ -326,8 +326,8 @@ and `process_modules`, here Windows and macOS only at first, were given a
 Linux source on 2026-12-23.
 
 Counts. Velociraptor's own (63): Covered 39 / Windows or macOS only 0 /
-Not covered 3 / Out of scope 21. The exchange (61): Covered 28 / Windows
-or macOS only 0 / Not covered 2 / Out of scope 31.
+Not covered 3 / Out of scope 21. The exchange (61): Covered 29 / Windows
+or macOS only 0 / Not covered 1 / Out of scope 31.
 
 ## osquery
 
@@ -579,8 +579,11 @@ or a database, but that is not counted as covering anything here.
 | `files/logs/cloudlinux`, `files/logs/imunify360` | Not covered, low |
 | `files/logs/tomcat` | Covered in part: `web_server_logs`, Tomcat's access logs (`localhost_access_log*`). `catalina.out` and its other logs are not read |
 | `files/logs/cpanel`, `files/logs/directadmin`, `files/logs/litespeed`, `files/logs/modsecurity`, `files/logs/plesk` | Not covered, maybe: hosting panels and other web servers |
-| `files/logs/csf_lfd`, `files/logs/fail2ban` | Not covered, maybe: what blocked logins and addresses |
-| `files/logs/dovecot`, `files/logs/exim`, `files/logs/proftpd`, `files/logs/pureftpd`, `files/logs/vsftpd` | Not covered, maybe: mail and FTP servers' own logs. What they send to syslog is read in `syslog` |
+| `files/logs/fail2ban` | Covered: `fail2ban` (since 2026-12-26), each failed sign-in found and each address blocked, and from its database the blocks with the log lines that earned them, which UAC does not collect |
+| `files/logs/csf_lfd` | Not covered, maybe: what blocked logins and addresses |
+| `files/logs/dovecot`, `files/logs/exim` | Covered: `mail_server_logs` (since 2026-12-26), each message Exim took in, delivered or refused, and each sign-in to a mailbox in Dovecot's own log. What they send to syslog is read in `syslog` |
+| `files/logs/vsftpd` | Covered: `ftp_server_logs` (since 2026-12-26), vsftpd's own log and the transfer log in the shared `xferlog` form |
+| `files/logs/proftpd`, `files/logs/pureftpd` | Not covered, maybe: these FTP servers' own logs. Left out on 2026-12-26 because neither installs beside vsftpd, so no real files could be made to read |
 | `files/logs/journal`, `files/logs/run_log` | Covered: `systemd_journal`, from `/var/log/journal` and `/run/log/journal` |
 | `files/logs/postfix` | Covered in part: `syslog` reads `mail.log` and `maillog`. `mail.err`, `mail.warn`, `mail.info` and `postfix*` are not read |
 | `files/logs/var_adm` | Not covered, low: `/var/adm` is rarely used on Linux |
@@ -817,7 +820,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 177 (63 of them in part) / Windows or macOS only 10 / Not covered 138 / Out of scope 25.
+Counts (350 items): Covered 181 (63 of them in part) / Windows or macOS only 10 / Not covered 134 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -860,16 +863,17 @@ covered, and are left out of the counts.
 | `ElasticsearchLogs`, `ElasticsearchServerLog` | Not covered, maybe: server application logs |
 | `MongoDBConfigurationFile` | Not covered, low: other programs' settings |
 | `MongoDBDatabasePath` | Not covered, low: a database's data folder, nothing to parse |
-| `MongoDBLogFiles` | Not covered, maybe: database server logs |
+| `MongoDBLogFiles` | Covered: `database_logs` (since 2026-12-26) |
 | `MySQLConfigurationFiles` | Not covered, low: other programs' settings |
 | `MySQLDataDictionary`, `MySQLDataDirectory` | Not covered, low: a database's data folder, nothing to parse |
-| `MySQLLogFiles`, `OpenSearchLogFiles` | Not covered, maybe: database server logs |
+| `MySQLLogFiles` | Covered: `database_logs` (since 2026-12-26), the error, general query and slow query logs of MySQL and MariaDB |
+| `OpenSearchLogFiles` | Not covered, maybe: database server logs |
 | `PostgreSQLConfigurationFiles` | Not covered, low: other programs' settings |
 | `PostgreSQLDataDirectory` | Not covered, low: a database's data folder, nothing to parse |
-| `PostgreSQLLogFiles` | Not covered, maybe: database server logs |
+| `PostgreSQLLogFiles` | Covered: `database_logs` (since 2026-12-26) |
 | `RedisConfigurationFile` | Not covered, low: other programs' settings |
 | `RedisDataDirectory` | Not covered, low: a database's data folder, nothing to parse |
-| `RedisLogFiles` | Not covered, maybe: database server logs |
+| `RedisLogFiles` | Covered: `database_logs` (since 2026-12-26), Valkey's too |
 | `DockerContainerConfig` | Covered: `docker_containers`. The `config.json` of Docker before 1.10 is not read |
 | `GKEDockerContainerLogs` | Covered: `docker_containers`, each line of each container's log |
 | `HadoopAppLogs`, `HadoopAppRoot`, `HadoopYarnLogs` | Not covered, low |
@@ -969,7 +973,7 @@ covered, and are left out of the counts.
 | `PostgreSQLHistoryFile` | Covered: `program_histories`. `~` reaches every home folder in `/etc/passwd`, so the `postgres` account's is read |
 | `PythonHistoryFile` | Covered: `program_histories` |
 | `RHostsFile` | Covered: `access_lists` (since 2026-12-24) |
-| `SambaLogFiles` | Not covered, maybe: Samba's logs of who connected to shares |
+| `SambaLogFiles` | Covered: `samba_logs` (since 2026-12-26), with sign-ins and files opened in columns of their own |
 | `SecretsServiceDatabaseFile` | Not covered, maybe: SSSD's store of secrets |
 | `SQLiteHistoryFile` | Covered: `program_histories` |
 | `SSHAuthorizedKeysFiles` | Covered: `authorized_keys` |
@@ -1102,4 +1106,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 148 (128 whole, 20 in part) / Windows or macOS only 3 / Not covered 90 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 153 (133 whole, 20 in part) / Windows or macOS only 3 / Not covered 85 / Out of scope 3. Groups, not counted: 24.

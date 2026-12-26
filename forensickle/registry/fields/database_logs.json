@@ -1,0 +1,116 @@
+{
+  "artifact_id": "database_logs",
+  "row": "One row for each record of each database server log. A record is often one line; a statement that runs over several is one record.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path.",
+      "example": "/var/log/mysql/error.log"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "error.log"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed. For a log being written, about its last line.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes, compressed where it is.",
+      "example": 524288
+    },
+    "line": {
+      "description": "The line the record starts on, from 1, after any compression is undone.",
+      "example": 1042
+    },
+    "server": {
+      "description": "`mysql` (MariaDB too), `postgresql`, `mongodb` or `redis` (Valkey too), from the folder the log is in.",
+      "example": "mysql"
+    },
+    "log": {
+      "description": "For MySQL and MariaDB, which of their logs: `error`, `general` (each connection and statement) or `slow` (each statement that took longer than the server allows). `server` for the others.",
+      "example": "general"
+    },
+    "timestamp": {
+      "description": "When the record was written, in UTC, where the log gives a time that can be placed: MySQL's own form, a slow query's own time, MongoDB's, a Redis line written by a signal, and PostgreSQL's where its zone is UTC or an offset.",
+      "example": "2026-12-23 15:00:01 UTC"
+    },
+    "time_written": {
+      "description": "The time as written. Without a zone it is the server's local time. MariaDB writes a time in its query logs only when the second changes, so a line without one has that of the last line that had one.",
+      "example": "2026-12-23 10:00:01.532 EST"
+    },
+    "level": {
+      "description": "How serious, as the server writes it: MySQL's `Note`, `Warning`, `ERROR`, `System`; PostgreSQL's `LOG`, `ERROR`, `FATAL`, `DETAIL`, `STATEMENT`; MongoDB's `I`, `W`, `E`, `F`. For Redis the word its mark stands for: `debug`, `verbose`, `notice`, `warning`.",
+      "example": "FATAL"
+    },
+    "code": {
+      "description": "MySQL's error code, or MongoDB's number for the message, the same wherever that message is written.",
+      "example": "MY-010926"
+    },
+    "component": {
+      "description": "The part of the server: MySQL's subsystem, MongoDB's component, and for Redis its role letter (`M` master, `S` replica, `X` sentinel, `C` a child writing a save, or the server as it starts) or `signal-handler`.",
+      "example": "ACCESS"
+    },
+    "pid": {
+      "description": "The server process that wrote the record (PostgreSQL, Redis).",
+      "example": 4010
+    },
+    "thread": {
+      "description": "The connection or thread: MySQL's connection number, MongoDB's context (`conn7`).",
+      "example": "31"
+    },
+    "user": {
+      "description": "The database account: who connected, ran the statement, or was refused.",
+      "example": "ada"
+    },
+    "database": {
+      "description": "The database the record is about.",
+      "example": "shop"
+    },
+    "client": {
+      "description": "Where the connection came from: an address, a host name, or `[local]` for PostgreSQL's socket.",
+      "example": "192.0.2.7"
+    },
+    "client_port": {
+      "description": "The port the connection came from.",
+      "example": 40216
+    },
+    "command": {
+      "description": "In MySQL's general query log, what the client sent: `Connect`, `Query`, `Quit`, `Init DB`, `Prepare`, `Execute`.",
+      "example": "Query"
+    },
+    "statement": {
+      "description": "The statement run, whole, over as many lines as it was written on. For MongoDB the command, as JSON with its keys in order of name.",
+      "example": "SELECT * FROM customers WHERE id = 7"
+    },
+    "duration_ms": {
+      "description": "How long the statement took, in milliseconds.",
+      "example": 1000.255
+    },
+    "rows_sent": {
+      "description": "How many rows the statement gave back.",
+      "example": 3
+    },
+    "rows_examined": {
+      "description": "How many rows the server read to answer it. Far more than it gave back is a table read from end to end.",
+      "example": 4000
+    },
+    "message": {
+      "description": "The rest of the record, as written.",
+      "example": "password authentication failed for user \"ada\""
+    },
+    "details": {
+      "description": "What else the record gives, under the log's own names: a slow query's lock time and bytes sent, a PostgreSQL connection's application and how it signed in, all of a MongoDB record's attributes.",
+      "example": {
+        "application_name": "psql"
+      }
+    },
+    "error": {
+      "description": "What could not be read. A line in a form not read here is given whole in `message`, with this saying so.",
+      "example": "the line is in no form read here"
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "artifact_id": "samba_logs",
+  "row": "One row for each record of each log: a header line and the lines under it.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path.",
+      "example": "/var/log/samba/log.smbd"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "log.smbd"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed. For a log being written, about its last line.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes, compressed where it is.",
+      "example": 524288
+    },
+    "line": {
+      "description": "The line the record starts on, from 1, after any compression is undone.",
+      "example": 1042
+    },
+    "log": {
+      "description": "What the file's name says after `log.`: a service of Samba's (`smbd`, `nmbd`, `winbindd`) or, where Samba keeps a log for each client, that machine's name or address.",
+      "example": "192.0.2.7"
+    },
+    "timestamp": {
+      "description": "When a sign-in was audited, in UTC. Only a record with a JSON object has it: that object carries its zone.",
+      "example": "2026-12-23 15:00:01 UTC"
+    },
+    "time_written": {
+      "description": "The header's time as written: the server's local time, with no zone.",
+      "example": "2026/12/23 10:00:01.886954"
+    },
+    "level": {
+      "description": "The debug level the record was written at: 0 for what always shows, higher for more detail.",
+      "example": 2
+    },
+    "pid": {
+      "description": "The process, where Samba is set to write it.",
+      "example": 4001
+    },
+    "component": {
+      "description": "The source file and line that wrote the record.",
+      "example": "source3/auth/auth.c:353"
+    },
+    "function": {
+      "description": "The function that wrote the record.",
+      "example": "auth_check_ntlm_password"
+    },
+    "type": {
+      "description": "Of a JSON object, what it records: `Authentication`, `Authorization`.",
+      "example": "Authentication"
+    },
+    "action": {
+      "description": "`authentication`, `opened file` or `closed file`, for records in those forms.",
+      "example": "authentication"
+    },
+    "status": {
+      "description": "The result as Samba names it: `NT_STATUS_OK`, `NT_STATUS_WRONG_PASSWORD`, `NT_STATUS_NO_SUCH_USER`.",
+      "example": "NT_STATUS_WRONG_PASSWORD"
+    },
+    "user": {
+      "description": "The account, as the client gave it.",
+      "example": "ada"
+    },
+    "domain": {
+      "description": "The domain or workgroup the client gave.",
+      "example": "OFFICE"
+    },
+    "workstation": {
+      "description": "The name the client's machine gave.",
+      "example": "PC7"
+    },
+    "client": {
+      "description": "The address the client connected from.",
+      "example": "192.0.2.7"
+    },
+    "client_port": {
+      "description": "The port the client connected from.",
+      "example": 41014
+    },
+    "service": {
+      "description": "What was signed in to.",
+      "example": "SMB2"
+    },
+    "target": {
+      "description": "The file opened or closed, from the share's top.",
+      "example": "reports/q1.txt"
+    },
+    "message": {
+      "description": "The lines under the header, as written, without the JSON object.",
+      "example": "ada opened file reports/q1.txt read=Yes write=No (numopen=2)"
+    },
+    "details": {
+      "description": "The JSON object of an audited sign-in, whole: the event id Windows would give it, the kind of sign-in, the password type, the account it was mapped to.",
+      "example": {
+        "type": "Authentication"
+      }
+    },
+    "error": {
+      "description": "What could not be read. A line in a form not read here is given whole in `message`, with this saying so.",
+      "example": "the line is in no form read here"
+    }
+  }
+}

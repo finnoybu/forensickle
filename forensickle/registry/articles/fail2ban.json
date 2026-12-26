@@ -1,0 +1,18 @@
+{
+  "artifact_id": "fail2ban",
+  "summary": "Every failed sign-in fail2ban noticed, and every address it blocked for them.",
+  "what": [
+    "fail2ban watches a machine's logs for failed sign-ins and blocks the addresses they come from for a while. It writes what it finds and what it does to its own log, and keeps the blocks in a small database so they outlast a restart.",
+    "Forensickle reads each record of the log into the service guarded, what happened and the address, and reads the blocks from the database with the time each began and the log lines that caused it."
+  ],
+  "why": [
+    "The log is a ready list of who attacked the machine, when, and through which service, already sorted out of the far larger logs fail2ban reads.",
+    "An address blocked shortly before a sign-in that worked from somewhere else, or one that was never blocked because it stayed under the limit, both say something about how an intruder got in.",
+    "The lines kept with a block are copies of log lines that may since have been rotated away."
+  ],
+  "notes": [
+    "The log's time is local with no zone and is given as written. A block's time in the database is kept in a form that is the same everywhere, and is given in UTC.",
+    "The database keeps a block only for a while after it ends (a day, unless set otherwise), and one lifted by hand is taken out at once.",
+    "Read on fail2ban 1.1.0 as Ubuntu 26.04 installs it, guarding SSH, with real failed sign-ins found and addresses blocked."
+  ]
+}

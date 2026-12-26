@@ -1,0 +1,102 @@
+{
+  "artifact_id": "ftp_server_logs",
+  "row": "One row for each line of each log.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path.",
+      "example": "/var/log/vsftpd.log"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "vsftpd.log"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed. For a log being written, about its last line.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes, compressed where it is.",
+      "example": 524288
+    },
+    "line": {
+      "description": "The line's number in its file, from 1, after any compression is undone.",
+      "example": 1042
+    },
+    "log": {
+      "description": "The form the line is in, whichever file it is in: `vsftpd` for its own, `xferlog` for the shared transfer log's.",
+      "example": "vsftpd"
+    },
+    "time_written": {
+      "description": "The time as written: the server's local time, with no zone.",
+      "example": "Wed Dec 23 10:00:01 2026"
+    },
+    "pid": {
+      "description": "The vsftpd process serving the connection.",
+      "example": 4001
+    },
+    "user": {
+      "description": "The account. In the shared form an anonymous visitor's is the password they gave, which by custom is an email address.",
+      "example": "ada"
+    },
+    "client": {
+      "description": "The address the client connected from.",
+      "example": "192.0.2.7"
+    },
+    "action": {
+      "description": "What happened: `CONNECT`, `LOGIN`, `DOWNLOAD`, `UPLOAD`, `DELETE`, `MKDIR`, `RMDIR`, `RENAME`, `CHMOD`, or `FTP command` and `FTP response` where vsftpd logs the conversation.",
+      "example": "DOWNLOAD"
+    },
+    "status": {
+      "description": "vsftpd's `OK` or `FAIL`. In the shared form `complete` or `incomplete`.",
+      "example": "OK"
+    },
+    "command": {
+      "description": "What the client sent. vsftpd writes a password as `<password>`.",
+      "example": "RETR report.txt"
+    },
+    "response": {
+      "description": "What the server answered.",
+      "example": "226 Transfer complete."
+    },
+    "target": {
+      "description": "The file or folder.",
+      "example": "/reports/report.txt"
+    },
+    "bytes": {
+      "description": "How much was transferred.",
+      "example": 2600
+    },
+    "rate": {
+      "description": "vsftpd's speed for the transfer, as written.",
+      "example": "60.03Kbyte/sec"
+    },
+    "duration_seconds": {
+      "description": "In the shared form, how long the transfer took.",
+      "example": 1
+    },
+    "transfer_type": {
+      "description": "In the shared form, `ascii` or `binary`.",
+      "example": "binary"
+    },
+    "access": {
+      "description": "In the shared form, how the visitor was signed in: `anonymous`, `guest` or `real` (an account of the machine's).",
+      "example": "anonymous"
+    },
+    "service": {
+      "description": "In the shared form, the service's name.",
+      "example": "ftp"
+    },
+    "message": {
+      "description": "The line after its time, process, account, action and client.",
+      "example": "\"/reports/report.txt\", 2600 bytes, 60.03Kbyte/sec"
+    },
+    "error": {
+      "description": "What could not be read. A line in a form not read here is given whole in `message`, with this saying so.",
+      "example": "the line is in no form read here"
+    }
+  }
+}

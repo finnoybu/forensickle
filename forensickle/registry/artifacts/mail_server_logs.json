@@ -1,0 +1,26 @@
+{
+  "artifact_id": "mail_server_logs",
+  "display_name": "Mail Server Logs",
+  "category": "Logs",
+  "description": "The logs Exim and Dovecot keep themselves on Linux, rotated and compressed ones included. Exim's main, reject and panic logs: each message taken in with its sender, the host it came from and how that host signed in, each delivery, failure and refusal. Dovecot's own log, where it is given one: each sign-in to a mailbox, let in or refused, with the account and the address it came from. What a mail server sends to syslog instead, as Postfix does, is in `syslog`.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/log/exim4/*",
+        "/var/log/exim/*",
+        "/var/log/dovecot*"
+      ],
+      "module": "mail_server_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "authentication",
+    "data_exfiltration"
+  ]
+}

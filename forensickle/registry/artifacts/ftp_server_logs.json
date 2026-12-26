@@ -1,0 +1,26 @@
+{
+  "artifact_id": "ftp_server_logs",
+  "display_name": "FTP Server Logs",
+  "category": "Logs",
+  "description": "What an FTP server on Linux wrote of who connected, who signed in or was refused, and each file sent or taken, rotated and compressed logs included: vsftpd's own log, with the whole conversation where it is set to log it, and the transfer log in the form FTP servers share (`xferlog`), with each file's name, size, direction and the account.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/log/vsftpd.log*",
+        "/var/log/xferlog*"
+      ],
+      "module": "ftp_server_logs",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "network_activity",
+    "authentication",
+    "data_exfiltration",
+    "file_activity"
+  ]
+}

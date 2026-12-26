@@ -1,0 +1,19 @@
+{
+  "artifact_id": "database_logs",
+  "summary": "What a Linux database server wrote of who connected, what was refused, and what was run.",
+  "what": [
+    "MySQL and MariaDB keep an error log, and where they are set to, a general query log of every connection and statement and a slow query log of the statements that took too long. PostgreSQL, MongoDB, Redis and Valkey each keep one server log.",
+    "Forensickle reads each record of each log, the rotated and compressed ones included, and gives who, from where, to which database, the statement and what it cost, each in a column of its own."
+  ],
+  "why": [
+    "A password guessed at a database shows as a run of refused sign-ins from one address, then one that is let in.",
+    "Where statements are logged, the log shows what an intruder read, changed or wrote out to a file, and a statement that reads a whole table is the usual sign of data being taken.",
+    "The server's starts and stops, and its errors, place a crash or a restart beside the rest of the timeline."
+  ],
+  "notes": [
+    "Most servers do not log statements unless set to. MySQL's general and slow query logs are off by default, PostgreSQL logs statements only where `log_statement` or `log_min_duration_statement` says to, and MongoDB logs only slow ones. Refused sign-ins are logged by MySQL, PostgreSQL and MongoDB as they come; Redis logs neither sign-ins nor commands.",
+    "A time is given in UTC only where the log says how far from UTC it is. MariaDB's logs, Redis's, and PostgreSQL's where its zone is written as a short name such as `EST` (more than one zone can go by the same one) are given as written, in the server's local time.",
+    "Read on MariaDB 11.8, PostgreSQL 18, MongoDB 8.0 and Redis 8.0 as Ubuntu 26.04 installs them, each with real sign-ins refused and statements run.",
+    "PostgreSQL's logs in CSV and JSON form are not read, nor are logs a server is set to write somewhere other than its usual folder; its settings say where they are. MongoDB's logs from before version 4.4, which are not JSON, are given a line at a time unread."
+  ]
+}

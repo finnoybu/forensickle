@@ -1,0 +1,91 @@
+{
+  "artifact_id": "fail2ban",
+  "row": "One row for each record of the log, and one for each block and jail in the database.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path.",
+      "example": "/var/log/fail2ban.log"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "fail2ban.log"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed. For a log being written, about its last line.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes, compressed where it is.",
+      "example": 524288
+    },
+    "record": {
+      "description": "`log` for a record of the log. From the database: `ban` (a block made), `banned_address` (an address as it stands now) or `jail`.",
+      "example": "ban"
+    },
+    "line": {
+      "description": "A log record's first line, from 1, after any compression is undone. Empty for the database's rows.",
+      "example": 1042
+    },
+    "timestamp": {
+      "description": "When a block in the database began, in UTC.",
+      "example": "2026-12-23 15:00:01 UTC"
+    },
+    "time_written": {
+      "description": "A log record's time as written: the machine's local time, with no zone.",
+      "example": "2026-12-23 10:00:01,358"
+    },
+    "component": {
+      "description": "The part of fail2ban that wrote the record: `fail2ban.filter` sees failures, `fail2ban.actions` blocks.",
+      "example": "fail2ban.actions"
+    },
+    "pid": {
+      "description": "The fail2ban process.",
+      "example": 4001
+    },
+    "level": {
+      "description": "`INFO`, `NOTICE`, `WARNING`, `ERROR`. Blocks are written at `NOTICE`.",
+      "example": "NOTICE"
+    },
+    "jail": {
+      "description": "The rule set, usually named for the service it guards.",
+      "example": "sshd"
+    },
+    "action": {
+      "description": "`Found` (a failed sign-in seen in a log), `Ban`, `Unban`, `Restore Ban` (a block put back when fail2ban started), `Ignore` (a failure from an address it is told never to block) or `already banned`.",
+      "example": "Ban"
+    },
+    "ip": {
+      "description": "The address.",
+      "example": "192.0.2.77"
+    },
+    "ban_seconds": {
+      "description": "How long the block is for.",
+      "example": 600
+    },
+    "ban_count": {
+      "description": "Which block of that address this is: fail2ban can be set to block for longer each time.",
+      "example": 2
+    },
+    "message": {
+      "description": "The log record after its level.",
+      "example": "[sshd] Ban 192.0.2.77"
+    },
+    "details": {
+      "description": "Of a block in the database, what earned it: the log lines matched, and how many failures there were. Of a jail, whether it is switched on.",
+      "example": {
+        "matches": [
+          "Invalid user ada from 192.0.2.77 port 4022"
+        ],
+        "failures": 5
+      }
+    },
+    "error": {
+      "description": "What could not be read. A line in a form not read here is given whole in `message`, with this saying so.",
+      "example": "the line is in no form read here"
+    }
+  }
+}

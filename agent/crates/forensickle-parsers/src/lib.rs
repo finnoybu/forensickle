@@ -42,6 +42,12 @@ mod linux_cloud_init;
 mod linux_network_hooks;
 mod linux_sysctl;
 mod linux_remote_desktop;
+mod linux_database_logs;
+mod linux_fail2ban;
+mod linux_ftp_logs;
+mod linux_mail_logs;
+mod linux_samba_logs;
+mod log_lines;
 mod linux_tunnels;
 mod linux_udev;
 mod linux_web_logs;
@@ -868,6 +874,11 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_cloud_agents::CloudAgents,
     &linux_tunnels::Tunnels,
     &linux_remote_desktop::RemoteDesktopTools,
+    &linux_database_logs::DatabaseLogs,
+    &linux_mail_logs::MailServerLogs,
+    &linux_ftp_logs::FtpServerLogs,
+    &linux_samba_logs::SambaLogs,
+    &linux_fail2ban::Fail2ban,
     &vscode_extensions::VsCodeExtensions,
     &ai_agent_skills::AiAgentSkills,
     &app_databases::WINDOWS_NOTIFICATIONS,

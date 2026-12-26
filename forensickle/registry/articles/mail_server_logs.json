@@ -1,0 +1,18 @@
+{
+  "artifact_id": "mail_server_logs",
+  "summary": "What Exim wrote of each message in and out, and Dovecot of each sign-in to a mailbox.",
+  "what": [
+    "Exim writes a line to its main log for each message it takes in, each delivery, and each one that fails or is put off, all tied together by the name it gives the message. What it refuses is in its reject log too. Dovecot, where it is given a log of its own, writes each sign-in to a mailbox there.",
+    "Forensickle reads each record of those logs, the rotated and compressed ones included, and gives the message, its sender and recipient, the host and address on the other side, and the account that signed in."
+  ],
+  "why": [
+    "A mailbox broken into shows in Dovecot's log as refused sign-ins from an address and then one let in; what was then sent from the account shows in Exim's.",
+    "Mail sent out through a server by someone signed in as a stolen account, or handed to it by a script on the machine, is there with the account, the address, the recipients and the size.",
+    "The lines of one message together show where mail to or from a person went, and whether it arrived."
+  ],
+  "notes": [
+    "Exim writes local time with no zone unless set to add it, and Dovecot's usual form has neither a zone nor a year; both are given as written.",
+    "Dovecot logs to syslog unless `log_path` gives it a file, and Postfix always does: those lines are in `syslog`, read as syslog lines and not split into the columns here.",
+    "Read on Exim 4.99 and Dovecot 2.4 as Ubuntu 26.04 installs them, with real messages delivered and refused and sign-ins refused. A host signing in to Exim to send mail was not seen on a real server and follows Exim's documented form."
+  ]
+}

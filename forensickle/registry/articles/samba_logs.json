@@ -1,0 +1,17 @@
+{
+  "artifact_id": "samba_logs",
+  "summary": "Who tried to sign in to a Linux file server's shares, from where, and what they opened.",
+  "what": [
+    "Samba writes a log for each of its services, and as most systems set it, one for each machine that connects, named for that machine. Each record is a header with the time and the place in Samba's code, and the lines under it.",
+    "Forensickle reads each record, gives the header's parts their own columns, and where the record is a sign-in or a file being opened, the account, the client and the result too."
+  ],
+  "why": [
+    "Shares are how an intruder moves between machines and where data is taken from: the per-client logs name each machine that connected and the accounts it tried.",
+    "A wrong password, an account that does not exist and a sign-in that worked are told apart by the status, which is the same one Windows would log."
+  ],
+  "notes": [
+    "What Samba logs depends on its `log level`. At the default it writes little more than its starts and its errors; sign-ins need `auth_audit` raised, their JSON form needs `auth_json_audit`, and files opened need level 2.",
+    "The header's time is local with no zone and is given as written. A sign-in audited as JSON carries its zone and is given in UTC.",
+    "Read on Samba 4.23 as Ubuntu 26.04 installs it, with `log level = 2 auth_audit:3`: real refused sign-ins and a file opened by a guest. A sign-in that was let in for a named account was not seen on the real server."
+  ]
+}

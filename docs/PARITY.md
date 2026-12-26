@@ -2237,6 +2237,33 @@ On the same Debian 13 machine, from one collection:
   copies these files and reads none of them. Not yet seen on real
   records: a RustDesk peer file, which needs a connection made from
   the machine, and a NoMachine session that came from another address.
+- Server and database logs (2026-12-26): `database_logs`,
+  `mail_server_logs`, `ftp_server_logs`, `samba_logs` and `fail2ban`,
+  all new. Read on Ubuntu 26.04 with each server installed, used a
+  little and stopped: MariaDB 11.8.6, MySQL 8.4.13 (in its maker's
+  container, logging to the usual folder), PostgreSQL 18.7, MongoDB
+  8.0.40, Redis 8.0.5, Valkey 9.0.6, Exim 4.99.1, Dovecot 2.4.2, vsftpd
+  3.0.5, Samba 4.23.6 and fail2ban 1.1.0. `database_logs` gave 28,368
+  records from 10 files, none unread: the three logs of MariaDB and of
+  MySQL each, with the refused sign-ins of both in their error and
+  general logs and statements over several lines whole; PostgreSQL's
+  connections, statements, one error and four refused sign-ins;
+  MongoDB's 183 records with its refused sign-in; and the logs of Redis
+  and Valkey, which record no sign-ins. `mail_server_logs` gave 30 from
+  2 files: three messages followed in and out of Exim, one of them
+  undeliverable, and two sign-ins Dovecot refused. `ftp_server_logs`
+  gave 46 from 2: a download in both logs and a refused sign-in.
+  `fail2ban` gave 84 log records and 5 rows of its database: five
+  failed sign-ins found, the block they earned with the five journal
+  lines kept beside it, and a block made by hand. `samba_logs` gave 48
+  from 13 files, with four refused sign-ins in words and as JSON and a
+  file opened and closed by a guest; 22 of them were lines Samba's
+  smaller services write with no header, counted as unread on that run
+  and since read as records with no time. No other tool was run: UAC
+  copies these files and reads none of them. Not yet seen on real
+  records: a recipient Exim refuses (it refuses none from the machine
+  itself), a host signing in to Exim, an upload or a deletion in an FTP
+  log, and a Samba sign-in that was let in for a named account.
 - `sudoers` and `pam_config` read with no errors. Not compared with
   another tool.
 
