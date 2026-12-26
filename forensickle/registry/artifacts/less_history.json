@@ -8,6 +8,15 @@
   "parse_location": "client",
   "timeout": 60,
   "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.lesshst",
+        "%USERPROFILE%\\_lesshst",
+        "%USERPROFILE%\\.local\\state\\lesshst"
+      ],
+      "module": "less_history",
+      "source_type": "file"
+    },
     "macos": {
       "source_paths": [
         "~/.lesshst",

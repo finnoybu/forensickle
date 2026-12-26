@@ -10,6 +10,7 @@
     "On a Git server, the `post-receive` and `update` hooks of bare repositories run on every push."
   ],
   "notes": [
-    "Git's stored passwords are in `credential_files`. Repositories elsewhere than the folders read are not found; `node_modules` is not searched."
+    "Git's stored passwords are in `credential_files`. Repositories elsewhere than the folders read are not found; `node_modules` is not searched.",
+    "On Windows, Forensickle reads the settings Git for Windows keeps for the whole machine, in its own program folder and in `C:\\ProgramData\\Git`, each person's settings, and the repositories in each person's profile folder (outside `AppData`) and within three folders of the top of each drive. A repository kept deeper on a drive than that is not found."
   ]
 }

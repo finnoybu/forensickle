@@ -14,6 +14,7 @@
     "Entries have no dates. The table shows that a connection was made at some point, not when or how often.",
     "Where the `hashed` column is true, SSH has stored the machine's name in a scrambled form to keep it private, and the name cannot be read directly.",
     "An entry means the machine's key was accepted. It does not show that the sign-in that followed succeeded.",
-    "A person can remove lines from this file, so a missing entry does not prove there was no connection."
+    "A person can remove lines from this file, so a missing entry does not prove there was no connection.",
+    "On Windows, the OpenSSH that comes with Windows keeps the same file in `.ssh` in the person's profile folder, and the machine-wide one in `C:\\ProgramData\\ssh`. PuTTY keeps the hosts it has accepted in the registry instead; those are in the `ssh_clients` table."
   ]
 }

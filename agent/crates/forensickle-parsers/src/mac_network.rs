@@ -157,7 +157,7 @@ impl Parser for SshConfig {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -211,7 +211,7 @@ impl Parser for AuthorizedKeys {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -233,7 +233,7 @@ impl Parser for SshHostKeys {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -304,7 +304,7 @@ impl Parser for KnownHosts {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {

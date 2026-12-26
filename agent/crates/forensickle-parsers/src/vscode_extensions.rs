@@ -40,7 +40,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forensickle_core::Platform;
 use serde_json::{json, Map, Value};
 
-use crate::mac_startup::{begin, file_name, text_of};
+use crate::mac_startup::{begin, text_of};
 use crate::{ParseError, Parser, SourceFile};
 
 const FIELDS: &[&str] = &[
@@ -194,7 +194,15 @@ fn folder_of(item: &Value) -> Option<String> {
     text(item, &["relativeLocation"]).or_else(|| {
         text(item, &["location", "path"])
             .or_else(|| text(item, &["location", "fsPath"]))
-            .map(|path| file_name(path.trim_end_matches('/')).to_string())
+            .map(|path| {
+                // A Windows path, where the list gives one, is written
+                // with either slash.
+                let path = path.trim_end_matches(['/', '\\']);
+                path.rsplit(['/', '\\'])
+                    .next()
+                    .unwrap_or_default()
+                    .to_string()
+            })
     })
 }
 
@@ -273,7 +281,7 @@ impl Parser for VsCodeExtensions {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -281,32 +289,34 @@ impl Parser for VsCodeExtensions {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let mut folders: BTreeMap<String, Folder> = BTreeMap::new();
-        for source in sources {
-            let path = source.original_path.as_str();
-            let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
-            match name {
-                "extensions.json" => {
-                    folders.entry(dir.to_string()).or_default().list = Some(source)
-                }
-                ".obsolete" => folders.entry(dir.to_string()).or_default().obsolete = Some(source),
-                "package.json" => {
-                    let (root, extension) = dir.rsplit_once('/').unwrap_or(("", dir));
-                    folders
-                        .entry(root.to_string())
-                        .or_default()
-                        .manifests
-                        .insert(extension.to_string(), source);
-                }
-                _ => {}
-            }
-        }
-        let mut out = Vec::new();
-        for (dir, folder) in &folders {
-            read_folder(dir, folder, &mut out);
-        }
-        Ok(out)
+        crate::drive_paths::with_slashes(sources, &["folder"], read_all)
     }
+}
+
+fn read_all(sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+    let mut folders: BTreeMap<String, Folder> = BTreeMap::new();
+    for source in sources {
+        let path = source.original_path.as_str();
+        let (dir, name) = path.rsplit_once('/').unwrap_or(("", path));
+        match name {
+            "extensions.json" => folders.entry(dir.to_string()).or_default().list = Some(source),
+            ".obsolete" => folders.entry(dir.to_string()).or_default().obsolete = Some(source),
+            "package.json" => {
+                let (root, extension) = dir.rsplit_once('/').unwrap_or(("", dir));
+                folders
+                    .entry(root.to_string())
+                    .or_default()
+                    .manifests
+                    .insert(extension.to_string(), source);
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    for (dir, folder) in &folders {
+        read_folder(dir, folder, &mut out);
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -383,5 +393,40 @@ mod tests {
             edition("/home/ada/.local/share/code-server/extensions"),
             "code_server"
         );
+    }
+
+    #[test]
+    fn a_windows_profiles_extensions_are_read_and_named_as_windows_names_them() {
+        let dir = r"C:\Users\ada\.cursor\extensions";
+        let entries = VsCodeExtensions
+            .parse(&[
+                source(
+                    &format!(r"{dir}\extensions.json"),
+                    r#"[{"identifier":{"id":"lab.listed"},"version":"1.0.0",
+                        "location":{"$mid":1,"fsPath":"c:\\Users\\ada\\.cursor\\extensions\\lab.listed-1.0.0",
+                        "path":"/c:/Users/ada/.cursor/extensions/lab.listed-1.0.0","scheme":"file"}}]"#,
+                ),
+                source(
+                    &format!(r"{dir}\lab.listed-1.0.0\package.json"),
+                    r#"{"name":"listed","publisher":"lab","version":"1.0.0"}"#,
+                ),
+                source(
+                    &format!(r"{dir}\lab.planted-0.0.1\package.json"),
+                    r#"{"name":"planted","publisher":"lab","version":"0.0.1"}"#,
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("vscode_extensions", FIELDS, &entries);
+        assert_eq!(entries.len(), 2);
+        let listed = entries.iter().find(|e| e["listed"] == true).unwrap();
+        assert_eq!(listed["edition"], "cursor");
+        assert_eq!(listed["username"], "ada");
+        assert_eq!(listed["folder"], format!(r"{dir}\lab.listed-1.0.0"));
+        let planted = entries.iter().find(|e| e["listed"] == false).unwrap();
+        assert_eq!(planted["folder"], format!(r"{dir}\lab.planted-0.0.1"));
+        assert!(planted["path"]
+            .as_str()
+            .unwrap()
+            .starts_with(r"C:\Users\ada\"));
     }
 }

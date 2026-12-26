@@ -183,7 +183,7 @@ impl Parser for ProgramHistories {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -198,52 +198,58 @@ impl Parser for ProgramHistories {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let mut entries = Vec::new();
-        for source in sources {
-            let program = program(&source.original_path);
-            let new = |record: &str, line: usize| {
-                let mut entry = start(source, HISTORY_FIELDS);
-                entry.insert("program".into(), json!(program));
-                entry.insert("record".into(), json!(record));
-                entry.insert("line".into(), json!(line));
-                entry
-            };
-            if program == "neovim" {
-                let bytes = source.whole().map_err(|error| ParseError::Io {
-                    path: source.original_path.clone(),
-                    source: error,
-                })?;
-                shada(&bytes, nvim_home(&source.original_path), &new, &mut entries);
+        crate::drive_paths::with_slashes(sources, &["target_path"], histories)
+    }
+}
+
+fn histories(sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+    let mut entries = Vec::new();
+    for source in sources {
+        let program = program(&source.original_path);
+        let new = |record: &str, line: usize| {
+            let mut entry = start(source, HISTORY_FIELDS);
+            entry.insert("program".into(), json!(program));
+            entry.insert("record".into(), json!(record));
+            entry.insert("line".into(), json!(line));
+            entry
+        };
+        if program == "neovim" {
+            let bytes = source.whole().map_err(|error| ParseError::Io {
+                path: source.original_path.clone(),
+                source: error,
+            })?;
+            shada(&bytes, nvim_home(&source.original_path), &new, &mut entries);
+            continue;
+        }
+        let text = match text_of(source)? {
+            Ok(text) => text,
+            Err(why) => {
+                let mut entry = new("error", 0);
+                entry.insert("line".into(), Value::Null);
+                entry.insert("record".into(), Value::Null);
+                entry.insert("error".into(), json!(why));
+                entries.push(Value::Object(entry));
                 continue;
             }
-            let text = match text_of(source)? {
-                Ok(text) => text,
-                Err(why) => {
-                    let mut entry = new("error", 0);
-                    entry.insert("line".into(), Value::Null);
-                    entry.insert("record".into(), Value::Null);
-                    entry.insert("error".into(), json!(why));
-                    entries.push(Value::Object(entry));
-                    continue;
-                }
-            };
-            match program {
-                "vim" => vim(&text, home(&source.original_path), &new, &mut entries),
-                "wget" => wget(&text, &new, &mut entries),
-                _ => commands(program, &text, &new, &mut entries),
-            }
+        };
+        match program {
+            "vim" => vim(&text, home(&source.original_path), &new, &mut entries),
+            "wget" => wget(&text, &new, &mut entries),
+            _ => commands(program, &text, &new, &mut entries),
         }
-        Ok(entries)
     }
+    Ok(entries)
 }
 
 /// Which program wrote a file, by its name.
 fn program(path: &str) -> &'static str {
     match file_name(path) {
-        ".viminfo" | "viminfo" => "vim",
+        // Vim built for Windows names its file `_viminfo`; PostgreSQL's
+        // client there keeps `psql_history` in its own folder.
+        ".viminfo" | "viminfo" | "_viminfo" => "vim",
         ".python_history" => "python",
         ".sqlite_history" => "sqlite3",
-        ".psql_history" => "psql",
+        ".psql_history" | "psql_history" => "psql",
         ".mysql_history" => "mysql",
         ".mariadb_history" => "mariadb",
         ".node_repl_history" => "node",
@@ -342,12 +348,29 @@ fn wget(text: &str, new: &dyn Fn(&str, usize) -> Map<String, Value>, entries: &m
 
 // ------------------------------------------------------------------ vim
 
-/// A path vim wrote, made whole: `~/` is the home the file is in.
+/// A path vim wrote, made whole: `~/` is the home the file is in (`~\`
+/// as Vim built for Windows writes it). Where the home is on a Windows
+/// drive, a path that begins with a drive's letter as a folder (`/d/lab`)
+/// is the Vim that comes with Git for Windows naming that drive, and is
+/// given as the path on it.
 fn vim_path(home: &str, written: &str) -> String {
-    match written.strip_prefix("~/") {
-        Some(rest) if !home.is_empty() => format!("{home}/{rest}"),
-        _ => written.to_string(),
+    let rest = written
+        .strip_prefix("~/")
+        .or_else(|| written.strip_prefix("~\\"));
+    if let Some(rest) = rest.filter(|_| !home.is_empty()) {
+        return format!("{home}/{rest}");
     }
+    let bytes = written.as_bytes();
+    let on_windows = home.as_bytes().get(1) == Some(&b':');
+    if on_windows
+        && bytes.len() > 2
+        && bytes[0] == b'/'
+        && bytes[1].is_ascii_alphabetic()
+        && bytes[2] == b'/'
+    {
+        return format!("{}:{}", written[1..2].to_ascii_uppercase(), &written[2..]);
+    }
+    written.to_string()
 }
 
 /// A string in one of vim's `|` lines: `"text"` with `\"` and `\\`.
@@ -880,7 +903,10 @@ fn msgpack(bytes: &[u8], at: &mut usize, depth: usize) -> Option<Value> {
 
 /// The person's home, for a ShaDa file under `~/.local`.
 fn nvim_home(path: &str) -> &str {
-    path.split_once("/.local/").map_or("", |(home, _)| home)
+    // On Windows the file is under the profile's local application data.
+    path.split_once("/.local/")
+        .or_else(|| path.split_once("/AppData/Local/nvim-data/"))
+        .map_or("", |(home, _)| home)
 }
 
 /// Neovim's ShaDa file: a run of items, each its kind, the time it was
@@ -1421,5 +1447,47 @@ $2nd\n\
             .as_str()
             .unwrap()
             .contains("could not be read"));
+    }
+
+    #[test]
+    fn a_windows_profiles_histories_are_read_and_their_paths_are_windows_paths() {
+        let entries = read(
+            &ProgramHistories,
+            r"C:\Users\ada\_viminfo",
+            "# Command Line History (newest to oldest):\r\n:q\r\n\r\n# File marks:\r\n'0  1  0  ~\\notes\\a b.txt\r\n'1  3  0  D:/lab/c.txt\r\n",
+        );
+        assert_eq!(entries[0]["program"], "vim");
+        assert_eq!(entries[0]["username"], "ada");
+        assert_eq!(entries[0]["path"], r"C:\Users\ada\_viminfo");
+        assert_eq!(entries[1]["target_path"], r"C:\Users\ada\notes\a b.txt");
+        assert_eq!(entries[1]["text"], r"'0  1  0  ~\notes\a b.txt");
+        assert_eq!(entries[2]["target_path"], r"D:\lab\c.txt");
+        // The Vim that comes with Git for Windows names a drive as a folder.
+        let bash = read(
+            &ProgramHistories,
+            r"C:\Users\ada\.viminfo",
+            "# File marks:\n'0  1  0  /d/lab/c.txt\n'1  1  0  /usr/share/x\n",
+        );
+        assert_eq!(bash[0]["target_path"], r"D:\lab\c.txt");
+        assert_eq!(bash[1]["target_path"], "/usr/share/x");
+        // On Linux a folder of one letter is a folder.
+        let linux = read(
+            &ProgramHistories,
+            "/home/ada/.viminfo",
+            "# File marks:\n'0  1  0  /d/lab/c.txt\n",
+        );
+        assert_eq!(linux[0]["target_path"], "/d/lab/c.txt");
+
+        let psql = read(
+            &ProgramHistories,
+            r"C:\Users\ada\AppData\Roaming\postgresql\psql_history",
+            "select 1;\r\n",
+        );
+        assert_eq!(psql[0]["program"], "psql");
+        assert_eq!(psql[0]["text"], "select 1;");
+        assert_eq!(
+            nvim_home("C:/Users/ada/AppData/Local/nvim-data/shada/main.shada"),
+            "C:/Users/ada"
+        );
     }
 }

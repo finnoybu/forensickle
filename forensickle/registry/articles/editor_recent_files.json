@@ -15,6 +15,7 @@
     "For Visual Studio Code only saved versions carry their own time. For a folder's state, the times of the state file read say when the editor last had that folder open.",
     "The editor writes the list behind Open Recent when it closes in the ordinary way; one that was killed can leave the list short.",
     "Read on LibreOffice 26.2 and Visual Studio Code 1.151 as installed on Ubuntu 26.04, with real documents and a real folder opened. The editors built from Visual Studio Code keep the same files under their own folder names and were not installed to check. LibreOffice installed as a snap or a Flatpak keeps the same file in that package's own folder, which is looked in but was not checked.",
-    "GNOME Text Editor keeps its recent files in a list of its own in the form the desktop uses; that list is read by `recently_used`."
+    "GNOME Text Editor keeps its recent files in a list of its own in the form the desktop uses; that list is read by `recently_used`.",
+    "On Windows the same files are under `AppData\\Roaming` in each profile folder, and a file's address is given as a Windows path."
   ]
 }

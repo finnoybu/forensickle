@@ -14,6 +14,7 @@
     "The same setting can appear more than once. Which one wins depends on the order and on the block it is in.",
     "These are the files as they stand. A server already running may still be using the settings it started with.",
     "Lines that are blank or only comments are left out.",
-    "An `Include` line names other settings files to read. Those files are in this table only if they sit in the folders Forensickle collects."
+    "An `Include` line names other settings files to read. Those files are in this table only if they sit in the folders Forensickle collects.",
+    "On Windows the server's files and the machine-wide client file are in `C:\\ProgramData\\ssh`, and each person's own file is in `.ssh` in the profile folder."
   ]
 }

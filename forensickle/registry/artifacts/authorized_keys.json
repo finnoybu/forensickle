@@ -8,6 +8,15 @@
   "parse_location": "client",
   "timeout": 120,
   "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.ssh\\authorized_keys",
+        "%USERPROFILE%\\.ssh\\authorized_keys2",
+        "%PROGRAMDATA%\\ssh\\administrators_authorized_keys"
+      ],
+      "module": "authorized_keys",
+      "source_type": "file"
+    },
     "linux": {
       "source_paths": [
         "~/.ssh/authorized_keys",

@@ -8,6 +8,17 @@
   "parse_location": "client",
   "timeout": 120,
   "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.ssh\\known_hosts",
+        "%USERPROFILE%\\.ssh\\known_hosts2",
+        "%USERPROFILE%\\.ssh\\known_hosts.old",
+        "%PROGRAMDATA%\\ssh\\ssh_known_hosts",
+        "%PROGRAMDATA%\\ssh\\ssh_known_hosts2"
+      ],
+      "module": "known_hosts",
+      "source_type": "file"
+    },
     "linux": {
       "source_paths": [
         "~/.ssh/known_hosts",

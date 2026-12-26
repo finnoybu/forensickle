@@ -69,6 +69,7 @@ mod defender;
 mod device_records;
 mod containerd;
 mod docker;
+mod drive_paths;
 mod kubernetes;
 mod kubelet_config;
 mod linux_boot;

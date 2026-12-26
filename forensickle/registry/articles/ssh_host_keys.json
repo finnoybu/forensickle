@@ -14,6 +14,7 @@
     "The keys are read from the usual place, `/etc/ssh`. If the server's settings point to keys kept somewhere else, those are not followed.",
     "The keys are normally made once, when the server is first set up. Keys that are newer than the machine suggest they were made again.",
     "A host certificate file, one whose name ends `-cert.pub`, also gives a row. Its fingerprint is of the certificate, so it will not match an entry in another machine's Known Hosts.",
-    "On a Mac the keys are made the first time Remote Login is switched on, so a Mac that has never had it on may have none."
+    "On a Mac the keys are made the first time Remote Login is switched on, so a Mac that has never had it on may have none.",
+    "On Windows the keys are in `C:\\ProgramData\\ssh` and are made the first time the OpenSSH server is started. A machine where the server was never installed has none."
   ]
 }

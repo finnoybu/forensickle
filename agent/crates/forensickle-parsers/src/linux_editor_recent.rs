@@ -92,7 +92,7 @@ impl Parser for EditorRecentFiles {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Windows, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -100,33 +100,37 @@ impl Parser for EditorRecentFiles {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let mut entries = Vec::new();
-        for source in sources {
-            let path = source.original_path.as_str();
-            if crate::sqlite::is_side_file(path) || path.ends_with(".backup") {
-                continue;
-            }
-            let read = if path.ends_with("registrymodifications.xcu") {
-                libreoffice(source, &mut entries)?
-            } else if path.ends_with("/globalStorage/storage.json") {
-                windows(source, &mut entries)?
-            } else if path.ends_with("/globalStorage/state.vscdb") {
-                recent_list(sources, source, &mut entries)?
-            } else if path.ends_with("/workspace.json") {
-                workspace(source, &mut entries)?
-            } else if path.ends_with("/state.vscdb") {
-                opened(sources, source, &mut entries)?
-            } else if path.ends_with("/entries.json") {
-                saved_versions(source, &mut entries)?
-            } else {
-                Ok(())
-            };
-            if let Err(why) = read {
-                entries.push(failed(source, FIELDS, why));
-            }
-        }
-        Ok(entries)
+        crate::drive_paths::with_slashes(sources, &["saved_copy"], read_all)
     }
+}
+
+fn read_all(sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+    let mut entries = Vec::new();
+    for source in sources {
+        let path = source.original_path.as_str();
+        if crate::sqlite::is_side_file(path) || path.ends_with(".backup") {
+            continue;
+        }
+        let read = if path.ends_with("registrymodifications.xcu") {
+            libreoffice(source, &mut entries)?
+        } else if path.ends_with("/globalStorage/storage.json") {
+            windows(source, &mut entries)?
+        } else if path.ends_with("/globalStorage/state.vscdb") {
+            recent_list(sources, source, &mut entries)?
+        } else if path.ends_with("/workspace.json") {
+            workspace(source, &mut entries)?
+        } else if path.ends_with("/state.vscdb") {
+            opened(sources, source, &mut entries)?
+        } else if path.ends_with("/entries.json") {
+            saved_versions(source, &mut entries)?
+        } else {
+            Ok(())
+        };
+        if let Err(why) = read {
+            entries.push(failed(source, FIELDS, why));
+        }
+    }
+    Ok(entries)
 }
 
 type Read = Result<Result<(), String>, ParseError>;
@@ -146,9 +150,25 @@ fn remembered(
     entry
 }
 
-/// Where a `file://` address is on the machine.
+/// Where a `file://` address is on the machine. A Windows address is
+/// `file:///c%3A/Users/...` for a file on a drive and
+/// `file://server/share/...` for one on another machine, and is given as
+/// Windows writes the path.
 fn path_of(uri: &str) -> Option<String> {
-    uri.strip_prefix("file://").map(percent_decoded)
+    let path = percent_decoded(uri.strip_prefix("file://")?);
+    let bytes = path.as_bytes();
+    let drive = |at: usize| {
+        bytes.get(at).is_some_and(u8::is_ascii_alphabetic) && bytes.get(at + 1) == Some(&b':')
+    };
+    Some(if bytes.first() == Some(&b'/') && drive(1) {
+        path[1..].replace('/', "\\")
+    } else if drive(0) {
+        path.replace('/', "\\")
+    } else if !path.is_empty() && bytes[0] != b'/' {
+        format!("\\\\{}", path.replace('/', "\\"))
+    } else {
+        path
+    })
 }
 
 // ---------------------------------------------------------- LibreOffice
@@ -702,5 +722,62 @@ mod tests {
         assert_eq!(entries[0]["target_type"], "workspace");
         assert!(entries[1]["error"].as_str().unwrap().contains("no folder"));
         assert!(entries[2]["error"].is_string());
+    }
+
+    #[test]
+    fn a_windows_address_is_given_as_windows_writes_the_path() {
+        assert_eq!(
+            path_of("file:///c%3A/Users/ada/work/a%20b.txt").as_deref(),
+            Some(r"c:\Users\ada\work\a b.txt")
+        );
+        assert_eq!(
+            path_of("file:///C:/Users/ada/plan.ods").as_deref(),
+            Some(r"C:\Users\ada\plan.ods")
+        );
+        assert_eq!(
+            path_of("file://fileserver/share/plan.ods").as_deref(),
+            Some(r"\\fileserver\share\plan.ods")
+        );
+        assert_eq!(
+            path_of("file:///home/ada/plan.ods").as_deref(),
+            Some("/home/ada/plan.ods")
+        );
+        assert_eq!(path_of("vscode-remote://ssh-remote+lab/home/ada"), None);
+    }
+
+    #[test]
+    fn a_windows_profiles_editor_files_are_read() {
+        let user = r"C:\Users\ada\AppData\Roaming\Code\User";
+        let entries = EditorRecentFiles
+            .parse(&[
+                SourceFile::from_bytes(
+                    format!(r"{user}\workspaceStorage\9f8e\workspace.json"),
+                    br#"{"folder":"file:///d%3A/dev/site"}"#.to_vec(),
+                ),
+                SourceFile::from_bytes(
+                    format!(r"{user}\History\-5c1d\entries.json"),
+                    br#"{"version":1,"resource":"file:///d%3A/dev/site/index.html","entries":[{"id":"Ab1c.html","timestamp":1709285400000}]}"#.to_vec(),
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("editor_recent_files", FIELDS, &entries);
+        let folder = entries.iter().find(|e| e["record"] == "workspace").unwrap();
+        assert_eq!(folder["application"], "Visual Studio Code");
+        assert_eq!(folder["username"], "ada");
+        assert_eq!(folder["target_path"], r"d:\dev\site");
+        assert_eq!(
+            folder["path"],
+            format!(r"{user}\workspaceStorage\9f8e\workspace.json")
+        );
+        let saved = entries
+            .iter()
+            .find(|e| e["record"] == "saved_version")
+            .unwrap();
+        assert_eq!(saved["target_path"], r"d:\dev\site\index.html");
+        assert_eq!(saved["timestamp"], 1_709_285_400_000i64);
+        assert_eq!(
+            saved["saved_copy"],
+            format!(r"{user}\History\-5c1d\Ab1c.html")
+        );
     }
 }
