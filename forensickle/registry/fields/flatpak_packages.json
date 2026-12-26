@@ -1,0 +1,107 @@
+{
+  "artifact_id": "flatpak_packages",
+  "row": "One row for each application and runtime installed, each source set up, and each file of changed permissions.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path: an installed build's metadata, an installation's settings, or an override.",
+      "example": "/var/lib/flatpak/app/org.gnome.Calculator/x86_64/stable/00516a24d410ad62ed3e955fa5deb5af221ab6b181ed5549103f3670d10d2fca/metadata"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "metadata"
+    },
+    "username": {
+      "description": "The account whose home folder the file is in, for an installation of one person's.",
+      "example": "ada"
+    },
+    "file_modified": {
+      "description": "When the file read was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the file read last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file read, in bytes.",
+      "example": 20480
+    },
+    "record": {
+      "description": "`app` or `runtime` for something installed, `remote` for a source set up to install from, `override` for permissions changed on this machine.",
+      "example": "app"
+    },
+    "installation": {
+      "description": "`system` for the machine's, in `/var/lib/flatpak`, or `user` for one person's, in their home folder.",
+      "example": "user"
+    },
+    "application": {
+      "description": "The id of what is installed, or of the application an override is for. An override named `global` is for every application.",
+      "example": "org.gnome.Calculator"
+    },
+    "arch": {
+      "description": "The processor the build is for.",
+      "example": "x86_64"
+    },
+    "branch": {
+      "description": "The branch of it installed.",
+      "example": "stable"
+    },
+    "commit": {
+      "description": "The build installed, by its id in the source.",
+      "example": "00516a24d410ad62ed3e955fa5deb5af221ab6b181ed5549103f3670d10d2fca"
+    },
+    "origin": {
+      "description": "The remote the build was installed from. For a remote, its name.",
+      "example": "flathub"
+    },
+    "installed": {
+      "description": "When this build was put in place: the time of the file Flatpak writes beside it as it does so. An update puts a new build in place, so this is the last install or update.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "runtime": {
+      "description": "The runtime an application runs on.",
+      "example": "org.gnome.Platform/x86_64/51"
+    },
+    "sdk": {
+      "description": "The kit the application was built with.",
+      "example": "org.gnome.Sdk/x86_64/51"
+    },
+    "command": {
+      "description": "What the application starts.",
+      "example": "gnome-calculator"
+    },
+    "permissions": {
+      "description": "What the application is let reach. For an app, what its own metadata asks; for an override, what was changed, where `!` before a name takes it away. `shared` (`network`, `ipc`), `sockets` (`wayland`, `x11`, `ssh-auth`, `session-bus`), `devices`, `filesystems` (`home`, `host`, a path), and the names it may use on the session and system bus.",
+      "example": {
+        "shared": [
+          "ipc",
+          "network"
+        ],
+        "sockets": [
+          "wayland"
+        ],
+        "filesystems": [
+          "home"
+        ]
+      }
+    },
+    "url": {
+      "description": "A remote's address.",
+      "example": "https://dl.flathub.org/repo/"
+    },
+    "title": {
+      "description": "A remote's name for itself.",
+      "example": "Flathub"
+    },
+    "details": {
+      "description": "For a remote, the rest of its settings, such as whether what comes from it is checked against a key. For a partial install, such as an application's translations, the part held, where the build's folder names it.",
+      "example": {
+        "gpg-verify": "true"
+      }
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": "not read: EOF while parsing an object"
+    }
+  }
+}

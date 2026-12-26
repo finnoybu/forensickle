@@ -1,0 +1,37 @@
+{
+  "artifact_id": "flatpak_packages",
+  "display_name": "Flatpak Applications",
+  "category": "System and Software",
+  "description": "What Flatpak has installed on a Linux machine, for everyone (/var/lib/flatpak) and for each person (~/.local/share/flatpak): each application and runtime with its build, the source it was installed from, what it runs, and what it is let reach (the network, the home folder, devices, the session bus); the sources set up to install from, with their addresses; and the permissions changed on this machine after install. Flatpak applications are not in dpkg's or RPM's database, and any person can install one without administrator rights.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/lib/flatpak/app/*/*/*/*/metadata",
+        "/var/lib/flatpak/app/*/*/*/*/deploy",
+        "/var/lib/flatpak/runtime/*/*/*/*/metadata",
+        "/var/lib/flatpak/runtime/*/*/*/*/deploy",
+        "/var/lib/flatpak/repo/config",
+        "/var/lib/flatpak/overrides/*",
+        "~/.local/share/flatpak/app/*/*/*/*/metadata",
+        "~/.local/share/flatpak/app/*/*/*/*/deploy",
+        "~/.local/share/flatpak/runtime/*/*/*/*/metadata",
+        "~/.local/share/flatpak/runtime/*/*/*/*/deploy",
+        "~/.local/share/flatpak/repo/config",
+        "~/.local/share/flatpak/overrides/*"
+      ],
+      "module": "flatpak_packages",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "execution",
+    "system_state",
+    "persistence",
+    "privilege_escalation"
+  ]
+}

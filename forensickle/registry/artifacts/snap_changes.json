@@ -1,0 +1,25 @@
+{
+  "artifact_id": "snap_changes",
+  "display_name": "Snap Change History",
+  "category": "System and Software",
+  "description": "What snapd did to the snaps on a Linux machine, from its state, /var/lib/snapd/state.json: each install, removal, update and rollback it still remembers, with when it was asked for and when it ended, whether it worked, the snaps it named, and for each revision fetched the address it was downloaded from, its size and its SHA3-384. A removed snap leaves the list of installed snaps; its install and its removal stay here.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/lib/snapd/state.json"
+      ],
+      "module": "snap_changes",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "system_state",
+    "file_download",
+    "configuration"
+  ]
+}

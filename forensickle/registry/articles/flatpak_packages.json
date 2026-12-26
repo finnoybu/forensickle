@@ -1,0 +1,19 @@
+{
+  "artifact_id": "flatpak_packages",
+  "summary": "The applications Flatpak installed, for the machine and for each person, with where they came from and what they may reach.",
+  "what": [
+    "Flatpak installs desktop applications in a sandbox, from sources called remotes, the best known being Flathub. An application can be installed for the whole machine, or by any person for themselves in their own home folder with no administrator rights. Neither kind is in the package database `installed_packages` reads.",
+    "Forensickle reads both kinds of installation and gives a row for each application and runtime with the remote it came from and the permissions it asks for, a row for each remote, and a row for each file of permissions changed on the machine."
+  ],
+  "why": [
+    "It completes the list of what is installed, and it is the only list of what a person installed for themselves without needing rights to.",
+    "A remote that is not a well known one, or one whose downloads are not checked against a key, is a place software was taken from that deserves a look.",
+    "An override that opens the home folder, the whole file system or the SSH agent to an application takes away the sandbox that application was meant to run in."
+  ],
+  "notes": [
+    "The files of a build carry no times of their own (`file_modified` on those rows is empty or the start of 1970), which is how Flatpak stores them. `installed` is the time to use.",
+    "Installs, updates and removals are logged to the systemd journal, not to a file of Flatpak's own. They are among the journal's records, written by `flatpak`, with the application, the remote and the account; a removed application is found only there.",
+    "Each application's own data is in `~/.var/app/` under its id, which is not read here.",
+    "Read on Flatpak 1.16 on Ubuntu 26.04, with an application installed for the machine, one for a person, and overrides set on both."
+  ]
+}

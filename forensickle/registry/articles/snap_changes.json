@@ -1,0 +1,18 @@
+{
+  "artifact_id": "snap_changes",
+  "summary": "Each install, removal and update of a snap that snapd still remembers, with what was downloaded.",
+  "what": [
+    "Everything snapd does to a snap is a change: an install someone asked for, a removal, an update it made on its own. It keeps each change in its state for a time, with the tasks the change was made of.",
+    "Forensickle gives a row for each change, with when it started and ended, how it ended, which snaps it named, and what was downloaded for it."
+  ],
+  "why": [
+    "A snap installed and then removed is gone from the list of what is installed. The two changes are still here, with the times, and the download address and hash say exactly what it was.",
+    "The times place software arriving on the machine beside the rest of the timeline, and tell an update snapd made by itself from an install someone asked for."
+  ],
+  "notes": [
+    "snapd forgets a finished change after a time, by default a day after it ends where there are many and never longer than a week or two, so this is recent history only. The first change, which records what the system came with, is kept.",
+    "A change does not say who asked for it. The journal and the shell history are where that may be.",
+    "A change's status is worked out the way snapd works it out, from its tasks, where the change does not record one.",
+    "Read on snapd 2.78 as Ubuntu 26.04 installs it, with a snap installed and removed for the purpose. A change that failed was not made on the real machine and follows the same form."
+  ]
+}
