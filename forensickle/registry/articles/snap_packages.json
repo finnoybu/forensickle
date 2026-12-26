@@ -1,0 +1,19 @@
+{
+  "artifact_id": "snap_packages",
+  "summary": "The snaps installed on a Linux machine, with their revisions, versions and confinement.",
+  "what": [
+    "A snap is a program packaged with what it needs, installed and updated by a service called snapd, mostly from Canonical's store. Ubuntu ships several of its own programs this way, the web browser among them. Snaps are not in the package database `installed_packages` reads.",
+    "snapd keeps one file of state for the machine. Forensickle reads the snaps in it and gives a row for each revision held, with the version, the channel it follows, whether it is confined, and when it was last updated."
+  ],
+  "why": [
+    "It completes the list of what is installed. A tool added to a machine as a snap shows here and nowhere in the package database.",
+    "A snap in `classic` or `devmode` confinement is not held in a sandbox and can do what any program can. A revision named `x1` was installed from a file someone had, not from the store, and has not been through the store's review.",
+    "The last refresh time and the two revisions kept show when software changed, and what it was before."
+  ],
+  "notes": [
+    "A snap that has been removed is not listed. Its removal is in `snap_changes` for as long as snapd remembers the change.",
+    "The version is read from the mounted revision. Where the machine was collected from without its snaps mounted, it is empty.",
+    "snapd's state also holds the sign-in of an account signed in to the store. Nothing of it is given in the results; a kept copy of the file holds it.",
+    "Read on snapd 2.78 as Ubuntu 26.04 installs it."
+  ]
+}

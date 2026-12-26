@@ -46,9 +46,9 @@ Each item is one of:
 |---|---|---|---|---|
 | Velociraptor's own Linux artifacts (63) | 39 | 0 | 3 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 29 | 0 | 1 | 31 |
-| osquery tables that Linux has (169) | 77 | 2 | 61 | 29 |
-| UAC artifacts for Linux (350) | 185 | 10 | 130 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 155 | 3 | 83 | 3 |
+| osquery tables that Linux has (169) | 79 | 2 | 59 | 29 |
+| UAC artifacts for Linux (350) | 187 | 10 | 128 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 156 | 3 | 82 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -185,7 +185,7 @@ Artifacts that are out of scope are listed below the table, not in it.
 | `Applications.Chrome.Extensions`, `Applications.Chrome.Extensions.Upload` | Covered: `browser_extensions` (since 2026-12-23) |
 | `Applications.Docker.Info`, `Applications.Docker.Version` | Not covered, low. The engine's own summary, settings and version, asked of its socket. The containers and images themselves are read from the engine's files by `docker_containers` |
 | `Debian.AptSources` | Covered: `package_sources`, apt's one-line and `.sources` files and the `.repo` files of dnf, yum and zypper, and `package_keys`, the keys they trust (since 2026-12-23) |
-| `Debian.Packages` | Covered in part: `installed_packages`, from dpkg's status file and its older copies. Snap packages, which Velociraptor asks snapd for, are not read |
+| `Debian.Packages` | Covered: `installed_packages`, from dpkg's status file and its older copies, and `snap_packages` (since 2026-12-26) for the snaps, which Velociraptor asks snapd for and the agent reads from snapd's state |
 | `Detection.AnomalousFiles` | Covered: `file_listing` (full profile) gives the size, the leading dot and the set-user bit of every file, which are what it filters on |
 | `Forensics.ImmutableFiles` | Covered: `file_listing` (full profile), the `immutable`, `append_only`, `no_dump` and `compressed` flags of each file and folder (since 2026-12-23) |
 | `Forensics.Journal`, `Forensics.Journal.Fields` | Covered: `systemd_journal`, every entry with every field it has, read from the files. The list of field names and values follows from them |
@@ -395,7 +395,7 @@ tables are counted, though each needs its build option.
 | `cpu_features` | Not covered: low (filled only on ARM) |
 | `deb_package_files` | Covered: `package_files` (full profile), with `package_file_changes` for the files that no longer match (since 2026-12-24) |
 | `deb_packages` | Covered: `installed_packages`, with the older status copies too |
-| `flatpak_packages` | Not covered: maybe |
+| `flatpak_packages` | Covered: `flatpak_packages` (since 2026-12-26), with each application's permissions, the remotes and the overrides, which the table does not give |
 | `iptables` | Covered: `firewall_state`, the rules loaded in the kernel now (nftables, and iptables' older tables), with `firewall_rules` for the saved rule sets of iptables, nftables, ufw and firewalld (since 2026-12-23) |
 | `kernel_keys` | Not covered: low |
 | `kernel_modules` | Covered: `kernel_modules` (`/proc/modules`, with what is set to load at boot) |
@@ -414,7 +414,7 @@ tables are counted, though each needs its build option.
 | `selinux_settings` | Covered: `security_modules`, the settings and booleans of `/sys/fs/selinux`, with `/etc/selinux/config` and the policy modules (since 2026-12-24) |
 | `shadow` | Covered: `local_accounts` |
 | `shared_memory` | Not covered: low |
-| `snap_packages` | Not covered: maybe |
+| `snap_packages` | Covered: `snap_packages` (since 2026-12-26), every revision held and not only the current one. `snap_changes` beside it gives the installs, removals and updates snapd remembers |
 | `systemd_units` | Covered in part: `systemd_services`, `systemd_timers` (unit files for services, sockets, paths and timers, with drop-ins and enabling links). Not read: other unit types, and each unit's running state |
 | `yum_sources` | Covered: `package_sources` (since 2026-12-23) |
 | `acpi_tables` | Not covered: low |
@@ -518,8 +518,8 @@ Out of scope:
   logging settings. Done: `kernel_settings` and `sysctl_config` since
   2026-12-23.
 
-Counts: Covered 77 (10 of them in part) / Windows or macOS only 2 /
-Not covered 61 (none worth adding, 23 maybe, 38 low) / Out of scope 29.
+Counts: Covered 79 (10 of them in part) / Windows or macOS only 2 /
+Not covered 59 (none worth adding, 21 maybe, 38 low) / Out of scope 29.
 
 ## UAC
 
@@ -668,7 +668,8 @@ or a database, but that is not counted as covering anything here.
 | `packages/cargo` | Not covered, low |
 | `packages/dnf`, `packages/yum`, `packages/zypper` | Covered: `installed_packages` from RPM's database; dnf and yum history and zypper's log in `package_manager_logs` |
 | `packages/dpkg` | Covered: `installed_packages`, and `package_file_changes` (full profile), the files `dpkg -V` and `debsums` find changed or missing (since 2026-12-23) |
-| `packages/flatpak`, `packages/snap` | Not covered, maybe |
+| `packages/flatpak` | Covered: `flatpak_packages` (since 2026-12-26), read from the installations' own files where UAC runs `flatpak list` |
+| `packages/snap` | Covered: `snap_packages` and `snap_changes` (since 2026-12-26), read from snapd's state where UAC runs `snap list` |
 | `packages/npm`, `packages/pip` | Covered: `software_packages` (since 2026-12-23) |
 | `packages/package_owns_file` | Covered: `package_files` (full profile) gives the package of every file dpkg and RPM put in place (since 2026-12-24) |
 | `packages/rpm` | Covered: `installed_packages`, and `package_file_changes` (full profile), the files whose content `rpm -V` finds changed, missing, or replaced by a link (since 2026-12-23) |
@@ -824,7 +825,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 185 (64 of them in part) / Windows or macOS only 10 / Not covered 130 / Out of scope 25.
+Counts (350 items): Covered 187 (64 of them in part) / Windows or macOS only 10 / Not covered 128 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -881,7 +882,7 @@ covered, and are left out of the counts.
 | `DockerContainerConfig` | Covered: `docker_containers`. The `config.json` of Docker before 1.10 is not read |
 | `GKEDockerContainerLogs` | Covered: `docker_containers`, each line of each container's log |
 | `HadoopAppLogs`, `HadoopAppRoot`, `HadoopYarnLogs` | Not covered, low |
-| `FlatpakAppPaths` | Not covered, maybe: what is installed besides the system's packages |
+| `FlatpakAppPaths` | Covered: `flatpak_packages` (since 2026-12-26) |
 | `NpmPackagesPath`, `PythonDistInfoPath` | Covered: `software_packages` (since 2026-12-23) |
 | `VSCodeExtensionsPath` | Covered: `vscode_extensions` (since 2026-12-23) |
 | `PythonDistInfo` | Covered: `software_packages` (since 2026-12-23) |
@@ -1110,4 +1111,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 155 (134 whole, 21 in part) / Windows or macOS only 3 / Not covered 83 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 156 (135 whole, 21 in part) / Windows or macOS only 3 / Not covered 82 / Out of scope 3. Groups, not counted: 24.

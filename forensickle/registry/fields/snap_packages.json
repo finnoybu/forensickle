@@ -1,0 +1,96 @@
+{
+  "artifact_id": "snap_packages",
+  "row": "One row for each revision of each snap the machine holds. snapd keeps the revision before the current one, so a snap that has been updated has two.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path: snapd's state.",
+      "example": "/var/lib/snapd/state.json"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "state.json"
+    },
+    "file_modified": {
+      "description": "When the file read was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the file read last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file read, in bytes.",
+      "example": 20480
+    },
+    "snap": {
+      "description": "The snap's name.",
+      "example": "firefox"
+    },
+    "revision": {
+      "description": "The revision: a number the store gives, or `x1` and up for a snap installed from a file and not from the store.",
+      "example": "8763"
+    },
+    "current": {
+      "description": "Whether this is the revision in use. The other is the one snapd keeps to go back to.",
+      "example": true
+    },
+    "active": {
+      "description": "Whether the snap is switched on. A disabled snap is still installed.",
+      "example": true
+    },
+    "version": {
+      "description": "The version the snap gives itself, read from that revision's own `meta/snap.yaml` where the revision is mounted. Empty where it is not.",
+      "example": "154.0-1"
+    },
+    "snap_id": {
+      "description": "The store's id for the snap. Empty for one installed from a file.",
+      "example": "3wdHCAVyZEmYsCMFDE9qt92UV8rC8Wdk"
+    },
+    "type": {
+      "description": "What kind of snap: `app`, `base` (what apps run on), `snapd`, `os`, `gadget` or `kernel`.",
+      "example": "app"
+    },
+    "channel": {
+      "description": "The channel the snap follows for updates.",
+      "example": "latest/stable"
+    },
+    "revision_channel": {
+      "description": "The channel this revision came from. Empty for a revision that came with the system.",
+      "example": "stable"
+    },
+    "confinement": {
+      "description": "`strict` (kept to what its interfaces allow), `classic` (not confined: it sees the whole machine as any program does), `devmode` (confined in name only: what it does outside its allowance is logged and let through) or `jailmode`.",
+      "example": "strict"
+    },
+    "base": {
+      "description": "The base snap it runs on.",
+      "example": "core24"
+    },
+    "last_refresh": {
+      "description": "When the snap was last installed or updated.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "title": {
+      "description": "The store's title for the snap.",
+      "example": "Firefox"
+    },
+    "summary": {
+      "description": "The store's one line about it.",
+      "example": "Mozilla Firefox web browser"
+    },
+    "details": {
+      "description": "The store's links for the snap (its website, where to report a fault), and `try_mode` where it was installed from an unpacked folder for testing.",
+      "example": {
+        "links": {
+          "website": [
+            "https://www.mozilla.org/firefox/"
+          ]
+        }
+      }
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": "not read: EOF while parsing an object"
+    }
+  }
+}

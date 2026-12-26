@@ -1,0 +1,27 @@
+{
+  "artifact_id": "snap_packages",
+  "display_name": "Snap Packages",
+  "category": "System and Software",
+  "description": "The snaps a Linux machine holds, from snapd's own state, /var/lib/snapd/state.json: each revision of each snap, which one is in use, its version, the channel it follows, whether it is confined, and when it was last installed or updated. Snaps are not in dpkg's or RPM's database, so a list of installed packages made from those misses them, and on Ubuntu the browser itself is one.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/lib/snapd/state.json",
+        "/snap/*/*/meta/snap.yaml",
+        "/var/lib/snapd/snap/*/*/meta/snap.yaml"
+      ],
+      "module": "snap_packages",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "configuration",
+    "execution",
+    "system_state",
+    "persistence"
+  ]
+}

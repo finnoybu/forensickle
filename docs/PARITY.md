@@ -2290,6 +2290,30 @@ On the same Debian 13 machine, from one collection:
   Code's Open Recent and its saved versions, which the editor did not
   write when it was started and stopped by a script, and a store for a
   volume other than the machine's own.
+- Snap and Flatpak (2026-12-26): `snap_packages`, `snap_changes` and
+  `flatpak_packages`, all new. Read on Ubuntu 26.04 with snapd 2.78 and
+  Flatpak 1.16, none unread. `snap_packages` gave 24 rows, the same 24
+  that `snap list --all` gives, with the same versions and revisions:
+  21 snaps, three of them with the revision before the current one
+  kept. `snap_changes` gave the 9 changes `snap changes` lists, each
+  with the same status, among them a snap installed and removed for the
+  purpose, which is in neither list of what is installed; its install
+  names the two revisions fetched with the address, size and SHA3-384
+  of each. Nothing of the store sign-in the state file holds is in the
+  results, which was checked by searching them. `flatpak_packages` gave
+  12 rows: the application installed for the machine and the one
+  installed for a person, the runtimes `flatpak list` gives, both
+  remotes and both overrides, with the permissions matching what
+  `flatpak info --show-permissions` and the override files say. That
+  run missed two translation packs, which the collector had reached
+  through the link to the build in use and the parser then passed over.
+  The parser now reads a build by either way and gives it once, with
+  the time it was put in place, and a test holds it to that; the rerun
+  on the real files had not been made when this was written. Not seen
+  on real files: a change that failed, a snap installed from a file, a
+  remote other than Flathub. Flatpak's own record of installs and
+  removals is in the systemd journal, among the records `journal`
+  gives, and is not given a table of its own.
 - `sudoers` and `pam_config` read with no errors. Not compared with
   another tool.
 

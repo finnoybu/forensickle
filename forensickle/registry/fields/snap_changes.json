@@ -1,0 +1,85 @@
+{
+  "artifact_id": "snap_changes",
+  "row": "One row for each change snapd remembers.",
+  "columns": {
+    "path": {
+      "description": "The file read, by its full path: snapd's state.",
+      "example": "/var/lib/snapd/state.json"
+    },
+    "name": {
+      "description": "The file's name, without its folder.",
+      "example": "state.json"
+    },
+    "file_modified": {
+      "description": "When the file read was last written.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_changed": {
+      "description": "When the file system's record of the file read last changed.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file read, in bytes.",
+      "example": 20480
+    },
+    "change_id": {
+      "description": "snapd's number for the change, the same `snap changes` shows.",
+      "example": "8"
+    },
+    "kind": {
+      "description": "What sort of change: `install-snap`, `remove-snap`, `refresh-snap`, `auto-refresh` (an update snapd made by itself), `revert-snap`, `seed` (what the system came with), and others.",
+      "example": "install-snap"
+    },
+    "summary": {
+      "description": "The change in snapd's own words.",
+      "example": "Install \"hello-world\" snap"
+    },
+    "status": {
+      "description": "Where the change stands, as `snap changes` shows it: `Done`, `Error`, `Undone` (it failed and was put back), `Doing`, `Hold` and others. Worked out from the change's tasks where the change itself does not say.",
+      "example": "Done"
+    },
+    "spawned": {
+      "description": "When the change was asked for.",
+      "example": "2026-03-04 09:10:00 UTC"
+    },
+    "ready": {
+      "description": "When the change ended.",
+      "example": "2026-03-04 09:10:12 UTC"
+    },
+    "snaps": {
+      "description": "The snaps the change names.",
+      "example": [
+        "hello-world"
+      ]
+    },
+    "task_count": {
+      "description": "How many tasks the change was made of.",
+      "example": 34
+    },
+    "packages": {
+      "description": "Each snap revision the change fetched, a snap's base among them: its name, revision, version, channel, type, size in bytes, the address it was downloaded from and its SHA3-384.",
+      "example": [
+        {
+          "name": "hello-world",
+          "revision": "29",
+          "version": "6.4",
+          "channel": "stable",
+          "type": "app",
+          "size": 20480,
+          "download_url": "https://api.snapcraft.io/api/v1/snaps/download/buPKUD3TKqCOgLEjjHx5kSiCpIs5cMuQ_29.snap",
+          "sha3_384": "b07bdb78e762"
+        }
+      ]
+    },
+    "log": {
+      "description": "What the change's tasks logged, each line after the task it is from. Where a change failed, the reason is here.",
+      "example": [
+        "Make snap \"tool\" unavailable: 2026-03-04T09:20:01Z ERROR cannot unlink: busy"
+      ]
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": "not read: EOF while parsing an object"
+    }
+  }
+}

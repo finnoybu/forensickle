@@ -51,6 +51,7 @@ mod linux_gvfs_metadata;
 mod linux_mail_logs;
 mod linux_samba_logs;
 mod log_lines;
+mod linux_snap_flatpak;
 mod linux_tracker;
 mod linux_tunnels;
 mod linux_udev;
@@ -888,6 +889,9 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_gvfs_metadata::GvfsMetadata,
     &linux_tracker::TrackerFileIndex,
     &linux_editor_recent::EditorRecentFiles,
+    &linux_snap_flatpak::SnapPackages,
+    &linux_snap_flatpak::SnapChanges,
+    &linux_snap_flatpak::FlatpakPackages,
     &vscode_extensions::VsCodeExtensions,
     &ai_agent_skills::AiAgentSkills,
     &app_databases::WINDOWS_NOTIFICATIONS,
