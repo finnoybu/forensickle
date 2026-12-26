@@ -13,6 +13,7 @@
     "No entry has a time. The only dates are those of the history file itself, and its modified time is roughly when `less` last wrote to it.",
     "A search or command row does not say which file was being viewed. Only mark rows name a file.",
     "`less` keeps only the most recent entries of each kind, so older ones drop off.",
-    "The file belongs to the person and can be edited, emptied or switched off, so nothing here does not mean nothing was done."
+    "The file belongs to the person and can be edited, emptied or switched off, so nothing here does not mean nothing was done.",
+    "On Windows `less` comes with Git for Windows and with other sets of command line tools. Its file is `.lesshst` or `_lesshst` in the person's profile folder."
   ]
 }

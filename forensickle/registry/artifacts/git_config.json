@@ -8,6 +8,37 @@
   "parse_location": "client",
   "timeout": 600,
   "platforms": {
+    "windows": {
+      "source_paths": [
+        "%PROGRAMFILES%\\Git\\etc\\gitconfig",
+        "%PROGRAMFILES(X86)%\\Git\\etc\\gitconfig",
+        "%PROGRAMFILES%\\Git\\mingw64\\etc\\gitconfig",
+        "%PROGRAMFILES(X86)%\\Git\\mingw32\\etc\\gitconfig",
+        "%PROGRAMDATA%\\Git\\config",
+        "%USERPROFILE%\\.gitconfig",
+        "%USERPROFILE%\\.config\\git\\config",
+        "%USERPROFILE%\\**\\*.git\\config",
+        "%USERPROFILE%\\**\\*.git\\hooks\\*",
+        "%ALLDRIVES%\\*.git\\config",
+        "%ALLDRIVES%\\*.git\\hooks\\*",
+        "%ALLDRIVES%\\*\\*.git\\config",
+        "%ALLDRIVES%\\*\\*.git\\hooks\\*",
+        "%ALLDRIVES%\\*\\*\\*.git\\config",
+        "%ALLDRIVES%\\*\\*\\*.git\\hooks\\*",
+        "%ALLDRIVES%\\*\\*\\*\\*.git\\config",
+        "%ALLDRIVES%\\*\\*\\*\\*.git\\hooks\\*"
+      ],
+      "module": "git_config",
+      "source_type": "file",
+      "skip_folders": [
+        "node_modules",
+        ".rustup",
+        "%USERPROFILE%\\AppData",
+        "%SYSTEMDRIVE%\\Users\\All Users\\*",
+        "%SYSTEMDRIVE%\\Windows",
+        "System Volume Information"
+      ]
+    },
     "macos": {
       "source_paths": [
         "/etc/gitconfig",

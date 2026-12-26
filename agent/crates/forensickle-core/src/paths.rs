@@ -124,7 +124,8 @@ pub fn expand_all(patterns: &[String]) -> Expansion {
     expand_all_but(patterns, &[])
 }
 
-/// As [`expand_all`], with `**` not going into the folders `skip` names:
+/// As [`expand_all`], with `**` and `*` not going into the folders `skip` names
+/// (one a pattern names outright is still looked in):
 /// each a folder's name, or a pattern with a `/` in it for where one is.
 pub fn expand_all_but(patterns: &[String], skip: &[String]) -> Expansion {
     let platform = Platform::current();
@@ -531,7 +532,14 @@ fn walk(base: &Path, segments: &[&str], skip: &[String], windows: bool, found: &
             continue;
         }
         if wildcard_match(segment, &name.to_string_lossy(), windows) {
-            walk(&base.join(&name), rest, skip, windows, found);
+            // A folder `skip` names is not gone into for what is below
+            // it, as `**` does not go into it. The entry itself is still
+            // found where the pattern ends with it.
+            let entry = base.join(&name);
+            if !rest.is_empty() && is_skipped(&entry, skip, windows) {
+                continue;
+            }
+            walk(&entry, rest, skip, windows, found);
         }
     }
 }
@@ -951,6 +959,13 @@ mod tests {
         // Named outright, it is looked in.
         let named = format!("{root_text}/*/Library/*/.DS_Store");
         assert_eq!(glob_but(&named, &skip, cfg!(windows)).paths.len(), 1);
+        // Reached by `*`, it is passed over as `**` passes over it, and
+        // found where the pattern ends with it.
+        let starred = format!("{root_text}/*/*/*/.DS_Store");
+        let found = glob_but(&starred, &skip, cfg!(windows));
+        assert_eq!(found.paths, vec![root.join("ada/Documents/Library/.DS_Store")]);
+        let itself = glob_but(&format!("{root_text}/*/*"), &skip, cfg!(windows));
+        assert!(itself.paths.contains(&root.join("ada/Library")));
         std::fs::remove_dir_all(&root).unwrap();
     }
 

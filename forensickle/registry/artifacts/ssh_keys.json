@@ -8,6 +8,13 @@
   "parse_location": "client",
   "timeout": 120,
   "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.ssh\\*"
+      ],
+      "module": "ssh_keys",
+      "source_type": "file"
+    },
     "macos": {
       "source_paths": [
         "~/.ssh/*"

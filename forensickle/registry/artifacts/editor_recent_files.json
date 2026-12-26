@@ -8,6 +8,38 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "windows": {
+      "source_paths": [
+        "%APPDATA%\\LibreOffice\\4\\user\\registrymodifications.xcu",
+        "%APPDATA%\\Code\\User\\globalStorage\\storage.json",
+        "%APPDATA%\\Code\\User\\globalStorage\\state.vscdb*",
+        "%APPDATA%\\Code\\User\\workspaceStorage\\*\\workspace.json",
+        "%APPDATA%\\Code\\User\\workspaceStorage\\*\\state.vscdb*",
+        "%APPDATA%\\Code\\User\\History\\*\\entries.json",
+        "%APPDATA%\\Code - Insiders\\User\\globalStorage\\storage.json",
+        "%APPDATA%\\Code - Insiders\\User\\globalStorage\\state.vscdb*",
+        "%APPDATA%\\Code - Insiders\\User\\workspaceStorage\\*\\workspace.json",
+        "%APPDATA%\\Code - Insiders\\User\\workspaceStorage\\*\\state.vscdb*",
+        "%APPDATA%\\Code - Insiders\\User\\History\\*\\entries.json",
+        "%APPDATA%\\VSCodium\\User\\globalStorage\\storage.json",
+        "%APPDATA%\\VSCodium\\User\\globalStorage\\state.vscdb*",
+        "%APPDATA%\\VSCodium\\User\\workspaceStorage\\*\\workspace.json",
+        "%APPDATA%\\VSCodium\\User\\workspaceStorage\\*\\state.vscdb*",
+        "%APPDATA%\\VSCodium\\User\\History\\*\\entries.json",
+        "%APPDATA%\\Cursor\\User\\globalStorage\\storage.json",
+        "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb*",
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\workspace.json",
+        "%APPDATA%\\Cursor\\User\\workspaceStorage\\*\\state.vscdb*",
+        "%APPDATA%\\Cursor\\User\\History\\*\\entries.json",
+        "%APPDATA%\\Windsurf\\User\\globalStorage\\storage.json",
+        "%APPDATA%\\Windsurf\\User\\globalStorage\\state.vscdb*",
+        "%APPDATA%\\Windsurf\\User\\workspaceStorage\\*\\workspace.json",
+        "%APPDATA%\\Windsurf\\User\\workspaceStorage\\*\\state.vscdb*",
+        "%APPDATA%\\Windsurf\\User\\History\\*\\entries.json"
+      ],
+      "module": "editor_recent_files",
+      "source_type": "file"
+    },
     "linux": {
       "source_paths": [
         "~/.config/libreoffice/4/user/registrymodifications.xcu",

@@ -8,6 +8,17 @@
   "parse_location": "client",
   "timeout": 120,
   "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\.ssh\\config",
+        "%PROGRAMDATA%\\ssh\\sshd_config",
+        "%PROGRAMDATA%\\ssh\\ssh_config",
+        "%PROGRAMDATA%\\ssh\\sshd_config.d\\*",
+        "%PROGRAMDATA%\\ssh\\ssh_config.d\\*"
+      ],
+      "module": "ssh_config",
+      "source_type": "file"
+    },
     "linux": {
       "source_paths": [
         "~/.ssh/config",

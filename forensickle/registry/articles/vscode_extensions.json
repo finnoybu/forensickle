@@ -11,6 +11,7 @@
   ],
   "notes": [
     "An extension's manifest names its entry script; the script itself, and the rest of the folder, are not read here.",
-    "Times in the list are the editor's; the manifest's file times are the file system's."
+    "Times in the list are the editor's; the manifest's file times are the file system's.",
+    "On Windows the same folders are in each person's profile folder: `C:\\Users\\<name>\\.vscode\\extensions` for VS Code, and the like for the editors built on it."
   ]
 }

@@ -14,6 +14,7 @@
     "A key in this list is permission to sign in. It does not show that anyone used it.",
     "The comment is whatever the person who added the key chose to write. It is not checked by anything.",
     "Only public keys are here. They are not secret.",
-    "Whether these files are honoured at all depends on the machine's settings. See SSH Configuration."
+    "Whether these files are honoured at all depends on the machine's settings. See SSH Configuration.",
+    "On Windows, the OpenSSH server as it is set up at first uses one file for every member of the Administrators group, `C:\\ProgramData\\ssh\\administrators_authorized_keys`, in place of each administrator's own file. It is read too. A key in it lets its holder sign in as any administrator."
   ]
 }

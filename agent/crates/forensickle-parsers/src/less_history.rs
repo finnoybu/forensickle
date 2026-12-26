@@ -120,7 +120,7 @@ impl Parser for LessHistory {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {

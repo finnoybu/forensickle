@@ -8,6 +8,26 @@
   "parse_location": "client",
   "timeout": 300,
   "platforms": {
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\_viminfo",
+        "%USERPROFILE%\\.viminfo",
+        "%LOCALAPPDATA%\\nvim-data\\shada\\main.shada",
+        "%USERPROFILE%\\.python_history",
+        "%USERPROFILE%\\.sqlite_history",
+        "%APPDATA%\\postgresql\\psql_history",
+        "%USERPROFILE%\\.psql_history",
+        "%USERPROFILE%\\.mysql_history",
+        "%APPDATA%\\MySQL\\.mysql_history",
+        "%USERPROFILE%\\.mariadb_history",
+        "%USERPROFILE%\\.node_repl_history",
+        "%USERPROFILE%\\.rediscli_history",
+        "%USERPROFILE%\\.valkeycli_history",
+        "%USERPROFILE%\\.wget-hsts"
+      ],
+      "module": "program_histories",
+      "source_type": "file"
+    },
     "macos": {
       "source_paths": [
         "~/.viminfo",

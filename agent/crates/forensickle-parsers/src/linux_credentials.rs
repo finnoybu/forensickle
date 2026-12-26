@@ -104,7 +104,7 @@ impl Parser for CredentialFiles {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -112,91 +112,101 @@ impl Parser for CredentialFiles {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let mut entries = Vec::new();
-        let mut databases = Vec::new();
-        for source in sources {
-            let tool = tool(&source.original_path);
-            let mut file = begin(source, FIELDS);
-            file.insert("record".into(), json!("file"));
-            file.insert("tool".into(), json!(tool));
-            let bytes = match source.whole() {
-                Ok(bytes) => bytes.into_owned(),
-                Err(error) => {
-                    file.insert("error".into(), json!(error.to_string()));
-                    entries.push(Value::Object(file));
-                    continue;
-                }
-            };
-            let digest: String = Sha256::digest(&bytes)
-                .iter()
-                .map(|b| format!("{b:02x}"))
-                .collect();
-            file.insert("sha256".into(), json!(digest));
-            if file.get("file_size").is_none_or(Value::is_null) {
-                file.insert("file_size".into(), json!(bytes.len()));
-            }
-            if bytes.starts_with(b"SQLite format 3\0") {
-                file.insert("is_text".into(), json!(false));
+        crate::drive_paths::with_slashes(sources, &[], read_all)
+    }
+}
+
+fn read_all(sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+    let mut entries = Vec::new();
+    let mut databases = Vec::new();
+    for source in sources {
+        let tool = tool(&source.original_path);
+        let mut file = begin(source, FIELDS);
+        file.insert("record".into(), json!("file"));
+        file.insert("tool".into(), json!(tool));
+        let bytes = match source.whole() {
+            Ok(bytes) => bytes.into_owned(),
+            Err(error) => {
+                file.insert("error".into(), json!(error.to_string()));
                 entries.push(Value::Object(file));
-                if tool == Some("gcloud") {
-                    databases.push(source.clone());
-                }
                 continue;
             }
-            if crate::sqlite::is_side_file(&source.original_path) {
-                file.insert("is_text".into(), json!(false));
+        };
+        let digest: String = Sha256::digest(&bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        file.insert("sha256".into(), json!(digest));
+        if file.get("file_size").is_none_or(Value::is_null) {
+            file.insert("file_size".into(), json!(bytes.len()));
+        }
+        if bytes.starts_with(b"SQLite format 3\0") {
+            file.insert("is_text".into(), json!(false));
+            entries.push(Value::Object(file));
+            if tool == Some("gcloud") {
                 databases.push(source.clone());
+            }
+            continue;
+        }
+        if crate::sqlite::is_side_file(&source.original_path) {
+            file.insert("is_text".into(), json!(false));
+            databases.push(source.clone());
+            entries.push(Value::Object(file));
+            continue;
+        }
+        let text = match String::from_utf8(bytes) {
+            Ok(text) => text,
+            Err(_) => {
+                file.insert("is_text".into(), json!(false));
                 entries.push(Value::Object(file));
                 continue;
             }
-            let text = match String::from_utf8(bytes) {
-                Ok(text) => text,
-                Err(_) => {
-                    file.insert("is_text".into(), json!(false));
-                    entries.push(Value::Object(file));
-                    continue;
-                }
-            };
-            file.insert("is_text".into(), json!(true));
-            file.insert("text".into(), json!(text));
-            let new = |section: Option<&str>| {
+        };
+        file.insert("is_text".into(), json!(true));
+        file.insert("text".into(), json!(text));
+        let new = |section: Option<&str>| {
+            let mut entry = begin(source, FIELDS);
+            entry.insert("record".into(), json!("credential"));
+            entry.insert("tool".into(), json!(tool));
+            entry.insert("section".into(), json!(section));
+            entry
+        };
+        let mut found = Vec::new();
+        let read = read_text(tool, &source.original_path, &text, &new, &mut found);
+        if let Err(why) = read {
+            file.insert("error".into(), json!(why));
+        }
+        entries.push(Value::Object(file));
+        entries.extend(found);
+    }
+    for (source, opened) in crate::browser::databases(&databases)? {
+        match opened {
+            Ok(database) => gcloud_database(source, &database, &mut entries),
+            Err(why) => {
                 let mut entry = begin(source, FIELDS);
                 entry.insert("record".into(), json!("credential"));
-                entry.insert("tool".into(), json!(tool));
-                entry.insert("section".into(), json!(section));
-                entry
-            };
-            let mut found = Vec::new();
-            let read = read_text(tool, &source.original_path, &text, &new, &mut found);
-            if let Err(why) = read {
-                file.insert("error".into(), json!(why));
-            }
-            entries.push(Value::Object(file));
-            entries.extend(found);
-        }
-        for (source, opened) in crate::browser::databases(&databases)? {
-            match opened {
-                Ok(database) => gcloud_database(source, &database, &mut entries),
-                Err(why) => {
-                    let mut entry = begin(source, FIELDS);
-                    entry.insert("record".into(), json!("credential"));
-                    entry.insert("tool".into(), json!("gcloud"));
-                    entry.insert("error".into(), json!(why.to_string()));
-                    entries.push(Value::Object(entry));
-                }
+                entry.insert("tool".into(), json!("gcloud"));
+                entry.insert("error".into(), json!(why.to_string()));
+                entries.push(Value::Object(entry));
             }
         }
-        Ok(entries)
     }
+    Ok(entries)
 }
 
 /// Which tool keeps a file, by where it is: by the tool's own folder in
 /// the home, so that an account named `gh` or `gcloud` is not taken for it.
 fn tool(path: &str) -> Option<&'static str> {
     let name = file_name(path);
+    // On Windows some of the tools keep their folder in the profile's
+    // roaming application data, under a name without the dot.
+    let roaming = |folder: &str| {
+        path.to_ascii_lowercase()
+            .contains(&format!("/appdata/roaming/{folder}/"))
+    };
     Some(if path.contains("/.aws/") {
         "aws"
-    } else if path.contains("/.config/gcloud/") {
+    } else if path.contains("/.config/gcloud/") || roaming("gcloud") {
         "gcloud"
     } else if path.contains("/.azure/") {
         "azure"
@@ -212,7 +222,7 @@ fn tool(path: &str) -> Option<&'static str> {
         "containers"
     } else if name == ".git-credentials" || path.ends_with("/git/credentials") {
         "git"
-    } else if name == ".netrc" {
+    } else if name == ".netrc" || name == "_netrc" {
         "netrc"
     } else if name == ".npmrc" {
         "npm"
@@ -220,11 +230,11 @@ fn tool(path: &str) -> Option<&'static str> {
         "pypi"
     } else if path.contains("/.cargo/") {
         "cargo"
-    } else if path.contains("/.config/gh/") {
+    } else if path.contains("/.config/gh/") || roaming("github cli") {
         "gh"
-    } else if path.contains("/.gnupg/") {
+    } else if path.contains("/.gnupg/") || roaming("gnupg") {
         "gnupg"
-    } else if path.contains("/.terraform.d/") {
+    } else if path.contains("/.terraform.d/") || roaming("terraform.d") {
         "terraform"
     } else if name == "rclone.conf" || name == ".rclone.conf" {
         "rclone"
@@ -1900,5 +1910,54 @@ users:
         assert_eq!(value["logs"][0], "[loggers]\nkeys=root\n");
         assert_eq!(value["logs"][1], "*base");
         assert_eq!(value["empty"], json!([]));
+    }
+
+    #[test]
+    fn a_windows_profiles_files_are_told_by_where_windows_keeps_them() {
+        for (path, kept_by) in [
+            (r"C:\Users\ada\.aws\credentials", "aws"),
+            (
+                r"C:\Users\ada\AppData\Roaming\gcloud\credentials.db",
+                "gcloud",
+            ),
+            (r"C:\Users\ada\.azure\msal_token_cache.bin", "azure"),
+            (r"C:\Users\ada\.kube\config", "kubectl"),
+            (r"C:\Users\ada\.docker\config.json", "docker"),
+            (r"C:\Users\ada\_netrc", "netrc"),
+            (r"C:\Users\ada\AppData\Roaming\GitHub CLI\hosts.yml", "gh"),
+            (r"C:\Users\ada\AppData\Roaming\gnupg\pubring.kbx", "gnupg"),
+            (
+                r"C:\Users\ada\AppData\Roaming\terraform.d\credentials.tfrc.json",
+                "terraform",
+            ),
+            (r"C:\Users\ada\AppData\Roaming\rclone\rclone.conf", "rclone"),
+        ] {
+            assert_eq!(tool(&path.replace('\\', "/")), Some(kept_by), "{path}");
+        }
+        // An account named for a tool is not the tool.
+        assert_eq!(tool("C:/Users/gcloud/notes.txt"), None);
+
+        let path = r"C:\Users\ada\_netrc";
+        let entries = one(path, "machine example.invalid login ada password pw\r\n");
+        assert_eq!(entries[0]["record"], "file");
+        assert_eq!(entries[0]["path"], path);
+        assert_eq!(entries[0]["username"], "ada");
+        let found = creds(&entries);
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0]["host"], "example.invalid");
+        assert_eq!(found[0]["login"], "ada");
+        assert_eq!(found[0]["secret"], "pw");
+        assert_eq!(found[0]["path"], path);
+
+        // What Windows keeps encrypted for the account is described, whole
+        // in the package, and not read.
+        let cache = read(&[(
+            r"C:\Users\ada\.azure\msal_token_cache.bin",
+            vec![1, 0, 0, 0, 0xd0, 0x8c, 0x9d, 0xdf],
+        )]);
+        assert_eq!(cache.len(), 1);
+        assert_eq!(cache[0]["tool"], "azure");
+        assert_eq!(cache[0]["is_text"], false);
+        assert!(cache[0]["error"].is_null());
     }
 }

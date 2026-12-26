@@ -193,7 +193,7 @@ impl Parser for AiAgentSkills {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -201,40 +201,44 @@ impl Parser for AiAgentSkills {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        // A skill's folder is the one above `SKILL.md`; every other file
-        // collected is placed in the deepest such folder holding it.
-        let mut skills: BTreeMap<&str, (Option<&SourceFile>, Vec<&str>)> = BTreeMap::new();
-        for source in sources {
-            if let Some(dir) = source.original_path.strip_suffix("/SKILL.md") {
-                skills.entry(dir).or_default().0 = Some(source);
-            }
-        }
-        let folders: Vec<&str> = skills.keys().copied().collect();
-        for source in sources {
-            let path = source.original_path.as_str();
-            let holder = folders
-                .iter()
-                .filter(|dir| {
-                    path.len() > dir.len() + 1
-                        && path.starts_with(*dir)
-                        && path.as_bytes()[dir.len()] == b'/'
-                })
-                .max_by_key(|dir| dir.len());
-            if let Some(dir) = holder {
-                let relative = &path[dir.len() + 1..];
-                let files = &mut skills.get_mut(dir).expect("a folder found").1;
-                if !files.contains(&relative) {
-                    files.push(relative);
-                }
-            }
-        }
-        Ok(skills
-            .iter()
-            .filter_map(|(dir, (manifest, files))| {
-                manifest.map(|manifest| Value::Object(skill(dir, manifest, files)))
-            })
-            .collect())
+        crate::drive_paths::with_slashes(sources, &["directory"], read_all)
     }
+}
+
+fn read_all(sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+    // A skill's folder is the one above `SKILL.md`; every other file
+    // collected is placed in the deepest such folder holding it.
+    let mut skills: BTreeMap<&str, (Option<&SourceFile>, Vec<&str>)> = BTreeMap::new();
+    for source in sources {
+        if let Some(dir) = source.original_path.strip_suffix("/SKILL.md") {
+            skills.entry(dir).or_default().0 = Some(source);
+        }
+    }
+    let folders: Vec<&str> = skills.keys().copied().collect();
+    for source in sources {
+        let path = source.original_path.as_str();
+        let holder = folders
+            .iter()
+            .filter(|dir| {
+                path.len() > dir.len() + 1
+                    && path.starts_with(*dir)
+                    && path.as_bytes()[dir.len()] == b'/'
+            })
+            .max_by_key(|dir| dir.len());
+        if let Some(dir) = holder {
+            let relative = &path[dir.len() + 1..];
+            let files = &mut skills.get_mut(dir).expect("a folder found").1;
+            if !files.contains(&relative) {
+                files.push(relative);
+            }
+        }
+    }
+    Ok(skills
+        .iter()
+        .filter_map(|(dir, (manifest, files))| {
+            manifest.map(|manifest| Value::Object(skill(dir, manifest, files)))
+        })
+        .collect())
 }
 
 #[cfg(test)]
@@ -291,6 +295,38 @@ mod tests {
         assert_eq!(
             (system["agent"].as_str(), system["scope"].as_str()),
             (Some("codex"), Some("system"))
+        );
+    }
+
+    #[test]
+    fn a_windows_profiles_skills_are_read_and_named_as_windows_names_them() {
+        let dir = r"C:\Users\ada\.claude\skills\c-user";
+        let entries = AiAgentSkills
+            .parse(&[
+                source(
+                    &format!(r"{dir}\SKILL.md"),
+                    "---\nname: c-user\ndescription: lab\n---\nbody\n",
+                ),
+                source(&format!(r"{dir}\scripts\run.ps1"), "'hi'\n"),
+                source(
+                    r"C:\Users\ada\.codex\skills\.system\x-sys\SKILL.md",
+                    "---\nname: x-sys\n---\n",
+                ),
+            ])
+            .unwrap();
+        crate::assert_declared_fields("ai_agent_skills", FIELDS, &entries);
+        assert_eq!(entries.len(), 2);
+        let user = entries.iter().find(|e| e["skill"] == "c-user").unwrap();
+        assert_eq!(user["agent"], "claude");
+        assert_eq!(user["scope"], "user");
+        assert_eq!(user["username"], "ada");
+        assert_eq!(user["directory"], dir);
+        assert_eq!(user["path"], format!(r"{dir}\SKILL.md"));
+        assert_eq!(user["resources"], json!(["scripts/run.ps1"]));
+        let bundled = entries.iter().find(|e| e["skill"] == "x-sys").unwrap();
+        assert_eq!(
+            (bundled["agent"].as_str(), bundled["scope"].as_str()),
+            (Some("codex"), Some("bundled"))
         );
     }
 }

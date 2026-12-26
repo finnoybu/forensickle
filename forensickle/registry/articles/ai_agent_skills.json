@@ -11,6 +11,7 @@
   ],
   "notes": [
     "Skills inside a project's own folder (`.claude/skills` in a repository) are not looked for, since nothing on the machine lists every project; collect the project's folder to have them.",
-    "The scripts a skill carries are listed by name; they travel in the package when the profile collects files."
+    "The scripts a skill carries are listed by name; they travel in the package when the profile collects files.",
+    "On Windows the skills are read from the same folders in each person's profile folder. Forensickle knows of no folder there that holds skills for the whole machine."
   ]
 }
