@@ -2301,15 +2301,15 @@ On the same Debian 13 machine, from one collection:
   names the two revisions fetched with the address, size and SHA3-384
   of each. Nothing of the store sign-in the state file holds is in the
   results, which was checked by searching them. `flatpak_packages` gave
-  12 rows: the application installed for the machine and the one
-  installed for a person, the runtimes `flatpak list` gives, both
-  remotes and both overrides, with the permissions matching what
-  `flatpak info --show-permissions` and the override files say. That
-  run missed two translation packs, which the collector had reached
-  through the link to the build in use and the parser then passed over.
-  The parser now reads a build by either way and gives it once, with
-  the time it was put in place, and a test holds it to that; the rerun
-  on the real files had not been made when this was written. Not seen
+  14 rows: the 10 applications and runtimes `flatpak list -a` gives,
+  for the machine and for a person, each with the remote it came from
+  and the time it was put in place, which matched when the installs
+  were run; both remotes; and both overrides, with the permissions as
+  the applications' own metadata and the override files say. A first
+  run gave 12: two translation packs were missed, which the collector
+  had reached through the link to the build in use and the parser then
+  passed over. The parser now reads a build by either way and gives it
+  once, and a test holds it to that. Not seen
   on real files: a change that failed, a snap installed from a file, a
   remote other than Flathub. Flatpak's own record of installs and
   removals is in the systemd journal, among the records `journal`
