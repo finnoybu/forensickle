@@ -2849,11 +2849,20 @@ one `full` collection.
   time, each with its time, process and thread. The other 19 lines of
   the file are the continuation of a line before. No connection was
   made, so there are no connection lists to read.
-- `grok_build_*`: the workspace opened, the one conversation record the
-  editor makes at first start, and 141 values of its state databases.
-  `antigravity_logs`: the 196 lines of its two logs. Neither was signed
-  in to, so no conversation was read on Linux; the readers are the ones
-  checked on Windows and macOS, and the files are in the same places.
+- `antigravity_*`, signed in and with one conversation that wrote a
+  file and ran a command: the 1 conversation of the summaries database,
+  the 5 lines of `history.jsonl`, the 12 steps of the full transcript
+  (the cut transcript beside it is left, as it should be), both step
+  output files with their text, the settings file, and the 474 lines of
+  the three logs.
+- `grok_build_*`, signed in on an account with no paid plan, which the
+  editor refuses to answer: the 3 conversation records of the state
+  database, the one line of the transcript it wrote for the refused
+  question (`turn_ended`, `error`), the workspace opened and 270 values
+  of its state databases. Its code tracking database has no rows yet,
+  and `grok_build_ai_code` gives none. A conversation with replies and
+  tool output was not read on Linux; that reader is the one checked on
+  Windows and macOS, and the files are in the same places.
 - `dropbox_metadata`: the client's databases are collected and not
   parsed, as on the other two systems.
 
