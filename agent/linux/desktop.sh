@@ -1,7 +1,7 @@
 #!/bin/sh
-# Builds the Linux desktop application: Forensickle with its window, a
-# launcher for the desktop's list of applications, its icon, and a script
-# that puts them in place.
+# Builds Forensickle for a Linux desktop: the agent with its window, as one
+# file. Nothing is installed: copy the file to the machine, or to media
+# you bring to it, and start it from where it is.
 #
 # The standard build (agent/linux/build.sh) is one self-contained file for
 # the command line, which cannot load what a desktop draws windows with.
@@ -12,17 +12,15 @@
 # dialog (polkit's pkexec), as it asks for administrator rights on Windows
 # and macOS.
 #
-#   agent/linux/desktop.sh             build the agent, then the package
+#   agent/linux/desktop.sh             build the agent, then name the file
 #   agent/linux/desktop.sh --no-build  use the agent already built
 #
-# The package is written to agent/target/release/forensickle-desktop-<kind>
-# and beside it as a .tar.gz, for example forensickle-desktop-x86_64.tar.gz.
-# On the machine it is for, unpack it and run ./install.sh (see there).
+# The program is written to agent/target/release/forensickle-desktop-<kind>,
+# for example forensickle-desktop-x86_64.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 agent=$(dirname "$here")
-repo=$(dirname "$agent")
 release="$agent/target/release"
 
 if [ "$(uname -s)" != "Linux" ]; then
@@ -47,18 +45,11 @@ if ! [ -x "$built" ]; then
 fi
 
 kind=$(uname -m)
-name="forensickle-desktop-$kind"
-out="$release/$name"
-rm -rf "$out"
-mkdir -p "$out/icons"
-cp "$built" "$out/forensickle"
-for size in 32 64 128 256 512; do
-    cp "$repo/images/png/icon_$size.png" "$out/icons/$size.png"
-done
-cp "$here/install.sh" "$out/install.sh"
-chmod 755 "$out/forensickle" "$out/install.sh"
-
-(cd "$release" && tar -czf "$name.tar.gz" "$name")
-"$out/forensickle" --version
-echo "$release/$name.tar.gz"
-sha256sum "$release/$name.tar.gz" | cut -d' ' -f1
+out="$release/forensickle-desktop-$kind"
+# One made by an earlier form of this script, which was a folder.
+rm -rf "$out" "$out.tar.gz"
+cp "$built" "$out"
+chmod 755 "$out"
+"$out" --version
+echo "$out"
+sha256sum "$out" | cut -d' ' -f1

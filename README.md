@@ -85,7 +85,7 @@ It has been run on Debian 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10, C
 agent/linux/desktop.sh
 ```
 
-This writes `agent/target/release/forensickle-desktop-x86_64.tar.gz`. On the machine it is for, unpack it and run `./install.sh`, which puts Forensickle in the desktop's list of applications for you alone and needs no root rights (`sudo ./install.sh --system` does it for everyone, `./install.sh --remove` takes it away). Started from there it asks for your password through the desktop's own dialog, since collecting needs root rights; refuse and the window still opens, to read a package collected elsewhere. It needs a C library at least as new as that of the machine that built it, so build it on the oldest system it has to run on, and a desktop on Wayland or X11 with `pkexec`, which the common ones have. It has been run on Ubuntu 26.04 with GNOME on Wayland.
+This writes one file, `agent/target/release/forensickle-desktop-x86_64`. Like the other builds it is not installed: copy it to the machine, or to media you bring to it, and start it from where it is, from the file manager or a terminal. It asks for your password through the desktop's own dialog, since collecting needs root rights; refuse and the window still opens, to read a package collected elsewhere. A collection is written beside the program unless you choose another folder. It needs a C library at least as new as that of the machine that built it, so build it on the oldest system it has to run on, and a desktop on Wayland or X11 with `pkexec`, which the common ones have. It has been run on Ubuntu 26.04 with GNOME on Wayland.
 
 Two things to know:
 
