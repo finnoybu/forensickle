@@ -257,6 +257,53 @@ fn macos_script(uid: u32, program: &str, args: &[OsString]) -> String {
     )
 }
 
+/// What `pkexec` is given to start this program as root on a Linux
+/// desktop: `env`, what the copy needs to draw on the desktop of the
+/// person who asked, then the program and its arguments. Nothing where
+/// there is no desktop to draw on.
+///
+/// `pkexec` starts a program with almost none of the environment it was
+/// started in, and a window needs to know where the desktop is. The
+/// Wayland socket is named in full, since root has no session folder of
+/// its own to look for it in; the session folder itself is not passed, so
+/// that nothing root writes lands in the person's own.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn linux_command(
+    program: &Path,
+    args: &[OsString],
+    env: &dyn Fn(&str) -> Option<OsString>,
+) -> Option<Vec<OsString>> {
+    let set = |name: &str| env(name).filter(|value| !value.is_empty());
+    let wayland = set("WAYLAND_DISPLAY").map(|socket| {
+        let socket = std::path::PathBuf::from(socket);
+        match set("XDG_RUNTIME_DIR") {
+            Some(folder) if socket.is_relative() => Path::new(&folder).join(socket),
+            _ => socket,
+        }
+    });
+    let display = set("DISPLAY");
+    if wayland.is_none() && display.is_none() {
+        return None;
+    }
+    let mut command = vec![OsString::from("/usr/bin/env")];
+    let mut pass = |name: &str, value: Option<OsString>| {
+        if let Some(value) = value {
+            let mut pair = OsString::from(name);
+            pair.push("=");
+            pair.push(value);
+            command.push(pair);
+        }
+    };
+    pass("WAYLAND_DISPLAY", wayland.map(OsString::from));
+    pass("DISPLAY", display);
+    for name in ["XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"] {
+        pass(name, set(name));
+    }
+    command.push(program.into());
+    command.extend(args.iter().cloned());
+    Some(command)
+}
+
 #[cfg(not(windows))]
 mod imp {
     use std::ffi::OsString;
@@ -328,7 +375,45 @@ mod imp {
         )))
     }
 
-    #[cfg(not(target_os = "macos"))]
+    /// A Linux desktop asks through polkit: `pkexec` has the desktop's own
+    /// dialog take the password and starts this program as root. It
+    /// stays until that copy ends, so this one waits with it, with no
+    /// window of its own, and ends when it does.
+    ///
+    /// Where there is no desktop to draw on, or no `pkexec`, there is
+    /// nothing to ask through.
+    #[cfg(target_os = "linux")]
+    pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
+        // By its whole path: the system's own, and not one of that name
+        // put where this program would find it first.
+        const PKEXEC: &str = "/usr/bin/pkexec";
+        let unsupported = || {
+            io::Error::new(
+                io::ErrorKind::Unsupported,
+                "start the program with sudo to give it root rights",
+            )
+        };
+        let program = std::env::current_exe()?;
+        let command = super::linux_command(&program, args, &|name| std::env::var_os(name));
+        let Some(command) = command.filter(|_| Path::new(PKEXEC).exists()) else {
+            return Err(unsupported());
+        };
+        let status = Command::new(PKEXEC)
+            .args(command)
+            .status()
+            .map_err(|e| io::Error::new(e.kind(), format!("could not ask for root rights: {e}")))?;
+        match status.code() {
+            // pkexec's own answers: 126 the person dismissed the dialog,
+            // 127 they were not let, or it could not ask.
+            Some(126) | Some(127) => Err(io::Error::new(
+                io::ErrorKind::PermissionDenied,
+                "root rights were not given",
+            )),
+            _ => Ok(()),
+        }
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
     pub fn start_elevated(_args: &[OsString]) -> io::Result<()> {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,
@@ -819,5 +904,44 @@ mod tests {
         assert_eq!(quote("E:\\my cases\\"), "\"E:\\my cases\\\\\"");
         assert_eq!(quote("say \"hi\""), "\"say \\\"hi\\\"\"");
         assert_eq!(quote("a\\\"b"), "\"a\\\\\\\"b\"");
+    }
+
+    #[test]
+    fn what_pkexec_is_given_on_a_linux_desktop() {
+        use std::ffi::OsString;
+        use std::path::Path;
+
+        let program = Path::new("/opt/forensickle/forensickle");
+        let args = [
+            OsString::from("--registry"),
+            OsString::from("/srv/my registry"),
+        ];
+        let wayland = |name: &str| match name {
+            "WAYLAND_DISPLAY" => Some("wayland-0".into()),
+            "XDG_RUNTIME_DIR" => Some("/run/user/1000".into()),
+            "DISPLAY" => Some(":0".into()),
+            "XAUTHORITY" => Some("/run/user/1000/.mutter-Xwaylandauth.AB12CD".into()),
+            "XDG_CURRENT_DESKTOP" => Some("".into()),
+            _ => None,
+        };
+        let given: Vec<String> = super::linux_command(program, &args, &wayland)
+            .unwrap()
+            .iter()
+            .map(|word| word.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            given,
+            [
+                "/usr/bin/env",
+                "WAYLAND_DISPLAY=/run/user/1000/wayland-0",
+                "DISPLAY=:0",
+                "XAUTHORITY=/run/user/1000/.mutter-Xwaylandauth.AB12CD",
+                "/opt/forensickle/forensickle",
+                "--registry",
+                "/srv/my registry",
+            ]
+        );
+        // Over SSH, or on a server: nothing to draw on, so nothing to ask.
+        assert!(super::linux_command(program, &args, &|_| None).is_none());
     }
 }

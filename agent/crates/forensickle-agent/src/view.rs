@@ -303,6 +303,8 @@ pub fn open_in_browser(path: impl AsRef<std::ffi::OsStr>) -> std::io::Result<()>
     } else {
         let mut c = Command::new("xdg-open");
         c.arg(path);
+        #[cfg(target_os = "linux")]
+        as_the_asker(&mut c);
         c
     };
     forensickle_core::elevate::without_a_window(&mut command)
@@ -313,9 +315,74 @@ pub fn open_in_browser(path: impl AsRef<std::ffi::OsStr>) -> std::io::Result<()>
         .map(|_| ())
 }
 
+/// Has a command run as the person who asked for root rights, in their
+/// desktop session, where this program is root because they asked.
+///
+/// A browser does not start as root, and the desktop would not show it
+/// what root asks to have opened: the report would never appear. The
+/// person's own browser, started as them, is the one they expect. What
+/// they are found by is what `pkexec` and `sudo` leave: their number.
+#[cfg(target_os = "linux")]
+fn as_the_asker(command: &mut std::process::Command) {
+    use std::os::unix::process::CommandExt;
+
+    if forensickle_core::privilege::is_elevated() != Some(true) {
+        return;
+    }
+    let Some(uid) = ["PKEXEC_UID", "SUDO_UID"]
+        .iter()
+        .find_map(|name| std::env::var(name).ok())
+    else {
+        return;
+    };
+    let passwd = std::fs::read_to_string("/etc/passwd").unwrap_or_default();
+    let Some((uid, gid, home)) = account_of(&uid, &passwd).filter(|(uid, _, _)| *uid != 0) else {
+        return;
+    };
+    let session = format!("/run/user/{uid}");
+    command
+        .uid(uid)
+        .gid(gid)
+        .env("HOME", home)
+        .env("XDG_RUNTIME_DIR", &session)
+        .env(
+            "DBUS_SESSION_BUS_ADDRESS",
+            format!("unix:path={session}/bus"),
+        )
+        .env_remove("PKEXEC_UID")
+        .env_remove("SUDO_UID");
+}
+
+/// The number, group and home `/etc/passwd` gives the account with this
+/// number.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn account_of(uid: &str, passwd: &str) -> Option<(u32, u32, String)> {
+    passwd.lines().find_map(|line| {
+        let parts: Vec<&str> = line.split(':').collect();
+        if parts.len() < 6 || parts[2] != uid {
+            return None;
+        }
+        Some((
+            parts[2].parse().ok()?,
+            parts[3].parse().ok()?,
+            parts[5].to_string(),
+        ))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_account_a_number_belongs_to() {
+        let passwd = "root:x:0:0:root:/root:/bin/bash\nada:x:1000:1001:Ada:/home/ada:/bin/bash\n";
+        assert_eq!(
+            account_of("1000", passwd),
+            Some((1000, 1001, "/home/ada".to_string()))
+        );
+        assert_eq!(account_of("1002", passwd), None);
+    }
 
     #[test]
     fn evidence_cannot_end_the_script_element() {

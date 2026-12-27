@@ -326,6 +326,9 @@ pub fn run(registry: Registry) -> Result<(), String> {
             .with_title(format!("Forensickle v{VERSION}"))
             .with_inner_size(opening_size(forensickle_core::screen::points()))
             .with_min_inner_size(SMALLEST)
+            // What a Linux desktop knows the window by, which is how it
+            // finds the launcher's name and icon for it.
+            .with_app_id("forensickle")
             .with_icon(egui::IconData {
                 rgba: icon.1,
                 width: icon.0[0] as u32,
@@ -918,7 +921,12 @@ fn outline(ui: &mut egui::Ui, text: impl Into<egui::WidgetText>, size: Vec2) -> 
 /// application is in. Where that folder cannot be found, a Forensickle folder
 /// in the person's Documents, wherever Windows has it.
 fn default_output_dir() -> PathBuf {
-    capital_drive(beside(std::env::current_exe().ok()).unwrap_or_else(|| {
+    let program = beside(std::env::current_exe().ok()).filter(|folder| !put_in_place(folder));
+    capital_drive(program.unwrap_or_else(|| {
+        #[cfg(target_os = "linux")]
+        if let Some(home) = askers_home() {
+            return home.join("Forensickle");
+        }
         forensickle_core::profiles::documents()
             .unwrap_or_else(|| {
                 std::env::var_os("USERPROFILE")
@@ -944,6 +952,42 @@ fn capital_drive(path: PathBuf) -> PathBuf {
         return PathBuf::from(fixed);
     }
     path
+}
+
+/// Whether a program in `folder` was put in place on this machine by an
+/// installer and not brought to it: on Linux, one under `/opt` or `/usr`
+/// or in a person's `.local`. Nothing is collected into such a folder.
+fn put_in_place(folder: &std::path::Path) -> bool {
+    cfg!(target_os = "linux")
+        && (folder.starts_with("/opt")
+            || folder.starts_with("/usr")
+            || folder.components().any(|part| part.as_os_str() == ".local"))
+}
+
+/// The home folder of the person who asked for root rights, through the
+/// desktop's dialog or `sudo`: root's own home is not where they would
+/// look for a collection. Their own, where no one asked.
+#[cfg(target_os = "linux")]
+fn askers_home() -> Option<PathBuf> {
+    let uid = ["PKEXEC_UID", "SUDO_UID"]
+        .iter()
+        .find_map(|name| std::env::var(name).ok());
+    match uid {
+        Some(uid) => home_of(&uid, &std::fs::read_to_string("/etc/passwd").ok()?),
+        None => std::env::var_os("HOME").map(PathBuf::from),
+    }
+}
+
+/// The home folder `/etc/passwd` gives the account with this number.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn home_of(uid: &str, passwd: &str) -> Option<PathBuf> {
+    passwd.lines().find_map(|line| {
+        let mut parts = line.split(':');
+        if parts.nth(2)? != uid {
+            return None;
+        }
+        parts.nth(2).map(PathBuf::from)
+    })
 }
 
 /// The folder a program at `program` is in, if it is in one. A program
@@ -2046,6 +2090,27 @@ fn thousands(number: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_askers_home_and_a_program_put_in_place() {
+        use std::path::{Path, PathBuf};
+        let passwd = "root:x:0:0:root:/root:/bin/bash\nada:x:1000:1000:Ada:/home/ada:/bin/bash\n";
+        assert_eq!(
+            super::home_of("1000", passwd),
+            Some(PathBuf::from("/home/ada"))
+        );
+        assert_eq!(super::home_of("0", passwd), Some(PathBuf::from("/root")));
+        assert_eq!(super::home_of("1001", passwd), None);
+        let on_linux = cfg!(target_os = "linux");
+        for folder in [
+            "/opt/forensickle",
+            "/home/ada/.local/lib/forensickle",
+            "/usr/bin",
+        ] {
+            assert_eq!(super::put_in_place(Path::new(folder)), on_linux, "{folder}");
+        }
+        assert!(!super::put_in_place(Path::new("/media/ada/CASE")));
+    }
+
     #[test]
     fn a_program_inside_an_application_is_beside_the_application() {
         use std::path::PathBuf;

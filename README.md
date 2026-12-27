@@ -79,6 +79,14 @@ The standard Linux build is one file with everything it needs inside it. Build i
 
 It has been run on Debian 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6. It is for the command line and has no window.
 
+**With a window.** On a Linux desktop Forensickle has the same window as on Windows and on a Mac: tick what to collect, press the button, read the report. That is a second build, since a self-contained file cannot load what a desktop draws with:
+
+```
+agent/linux/desktop.sh
+```
+
+This writes `agent/target/release/forensickle-desktop-x86_64.tar.gz`. On the machine it is for, unpack it and run `./install.sh`, which puts Forensickle in the desktop's list of applications for you alone and needs no root rights (`sudo ./install.sh --system` does it for everyone, `./install.sh --remove` takes it away). Started from there it asks for your password through the desktop's own dialog, since collecting needs root rights; refuse and the window still opens, to read a package collected elsewhere. It needs a C library at least as new as that of the machine that built it, so build it on the oldest system it has to run on, and a desktop on Wayland or X11 with `pkexec`, which the common ones have. It has been run on Ubuntu 26.04 with GNOME on Wayland.
+
 Two things to know:
 
 - **A package holds sensitive data.** Browser history, account names, event logs and more from the machine it ran on. Treat it as you would the machine itself.

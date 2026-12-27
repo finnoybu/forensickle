@@ -6,7 +6,7 @@
 # machine that built it, and does not start on an older system. This one
 # has musl, a small C library, inside it. It is for the command line: a
 # program built this way cannot load what a desktop draws windows with. For
-# the window, build with: cargo build --release
+# the window, build the desktop application: agent/linux/desktop.sh
 #
 #   agent/linux/build.sh
 #
