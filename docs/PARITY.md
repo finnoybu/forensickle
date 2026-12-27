@@ -2714,6 +2714,98 @@ named volume; and two run without root, one keeping its own log.
   see the Rocky Linux 8 section below. Logs kept in the systemd journal,
   Podman's default, are in the journal artifact, not here.
 
+### Ubuntu 26.04 desktop, side by side with Velociraptor and the system's commands (2026-12-27)
+
+On an Ubuntu 26.04.1 desktop in a virtual machine (kernel 7.0, snap
+Firefox and Thunderbird, Flatpak, Docker, a ZFS pool, the lab's servers
+and remote access tools installed and stopped), build 0.5.457. One
+`full` collection, then 26 of Velociraptor 0.77.5's artifacts and the
+system's own commands, all within four minutes. Records were matched by
+key, not counted.
+
+The same records on both sides:
+
+- `hosts_file` (8 address and name pairs), `network_interfaces` (8
+  interface and address pairs), `package_sources` (23 combinations of
+  file, type, address, suite and component), `mount_info` (51 mounts),
+  `kernel_modules` (96 loaded, with size, use count and address, and
+  the same names as `lsmod`), `authorized_keys` (1), `known_hosts` (2,
+  both hashed), `local_accounts` (70, also beside `getent passwd`),
+  `local_groups` (105, and the 11 memberships beside `getent group`),
+  `cron_jobs` (21 scripts), `login_records` (1 sign-in, same time),
+  `process_modules` (170 processes seen by both, the same set of mapped
+  files in every one).
+- `installed_packages`: 2,379 packages, name, version, architecture and
+  state the same as `dpkg-query`.
+- `snap_packages` beside `snap list --all` (15, revision and version),
+  `snap_changes` beside `snap changes` (10, status and summary),
+  `flatpak_packages` beside `flatpak list -a` for the machine and the
+  account (9), `docker_containers` beside `docker ps -a` (3),
+  `zfs_pool_history` beside `zpool history` (5 commands; the agent also
+  gives 53 internal records and 3 ioctls), `fail2ban` beside its
+  database (2 blocks).
+- `process_list`: 380 processes seen by both, with the same parent,
+  program, user and command line in each. The rest started or ended
+  between the runs.
+- `systemd_journal`: 18,176 entries; `journalctl` gives 18,090 up to
+  the collection's start and 18,187 up to its end.
+- `locate_database`: 568,656 names; `plocate -c` counts 568,654.
+
+Where the two differ, and which is right:
+
+- **A program inside a snap.** One process (a `sleep` started by the
+  cups snap) has a different hash in each. Velociraptor hashes the file
+  at the program's path as the machine sees it; the process runs in the
+  snap's own mount namespace, where that path is another file. The
+  agent hashes the file the process is running, and `sha256sum
+  /proc/<pid>/exe` gives the agent's value.
+- **A user's crontab.** For `17 3 * * * /bin/true # comment`
+  Velociraptor reads the command as the user and the comment as the
+  command, as it does for every file under the spool, which has no user
+  column. The agent gives the command.
+- **Package versions.** Velociraptor gives `1.28` for seven GStreamer
+  packages whose version is `1.28.2-1ubuntu0.6` and the like, and for
+  one package a line of its description as its name. `dpkg-query`
+  agrees with the agent on all nine.
+- **An IPv6 listener.** Velociraptor gives `::100:0` for a socket
+  listening on `::1`.
+- **Sockets.** The agent has every TCP socket Velociraptor has, and
+  12 more: a listener shared by several processes once for each (nine
+  web server workers), and the one systemd holds for a service it
+  starts on demand. Beside `ss`, one connection differs, opened between
+  the runs.
+- **Neighbours.** `Proc.Arp` gives 8 IPv4 rows from `/proc/net/arp`;
+  the agent gives those and the IPv6 and multicast entries the kernel
+  holds (29). Six entries that never resolved have no hardware address
+  in the agent and zeros in Velociraptor.
+- **Set-user and set-group files.** Velociraptor looks under `/usr`
+  only: 92 files, all in `file_listing` with the same bits, and 21 more
+  that are the same files again through the link `/usr/bin/X11`. The
+  agent has 8 outside `/usr` (four browsers' sandbox helpers under
+  `/opt`, one under `/etc`, three inside a container's layer).
+- **History files.** `Sys.BashHistory` takes every `.*_history` file as
+  shell history, so it lists the PHP, Python and SQLite prompts with
+  Bash's. The agent has the same lines, Bash's 6 in `shell_history` and
+  the other 12 in `program_histories`.
+
+Gaps this run confirms, all listed before in
+`docs/COVERAGE_LINUX.md`:
+
+- `Sys.Services` gives what systemd says of 101 loaded service units
+  now. `systemd_services` has the unit file of 96 of them; the other
+  five are instances of a template or made at run time and have no file
+  of their own. It does not give the state.
+- `systemd_services` reads service, socket and path units and
+  `systemd_timers` the timers. Target, mount and slice units are not
+  read.
+- `Syslog.SSHLogin` and `Applications.Chrome.Extensions` returned
+  nothing on this machine (the agent gives 4,281 lines in `auth_log`
+  and 12 extensions). The machine starts through BIOS, so there was
+  nothing for either tool's Secure Boot artifact.
+
+Not compared through the harness: there are no mapping files for these
+artifacts, so the fields were set beside each other by hand.
+
 ### What a Linux machine logs, and what it enforces (2026-12-24)
 
 On Debian 13, Ubuntu 24.04, Rocky 9 and CentOS 7, with made-up rsyslog
