@@ -343,7 +343,7 @@ fn as_the_asker(command: &mut std::process::Command) {
     command
         .uid(uid)
         .gid(gid)
-        .env("HOME", home)
+        .env("HOME", &home)
         .env("XDG_RUNTIME_DIR", &session)
         .env(
             "DBUS_SESSION_BUS_ADDRESS",
@@ -351,6 +351,23 @@ fn as_the_asker(command: &mut std::process::Command) {
         )
         .env_remove("PKEXEC_UID")
         .env_remove("SUDO_UID");
+    // `sudo` drops the list of folders installed applications are named
+    // in, and without it a browser that came as a snap or a Flatpak is
+    // not found, so nothing opens.
+    if std::env::var_os("XDG_DATA_DIRS").is_none_or(|folders| folders.is_empty()) {
+        command.env("XDG_DATA_DIRS", application_folders(&home));
+    }
+}
+
+/// Where a desktop looks for installed applications when it has not been
+/// told: the system's folders, then the ones snaps and Flatpaks are named
+/// in.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn application_folders(home: &str) -> String {
+    format!(
+        "/usr/local/share:/usr/share:/var/lib/snapd/desktop:\
+         /var/lib/flatpak/exports/share:{home}/.local/share/flatpak/exports/share"
+    )
 }
 
 /// The number, group and home `/etc/passwd` gives the account with this

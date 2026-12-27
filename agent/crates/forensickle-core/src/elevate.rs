@@ -296,7 +296,15 @@ fn linux_command(
     };
     pass("WAYLAND_DISPLAY", wayland.map(OsString::from));
     pass("DISPLAY", display);
-    for name in ["XAUTHORITY", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"] {
+    // The folders of installed applications go too: a browser that came
+    // as a snap or a Flatpak is listed only in a folder the session adds
+    // to them, and the report is opened in the person's default browser.
+    for name in [
+        "XAUTHORITY",
+        "XDG_CURRENT_DESKTOP",
+        "XDG_SESSION_TYPE",
+        "XDG_DATA_DIRS",
+    ] {
         pass(name, set(name));
     }
     command.push(program.into());
@@ -922,6 +930,7 @@ mod tests {
             "DISPLAY" => Some(":0".into()),
             "XAUTHORITY" => Some("/run/user/1000/.mutter-Xwaylandauth.AB12CD".into()),
             "XDG_CURRENT_DESKTOP" => Some("".into()),
+            "XDG_DATA_DIRS" => Some("/usr/share:/var/lib/snapd/desktop".into()),
             _ => None,
         };
         let given: Vec<String> = super::linux_command(program, &args, &wayland)
@@ -936,6 +945,7 @@ mod tests {
                 "WAYLAND_DISPLAY=/run/user/1000/wayland-0",
                 "DISPLAY=:0",
                 "XAUTHORITY=/run/user/1000/.mutter-Xwaylandauth.AB12CD",
+                "XDG_DATA_DIRS=/usr/share:/var/lib/snapd/desktop",
                 "/opt/forensickle/forensickle",
                 "--registry",
                 "/srv/my registry",
