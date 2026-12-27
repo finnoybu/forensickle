@@ -21,6 +21,13 @@
       ],
       "module": "grok_build_workspaces",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.config/Cursor/User/workspaceStorage/*/workspace.json"
+      ],
+      "module": "grok_build_workspaces",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

@@ -134,6 +134,8 @@ mod mac_apple;
 mod mac_apps;
 mod mac_asl;
 mod mac_automator;
+mod linux_bluetooth;
+mod linux_shares;
 mod mac_bluetooth;
 mod mac_contacts;
 mod mac_containers;
@@ -684,6 +686,8 @@ static PARSERS: &[&dyn Parser] = &[
     &browser_web_storage::BrowserLocalStorage,
     &browser_web_storage::BrowserIndexedDb,
     &mac_bluetooth::MacBluetooth,
+    &linux_bluetooth::LinuxBluetooth,
+    &linux_shares::LinuxShares,
     &mac_network::SshConfig,
     &mac_network::AuthorizedKeys,
     &mac_network::KnownHosts,

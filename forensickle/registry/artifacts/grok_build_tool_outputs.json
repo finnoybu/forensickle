@@ -21,6 +21,13 @@
       ],
       "module": "grok_build_tool_outputs",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.cursor/projects/*/agent-tools/*"
+      ],
+      "module": "grok_build_tool_outputs",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

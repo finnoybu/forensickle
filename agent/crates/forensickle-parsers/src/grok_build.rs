@@ -633,7 +633,7 @@ impl Parser for GrokBuildTranscripts {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Macos]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -722,7 +722,7 @@ impl Parser for GrokBuildToolOutputs {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Macos]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -774,7 +774,7 @@ impl Parser for GrokBuildWorkspaces {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Macos]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {

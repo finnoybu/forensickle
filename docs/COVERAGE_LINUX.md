@@ -47,8 +47,8 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 39 | 0 | 3 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 29 | 0 | 1 | 31 |
 | osquery tables that Linux has (169) | 79 | 2 | 59 | 29 |
-| UAC artifacts for Linux (350) | 194 | 10 | 121 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 163 | 3 | 75 | 3 |
+| UAC artifacts for Linux (350) | 196 | 8 | 121 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 166 | 0 | 75 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -563,7 +563,7 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/cloudflared`, `files/applications/ngrok` | Covered: `tunnels`, each tunnel with its account, token, what it serves and where it is reached; cloudflared's ingress rules, credentials and service token (since 2026-12-23) |
 | `files/applications/thunderbird` | Covered: `mail_messages` (since 2026-12-26), each message of each folder, those removed and not yet compacted away among them |
 | `files/applications/discord`, `files/applications/microsoft_teams`, `files/applications/signal`, `files/applications/skype`, `files/applications/slack`, `files/applications/telegram`, `files/applications/viber` | Not covered, maybe: messaging, mostly caches and databases taken whole. What these keep as web applications is in `browser_local_storage` and `browser_indexeddb` only where they run in a browser |
-| `files/applications/dropbox` | macOS and Windows only: `dropbox_metadata` |
+| `files/applications/dropbox` | Covered in part: `dropbox_metadata` (since 2026-12-27), the client's databases under `~/.dropbox`, kept and not parsed, as on Windows and macOS |
 | `files/applications/gnome_text_editor` | Covered: `recently_used` (since 2026-12-26) reads the list GNOME Text Editor keeps for itself. Its session file and unsaved drafts are not read |
 | `files/applications/libreoffice_mru` | Covered: `editor_recent_files` (since 2026-12-26), the documents behind LibreOffice's Recent Documents menu, in order |
 | `files/applications/gedit`, `files/applications/geany`, `files/applications/wps_office_mru`, `files/applications/vlc` | Not covered, maybe: the recent files of other editors, office programs and players. None is installed with Ubuntu 26.04, so no real files were at hand on 2026-12-26 |
@@ -580,7 +580,7 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/mysql`, `files/applications/nodejs`, `files/applications/postgresql`, `files/applications/redis`, `files/applications/sqlite`, `files/applications/viminfo`, `files/applications/wget` | Covered: `program_histories` |
 | `files/applications/python` | Covered in part: `program_histories` reads `~/.python_history`. Python's start-up hooks (`.pth` files, `sitecustomize.py`, `usercustomize.py`), which run each time Python starts, are not read |
 | `files/applications/rclone` | Covered: `credential_files`, each remote of `rclone.conf` with its password shown as `rclone reveal` does (since 2026-12-23) |
-| `files/applications/teamviewer` | macOS and Windows only: `teamviewer` |
+| `files/applications/teamviewer` | Covered: `teamviewer` (since 2026-12-27), the service's log under `/var/log/teamviewer*` and each person's under `~/.local/share/teamviewer*`, with the connection lists where there are any |
 | `files/applications/vscode` | Covered in part: `vscode_extensions`, the extensions of VS Code, its forks and its servers, and `tunnels`, the Remote Tunnel `code tunnel` registered with its sign-in and service (since 2026-12-23), and `editor_recent_files` (since 2026-12-26), the folders and files it remembers and each copy it kept when a file was saved. The server's logs are not read |
 | `files/applications/zerotier` | Covered: `tunnels` (since 2026-12-26), the node's address, each network joined with what it is let do to the machine, the saved peers, the port and the control token |
 | `network/zerotier-cli` | Covered in part: `tunnels`, from the node's files. Not read: the peers and paths of the running node, which only the node itself can list |
@@ -644,7 +644,7 @@ or a database, but that is not counted as covering anything here.
 | `files/system/udev` | Covered: `udev_rules`, each rule of each file, with the programs it runs and which file replaces another (since 2026-12-23) |
 | `files/system/upstart` | Covered: `init_jobs` (since 2026-12-24) |
 | `files/system/utmp` | Covered: `login_records` |
-| `files/system/var_spool` | Covered in part: `cron_jobs`, `at_jobs`. Mail and print spools are not read |
+| `files/system/var_spool` | Covered in part: `cron_jobs`, `at_jobs`. The print jobs are in `print_jobs` (since 2026-12-27), without the documents printed. Mail spools are not read |
 | `files/system/vyatta`, `system/show` | Not covered, low: VyOS |
 | `files/system/xdg_autostart` | Covered in part: `xdg_autostart`. `~/.local/share/autostart` and KDE's `~/.config/autostart-scripts` are not read |
 | `files/system/xsession_errors` | Not covered, low |
@@ -838,7 +838,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 194 (64 of them in part) / Windows or macOS only 10 / Not covered 121 / Out of scope 25.
+Counts (350 items): Covered 196 (65 of them in part) / Windows or macOS only 8 / Not covered 121 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -867,11 +867,11 @@ covered, and are left out of the counts.
 | `NodeJSPackageManagerCacheFiles` | Not covered, low |
 | `MozillaThunderbird` | Covered: `mail_messages` (since 2026-12-26) |
 | `CloudStorageClients` | Group: none of its members is read on Linux |
-| `DropboxClient` | Windows and macOS only: `dropbox_metadata`, which is defined there but kept and not parsed |
+| `DropboxClient` | Covered in part: `dropbox_metadata` (since 2026-12-27), kept and not parsed |
 | `JupyterConfigFile` | Not covered, low |
 | `NfsExportsFile` | Covered: `nfs_exports` |
 | `RedisConfigFile` | Not covered, low: other programs' settings |
-| `SambaConfigFile` | Windows and macOS only: `shares`. `/etc/samba/smb.conf` is not read |
+| `SambaConfigFile` | Covered: `shares` (since 2026-12-27), each section of `/etc/samba/smb.conf` and each user share under `/var/lib/samba/usershares` |
 | `SshdConfigFile`, `SshUserConfigFile` | Covered: `ssh_config` |
 | `ContainerdConfig` | Covered in part: `containerd_containers` reads `meta.db`. Not read: `config.toml`, the overlayfs snapshotter's `metadata.db`, and the running tasks' `config.json` and `options.json` |
 | `ContainerdLogs` | Covered in part: `syslog` reads `daemon.log`, `syslog` and `messages`. The running tasks' `log.json` is not read |
@@ -1040,7 +1040,7 @@ covered, and are left out of the counts.
 | `TriageSystemLogs` | Group: covered `DebianPackagesLogFiles` (in part), `LinuxAuditLogs`, `LinuxAuthLogs`, `LinuxCronLogs`, `LinuxDaemonLogFiles`, `LinuxKernelLogFiles`, `LinuxLastlogFile`, `LinuxMessagesLogFiles`, `LinuxSysLogFiles`, `LinuxSystemdJournalLogs`, `LinuxUtmpFiles`, `LinuxWtmp`, `UnixUtmpFile`; 3 of its 16 members are not |
 | `TriageUserConfiguration` | Group: covered `BashShellConfigurationFile`, `CShellConfigurationFile` (in part), `FishShellConfigurationFile`, `RHostsFile`, `RootUserShellConfigs` (in part), `ShellProfileFile`, `SSHAuthorizedKeysFiles`, `SSHKnownHostsFiles`, `SshUserConfigFile`, `ZShellConfigurationFile`; 6 of its 16 members are not |
 | `TriageWebBrowserExtensions` | Group: none of its members is read on Linux |
-| `CupsJobCacheFile` | macOS only: `print_jobs` |
+| `CupsJobCacheFile` | Covered: `print_jobs` (since 2026-12-27), from `/var/cache/cups/job.cache` and each job's own file under `/var/spool/cups`; `printers` gives the printers set up |
 | `UnixGroupsFile` | Covered: `local_groups` |
 | `UnixHostsFile` | Covered: `hosts_file` |
 | `UnixLocalTimeConfigurationFile` | Covered: `system_info`, as `time_zone` |
@@ -1125,4 +1125,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 163 (142 whole, 21 in part) / Windows or macOS only 3 / Not covered 75 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 166 (144 whole, 22 in part) / Windows or macOS only 0 / Not covered 75 / Out of scope 3. Groups, not counted: 24.

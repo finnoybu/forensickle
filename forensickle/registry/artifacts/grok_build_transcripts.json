@@ -21,6 +21,13 @@
       ],
       "module": "grok_build_transcripts",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.cursor/projects/*/agent-transcripts/**/*.jsonl"
+      ],
+      "module": "grok_build_transcripts",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

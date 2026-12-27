@@ -2,7 +2,7 @@
   "artifact_id": "bluetooth_devices",
   "display_name": "Bluetooth Devices",
   "category": "External Devices",
-  "description": "Each Bluetooth device the machine is paired with or has seen: its address and the name it gave. On Windows from every control set, with the kind of device and when it was last seen and connected; on a Mac from the Bluetooth service's databases.",
+  "description": "Each Bluetooth device the machine is paired with or has seen: its address and the name it gave. On Windows from every control set, with the kind of device and when it was last seen and connected; on a Mac from the Bluetooth service's databases; on Linux from the files BlueZ keeps, with whether each is paired, trusted or blocked. Pairing keys are not given.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -28,6 +28,15 @@
       ],
       "module": "bluetooth_devices",
       "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "/var/lib/bluetooth/*/settings",
+        "/var/lib/bluetooth/*/*/info",
+        "/var/lib/bluetooth/*/cache/*"
+      ],
+      "module": "bluetooth_devices",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

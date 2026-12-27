@@ -2820,6 +2820,43 @@ on the same machine:
   with a view of their own (`ProtectSystem=` and the like), whose
   programs are the machine's files all the same.
 
+### What Windows and macOS had that Linux did not (2026-12-27)
+
+Artifacts the other two systems had and Linux lacked, though the same
+programs run there: printers and print jobs, shares, Bluetooth devices,
+TeamViewer, Dropbox, Grok Build (formerly Cursor) and Antigravity. On
+the same Ubuntu 26.04.1 virtual machine, with each installed and used,
+one `full` collection.
+
+- `printers`: 3 printers and 1 class, the same names and addresses as
+  `lpstat -v`, the default the one `lpstat -d` names, and the copy CUPS
+  kept from before the last printer was added, which has 2. One printer
+  is a real network printer set up without a driver (IPP Everywhere),
+  the others raw queues.
+- `print_jobs`: the 3 jobs of `lpstat -W all -o`, each from its own
+  file with its name, sender, printer, copies and state (one held, two
+  completed, one of those printed on paper), and again from the
+  service's list and its earlier copy.
+- `shares`: the 4 sections `testparm -s` gives, `[global]` as the
+  server's row, and the user share `net usershare info` gives, with the
+  same folder, comment and guest setting.
+- `bluetooth_devices`: two adapters paired with each other (virtual
+  ones, `btvirt`), so each has the other as a device. 2 adapters, 2
+  paired devices and 2 seen, one for each `settings`, `info` and
+  `cache` file under `/var/lib/bluetooth`. Each paired device names the
+  five keys held; no key is in the results.
+- `teamviewer`: the 79 lines of the service's log that begin with a
+  time, each with its time, process and thread. The other 19 lines of
+  the file are the continuation of a line before. No connection was
+  made, so there are no connection lists to read.
+- `grok_build_*`: the workspace opened, the one conversation record the
+  editor makes at first start, and 141 values of its state databases.
+  `antigravity_logs`: the 196 lines of its two logs. Neither was signed
+  in to, so no conversation was read on Linux; the readers are the ones
+  checked on Windows and macOS, and the files are in the same places.
+- `dropbox_metadata`: the client's databases are collected and not
+  parsed, as on the other two systems.
+
 ### What a Linux machine logs, and what it enforces (2026-12-24)
 
 On Debian 13, Ubuntu 24.04, Rocky 9 and CentOS 7, with made-up rsyslog

@@ -1,6 +1,6 @@
 {
   "artifact_id": "shares",
-  "row": "One row for each thing the machine shares: on Windows each folder, printer, device and pipe, on macOS each shared folder plus one row for the file server's own settings.",
+  "row": "One row for each thing the machine shares: on Windows each folder, printer, device and pipe, on macOS each shared folder plus one row for the file server's own settings, on Linux each section of Samba's settings file and each share a user made of their own folder.",
   "columns": {
     "name": {
       "description": "On Windows, the share's name. On macOS, the name of the file the row was read from.",
@@ -55,15 +55,15 @@
       "example": "512"
     },
     "record": {
-      "description": "On macOS, `share` for a shared folder, `server` for the file server's own settings.",
+      "description": "On macOS, `share` for a shared folder, `server` for the file server's own settings. On Linux, `server` for the `[global]` section, `share` for any other section, `user_share` for a share a user made.",
       "example": "share"
     },
     "share_name": {
-      "description": "On macOS, the shared folder's name. For the `server` row, the name the Mac is known by on the network.",
+      "description": "On macOS, the shared folder's name. For the `server` row, the name the Mac is known by on the network. On Linux, the section's name or the user share's; `homes` gives each user their home folder and `printers` every printer.",
       "example": "Projects"
     },
     "share_path": {
-      "description": "On macOS, the folder that is shared.",
+      "description": "On macOS, the folder that is shared. On Linux, the same, from `path` or `directory`.",
       "example": "/Users/ada/Projects"
     },
     "smb_shared": {
@@ -91,12 +91,36 @@
       "example": "false"
     },
     "comment": {
-      "description": "On macOS, for the `server` row, the server's description.",
+      "description": "On macOS, for the `server` row, the server's description. On Linux, the share's comment, and for the `server` row the server's description.",
       "example": "Ada's Mac"
     },
     "other_keys": {
       "description": "On macOS, the names of whatever else the record holds.",
       "example": "sharepoint_account_uuid"
+    },
+    "line": {
+      "description": "On Linux, the line of Samba's settings file where the section begins.",
+      "example": "24"
+    },
+    "read_only": {
+      "description": "On Linux, true where the share may only be read, as the section says with `read only` or `writable`. Empty where the section does not say, in which case Samba's own default or the `[global]` section decides.",
+      "example": "true"
+    },
+    "guest_access": {
+      "description": "On Linux, true where the share may be used without signing in (`guest ok` or `public`). Empty where the section does not say.",
+      "example": "false"
+    },
+    "browseable": {
+      "description": "On Linux, whether the share is listed to those who ask. Empty where the section does not say.",
+      "example": "true"
+    },
+    "printable": {
+      "description": "On Linux, true where the section is a printer.",
+      "example": "false"
+    },
+    "settings": {
+      "description": "On Linux, every setting of the section as written, by name. For a user share, the lines of its file, with who may use it under `usershare_acl`.",
+      "example": "{\"valid users\": \"ada\"}"
     }
   }
 }

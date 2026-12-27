@@ -1,9 +1,9 @@
 {
   "artifact_id": "printers",
-  "summary": "Every printer this Mac is set up to use. It tells you where printed documents could have gone, and when each printer's settings and state last changed.",
+  "summary": "Every printer this machine is set up to use. It tells you where printed documents could have gone, and when each printer's settings and state last changed.",
   "what": [
-    "When someone adds a printer to a Mac, the system writes down everything it needs to use that printer again: what it is called, where on the network it lives, what make and model it is, and whether it is the one to use by default. It keeps that list in a settings file that belongs to CUPS, the part of macOS that handles printing.",
-    "Forensickle reads that file and gives you one row for each printer, and one for each class, which is a group of printers that share jobs. It also reads the previous copy of the file, which macOS keeps beside the current one, so you can see how things stood before the last change."
+    "When someone adds a printer to a Mac or a Linux machine, the system writes down everything it needs to use that printer again: what it is called, where on the network it lives, what make and model it is, and whether it is the one to use by default. It keeps that list in a settings file that belongs to CUPS, the service both systems print through.",
+    "Forensickle reads that file and gives you one row for each printer, and one for each class, which is a group of printers that share jobs. It also reads the previous copy of the file, which CUPS keeps beside the current one, so you can see how things stood before the last change."
   ],
   "why": [
     "Printing is one of the ordinary ways a document leaves a computer. If you need to know whether something could have been printed, and where, this is the place to start: it shows each printer's address, so you can tell an office printer down the hall from one in somebody's home or on another network.",

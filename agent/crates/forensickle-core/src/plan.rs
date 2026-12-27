@@ -116,6 +116,10 @@ const LINUX_TRIAGE: &[&str] = &[
 ];
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[
+    "bluetooth_devices",
+    "teamviewer",
+    "shares",
+    "printers",
     "zfs_pool_history",
     "routing_table",
     "process_modules",
@@ -803,8 +807,14 @@ mod tests {
                 || id.starts_with("codex_")
                 || id.starts_with("copilot_cli_")
                 || id.starts_with("ollama_")
+                || id.starts_with("antigravity_")
+                || id.starts_with("grok_build_")
                 || id == "ai_tool_credentials"
                 || id == "credential_files"
+                // What was printed and what a cloud folder held name
+                // people's documents.
+                || id == "print_jobs"
+                || id == "dropbox_metadata"
                 || id == "kubernetes_objects"
                 || id == "file_listing"
                 || id == "mail_messages"

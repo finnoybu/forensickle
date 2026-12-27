@@ -1356,8 +1356,8 @@ impl Parser for AppDatabase {
             "grok_build_",
             "ollama_",
         ];
-        // Codex and the Copilot CLI keep them on Linux too.
-        const LINUX_TOO: [&str; 2] = ["codex_", "copilot_cli_"];
+        // All but Ollama keep them on Linux too.
+        const LINUX_TOO: [&str; 4] = ["antigravity_", "codex_", "copilot_cli_", "grok_build_"];
         if LINUX_TOO.iter().any(|tool| self.id.starts_with(tool)) {
             &[Platform::Windows, Platform::Macos, Platform::Linux]
         } else if BOTH.iter().any(|tool| self.id.starts_with(tool)) {

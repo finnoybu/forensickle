@@ -2,8 +2,8 @@
   "artifact_id": "shares",
   "summary": "Everything this machine shares with other computers on the network, mainly folders, with the place on disk each one leads to.",
   "what": [
-    "A share is a folder, or sometimes a printer, that a machine makes available to other computers on its network. On Windows, Forensickle asks the running system for the full list. That includes printers, the hidden administrative shares Windows creates for itself, and pipes, which are channels programs use to talk to each other across the network. On a Mac it reads the system's record of each shared folder, which says how the folder is shared and whether guests are let in without an account, and the file server's own settings.",
-    "Forensickle gives you one row for each thing shared, with its name and the path it leads to. On a Mac there is one more row for the file server's settings."
+    "A share is a folder, or sometimes a printer, that a machine makes available to other computers on its network. On Windows, Forensickle asks the running system for the full list. That includes printers, the hidden administrative shares Windows creates for itself, and pipes, which are channels programs use to talk to each other across the network. On a Mac it reads the system's record of each shared folder, which says how the folder is shared and whether guests are let in without an account, and the file server's own settings. On Linux it reads the settings of Samba, the program that shares folders with Windows and other machines: each section of its settings file is a share, and each share a user made of their own folder has a small file of its own.",
+    "Forensickle gives you one row for each thing shared, with its name and the path it leads to. On a Mac and on Linux there is one more row for the file server's settings."
   ],
   "why": [
     "A share is both a way in and a way to take data out. This table shows what the machine was offering to the network. A folder shared from an unusual place, such as a user's documents or a whole drive, tells you what others could reach.",
@@ -12,7 +12,8 @@
   "notes": [
     "Every Windows machine has a few hidden administrative shares, marked in the `administrative` column. They are a normal part of Windows.",
     "A share being listed does not mean anyone connected to it. On Windows, see Net Sessions for who was connected at collection.",
-    "This table does not say who is allowed to use each share, beyond guest access on a Mac.",
-    "On Windows the list comes from the running system, so it is empty when Forensickle is working from files taken from a disk."
+    "This table does not say who is allowed to use each share, beyond guest access on a Mac and on Linux. On Linux the `settings` column has what the section says of it, such as `valid users`.",
+    "On Windows the list comes from the running system, so it is empty when Forensickle is working from files taken from a disk.",
+    "On Linux a share is listed because it is written in Samba's settings, whether or not Samba is running or even still installed. Where a section does not say something, such as whether the share may be written to, the column is empty: Samba then goes by its `[global]` section or its own default."
   ]
 }

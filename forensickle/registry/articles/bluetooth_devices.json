@@ -3,7 +3,7 @@
   "summary": "The Bluetooth devices this machine knows: headphones, phones, keyboards and the like, each with its address and the name it gave.",
   "what": [
     "Bluetooth is the short-range radio that connects headphones, keyboards, phones and similar things without a cable. So that a device can reconnect without being set up again, the machine remembers it: its address, which is a number built into the device, and the name it announced.",
-    "Forensickle gives you one row for each device. On Windows these are the devices the machine has been paired with, read from the registry (Windows' store of settings), with the kind of device and when it was last seen and last connected. On a Mac they come from the two databases its Bluetooth service keeps: one of devices paired with the Mac, and one of other devices it has seen or connected to."
+    "Forensickle gives you one row for each device. On Windows these are the devices the machine has been paired with, read from the registry (Windows' store of settings), with the kind of device and when it was last seen and last connected. On a Mac they come from the two databases its Bluetooth service keeps: one of devices paired with the Mac, and one of other devices it has seen or connected to. On Linux they come from the files BlueZ, its Bluetooth service, keeps: one for each device paired or set up, which says whether it is trusted or blocked and which pairing keys are held, and one for each device merely seen."
   ],
   "why": [
     "A phone or a storage-capable device that has been paired with the machine is a possible route for files to move without any cable or network. The list also says something about who used the machine, since people's phones and headphones tend to carry their names.",
@@ -13,6 +13,8 @@
     "A device in this list was paired or noticed at some point. It does not mean anything was transferred over it.",
     "The name is whatever the device announced. Anyone can rename a phone or headset, so treat the name as a hint and the address as the firmer identifier.",
     "On a Mac, `last_seen` and `last_connection` are small numbers and not dates. They appear to count seconds from a start of the machine, so Forensickle shows them as stored and does not turn them into times.",
-    "On Windows you may see the same device more than once, because Windows keeps more than one copy of its hardware settings, called control sets, and each is read."
+    "On Windows you may see the same device more than once, because Windows keeps more than one copy of its hardware settings, called control sets, and each is read.",
+    "On Linux no time is written for a device. The times of its file stand in: the file of a paired device is written when it is paired, trusted or changed, and the file of a device only seen when it was last seen.",
+    "On Linux the files hold the keys a pairing made. Forensickle says which kinds are held and leaves the keys out of the table. The original files, if you chose to keep source files, still have them."
   ]
 }

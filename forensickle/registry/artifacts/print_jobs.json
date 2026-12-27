@@ -2,7 +2,7 @@
   "artifact_id": "print_jobs",
   "display_name": "Print Jobs",
   "category": "System and Software",
-  "description": "What was printed: for each job its name, who printed it, from which program and machine, on which printer, when, how many copies and sheets, and how it ended. The printed documents themselves, which macOS may keep for a day, are not taken.",
+  "description": "What was printed: for each job its name, who printed it, from which program and machine, on which printer, when, how many copies and sheets, and how it ended. The printed documents themselves, which the print service may keep for a day, are not taken.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -13,6 +13,15 @@
         "/var/spool/cups/c?????*",
         "/var/spool/cups/cache/job.cache",
         "/var/spool/cups/cache/job.cache.O"
+      ],
+      "module": "print_jobs",
+      "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "/var/spool/cups/c?????*",
+        "/var/cache/cups/job.cache",
+        "/var/cache/cups/job.cache.O"
       ],
       "module": "print_jobs",
       "source_type": "file"

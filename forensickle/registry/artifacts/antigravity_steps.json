@@ -21,6 +21,13 @@
       ],
       "module": "antigravity_steps",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript*.jsonl"
+      ],
+      "module": "antigravity_steps",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

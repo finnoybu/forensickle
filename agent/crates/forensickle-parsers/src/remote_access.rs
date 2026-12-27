@@ -295,7 +295,7 @@ impl Parser for TeamViewer {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Macos]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {

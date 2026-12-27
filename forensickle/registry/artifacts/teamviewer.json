@@ -30,6 +30,16 @@
       ],
       "module": "teamviewer",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "/var/log/teamviewer*/*.log",
+        "/var/log/teamviewer*/*.txt",
+        "~/.local/share/teamviewer*/logfiles/*.log",
+        "~/.local/share/teamviewer*/logfiles/*.txt"
+      ],
+      "module": "teamviewer",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

@@ -1,6 +1,7 @@
-//! What was printed from a Mac, and the printers it knows.
+//! What was printed from a Mac or a Linux machine, and the printers it
+//! knows.
 //!
-//! macOS prints through CUPS, which writes a file about each job and
+//! Both print through CUPS, which writes a file about each job and
 //! keeps the last several hundred of them after printing. What was
 //! printed is in other files beside (their names begin with `d`), kept
 //! for a day by default; those are people's documents and are not
@@ -438,7 +439,7 @@ impl Parser for PrintJobs {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -475,7 +476,7 @@ impl Parser for Printers {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Macos]
+        &[Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {

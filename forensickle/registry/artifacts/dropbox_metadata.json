@@ -24,6 +24,17 @@
       ],
       "module": "dropbox_metadata",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.dropbox/instance*/*.dbx",
+        "~/.dropbox/*.json",
+        "~/.dropbox/logs/*",
+        "~/.dropbox/instance_db/*.dbx",
+        "~/.dropbox/logs/*/*"
+      ],
+      "module": "dropbox_metadata",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

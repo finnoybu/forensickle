@@ -21,6 +21,13 @@
       ],
       "module": "antigravity_history",
       "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.gemini/antigravity-cli/history.jsonl"
+      ],
+      "module": "antigravity_history",
+      "source_type": "file"
     }
   },
   "investigative_tags": [

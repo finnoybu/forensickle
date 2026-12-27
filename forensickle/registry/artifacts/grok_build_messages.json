@@ -31,6 +31,18 @@
       ],
       "module": "grok_build_messages",
       "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.config/Cursor/User/globalStorage/state.vscdb",
+        "~/.config/Cursor/User/globalStorage/state.vscdb-journal",
+        "~/.config/Cursor/User/globalStorage/state.vscdb-wal",
+        "~/.config/Cursor/User/workspaceStorage/*/state.vscdb",
+        "~/.config/Cursor/User/workspaceStorage/*/state.vscdb-journal",
+        "~/.config/Cursor/User/workspaceStorage/*/state.vscdb-wal"
+      ],
+      "module": "grok_build_messages",
+      "source_type": "sqlite_database"
     }
   },
   "investigative_tags": [

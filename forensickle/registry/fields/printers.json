@@ -1,6 +1,6 @@
 {
   "artifact_id": "printers",
-  "row": "One row for each printer, and one for each class of printers, that the Mac is set up to print to.",
+  "row": "One row for each printer, and one for each class of printers, that the machine is set up to print to.",
   "columns": {
     "record_type": {
       "description": "`printer` for a single printer, `class` for a group of printers that jobs are shared among.",
