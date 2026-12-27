@@ -16,7 +16,7 @@
     "A VirtualBox machine with `registered` false was taken off its owner's list and left on disk.",
     "A `lease` or `log` row can belong to a machine libvirt no longer has. Its log outlives it.",
     "VirtualBox network adapters that are switched off are not listed, and nor are the port forwarding rules VirtualBox keeps for a mode an adapter is not using.",
-    "For Fusion, only machines in the usual folder, `Virtual Machines` in a person's home, are collected. One kept elsewhere is named in the person's list where Fusion has it there, with the place of its settings file, and its own files are not read. A machine started from the command line and never opened in Fusion is in neither.",
+    "For Fusion, machines in the usual folder, `Virtual Machines` in a person's home, and in a folder named `VMs` there are collected. One kept elsewhere has its own files not read. It is still named with the place of its settings file: as a `registration` row where Fusion's list has it, and as a `use` row where one of VMware's tools, such as `vmrun`, worked with it and left a log. A `use` row also says whether the settings file is still there, so it shows a machine that has since been deleted or was on a disk no longer attached. A machine kept elsewhere that was only ever opened in Fusion's window, and is not on its list, is in neither.",
     "A `remote_display` row means Fusion was set to show that machine's screen over VNC on a port of this machine. A password set for it is not given."
   ]
 }

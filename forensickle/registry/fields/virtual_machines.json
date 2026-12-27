@@ -23,7 +23,7 @@
       "example": "2048"
     },
     "record": {
-      "description": "What the row is: `machine`, `disk`, `saved_state`, `shared_folder`, `adapter`, `port_forward`, `passthrough`, `snapshot`, `registration`, `network`, `lease` or `log`. For Fusion also `remote_display`, a port of this machine on which the virtual machine's screen is shown over VNC.",
+      "description": "What the row is: `machine`, `disk`, `saved_state`, `shared_folder`, `adapter`, `port_forward`, `passthrough`, `snapshot`, `registration`, `network`, `lease` or `log`. For Fusion also `remote_display`, a port of this machine on which the virtual machine's screen is shown over VNC. For VMware also `use`, a machine that one of VMware's own tools worked with, from the tool's log; it names a machine wherever it is kept, so also one outside the folders collected and off VMware's list.",
       "example": "disk"
     },
     "hypervisor": {
@@ -59,7 +59,7 @@
       "example": "2"
     },
     "state": {
-      "description": "The machine's state, as the file gives it: of a libvirt machine now, of a machine when a snapshot was taken, or in a `log` row `starting`, `shutting down` or the state VirtualBox changed to. A running libvirt machine has a second `machine` row, read from /run/libvirt/qemu, that holds its state and process; its settings are on the other row. For a Fusion machine, `shut down` or `not shut down` as its settings say it was left; in Fusion's log, the power state a line says the machine went to.",
+      "description": "The machine's state, as the file gives it: of a libvirt machine now, of a machine when a snapshot was taken, or in a `log` row `starting`, `shutting down` or the state VirtualBox changed to. A running libvirt machine has a second `machine` row, read from /run/libvirt/qemu, that holds its state and process; its settings are on the other row. For a Fusion machine, `shut down` or `not shut down` as its settings say it was left; in Fusion's log, the power state a line says the machine went to. In a `use` row, the last power state the tool's log gives the machine.",
       "example": "running"
     },
     "reason": {
@@ -67,7 +67,7 @@
       "example": "destroyed"
     },
     "process_id": {
-      "description": "For a libvirt machine that is running, the id of its process.",
+      "description": "For a libvirt machine that is running, the id of its process. For a `use`, the process that ran the machine, where the log gives it.",
       "example": "4312"
     },
     "description": {
@@ -75,11 +75,11 @@
       "example": "Before the upgrade"
     },
     "settings_file": {
-      "description": "For a `registration`, the path of the machine's settings file as the VirtualBox list names it.",
+      "description": "For a `registration`, the path of the machine's settings file as the VirtualBox list names it. For a `use`, the settings file of the machine the tool worked with.",
       "example": "/home/ada/VirtualBox VMs/build-vm/build-vm.vbox"
     },
     "disk_path": {
-      "description": "For a `disk`, the path of the disk image, made whole where it was written relative to the settings. For a `saved_state`, the file of the machine's saved memory.",
+      "description": "For a `disk`, the path of the disk image, made whole where it was written relative to the settings. For a `saved_state`, the file of the machine's saved memory. For a `use`, the machine's settings file, looked up the same way, so the row says whether the machine is still there.",
       "example": "/var/lib/libvirt/images/build-vm.qcow2"
     },
     "disk_format": {
@@ -159,7 +159,7 @@
       "example": "before-upgrade"
     },
     "time": {
-      "description": "For a `snapshot`, when it was taken. For a VirtualBox `machine`, when its state last changed. For a `log` row, when the line was written, where that can be told.",
+      "description": "For a `snapshot`, when it was taken. For a VirtualBox `machine`, when its state last changed. For a `log` row, when the line was written, where that can be told. For a `use`, the first line of the tool's log that names the machine.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "time_text": {

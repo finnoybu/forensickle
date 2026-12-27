@@ -2833,6 +2833,17 @@ then one collection of the five artifacts.
   the 1 address its DHCP server gave, tied to the machine whose adapter
   has that address; and the 3,431 lines of one machine's two logs, each
   with its time, 6 of them changes of power state.
+- `virtual_machines`, Fusion machines kept elsewhere (added later the
+  same day): four of the five machines above were in a folder named
+  `VMs` and not on Fusion's list, and the first collection had them only
+  through a changed copy of the registry. That folder is now collected.
+  The logs VMware's tools keep under `Library/Logs/VMware` are read as
+  well, one `use` row for each machine a log names. Of 16 such logs 3
+  name a machine, and each gave one row with the line and time of the
+  first mention, the last power state and the process that ran the
+  machine, the same as `grep` finds in the log. A fourth row came from
+  another account's log and named a machine whose settings file is no
+  longer there, which the row says.
 - `virtual_machines`, VirtualBox: the machine `VBoxManage` made, with
   its disk, read-only shared folder, forwarded port and snapshot, the
   same as `VBoxManage showvminfo` gives, from its settings and from the

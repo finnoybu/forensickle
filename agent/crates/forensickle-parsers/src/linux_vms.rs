@@ -54,6 +54,16 @@
 //!   `port_forward`  a port of this machine passed to the virtual one:
 //!                   `protocol`, `host_ip`, `host_port`, `guest_ip`,
 //!                   `guest_port`
+//!   `use`           a VMware machine that one of VMware's own tools, such
+//!                   as `vmrun`, worked with, from the log the tool kept
+//!                   under the person's Library/Logs/VMware. It names a
+//!                   machine wherever it is kept, so also one outside the
+//!                   folders collected and off VMware's list:
+//!                   `settings_file` and `disk_path` (both the machine's
+//!                   `.vmx`, looked up where the agent runs), `machine`
+//!                   (its folder), `time` (the first line naming it),
+//!                   `state` (the last power state the log gives it),
+//!                   `process_id` (the process that ran it) and `line`
 //!   `remote_display` a port of this machine on which Fusion shows the
 //!                   virtual one's screen over VNC: `protocol`, `host_ip`
 //!                   (all of this machine's addresses where none is set)
@@ -268,6 +278,10 @@ impl Parser for VirtualMachines {
                     fusion_log(source, &text, &mut entries);
                     Ok(())
                 }
+                Kind::FusionToolLog => {
+                    fusion_tool_log(source, &text, &mut entries);
+                    Ok(())
+                }
             };
             if let Err(why) = read {
                 let mut entry = start(source, kind.hypervisor(), None);
@@ -326,6 +340,7 @@ enum Kind {
     FusionNat,
     FusionLeases,
     FusionLog,
+    FusionToolLog,
 }
 
 impl Kind {
@@ -338,7 +353,8 @@ impl Kind {
             | Kind::FusionNetworks
             | Kind::FusionNat
             | Kind::FusionLeases
-            | Kind::FusionLog => "vmware",
+            | Kind::FusionLog
+            | Kind::FusionToolLog => "vmware",
             _ => "libvirt",
         }
     }
@@ -359,6 +375,8 @@ fn kind(path: &str) -> Kind {
         Kind::FusionNat
     } else if name.starts_with("vmnet-dhcpd-") {
         Kind::FusionLeases
+    } else if name.starts_with("vmware-vix-") && name.ends_with(".log") {
+        Kind::FusionToolLog
     } else if name.starts_with("vmware") && name.ends_with(".log") {
         Kind::FusionLog
     } else if name.starts_with("VirtualBox.xml") {
@@ -1610,9 +1628,96 @@ fn fusion_log(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
     }
 }
 
+/// The log one of VMware's tools kept: one row for each machine it names.
+fn fusion_tool_log(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    let mut found: Vec<(String, Map<String, Value>)> = Vec::new();
+    for (at, line) in text.lines().enumerate() {
+        let Some(end) = line.find(".vmx").map(|at| at + 4) else {
+            continue;
+        };
+        // The path ends at `.vmx` and starts at the `/` after the last
+        // `: `, `(` or word before it that is not part of a path.
+        if line[end..].starts_with(|next: char| next.is_alphanumeric()) {
+            continue;
+        }
+        let before = &line[..end];
+        let from = ["] ", ": ", " VM ", "(", "vmware-vmx "]
+            .iter()
+            .filter_map(|mark| before.rfind(mark).map(|at| at + mark.len()))
+            .max()
+            .unwrap_or(0);
+        let file = &before[from..];
+        if !file.starts_with('/') {
+            continue;
+        }
+        let place = match found.iter().position(|(known, _)| known == file) {
+            Some(place) => place,
+            None => {
+                let mut entry = start(source, "vmware", Some("use"));
+                set(&mut entry, "machine", fusion_folder(file));
+                entry.insert("settings_file".into(), json!(file));
+                entry.insert("disk_path".into(), json!(file));
+                entry.insert("line".into(), json!(at + 1));
+                let stamp = line.split(' ').next().unwrap_or_default();
+                if let Some(time) = crate::wer::iso_time(stamp) {
+                    entry.insert("time".into(), json!(time));
+                    entry.insert("time_text".into(), json!(stamp));
+                }
+                found.push((file.to_string(), entry));
+                found.len() - 1
+            }
+        };
+        let entry = &mut found[place].1;
+        let after = &line[end..];
+        if let Some((_, state)) = after.split_once("vmx/execState/val = ") {
+            entry.insert("state".into(), json!(state.trim().trim_end_matches('.')));
+        }
+        if let Some((_, process)) = after.split_once("remote end sent pid: ") {
+            set(entry, "process_id", process.trim().parse::<u64>().ok());
+        }
+    }
+    entries.extend(found.into_iter().map(|(_, entry)| Value::Object(entry)));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_vmware_tools_log_names_the_machines_it_worked_with() {
+        let log = "\
+2026-03-01T10:00:00.100Z -INFO vmrun 700 [fusion@4413 threadName=\"vix\"] Log for Vix pid=700 version=-1
+2026-03-01T10:00:01.200Z -INFO vmrun 700 [fusion@4413 threadName=\"vix-poll\"] /Users/example/Lab Machines/alpha/alpha.vmx: Reloading config state.
+2026-03-01T10:00:01.300Z -INFO vmrun 700 [fusion@4413 threadName=\"vix-poll\"] VigorExecVMXExCommon: VM /Users/example/Lab Machines/alpha/alpha.vmx in directory /Users/example/Lab Machines/alpha
+2026-03-01T10:00:01.400Z -INFO vmrun 700 [fusion@4413 threadName=\"vix-poll\"] VigorExecVMXExCommon: Exec()'ing /Applications/VMware Fusion.app/Contents/Library/vmware-vmx /Users/example/Lab Machines/alpha/alpha.vmx.
+2026-03-01T10:00:05.000Z -INFO vmrun 700 [fusion@4413 threadName=\"vix-poll\"] Vix: [foundryVMPowerOps.c:989]: FoundryVMPowerStateChangeCallback: /Users/example/Lab Machines/alpha/alpha.vmx, vmx/execState/val = poweredOn.
+2026-03-01T10:00:05.100Z -INFO vmrun 700 [fusion@4413 threadName=\"vix-async-pipe\"] /Users/example/Lab Machines/alpha/alpha.vmx: Connected to testAutomation-fd, remote end sent pid: 702
+2026-03-01T10:00:06.000Z -INFO vmrun 700 [fusion@4413 threadName=\"vix-poll\"] Detected automation socket close for VM (/Volumes/Spare/beta.vmwarevm/beta.vmx)
+";
+        let entries = read(&[("/Users/example/Library/Logs/VMware/vmware-vix-700.log", log)]);
+        assert_eq!(entries.len(), 2);
+        let alpha = &entries[0];
+        assert_eq!(alpha["record"], "use");
+        assert_eq!(alpha["hypervisor"], "vmware");
+        assert_eq!(alpha["machine"], "alpha");
+        assert_eq!(
+            alpha["settings_file"],
+            "/Users/example/Lab Machines/alpha/alpha.vmx"
+        );
+        assert_eq!(alpha["disk_path"], alpha["settings_file"]);
+        assert_eq!(alpha["line"], 2);
+        assert_eq!(alpha["time"], 1772359201200i64);
+        assert_eq!(alpha["state"], "poweredOn");
+        assert_eq!(alpha["process_id"], 702);
+        let beta = &entries[1];
+        assert_eq!(beta["machine"], "beta");
+        assert_eq!(
+            beta["settings_file"],
+            "/Volumes/Spare/beta.vmwarevm/beta.vmx"
+        );
+        assert_eq!(beta["line"], 7);
+        assert!(beta["state"].is_null());
+    }
 
     fn read(files: &[(&str, &str)]) -> Vec<Value> {
         let sources: Vec<SourceFile> = files
