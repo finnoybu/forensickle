@@ -122,7 +122,7 @@ pub fn running_file(pid: u32) -> Option<RunningFile> {
 }
 
 /// The number in what `/proc/<pid>/ns/mnt` points at, `mnt:[4026531841]`.
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
 pub fn namespace_number(link: &str) -> Option<u64> {
     link.strip_prefix("mnt:[")?.strip_suffix(']')?.parse().ok()
 }
