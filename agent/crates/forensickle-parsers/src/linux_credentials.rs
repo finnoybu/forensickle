@@ -45,6 +45,14 @@
 //!                reveal` would; `settings` keeps it as stored) or token.
 //!                A configuration encrypted with a password of its own
 //!                has the file entry only
+//!   `tomcat`     each account of `tomcat-users.xml`: its name, its
+//!                password as stored (plain, or a digest where the
+//!                server is set to keep one) and its roles, which
+//!                `section` gives
+//!   `wordpress`  `wp-config.php` (and Debian's `/etc/wordpress/
+//!                config-*.php`): the database it signs in to, the
+//!                account and the password, with every `define` of the
+//!                file in `settings`, the keys and salts among them
 //!   `gnupg`      the private keys, key rings and trust database: the
 //!                file entry only, with what is text given whole
 //!
@@ -238,6 +246,12 @@ fn tool(path: &str) -> Option<&'static str> {
         "terraform"
     } else if name == "rclone.conf" || name == ".rclone.conf" {
         "rclone"
+    } else if name == "tomcat-users.xml" {
+        "tomcat"
+    } else if name == "wp-config.php"
+        || path.starts_with("/etc/wordpress/") && name.starts_with("config-")
+    {
+        "wordpress"
     } else {
         return None;
     })
@@ -324,6 +338,11 @@ fn read_text(
             Ok(())
         }
         Some("rclone") => rclone(text, new, out),
+        Some("tomcat") => tomcat(text, new, out),
+        Some("wordpress") => {
+            wordpress(text, new, out);
+            Ok(())
+        }
         _ => Ok(()),
     }
 }
@@ -374,6 +393,107 @@ fn secret(entry: &mut Map<String, Value>, found: Option<(String, String)>) {
         put(entry, "secret_kind", kind);
         put(entry, "secret", value);
     }
+}
+
+// ------------------------------------------------------ web applications
+
+/// Tomcat's accounts: each `user` of `tomcat-users.xml`, with the roles
+/// it holds. One with `manager-gui` or `manager-script` can put an
+/// application of its own on the server.
+fn tomcat(text: &str, new: &New, out: &mut Entries) -> Result<(), String> {
+    let document = roxmltree::Document::parse(text).map_err(|error| format!("not XML: {error}"))?;
+    for user in document
+        .descendants()
+        .filter(|node| node.tag_name().name() == "user")
+    {
+        let roles = user.attribute("roles");
+        let mut entry = new(roles);
+        // Tomcat before 7 named the attribute `name`.
+        if let Some(login) = user.attribute("username").or(user.attribute("name")) {
+            put(&mut entry, "login", login);
+        }
+        if let Some(password) = user.attribute("password") {
+            put(&mut entry, "secret_kind", "password");
+            put(&mut entry, "secret", password);
+        }
+        let settings: Map<String, Value> = user
+            .attributes()
+            .map(|attribute| (attribute.name().to_string(), json!(attribute.value())))
+            .collect();
+        put(&mut entry, "settings", Value::Object(settings));
+        out.push(Value::Object(entry));
+    }
+    Ok(())
+}
+
+/// The text between the first pair of quotes in `text`, and what follows.
+fn quoted(text: &str) -> Option<(String, &str)> {
+    let start = text.find(['\'', '"'])?;
+    let quote = text[start..].chars().next()?;
+    let mut value = String::new();
+    let mut chars = text[start + 1..].char_indices();
+    while let Some((at, c)) = chars.next() {
+        match c {
+            '\\' => {
+                if let Some((_, next)) = chars.next() {
+                    value.push(next);
+                }
+            }
+            c if c == quote => return Some((value, &text[start + at + 2..])),
+            c => value.push(c),
+        }
+    }
+    None
+}
+
+/// WordPress's settings: the database it signs in to, as one entry, with
+/// every `define` of the file beside it. The keys and salts among them
+/// are what its sign-in cookies are made with.
+fn wordpress(text: &str, new: &New, out: &mut Entries) {
+    let mut settings = Map::new();
+    for line in text.lines().map(str::trim) {
+        if line.starts_with("//") || line.starts_with('*') || line.starts_with('#') {
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("define") {
+            let Some((name, rest)) = quoted(rest) else {
+                continue;
+            };
+            let rest = rest.trim_start().trim_start_matches(',').trim_start();
+            let value = match quoted(rest) {
+                Some((value, _)) if rest.starts_with(['\'', '"']) => json!(value),
+                // A value that is not text: `true`, a number, an expression.
+                _ => json!(rest.split(')').next().unwrap_or(rest).trim()),
+            };
+            settings.insert(name, value);
+        } else if let Some(rest) = line.strip_prefix("$table_prefix") {
+            if let Some((prefix, _)) = quoted(rest) {
+                settings.insert("table_prefix".into(), json!(prefix));
+            }
+        }
+    }
+    if settings.is_empty() {
+        return;
+    }
+    let said = |name: &str| {
+        settings
+            .get(name)
+            .and_then(Value::as_str)
+            .map(str::to_string)
+    };
+    let mut entry = new(said("DB_NAME").as_deref());
+    if let Some(host) = said("DB_HOST") {
+        put(&mut entry, "host", host);
+    }
+    if let Some(login) = said("DB_USER") {
+        put(&mut entry, "login", login);
+    }
+    if let Some(password) = said("DB_PASSWORD") {
+        put(&mut entry, "secret_kind", "DB_PASSWORD");
+        put(&mut entry, "secret", password);
+    }
+    put(&mut entry, "settings", Value::Object(settings));
+    out.push(Value::Object(entry));
 }
 
 // ------------------------------------------------------------------- INI
@@ -1849,6 +1969,47 @@ users:
             r#"{"credentials":{"app.example.invalid":{"token":"tf.madeup"}}}"#,
         );
         assert_eq!(creds(&terraform)[0]["secret"], "tf.madeup");
+    }
+
+    #[test]
+    fn web_application_accounts() {
+        let entries = one(
+            "/etc/tomcat10/tomcat-users.xml",
+            "<?xml version=\"1.0\"?>\n<tomcat-users xmlns=\"http://tomcat.apache.org/xml\" version=\"1.0\">\n\
+             <!-- <user username=\"admin\" password=\"example\" roles=\"manager-gui\"/> -->\n\
+             <role rolename=\"manager-gui\"/>\n\
+             <user username=\"ada\" password=\"made-up &amp; quoted\" roles=\"manager-gui,admin-gui\"/>\n\
+             </tomcat-users>",
+        );
+        let found = creds(&entries);
+        assert_eq!(found.len(), 1, "{found:#?}");
+        assert_eq!(found[0]["tool"], "tomcat");
+        assert_eq!(found[0]["login"], "ada");
+        assert_eq!(found[0]["secret"], "made-up & quoted");
+        assert_eq!(found[0]["section"], "manager-gui,admin-gui");
+
+        let entries = one(
+            "/var/www/shop/wp-config.php",
+            "<?php\n/** The name of the database */\ndefine( 'DB_NAME', 'shop' );\n\
+             define('DB_USER', \"shop_user\");\ndefine( 'DB_PASSWORD', 'it\\'s made up' );\n\
+             define( 'DB_HOST', 'db.example:3307' );\n// define( 'DB_HOST', 'old' );\n\
+             define( 'AUTH_KEY', 'a key' );\ndefine( 'WP_DEBUG', false );\n$table_prefix = 'wp_';\n",
+        );
+        let found = creds(&entries);
+        assert_eq!(found.len(), 1, "{found:#?}");
+        assert_eq!(found[0]["tool"], "wordpress");
+        assert_eq!(found[0]["section"], "shop");
+        assert_eq!(found[0]["host"], "db.example:3307");
+        assert_eq!(found[0]["login"], "shop_user");
+        assert_eq!(found[0]["secret_kind"], "DB_PASSWORD");
+        assert_eq!(found[0]["secret"], "it's made up");
+        assert_eq!(found[0]["settings"]["AUTH_KEY"], "a key");
+        assert_eq!(found[0]["settings"]["WP_DEBUG"], "false");
+        assert_eq!(found[0]["settings"]["table_prefix"], "wp_");
+        assert_eq!(
+            tool("/etc/wordpress/config-shop.example.php"),
+            Some("wordpress")
+        );
     }
 
     #[test]

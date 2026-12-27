@@ -13,6 +13,7 @@
 //!          text that is not ASCII in a form of its own, undone here.
 //!   fish   `- cmd: command` and under it `when: 1700000000`.
 //!   sh     `.sh_history` and `.history`: one command to a line.
+//!   ash    `.ash_history` (BusyBox's shell, as on Alpine): the same.
 //!
 //! On macOS, Terminal also keeps a history for each window it restores,
 //! in `.zsh_sessions` or `.bash_sessions`, named for the session.
@@ -94,6 +95,7 @@ fn kind(path: &str) -> (&'static str, Option<&str>) {
         (_, ".zsh_history") => ("zsh", None),
         (_, ".bash_history") => ("bash", None),
         (_, "fish_history" | ".fish_history") => ("fish", None),
+        (_, ".ash_history") => ("ash", None),
         _ => ("sh", None),
     }
 }
@@ -423,6 +425,9 @@ mod tests {
 
         let other = read("/root/.sh_history", b"uname -a\n");
         assert_eq!(other[0]["shell"], "sh");
+        let ash = read("/root/.ash_history", b"apk add curl\n");
+        assert_eq!(ash[0]["shell"], "ash");
+        assert_eq!(ash[0]["command"], "apk add curl");
         assert_eq!(other[0]["username"], "root");
         assert_eq!(other[0]["session"], Value::Null);
         assert!(read("/Users/ada/.bash_history", b"").is_empty());

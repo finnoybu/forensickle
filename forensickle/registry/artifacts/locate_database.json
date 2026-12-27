@@ -1,0 +1,28 @@
+{
+  "artifact_id": "locate_database",
+  "display_name": "Locate Database",
+  "category": "File and Folder Activity",
+  "description": "The database the locate command searches on a Linux machine: the name of every file and folder as it was when the database was last rebuilt, which a timer does once a day, and for each folder when it last changed. A file removed since the rebuild is still named here, so set beside a listing of the files there now it tells what has gone in the last day. plocate's database and the older mlocate's are both read. In the Full profile only.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 900,
+  "platforms": {
+    "linux": {
+      "source_paths": [
+        "/var/lib/plocate/plocate.db",
+        "/var/lib/mlocate/mlocate.db",
+        "/var/lib/locate/locatedb.n",
+        "/var/cache/locate/locatedb"
+      ],
+      "module": "locate_database",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "file_knowledge",
+    "file_deletion",
+    "anti_forensics",
+    "system_state"
+  ]
+}

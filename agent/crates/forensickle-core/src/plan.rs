@@ -116,6 +116,7 @@ const LINUX_TRIAGE: &[&str] = &[
 ];
 
 const LINUX_STANDARD_EXTRA: &[&str] = &[
+    "zfs_pool_history",
     "routing_table",
     "process_modules",
     "usb_devices",
@@ -806,6 +807,8 @@ mod tests {
                 || id == "credential_files"
                 || id == "kubernetes_objects"
                 || id == "file_listing"
+                || id == "mail_messages"
+                || id == "locate_database"
                 // What else the browsers keep, as on a Mac: sign-ins,
                 // cookies, what was typed, the caches.
                 || (id.starts_with("browser_") && id != "browser_extensions")
@@ -833,6 +836,8 @@ mod tests {
         "browser_sessions",
         "credential_files",
         "browser_session_storage",
+        "browser_local_storage",
+        "browser_indexeddb",
         "browser_suggestions",
         "call_history",
         "contact_interactions",

@@ -1,0 +1,62 @@
+{
+  "artifact_id": "browser_local_storage",
+  "row": "One row for each writing of each value a site stored: the latest, and those before it that the store still holds.",
+  "columns": {
+    "source": {
+      "description": "The store's folder.",
+      "example": "/home/ada/.config/google-chrome/Default/Local Storage/leveldb"
+    },
+    "username": {
+      "description": "The account whose profile the store is in.",
+      "example": "ada"
+    },
+    "user_sid": {
+      "description": "On Windows, the account's security identifier.",
+      "example": "S-1-5-21-1004336348-1177238915-682003330-1001"
+    },
+    "browser": {
+      "description": "Which browser: `chrome` (Chromium too), `edge`, `brave`, `opera` or `vivaldi`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The browser profile, by its folder's name.",
+      "example": "Default"
+    },
+    "site": {
+      "description": "The origin the value belongs to. One kept for a frame inside another site's page has that site after it.",
+      "example": "https://mail.example"
+    },
+    "name": {
+      "description": "The name the page gave the value.",
+      "example": "lastAccount"
+    },
+    "value": {
+      "description": "The value as the page set it. One longer than 16,000 characters is cut to that.",
+      "example": "ada@mail.example"
+    },
+    "value_length": {
+      "description": "The value's whole length, in characters.",
+      "example": 16
+    },
+    "record_state": {
+      "description": "`in force` for the latest writing of the value. `replaced` for one a later writing took the place of, and `removed` for one of a value since taken away: both are still in the store's files until it tidies them.",
+      "example": "in force"
+    },
+    "sequence": {
+      "description": "The writing's place in the store's order of writing, so that later can be told from earlier. It is not a time.",
+      "example": 412
+    },
+    "site_last_written": {
+      "description": "When the site last changed anything in its local storage.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "site_last_accessed": {
+      "description": "When the site's local storage was last opened, which a visit to the site does.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": "not read to its end: a block is cut short"
+    }
+  }
+}

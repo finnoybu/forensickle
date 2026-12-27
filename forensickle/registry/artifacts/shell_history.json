@@ -32,7 +32,8 @@
         "~/.history",
         "~/.sh_history",
         "~/.fish_history",
-        "~/.local/share/fish/fish_history"
+        "~/.local/share/fish/fish_history",
+        "~/.ash_history"
       ],
       "module": "shell_history",
       "source_type": "file"

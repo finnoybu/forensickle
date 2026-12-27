@@ -1,0 +1,19 @@
+{
+  "artifact_id": "browser_local_storage",
+  "summary": "The values web applications keep in a Chromium browser between visits.",
+  "what": [
+    "A page's scripts can store small values in the browser that stay until the site or the person clears them. Most web applications do: which account is signed in, what was open, a draft, settings, sometimes a token.",
+    "Chrome, Chromium, Edge, Brave, Opera and Vivaldi keep these in one store in each profile. Forensickle reads every value in it, with the site it belongs to."
+  ],
+  "why": [
+    "It shows use of a web application that the history only names: the account that was signed in to a webmail or a cloud console, the workspace of a chat, the last document.",
+    "The store keeps a value's earlier writings until it tidies its files, so a value since replaced or removed can still be read.",
+    "`site_last_written` and `site_last_accessed` are times for the site as a whole, which the values themselves do not have."
+  ],
+  "notes": [
+    "Clearing a site's data removes its values; what the store has not yet tidied away is still given, marked `removed`.",
+    "A token found here may still be valid: guard these results as the profile itself.",
+    "Firefox and Safari keep local storage in another form and are not read here.",
+    "Read on Chrome, Edge, Brave, Opera, Vivaldi and Chromium on Ubuntu 26.04. Not read on real files on Windows or macOS, where the store is the same."
+  ]
+}

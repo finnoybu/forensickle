@@ -47,8 +47,8 @@ Each item is one of:
 | Velociraptor's own Linux artifacts (63) | 39 | 0 | 3 | 21 |
 | Velociraptor's exchange, Linux artifacts (61) | 29 | 0 | 1 | 31 |
 | osquery tables that Linux has (169) | 79 | 2 | 59 | 29 |
-| UAC artifacts for Linux (350) | 187 | 10 | 128 | 25 |
-| ForensicArtifacts definitions for Linux (244) | 156 | 3 | 82 | 3 |
+| UAC artifacts for Linux (350) | 194 | 10 | 121 | 25 |
+| ForensicArtifacts definitions for Linux (244) | 163 | 3 | 75 | 3 |
 
 One item is one artifact, table, UAC file or definition of the tool
 named. A row of a table below that names several counts as several. The
@@ -69,6 +69,18 @@ What the counts say:
   devices and memory chips. Each is listed and marked.
 - **The gaps that matter are below.** Most are small: a Linux location
   for a parser already written, or a file of a kind already read.
+- **Linux is complete for version 0.5.** As of 2026-12-26 every gap
+  listed as mattering is closed, and the rows below still marked
+  "maybe" are left out of 0.5 on purpose, not overlooked. Each is one
+  of four kinds: a program too few machines run to earn a table in the
+  results (KDE's programs, Arch's and Alpine's packages, Proxmox, LXD,
+  hosting panels, Elasticsearch and OpenSearch, Jenkins, Evolution); a
+  store that is encrypted or taken whole with nothing to parse (Signal,
+  the desktop messaging programs); something asked of a service and
+  not read from the machine (the clouds' metadata); or a tool no real
+  files could be made for (ScreenConnect, Splashtop, ProFTPD and
+  Pure-FTPd, the AI tools read on no platform). They are kept in the
+  tables so that the choice can be made again for a later version.
 
 ## The gaps that matter most
 
@@ -246,7 +258,7 @@ things that are not.
 | `Collection.BrowserExtensions` | Covered: `browser_extensions` (since 2026-12-23) |
 | `Collection.BrowserHistory` | Covered in part: `chrome_history` (with Chromium, the snap's too), `brave_history`, `opera_history`, `firefox_history`. Not read: Yandex, the profiles of Chrome Remote Desktop, `Archived History`, and old Opera's `global_history.dat` |
 | `Collection.DBConfig` | Covered in part: `database_logs` (since 2026-12-26), the logs of MySQL, MariaDB, PostgreSQL, MongoDB, Redis and Valkey. Not read: their settings, and OpenSearch |
-| `Collection.History` | Covered in part: `shell_history`, `program_histories`, `less_history`, `shell_configs`. Not read: `~/.zhistory`, `~/.nano_history` |
+| `Collection.History` | Covered in part: `shell_history`, `program_histories`, `less_history`, `shell_configs`. Not read: `~/.zhistory` |
 | `ExtractKthread` | Covered: `process_list`. A kernel thread has no path and descends from pid 2, so one that claims a kernel thread's name and has a path shows |
 | `Collection.NetworkConfig` | Covered: `dns_config`, `hosts_file`, `firewall_rules`, the hostname in `system_info`, `/etc/hosts.allow` and `/etc/hosts.deny` in `access_lists` (since 2026-12-24), and the settings under `/proc/sys/net` in `kernel_settings` |
 | `Collection.SysConfig` | Covered in part: `installed_packages`, `kernel_modules`, `mount_info`, `ld_preload`, `initd_scripts`, `pam_config`, `local_accounts`, `local_groups`, `sudoers`, `ssh_config`, `ssh_host_keys`, `nfs_exports`, `system_info`, `certificate_stores`, `package_sources`, `package_keys`, `boot_config` and `boot_files` (GRUB and the initrd), `sysctl_config`, `access_lists` (the cron and at lists), `inetd_services` (xinetd), and `log_config` (the rsyslog, syslog-ng and journald settings) (since 2026-12-24). Not read: Samba and NTP settings, the locate database, ACPI tables |
@@ -549,7 +561,8 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/aspera_connect`, `files/applications/filezilla`, `files/applications/synology_drive`, `files/applications/qnap_qsync` | Not covered, maybe: file transfer and sync |
 | `files/applications/atftp`, `files/applications/calc` | Not covered, low: history files of little-used programs |
 | `files/applications/cloudflared`, `files/applications/ngrok` | Covered: `tunnels`, each tunnel with its account, token, what it serves and where it is reached; cloudflared's ingress rules, credentials and service token (since 2026-12-23) |
-| `files/applications/discord`, `files/applications/microsoft_teams`, `files/applications/signal`, `files/applications/skype`, `files/applications/slack`, `files/applications/telegram`, `files/applications/thunderbird`, `files/applications/viber` | Not covered, maybe: messaging and mail, mostly caches and databases taken whole |
+| `files/applications/thunderbird` | Covered: `mail_messages` (since 2026-12-26), each message of each folder, those removed and not yet compacted away among them |
+| `files/applications/discord`, `files/applications/microsoft_teams`, `files/applications/signal`, `files/applications/skype`, `files/applications/slack`, `files/applications/telegram`, `files/applications/viber` | Not covered, maybe: messaging, mostly caches and databases taken whole. What these keep as web applications is in `browser_local_storage` and `browser_indexeddb` only where they run in a browser |
 | `files/applications/dropbox` | macOS and Windows only: `dropbox_metadata` |
 | `files/applications/gnome_text_editor` | Covered: `recently_used` (since 2026-12-26) reads the list GNOME Text Editor keeps for itself. Its session file and unsaved drafts are not read |
 | `files/applications/libreoffice_mru` | Covered: `editor_recent_files` (since 2026-12-26), the documents behind LibreOffice's Recent Documents menu, in order |
@@ -563,7 +576,7 @@ or a database, but that is not counted as covering anything here.
 | `files/applications/rustdesk` | Covered in part: `remote_desktop_tools` (since 2026-12-26), its identity, the server it registers with, saved peers and logs. Not read: the session recordings in `~/Videos/RustDesk` |
 | `files/applications/screenconnect`, `files/applications/splashtop`, `files/applications/thinlinc` | Not covered, maybe: remote access. Left out on 2026-12-26 because no real files could be made to read: ScreenConnect's installer is built by a paid instance, and Splashtop's needs an account |
 | `files/applications/vnc` | Covered: `vnc_config`, with the start-up script, the password decoded and the connections logged (since 2026-12-24) |
-| `files/applications/mongodb`, `files/applications/php`, `files/applications/ruby`, `files/applications/nano` | Not covered, maybe: the history files of the MongoDB shell, PHP, irb and nano |
+| `files/applications/mongodb`, `files/applications/php`, `files/applications/ruby`, `files/applications/nano` | Covered: `program_histories` (since 2026-12-26), the history files of the MongoDB shell, PHP, irb and nano |
 | `files/applications/mysql`, `files/applications/nodejs`, `files/applications/postgresql`, `files/applications/redis`, `files/applications/sqlite`, `files/applications/viminfo`, `files/applications/wget` | Covered: `program_histories` |
 | `files/applications/python` | Covered in part: `program_histories` reads `~/.python_history`. Python's start-up hooks (`.pth` files, `sitecustomize.py`, `usercustomize.py`), which run each time Python starts, are not read |
 | `files/applications/rclone` | Covered: `credential_files`, each remote of `rclone.conf` with its password shown as `rclone reveal` does (since 2026-12-23) |
@@ -593,7 +606,7 @@ or a database, but that is not counted as covering anything here.
 | `files/logs/wazuh` | Not covered, maybe |
 | `files/packages/apt`, `files/packages/dnf`, `files/packages/yum` | Covered: `package_hooks`, the commands and plugins package managers run, and `package_sources` (since 2026-12-23) |
 | `files/packages/dpkg` | Covered: `installed_packages`, `package_manager_logs` |
-| `files/shell/ash` | Not covered, maybe: `.ash_history` (BusyBox and Alpine) |
+| `files/shell/ash` | Covered: `shell_history` (since 2026-12-26), `.ash_history` (BusyBox and Alpine) |
 | `files/shell/bash` | Covered in part: `shell_history`, `shell_configs`, `environment_vars`. Not read: the rotated and backup copies of the history (`.bash_history~`, `.bash_history.*`), `.bash_sessions`, `.bash_aliases`, and a history kept elsewhere by `HISTFILE` |
 | `files/shell/common` | Covered in part: `shell_configs`, `environment_vars` read `/etc/profile` and `/etc/profile.d`. `/etc/shells`, `/etc/.login` and a `HISTFILE` set there are not read |
 | `files/shell/dash` | Covered in part: `.profile` in `shell_configs`. `.dash_history` is not read |
@@ -681,7 +694,7 @@ or a database, but that is not counted as covering anything here.
 | `storage/blkid`, `storage/fdisk`, `storage/ls_dev_disk`, `storage/lsblk` | Windows only: `physical_disks`, `partition_table` |
 | `storage/btrfs` | macOS only: `volume_snapshots`. Btrfs snapshots and deleted subvolumes are not read |
 | `storage/df`, `storage/findmnt`, `storage/mount` | Covered: `mount_info` |
-| `storage/zpool` | Not covered, maybe: `zpool history` keeps the commands run on each pool |
+| `storage/zpool` | Covered: `zfs_pool_history` (since 2026-12-26), the commands run on each pool and what ZFS noted of each, from `zpool history -il` |
 | `system/aa-status`, `system/getenforce`, `system/sestatus` | Covered: `security_modules`, from the files these commands read (since 2026-12-24) |
 | `system/auditctl` | Covered in part: `audit_rules` reads the rules files. The rules the kernel has now and its audit status are not read |
 | `system/binfmt_misc` | Covered: `binfmt_handlers`, the handlers in the kernel and those the `binfmt.d` files register at start (since 2026-12-23) |
@@ -825,7 +838,7 @@ Out of scope:
   and changed `authorized_keys` immutable so they cannot be removed;
   done: `file_listing` gives them on Linux since 2026-12-23.
 
-Counts (350 items): Covered 187 (64 of them in part) / Windows or macOS only 10 / Not covered 128 / Out of scope 25.
+Counts (350 items): Covered 194 (64 of them in part) / Windows or macOS only 10 / Not covered 121 / Out of scope 25.
 
 ## ForensicArtifacts
 
@@ -850,9 +863,9 @@ covered, and are left out of the counts.
 | `OpenClawData`, `OpenCodeData`, `RooCodeData`, `WindsurfData`, `ZedEditorData` | Not covered, maybe: an AI tool Forensickle reads on no platform |
 | `CrowdstrikeAgentID` | Out of scope: asks another vendor's agent |
 | `AnyDeskLogFile` | Covered: `anydesk` (since 2026-12-23) |
-| `GnomeEvolution` | Not covered, maybe: mail clients (`mail_messages` reads Apple Mail only) |
+| `GnomeEvolution` | Not covered, maybe: mail clients (`mail_messages` reads Apple Mail and Thunderbird) |
 | `NodeJSPackageManagerCacheFiles` | Not covered, low |
-| `MozillaThunderbird` | Not covered, maybe: mail clients (`mail_messages` reads Apple Mail only) |
+| `MozillaThunderbird` | Covered: `mail_messages` (since 2026-12-26) |
 | `CloudStorageClients` | Group: none of its members is read on Linux |
 | `DropboxClient` | Windows and macOS only: `dropbox_metadata`, which is defined there but kept and not parsed |
 | `JupyterConfigFile` | Not covered, low |
@@ -969,10 +982,10 @@ covered, and are left out of the counts.
 | `LinuxXinetd` | Covered: `inetd_services` (since 2026-12-24) |
 | `ListProcessesPsCommand` | Covered: `process_list` |
 | `LoadedKernelModules` | Covered: `kernel_modules`, from `/proc/modules`, which `lsmod` prints |
-| `LocateDatabase` | Not covered, maybe: the names of every file at the last `updatedb` run, removed ones included |
+| `LocateDatabase` | Covered: `locate_database` (since 2026-12-26), the names of every file at the last `updatedb` run, removed ones included, from plocate's database or mlocate's |
 | `LoginPolicyConfiguration` | Covered: `local_accounts` (`passwd`, `shadow`), `dns_config` (`nsswitch.conf`), and `access_lists` (`/etc/netgroup`, `/etc/security/access.conf`, `/root/.k5login`) (since 2026-12-24) |
 | `MySQLHistoryFile` | Covered: `program_histories` |
-| `NanoHistoryFile` | Not covered, low: nano's search and replace strings |
+| `NanoHistoryFile` | Covered: `program_histories` (since 2026-12-26) |
 | `NetgroupConfiguration` | Covered: `access_lists` (since 2026-12-24) |
 | `NtpConfFile`, `PCIDevicesInfoFiles` | Not covered, low |
 | `PostgreSQLHistoryFile` | Covered: `program_histories`. `~` reaches every home folder in `/etc/passwd`, so the `postgres` account's is read |
@@ -1014,9 +1027,9 @@ covered, and are left out of the counts.
 | `TeeShellConfigurationFile` | Not covered, low: tcsh reads `~/.tcshrc`, which `environment_vars` reads; `~/.tcsh` is not a name it uses |
 | `ZShellConfigurationFile` | Covered: `shell_configs` |
 | `ZShellHistoryFile` | Covered in part: `shell_history` reads `~/.zsh_history`. `~/.zhistory` is not read |
-| `TomcatFiles` | Group: none of its members is read on Linux |
+| `TomcatFiles` | Group: its password file and access logs are read |
 | `TomcatLogFiles` | Covered in part: `web_server_logs`, Tomcat's access logs. `catalina.out` and its other logs are not read |
-| `TomcatPasswordFile` | Not covered, maybe: the accounts of Tomcat's manager, a common way in |
+| `TomcatPasswordFile` | Covered: `credential_files` (since 2026-12-26), each account of Tomcat's manager with its roles |
 | `TriageApplicationConfigsAndLogs` | Group: none of its members is read on Linux |
 | `TriageDatabaseConfigsAndLogs` | Group: none of its members is read on Linux |
 | `TriageHistoryFiles` | Group: all its members are covered (`RootUserShellHistory` in part, `ZShellHistoryFile` in part) |
@@ -1041,7 +1054,8 @@ covered, and are left out of the counts.
 | `VNCPassword` | Group: covered `VNCPasswordFile`; its other member is a Windows registry value |
 | `BrowserCache` | Group: covered `ChromiumBasedBrowsersCache`, `FirefoxCache`; its other members are of Internet Explorer and Safari |
 | `BrowserHistory` | Group: covered `ChromiumBasedBrowsersHistoryDatabaseFile` (in part), `FirefoxHistory`; 2 of its 4 members are not |
-| `ChromeFileSystem`, `ChromeIndexedDB`, `ChromeLocalStorage` | Not covered, maybe: the browsers' other stores |
+| `ChromeIndexedDB`, `ChromeLocalStorage` | Covered: `browser_indexeddb` and `browser_local_storage` (since 2026-12-26), on Windows and macOS too |
+| `ChromeFileSystem` | Not covered, maybe: the browsers' other stores |
 | `ChromeStorage` | Group: covered `ChromeSessionStorage`; 3 of its 4 members are not |
 | `ChromePlatformNotifications` | Not covered, maybe: the browsers' other stores |
 | `ChromePreferences` | Covered in part: `browser_extensions` reads it for the extensions (since 2026-12-23). The other settings are not given |
@@ -1063,7 +1077,7 @@ covered, and are left out of the counts.
 | `ApacheAccessLogs` | Covered: `web_server_logs` |
 | `ApacheConfigurationFolder`, `ApacheDefaultSiteConfigurationFile` | Not covered, maybe: web server settings |
 | `ApacheErrorLogs`, `NginxAccessLogs`, `NginxErrorLogs` | Covered: `web_server_logs` |
-| `WordpressConfigFile` | Not covered, maybe: holds the database password |
+| `WordpressConfigFile` | Covered: `credential_files` (since 2026-12-26), the database's name, account and password |
 
 Out of scope:
 
@@ -1111,4 +1125,4 @@ Out of scope:
   data taken. Done: `web_server_logs` since 2026-12-23, Tomcat's access
   logs only.
 
-Counts: Covered 156 (135 whole, 21 in part) / Windows or macOS only 3 / Not covered 82 / Out of scope 3. Groups, not counted: 24.
+Counts: Covered 163 (142 whole, 21 in part) / Windows or macOS only 3 / Not covered 75 / Out of scope 3. Groups, not counted: 24.

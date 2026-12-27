@@ -12,6 +12,7 @@
     "Many rows have no time. Whether a shell records times depends on how it was set up. Without them you have the order of commands in a file but not when they were run.",
     "The history is the person's own file. They can edit it, empty it or tell the shell to keep none, so a command missing here may still have been run.",
     "Most shells write the file only as they close. Commands from a terminal window that was still open may not be in it yet.",
-    "Only what was typed into the shell is here. Text typed into a program started from the shell, such as an editor or a database tool, is not. On Linux, see Program Histories, and for the file viewer see Less History."
+    "Only what was typed into the shell is here. Text typed into a program started from the shell, such as an editor or a database tool, is not. On Linux, see Program Histories, and for the file viewer see Less History.",
+    "BusyBox's shell keeps `.ash_history` only where it was built to. Ubuntu's is not, so that file is read as the others are and checked by a test, not on a real one."
   ]
 }

@@ -23,11 +23,11 @@
       "example": "20480"
     },
     "program": {
-      "description": "Which program wrote the file, by its name: `vim`, `neovim`, `python`, `sqlite3`, `psql`, `mysql`, `mariadb`, `node`, `redis-cli`, `valkey-cli` or `wget`.",
+      "description": "Which program wrote the file, by its name: `vim`, `neovim`, `nano`, `python`, `php`, `irb`, `sqlite3`, `psql`, `mysql`, `mariadb`, `mongosh`, `mongo`, `node`, `redis-cli`, `valkey-cli` or `wget`.",
       "example": "vim"
     },
     "record": {
-      "description": "The kind of row. `command` for a line typed. In vim and Neovim also `search`, `register`, `file_mark`, `jump`, `buffer` and others. `site` for wget.",
+      "description": "The kind of row. `command` for a line typed. In vim and Neovim also `search`, `register`, `file_mark`, `jump`, `buffer` and others. In nano `search`, `replacement` and `command`, and `file_mark` for where the cursor was left in a file. `site` for wget.",
       "example": "command"
     },
     "line": {

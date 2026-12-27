@@ -1,0 +1,74 @@
+{
+  "artifact_id": "browser_indexeddb",
+  "row": "One row for each writing of each record of each object store of each site's databases.",
+  "columns": {
+    "source": {
+      "description": "The store's folder, which is named for the site.",
+      "example": "/home/ada/.config/google-chrome/Default/IndexedDB/https_mail.example_0.indexeddb.leveldb"
+    },
+    "username": {
+      "description": "The account whose profile the store is in.",
+      "example": "ada"
+    },
+    "user_sid": {
+      "description": "On Windows, the account's security identifier.",
+      "example": "S-1-5-21-1004336348-1177238915-682003330-1001"
+    },
+    "browser": {
+      "description": "Which browser: `chrome` (Chromium too), `edge`, `brave`, `opera` or `vivaldi`.",
+      "example": "chrome"
+    },
+    "profile": {
+      "description": "The browser profile, by its folder's name.",
+      "example": "Default"
+    },
+    "site": {
+      "description": "The origin the databases belong to, from the store's name. A browser extension's begins `chrome-extension://`.",
+      "example": "https://mail.example"
+    },
+    "database": {
+      "description": "The database, by the name the site gave it, or by its number where the store holds no name.",
+      "example": "offline-mail"
+    },
+    "object_store": {
+      "description": "The object store within the database, by name or by number.",
+      "example": "messages"
+    },
+    "record_key": {
+      "description": "The record's own key.",
+      "example": "msg-1042"
+    },
+    "value": {
+      "description": "What the record holds, as the page's script wrote it. One longer than 16,000 characters as text is given as that text, cut. A value that holds a file, an image or another thing that is not plain data is not read.",
+      "example": {
+        "subject": "Quarterly figures",
+        "from": "ada@mail.example",
+        "unread": false
+      }
+    },
+    "value_length": {
+      "description": "The length of the value as text, in characters.",
+      "example": 68
+    },
+    "value_cut": {
+      "description": "Whether `value` is the cut text and not the whole value.",
+      "example": false
+    },
+    "value_file": {
+      "description": "The file the value was in, where it was too long for the store and had a file of its own beside it.",
+      "example": "/home/ada/.config/google-chrome/Default/IndexedDB/https_mail.example_0.indexeddb.blob/1/00/5"
+    },
+    "record_state": {
+      "description": "`in force` for the latest writing of the value. `replaced` for one a later writing took the place of, and `removed` for one of a value since taken away: both are still in the store's files until it tidies them.",
+      "example": "in force"
+    },
+    "sequence": {
+      "description": "The writing's place in the store's order of writing, so that later can be told from earlier. It is not a time.",
+      "example": 412
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": "not read: the value does not begin as a written value does"
+    }
+  }
+}

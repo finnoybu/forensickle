@@ -1,0 +1,19 @@
+{
+  "artifact_id": "zfs_pool_history",
+  "summary": "Every command that changed a ZFS pool, kept by the pool itself.",
+  "what": [
+    "ZFS is a file system that keeps a log, inside each pool, of every command that changed the pool. Nothing has to be switched on for it, and it goes back to the day the pool was made.",
+    "Forensickle asks each pool for its history and gives a row for each command and for each note ZFS made as it carried one out."
+  ],
+  "why": [
+    "Snapshots removed, file systems destroyed and data sent to another machine are all here with their times, which is what an intruder covering their tracks, or taking data, leaves behind on a storage server.",
+    "It names the account and the machine for each command, and it is not a file anyone can edit: it stays when the shell history has been cleared.",
+    "A pool brought from another machine brings its history with it, so what was done to it there is readable here."
+  ],
+  "notes": [
+    "It is read by running `zpool history`, the only way a pool gives it up, so it shows only pools that are imported when the collection runs. A machine with no ZFS gives no rows.",
+    "Only commands that changed the pool are recorded. Reading files, listing snapshots and the like leave nothing.",
+    "The history has a fixed size, a small share of the pool, and the oldest lines other than the pool's creation are dropped when it fills.",
+    "Read on OpenZFS 2.4 on Ubuntu 26.04, on a small pool made for the purpose."
+  ]
+}

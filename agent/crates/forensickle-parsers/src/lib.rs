@@ -32,6 +32,7 @@ pub mod browser_cache;
 mod browser_data;
 mod browser_saved;
 mod browser_session_storage;
+mod browser_web_storage;
 mod browser_traces;
 mod cabinet;
 mod certificates;
@@ -51,6 +52,8 @@ mod linux_gvfs_metadata;
 mod linux_mail_logs;
 mod linux_samba_logs;
 mod log_lines;
+mod linux_locate;
+mod linux_mail;
 mod linux_snap_flatpak;
 mod linux_tracker;
 mod linux_tunnels;
@@ -678,6 +681,8 @@ static PARSERS: &[&dyn Parser] = &[
     &nfs_exports::NfsExports,
     &mac_automator::AutomatorWorkflows,
     &browser_session_storage::BrowserSessionStorage,
+    &browser_web_storage::BrowserLocalStorage,
+    &browser_web_storage::BrowserIndexedDb,
     &mac_bluetooth::MacBluetooth,
     &mac_network::SshConfig,
     &mac_network::AuthorizedKeys,
@@ -890,6 +895,8 @@ static PARSERS: &[&dyn Parser] = &[
     &linux_gvfs_metadata::GvfsMetadata,
     &linux_tracker::TrackerFileIndex,
     &linux_editor_recent::EditorRecentFiles,
+    &linux_locate::LocateDatabase,
+    &linux_mail::ThunderbirdMail,
     &linux_snap_flatpak::SnapPackages,
     &linux_snap_flatpak::SnapChanges,
     &linux_snap_flatpak::FlatpakPackages,

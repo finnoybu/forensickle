@@ -1,0 +1,23 @@
+{
+  "artifact_id": "zfs_pool_history",
+  "display_name": "ZFS Pool History",
+  "category": "File and Folder Activity",
+  "description": "What was done to each ZFS pool on a Linux machine, from the history the pool keeps of itself: every command that changed it (file systems created and destroyed, snapshots taken and removed, settings changed, data sent and received), with when, who ran it and on which machine, and what ZFS itself noted as it carried each out. The history is kept on the pool's disks and not in a file, so it outlives a cleared shell history, and it comes with a pool moved from another machine.",
+  "can_parse": true,
+  "can_retain": false,
+  "parse_location": "client",
+  "timeout": 120,
+  "platforms": {
+    "linux": {
+      "source_paths": [],
+      "module": "zfs_pool_history",
+      "source_type": "live_data"
+    }
+  },
+  "investigative_tags": [
+    "file_activity",
+    "anti_forensics",
+    "system_state",
+    "data_staging"
+  ]
+}

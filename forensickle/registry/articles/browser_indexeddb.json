@@ -1,0 +1,19 @@
+{
+  "artifact_id": "browser_indexeddb",
+  "summary": "The databases web applications keep in a Chromium browser.",
+  "what": [
+    "IndexedDB is the database a page's scripts can keep in the browser. Applications that work without a connection, such as webmail, chat, notes and document editors, keep a copy of the person's data in it; many others keep settings and caches.",
+    "Each site has a store of its own in the profile. Forensickle reads every record of every database in it, with the names the site gave the database and its object stores."
+  ],
+  "why": [
+    "For some applications this is the content itself, on disk, with no sign-in needed: message lists, drafts, contacts, file names.",
+    "A browser extension's databases are here too, which shows what an extension was keeping.",
+    "As with local storage, earlier writings of a record stay until the store tidies its files, so replaced and removed records can still be read."
+  ],
+  "notes": [
+    "What a site keeps is its own business and differs between sites and versions: the values are given as stored, and reading them takes knowing the application.",
+    "A value holding a file, an image or another thing that is not plain data is not read, and its row says so.",
+    "Collected in the Full profile only: a heavy user of web applications can have a great deal here.",
+    "Read on Chrome, Edge, Brave, Opera, Vivaldi and Chromium on Ubuntu 26.04. Not read on real files on Windows or macOS, where the store is the same."
+  ]
+}

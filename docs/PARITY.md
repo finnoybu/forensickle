@@ -2290,6 +2290,43 @@ On the same Debian 13 machine, from one collection:
   Code's Open Recent and its saved versions, which the editor did not
   write when it was started and stopped by a script, and a store for a
   volume other than the machine's own.
+- The last round for version 0.5 (2026-12-26): Thunderbird's mail in
+  `mail_messages`, `browser_local_storage`, `browser_indexeddb`,
+  `locate_database` and `zfs_pool_history`, with more programs in
+  `program_histories`, `shell_history` and `credential_files`. All read
+  on Ubuntu 26.04. No other tool was run beside them: each was set
+  beside the machine's own commands or the files themselves.
+  `mail_messages` gave the 7 messages Thunderbird 154 held of a mailbox
+  made for the purpose: the 5 in the inbox, with the attachment's name
+  and a subject written outside ASCII; the one moved to Trash given
+  twice, marked deleted in the inbox, where its text still is, and
+  present in Trash; the one answered marked replied; and the answer in
+  Sent. A first reading took the marks from each message's own header
+  and gave neither the deletion nor the reply, because for an account
+  whose mail stays on a server Thunderbird records them only in the
+  index beside the folder; the index is read now. `locate_database`
+  gave 669,448 names from plocate 1.1.23, 59,555 of them folders with
+  their times, and the settings; among the names was a file made
+  before the rebuild and removed after it, which `ls` no longer shows.
+  `plocate -c` run by an ordinary person counts 639,827, since it
+  leaves out what that person may not see. `zfs_pool_history` gave the
+  61 records `zpool history -il` prints for a pool made for the
+  purpose, each command with who ran it, and none unread; a first run
+  left 13 lines unread, the lines a record of a call into ZFS runs
+  over, which are now joined to their record. `browser_local_storage`
+  gave 299 values across Chrome, Chromium, Edge, Brave and Vivaldi, 71
+  of them earlier values since replaced and one removed.
+  `browser_indexeddb` gave 67 records of 10 sites' databases; 15 hold a
+  kind of value that is not read and say so. `credential_files` gave
+  both accounts of Tomcat 10's manager with their roles, and the
+  database account of a WordPress 7.2. `program_histories` gave the
+  lines typed into PHP and MongoDB's shell and nano's searches,
+  replacement and the place the cursor was left in a file. Not seen on
+  real files: `.ash_history`, which Ubuntu's BusyBox does not write;
+  Ruby's history, which was empty; the older MongoDB shell's
+  `.dbshell`; an mlocate database; a plocate database with a
+  dictionary; the two browser stores on Windows and macOS; and
+  Thunderbird with a POP account or with one file a message.
 - Snap and Flatpak (2026-12-26): `snap_packages`, `snap_changes` and
   `flatpak_packages`, all new. Read on Ubuntu 26.04 with snapd 2.78 and
   Flatpak 1.16, none unread. `snap_packages` gave 24 rows, the same 24

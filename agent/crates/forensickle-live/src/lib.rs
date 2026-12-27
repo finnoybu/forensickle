@@ -23,6 +23,7 @@ mod linux_bpf;
 mod linux_container_changes;
 mod linux_conntrack;
 mod linux_firewall_state;
+mod linux_zfs;
 mod linux_kernel_hooks;
 mod linux_boot_files;
 mod linux_security_modules;
@@ -287,6 +288,7 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &linux_boot_files::BootFiles,
     &linux_bpf::BpfPrograms,
     &linux_firewall_state::FirewallState,
+    &linux_zfs::ZfsPoolHistory,
     &linux_container_changes::ContainerFileChanges,
     &linux_packaged_files::PackageFiles,
     &mac_network::MacInterfaces,

@@ -15,6 +15,7 @@
     "A site in wget's list is one wget reached. The list does not say what was downloaded.",
     "These files belong to the person and can be edited or deleted, and each program keeps only so many lines. An empty table does not mean nothing was typed.",
     "On Windows, Vim's file is `_viminfo` in the profile folder, Neovim's is under `AppData\\Local\\nvim-data`, and PostgreSQL's client keeps `psql_history` under `AppData\\Roaming\\postgresql`. Programs run inside the Windows Subsystem for Linux keep their histories inside it, and those are not read. PowerShell's own history is in the `psreadline` table.",
-    "The Vim that comes with Git for Windows writes a file on drive D as `/d/...`. Forensickle gives such a path as the Windows path, `D:\\...`, in `target_path`; `text` has it as written."
+    "The Vim that comes with Git for Windows writes a file on drive D as `/d/...`. Forensickle gives such a path as the Windows path, `D:\\...`, in `target_path`; `text` has it as written.",
+    "nano remembers what was searched for and what it was replaced with, and where the cursor was left in each file edited, which names files the person opened. PHP's and Ruby's prompts and MongoDB's shell keep each line typed, as the database tools do; MongoDB's shell lists the newest first. Read on real files on Ubuntu 26.04 for nano, PHP and MongoDB's shell. Ruby's file was empty there, and the older MongoDB shell's `.dbshell` was not at hand: both are read the same way and checked by a test only."
   ]
 }

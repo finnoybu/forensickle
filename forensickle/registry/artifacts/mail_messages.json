@@ -2,7 +2,7 @@
   "artifact_id": "mail_messages",
   "display_name": "Mail Messages",
   "category": "File and Folder Activity",
-  "description": "Every message Mail has indexed: its subject, who sent it and to whom, when it was sent and received, the mailbox it is filed in, and whether it was read, flagged or deleted. The index is read, not the messages themselves, so the body of a message is not given. In the Full profile only.",
+  "description": "The mail a machine holds, message by message: the subject, who sent it and to whom, when it was sent and received, the mailbox it is filed in, and whether it was read, flagged or deleted. On a Mac, from the index of Apple's Mail, which is read in place of the messages. On Linux, from Thunderbird's own folders, where a message removed from a folder is still held, and still given, until the folder is compacted; there the first words of each message and the names of its attachments are given too. In the Full profile only.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -16,10 +16,48 @@
       ],
       "module": "mail_messages",
       "source_type": "sqlite_database"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.thunderbird/*/ImapMail/*/*",
+        "~/.thunderbird/*/ImapMail/*/*.sbd/*",
+        "~/.thunderbird/*/ImapMail/*/*.sbd/*.sbd/*",
+        "~/.thunderbird/*/Mail/*/*",
+        "~/.thunderbird/*/Mail/*/*.sbd/*",
+        "~/.thunderbird/*/Mail/*/*.sbd/*.sbd/*",
+        "~/.config/thunderbird/*/ImapMail/*/*",
+        "~/.config/thunderbird/*/ImapMail/*/*.sbd/*",
+        "~/.config/thunderbird/*/ImapMail/*/*.sbd/*.sbd/*",
+        "~/.config/thunderbird/*/Mail/*/*",
+        "~/.config/thunderbird/*/Mail/*/*.sbd/*",
+        "~/.config/thunderbird/*/Mail/*/*.sbd/*.sbd/*",
+        "~/snap/thunderbird/common/.thunderbird/*/ImapMail/*/*",
+        "~/snap/thunderbird/common/.thunderbird/*/ImapMail/*/*.sbd/*",
+        "~/snap/thunderbird/common/.thunderbird/*/ImapMail/*/*.sbd/*.sbd/*",
+        "~/snap/thunderbird/common/.thunderbird/*/Mail/*/*",
+        "~/snap/thunderbird/common/.thunderbird/*/Mail/*/*.sbd/*",
+        "~/snap/thunderbird/common/.thunderbird/*/Mail/*/*.sbd/*.sbd/*",
+        "~/snap/thunderbird/current/.config/thunderbird/*/ImapMail/*/*",
+        "~/snap/thunderbird/current/.config/thunderbird/*/ImapMail/*/*.sbd/*",
+        "~/snap/thunderbird/current/.config/thunderbird/*/ImapMail/*/*.sbd/*.sbd/*",
+        "~/snap/thunderbird/current/.config/thunderbird/*/Mail/*/*",
+        "~/snap/thunderbird/current/.config/thunderbird/*/Mail/*/*.sbd/*",
+        "~/snap/thunderbird/current/.config/thunderbird/*/Mail/*/*.sbd/*.sbd/*",
+        "~/.var/app/org.mozilla.Thunderbird/.thunderbird/*/ImapMail/*/*",
+        "~/.var/app/org.mozilla.Thunderbird/.thunderbird/*/ImapMail/*/*.sbd/*",
+        "~/.var/app/org.mozilla.Thunderbird/.thunderbird/*/ImapMail/*/*.sbd/*.sbd/*",
+        "~/.var/app/org.mozilla.Thunderbird/.thunderbird/*/Mail/*/*",
+        "~/.var/app/org.mozilla.Thunderbird/.thunderbird/*/Mail/*/*.sbd/*",
+        "~/.var/app/org.mozilla.Thunderbird/.thunderbird/*/Mail/*/*.sbd/*.sbd/*"
+      ],
+      "module": "mail_messages",
+      "source_type": "file"
     }
   },
   "investigative_tags": [
     "user_activity",
-    "file_knowledge"
+    "file_knowledge",
+    "phishing",
+    "data_exfiltration"
   ]
 }

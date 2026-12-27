@@ -1,17 +1,20 @@
 {
   "artifact_id": "mail_messages",
-  "summary": "A list of the emails in the Mac's Mail app: subject, sender, recipients, dates, mailbox, and whether each was read, flagged or deleted. The body of the email is not included.",
+  "summary": "A list of the emails a machine holds, from Apple's Mail on a Mac and from Thunderbird on Linux: subject, sender, recipients, dates, mailbox, and whether each was read, flagged or deleted.",
   "what": [
-    "The Mail app on a Mac keeps an index of every message it holds so it can sort and search them quickly. The index records the facts about each message that you would see in the message list: the subject, who sent it and to whom, when it was sent and received, which mailbox it is filed in, and whether it has been read, flagged or deleted.",
-    "Forensickle reads that index and gives you one row for each message. It reads the index and not the messages themselves, so the text of an email is not in the table. This table is only made in the Full profile."
+    "A mail program keeps the messages of each account on the machine so that they can be read without a connection. Apple's Mail keeps an index of them; Thunderbird keeps each folder as one file with the messages one after another.",
+    "Forensickle gives one row for each message with the facts you would see in a message list: the subject, who sent it and to whom, when, which mailbox it is in, and whether it has been read, flagged or deleted. For Thunderbird it also gives the first words of the message and the names of its attachments. This table is only made in the Full profile."
   ],
   "why": [
-    "This shows who a person was corresponding with by email, about what, and when. Subjects, senders and dates are often enough to tell whether a particular exchange took place, or to find the period when contact with someone began or stopped.",
-    "The read and deleted marks add a little more. They can show whether a message was opened, and whether the person chose to remove it."
+    "This shows who a person was corresponding with by email, about what, and when. Subjects, senders and dates are often enough to tell whether a particular exchange took place. A phishing message that started an incident is found here, with the address it came from and the file it carried.",
+    "The read, replied and deleted marks add more: whether a message was opened, whether it was answered, and whether the person chose to remove it.",
+    "Thunderbird does not take a removed message out of a folder's file until the folder is compacted, so a message someone deleted is often still here, marked as deleted. The marks are taken from the index Thunderbird keeps beside each folder, which is where it records them for an account whose mail stays on a server."
   ],
   "notes": [
-    "The body of a message and its attachments are not here. Where Mail stored the opening words, those appear in the `summary` column.",
-    "Only mail handled by Apple's Mail app is covered. Email read in a web browser or another mail program is not.",
-    "A message marked deleted is one Mail still has a record of. Messages that have been fully erased are no longer in the index."
+    "The whole text of a message and the attachments themselves are not in the table. A kept copy of Thunderbird's folder file holds them, and `offset` says where each message begins in it.",
+    "Only mail handled by Apple's Mail on a Mac and by Thunderbird on Linux is covered. Email read in a web browser is not; what a webmail site keeps in the browser may be in the browser's IndexedDB.",
+    "For a Thunderbird account whose mail stays on a server, only the messages Thunderbird has fetched to keep are here, which by default is all of them.",
+    "Thunderbird can be set to keep each message as a file of its own in place of one file a folder. Folders kept that way are not read.",
+    "Read on Thunderbird 154 on Ubuntu 26.04, as its snap installs it, with a mailbox on a mail server run on the same machine for the purpose."
   ]
 }

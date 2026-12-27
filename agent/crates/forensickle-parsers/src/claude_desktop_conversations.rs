@@ -156,29 +156,29 @@ type Entry = Map<String, Value>;
 
 /// One writing of a record: what it was given, or nothing where it was
 /// removed, and which of the sources it is in.
-struct Version {
-    value: Option<Vec<u8>>,
-    sequence: u64,
-    file: usize,
+pub(crate) struct Version {
+    pub(crate) value: Option<Vec<u8>>,
+    pub(crate) sequence: u64,
+    pub(crate) file: usize,
 }
 
 /// A database, an object store of it and a record's own key.
-type At = (u64, u64, Vec<u8>);
+pub(crate) type At = (u64, u64, Vec<u8>);
 
 /// What the files of one `IndexedDB` store hold.
 #[derive(Default)]
-struct Store {
+pub(crate) struct Store {
     /// The latest name of each database and each object store.
-    databases: BTreeMap<u64, (u64, String)>,
-    stores: BTreeMap<(u64, u64), (u64, String)>,
-    records: BTreeMap<At, Vec<Version>>,
+    pub(crate) databases: BTreeMap<u64, (u64, String)>,
+    pub(crate) stores: BTreeMap<(u64, u64), (u64, String)>,
+    pub(crate) records: BTreeMap<At, Vec<Version>>,
     /// The numbers of the files a record's value has of its own, at
     /// each writing of the list.
-    files: BTreeMap<At, Vec<(u64, Vec<u64>)>>,
+    pub(crate) files: BTreeMap<At, Vec<(u64, Vec<u64>)>>,
 }
 
 impl Store {
-    fn take(&mut self, record: leveldb::Record, file: usize) {
+    pub(crate) fn take(&mut self, record: leveldb::Record, file: usize) {
         let Some(at) = place(&record.key) else {
             return;
         };
@@ -230,14 +230,14 @@ impl Store {
     }
 }
 
-fn parts(path: &str) -> Vec<&str> {
+pub(crate) fn parts(path: &str) -> Vec<&str> {
     path.split(['\\', '/']).collect()
 }
 
 /// The folder a store is in without its last word, in small letters:
 /// what a store (`<site>.indexeddb.leveldb`) and the folder of its
 /// values' own files (`<site>.indexeddb.blob`) have in common.
-fn common(folders: &[&str], ending: &str) -> Option<String> {
+pub(crate) fn common(folders: &[&str], ending: &str) -> Option<String> {
     let whole = folders.join("\\").to_ascii_lowercase();
     whole
         .strip_suffix(ending)
@@ -249,7 +249,7 @@ fn common(folders: &[&str], ending: &str) -> Option<String> {
 /// its number. The file is three folders down: the database, two digits
 /// of the number, and the number, the database and the number in
 /// hexadecimal.
-fn own_file(path: &str) -> Option<(String, u64, u64)> {
+pub(crate) fn own_file(path: &str) -> Option<(String, u64, u64)> {
     let parts = parts(path);
     let at = parts
         .iter()
@@ -407,7 +407,7 @@ impl Parser for ClaudeDesktopCachedConversations {
 
 /// The value of a record that is in a file of its own: the file, and
 /// what it holds.
-fn from_own_file(
+pub(crate) fn from_own_file(
     store: &Store,
     at: &At,
     sequence: u64,

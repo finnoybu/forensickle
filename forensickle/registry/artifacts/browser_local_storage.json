@@ -1,0 +1,72 @@
+{
+  "artifact_id": "browser_local_storage",
+  "display_name": "Browser Local Storage",
+  "category": "Web Activity",
+  "description": "What sites kept in a Chromium browser's local storage: the values a page's scripts set to last between visits, in Chrome, Chromium, Edge, Brave, Opera and Vivaldi. A web application keeps its state here and not in the history or the cookies: the account signed in, drafts, settings, what was last open. For each value, the site, the name and the value, with the writings before the latest that the store still holds (a value since replaced or removed among them), and when the site last wrote to its storage and last opened it. In the Full profile only.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 600,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\*\\Local Storage\\leveldb\\*",
+        "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\*\\Local Storage\\leveldb\\*",
+        "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\*\\Local Storage\\leveldb\\*",
+        "%APPDATA%\\Opera Software\\Opera*\\Local Storage\\leveldb\\*"
+      ],
+      "module": "browser_local_storage",
+      "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/BraveSoftware/Brave-Browser-Beta/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/BraveSoftware/Brave-Browser/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/Google/Chrome Beta/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/Google/Chrome Canary/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/Google/Chrome Dev/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/Google/Chrome/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/Microsoft Edge Beta/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/Microsoft Edge Canary/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/Microsoft Edge Dev/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/Microsoft Edge/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/Vivaldi/*/Local Storage/leveldb/*",
+        "~/Library/Application Support/com.operasoftware.Opera*/Local Storage/leveldb/*"
+      ],
+      "module": "browser_local_storage",
+      "source_type": "file"
+    },
+    "linux": {
+      "source_paths": [
+        "~/.config/BraveSoftware/Brave-Browser-Beta/*/Local Storage/leveldb/*",
+        "~/.config/BraveSoftware/Brave-Browser-Nightly/*/Local Storage/leveldb/*",
+        "~/.config/BraveSoftware/Brave-Browser/*/Local Storage/leveldb/*",
+        "~/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser/*/Local Storage/leveldb/*",
+        "~/.config/google-chrome-beta/*/Local Storage/leveldb/*",
+        "~/.config/google-chrome-canary/*/Local Storage/leveldb/*",
+        "~/.config/google-chrome-unstable/*/Local Storage/leveldb/*",
+        "~/.config/google-chrome/*/Local Storage/leveldb/*",
+        "~/.config/chromium/*/Local Storage/leveldb/*",
+        "~/snap/chromium/common/chromium/*/Local Storage/leveldb/*",
+        "~/.var/app/com.google.Chrome/config/google-chrome/*/Local Storage/leveldb/*",
+        "~/.var/app/org.chromium.Chromium/config/chromium/*/Local Storage/leveldb/*",
+        "~/.config/microsoft-edge-beta/*/Local Storage/leveldb/*",
+        "~/.config/microsoft-edge-dev/*/Local Storage/leveldb/*",
+        "~/.config/microsoft-edge/*/Local Storage/leveldb/*",
+        "~/.var/app/com.microsoft.Edge/config/microsoft-edge/*/Local Storage/leveldb/*",
+        "~/.config/vivaldi/*/Local Storage/leveldb/*",
+        "~/.config/vivaldi-snapshot/*/Local Storage/leveldb/*",
+        "~/.config/opera*/Local Storage/leveldb/*"
+      ],
+      "module": "browser_local_storage",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "browser_activity",
+    "user_activity",
+    "credential_access",
+    "cloud_activity"
+  ]
+}

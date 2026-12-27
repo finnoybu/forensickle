@@ -33,6 +33,16 @@
 //!                psql's marks a newline in a statement with a byte 1,
 //!                given as a newline. Node's is newest first; the others
 //!                are oldest first
+//!   `php`, `irb`, `mongosh` (and `mongo`, the shell before it): a
+//!                `command` for each entry, with no times. mongosh's is
+//!                newest first
+//!   `nano`       `search_history` (under `~/.local/share/nano`, or
+//!                `~/.nano` before nano 2.9): each text that was
+//!                `search`ed for, each `replacement`, and each `command`
+//!                run from inside the editor; and `filepos_history`,
+//!                a `file_mark` for each file with where the cursor was
+//!                left in it (`target_path`, `line_number`, `column`).
+//!                nano keeps both only where its settings say to
 //!   `wget`       `~/.wget-hsts`: a `site` that told wget to use only
 //!                HTTPS: `host`, `port` (0 is the usual one),
 //!                `include_subdomains`, `time` (when it was first seen)
@@ -235,6 +245,12 @@ fn histories(sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
         match program {
             "vim" => vim(&text, home(&source.original_path), &new, &mut entries),
             "wget" => wget(&text, &new, &mut entries),
+            "nano" => nano(
+                &text,
+                file_name(&source.original_path) == "filepos_history",
+                &new,
+                &mut entries,
+            ),
             _ => commands(program, &text, &new, &mut entries),
         }
     }
@@ -256,6 +272,16 @@ fn program(path: &str) -> &'static str {
         ".rediscli_history" => "redis-cli",
         ".valkeycli_history" => "valkey-cli",
         ".wget-hsts" => "wget",
+        ".php_history" => "php",
+        ".irb_history" => "irb",
+        "history" if path.ends_with("/irb/history") => "irb",
+        "mongosh_repl_history" => "mongosh",
+        ".dbshell" => "mongo",
+        "search_history" | "filepos_history" | ".nano_history"
+            if path.contains("/nano/") || path.contains("/.nano") =>
+        {
+            "nano"
+        }
         name if name.ends_with(".shada") => "neovim",
         _ => "other",
     }
@@ -314,6 +340,52 @@ fn commands(
         let mut entry = new("command", at + 1);
         entry.insert("text".into(), json!(said));
         entries.push(Value::Object(entry));
+    }
+}
+
+/// nano's two files. The history holds what was searched for, then what
+/// it was replaced with, then the commands run from inside the editor,
+/// with an empty line between the three. The other holds where the
+/// cursor was left in each file: the path, the line and the column.
+fn nano(
+    text: &str,
+    positions: bool,
+    new: &dyn Fn(&str, usize) -> Map<String, Value>,
+    entries: &mut Vec<Value>,
+) {
+    let mut part = 0;
+    for (at, line) in text.lines().enumerate() {
+        if positions {
+            let mut words = line.rsplitn(3, ' ');
+            let (column, row, path) = (words.next(), words.next(), words.next());
+            let number = |word: Option<&str>| word.and_then(|word| word.parse::<i64>().ok());
+            let mut entry = new("file_mark", at + 1);
+            entry.insert("text".into(), json!(line));
+            match (path, number(row), number(column)) {
+                (Some(path), Some(row), Some(column)) => {
+                    entry.insert("target_path".into(), json!(path));
+                    entry.insert("line_number".into(), json!(row));
+                    entry.insert("column".into(), json!(column));
+                }
+                _ => {
+                    entry.insert(
+                        "error".into(),
+                        json!("not read: not a path, a line and a column"),
+                    );
+                }
+            }
+            entries.push(Value::Object(entry));
+        } else if line.is_empty() {
+            part += 1;
+        } else {
+            let record = ["search", "replacement", "command"]
+                .get(part)
+                .copied()
+                .unwrap_or("other");
+            let mut entry = new(record, at + 1);
+            entry.insert("text".into(), json!(line));
+            entries.push(Value::Object(entry));
+        }
     }
 }
 
@@ -1190,6 +1262,44 @@ $2nd\n\
             "select 1\u{1}from t;\n\\q\n",
         );
         assert_eq!(entries[0]["text"], "select 1\nfrom t;");
+        let entries = read(
+            &ProgramHistories,
+            "/home/ada/.local/share/nano/search_history",
+            "figures\nlab\n\nLAB\n\nsort\n",
+        );
+        let said: Vec<(&str, &str)> = entries
+            .iter()
+            .map(|e| (e["record"].as_str().unwrap(), e["text"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            said,
+            [
+                ("search", "figures"),
+                ("search", "lab"),
+                ("replacement", "LAB"),
+                ("command", "sort")
+            ]
+        );
+        assert_eq!(entries[0]["program"], "nano");
+        let entries = read(
+            &ProgramHistories,
+            "/home/ada/.local/share/nano/filepos_history",
+            "/home/ada/my notes.md 12 3\n",
+        );
+        assert_eq!(entries[0]["record"], "file_mark");
+        assert_eq!(entries[0]["target_path"], "/home/ada/my notes.md");
+        assert_eq!(entries[0]["line_number"], 12);
+        assert_eq!(entries[0]["column"], 3);
+        for (path, program) in [
+            ("/home/ada/.php_history", "php"),
+            ("/home/ada/.local/state/irb/history", "irb"),
+            ("/home/ada/.mongodb/mongosh/mongosh_repl_history", "mongosh"),
+            ("/home/ada/.dbshell", "mongo"),
+        ] {
+            let entries = read(&ProgramHistories, path, "one\ntwo");
+            assert_eq!(entries[1]["program"], program, "{path}");
+            assert_eq!(entries[1]["text"], "two");
+        }
         let entries = read(&ProgramHistories, "/home/ada/.node_repl_history", "b\na");
         assert_eq!(entries[1]["text"], "a");
         assert_eq!(entries[0]["program"], "node");

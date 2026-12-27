@@ -1,0 +1,46 @@
+{
+  "artifact_id": "zfs_pool_history",
+  "row": "One row for each line of each pool's history.",
+  "columns": {
+    "pool": {
+      "description": "The pool.",
+      "example": "tank"
+    },
+    "time": {
+      "description": "When it was done. The pool gives no fraction of a second.",
+      "example": "2026-03-04 09:10:11 UTC"
+    },
+    "record": {
+      "description": "`command` for a command a person or a program ran, `internal` for what ZFS itself noted as it carried one out, `ioctl` for a call a program made into ZFS, with how long it took and what it was given.",
+      "example": "command"
+    },
+    "text": {
+      "description": "The command as it was typed, or the note.",
+      "example": "zfs destroy tank/data@before"
+    },
+    "txg": {
+      "description": "For an internal note, the transaction group it was written in, which gives the order of events within one second.",
+      "example": 5121
+    },
+    "user_id": {
+      "description": "The number of the account that ran the command.",
+      "example": 0
+    },
+    "user_name": {
+      "description": "That account's name on this machine, where it has one.",
+      "example": "root"
+    },
+    "host": {
+      "description": "The machine the command was run on. For a pool moved between machines this is not always this one.",
+      "example": "store1"
+    },
+    "zone": {
+      "description": "The zone or container it was run in; `linux` outside any.",
+      "example": "linux"
+    },
+    "error": {
+      "description": "What could not be read.",
+      "example": "not read: the line does not begin with a time"
+    }
+  }
+}

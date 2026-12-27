@@ -2,7 +2,7 @@
   "artifact_id": "program_histories",
   "display_name": "Program Histories",
   "category": "Program Execution",
-  "description": "What other programs than the shell remember of what was typed into them: vim's and Neovim's commands, searches, registers and the files they opened with where they left them, each with its time; the statements sent from the clients of PostgreSQL, MySQL, MariaDB, SQLite and Redis or Valkey; the lines typed into Python and Node; and the sites wget reached that asked for HTTPS only, with when. Where a shell's history was cleared or never kept, these often still show what was done.",
+  "description": "What other programs than the shell remember of what was typed into them: vim's and Neovim's commands, searches, registers and the files they opened with where they left them, each with its time; the statements sent from the clients of PostgreSQL, MySQL, MariaDB, SQLite and Redis or Valkey; the lines typed into Python and Node; the lines typed into PHP's, Ruby's and MongoDB's shells; what was searched for and replaced in nano, with where the cursor was left in each file; and the sites wget reached that asked for HTTPS only, with when. Where a shell's history was cleared or never kept, these often still show what was done.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -41,7 +41,16 @@
         "~/.node_repl_history",
         "~/.rediscli_history",
         "~/.valkeycli_history",
-        "~/.wget-hsts"
+        "~/.wget-hsts",
+        "~/.php_history",
+        "~/.irb_history",
+        "~/.local/state/irb/history",
+        "~/.mongodb/mongosh/mongosh_repl_history",
+        "~/.dbshell",
+        "~/.local/share/nano/search_history",
+        "~/.local/share/nano/filepos_history",
+        "~/.nano/search_history",
+        "~/.nano/filepos_history"
       ],
       "module": "program_histories",
       "source_type": "file"
@@ -59,7 +68,16 @@
         "~/.node_repl_history",
         "~/.rediscli_history",
         "~/.valkeycli_history",
-        "~/.wget-hsts"
+        "~/.wget-hsts",
+        "~/.php_history",
+        "~/.irb_history",
+        "~/.local/state/irb/history",
+        "~/.mongodb/mongosh/mongosh_repl_history",
+        "~/.dbshell",
+        "~/.local/share/nano/search_history",
+        "~/.local/share/nano/filepos_history",
+        "~/.nano/search_history",
+        "~/.nano/filepos_history"
       ],
       "module": "program_histories",
       "source_type": "file"

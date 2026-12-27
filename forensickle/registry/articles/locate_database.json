@@ -1,0 +1,21 @@
+{
+  "artifact_id": "locate_database",
+  "summary": "Every file and folder name on the machine as of the last daily rebuild, removed files among them.",
+  "what": [
+    "Many Linux machines have a `locate` command for finding files by name. It searches a database of every file and folder name on the machine, which a timer rebuilds once a day.",
+    "Forensickle reads the database and gives a row for each name in it, with when each folder last changed, and a row for the settings the rebuild ran with."
+  ],
+  "why": [
+    "Between rebuilds the database is a record of what was there. A tool an intruder dropped and then removed, or files deleted to cover tracks, are still named in it for up to a day. Comparing it with `file_listing` shows what has gone and what is new.",
+    "On a machine where a full listing of the disk was not collected, it is a listing of the disk, and a quick one.",
+    "A folder's time shows when its contents last changed, which narrows down when a file left it."
+  ],
+  "notes": [
+    "It holds names only: no sizes, no times for files, no owners.",
+    "It is as old as its last rebuild, which `file_modified` gives. A file made and removed between two rebuilds was never in it.",
+    "Paths the settings exclude, `/tmp` and removable media by default, are not in it.",
+    "Not every distribution installs `locate`. Where it is not installed there is no database and no rows.",
+    "The database is large: a row for every name on the disk. It is collected in the Full profile only.",
+    "Read on plocate 1.1.23 on Ubuntu 26.04. mlocate's form is read as its own manual gives it and is checked by a test; no machine with it was at hand."
+  ]
+}
