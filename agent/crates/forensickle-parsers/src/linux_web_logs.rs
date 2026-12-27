@@ -354,7 +354,7 @@ impl Parser for WebServerLogs {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Linux, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {

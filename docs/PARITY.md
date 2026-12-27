@@ -2820,6 +2820,46 @@ on the same machine:
   with a view of their own (`ProtectSystem=` and the like), whose
   programs are the machine's files all the same.
 
+### What Linux had that macOS did not (2026-12-27)
+
+Artifacts added for Linux whose programs run on a Mac too. On an Intel
+Mac with macOS 26, each program installed from its maker and used once,
+then one collection of the five artifacts.
+
+- `virtual_machines`, VMware Fusion (new): 5 machines, each with its
+  disk, adapter and, for four, the port its screen is shown on over
+  VNC; one shared folder and one snapshot, whose time is the second
+  `vmrun snapshot` ran; Fusion's 2 networks with their address ranges;
+  the 1 address its DHCP server gave, tied to the machine whose adapter
+  has that address; and the 3,431 lines of one machine's two logs, each
+  with its time, 6 of them changes of power state.
+- `virtual_machines`, VirtualBox: the machine `VBoxManage` made, with
+  its disk, read-only shared folder, forwarded port and snapshot, the
+  same as `VBoxManage showvminfo` gives, from its settings and from the
+  copy kept before the last change; and the 135 lines of the service's
+  log.
+- `tunnels`: ngrok's agent settings and 2 tunnels (`ngrok config check`
+  passes on the file), cloudflared's tunnel, credentials file and 3
+  ingress rules (`cloudflared tunnel ingress validate` passes), and
+  ZeroTier's node, port, the network joined and 6 peers, one for each
+  file. No token or secret is in the results.
+- `remote_desktop_tools`: RustDesk's identity, settings with the
+  rendezvous server it chose, and the 45 lines of its two logs.
+- `web_server_logs`: the 5 requests made to the Apache that comes with
+  macOS and the 4 lines of its error log.
+- `editor_recent_files`: the document opened in LibreOffice, and for
+  Visual Studio Code the folder opened, the window, the file opened and
+  the one left open.
+
+Not added on macOS, and why: `database_logs` and nginx's logs (on a Mac
+these servers come from Homebrew, which no longer installs on an Intel
+Mac, so no log could be made there); NoMachine and MeshCentral's agent
+(not installed); Tailscale, WireGuard and VS Code's Remote Tunnels (not
+set up, so their files were not seen); `vnc_config` (a Mac's own screen
+sharing is in `remote_management`); `docker_containers` (on a Mac the
+containers are inside a Linux disk image); `cloud_agents` (needs a
+machine registered to a cloud account).
+
 ### What Windows and macOS had that Linux did not (2026-12-27)
 
 Artifacts the other two systems had and Linux lacked, though the same

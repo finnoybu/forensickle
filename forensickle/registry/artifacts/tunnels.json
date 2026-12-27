@@ -2,7 +2,7 @@
   "artifact_id": "tunnels",
   "display_name": "Tunnels",
   "category": "Remote Access",
-  "description": "The tools that open a Linux machine to the internet or join it to a private network from the inside: ngrok's tunnels and endpoints, Cloudflare tunnels (cloudflared) with their ingress rules, credentials and service tokens, Tailscale's signed-in accounts, preferences (Tailscale SSH, routes and exit nodes) and what serve or funnel exposes, VS Code's Remote Tunnels with the sign-in and service the code command line keeps, WireGuard's interfaces and peers with the commands run as an interface comes up, and ZeroTier's node, the networks it has joined and its peers. Each with the account it is tied to, what it makes reachable on the machine, and the public name it is reached at. Tokens are given as stored; private keys are not.",
+  "description": "The tools that open a Linux machine or a Mac to the internet or join it to a private network from the inside: ngrok's tunnels and endpoints, Cloudflare tunnels (cloudflared) with their ingress rules, credentials and service tokens, Tailscale's signed-in accounts, preferences (Tailscale SSH, routes and exit nodes) and what serve or funnel exposes, VS Code's Remote Tunnels with the sign-in and service the code command line keeps, WireGuard's interfaces and peers with the commands run as an interface comes up, and ZeroTier's node, the networks it has joined and its peers. Each with the account it is tied to, what it makes reachable on the machine, and the public name it is reached at. Tokens are given as stored; private keys are not. On a Mac: ngrok, cloudflared and ZeroTier.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -33,6 +33,22 @@
         "/var/lib/zerotier-one/local.conf",
         "/var/lib/zerotier-one/networks.d/*",
         "/var/lib/zerotier-one/peers.d/*"
+      ],
+      "module": "tunnels",
+      "source_type": "file"
+    },
+    "macos": {
+      "source_paths": [
+        "~/Library/Application Support/ngrok/ngrok.yml",
+        "~/.cloudflared/*",
+        "/etc/cloudflared/*",
+        "/usr/local/etc/cloudflared/*",
+        "/Library/Application Support/ZeroTier/One/identity.public",
+        "/Library/Application Support/ZeroTier/One/authtoken.secret",
+        "/Library/Application Support/ZeroTier/One/zerotier-one.port",
+        "/Library/Application Support/ZeroTier/One/local.conf",
+        "/Library/Application Support/ZeroTier/One/networks.d/*",
+        "/Library/Application Support/ZeroTier/One/peers.d/*"
       ],
       "module": "tunnels",
       "source_type": "file"

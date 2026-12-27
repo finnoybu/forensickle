@@ -92,7 +92,7 @@ impl Parser for EditorRecentFiles {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Windows, Platform::Linux]
+        &[Platform::Windows, Platform::Macos, Platform::Linux]
     }
 
     fn fields(&self) -> &'static [&'static str] {

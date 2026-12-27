@@ -1,5 +1,6 @@
-//! `virtual_machines` (Linux): the virtual machines libvirt and VirtualBox
-//! keep on the machine, what each could reach on it, and when each ran.
+//! `virtual_machines` (Linux and macOS): the virtual machines libvirt,
+//! VirtualBox and VMware Fusion keep on the machine, what each could reach
+//! on it, and when each ran.
 //! A program run inside a virtual machine is not seen by what watches the
 //! machine it runs on; these files are often what is left to say that it
 //! was there, what it was given, and when it ran.
@@ -17,8 +18,16 @@
 //!   (`VBox.log`) and of VirtualBox's service. Only machines in the usual
 //!   folder (`~/VirtualBox VMs`) are collected; one kept elsewhere is
 //!   named in the list, with `registered`, and its own files are not.
+//!   On a Mac its list and service log are in `~/Library/VirtualBox`.
+//! - VMware Fusion, on a Mac: each machine's settings (`<name>.vmx`), its
+//!   list of snapshots (`.vmsd`) and the logs of its last runs
+//!   (`vmware.log`), from the usual folder (`~/Virtual Machines`); the
+//!   machines on a person's list (`vmInventory`), which names those kept
+//!   elsewhere; Fusion's networks (`networking`), the ports its NAT passes
+//!   in (`nat.conf`) and the addresses its DHCP server gave
+//!   (`/var/db/vmware`).
 //!
-//! By `record`, each with `hypervisor` (`libvirt`, `virtualbox`) and the
+//! By `record`, each with `hypervisor` (`libvirt`, `virtualbox`, `vmware`) and the
 //! `machine` it is about:
 //!   `machine`       `machine_uuid`, `os_type`, `memory_mb`, `cpus`,
 //!                   `description`; for libvirt, the machine `state` and
@@ -45,6 +54,10 @@
 //!   `port_forward`  a port of this machine passed to the virtual one:
 //!                   `protocol`, `host_ip`, `host_port`, `guest_ip`,
 //!                   `guest_port`
+//!   `remote_display` a port of this machine on which Fusion shows the
+//!                   virtual one's screen over VNC: `protocol`, `host_ip`
+//!                   (all of this machine's addresses where none is set)
+//!                   and `host_port`. A password set for it is not given
 //!   `passthrough`   a device of this machine given to the virtual one
 //!                   (USB, PCI): `device`
 //!   `snapshot`      `snapshot`, `time` (when it was taken), `state` (of
@@ -66,7 +79,9 @@
 //!                   (`destroyed`, `shutdown`, `saved`, ...). In
 //!                   VirtualBox's, a line's time is when the log was opened
 //!                   and how long after that the line was written, and a
-//!                   change of the machine's state is in `state`
+//!                   change of the machine's state is in `state`. In
+//!                   Fusion's, `state` is the power state a line says the
+//!                   machine went to (`poweredOn`, `poweredOff`, ...)
 //! Times are UTC epoch ms.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -159,7 +174,7 @@ impl Parser for VirtualMachines {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Linux, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -225,6 +240,34 @@ impl Parser for VirtualMachines {
                     virtualbox_log(source, &text, &mut entries);
                     Ok(())
                 }
+                Kind::FusionMachine => {
+                    fusion_machine(source, &text, &mut entries);
+                    Ok(())
+                }
+                Kind::FusionSnapshots => {
+                    fusion_snapshots(source, &text, &mut entries);
+                    Ok(())
+                }
+                Kind::FusionList => {
+                    fusion_list(source, &text, &mut entries);
+                    Ok(())
+                }
+                Kind::FusionNetworks => {
+                    fusion_networks(source, &text, &mut entries);
+                    Ok(())
+                }
+                Kind::FusionNat => {
+                    fusion_nat(source, &text, &mut entries);
+                    Ok(())
+                }
+                Kind::FusionLeases => {
+                    fusion_leases(source, &text, &mut entries);
+                    Ok(())
+                }
+                Kind::FusionLog => {
+                    fusion_log(source, &text, &mut entries);
+                    Ok(())
+                }
             };
             if let Err(why) = read {
                 let mut entry = start(source, kind.hypervisor(), None);
@@ -276,12 +319,26 @@ enum Kind {
     VirtualBoxList,
     VirtualBoxMachine,
     VirtualBoxLog,
+    FusionMachine,
+    FusionSnapshots,
+    FusionList,
+    FusionNetworks,
+    FusionNat,
+    FusionLeases,
+    FusionLog,
 }
 
 impl Kind {
     fn hypervisor(self) -> &'static str {
         match self {
             Kind::VirtualBoxList | Kind::VirtualBoxMachine | Kind::VirtualBoxLog => "virtualbox",
+            Kind::FusionMachine
+            | Kind::FusionSnapshots
+            | Kind::FusionList
+            | Kind::FusionNetworks
+            | Kind::FusionNat
+            | Kind::FusionLeases
+            | Kind::FusionLog => "vmware",
             _ => "libvirt",
         }
     }
@@ -290,7 +347,21 @@ impl Kind {
 /// What a file is, by where it is.
 fn kind(path: &str) -> Kind {
     let name = file_name(path);
-    if name.starts_with("VirtualBox.xml") {
+    if name.ends_with(".vmx") {
+        Kind::FusionMachine
+    } else if name.ends_with(".vmsd") {
+        Kind::FusionSnapshots
+    } else if name == "vmInventory" {
+        Kind::FusionList
+    } else if name == "networking" {
+        Kind::FusionNetworks
+    } else if name == "nat.conf" {
+        Kind::FusionNat
+    } else if name.starts_with("vmnet-dhcpd-") {
+        Kind::FusionLeases
+    } else if name.starts_with("vmware") && name.ends_with(".log") {
+        Kind::FusionLog
+    } else if name.starts_with("VirtualBox.xml") {
         Kind::VirtualBoxList
     } else if name.ends_with(".vbox") || name.ends_with(".vbox-prev") {
         Kind::VirtualBoxMachine
@@ -1137,6 +1208,408 @@ fn virtualbox_log(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
     }
 }
 
+/// The settings of one of VMware's files, `name = "value"` a line, by
+/// name in the order written.
+fn vmware_settings(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .filter_map(|line| {
+            let (name, value) = line.split_once('=')?;
+            let name = name.trim();
+            if name.is_empty() || name.starts_with('#') {
+                return None;
+            }
+            let value = value.trim();
+            let value = value
+                .strip_prefix('"')
+                .and_then(|rest| rest.strip_suffix('"'))
+                .unwrap_or(value);
+            Some((name.to_string(), value.to_string()))
+        })
+        .collect()
+}
+
+fn truth(value: Option<&String>) -> Option<bool> {
+    match value?.to_ascii_lowercase().as_str() {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }
+}
+
+/// The folder a machine's files are in, without `.vmwarevm`, for a file
+/// that does not name the machine itself.
+fn fusion_folder(path: &str) -> Option<String> {
+    let folder = path.rsplit('/').nth(1)?;
+    Some(
+        folder
+            .strip_suffix(".vmwarevm")
+            .unwrap_or(folder)
+            .to_string(),
+    )
+}
+
+/// `56 4d a0 5e eb 20 2b 43-e7 44 22 ca e6 2a 4c 44` as the usual UUID.
+fn fusion_uuid(written: &str) -> Option<String> {
+    let hex: String = written
+        .chars()
+        .filter(char::is_ascii_hexdigit)
+        .flat_map(char::to_lowercase)
+        .collect();
+    (hex.len() == 32).then(|| {
+        format!(
+            "{}-{}-{}-{}-{}",
+            &hex[..8],
+            &hex[8..12],
+            &hex[12..16],
+            &hex[16..20],
+            &hex[20..]
+        )
+    })
+}
+
+/// A VMware machine's settings: the machine, its disks, adapters, shared
+/// folders and the port its screen is shown on.
+fn fusion_machine(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    let settings: BTreeMap<String, String> = vmware_settings(text).into_iter().collect();
+    let said = |name: &str| settings.get(name).filter(|value| !value.is_empty());
+    let folder = parent(&source.original_path);
+    let machine = said("displayName")
+        .cloned()
+        .or_else(|| fusion_folder(&source.original_path));
+    let begin = |record: &str| {
+        let mut entry = start(source, "vmware", Some(record));
+        set(&mut entry, "machine", machine.clone());
+        entry
+    };
+    let mut entry = begin("machine");
+    set(
+        &mut entry,
+        "machine_uuid",
+        said("uuid.bios").and_then(|uuid| fusion_uuid(uuid)),
+    );
+    set(&mut entry, "os_type", said("guestOS").cloned());
+    set(
+        &mut entry,
+        "memory_mb",
+        said("memsize").and_then(|size| size.parse::<u64>().ok()),
+    );
+    // Processors, where the number is not written, are one.
+    set(
+        &mut entry,
+        "cpus",
+        said("numvcpus").and_then(|count| count.parse::<u64>().ok()),
+    );
+    set(&mut entry, "description", said("annotation").cloned());
+    // Whether it was shut down, and not cut off or left running.
+    set(
+        &mut entry,
+        "state",
+        truth(said("cleanShutdown")).map(|clean| if clean { "shut down" } else { "not shut down" }),
+    );
+    // When it was last told to start or stop, in millionths of a second.
+    set(
+        &mut entry,
+        "time",
+        said("vm.lastPowerRequestTimestamp")
+            .and_then(|stamp| stamp.parse::<i64>().ok())
+            .map(|micros| micros / 1000),
+    );
+    entries.push(Value::Object(entry));
+
+    // What is named before the first dot is a device: `sata0:0`,
+    // `ethernet0`, `sharedFolder0`.
+    let devices: BTreeSet<&str> = settings
+        .keys()
+        .filter_map(|name| name.split_once('.').map(|(device, _)| device))
+        .collect();
+    for device in devices {
+        let of = |what: &str| said(&format!("{device}.{what}"));
+        if truth(of("present")) == Some(false) {
+            continue;
+        }
+        if let (true, Some(file)) = (device.contains(':'), of("fileName")) {
+            let mut entry = begin("disk");
+            entry.insert("disk_path".into(), json!(whole_path(&folder, file)));
+            set(
+                &mut entry,
+                "disk_format",
+                file.rsplit_once('.').map(|(_, kind)| kind.to_lowercase()),
+            );
+            entry.insert("device".into(), json!(device));
+            let kind = of("deviceType").map(|kind| kind.to_lowercase());
+            if kind
+                .as_deref()
+                .is_some_and(|kind| kind.starts_with("cdrom"))
+            {
+                entry.insert("read_only".into(), json!(true));
+            }
+            entries.push(Value::Object(entry));
+        } else if device.starts_with("ethernet") {
+            // An address VMware makes up is written at the first start.
+            let mut entry = begin("adapter");
+            set(
+                &mut entry,
+                "mac",
+                of("address").or_else(|| of("generatedAddress")).cloned(),
+            );
+            // Bridged where the kind of connection is not written.
+            let network = match (of("connectionType"), of("vnet")) {
+                (Some(kind), Some(net)) if kind == "custom" => net.clone(),
+                (Some(kind), _) => kind.clone(),
+                (None, _) => "bridged".to_string(),
+            };
+            entry.insert("network".into(), json!(network));
+            entry.insert("device".into(), json!(device));
+            entries.push(Value::Object(entry));
+        } else if device.starts_with("sharedFolder") {
+            let Some(host) = of("hostPath") else {
+                continue;
+            };
+            let mut entry = begin("shared_folder");
+            entry.insert("host_path".into(), json!(host));
+            set(&mut entry, "guest_name", of("guestName").cloned());
+            set(&mut entry, "writable", truth(of("writeAccess")));
+            entries.push(Value::Object(entry));
+        }
+    }
+    if truth(said("RemoteDisplay.vnc.enabled")) == Some(true) {
+        let mut entry = begin("remote_display");
+        entry.insert("protocol".into(), json!("vnc"));
+        set(&mut entry, "host_ip", said("RemoteDisplay.vnc.ip").cloned());
+        set(
+            &mut entry,
+            "host_port",
+            said("RemoteDisplay.vnc.port").and_then(|port| port.parse::<u64>().ok()),
+        );
+        entries.push(Value::Object(entry));
+    }
+}
+
+/// A VMware machine's list of snapshots.
+fn fusion_snapshots(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    let settings: BTreeMap<String, String> = vmware_settings(text).into_iter().collect();
+    let machine = fusion_folder(&source.original_path);
+    let numbers: BTreeSet<u32> = settings
+        .keys()
+        .filter_map(|name| {
+            name.strip_prefix("snapshot")?
+                .split_once('.')?
+                .0
+                .parse()
+                .ok()
+        })
+        .collect();
+    for number in numbers {
+        let of = |what: &str| {
+            settings
+                .get(&format!("snapshot{number}.{what}"))
+                .filter(|value| !value.is_empty())
+        };
+        let mut entry = start(source, "vmware", Some("snapshot"));
+        set(&mut entry, "machine", machine.clone());
+        set(&mut entry, "snapshot", of("displayName").cloned());
+        set(&mut entry, "description", of("description").cloned());
+        // Millionths of a second since 1970, in two halves of 32 bits; a
+        // half may be written as a negative number.
+        let half = |what: &str| of(what)?.parse::<i64>().ok().map(|half| half & 0xffff_ffff);
+        set(
+            &mut entry,
+            "time",
+            half("createTimeHigh")
+                .zip(half("createTimeLow"))
+                .map(|(high, low)| ((high << 32) | low) / 1000),
+        );
+        // The file that holds the machine as it was then.
+        set(&mut entry, "settings_file", of("filename").cloned());
+        entries.push(Value::Object(entry));
+    }
+}
+
+/// A person's list of VMware machines.
+fn fusion_list(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    let settings: BTreeMap<String, String> = vmware_settings(text).into_iter().collect();
+    for (name, file) in &settings {
+        let Some(item) = name
+            .strip_suffix(".config")
+            .filter(|item| item.starts_with("vmlist"))
+        else {
+            continue;
+        };
+        // An emptied place in the list, or a folder of the list.
+        if file.is_empty() || !file.ends_with(".vmx") {
+            continue;
+        }
+        let of = |what: &str| {
+            settings
+                .get(&format!("{item}.{what}"))
+                .filter(|value| !value.is_empty())
+        };
+        let mut entry = start(source, "vmware", Some("registration"));
+        set(&mut entry, "machine", of("DisplayName").cloned());
+        set(
+            &mut entry,
+            "machine_uuid",
+            of("UUID").and_then(|uuid| fusion_uuid(uuid)),
+        );
+        entry.insert("settings_file".into(), json!(file));
+        entries.push(Value::Object(entry));
+    }
+}
+
+/// VMware's networks: `answer VNET_8_NAT yes` and the like.
+fn fusion_networks(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    let mut networks: BTreeMap<u32, BTreeMap<&str, &str>> = BTreeMap::new();
+    for line in text.lines() {
+        let mut words = line.split_whitespace();
+        let (Some("answer"), Some(name), Some(value)) = (words.next(), words.next(), words.next())
+        else {
+            continue;
+        };
+        let Some((number, what)) = name
+            .strip_prefix("VNET_")
+            .and_then(|rest| rest.split_once('_'))
+        else {
+            continue;
+        };
+        if let Ok(number) = number.parse() {
+            networks.entry(number).or_default().insert(what, value);
+        }
+    }
+    for (number, said) in networks {
+        let mut entry = start(source, "vmware", Some("network"));
+        entry.insert("network".into(), json!(format!("vmnet{number}")));
+        if said.get("VIRTUAL_ADAPTER") == Some(&"yes") {
+            entry.insert("bridge".into(), json!(format!("vmnet{number}")));
+        }
+        let mode = if said.get("NAT") == Some(&"yes") {
+            "nat"
+        } else if said.contains_key("HOSTONLY_SUBNET") {
+            "hostonly"
+        } else {
+            "bridged"
+        };
+        entry.insert("forward_mode".into(), json!(mode));
+        set(
+            &mut entry,
+            "address_range",
+            said.get("HOSTONLY_SUBNET")
+                .map(|subnet| match said.get("HOSTONLY_NETMASK") {
+                    Some(mask) => format!("{subnet}/{mask}"),
+                    None => subnet.to_string(),
+                }),
+        );
+        entries.push(Value::Object(entry));
+    }
+}
+
+/// The ports VMware's NAT passes in: `8080 = 192.0.2.5:80` under
+/// `[incomingtcp]` or `[incomingudp]`.
+fn fusion_nat(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    // `<vmnet8>/nat.conf`.
+    let network = source.original_path.rsplit('/').nth(1).map(str::to_string);
+    let mut protocol = None;
+    for (at, line) in text.lines().enumerate() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            protocol = match line {
+                "[incomingtcp]" => Some("tcp"),
+                "[incomingudp]" => Some("udp"),
+                _ => None,
+            };
+            continue;
+        }
+        let (Some(protocol), Some((port, to))) = (protocol, line.split_once('=')) else {
+            continue;
+        };
+        let (Ok(port), Some((guest, guest_port))) =
+            (port.trim().parse::<u64>(), to.trim().rsplit_once(':'))
+        else {
+            continue;
+        };
+        let mut entry = start(source, "vmware", Some("port_forward"));
+        set(&mut entry, "network", network.clone());
+        entry.insert("protocol".into(), json!(protocol));
+        entry.insert("host_port".into(), json!(port));
+        entry.insert("guest_ip".into(), json!(guest));
+        set(&mut entry, "guest_port", guest_port.parse::<u64>().ok());
+        entry.insert("line".into(), json!(at + 1));
+        entry.insert("text".into(), json!(line));
+        entries.push(Value::Object(entry));
+    }
+}
+
+/// The addresses VMware's DHCP server gave, as `dhcpd` writes them:
+/// `lease 192.0.2.5 { ends 5 2024/03/01 09:30:00; ... }`. A lease given
+/// again is written again, so an address can be there more than once.
+fn fusion_leases(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    // `vmnet-dhcpd-vmnet8.leases`.
+    let network = file_name(&source.original_path)
+        .strip_prefix("vmnet-dhcpd-")
+        .and_then(|rest| rest.split('.').next())
+        .map(str::to_string);
+    let mut lease: Option<Map<String, Value>> = None;
+    for (at, line) in text.lines().enumerate() {
+        let line = line.trim().trim_end_matches(';');
+        if let Some(address) = line
+            .strip_prefix("lease ")
+            .and_then(|rest| rest.strip_suffix('{'))
+        {
+            let mut entry = start(source, "vmware", Some("lease"));
+            set(&mut entry, "network", network.clone());
+            entry.insert("ip_address".into(), json!(address.trim()));
+            entry.insert("line".into(), json!(at + 1));
+            lease = Some(entry);
+        } else if line == "}" {
+            entries.extend(lease.take().map(Value::Object));
+        } else if let Some(entry) = lease.as_mut() {
+            if let Some(mac) = line.strip_prefix("hardware ethernet ") {
+                entry.insert("mac".into(), json!(mac));
+            } else if let Some(name) = line.strip_prefix("client-hostname ") {
+                entry.insert("guest_name".into(), json!(name.trim_matches('"')));
+            } else if let Some(ends) = line.strip_prefix("ends ") {
+                // The day of the week, then the day and time, in UTC.
+                let stamp = ends.split_once(' ').map_or(ends, |(_, stamp)| stamp);
+                set(
+                    entry,
+                    "expires",
+                    crate::wer::iso_time(&format!(
+                        "{}Z",
+                        stamp.replace('/', "-").replace(' ', "T")
+                    )),
+                );
+                entry.insert("time_text".into(), json!(stamp));
+            }
+        }
+    }
+}
+
+/// A VMware machine's log: an entry for each line, with its time, and
+/// the power state where the line says the machine went to one.
+fn fusion_log(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    let machine = fusion_folder(&source.original_path);
+    for (at, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let mut entry = start(source, "vmware", Some("log"));
+        set(&mut entry, "machine", machine.clone());
+        entry.insert("line".into(), json!(at + 1));
+        let stamp = line.split(' ').next().unwrap_or_default();
+        if let Some(time) = crate::wer::iso_time(stamp) {
+            entry.insert("time".into(), json!(time));
+            entry.insert("time_text".into(), json!(stamp));
+        }
+        set(
+            &mut entry,
+            "state",
+            line.split_once("Transitioned vmx/execState/val to ")
+                .map(|(_, state)| state.trim().to_string()),
+        );
+        entry.insert("text".into(), json!(line));
+        entries.push(Value::Object(entry));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1449,5 +1922,198 @@ no time here\n";
             "00:00:00.000100 Log opened 2024-03-01T09:30:00Z\n",
         )]);
         assert_eq!(service[0]["machine"], Value::Null);
+    }
+    #[test]
+    fn vmware_machines_are_read_from_their_settings_snapshots_and_logs() {
+        let vmx = "\
+.encoding = \"UTF-8\"
+displayName = \"Example Lab\"
+annotation = \"For tests\"
+guestOS = \"other-64\"
+memsize = \"2048\"
+numvcpus = \"2\"
+uuid.bios = \"56 4d 00 11 22 33 44 55-66 77 88 99 aa bb cc dd\"
+sata0:0.present = \"TRUE\"
+sata0:0.fileName = \"example-000001.vmdk\"
+sata0:1.present = \"TRUE\"
+sata0:1.deviceType = \"cdrom-image\"
+sata0:1.fileName = \"/Users/ada/Downloads/install.iso\"
+sata0:2.present = \"FALSE\"
+sata0:2.fileName = \"gone.vmdk\"
+ethernet0.present = \"TRUE\"
+ethernet0.connectionType = \"nat\"
+ethernet0.generatedAddress = \"00:0c:29:00:00:01\"
+ethernet1.present = \"TRUE\"
+ethernet1.connectionType = \"custom\"
+ethernet1.vnet = \"vmnet3\"
+ethernet1.address = \"00:50:56:00:00:02\"
+sharedFolder0.present = \"TRUE\"
+sharedFolder0.hostPath = \"/Users/ada/Shared\"
+sharedFolder0.guestName = \"shared\"
+sharedFolder0.writeAccess = \"FALSE\"
+RemoteDisplay.vnc.enabled = \"TRUE\"
+RemoteDisplay.vnc.port = \"5901\"
+RemoteDisplay.vnc.password = \"not-to-be-given\"
+cleanShutdown = \"FALSE\"
+vm.lastPowerRequestTimestamp = \"1709285400123456\"
+";
+        let vmsd = "\
+snapshot.lastUID = \"1\"
+snapshot0.uid = \"1\"
+snapshot0.filename = \"example-Snapshot1.vmsn\"
+snapshot0.displayName = \"Before the change\"
+snapshot0.description = \"\"
+snapshot0.createTimeHigh = \"397975\"
+snapshot0.createTimeLow = \"-1933194944\"
+snapshot0.disk0.fileName = \"example.vmdk\"
+snapshot.numSnapshots = \"1\"
+";
+        let log = "2024-03-01T09:30:00.123Z -INFO vmware-vmx 5016 [x threadName=\"vmx\"] Log for VMware\n\
+2024-03-01T09:30:01.000Z -INFO vmware-vmx 5016 [x threadName=\"vcpu-0\"] Transitioned vmx/execState/val to poweredOn\n";
+        let folder = "/Users/ada/Virtual Machines.localized/example.vmwarevm";
+        let entries = read(&[
+            (&format!("{folder}/example.vmx"), vmx),
+            (&format!("{folder}/example.vmsd"), vmsd),
+            (&format!("{folder}/vmware.log"), log),
+        ]);
+        assert!(entries.iter().all(|entry| entry["hypervisor"] == "vmware"));
+        assert!(!entries
+            .iter()
+            .any(|entry| entry.to_string().contains("not-to-be-given")));
+        let of = |record: &str| -> Vec<&Value> {
+            entries.iter().filter(|e| e["record"] == record).collect()
+        };
+        let machine = of("machine")[0];
+        assert_eq!(machine["machine"], "Example Lab");
+        assert_eq!(
+            machine["machine_uuid"],
+            "564d0011-2233-4455-6677-8899aabbccdd"
+        );
+        assert_eq!(machine["memory_mb"], 2048);
+        assert_eq!(machine["cpus"], 2);
+        assert_eq!(machine["description"], "For tests");
+        assert_eq!(machine["state"], "not shut down");
+        assert_eq!(machine["time"], 1_709_285_400_123_i64);
+        let disks = of("disk");
+        assert_eq!(disks.len(), 2);
+        assert_eq!(
+            disks[0]["disk_path"],
+            format!("{folder}/example-000001.vmdk")
+        );
+        assert_eq!(disks[0]["device"], "sata0:0");
+        assert_eq!(disks[0]["read_only"], Value::Null);
+        assert_eq!(disks[1]["disk_path"], "/Users/ada/Downloads/install.iso");
+        assert_eq!(disks[1]["read_only"], true);
+        let adapters = of("adapter");
+        assert_eq!(
+            (&adapters[0]["mac"], &adapters[0]["network"]),
+            (&json!("00:0c:29:00:00:01"), &json!("nat"))
+        );
+        assert_eq!(
+            (&adapters[1]["mac"], &adapters[1]["network"]),
+            (&json!("00:50:56:00:00:02"), &json!("vmnet3"))
+        );
+        let folder_shared = of("shared_folder")[0];
+        assert_eq!(folder_shared["host_path"], "/Users/ada/Shared");
+        assert_eq!(folder_shared["guest_name"], "shared");
+        assert_eq!(folder_shared["writable"], false);
+        let display = of("remote_display")[0];
+        assert_eq!(display["host_port"], 5901);
+        assert_eq!(display["host_ip"], Value::Null);
+        let snapshot = of("snapshot")[0];
+        assert_eq!(snapshot["machine"], "example");
+        assert_eq!(snapshot["snapshot"], "Before the change");
+        assert_eq!(snapshot["settings_file"], "example-Snapshot1.vmsn");
+        // 397975 * 2^32 + (2^32 - 1933194944) millionths of a second.
+        assert_eq!(snapshot["time"], 1_709_291_971_397_i64);
+        let lines = of("log");
+        assert_eq!(lines.len(), 2);
+        assert_eq!(lines[0]["time"], 1_709_285_400_123_i64);
+        assert_eq!(lines[0]["state"], Value::Null);
+        assert_eq!(lines[1]["state"], "poweredOn");
+        assert_eq!(lines[1]["machine"], "example");
+    }
+
+    #[test]
+    fn vmwares_list_networks_forwarded_ports_and_leases_are_read() {
+        let list = "\
+.encoding = \"UTF-8\"
+vmlist1.config = \"/Volumes/Data/machines/example.vmwarevm/example.vmx\"
+vmlist1.DisplayName = \"Example Lab\"
+vmlist1.UUID = \"56 4d 00 11 22 33 44 55-66 77 88 99 aa bb cc dd\"
+vmlist2.config = \"\"
+vmlist3.config = \"folder1\"
+index.count = \"0\"
+";
+        let networking = "VERSION=1,0\nanswer VNET_1_DHCP yes\nanswer VNET_1_HOSTONLY_NETMASK 255.255.255.0\nanswer VNET_1_HOSTONLY_SUBNET 192.0.2.0\nanswer VNET_1_VIRTUAL_ADAPTER yes\nanswer VNET_8_HOSTONLY_NETMASK 255.255.255.0\nanswer VNET_8_HOSTONLY_SUBNET 198.51.100.0\nanswer VNET_8_NAT yes\nanswer VNET_8_VIRTUAL_ADAPTER yes\n";
+        let nat = "[host]\nip = 198.51.100.2\n[incomingtcp]\n# 8080 = 198.51.100.9:80\n8022 = 198.51.100.128:22\n[incomingudp]\n5353 = 198.51.100.128:53\n";
+        let leases = "# All times in this file are in UTC\nlease 198.51.100.128 {\n\tstarts 5 2024/03/01 09:00:00;\n\tends 5 2024/03/01 09:30:00;\n\thardware ethernet 00:0c:29:00:00:01;\n\tclient-hostname \"example-guest\";\n}\nlease 198.51.100.129 {\n\tends 5 2024/03/01 10:30:00;\n\thardware ethernet 00:0c:29:00:00:09;\n}\n";
+        let vmx = "displayName = \"Example Lab\"\nethernet0.present = \"TRUE\"\nethernet0.generatedAddress = \"00:0C:29:00:00:01\"\n";
+        let entries = read(&[
+            (
+                "/Users/ada/Library/Application Support/VMware Fusion/vmInventory",
+                list,
+            ),
+            ("/Library/Preferences/VMware Fusion/networking", networking),
+            ("/Library/Preferences/VMware Fusion/vmnet8/nat.conf", nat),
+            ("/var/db/vmware/vmnet-dhcpd-vmnet8.leases", leases),
+            (
+                "/Users/ada/Virtual Machines.localized/example.vmwarevm/example.vmx",
+                vmx,
+            ),
+        ]);
+        let of = |record: &str| -> Vec<&Value> {
+            entries.iter().filter(|e| e["record"] == record).collect()
+        };
+        let listed = of("registration");
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0]["machine"], "Example Lab");
+        assert_eq!(
+            listed[0]["settings_file"],
+            "/Volumes/Data/machines/example.vmwarevm/example.vmx"
+        );
+        let networks = of("network");
+        assert_eq!(networks.len(), 2);
+        assert_eq!(
+            (
+                &networks[0]["network"],
+                &networks[0]["forward_mode"],
+                &networks[0]["address_range"]
+            ),
+            (
+                &json!("vmnet1"),
+                &json!("hostonly"),
+                &json!("192.0.2.0/255.255.255.0")
+            )
+        );
+        assert_eq!(networks[1]["forward_mode"], "nat");
+        let ports = of("port_forward");
+        assert_eq!(ports.len(), 2);
+        assert_eq!(
+            (
+                &ports[0]["protocol"],
+                &ports[0]["host_port"],
+                &ports[0]["guest_ip"],
+                &ports[0]["guest_port"],
+                &ports[0]["network"]
+            ),
+            (
+                &json!("tcp"),
+                &json!(8022),
+                &json!("198.51.100.128"),
+                &json!(22),
+                &json!("vmnet8")
+            )
+        );
+        assert_eq!(ports[1]["protocol"], "udp");
+        let given = of("lease");
+        assert_eq!(given.len(), 2);
+        assert_eq!(given[0]["ip_address"], "198.51.100.128");
+        assert_eq!(given[0]["expires"], 1_709_285_400_000_i64);
+        assert_eq!(given[0]["guest_name"], "example-guest");
+        // The address is the adapter's of the machine read beside it.
+        assert_eq!(given[0]["machine"], "Example Lab");
+        assert_eq!(given[1]["machine"], Value::Null);
+        assert_eq!(given[1]["network"], "vmnet8");
     }
 }

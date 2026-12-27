@@ -106,7 +106,8 @@ fn shown(value: Option<&Value>) -> Option<String> {
 }
 
 fn tool_of(path: &str) -> Option<&'static str> {
-    if path.contains("/rustdesk/") || path.contains("/RustDesk/") {
+    // On a Mac its settings are in `com.carriez.RustDesk`.
+    if path.contains("/rustdesk/") || path.contains("RustDesk/") {
         Some("rustdesk")
     } else if path.starts_with("/usr/NX/") || path.contains("/.nx/") {
         Some("nomachine")
@@ -631,7 +632,7 @@ impl Parser for RemoteDesktopTools {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Linux, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {

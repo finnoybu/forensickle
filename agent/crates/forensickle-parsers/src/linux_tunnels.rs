@@ -128,7 +128,7 @@ fn tool_of(path: &str) -> Option<&'static str> {
         Some("tailscale")
     } else if path.starts_with("/etc/wireguard/") {
         Some("wireguard")
-    } else if path.contains("/zerotier-one/") {
+    } else if path.contains("/zerotier-one/") || path.contains("/ZeroTier/One/") {
         Some("zerotier")
     } else {
         None
@@ -684,7 +684,7 @@ impl Parser for Tunnels {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Linux, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {

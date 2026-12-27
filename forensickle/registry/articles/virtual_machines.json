@@ -1,9 +1,10 @@
 {
   "artifact_id": "virtual_machines",
-  "summary": "The virtual machines kept on this Linux machine by libvirt and VirtualBox: what each was given, what it could reach on the real machine, and when it ran.",
+  "summary": "The virtual machines kept on this machine by libvirt, VirtualBox and, on a Mac, VMware Fusion: what each was given, what it could reach on the real machine, and when it ran.",
   "what": [
     "A virtual machine is a whole computer run as a program inside another one. On Linux, two common tools for this are libvirt, which usually runs machines through a program called QEMU, and VirtualBox. Both keep settings files for each virtual machine and logs of each time one ran.",
-    "Forensickle reads those files and gives you one row for each thing they describe. The `record` column says which: the machine itself, one of its disks, a folder of the real machine it could reach, a network adapter, a forwarded port, a device handed to it, a snapshot, a network, an address it was given, or a line of a log. Nothing is started or run to get this."
+    "Forensickle reads those files and gives you one row for each thing they describe. The `record` column says which: the machine itself, one of its disks, a folder of the real machine it could reach, a network adapter, a forwarded port, a device handed to it, a snapshot, a network, an address it was given, or a line of a log. Nothing is started or run to get this.",
+    "On a Mac, VMware Fusion's machines are read too. Each is a folder that holds its settings, its list of snapshots and the logs of its last runs. Fusion also keeps a list of the machines a person has opened, its own networks with the addresses it gave out, and the ports it passes in to a machine."
   ],
   "why": [
     "What happens inside a virtual machine is mostly invisible to the machine it runs on. Programs run there do not show up in the usual records. These settings and logs are often all that is left to say a virtual machine existed, what it was given and when it ran.",
@@ -14,6 +15,8 @@
     "For VirtualBox, only machines in the usual folder, `~/VirtualBox VMs`, have their own files read. One kept elsewhere is still named, as a `registration` row.",
     "A VirtualBox machine with `registered` false was taken off its owner's list and left on disk.",
     "A `lease` or `log` row can belong to a machine libvirt no longer has. Its log outlives it.",
-    "VirtualBox network adapters that are switched off are not listed, and nor are the port forwarding rules VirtualBox keeps for a mode an adapter is not using."
+    "VirtualBox network adapters that are switched off are not listed, and nor are the port forwarding rules VirtualBox keeps for a mode an adapter is not using.",
+    "For Fusion, only machines in the usual folder, `Virtual Machines` in a person's home, are collected. One kept elsewhere is named in the person's list where Fusion has it there, with the place of its settings file, and its own files are not read. A machine started from the command line and never opened in Fusion is in neither.",
+    "A `remote_display` row means Fusion was set to show that machine's screen over VNC on a port of this machine. A password set for it is not given."
   ]
 }

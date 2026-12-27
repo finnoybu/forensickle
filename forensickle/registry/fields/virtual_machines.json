@@ -1,6 +1,6 @@
 {
   "artifact_id": "virtual_machines",
-  "row": "One row for each thing libvirt or VirtualBox keeps about a virtual machine: the machine itself, a disk, a shared folder, a network adapter, a forwarded port, a device given to it, a snapshot, a network, an address given, or a line of a log.",
+  "row": "One row for each thing libvirt, VirtualBox or VMware Fusion keeps about a virtual machine: the machine itself, a disk, a shared folder, a network adapter, a forwarded port, a port its screen is shown on, a device given to it, a snapshot, a network, an address given, or a line of a log.",
   "columns": {
     "path": {
       "description": "The full path of the settings, status or log file the row was read from.",
@@ -23,11 +23,11 @@
       "example": "2048"
     },
     "record": {
-      "description": "What the row is: `machine`, `disk`, `saved_state`, `shared_folder`, `adapter`, `port_forward`, `passthrough`, `snapshot`, `registration`, `network`, `lease` or `log`.",
+      "description": "What the row is: `machine`, `disk`, `saved_state`, `shared_folder`, `adapter`, `port_forward`, `passthrough`, `snapshot`, `registration`, `network`, `lease` or `log`. For Fusion also `remote_display`, a port of this machine on which the virtual machine's screen is shown over VNC.",
       "example": "disk"
     },
     "hypervisor": {
-      "description": "`libvirt` or `virtualbox`.",
+      "description": "`libvirt` or `virtualbox`. `vmware` for VMware Fusion.",
       "example": "libvirt"
     },
     "machine": {
@@ -59,7 +59,7 @@
       "example": "2"
     },
     "state": {
-      "description": "The machine's state, as the file gives it: of a libvirt machine now, of a machine when a snapshot was taken, or in a `log` row `starting`, `shutting down` or the state VirtualBox changed to. A running libvirt machine has a second `machine` row, read from /run/libvirt/qemu, that holds its state and process; its settings are on the other row.",
+      "description": "The machine's state, as the file gives it: of a libvirt machine now, of a machine when a snapshot was taken, or in a `log` row `starting`, `shutting down` or the state VirtualBox changed to. A running libvirt machine has a second `machine` row, read from /run/libvirt/qemu, that holds its state and process; its settings are on the other row. For a Fusion machine, `shut down` or `not shut down` as its settings say it was left; in Fusion's log, the power state a line says the machine went to.",
       "example": "running"
     },
     "reason": {

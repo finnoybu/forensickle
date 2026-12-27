@@ -51,7 +51,7 @@ Each item is one of:
 | Velociraptor's exchange, macOS artifacts (27) | 19 | 0 | 0 | 3 | 5 |
 | mac_apt plugins for macOS (58) | 53 | 0 | 0 | 5 | 0 |
 | osquery tables that a Mac has (158) | 91 | 0 | 3 | 34 | 30 |
-| UAC artifacts for macOS (231) | 89 | 1 | 2 | 117 | 22 |
+| UAC artifacts for macOS (231) | 97 | 1 | 2 | 109 | 22 |
 | Aftermath modules (33) | 27 | 0 | 0 | 3 | 3 |
 | APOLLO databases a Mac has (14) | 14 | 0 | 0 | 0 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 89 | 1 | 1 | 96 | 14 |
@@ -712,7 +712,8 @@ a pattern.
 | `files/applications/spotlight` | Covered: `spotlight_store` |
 | `files/system/findmy` | Not covered: what the system keeps of what was done |
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
-| `files/logs/macos`, `files/logs/wazuh`, `files/logs/apache`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs |
+| `files/logs/apache` | Covered: `web_server_logs` (since 2026-12-27), the logs of the Apache that comes with macOS, under `/var/log/apache2` |
+| `files/logs/macos`, `files/logs/wazuh`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs. nginx and Tomcat on a Mac come from Homebrew, which no longer installs on an Intel Mac, so their logs could not be made on the test machine |
 | `files/ssh/authorized_keys`, `files/ssh/known_hosts`, `files/ssh/config` | Covered: `authorized_keys`, `known_hosts`, `ssh_config` |
 | `files/ssh/public_keys` | Covered: `ssh_keys` |
 | `files/ssh/environment`, `files/ssh/rc`, `files/system/rhosts`, `system/sshd` | Not covered: SSH |
@@ -724,8 +725,11 @@ a pattern.
 | `files/applications/itunes_backup` | Covered in part: `device_backups` reads what describes each backup and does not collect the backup |
 | `files/applications/slack`, `files/applications/discord`, `files/applications/signal`, `files/applications/telegram`, `files/applications/whatsapp`, `files/applications/viber`, `files/applications/skype`, `files/applications/facebook_messenger`, `files/applications/microsoft_teams`, `files/applications/thunderbird` | Not covered: messaging and mail |
 | `files/applications/box`, `files/applications/synology_drive`, `files/applications/qnap_qsync`, `files/applications/rclone`, `files/applications/aspera_connect`, `files/applications/filezilla` | Not covered: file transfer and sync |
-| `files/applications/screenconnect`, `files/applications/splashtop`, `files/applications/nomachine`, `files/applications/rustdesk`, `files/applications/meshagent`, `files/applications/thinlinc`, `files/applications/vnc`, `files/applications/ngrok`, `files/applications/cloudflared`, `files/applications/zerotier` | Not covered: remote access and tunnels |
-| `files/applications/vscode`, `files/applications/jenkins`, `files/applications/steam`, `files/applications/google_earth`, `files/applications/wps_office_mru`, `files/applications/libreoffice_mru` | Not covered: other programs |
+| `files/applications/rustdesk` | Covered: `remote_desktop_tools` (since 2026-12-27), its settings and logs under each person's `Library` |
+| `files/applications/ngrok`, `files/applications/cloudflared`, `files/applications/zerotier` | Covered: `tunnels` (since 2026-12-27) |
+| `files/applications/screenconnect`, `files/applications/splashtop`, `files/applications/nomachine`, `files/applications/meshagent`, `files/applications/thinlinc`, `files/applications/vnc` | Not covered: remote access. A Mac's own screen sharing is in `remote_management` |
+| `files/applications/vscode`, `files/applications/libreoffice_mru` | Covered: `editor_recent_files` (since 2026-12-27) |
+| `files/applications/jenkins`, `files/applications/steam`, `files/applications/google_earth`, `files/applications/wps_office_mru` | Not covered: other programs |
 | `network/scutil`, `network/macos_network_preferences` | Covered: `dns_resolvers`, `dns_config` |
 | `network/wg`, `network/showmount`, `network/nfsstat`, `network/tailscale`, `network/zerotier-cli` | Not covered: network settings and state |
 | `system/who` | Covered: `utmpx` |
@@ -733,7 +737,8 @@ a pattern.
 | `system/sudo_lectured` | Not covered: who has used `sudo` |
 | `hardware/nvram`, `hardware/ioreg`, `hardware/dmesg`, `hardware/systemstats`, `system/system_profiler`, `system/sysctl`, `system/ulimit`, `system/tmutil`, `storage/zfs`, `storage/zpool` | Not covered: hardware, kernel settings and backups |
 | `packages/brew`, `packages/pip` | Covered: `software_packages`, from each tool's own record. Of Python, the distributions in the folders shared by all projects |
-| `packages/lsappinfo`, `packages/softwareupdate`, `packages/cargo`, `containers/docker`, `vms/virtualbox`, `system/socket_files` | Not covered: what is installed and running besides processes |
+| `vms/virtualbox` | Covered: `virtual_machines` (since 2026-12-27), from VirtualBox's files and not its command, with VMware Fusion's machines beside them |
+| `packages/lsappinfo`, `packages/softwareupdate`, `packages/cargo`, `containers/docker`, `system/socket_files` | Not covered: what is installed and running besides processes |
 | `system/suid`, `system/sgid` | Covered in part: `setuid_programs`, in the folders programs are kept in and each user's own. UAC looks through the whole disk |
 | `bodyfile/bodyfile`, `hash_executables/hash_executables` | Covered: `file_listing` (2026-12-20), every file and folder of the machine's own volumes with its times, owner, mode and flags, and the hashes of every program by its first bytes, in the full profile. UAC's bodyfile form is not written yet |
 
