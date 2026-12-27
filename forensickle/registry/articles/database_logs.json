@@ -1,6 +1,6 @@
 {
   "artifact_id": "database_logs",
-  "summary": "What a Linux database server wrote of who connected, what was refused, and what was run.",
+  "summary": "What a database server on this machine wrote of who connected, what was refused, and what was run.",
   "what": [
     "MySQL and MariaDB keep an error log, and where they are set to, a general query log of every connection and statement and a slow query log of the statements that took too long. PostgreSQL, MongoDB, Redis and Valkey each keep one server log.",
     "Forensickle reads each record of each log, the rotated and compressed ones included, and gives who, from where, to which database, the statement and what it cost, each in a column of its own."

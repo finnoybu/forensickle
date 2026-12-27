@@ -315,6 +315,7 @@ const MACOS_STANDARD_EXTRA: &[&str] = &[
     "remote_desktop_tools",
     "virtual_machines",
     "web_server_logs",
+    "database_logs",
     "editor_recent_files",
     "ssh_keys",
     "shares",

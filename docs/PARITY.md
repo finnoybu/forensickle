@@ -2851,9 +2851,24 @@ then one collection of the five artifacts.
   Visual Studio Code the folder opened, the window, the file opened and
   the one left open.
 
-Not added on macOS, and why: `database_logs` and nginx's logs (on a Mac
-these servers come from Homebrew, which no longer installs on an Intel
-Mac, so no log could be made there); NoMachine and MeshCentral's agent
+On an Apple silicon Mac with macOS 27, MySQL, PostgreSQL, Redis and nginx
+installed with Homebrew (which no longer installs on an Intel Mac), each
+started once, used and stopped:
+
+- `database_logs`: every line of the three logs, 86 of MySQL's error
+  log, 16 of PostgreSQL's and 81 of Redis's, with no line unread. The
+  2 sign-ins MySQL refused have their user and client; PostgreSQL's
+  refused role, missing database and failed query are there with their
+  level. PostgreSQL writes its times with a zone's short name there,
+  and Redis with none, so those lines have the time as written and no
+  time in UTC, as on Linux.
+- `web_server_logs`: nginx's 4 requests, each with its status, referer
+  and user agent, and the 3 lines of its error log.
+
+Not added on macOS, and why: MongoDB's log (Homebrew would not load its
+maker's tap without it being marked as trusted, and it was left so);
+the paths Homebrew used on Intel Macs, under `/usr/local`, which were
+not seen; NoMachine and MeshCentral's agent
 (not installed); Tailscale, WireGuard and VS Code's Remote Tunnels (not
 set up, so their files were not seen); `vnc_config` (a Mac's own screen
 sharing is in `remote_management`); `docker_containers` (on a Mac the

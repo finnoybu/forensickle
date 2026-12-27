@@ -51,7 +51,7 @@ Each item is one of:
 | Velociraptor's exchange, macOS artifacts (27) | 19 | 0 | 0 | 3 | 5 |
 | mac_apt plugins for macOS (58) | 53 | 0 | 0 | 5 | 0 |
 | osquery tables that a Mac has (158) | 91 | 0 | 3 | 34 | 30 |
-| UAC artifacts for macOS (231) | 97 | 1 | 2 | 109 | 22 |
+| UAC artifacts for macOS (231) | 98 | 1 | 2 | 108 | 22 |
 | Aftermath modules (33) | 27 | 0 | 0 | 3 | 3 |
 | APOLLO databases a Mac has (14) | 14 | 0 | 0 | 0 | 0 |
 | ForensicArtifacts definitions for macOS (201) | 89 | 1 | 1 | 96 | 14 |
@@ -713,7 +713,8 @@ a pattern.
 | `files/system/findmy` | Not covered: what the system keeps of what was done |
 | `files/system/macos_keychain_devicelist`, `files/system/recovery_account_info`, `files/system/library_preferences`, `files/system/etc`, `files/system/var_spool`, `files/system/tmp`, `files/system/var_tmp` | Not covered: accounts' other files, every preference file, and the folders `/etc`, `/var/spool` and the temporary folders taken whole |
 | `files/logs/apache` | Covered: `web_server_logs` (since 2026-12-27), the logs of the Apache that comes with macOS, under `/var/log/apache2` |
-| `files/logs/macos`, `files/logs/wazuh`, `files/logs/nginx`, `files/logs/tomcat` | Not covered: other logs. nginx and Tomcat on a Mac come from Homebrew, which no longer installs on an Intel Mac, so their logs could not be made on the test machine |
+| `files/logs/nginx` | Covered: `web_server_logs` (since 2026-12-27), where Homebrew puts them on an Apple silicon Mac, `/opt/homebrew/var/log/nginx` |
+| `files/logs/macos`, `files/logs/wazuh`, `files/logs/tomcat` | Not covered: other logs |
 | `files/ssh/authorized_keys`, `files/ssh/known_hosts`, `files/ssh/config` | Covered: `authorized_keys`, `known_hosts`, `ssh_config` |
 | `files/ssh/public_keys` | Covered: `ssh_keys` |
 | `files/ssh/environment`, `files/ssh/rc`, `files/system/rhosts`, `system/sshd` | Not covered: SSH |

@@ -817,7 +817,7 @@ impl Parser for DatabaseLogs {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Linux, Platform::Macos]
     }
 
     fn fields(&self) -> &'static [&'static str] {
