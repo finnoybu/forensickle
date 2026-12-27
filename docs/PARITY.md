@@ -2761,8 +2761,8 @@ Where the two differ, and which is right:
   /proc/<pid>/exe` gives the agent's value.
 - **A user's crontab.** For `17 3 * * * /bin/true # comment`
   Velociraptor reads the command as the user and the comment as the
-  command, as it does for every file under the spool, which has no user
-  column. The agent gives the command.
+  command; a file under the spool has no user column. The agent gives
+  the command.
 - **Package versions.** Velociraptor gives `1.28` for seven GStreamer
   packages whose version is `1.28.2-1ubuntu0.6` and the like, and for
   one package a line of its description as its name. `dpkg-query`
