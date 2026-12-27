@@ -1,7 +1,8 @@
-//! systemd's unit files on Linux: `systemd_services` (`*.service`, and
-//! the `*.socket` and `*.path` that start a service when something
-//! connects or a file appears) and `systemd_timers` (`*.timer`), read the
-//! same way, one entry for each setting.
+//! systemd's unit files on Linux: `systemd_services` (`*.service`, the
+//! `*.socket` and `*.path` that start a service when something connects
+//! or a file appears, and the `*.mount`, `*.automount`, `*.swap`,
+//! `*.target`, `*.slice` and `*.scope` beside them) and `systemd_timers`
+//! (`*.timer`), read the same way, one entry for each setting.
 //!
 //! A unit is made of more than its own file. A file in a folder named
 //! after it with `.d` (`ssh.service.d/override.conf`) changes it: a
@@ -14,7 +15,8 @@
 //! Fields:
 //!   unit        the unit the file is for (`ssh.service`); for a drop-in,
 //!               the unit it changes, or `service` for all of them
-//!   unit_type   `service`, `socket`, `path` or `timer`
+//!   unit_type   `service`, `socket`, `path`, `mount`, `automount`, `swap`,
+//!               `target`, `slice`, `scope` or `timer`
 //!   role        `unit` (the unit's own file), `drop_in`, or `wants`,
 //!               `requires` or `upholds` (a link that enables it)
 //!   started_with
@@ -332,6 +334,71 @@ mod tests {
         assert_eq!(entries[1]["unit"], "service");
         assert_eq!(entries[1]["unit_type"], "service");
         assert_eq!(entries[1]["role"], "drop_in");
+    }
+
+    #[test]
+    fn mounts_targets_and_slices_are_read_as_units_too() {
+        let mount = "[Mount]\nWhat=//files.example/share\nWhere=/mnt/share\nType=cifs\n";
+        let entries = SystemdServices
+            .parse(&[
+                source("/etc/systemd/system/mnt-share.mount", mount),
+                source(
+                    "/etc/systemd/system/multi-user.target.wants/mnt-share.mount",
+                    mount,
+                ),
+                source(
+                    "/etc/systemd/system/mnt-share.automount",
+                    "[Automount]\nWhere=/mnt/share\n",
+                ),
+                source(
+                    "/etc/systemd/system/example.target",
+                    "[Unit]\nRequires=example.service\n",
+                ),
+                source(
+                    "/etc/systemd/system/example.slice",
+                    "[Slice]\nMemoryMax=1G\n",
+                ),
+                source(
+                    "/etc/systemd/system/slice.d/limit.conf",
+                    "[Slice]\nCPUQuota=50%\n",
+                ),
+                source(
+                    "/run/systemd/transient/run-r1.scope",
+                    "[Scope]\nSlice=example.slice\n",
+                ),
+                source(
+                    "/etc/systemd/system/dev-sdb2.swap",
+                    "[Swap]\nWhat=/dev/sdb2\n",
+                ),
+            ])
+            .unwrap();
+        let of = |unit: &str, role: &str| {
+            entries
+                .iter()
+                .filter(|e| e["unit"] == unit && e["role"] == role)
+                .collect::<Vec<_>>()
+        };
+        let own = of("mnt-share.mount", "unit");
+        assert_eq!(own.len(), 3);
+        assert_eq!(own[0]["unit_type"], "mount");
+        assert_eq!(own[0]["section"], "Mount");
+        assert_eq!(own[0]["key"], "What");
+        assert_eq!(own[0]["value"], "//files.example/share");
+        let link = of("mnt-share.mount", "wants");
+        assert_eq!(link[0]["started_with"], "multi-user.target");
+        for (unit, kind) in [
+            ("mnt-share.automount", "automount"),
+            ("example.target", "target"),
+            ("example.slice", "slice"),
+            ("run-r1.scope", "scope"),
+            ("dev-sdb2.swap", "swap"),
+        ] {
+            assert_eq!(of(unit, "unit")[0]["unit_type"], kind, "{unit}");
+        }
+        assert_eq!(of("run-r1.scope", "unit")[0]["location"], "transient");
+        let every = of("slice", "drop_in");
+        assert_eq!(every[0]["unit_type"], "slice");
+        assert_eq!(every[0]["value"], "50%");
     }
 
     #[test]

@@ -186,6 +186,14 @@
       "description": "On macOS, how much of the process's memory may not be paged out, in bytes.",
       "example": "1048576"
     },
+    "mount_namespace": {
+      "description": "On Linux, the kernel's number for the set of mounts the process sees.",
+      "example": "4026531841"
+    },
+    "host_mount_namespace": {
+      "description": "On Linux, true where that set of mounts is the one the machine's first process has. Where false (a container, a snap, a sandbox, a service systemd gives a view of its own) the process's paths are its own, and the file at `path` on the machine may be another one. Asking the first process takes root; without it this is null.",
+      "example": "true"
+    },
     "md5": {
       "description": "The MD5 of the executable, when it can be read. On Linux, of the file that is running, though deleted or in a container.",
       "example": "11111111111111111111111111111111"

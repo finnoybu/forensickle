@@ -46,6 +46,13 @@
 //!   on_disk                   whether its executable is still where it
 //!                             was run from. On Linux, false too where
 //!                             another file has taken its place
+//!   mount_namespace           on Linux, the number of the set of mounts the
+//!   host_mount_namespace      process sees, and whether it is the one the
+//!                             machine's first process has. Where it is
+//!                             not (a container, a snap, a sandbox, a
+//!                             service systemd gives a view of its own)
+//!                             the process's paths are its own: the file
+//!                             at `path` on the machine may be another
 //!   unique_id                 a number macOS gives a process and never gives
 //!   parent_unique_id          another, as it does a pid; and its parent's
 //!   executable_uuid           the identifier built into its executable
@@ -71,7 +78,7 @@
 //! open, which `open_files` lists one by one; on Linux `created` has one-second resolution, `name`
 //! is cut at 15 characters by the kernel, and the kernel's own threads are
 //! listed, with no path or command line. On Windows
-//! it is everything from `working_directory` down to `wired_memory`. On macOS
+//! it is everything from `working_directory` down to `host_mount_namespace`. On macOS
 //! `path` is the file the kernel is running, with any link in the path
 //! the process was started by followed; the two parts of the processor
 //! time, and what follows `saved_user_id`, are macOS's alone, and the
@@ -135,6 +142,8 @@ struct Entry {
     executable_uuid: Option<String>,
     cpu_subtype: Option<i32>,
     wired_memory: Option<u64>,
+    mount_namespace: Option<u64>,
+    host_mount_namespace: Option<bool>,
 }
 
 impl Entry {
@@ -189,6 +198,11 @@ impl Entry {
             object.insert("executable_uuid".into(), json!(self.executable_uuid));
             object.insert("cpu_subtype".into(), json!(self.cpu_subtype));
             object.insert("wired_memory".into(), json!(self.wired_memory));
+            object.insert("mount_namespace".into(), json!(self.mount_namespace));
+            object.insert(
+                "host_mount_namespace".into(),
+                json!(self.host_mount_namespace),
+            );
             facts.write(object, "");
         }
         entry
@@ -252,6 +266,8 @@ impl LiveCollector for ProcessList {
             "executable_uuid",
             "cpu_subtype",
             "wired_memory",
+            "mount_namespace",
+            "host_mount_namespace",
             "md5",
             "sha1",
             "sha256",
@@ -797,6 +813,7 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
     use crate::processes::{command_line, Snapshot};
 
     let snapshot = Snapshot::take();
+    let host_mounts = crate::processes::mount_namespace(1);
     #[cfg_attr(not(target_os = "macos"), allow(unused_mut))]
     let mut entries: Vec<Entry> = snapshot
         .system
@@ -819,6 +836,7 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
                     .as_deref()
                     .map(|path| std::path::Path::new(path).exists()),
             };
+            let mounts = crate::processes::mount_namespace(p.pid().as_u32());
             let folder = |path: Option<&std::path::Path>| {
                 path.map(|path| path.display().to_string())
                     .filter(|path| !path.is_empty())
@@ -829,6 +847,8 @@ fn gather_portable() -> Result<Vec<Entry>, LiveError> {
                 path,
                 image: file.and_then(|file| file.image),
                 on_disk,
+                mount_namespace: mounts,
+                host_mount_namespace: mounts.zip(host_mounts).map(|(own, host)| own == host),
                 command_line: command_line(p.cmd()),
                 // The kernel starts the first process and its own threads:
                 // their parent is 0, which the library leaves out.
@@ -1035,6 +1055,28 @@ mod tests {
         }
         assert_eq!(deleted["on_disk"], false);
         assert_eq!(replaced["on_disk"], false);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_says_which_set_of_mounts_a_process_sees() {
+        let entries = ProcessList.collect().unwrap();
+        let me = entries
+            .iter()
+            .find(|e| e["pid"] == std::process::id())
+            .unwrap();
+        let link = std::fs::read_link("/proc/self/ns/mnt").unwrap();
+        assert_eq!(
+            format!("mnt:[{}]", me["mount_namespace"].as_u64().unwrap()),
+            link.display().to_string()
+        );
+        // Whether it is the machine's is known only where the first
+        // process can be asked, which takes root.
+        if let Ok(first) = std::fs::read_link("/proc/1/ns/mnt") {
+            assert_eq!(me["host_mount_namespace"], first == link);
+        } else {
+            assert_eq!(me["host_mount_namespace"], Value::Null);
+        }
     }
 
     #[cfg(target_os = "linux")]

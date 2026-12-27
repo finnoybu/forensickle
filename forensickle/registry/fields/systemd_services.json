@@ -27,7 +27,7 @@
       "example": "example-sync.service"
     },
     "unit_type": {
-      "description": "`service`, `socket` or `path`, or another kind such as `slice` for a setting made with `systemctl set-property`, which systemd keeps in a `system.control` or `user.control` folder.",
+      "description": "The kind of unit: `service`, `socket`, `path`, `mount`, `automount`, `swap`, `target`, `slice` or `scope`.",
       "example": "service"
     },
     "role": {

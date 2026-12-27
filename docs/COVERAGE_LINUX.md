@@ -427,7 +427,7 @@ tables are counted, though each needs its build option.
 | `shadow` | Covered: `local_accounts` |
 | `shared_memory` | Not covered: low |
 | `snap_packages` | Covered: `snap_packages` (since 2026-12-26), every revision held and not only the current one. `snap_changes` beside it gives the installs, removals and updates snapd remembers |
-| `systemd_units` | Covered in part: `systemd_services`, `systemd_timers` (unit files for services, sockets, paths and timers, with drop-ins and enabling links). Not read: other unit types, and each unit's running state |
+| `systemd_units` | Covered in part: `systemd_services`, `systemd_timers` (unit files for services, sockets, paths, mounts, automounts, swap, targets, slices, scopes and timers, with drop-ins and enabling links; the kinds past paths since 2026-12-27). Not read: each unit's running state |
 | `yum_sources` | Covered: `package_sources` (since 2026-12-23) |
 | `acpi_tables` | Not covered: low |
 | `authorized_keys` | Covered: `authorized_keys` |

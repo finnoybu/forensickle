@@ -121,6 +121,25 @@ pub fn running_file(pid: u32) -> Option<RunningFile> {
     })
 }
 
+/// The number in what `/proc/<pid>/ns/mnt` points at, `mnt:[4026531841]`.
+#[cfg(not(windows))]
+pub fn namespace_number(link: &str) -> Option<u64> {
+    link.strip_prefix("mnt:[")?.strip_suffix(']')?.parse().ok()
+}
+
+/// The set of mounts a process sees, as the kernel numbers it. Another
+/// user's process gives it only to root.
+#[cfg(target_os = "linux")]
+pub fn mount_namespace(pid: u32) -> Option<u64> {
+    let link = std::fs::read_link(format!("/proc/{pid}/ns/mnt")).ok()?;
+    namespace_number(link.to_str()?)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+pub fn mount_namespace(_pid: u32) -> Option<u64> {
+    None
+}
+
 #[cfg(not(any(windows, target_os = "linux")))]
 pub fn running_file(_pid: u32) -> Option<RunningFile> {
     None

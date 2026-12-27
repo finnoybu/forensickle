@@ -2795,8 +2795,8 @@ Gaps this run confirms, all listed before in
   now. `systemd_services` has the unit file of 96 of them; the other
   five are instances of a template or made at run time and have no file
   of their own. It does not give the state.
-- `systemd_services` reads service, socket and path units and
-  `systemd_timers` the timers. Target, mount and slice units are not
+- `systemd_services` read service, socket and path units and
+  `systemd_timers` the timers; target, mount and slice units were not
   read.
 - `Syslog.SSHLogin` and `Applications.Chrome.Extensions` returned
   nothing on this machine (the agent gives 4,281 lines in `auth_log`
@@ -2805,6 +2805,20 @@ Gaps this run confirms, all listed before in
 
 Not compared through the harness: there are no mapping files for these
 artifacts, so the fields were set beside each other by hand.
+
+Two things changed the same day because of this run, and were checked
+on the same machine:
+
+- `systemd_services` reads mount, automount, swap, target, slice and
+  scope units too. Of the 665 units `systemctl list-unit-files` gives,
+  every one is in `systemd_services` or `systemd_timers` (501 before).
+- `process_list` gives `mount_namespace`, the kernel's number for the
+  set of mounts a process sees, and `host_mount_namespace`, whether it
+  is the first process's. The numbers agree with `readlink
+  /proc/<pid>/ns/mnt`. 30 of 380 processes have their own: the snap's
+  processes, the `sleep` above among them, and services systemd starts
+  with a view of their own (`ProtectSystem=` and the like), whose
+  programs are the machine's files all the same.
 
 ### What a Linux machine logs, and what it enforces (2026-12-24)
 
