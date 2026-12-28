@@ -13,6 +13,7 @@
     "This is a snapshot of the moment of collection. It does not say when anything changed. Windows Event Logs record each time protection was turned on or off.",
     "Suspended protection is often innocent. Windows suspends it during some updates.",
     "Reading this needs administrator rights. Without them Windows gives no answer.",
-    "For the rules set for BitLocker on the machine, see BitLocker Policy."
+    "For the rules set for BitLocker on the machine, see BitLocker Policy.",
+    "On Windows Server, BitLocker is an optional feature. Where it is not installed there are no rows: Windows has no BitLocker to ask."
   ]
 }
