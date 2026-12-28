@@ -59,6 +59,14 @@
     "error": {
       "description": "What could not be read.",
       "example": "not read to its end: block 12 of 20641 could not be unpacked"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
     }
   }
 }

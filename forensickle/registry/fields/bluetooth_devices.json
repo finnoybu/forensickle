@@ -144,6 +144,22 @@
     "settings": {
       "description": "On Linux, whatever else the file says, by section and name, with every key left out.",
       "example": "{\"General\": {\"LastUsedBearer\": \"bredr\"}}"
+    },
+    "path": {
+      "description": "On Linux, the file BlueZ keeps for the device or adapter, by its full path.",
+      "example": "/var/lib/bluetooth/00:1A:7D:DA:71:13/5C:F3:70:8B:2E:41/info"
+    },
+    "file_accessed": {
+      "description": "When the file was last opened, as the file system has it.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_changed": {
+      "description": "When the file's record in the file system last changed: its contents, name or permissions.",
+      "example": "2026-12-20 07:11:02 UTC"
+    },
+    "file_size": {
+      "description": "The size of the file in bytes.",
+      "example": 512
     }
   }
 }
