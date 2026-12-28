@@ -11,7 +11,7 @@
       "example": "Office_Laser"
     },
     "uuid": {
-      "description": "The identifier the print system gave the printer when it was added.",
+      "description": "The identifier the print system gave the printer when it was added. On Windows, the queue's identifier (`QueueInstanceId`).",
       "example": "urn:uuid:0a1b2c3d-0000-0000-0000-000000000001"
     },
     "info": {
@@ -23,7 +23,7 @@
       "example": "Second floor, east"
     },
     "make_model": {
-      "description": "The maker and model the printer's driver names.",
+      "description": "The maker and model the printer's driver names. On Windows, the driver's name.",
       "example": "Generic PostScript Printer"
     },
     "device_uri": {
@@ -35,7 +35,7 @@
       "example": "true"
     },
     "state": {
-      "description": "`idle`, `processing` or `stopped`, as it stood when the settings were last written.",
+      "description": "`idle`, `processing` or `stopped`, as it stood when the settings were last written. On Windows `paused` or `not paused`, as the printer's key holds it.",
       "example": "idle"
     },
     "accepting": {
@@ -51,7 +51,7 @@
       "example": "2026-03-04 09:12:44 UTC"
     },
     "config_time": {
-      "description": "When the printer's settings were last changed.",
+      "description": "When the printer's settings were last changed. On Windows, when the printer's key was last written.",
       "example": "2025-11-02 18:30:01 UTC"
     },
     "members": {
@@ -59,8 +59,48 @@
       "example": "Office_Laser, Hall_Laser"
     },
     "options": {
-      "description": "Every other setting the file has for the printer, by name. A setting that holds a password is given as `(withheld)`.",
+      "description": "Every other setting the file has for the printer, by name. A setting that holds a password is given as `(withheld)`. On Windows, every other value of the printer's key, its security and default page settings aside, with `status`, the number its state is read from.",
       "example": "ErrorPolicy: stop-printer"
+    },
+    "hive_state": {
+      "description": "Whether the hive's logs were replayed into it before it was read.",
+      "example": "clean"
+    },
+    "control_set": {
+      "description": "On Windows, for a printer read from the SYSTEM hive (where older Windows kept them), which control set it is in. Empty for one read from the SOFTWARE hive.",
+      "example": "1"
+    },
+    "current": {
+      "description": "On Windows, for a printer read from the SYSTEM hive, true for the control set Windows was using.",
+      "example": "true"
+    },
+    "port": {
+      "description": "On Windows, the port the printer sends jobs to, by name: a network port (`IP_192.0.2.50`), a local one (`USB001`, `LPT1:`), `PORTPROMPT:` for printing to a file, or `TS001` for a Remote Desktop client's.",
+      "example": "IP_192.0.2.50"
+    },
+    "port_address": {
+      "description": "On Windows, for a network port, the address and port number it sends to, from the port's own key in the SYSTEM hive.",
+      "example": "192.0.2.50:9100"
+    },
+    "share_name": {
+      "description": "On Windows, the name the printer is offered to other machines by, where it is shared.",
+      "example": "Office"
+    },
+    "attributes": {
+      "description": "On Windows, what the printer is set to be, by name: `shared`, `network`, `local`, `default`, `keep_printed_jobs` (jobs are kept in the spool folder after printing), `terminal_server` (lent by a Remote Desktop client) and others.",
+      "example": "[\"shared\"]"
+    },
+    "redirected": {
+      "description": "On Windows, true for a printer a Remote Desktop client lent the machine for the time it was connected. It is one of the client machine's own printers, so its name says something of that machine.",
+      "example": "false"
+    },
+    "creator_sid": {
+      "description": "On Windows, the account that added the printer.",
+      "example": "S-1-5-21-1-2-3-1001"
+    },
+    "key_path": {
+      "description": "On Windows, the printer's key in its hive: `Microsoft\\Windows NT\\CurrentVersion\\Print\\Printers\\...` in SOFTWARE, or a control set's `Control\\Print\\Printers\\...` in SYSTEM.",
+      "example": "ControlSet001\\Control\\Print\\Printers\\Office Printer"
     }
   }
 }

@@ -169,6 +169,7 @@ mod mac_xprotect_reports;
 mod machine;
 mod mft;
 mod mru;
+mod win_printing;
 mod network_config;
 mod network_history;
 mod nfs_exports;
@@ -781,6 +782,8 @@ static PARSERS: &[&dyn Parser] = &[
     &accounts::LocalGroups,
     &network_config::NetworkInterfaces,
     &network_config::NetworkAdapters,
+    &win_printing::WindowsPrinters,
+    &win_printing::WindowsPrintJobs,
     &user_profiles::UserProfiles,
     &user_profiles::RecentApps,
     &registry_settings::SecuritySettings,

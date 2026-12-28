@@ -2886,6 +2886,37 @@ sharing is in `remote_management`); `docker_containers` (on a Mac the
 containers are inside a Linux disk image); `cloud_agents` (needs a
 machine registered to a cloud account).
 
+### Windows: printers and print jobs (2026-12-28)
+
+`printers` and `print_jobs` have readers of their own on Windows
+(`win_printing`). In the Windows 11 virtual machine a made-up network
+printer was added (Generic / Text Only, on a TCP/IP port to
+`192.0.2.50:9100`, shared, paused), and four jobs were sent to it: from
+PowerShell, through its share with `print`, and twice from a .NET
+program that names its document (once with 2 copies, once with the
+machine's time zone set to Pacific for the time check).
+
+- `printers`: Windows keeps them in the SOFTWARE hive, under
+  `Microsoft\Windows NT\CurrentVersion\Print\Printers`; the SYSTEM
+  hive's `Control\Print\Printers` is a link to it (`reg export` follows
+  it, a saved hive does not have it). The ports and their addresses are in
+  the SYSTEM hive. Read on the machine's saved hives: 5 printers, the same
+  as `Get-Printer` and the key's subkeys, the lab printer with its port's
+  address, share name, state and the SID of the account that added it.
+  Three were lent by the Remote Desktop client that signed in to the
+  machine (`... (redirected N)`, ports `TS001` to `TS003`), and their keys
+  were still there after it left: each names a printer of the client
+  machine's own.
+- `print_jobs`: from the shadow files (`.SHD`) in the spool folder, both
+  the numbered ones and Windows 11's `FP` ones, which the spooler holds
+  open but lets be read. All 4 jobs, each the same
+  as `Get-PrintJob` in number, document name, user, time (to the
+  millisecond) pages and size, with copies, paper, the machine sent from
+  (`\\[::1]` for the job sent through the share) and the user's SID. The
+  time is in UTC: with the machine set to Pacific time, the record said
+  14:57 where the clock said 06:57. The spool files (`.SPL`), which hold
+  what was printed, are not taken.
+
 ### Windows: the backup right, routes and process environment (2026-12-28)
 
 **Files only SYSTEM may open.** The collector turns on Windows' backup

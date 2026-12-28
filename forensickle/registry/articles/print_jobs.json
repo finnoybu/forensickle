@@ -13,6 +13,7 @@
     "The printed documents themselves are not collected. The service may keep them for a day, but they are people's documents and are left alone.",
     "A job can appear twice, once from its own file and once from the service's list. The `record_type` column says which, and either may have a job the other has lost.",
     "Only a limited number of past jobs are kept, so older printing drops off.",
-    "A job marked `completed` was handed to the printer. It does not prove paper came out or who collected it. For the printers themselves, see Printers."
+    "A job marked `completed` was handed to the printer. It does not prove paper came out or who collected it. For the printers themselves, see Printers.",
+    "On Windows a job leaves its record, a shadow file (`.SHD`), in the spool folder only while it waits to print, when it fails, or after printing where the printer is set to keep printed jobs; a job that printed and was not kept leaves nothing there. Each shadow file says who sent the job and from which machine, the printer, the time in UTC, copies and pages. The spool file beside it (`.SPL`) is what was to be printed, and is not taken. A printer set to spool to a folder of its own is not looked in. Read on Windows 11 with jobs sent from PowerShell, through a printer share and from a program that names its document."
   ]
 }

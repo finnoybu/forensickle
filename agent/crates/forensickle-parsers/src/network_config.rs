@@ -127,7 +127,7 @@ const ADAPTER_FIELDS: [&str; 21] = [
 const NETWORK_CLASS: &str = r"Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}";
 
 /// Each control set of a hive: its number and its key.
-fn control_sets(hive: &Hive) -> Result<Vec<(u32, Key<'_>)>, hive::HiveError> {
+pub(crate) fn control_sets(hive: &Hive) -> Result<Vec<(u32, Key<'_>)>, hive::HiveError> {
     let mut found = Vec::new();
     for key in hive.root()?.subkeys()? {
         if let Some(number) = key
@@ -144,7 +144,7 @@ fn control_sets(hive: &Hive) -> Result<Vec<(u32, Key<'_>)>, hive::HiveError> {
 }
 
 /// The key at `path` under `key`, if there is one.
-fn under<'h>(key: &Key<'h>, path: &str) -> Result<Option<Key<'h>>, hive::HiveError> {
+pub(crate) fn under<'h>(key: &Key<'h>, path: &str) -> Result<Option<Key<'h>>, hive::HiveError> {
     let mut at = *key;
     for part in path.split('\\') {
         match at.subkey(part)? {
@@ -411,7 +411,7 @@ fn adapters(hive: &Hive) -> Result<Vec<Value>, hive::HiveError> {
 }
 
 /// Runs `read` on each SYSTEM hive, giving every entry all of `fields`.
-fn each_system_hive(
+pub(crate) fn each_system_hive(
     sources: &[SourceFile],
     fields: &[&str],
     read: fn(&Hive) -> Result<Vec<Value>, hive::HiveError>,

@@ -2,7 +2,7 @@
   "artifact_id": "printers",
   "display_name": "Printers",
   "category": "System and Software",
-  "description": "The printers and classes of printers the machine is set up with: name, address, make, place, which is the default, whether it is shared and when it last changed. A password in a printer's address is not given; a package that keeps source files holds the settings file as it was.",
+  "description": "The printers and classes of printers the machine is set up with: name, address, make, place, which is the default, whether it is shared and when it last changed. On Windows, from the SOFTWARE and SYSTEM hives: each printer with its port and the address the port sends to, whether it is shared and as what, the account that added it, and the printers a Remote Desktop client lent the machine, which are the client's own. A password in a printer's address is not given; a package that keeps source files holds the settings file as it was.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -27,6 +27,18 @@
       ],
       "module": "printers",
       "source_type": "file"
+    },
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SOFTWARE.LOG2",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG1",
+        "%SYSTEMROOT%\\System32\\config\\SYSTEM.LOG2"
+      ],
+      "module": "printers",
+      "source_type": "registry_hive"
     }
   },
   "investigative_tags": [

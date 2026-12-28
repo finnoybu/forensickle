@@ -13,6 +13,7 @@
     "A printer in this list was set up at some point. It may not be switched on, or even still exist.",
     "This table says which printers there are, not what was printed. For that, see Print Jobs.",
     "A printer that was added and later removed leaves nothing here, except in the previous copy of the settings file if the removal was the last change made.",
-    "If a printer's address included a password, Forensickle puts `(withheld)` in its place in the table. The original file, if you chose to keep source files, still has it."
+    "If a printer's address included a password, Forensickle puts `(withheld)` in its place in the table. The original file, if you chose to keep source files, still has it.",
+    "On Windows the printers are read from the SOFTWARE hive, where Windows keeps them (the SYSTEM hive's `Control\\Print\\Printers` is a link to it; older Windows kept them there, and they are read there too), with the address each network port sends to, from the SYSTEM hive, and the account that added the printer. A printer named `... (redirected N)` was lent by a Remote Desktop client while it was connected: it is one of the client machine's own printers, and Windows can leave its key behind after the client has gone. Which printer is a person's default is kept in their own profile and is not read here."
   ]
 }

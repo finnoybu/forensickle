@@ -2,7 +2,7 @@
   "artifact_id": "print_jobs",
   "display_name": "Print Jobs",
   "category": "System and Software",
-  "description": "What was printed: for each job its name, who printed it, from which program and machine, on which printer, when, how many copies and sheets, and how it ended. The printed documents themselves, which the print service may keep for a day, are not taken.",
+  "description": "What was printed: for each job its name, who printed it, from which program and machine, on which printer, when, how many copies and sheets, and how it ended. On Windows, from the shadow file of each job still in the spool folder (waiting, failed, or kept after printing): its name, who sent it and from which machine, the printer, when, copies and pages. The printed documents themselves are not taken.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -22,6 +22,13 @@
         "/var/spool/cups/c?????*",
         "/var/cache/cups/job.cache",
         "/var/cache/cups/job.cache.O"
+      ],
+      "module": "print_jobs",
+      "source_type": "file"
+    },
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\System32\\spool\\PRINTERS\\*.SHD"
       ],
       "module": "print_jobs",
       "source_type": "file"

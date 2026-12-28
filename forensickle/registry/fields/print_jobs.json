@@ -3,7 +3,7 @@
   "row": "One row for each print job in each place it is recorded: the job's own file, and the print service's list of jobs.",
   "columns": {
     "record_type": {
-      "description": "Where the row was read from: `job_file` for the job's own file, `job_list` for the service's list of jobs (`job.cache`).",
+      "description": "Where the row was read from: `job_file` for the job's own file, `job_list` for the service's list of jobs (`job.cache`). On Windows always `job_file`, from the job's shadow file (`.SHD`).",
       "example": "job_file"
     },
     "job_id": {
@@ -27,7 +27,7 @@
       "example": "ada"
     },
     "user_host": {
-      "description": "The machine the job was sent from.",
+      "description": "The machine the job was sent from. On Windows as the spooler writes it, `\\\\` and the name or address.",
       "example": "localhost"
     },
     "application": {
@@ -47,7 +47,7 @@
       "example": "completed"
     },
     "document_format": {
-      "description": "The type of what was sent to print.",
+      "description": "The type of what was sent to print. On Windows the data type, such as `RAW` or `NT EMF 1.008`.",
       "example": "application/pdf"
     },
     "copies": {
@@ -63,7 +63,7 @@
       "example": "184"
     },
     "created": {
-      "description": "When the job was made.",
+      "description": "When the job was made. On Windows, when the job was sent, which its shadow file keeps in UTC.",
       "example": "2026-03-04 09:12:44 UTC"
     },
     "started": {
@@ -75,8 +75,32 @@
       "example": "2026-03-04 09:13:20 UTC"
     },
     "options": {
-      "description": "Everything else the job's record says, by name. A password set on a job is said to be there and is not given.",
+      "description": "Everything else the job's record says, by name. A password set on a job is said to be there and is not given. On Windows the job's status as stored (a number), its priority, who is told when it ends, the paper's name, and where it is to be written if printed to a file.",
       "example": "media=iso_a4_210x297mm, sides=two-sided-long-edge"
+    },
+    "user_sid": {
+      "description": "On Windows, the SID of the account that printed the job.",
+      "example": "S-1-5-21-1-2-3-1001"
+    },
+    "driver": {
+      "description": "On Windows, the printer driver the job was made for.",
+      "example": "Generic / Text Only"
+    },
+    "print_processor": {
+      "description": "On Windows, the print processor that handles the job, as a rule `winprint`.",
+      "example": "winprint"
+    },
+    "pages": {
+      "description": "On Windows, how many pages the job has, as the spooler counted them. 0 where it did not count them, as for a job sent as raw data.",
+      "example": "1"
+    },
+    "spool_size": {
+      "description": "On Windows, the size in bytes of the job's spool file, which holds what is to be printed.",
+      "example": "2096"
+    },
+    "spool_file": {
+      "description": "On Windows, where the job's spool file is, where its record says. The spool file is a person's document and is not taken.",
+      "example": "C:\\WINDOWS\\system32\\spool\\PRINTERS\\FP00001.SPL"
     }
   }
 }
