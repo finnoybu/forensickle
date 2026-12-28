@@ -23,11 +23,11 @@
       "example": "2048"
     },
     "record": {
-      "description": "What the row is: `machine`, `disk`, `saved_state`, `shared_folder`, `adapter`, `port_forward`, `passthrough`, `snapshot`, `registration`, `network`, `lease` or `log`. For Fusion also `remote_display`, a port of this machine on which the virtual machine's screen is shown over VNC. For VMware also `use`, a machine that one of VMware's own tools worked with, from the tool's log; it names a machine wherever it is kept, so also one outside the folders collected and off VMware's list.",
+      "description": "What the row is: `machine`, `disk`, `saved_state`, `shared_folder`, `adapter`, `port_forward`, `passthrough`, `snapshot`, `registration`, `network`, `lease` or `log`. For VMware also `remote_display`, a port of this machine on which the virtual machine's screen is shown over VNC. For VMware also `use`, a machine that one of VMware's own tools worked with, from the tool's log; it names a machine wherever it is kept, so also one outside the folders collected and off VMware's list.",
       "example": "disk"
     },
     "hypervisor": {
-      "description": "`libvirt` or `virtualbox`. `vmware` for VMware Fusion.",
+      "description": "`libvirt` or `virtualbox`. `vmware` for VMware Fusion or VMware Workstation.",
       "example": "libvirt"
     },
     "machine": {
@@ -59,7 +59,7 @@
       "example": "2"
     },
     "state": {
-      "description": "The machine's state, as the file gives it: of a libvirt machine now, of a machine when a snapshot was taken, or in a `log` row `starting`, `shutting down` or the state VirtualBox changed to. A running libvirt machine has a second `machine` row, read from /run/libvirt/qemu, that holds its state and process; its settings are on the other row. For a Fusion machine, `shut down` or `not shut down` as its settings say it was left; in Fusion's log, the power state a line says the machine went to. In a `use` row, the last power state the tool's log gives the machine.",
+      "description": "The machine's state, as the file gives it: of a libvirt machine now, of a machine when a snapshot was taken, or in a `log` row `starting`, `shutting down` or the state VirtualBox changed to. A running libvirt machine has a second `machine` row, read from /run/libvirt/qemu, that holds its state and process; its settings are on the other row. For a VMware machine, `shut down` or `not shut down` as its settings say it was left; in VMware's log, the power state a line says the machine went to. In a `use` row, the last power state the tool's log gives the machine.",
       "example": "running"
     },
     "reason": {
@@ -111,7 +111,7 @@
       "example": "52:54:00:12:34:56"
     },
     "network": {
-      "description": "For an `adapter`, what it is joined to: for libvirt, the network's name or the kind of connection (`bridge`, `user`, `direct`); for VirtualBox, `nat`, `bridgedinterface`, `hostonlyinterface`, `internalnetwork`, `natnetwork` and the like. The settings VirtualBox keeps for modes not in use are left out. For a `network`, its name.",
+      "description": "For an `adapter`, what it is joined to: for libvirt, the network's name or the kind of connection (`bridge`, `user`, `direct`); for VirtualBox, `nat`, `bridgedinterface`, `hostonlyinterface`, `internalnetwork`, `natnetwork` and the like. The settings VirtualBox keeps for modes not in use are left out. For a `network`, its name. For VMware Workstation on Windows, a network's name is that of this machine's own adapter on it (`vmnet8`), and a lease is given the network whose range its address is in.",
       "example": "default"
     },
     "bridge": {
@@ -119,11 +119,11 @@
       "example": "virbr0"
     },
     "forward_mode": {
-      "description": "For a libvirt `network`, how it forwards traffic, as written. `nat` where forwarding is set and no mode is named.",
+      "description": "For a libvirt `network`, how it forwards traffic, as written. `nat` where forwarding is set and no mode is named. For VMware Workstation on Windows, `nat` for the network its NAT settings name, `hostonly` for another with a DHCP server.",
       "example": "nat"
     },
     "address_range": {
-      "description": "For a `network`, its address and mask and the range its DHCP server gives out.",
+      "description": "For a `network`, its address and mask and the range its DHCP server gives out. For VMware Workstation on Windows, from the settings of its DHCP server.",
       "example": "192.0.2.1/255.255.255.0, DHCP 192.0.2.100 to 192.0.2.200"
     },
     "protocol": {

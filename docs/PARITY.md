@@ -2886,6 +2886,40 @@ sharing is in `remote_management`); `docker_containers` (on a Mac the
 containers are inside a Linux disk image); `cloud_agents` (needs a
 machine registered to a cloud account).
 
+### Windows: virtual machines (2026-12-28)
+
+`virtual_machines` is read on Windows by the same reader as on Linux and
+macOS, with Windows paths. VMware Workstation 26H2 and VirtualBox 7.2
+were installed in the Windows 11 virtual machine. A machine was made in
+each, from the command line: a disk, a writable and a read-only shared
+folder, a NAT and a bridged adapter, a forwarded port and a snapshot,
+then booted from a small Linux CD for 100 seconds so that VMware's DHCP
+server gave it an address. A second VirtualBox machine was made and
+taken off VirtualBox's list. A port was passed in through VMware's NAT
+as its Virtual Network Editor writes it, and the VMware machine was
+opened in Workstation, which writes its list of machines.
+
+- Everything was found as made: both machines with their disks (and the
+  CD, looked up where it is), folders, adapters, forwarded ports and
+  snapshots; the machine taken off VirtualBox's list as not registered;
+  VMware's two networks from the settings of its DHCP server, the NAT one
+  as such; the lease, with the name the guest gave and the machine whose
+  adapter has its address; the port passed in.
+- The logs, line for line: 5,319 rows from VirtualBox's (each machine's
+  and the service's) and 3,276 from VMware's, the same as the lines in the
+  files. 39 logs of `vmrun` and `vmcli` each name the machine they worked
+  with, with the path it had then.
+- Workstation keeps one file of leases for all its networks, where Fusion
+  keeps one for each; a lease is given the network whose range its address
+  is in. `vmnetnat.conf` names its network (`device = vmnet8`) where
+  Fusion's `nat.conf` is in a folder named for it.
+- Two faults found on the way, on every system: VirtualBox writes
+  `enabled` only for an adapter that is switched on, and one without it
+  was listed as an adapter (8 a machine, where 1 was in use); and a
+  machine on VirtualBox's list written with `\` was named by its whole
+  path.
+- Hyper-V's machines are not read.
+
 ### Windows: printers and print jobs (2026-12-28)
 
 `printers` and `print_jobs` have readers of their own on Windows

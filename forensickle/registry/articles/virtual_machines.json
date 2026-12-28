@@ -1,10 +1,11 @@
 {
   "artifact_id": "virtual_machines",
-  "summary": "The virtual machines kept on this machine by libvirt, VirtualBox and, on a Mac, VMware Fusion: what each was given, what it could reach on the real machine, and when it ran.",
+  "summary": "The virtual machines kept on this machine by libvirt, VirtualBox, VMware Fusion on a Mac and VMware Workstation on Windows: what each was given, what it could reach on the real machine, and when it ran.",
   "what": [
     "A virtual machine is a whole computer run as a program inside another one. On Linux, two common tools for this are libvirt, which usually runs machines through a program called QEMU, and VirtualBox. Both keep settings files for each virtual machine and logs of each time one ran.",
     "Forensickle reads those files and gives you one row for each thing they describe. The `record` column says which: the machine itself, one of its disks, a folder of the real machine it could reach, a network adapter, a forwarded port, a device handed to it, a snapshot, a network, an address it was given, or a line of a log. Nothing is started or run to get this.",
-    "On a Mac, VMware Fusion's machines are read too. Each is a folder that holds its settings, its list of snapshots and the logs of its last runs. Fusion also keeps a list of the machines a person has opened, its own networks with the addresses it gave out, and the ports it passes in to a machine."
+    "On a Mac, VMware Fusion's machines are read too. Each is a folder that holds its settings, its list of snapshots and the logs of its last runs. Fusion also keeps a list of the machines a person has opened, its own networks with the addresses it gave out, and the ports it passes in to a machine.",
+    "On Windows, VirtualBox's machines are read from the same files, in `.VirtualBox` and `VirtualBox VMs` in a person's profile, and VMware Workstation's from its machines' folders in `Documents\\Virtual Machines`, the list of machines a person has opened (`inventory.vmls`), the logs its tools such as `vmrun` leave in the person's temporary folder, and its networks, the addresses its DHCP server gave and the ports its NAT passes in, from `C:\\ProgramData\\VMware`."
   ],
   "why": [
     "What happens inside a virtual machine is mostly invisible to the machine it runs on. Programs run there do not show up in the usual records. These settings and logs are often all that is left to say a virtual machine existed, what it was given and when it ran.",
@@ -17,6 +18,7 @@
     "A `lease` or `log` row can belong to a machine libvirt no longer has. Its log outlives it.",
     "VirtualBox network adapters that are switched off are not listed, and nor are the port forwarding rules VirtualBox keeps for a mode an adapter is not using.",
     "For Fusion, machines in the usual folder, `Virtual Machines` in a person's home, and in a folder named `VMs` there are collected. One kept elsewhere has its own files not read. It is still named with the place of its settings file: as a `registration` row where Fusion's list has it, and as a `use` row where one of VMware's tools, such as `vmrun`, worked with it and left a log. A `use` row also says whether the settings file is still there, so it shows a machine that has since been deleted or was on a disk no longer attached. A machine kept elsewhere that was only ever opened in Fusion's window, and is not on its list, is in neither.",
-    "A `remote_display` row means Fusion was set to show that machine's screen over VNC on a port of this machine. A password set for it is not given."
+    "A `remote_display` row means Fusion was set to show that machine's screen over VNC on a port of this machine. A password set for it is not given.",
+    "On Windows, VMware Workstation keeps one file of leases for all its networks. Each lease is given the network whose range its address is in. Hyper-V's machines are not read."
   ]
 }

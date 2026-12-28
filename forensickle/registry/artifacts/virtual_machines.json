@@ -2,7 +2,7 @@
   "artifact_id": "virtual_machines",
   "display_name": "Virtual Machines",
   "category": "System and Software",
-  "description": "The virtual machines libvirt and VirtualBox keep, and on a Mac VMware Fusion's too: each machine with its disks, the folders of this machine it could reach and whether it could write to them, its network adapters and forwarded ports, devices given to it and its snapshots; the addresses libvirt gave them; and the log of each run, with the command each was started with and when each stopped. A program run inside a virtual machine is not seen by what watches the machine it runs on, and these files are often what is left to say that it was there. Disk images and saved memory are looked up where they are and not collected. For Fusion, also the port a machine's screen is shown on over VNC. A Fusion machine kept outside the folders Fusion uses is still named, with where it is, where one of VMware's tools such as vmrun worked with it.",
+  "description": "The virtual machines libvirt and VirtualBox keep, VMware Fusion's on a Mac and VMware Workstation's on Windows: each machine with its disks, the folders of this machine it could reach and whether it could write to them, its network adapters and forwarded ports, devices given to it and its snapshots; the addresses libvirt gave them; and the log of each run, with the command each was started with and when each stopped. A program run inside a virtual machine is not seen by what watches the machine it runs on, and these files are often what is left to say that it was there. Disk images and saved memory are looked up where they are and not collected. For VMware, also the port a machine's screen is shown on over VNC. A VMware machine kept outside the folders VMware uses is still named, with where it is, where one of VMware's tools such as vmrun worked with it.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -57,6 +57,29 @@
         "~/VirtualBox VMs/*/*.vbox-prev",
         "~/VirtualBox VMs/*/Logs/VBox.log",
         "~/VirtualBox VMs/*/Logs/VBox.log.*"
+      ],
+      "module": "virtual_machines",
+      "source_type": "file"
+    },
+    "windows": {
+      "source_paths": [
+        "%USERPROFILE%\\Documents\\Virtual Machines\\*\\*.vmx",
+        "%USERPROFILE%\\Documents\\Virtual Machines\\*\\*.vmsd",
+        "%USERPROFILE%\\Documents\\Virtual Machines\\*\\vmware*.log",
+        "%APPDATA%\\VMware\\inventory.vmls",
+        "%LOCALAPPDATA%\\Temp\\vmware-*\\vmware-vix-*.log",
+        "%LOCALAPPDATA%\\Temp\\vmware-*\\vmware-vmcli-*.log",
+        "%PROGRAMDATA%\\VMware\\vmnetdhcp.conf",
+        "%PROGRAMDATA%\\VMware\\vmnetdhcp.leases",
+        "%PROGRAMDATA%\\VMware\\vmnetnat.conf",
+        "%USERPROFILE%\\.VirtualBox\\VirtualBox.xml",
+        "%USERPROFILE%\\.VirtualBox\\VirtualBox.xml-prev",
+        "%USERPROFILE%\\.VirtualBox\\VBoxSVC.log",
+        "%USERPROFILE%\\.VirtualBox\\VBoxSVC.log.*",
+        "%USERPROFILE%\\VirtualBox VMs\\*\\*.vbox",
+        "%USERPROFILE%\\VirtualBox VMs\\*\\*.vbox-prev",
+        "%USERPROFILE%\\VirtualBox VMs\\*\\Logs\\VBox.log",
+        "%USERPROFILE%\\VirtualBox VMs\\*\\Logs\\VBox.log.*"
       ],
       "module": "virtual_machines",
       "source_type": "file"

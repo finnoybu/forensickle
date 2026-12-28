@@ -1,6 +1,6 @@
-//! `virtual_machines` (Linux and macOS): the virtual machines libvirt,
-//! VirtualBox and VMware Fusion keep on the machine, what each could reach
-//! on it, and when each ran.
+//! `virtual_machines` (Linux, macOS and Windows): the virtual machines
+//! libvirt, VirtualBox and VMware Fusion and Workstation keep on the
+//! machine, what each could reach on it, and when each ran.
 //! A program run inside a virtual machine is not seen by what watches the
 //! machine it runs on; these files are often what is left to say that it
 //! was there, what it was given, and when it ran.
@@ -26,6 +26,17 @@
 //!   elsewhere; Fusion's networks (`networking`), the ports its NAT passes
 //!   in (`nat.conf`) and the addresses its DHCP server gave
 //!   (`/var/db/vmware`).
+//! - On Windows, VirtualBox keeps its list and service log in
+//!   `%USERPROFILE%\.VirtualBox` and its machines in `VirtualBox VMs`.
+//!   VMware Workstation keeps each machine in a folder of `Documents\
+//!   Virtual Machines`, its list in `%APPDATA%\VMware\inventory.vmls`,
+//!   the logs of its tools (`vmrun`, `vmcli`) in the person's temporary
+//!   folder, and in `%PROGRAMDATA%\VMware` the settings of its DHCP
+//!   server (`vmnetdhcp.conf`, which gives its networks), the addresses
+//!   it gave (`vmnetdhcp.leases`, one file for all networks: each lease
+//!   is given the network its address is in) and its NAT's
+//!   (`vmnetnat.conf`, which names its network). Paths are read as
+//!   Windows writes them.
 //!
 //! By `record`, each with `hypervisor` (`libvirt`, `virtualbox`, `vmware`) and the
 //! `machine` it is about:
@@ -184,7 +195,7 @@ impl Parser for VirtualMachines {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux, Platform::Macos]
+        &[Platform::Linux, Platform::Macos, Platform::Windows]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -199,6 +210,12 @@ impl Parser for VirtualMachines {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+        crate::drive_paths::with_slashes(sources, &["disk_path"], read_all)
+    }
+}
+
+fn read_all(sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+    {
         // What one file says is needed to read another: which machines a
         // person's VirtualBox list names, and which machine has an address.
         let mut registered: Option<BTreeSet<String>> = None;
@@ -211,7 +228,7 @@ impl Parser for VirtualMachines {
                 let listed = registered.get_or_insert_with(BTreeSet::new);
                 if let Ok(document) = roxmltree::Document::parse(&text) {
                     for entry in elements(document.root_element(), "MachineEntry") {
-                        listed.extend(entry.attribute("src").map(str::to_string));
+                        listed.extend(entry.attribute("src").map(slashed));
                     }
                 }
             }
@@ -282,6 +299,10 @@ impl Parser for VirtualMachines {
                     fusion_tool_log(source, &text, &mut entries);
                     Ok(())
                 }
+                Kind::WorkstationNetworks => {
+                    workstation_networks(source, &text, &mut entries);
+                    Ok(())
+                }
             };
             if let Err(why) = read {
                 let mut entry = start(source, kind.hypervisor(), None);
@@ -318,8 +339,35 @@ impl Parser for VirtualMachines {
                 entry["machine"] = machine;
             }
         }
+        let mut nat = Vec::new();
+        for source in sources {
+            if file_name(&source.original_path) == "vmnetnat.conf" {
+                if let Ok(text) = crate::linux_packages::plain_text(source)? {
+                    nat.extend(nat_device(&text));
+                }
+            }
+        }
+        workstation_lease_networks(&mut entries, &nat);
         Ok(entries)
     }
+}
+
+/// A Windows path as the reader is given its own: with `/`.
+fn slashed(path: &str) -> String {
+    if drive_path(path) {
+        path.replace('\\', "/")
+    } else {
+        path.to_string()
+    }
+}
+
+/// Whether a path begins with a drive, `C:\` or `C:/`.
+fn drive_path(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    bytes.len() > 2
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'\\' || bytes[2] == b'/')
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -341,6 +389,7 @@ enum Kind {
     FusionLeases,
     FusionLog,
     FusionToolLog,
+    WorkstationNetworks,
 }
 
 impl Kind {
@@ -354,7 +403,8 @@ impl Kind {
             | Kind::FusionNat
             | Kind::FusionLeases
             | Kind::FusionLog
-            | Kind::FusionToolLog => "vmware",
+            | Kind::FusionToolLog
+            | Kind::WorkstationNetworks => "vmware",
             _ => "libvirt",
         }
     }
@@ -367,15 +417,19 @@ fn kind(path: &str) -> Kind {
         Kind::FusionMachine
     } else if name.ends_with(".vmsd") {
         Kind::FusionSnapshots
-    } else if name == "vmInventory" {
+    } else if name == "vmInventory" || name == "inventory.vmls" {
         Kind::FusionList
     } else if name == "networking" {
         Kind::FusionNetworks
-    } else if name == "nat.conf" {
+    } else if name == "vmnetdhcp.conf" {
+        Kind::WorkstationNetworks
+    } else if name == "nat.conf" || name == "vmnetnat.conf" {
         Kind::FusionNat
-    } else if name.starts_with("vmnet-dhcpd-") {
+    } else if name.starts_with("vmnet-dhcpd-") || name == "vmnetdhcp.leases" {
         Kind::FusionLeases
-    } else if name.starts_with("vmware-vix-") && name.ends_with(".log") {
+    } else if (name.starts_with("vmware-vix-") || name.starts_with("vmware-vmcli-"))
+        && name.ends_with(".log")
+    {
         Kind::FusionToolLog
     } else if name.starts_with("vmware") && name.ends_with(".log") {
         Kind::FusionLog
@@ -850,9 +904,11 @@ fn virtualbox_list(
         set(
             &mut entry,
             "machine",
-            listed
-                .attribute("src")
-                .map(|src| file_name(src).trim_end_matches(".vbox").to_string()),
+            listed.attribute("src").map(|src| {
+                file_name(&slashed(src))
+                    .trim_end_matches(".vbox")
+                    .to_string()
+            }),
         );
         entry.insert("previous_copy".into(), json!(previous));
         entries.push(Value::Object(entry));
@@ -909,7 +965,11 @@ fn parent(path: &str) -> String {
 /// A path the settings give, made whole where it is written relative to
 /// them.
 fn whole_path(folder: &str, written: &str) -> String {
-    if written.starts_with('/') || folder.is_empty() {
+    if written.starts_with('/')
+        || written.starts_with("\\\\")
+        || drive_path(written)
+        || folder.is_empty()
+    {
         written.to_string()
     } else {
         format!("{folder}/{written}")
@@ -1021,11 +1081,11 @@ fn virtualbox_machine(
         "time_text",
         machine.attribute("lastStateChange"),
     );
-    let settings = path.trim_end_matches("-prev");
+    let settings = slashed(path.trim_end_matches("-prev"));
     set(
         &mut entry,
         "registered",
-        registered.map(|listed| listed.contains(settings)),
+        registered.map(|listed| listed.contains(&settings)),
     );
     entries.push(Value::Object(entry));
     if let Some(state) = machine.attribute("stateFile") {
@@ -1084,7 +1144,8 @@ fn virtualbox_machine(
         .into_iter()
         .flat_map(|n| elements(n, "Adapter"))
     {
-        if adapter.attribute("enabled") == Some("false") {
+        // VirtualBox writes `enabled` only for an adapter switched on.
+        if adapter.attribute("enabled") != Some("true") {
             continue;
         }
         let mut entry = new("adapter");
@@ -1257,7 +1318,7 @@ fn truth(value: Option<&String>) -> Option<bool> {
 /// The folder a machine's files are in, without `.vmwarevm`, for a file
 /// that does not name the machine itself.
 fn fusion_folder(path: &str) -> Option<String> {
-    let folder = path.rsplit('/').nth(1)?;
+    let folder = path.rsplit(['/', '\\']).nth(1)?;
     Some(
         folder
             .strip_suffix(".vmwarevm")
@@ -1523,8 +1584,10 @@ fn fusion_networks(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
 /// The ports VMware's NAT passes in: `8080 = 192.0.2.5:80` under
 /// `[incomingtcp]` or `[incomingudp]`.
 fn fusion_nat(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
-    // `<vmnet8>/nat.conf`.
-    let network = source.original_path.rsplit('/').nth(1).map(str::to_string);
+    // `<vmnet8>/nat.conf` on a Mac; on Windows, `vmnetnat.conf` names
+    // its network: `device = vmnet8`.
+    let network =
+        nat_device(text).or_else(|| source.original_path.rsplit('/').nth(1).map(str::to_string));
     let mut protocol = None;
     for (at, line) in text.lines().enumerate() {
         let line = line.trim();
@@ -1641,13 +1704,13 @@ fn fusion_tool_log(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
             continue;
         }
         let before = &line[..end];
-        let from = ["] ", ": ", " VM ", "(", "vmware-vmx "]
+        let from = ["] ", ": ", " VM ", "(", "vmware-vmx ", r"\\.\pipe\"]
             .iter()
             .filter_map(|mark| before.rfind(mark).map(|at| at + mark.len()))
             .max()
             .unwrap_or(0);
         let file = &before[from..];
-        if !file.starts_with('/') {
+        if !file.starts_with('/') && !drive_path(file) {
             continue;
         }
         let place = match found.iter().position(|(known, _)| known == file) {
@@ -1677,6 +1740,114 @@ fn fusion_tool_log(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
         }
     }
     entries.extend(found.into_iter().map(|(_, entry)| Value::Object(entry)));
+}
+
+/// VMware Workstation's networks on Windows, from the settings of its
+/// DHCP server: each `subnet ... netmask ... { range ...; }`, and the
+/// network it serves, from the `host VMnet8 { fixed-address ...; }` of
+/// this machine's own adapter on it.
+fn workstation_networks(source: &SourceFile, text: &str, entries: &mut Vec<Value>) {
+    let mut subnets: Vec<(usize, String, String, Option<String>)> = Vec::new();
+    let mut hosts: Vec<(String, String)> = Vec::new();
+    let mut host: Option<String> = None;
+    for (at, line) in text.lines().enumerate() {
+        let line = line.split('#').next().unwrap_or_default().trim();
+        let words: Vec<&str> = line
+            .trim_end_matches(['{', ';'])
+            .split_whitespace()
+            .collect();
+        match words.as_slice() {
+            ["subnet", address, "netmask", mask] => {
+                subnets.push((at + 1, address.to_string(), mask.to_string(), None));
+                host = None;
+            }
+            ["range", low, high] => {
+                if let Some(subnet) = subnets.last_mut() {
+                    subnet.3 = Some(format!("{low} to {high}"));
+                }
+            }
+            ["host", name] => host = Some(name.to_ascii_lowercase()),
+            ["fixed-address", address] => {
+                if let Some(name) = host.take() {
+                    hosts.push((name, address.to_string()));
+                }
+            }
+            _ => {}
+        }
+    }
+    for (line, address, mask, range) in subnets {
+        let mut entry = start(source, "vmware", Some("network"));
+        let network = hosts
+            .iter()
+            .find(|(_, own)| in_subnet(own, &address, &mask))
+            .map(|(name, _)| name.clone());
+        set(&mut entry, "network", network.clone());
+        set(&mut entry, "bridge", network);
+        let range = match range {
+            Some(range) => format!("{address}/{mask}, DHCP {range}"),
+            None => format!("{address}/{mask}"),
+        };
+        entry.insert("address_range".into(), json!(range));
+        entry.insert("line".into(), json!(line));
+        entries.push(Value::Object(entry));
+    }
+}
+
+/// The network `vmnetnat.conf` is the NAT of: `device = vmnet8`.
+fn nat_device(text: &str) -> Option<String> {
+    text.lines().find_map(|line| {
+        let (name, value) = line.split_once('=')?;
+        (name.trim() == "device").then(|| value.trim().to_string())
+    })
+}
+
+fn in_subnet(address: &str, subnet: &str, mask: &str) -> bool {
+    let (Ok(address), Ok(subnet), Ok(mask)) = (
+        address.parse::<std::net::Ipv4Addr>(),
+        subnet.parse::<std::net::Ipv4Addr>(),
+        mask.parse::<std::net::Ipv4Addr>(),
+    ) else {
+        return false;
+    };
+    let mask = u32::from(mask);
+    u32::from(address) & mask == u32::from(subnet) & mask
+}
+
+/// Workstation keeps one file of leases for all its networks, and only
+/// its NAT settings say which network is NAT: each lease is given the
+/// network whose range it is in, and that network its mode.
+fn workstation_lease_networks(entries: &mut [Value], nat: &[String]) {
+    let networks: Vec<(String, String, Value)> = entries
+        .iter()
+        .filter(|e| e["record"] == "network" && e["name"] == "vmnetdhcp.conf")
+        .filter_map(|e| {
+            let range = e["address_range"].as_str()?;
+            let (subnet, mask) = range.split(',').next()?.split_once('/')?;
+            Some((subnet.to_string(), mask.to_string(), e["network"].clone()))
+        })
+        .collect();
+    for entry in entries.iter_mut() {
+        if entry["record"] == "lease" && entry["network"].is_null() {
+            if let Some(address) = entry["ip_address"].as_str() {
+                if let Some((_, _, network)) = networks
+                    .iter()
+                    .find(|(subnet, mask, _)| in_subnet(address, subnet, mask))
+                {
+                    entry["network"] = network.clone();
+                }
+            }
+        } else if entry["record"] == "network" && entry["name"] == "vmnetdhcp.conf" {
+            let mode = if entry["network"]
+                .as_str()
+                .is_some_and(|network| nat.iter().any(|n| n == network))
+            {
+                "nat"
+            } else {
+                "hostonly"
+            };
+            entry["forward_mode"] = json!(mode);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1910,6 +2081,7 @@ char device redirected to /dev/pts/0 (label charserial0)\n\
         <Adapter slot="0" enabled="true" MACAddress="080027000001"><NAT><Forwarding name="ssh" proto="1" hostip="127.0.0.1" hostport="2522" guestport="22"/></NAT></Adapter>
         <Adapter slot="1" enabled="true" MACAddress="080027000002"><DisabledModes><NAT><Forwarding name="old" proto="1" hostport="2523" guestport="22"/></NAT></DisabledModes><BridgedInterface name="eth0"/></Adapter>
         <Adapter slot="2" enabled="false" MACAddress="080027000003"/>
+        <Adapter slot="3" type="82540EM"/>
       </Network>
       <SharedFolders>
         <SharedFolder name="share" hostPath="/srv/share" writable="true"/>
@@ -1920,6 +2092,128 @@ char device redirected to /dev/pts/0 (label charserial0)\n\
     </Hardware>
   </Machine>
 </VirtualBox>"#;
+
+    #[test]
+    fn the_machines_where_windows_keeps_them() {
+        let home = r"C:\Users\ada";
+        let vbox = VBOX
+            .replace(
+                "lab-vbox.vdi",
+                r"C:\Users\ada\VirtualBox VMs\lab-vbox\lab-vbox.vdi",
+            )
+            .replace("/srv/", r"D:\srv\");
+        let list = r#"<VirtualBox><Global><MachineRegistry><MachineEntry uuid="{00000000-0000-4000-8000-000000000002}" src="C:\Users\ada\VirtualBox VMs\lab-vbox\lab-vbox.vbox"/></MachineRegistry></Global></VirtualBox>"#;
+        let vmx = "displayName = \"lab-vmw\"\nmemsize = \"1024\"\nscsi0:0.present = \"TRUE\"\nscsi0:0.fileName = \"lab-vmw.vmdk\"\nide1:0.present = \"TRUE\"\nide1:0.deviceType = \"cdrom-image\"\nide1:0.fileName = \"C:\\lab\\iso\\example.iso\"\nsharedFolder0.present = \"TRUE\"\nsharedFolder0.hostPath = \"C:\\lab\\share-rw\"\nsharedFolder0.guestName = \"labrw\"\nsharedFolder0.writeAccess = \"TRUE\"\n";
+        let inventory = "vmlist1.config = \"C:\\Users\\ada\\Documents\\Virtual Machines\\lab-vmw\\lab-vmw.vmx\"\nvmlist1.DisplayName = \"lab-vmw\"\nvmlist1.UUID = \"56 4d 00 00 00 00 00 00-00 00 00 00 00 00 00 01\"\n";
+        let dhcp = "allow unknown-clients;\nsubnet 192.0.2.0 netmask 255.255.255.0 {\nrange 192.0.2.128 192.0.2.254;            # default allows up to 125 VM's\n}\nhost VMnet1 {\n    hardware ethernet 00:50:56:C0:00:01;\n    fixed-address 192.0.2.1;\n}\nsubnet 198.51.100.0 netmask 255.255.255.0 {\nrange 198.51.100.128 198.51.100.254;\n}\nhost VMnet8 {\n    hardware ethernet 00:50:56:C0:00:08;\n    fixed-address 198.51.100.1;\n}\n";
+        let nat = "[host]\nip = 198.51.100.2/24\ndevice = vmnet8\n[incomingtcp]\n8022 = 198.51.100.130:22\n[incomingudp]\n";
+        let leases = "# All times in this file are in UTC (GMT)\nlease 198.51.100.130 {\n\tstarts 1 2026/12/28 16:42:54;\n\tends 1 2026/12/28 17:12:54;\n\thardware ethernet 00:0c:29:00:00:01;\n\tclient-hostname \"box\";\n}\n";
+        let vix = "2026-12-28T16:35:08.076Z -INFO vmrun.exe 3352 [ws@4413 threadName=\"vix-poll\"] CnxWin32_FindSocket: Looking up PID at \\\\.\\pipe\\C:\\Users\\ada\\Documents\\Virtual Machines\\lab-vmw\\lab-vmw.vmx\n2026-12-28T16:35:09.000Z -INFO vmrun.exe 3352 [ws@4413 threadName=\"vix-poll\"] C:\\Users\\ada\\Documents\\Virtual Machines\\lab-vmw\\lab-vmw.vmx: Reloading config state.\n";
+        let vms = format!(r"{home}\Documents\Virtual Machines\lab-vmw");
+        let entries = read(&[
+            (&format!(r"{home}\.VirtualBox\VirtualBox.xml"), list),
+            (
+                &format!(r"{home}\VirtualBox VMs\lab-vbox\lab-vbox.vbox"),
+                &vbox,
+            ),
+            (&format!(r"{vms}\lab-vmw.vmx"), vmx),
+            (
+                &format!(r"{home}\AppData\Roaming\VMware\inventory.vmls"),
+                inventory,
+            ),
+            (r"C:\ProgramData\VMware\vmnetdhcp.conf", dhcp),
+            (r"C:\ProgramData\VMware\vmnetnat.conf", nat),
+            (r"C:\ProgramData\VMware\vmnetdhcp.leases", leases),
+            (
+                &format!(r"{home}\AppData\Local\Temp\vmware-ada\vmware-vix-3352.log"),
+                vix,
+            ),
+            (
+                &format!(r"{home}\AppData\Local\Temp\vmware-ada\vmware-vmcli-9872.log"),
+                vix,
+            ),
+        ]);
+        let machines = of(&entries, "machine");
+        let vbox_machine = machines
+            .iter()
+            .find(|m| m["hypervisor"] == "virtualbox")
+            .unwrap();
+        assert_eq!(vbox_machine["registered"], true);
+        let listed = of(&entries, "registration")
+            .into_iter()
+            .find(|r| r["hypervisor"] == "virtualbox")
+            .unwrap();
+        assert_eq!(listed["machine"], "lab-vbox");
+        assert_eq!(
+            vbox_machine["path"],
+            r"C:\Users\ada\VirtualBox VMs\lab-vbox\lab-vbox.vbox"
+        );
+        let disks = of(&entries, "disk");
+        assert!(disks
+            .iter()
+            .any(|d| d["disk_path"] == r"C:\Users\ada\VirtualBox VMs\lab-vbox\lab-vbox.vdi"));
+        assert!(disks
+            .iter()
+            .any(|d| d["disk_path"]
+                == r"C:\Users\ada\Documents\Virtual Machines\lab-vmw\lab-vmw.vmdk"));
+        assert!(disks
+            .iter()
+            .any(|d| d["disk_path"] == r"C:\lab\iso\example.iso"));
+        let folder = of(&entries, "shared_folder")
+            .into_iter()
+            .find(|f| f["hypervisor"] == "vmware")
+            .unwrap();
+        assert_eq!(folder["host_path"], r"C:\lab\share-rw");
+        let listed = of(&entries, "registration")
+            .into_iter()
+            .find(|r| r["hypervisor"] == "vmware")
+            .unwrap();
+        assert_eq!(listed["machine"], "lab-vmw");
+        assert_eq!(
+            listed["machine_uuid"],
+            "564d0000-0000-0000-0000-000000000001"
+        );
+        let networks: Vec<_> = of(&entries, "network")
+            .into_iter()
+            .filter(|n| n["hypervisor"] == "vmware")
+            .collect();
+        assert_eq!(networks.len(), 2);
+        assert_eq!(networks[0]["network"], "vmnet1");
+        assert_eq!(networks[0]["forward_mode"], "hostonly");
+        assert_eq!(
+            networks[0]["address_range"],
+            "192.0.2.0/255.255.255.0, DHCP 192.0.2.128 to 192.0.2.254"
+        );
+        assert_eq!(networks[1]["network"], "vmnet8");
+        assert_eq!(networks[1]["forward_mode"], "nat");
+        let forward = of(&entries, "port_forward")
+            .into_iter()
+            .find(|f| f["hypervisor"] == "vmware")
+            .unwrap();
+        assert_eq!(forward["network"], "vmnet8");
+        assert_eq!(
+            (&forward["host_port"], &forward["guest_port"]),
+            (&json!(8022), &json!(22))
+        );
+        let lease = of(&entries, "lease")[0];
+        assert_eq!(lease["network"], "vmnet8");
+        assert_eq!(lease["guest_name"], "box");
+        assert_eq!(lease["expires"], 1_798_477_974_000_i64);
+        let uses = of(&entries, "use");
+        assert_eq!(uses.len(), 2, "one from each tool's log");
+        for used in uses {
+            assert_eq!(
+                used["settings_file"],
+                r"C:\Users\ada\Documents\Virtual Machines\lab-vmw\lab-vmw.vmx"
+            );
+            assert_eq!(used["machine"], "lab-vmw");
+            assert_eq!(used["time"], 1_798_475_708_076_i64);
+        }
+        assert!(
+            of(&entries, "log").is_empty(),
+            "a tool's log is not a machine's"
+        );
+    }
 
     #[test]
     fn a_virtualbox_machine_is_given_with_what_it_could_reach() {
@@ -2222,3 +2516,4 @@ index.count = \"0\"
         assert_eq!(given[1]["network"], "vmnet8");
     }
 }
+
