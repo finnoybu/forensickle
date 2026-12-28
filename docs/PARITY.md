@@ -2886,6 +2886,51 @@ sharing is in `remote_management`); `docker_containers` (on a Mac the
 containers are inside a Linux disk image); `cloud_agents` (needs a
 machine registered to a cloud account).
 
+### Windows: database and web server logs (2026-12-28)
+
+`database_logs` and `web_server_logs` are read on Windows by the readers
+written for Linux, through `drive_paths::with_slashes_each` (the same as
+`with_slashes`, for a reader that hands on each entry as it reads it),
+with the places Windows keeps the logs. Checked in the Windows 11
+virtual machine, each server installed with its own installer or from
+its maker's download and used with made-up values: MySQL 8.4.13,
+MariaDB 13.1.2, PostgreSQL 17.12, Apache 2.4.72 (the Apache Lounge
+build), nginx 1.31.11 and Tomcat 11.0.30. Each had sign-ins refused,
+statements run (a table made, read and dropped, a slow query, an account
+made with every right) or requests made (some of them probes), and each
+log's records were counted beside the file:
+
+- MySQL in `ProgramData\MySQL\MySQL Server 8.4\Data`, its logs named
+  for the computer: 17 error log records, 9,484 general log records (most
+  of them from setting up the data folder) and 3 slow log records, the
+  same as the records the files hold. A refused sign-in shows in the
+  general log with the user and where from; MySQL 8.4 writes it to the
+  error log only at a higher verbosity. MySQL writes a password in a
+  statement as `<secret>`, and that is given as stored.
+- MariaDB in `Program Files\MariaDB 13.1\data`: 24 error log records
+  (the refused sign-in with its user and host), 19 general log records
+  and 2 slow log records. Two binary files there with a log's name,
+  `ddl_recovery.log` and `tc.log`, are passed over. On Windows the
+  second line of the banner a query log starts with is `TCP Port: 3307,
+  Named Pipe: MySQL`, where Linux writes `Tcp port:`; it was given as a
+  record of its own, and is now read as part of the banner.
+- PostgreSQL in `Program Files\PostgreSQL\17\data\log`: 26 records. Its
+  installer sets `log_line_prefix = '%t '`, the time alone, so a line does
+  not say who; a refused sign-in names the user in its message
+  (`password authentication failed for user "..."`), and that is now
+  read into `user`. The same holds on Linux where the prefix leaves the
+  user out, as the default on RHEL and Fedora (`%m [%p] `) does.
+- Apache in `C:\Apache24\logs` (`access_log`, `error_log`): 8 requests
+  and 8 error lines. nginx in its unpacked folder at the top of the
+  drive: 8 requests and 4 error lines. Tomcat under `Program
+  Files\Apache Software Foundation\Tomcat 11.0\logs`: 7 requests, the
+  refused sign-in to its manager among them with its user and status.
+  Tomcat was told apart by `tomcat` in the path, which Windows writes
+  as `Tomcat 11.0`; it is now matched whatever the case.
+
+Neither reader gave an error on any line. MongoDB and Redis are not
+read on Windows: Redis is not made for it, and MongoDB was not tried.
+
 ### Windows: tunnels and remote desktop tools (2026-12-28)
 
 `tunnels` and `remote_desktop_tools` are read on Windows by the readers

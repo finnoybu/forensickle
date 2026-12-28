@@ -2,7 +2,7 @@
   "artifact_id": "database_logs",
   "display_name": "Database Server Logs",
   "category": "Logs",
-  "description": "The logs MySQL, MariaDB, PostgreSQL, MongoDB, Redis and Valkey keep on Linux, rotated and compressed ones included, and those MySQL, PostgreSQL, MongoDB and Redis keep on a Mac where Homebrew installed them: sign-ins let in and refused with the address they came from, the server's starts, stops and errors, and, where the server is set to log them, the statements run, who ran them and what they cost. Where a break-in to a database shows, and what was read or changed.",
+  "description": "The logs MySQL, MariaDB, PostgreSQL, MongoDB, Redis and Valkey keep on Linux, rotated and compressed ones included; those MySQL, PostgreSQL, MongoDB and Redis keep on a Mac where Homebrew installed them; and those MySQL, MariaDB and PostgreSQL keep on Windows in the folders their installers set: sign-ins let in and refused with the address they came from, the server's starts, stops and errors, and, where the server is set to log them, the statements run, who ran them and what they cost. Where a break-in to a database shows, and what was read or changed.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -30,6 +30,18 @@
         "/opt/homebrew/var/log/postgres*.log",
         "/opt/homebrew/var/log/redis.log",
         "/opt/homebrew/var/log/mongodb/mongo.log*"
+      ],
+      "module": "database_logs",
+      "source_type": "file"
+    },
+    "windows": {
+      "source_paths": [
+        "%PROGRAMDATA%\\MySQL\\MySQL Server *\\Data\\*.err",
+        "%PROGRAMDATA%\\MySQL\\MySQL Server *\\Data\\*.log",
+        "%PROGRAMFILES%\\MariaDB *\\data\\*.err",
+        "%PROGRAMFILES%\\MariaDB *\\data\\*.log",
+        "%PROGRAMFILES%\\PostgreSQL\\*\\data\\log\\*",
+        "%PROGRAMFILES%\\PostgreSQL\\*\\data\\pg_log\\*"
       ],
       "module": "database_logs",
       "source_type": "file"

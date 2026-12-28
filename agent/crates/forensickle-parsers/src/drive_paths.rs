@@ -31,33 +31,64 @@ pub(crate) fn with_slashes(
     path_fields: &[&str],
     read: impl FnOnce(&[SourceFile]) -> Result<Vec<Value>, ParseError>,
 ) -> Result<Vec<Value>, ParseError> {
-    if !sources.iter().any(|s| on_a_drive(&s.original_path)) {
+    let Some(slashed) = slashed(sources) else {
         return read(sources);
-    }
-    let slashed: Vec<SourceFile> = sources
-        .iter()
-        .map(|source| {
-            let mut source = source.clone();
-            if on_a_drive(&source.original_path) {
-                source.original_path = source.original_path.replace('\\', "/");
-            }
-            source
-        })
-        .collect();
+    };
     let mut entries = read(&slashed)?;
     for entry in &mut entries {
-        let Some(object) = entry.as_object_mut() else {
-            continue;
-        };
-        for field in std::iter::once(&"path").chain(path_fields) {
-            if let Some(Value::String(text)) = object.get_mut(*field) {
-                if on_a_drive(text) {
-                    *text = text.replace('/', "\\");
+        written_back(entry, path_fields);
+    }
+    Ok(entries)
+}
+
+fn slashed(sources: &[SourceFile]) -> Option<Vec<SourceFile>> {
+    if !sources.iter().any(|s| on_a_drive(&s.original_path)) {
+        return None;
+    }
+    Some(
+        sources
+            .iter()
+            .map(|source| {
+                let mut source = source.clone();
+                if on_a_drive(&source.original_path) {
+                    source.original_path = source.original_path.replace('\\', "/");
                 }
+                source
+            })
+            .collect(),
+    )
+}
+
+fn written_back(entry: &mut Value, path_fields: &[&str]) {
+    let Some(object) = entry.as_object_mut() else {
+        return;
+    };
+    for field in std::iter::once(&"path").chain(path_fields) {
+        if let Some(Value::String(text)) = object.get_mut(*field) {
+            if on_a_drive(text) {
+                *text = text.replace('/', "\\");
             }
         }
     }
-    Ok(entries)
+}
+
+/// [`with_slashes`] for a reader that hands each entry on as it reads it.
+pub(crate) fn with_slashes_each(
+    sources: &[SourceFile],
+    path_fields: &[&str],
+    sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    read: impl FnOnce(
+        &[SourceFile],
+        &mut dyn FnMut(Value) -> Result<(), ParseError>,
+    ) -> Result<Value, ParseError>,
+) -> Result<Value, ParseError> {
+    let Some(slashed) = slashed(sources) else {
+        return read(sources, sink);
+    };
+    read(&slashed, &mut |mut entry| {
+        written_back(&mut entry, path_fields);
+        sink(entry)
+    })
 }
 
 #[cfg(test)]

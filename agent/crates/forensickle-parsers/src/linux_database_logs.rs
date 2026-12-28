@@ -11,6 +11,12 @@
 //! in the form it writes by default. MongoDB: its log of one JSON
 //! object a line. Redis and Valkey: the server log.
 //!
+//! On Windows: MySQL's and MariaDB's logs in their data folders, named
+//! for the computer, beside two binary files of MariaDB's with a log's
+//! name that are passed over; PostgreSQL's in `data\log`, whose lines
+//! its installer sets to begin with the time alone (`%t `), so that the
+//! user is known only where the message names it.
+//!
 //! One entry for each record. A record is often one line; a statement
 //! can run over many, and they are joined.
 //!   line            the line the record starts on, from 1
@@ -86,6 +92,10 @@ const FIELDS: &[&str] = &[
     "details",
     "error",
 ];
+
+/// Files with a log's name that are not text: the DDL recovery log and
+/// the transaction coordinator log.
+const BINARY: &[&str] = &["ddl_recovery.log", "tc.log"];
 
 fn server_of(path: &str) -> Option<&'static str> {
     let lower = path.to_ascii_lowercase();
@@ -402,7 +412,8 @@ impl Mysql {
 impl Lines for Mysql {
     fn line(&mut self, number: u64, text: &str, new: &dyn Fn(u64) -> Entry, out: &mut Vec<Entry>) {
         // The three lines a query log starts with each time the server
-        // does: its version, its port and socket, and column names.
+        // does: its version, its port and socket (`Tcp port:`; on Windows
+        // `TCP Port:` and the named pipe), and column names.
         if text.ends_with("started with:") && text.contains("Version:") {
             flush(&mut self.pending, out);
             let mut entry = self.begin(number, new);
@@ -414,7 +425,7 @@ impl Lines for Mysql {
         }
         if self.banner > 0 {
             self.banner -= 1;
-            if text.starts_with("Tcp port:")
+            if text.to_ascii_lowercase().starts_with("tcp port:")
                 || (text.starts_with("Time") && text.contains("Command"))
             {
                 if let Some(entry) = self.pending.as_mut() {
@@ -544,6 +555,16 @@ fn postgres_message(level: &str, message: &str, entry: &mut Entry) {
     if level == "STATEMENT" {
         put(entry, "statement", message);
         return;
+    }
+    // A refused sign-in names who in its message, which is all there is
+    // to go by where the line's prefix leaves the user out, as the one
+    // PostgreSQL's installer for Windows sets (`%t `) does.
+    if entry.get("user").is_none_or(Value::is_null) {
+        if let Some((_, rest)) = message.split_once("authentication failed for user \"") {
+            if let Some((user, _)) = rest.split_once('"') {
+                put(entry, "user", user);
+            }
+        }
     }
     let (head, tail) = message.split_once(": ").unwrap_or((message, ""));
     match head {
@@ -817,7 +838,7 @@ impl Parser for DatabaseLogs {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux, Platform::Macos]
+        &[Platform::Linux, Platform::Macos, Platform::Windows]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -842,42 +863,55 @@ impl Parser for DatabaseLogs {
         sources: &[SourceFile],
         sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
     ) -> Result<Value, ParseError> {
-        let (mut records, mut unread) = (0u64, 0u64);
-        for source in sources {
-            let Some(server) = server_of(&source.original_path) else {
-                continue;
-            };
-            let name = file_name(&source.original_path);
-            let new = |number: u64| {
-                let mut entry = begin(source, FIELDS);
-                put(&mut entry, "line", number);
-                put(&mut entry, "server", server);
-                entry
-            };
-            let lower = name.to_ascii_lowercase();
-            if server == "postgresql" && (lower.contains(".csv") || lower.contains(".json")) {
-                let mut entry = new(0);
-                put(&mut entry, "line", Value::Null);
-                put(
-                    &mut entry,
-                    "error",
-                    "PostgreSQL's logs in CSV and JSON form are not read",
-                );
-                sink(Value::Object(entry))?;
-                continue;
-            }
-            let mut reader: Box<dyn Lines> = match server {
-                "mysql" => Box::new(Mysql::new(name)),
-                "postgresql" => Box::new(Postgres::default()),
-                "mongodb" => Box::new(Mongo),
-                _ => Box::new(Redis::default()),
-            };
-            let (read, failed) = read_log(source, reader.as_mut(), &new, sink)?;
-            records += read;
-            unread += failed;
-        }
-        Ok(json!({"records": records, "not_read": unread}))
+        crate::drive_paths::with_slashes_each(sources, &[], sink, read_each)
     }
+}
+
+/// Reads each source, with any Windows path written with `/`.
+fn read_each(
+    sources: &[SourceFile],
+    sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+) -> Result<Value, ParseError> {
+    let (mut records, mut unread) = (0u64, 0u64);
+    for source in sources {
+        let Some(server) = server_of(&source.original_path) else {
+            continue;
+        };
+        let name = file_name(&source.original_path);
+        // MariaDB keeps two files of its own beside its logs in the data
+        // folder on Windows, both of them binary: they are not logs.
+        if BINARY.contains(&name.to_ascii_lowercase().as_str()) {
+            continue;
+        }
+        let new = |number: u64| {
+            let mut entry = begin(source, FIELDS);
+            put(&mut entry, "line", number);
+            put(&mut entry, "server", server);
+            entry
+        };
+        let lower = name.to_ascii_lowercase();
+        if server == "postgresql" && (lower.contains(".csv") || lower.contains(".json")) {
+            let mut entry = new(0);
+            put(&mut entry, "line", Value::Null);
+            put(
+                &mut entry,
+                "error",
+                "PostgreSQL's logs in CSV and JSON form are not read",
+            );
+            sink(Value::Object(entry))?;
+            continue;
+        }
+        let mut reader: Box<dyn Lines> = match server {
+            "mysql" => Box::new(Mysql::new(name)),
+            "postgresql" => Box::new(Postgres::default()),
+            "mongodb" => Box::new(Mongo),
+            _ => Box::new(Redis::default()),
+        };
+        let (read, failed) = read_log(source, reader.as_mut(), &new, sink)?;
+        records += read;
+        unread += failed;
+    }
+    Ok(json!({"records": records, "not_read": unread}))
 }
 
 #[cfg(test)]
@@ -1206,6 +1240,66 @@ mod tests {
             entries[3]["message"],
             "User requested shutdown...\na line with no start"
         );
+    }
+
+    #[test]
+    fn the_logs_where_windows_keeps_them() {
+        let mysql = read(
+            r"C:\ProgramData\MySQL\MySQL Server 8.4\Data\LAB-PC.err",
+            "2026-12-28T12:51:32.891020Z 0 [System] [MY-010931] [Server] ready for connections. Version: '8.4.13'  port: 3306\n",
+        );
+        assert_eq!(
+            mysql[0]["path"],
+            r"C:\ProgramData\MySQL\MySQL Server 8.4\Data\LAB-PC.err"
+        );
+        assert_eq!(mysql[0]["server"], "mysql");
+        assert_eq!(mysql[0]["log"], "error");
+        assert_eq!(mysql[0]["code"], "MY-010931");
+        let mariadb = read(
+            r"C:\Program Files\MariaDB 13.1\data\LAB-PC.err",
+            "2026-12-28 12:52:50 6 [Warning] Access denied for user 'intruder'@'localhost' (using password: YES)\n",
+        );
+        assert_eq!(mariadb[0]["user"], "intruder");
+        assert_eq!(mariadb[0]["client"], "localhost");
+        let slow = read(
+            r"C:\Program Files\MariaDB 13.1\data\LAB-PC-slow.log",
+            "C:\\Program Files\\MariaDB 13.1\\bin\\mysqld.exe, Version: 13.1.2-MariaDB (MariaDB Server). started with:\n\
+             TCP Port: 3307, Named Pipe: MySQL\n\
+             Time\t\t    Id Command\tArgument\n\
+             # Time: 261228 12:52:18\n\
+             # User@Host: root[root] @ localhost [192.0.2.7]\n\
+             # Thread_id: 5  Schema:   QC_hit: No\n\
+             # Query_time: 1.202709  Lock_time: 0.000000  Rows_sent: 1  Rows_examined: 0\n\
+             SET timestamp=1798462338;\n\
+             SELECT SLEEP(1.2);\n",
+        );
+        assert_eq!(slow.len(), 2);
+        assert!(slow[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("\nTCP Port: 3307, Named Pipe: MySQL\nTime"));
+        assert_eq!(slow[1]["log"], "slow");
+        assert_eq!(slow[1]["statement"], "SELECT SLEEP(1.2);");
+        assert_eq!(slow[1]["client"], "192.0.2.7");
+        assert!(slow.iter().all(|e| e["error"].is_null()));
+        // MariaDB's binary files beside its logs are left alone.
+        assert!(read(
+            r"C:\Program Files\MariaDB 13.1\data\ddl_recovery.log",
+            "\u{0}\u{1}x"
+        )
+        .is_empty());
+        assert!(read(r"C:\Program Files\MariaDB 13.1\data\tc.log", "\u{0}\u{1}x").is_empty());
+        // The form PostgreSQL's installer for Windows sets: `%t `.
+        let postgres = read(
+            r"C:\Program Files\PostgreSQL\17\data\log\postgresql-2026-12-28_124947.log",
+            "2026-12-28 12:52:21 UTC FATAL:  password authentication failed for user \"intruder\"\n\
+             2026-12-28 12:52:21 UTC DETAIL:  Role \"intruder\" does not exist.\n",
+        );
+        assert_eq!(postgres[0]["server"], "postgresql");
+        assert_eq!(postgres[0]["level"], "FATAL");
+        assert_eq!(postgres[0]["user"], "intruder");
+        assert_eq!(postgres[0]["timestamp"], json!(1_798_462_341_000i64));
+        assert_eq!(postgres[1]["level"], "DETAIL");
     }
 
     #[test]

@@ -10,6 +10,11 @@
 //! Apache's of 2.2 and 2.4, and nginx's. Rotated logs, compressed with
 //! gzip or not, are read too.
 //!
+//! On Windows the same logs are read where the servers keep them: Apache
+//! in `C:\Apache24\logs` (`access_log`, `error_log`), nginx in the
+//! folder it was unpacked to, and Tomcat under `Program Files\Apache
+//! Software Foundation\Tomcat 11.0\logs`. The lines are the same.
+//!
 //! One entry for each line:
 //!   line                the line's number in its file, from 1
 //!   server              `apache`, `nginx` or `tomcat`, from the folder
@@ -87,6 +92,8 @@ const FIELDS: &[&str] = &[
 ];
 
 fn server_of(path: &str) -> &'static str {
+    // Windows writes the folder as `Tomcat 11.0`.
+    let path = path.to_ascii_lowercase();
     if path.contains("nginx") {
         "nginx"
     } else if path.contains("tomcat") {
@@ -354,7 +361,7 @@ impl Parser for WebServerLogs {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux, Platform::Macos]
+        &[Platform::Linux, Platform::Macos, Platform::Windows]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -379,92 +386,100 @@ impl Parser for WebServerLogs {
         sources: &[SourceFile],
         sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
     ) -> Result<Value, ParseError> {
-        let mut lines = 0u64;
-        let mut unread = 0u64;
-        for source in sources {
-            let server = server_of(&source.original_path);
-            let file = source.original_path.rsplit('/').next().unwrap_or("");
-            let error_log = file.contains("error");
-            let access_log = file.contains("access");
-            let opened = match source.open() {
-                Ok(opened) => opened,
+        crate::drive_paths::with_slashes_each(sources, &[], sink, read_each)
+    }
+}
+
+/// Reads each source, with any Windows path written with `/`.
+fn read_each(
+    sources: &[SourceFile],
+    sink: &mut dyn FnMut(Value) -> Result<(), ParseError>,
+) -> Result<Value, ParseError> {
+    let mut lines = 0u64;
+    let mut unread = 0u64;
+    for source in sources {
+        let server = server_of(&source.original_path);
+        let file = source.original_path.rsplit('/').next().unwrap_or("");
+        let error_log = file.contains("error");
+        let access_log = file.contains("access");
+        let opened = match source.open() {
+            Ok(opened) => opened,
+            Err(why) => {
+                let mut entry = begin(source, FIELDS);
+                put(&mut entry, "server", json!(server));
+                put(&mut entry, "error", json!(why.to_string()));
+                sink(Value::Object(entry))?;
+                continue;
+            }
+        };
+        let mut reader = BufReader::new(opened);
+        let gzip = reader
+            .fill_buf()
+            .map(|head| head.starts_with(&[0x1f, 0x8b]))
+            .unwrap_or(false);
+        let reader: Box<dyn BufRead> = if gzip {
+            Box::new(BufReader::new(flate2::read::MultiGzDecoder::new(reader)))
+        } else {
+            Box::new(reader)
+        };
+        let mut reader = reader;
+        let mut raw = Vec::new();
+        let mut number = 0u64;
+        loop {
+            raw.clear();
+            match reader.read_until(b'\n', &mut raw) {
+                Ok(0) => break,
+                Ok(_) => {}
                 Err(why) => {
                     let mut entry = begin(source, FIELDS);
                     put(&mut entry, "server", json!(server));
                     put(&mut entry, "error", json!(why.to_string()));
                     sink(Value::Object(entry))?;
-                    continue;
+                    break;
                 }
-            };
-            let mut reader = BufReader::new(opened);
-            let gzip = reader
-                .fill_buf()
-                .map(|head| head.starts_with(&[0x1f, 0x8b]))
-                .unwrap_or(false);
-            let reader: Box<dyn BufRead> = if gzip {
-                Box::new(BufReader::new(flate2::read::MultiGzDecoder::new(reader)))
-            } else {
-                Box::new(reader)
-            };
-            let mut reader = reader;
-            let mut raw = Vec::new();
-            let mut number = 0u64;
-            loop {
-                raw.clear();
-                match reader.read_until(b'\n', &mut raw) {
-                    Ok(0) => break,
-                    Ok(_) => {}
-                    Err(why) => {
-                        let mut entry = begin(source, FIELDS);
-                        put(&mut entry, "server", json!(server));
-                        put(&mut entry, "error", json!(why.to_string()));
-                        sink(Value::Object(entry))?;
-                        break;
-                    }
-                }
-                number += 1;
-                let text = String::from_utf8_lossy(&raw);
-                let text = text.trim_end_matches(['\n', '\r']);
-                if text.trim().is_empty() {
-                    continue;
-                }
-                lines += 1;
-                let mut entry = begin(source, FIELDS);
-                put(&mut entry, "line", json!(number));
-                put(&mut entry, "server", json!(server));
-                put(&mut entry, "text", json!(text));
-                let error_form = text.starts_with('[')
-                    || (text.as_bytes().get(4) == Some(&b'/')
-                        && text.as_bytes().get(13) == Some(&b':'));
-                let read = if error_log || (error_form && !access_log) {
-                    put(&mut entry, "log", json!("error"));
-                    if text.starts_with('[') {
-                        apache_error(text, &mut entry)
-                    } else if nginx_error(text, &mut entry) {
-                        true
-                    } else {
-                        // A line written before logging was set up, as
-                        // Apache's `AH00558` at start.
-                        put(&mut entry, "message", json!(text));
-                        true
-                    }
-                } else {
-                    put(&mut entry, "log", json!("access"));
-                    access(text, &mut entry)
-                };
-                if !read {
-                    unread += 1;
-                    put(
-                        &mut entry,
-                        "error",
-                        json!("the line is in no form read here"),
-                    );
-                }
-                sink(Value::Object(entry))?;
             }
+            number += 1;
+            let text = String::from_utf8_lossy(&raw);
+            let text = text.trim_end_matches(['\n', '\r']);
+            if text.trim().is_empty() {
+                continue;
+            }
+            lines += 1;
+            let mut entry = begin(source, FIELDS);
+            put(&mut entry, "line", json!(number));
+            put(&mut entry, "server", json!(server));
+            put(&mut entry, "text", json!(text));
+            let error_form = text.starts_with('[')
+                || (text.as_bytes().get(4) == Some(&b'/')
+                    && text.as_bytes().get(13) == Some(&b':'));
+            let read = if error_log || (error_form && !access_log) {
+                put(&mut entry, "log", json!("error"));
+                if text.starts_with('[') {
+                    apache_error(text, &mut entry)
+                } else if nginx_error(text, &mut entry) {
+                    true
+                } else {
+                    // A line written before logging was set up, as
+                    // Apache's `AH00558` at start.
+                    put(&mut entry, "message", json!(text));
+                    true
+                }
+            } else {
+                put(&mut entry, "log", json!("access"));
+                access(text, &mut entry)
+            };
+            if !read {
+                unread += 1;
+                put(
+                    &mut entry,
+                    "error",
+                    json!("the line is in no form read here"),
+                );
+            }
+            sink(Value::Object(entry))?;
         }
-        Ok(json!({"lines": lines, "not_read": unread}))
     }
+    Ok(json!({"lines": lines, "not_read": unread}))
 }
 
 #[cfg(test)]
@@ -515,6 +530,39 @@ not a log line\n",
         assert_eq!(probe["status"], 400);
         assert_eq!(entries[3]["forwarded_for"], "198.51.100.4");
         assert!(entries[4]["error"].is_string());
+    }
+
+    #[test]
+    fn the_logs_where_windows_keeps_them() {
+        let apache = read(
+            r"C:\Apache24\logs\access_log",
+            "192.0.2.7 - - [28/Dec/2026:12:33:53 +0000] \"POST /login HTTP/1.1\" 404 236\n",
+        );
+        assert_eq!(apache[0]["path"], r"C:\Apache24\logs\access_log");
+        assert_eq!(apache[0]["server"], "apache");
+        assert_eq!(apache[0]["log"], "access");
+        assert_eq!(apache[0]["method"], "POST");
+        let error = read(
+            r"C:\Apache24\logs\error_log",
+            "[Mon Dec 28 12:31:02.123456 2026] [mpm_winnt:notice] [pid 5648:tid 380] AH00455: Apache/2.4.72 (Win64) configured -- resuming normal operations\n",
+        );
+        assert_eq!(error[0]["log"], "error");
+        assert_eq!(error[0]["module"], "mpm_winnt");
+        assert_eq!(error[0]["pid"], 5648);
+        let nginx = read(
+            r"C:\nginx-1.31.11\logs\access.log",
+            "192.0.2.8 - - [28/Dec/2026:12:33:54 +0000] \"GET / HTTP/1.1\" 200 896 \"-\" \"curl/8.23.0\"\n",
+        );
+        assert_eq!(nginx[0]["server"], "nginx");
+        assert_eq!(nginx[0]["user_agent"], "curl/8.23.0");
+        let tomcat = read(
+            r"C:\Program Files\Apache Software Foundation\Tomcat 11.0\logs\localhost_access_log.2026-12-28.txt",
+            "192.0.2.9 - admin [28/Dec/2026:12:56:10 +0000] \"GET /manager/html HTTP/1.1\" 401 2473\n",
+        );
+        assert_eq!(tomcat[0]["server"], "tomcat");
+        assert_eq!(tomcat[0]["remote_user"], "admin");
+        assert_eq!(tomcat[0]["status"], 401);
+        assert!(tomcat[0]["error"].is_null());
     }
 
     #[test]

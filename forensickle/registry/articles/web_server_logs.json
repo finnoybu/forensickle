@@ -12,6 +12,7 @@
   "notes": [
     "Access log times carry their zone and are given in UTC; error log times carry none and are given as written, in the server's local time.",
     "A site can be set to log in a form of its own; a line in a form not read here is given whole in `text`, with an error saying so.",
-    "Logs a site writes to another folder (set with `CustomLog`, `access_log` or the like) are not read; the server's settings say where they are."
+    "Logs a site writes to another folder (set with `CustomLog`, `access_log` or the like) are not read; the server's settings say where they are.",
+    "On Windows there is no one place for Apache and nginx: they come as folders to unpack. Apache's own builds for Windows are set to run from `C:\\Apache24`, and nginx's folder (`nginx-1.31.11` and the like) is read where it sits at the top of the system drive. Tomcat's installer puts its logs under `Program Files\\Apache Software Foundation`. Read on Apache 2.4.72, nginx 1.31.11 and Tomcat 11.0 on Windows 11, each with real requests made. Microsoft's own web server, IIS, has an artifact of its own."
   ]
 }
