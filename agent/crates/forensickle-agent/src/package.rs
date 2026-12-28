@@ -615,6 +615,22 @@ fn not_in_use(path: &Path) -> bool {
     }
 }
 
+/// What the log says of Windows' backup right, which turns it on: with it a
+/// file whose permissions refuse administrators (one kept for the SYSTEM
+/// account alone) is still read. Nothing elsewhere than on Windows.
+fn backup_said(held: Option<bool>) -> Option<&'static str> {
+    match held? {
+        true => Some(
+            "the backup right is held: a file whose permissions refuse administrators \
+             is read with it",
+        ),
+        false => Some(
+            "the backup right is not held, so a file whose permissions refuse \
+             administrators is not read",
+        ),
+    }
+}
+
 /// Removes what a collection that was ended before it finished left in
 /// `folder`: unfinished packages (`.partial`), working files beside them,
 /// and folders a database was recovered in. Each is removed only if no
@@ -809,6 +825,9 @@ fn collect_run(
     ));
     if forensickle_core::privilege::full_disk_access() == Some(false) {
         log.line(forensickle_core::privilege::NEEDS_DISK_ACCESS);
+    }
+    if let Some(said) = backup_said(forensickle_core::privilege::backup()) {
+        log.line(said);
     }
     for said in leftovers {
         log.line(said);
@@ -4445,6 +4464,13 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn the_log_says_whether_the_backup_right_is_held() {
+        assert_eq!(backup_said(None), None);
+        assert!(backup_said(Some(true)).unwrap().starts_with("the backup right is held"));
+        assert!(backup_said(Some(false)).unwrap().starts_with("the backup right is not held"));
+    }
 
     /// Stands in for a collector that finds files as it runs: it "finds"
     /// what the test has said is there.

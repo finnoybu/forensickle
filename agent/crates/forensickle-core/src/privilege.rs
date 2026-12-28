@@ -11,6 +11,20 @@ pub fn is_elevated() -> Option<bool> {
     imp::is_elevated()
 }
 
+/// Windows' backup right (`SeBackupPrivilege`), turned on for this process
+/// the first time it is asked for: `Some(true)` when it is held, `Some(false)`
+/// when the account has not got it (an administrator not elevated, or not an
+/// administrator), `None` elsewhere than on Windows.
+///
+/// With it, a file opened for backup is read whatever its permissions say:
+/// a file Windows keeps for its SYSTEM account alone, which an administrator
+/// is otherwise refused, as WireGuard's tunnels. Nothing can be written
+/// with it.
+pub fn backup() -> Option<bool> {
+    static HELD: std::sync::OnceLock<Option<bool>> = std::sync::OnceLock::new();
+    *HELD.get_or_init(imp::backup)
+}
+
 /// What macOS refuses a program it has not given Full Disk Access, and what
 /// to do about it.
 pub const NEEDS_DISK_ACCESS: &str = "macOS has not given Forensickle Full Disk Access. Without \
@@ -116,10 +130,59 @@ mod imp {
             (ok != 0).then_some(elevation.TokenIsElevated != 0)
         }
     }
+
+    pub fn backup() -> Option<bool> {
+        use windows_sys::Win32::Foundation::{GetLastError, ERROR_NOT_ALL_ASSIGNED, LUID};
+        use windows_sys::Win32::Security::{
+            AdjustTokenPrivileges, LookupPrivilegeValueW, LUID_AND_ATTRIBUTES,
+            SE_PRIVILEGE_ENABLED, TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES,
+        };
+        let name: Vec<u16> = "SeBackupPrivilege".encode_utf16().chain([0]).collect();
+        // SAFETY: every pointer passed is to a live local of the size stated,
+        // and the token handle is closed before returning.
+        unsafe {
+            let mut token: HANDLE = std::ptr::null_mut();
+            if OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES, &mut token) == 0 {
+                return Some(false);
+            }
+            let mut luid = LUID {
+                LowPart: 0,
+                HighPart: 0,
+            };
+            let held = if LookupPrivilegeValueW(std::ptr::null(), name.as_ptr(), &mut luid) == 0 {
+                false
+            } else {
+                let wanted = TOKEN_PRIVILEGES {
+                    PrivilegeCount: 1,
+                    Privileges: [LUID_AND_ATTRIBUTES {
+                        Luid: luid,
+                        Attributes: SE_PRIVILEGE_ENABLED,
+                    }],
+                };
+                let done = AdjustTokenPrivileges(
+                    token,
+                    0,
+                    &wanted,
+                    0,
+                    std::ptr::null_mut(),
+                    std::ptr::null_mut(),
+                );
+                // It answers yes even where the account has not got the
+                // right, and says so only through the last error.
+                done != 0 && GetLastError() != ERROR_NOT_ALL_ASSIGNED
+            };
+            CloseHandle(token);
+            Some(held)
+        }
+    }
 }
 
 #[cfg(not(windows))]
 mod imp {
+    pub fn backup() -> Option<bool> {
+        None
+    }
+
     pub fn is_elevated() -> Option<bool> {
         if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
             return super::effective_uid_from_status(&status).map(|uid| uid == 0);

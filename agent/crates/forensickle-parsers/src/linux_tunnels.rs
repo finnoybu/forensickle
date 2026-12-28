@@ -40,9 +40,10 @@
 //!   public key, where it is reached, and the addresses routed to it. The
 //!   private and preshared keys are not given.
 //!   On Windows WireGuard keeps each tunnel in
-//!   `Data\Configurations\<name>.conf.dpapi`, encrypted by Windows for
-//!   the SYSTEM account, which an administrator cannot open: each is an
-//!   `interface` by its name, said to be encrypted. Its log
+//!   `Data\Configurations\<name>.conf.dpapi`, kept for the SYSTEM account
+//!   alone (the collector reads it with the backup right) and encrypted
+//!   with Windows' DPAPI for that account: each is an `interface` by its
+//!   name, said to be encrypted. Its log
 //!   (`Data\log.bin`) is read line by line (`log`): when each tunnel
 //!   started and stopped, each peer it tried and at what address, and
 //!   whose session the window ran for.
@@ -743,7 +744,7 @@ fn read(source: &SourceFile, tool: &str, out: &mut Entries) -> Result<(), String
             put(
                 &mut entry,
                 "message",
-                "Encrypted by Windows for the SYSTEM account, which an administrator cannot open: its addresses, peers and keys are not read. The log shows each peer it reached.",
+                "Encrypted with Windows' DPAPI for the SYSTEM account: its addresses, peers and keys are not read here. Where the profile collects the file it is in the package, for opening with the machine's own DPAPI keys. The log shows each peer it reached.",
             );
             out.push(entry);
             return Ok(());

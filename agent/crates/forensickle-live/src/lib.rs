@@ -104,6 +104,10 @@ mod win_services;
 #[cfg(any(windows, forensickle_typecheck))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod win_sessions;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_environment;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod win_routes;
 #[cfg(windows)]
 mod win_shadow;
 #[cfg(any(windows, forensickle_typecheck))]
@@ -275,6 +279,8 @@ static COLLECTORS: &[&dyn LiveCollector] = &[
     &linux_network::LinuxInterfaces,
     &linux_network::LinuxNeighbours,
     &linux_network::LinuxRoutes,
+    &win_routes::WindowsRoutes,
+    &win_environment::WindowsProcessEnvironment,
     &linux_usb::LinuxUsbDevices,
     &linux_package_files::PackageFileChanges,
     &linux_kernel_settings::KernelSettings,

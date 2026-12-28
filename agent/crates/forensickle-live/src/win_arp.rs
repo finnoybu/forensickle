@@ -56,7 +56,7 @@ pub fn neighbours() -> std::io::Result<Vec<Neighbour>> {
 }
 
 /// The name Windows shows for an interface ("Ethernet", "Wi-Fi").
-fn alias(luid: &NET_LUID_LH) -> Option<String> {
+pub(crate) fn alias(luid: &NET_LUID_LH) -> Option<String> {
     // The longest an alias can be, with its terminator.
     let mut buffer = [0u16; 257];
     // SAFETY: the buffer is a live local passed with its length.

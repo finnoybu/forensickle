@@ -81,7 +81,9 @@ fn read() -> Option<u32> {
 /// read: nothing is written to the file or to its attributes. Where the
 /// file cannot be opened that way (no such right, or a volume that cannot
 /// be written to) it is opened to read only, as it was before, and the
-/// time may then be set. Elsewhere than on Windows this is `File::open`.
+/// time may then be set. A file whose permissions refuse even an
+/// administrator is opened with the backup right where it is held.
+/// Elsewhere than on Windows this is `File::open`.
 pub fn open(path: &std::path::Path) -> std::io::Result<std::fs::File> {
     #[cfg(windows)]
     {
@@ -114,7 +116,34 @@ pub fn open(path: &std::path::Path) -> std::io::Result<std::fs::File> {
             return Ok(file);
         }
     }
-    std::fs::File::open(path)
+    let opened = std::fs::File::open(path);
+    #[cfg(windows)]
+    if opened
+        .as_ref()
+        .is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied)
+        && crate::privilege::backup() == Some(true)
+    {
+        return for_backup(path);
+    }
+    opened
+}
+
+/// Opens a file whose permissions refuse this account, administrators
+/// among them, with Windows' backup right (see `privilege::backup`): it
+/// is read whatever they say. The right reaches only to reading, not to
+/// telling Windows to leave the last-access time alone, which takes the
+/// right to write the file's attributes; where the machine keeps those
+/// times, this read may set it.
+#[cfg(windows)]
+fn for_backup(path: &std::path::Path) -> std::io::Result<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Foundation::GENERIC_READ;
+    use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_BACKUP_SEMANTICS;
+
+    std::fs::OpenOptions::new()
+        .access_mode(GENERIC_READ)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(path)
 }
 
 #[cfg(test)]

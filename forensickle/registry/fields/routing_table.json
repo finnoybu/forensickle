@@ -15,11 +15,11 @@
       "example": "24"
     },
     "gateway": {
-      "description": "The address traffic is sent by way of. For what is reached directly, on macOS its hardware address or `link#` and the interface's number, and on Linux empty.",
+      "description": "The address traffic is sent by way of. For what is reached directly, on macOS its hardware address or `link#` and the interface's number, and on Linux and Windows empty (`On-link` in `route print`).",
       "example": "192.0.2.1"
     },
     "interface_index": {
-      "description": "The kernel's number for the interface the route goes out of.",
+      "description": "The system's number for the interface the route goes out of.",
       "example": "4"
     },
     "interface": {
@@ -27,7 +27,7 @@
       "example": "en0"
     },
     "flags": {
-      "description": "The route's flags by name. On macOS such as `up`, `gateway`, `host`, `static`, `cloning`, `link_info`, `local`, `interface_scope`. On Linux such as `up`, `gateway`, `host`, `dynamic`, `default`, `address_configured`, `expires`, `cache`.",
+      "description": "The route's flags by name. On macOS such as `up`, `gateway`, `host`, `static`, `cloning`, `link_info`, `local`, `interface_scope`. On Linux such as `up`, `gateway`, `host`, `dynamic`, `default`, `address_configured`, `expires`, `cache`. On Windows `loopback`, `autoconfigure`, `publish` and `immortal`.",
       "example": "up, gateway, static"
     },
     "flags_raw": {
@@ -39,7 +39,7 @@
       "example": "1500"
     },
     "expires": {
-      "description": "On macOS, when the kernel will drop the route. Empty for one that does not expire, and always empty on Linux, where these files do not give it.",
+      "description": "On macOS and Windows, when the route lapses (on Windows, worked out from how long it is valid for at the moment of collection). Empty for one that does not expire, and always empty on Linux, where these files do not give it.",
       "example": "2026-03-04 09:32:44 UTC"
     },
     "use_count": {
@@ -47,8 +47,16 @@
       "example": "128"
     },
     "metric": {
-      "description": "On Linux, the route's cost. Of two routes to the same place, the one with the lower metric is used.",
+      "description": "On Linux, the route's cost; on Windows, the route's own metric as stored, to which Windows adds the interface's metric to choose. Of two routes to the same place, the one with the lower metric is used.",
       "example": 100
+    },
+    "protocol": {
+      "description": "On Windows, what made the route: `local` (from an address of the machine's own), `netmgmt` (set by hand or by a program, as `route add` and `New-NetRoute` do), `dhcp`, `icmp` (a router's advertisement), or a routing protocol such as `rip`, `ospf` or `bgp`. A route made by hand where none is expected is one to look at.",
+      "example": "netmgmt"
+    },
+    "origin": {
+      "description": "On Windows, where the route came from: `manual`, `well_known`, `dhcp`, `router_advertisement` or `6to4`.",
+      "example": "manual"
     }
   }
 }

@@ -2886,6 +2886,39 @@ sharing is in `remote_management`); `docker_containers` (on a Mac the
 containers are inside a Linux disk image); `cloud_agents` (needs a
 machine registered to a cloud account).
 
+### Windows: the backup right, routes and process environment (2026-12-28)
+
+**Files only SYSTEM may open.** The collector turns on Windows' backup
+right (`SeBackupPrivilege`) at the start of an elevated collection, and
+says in its log whether it holds it. A file whose permissions refuse an
+administrator is opened again for backup, which reads it whatever they
+say; every other file is opened as before. Such a read cannot ask
+Windows to leave the file's last-access time alone (that takes the right
+to write its attributes). WireGuard's `lab0.conf.dpapi`, refused before,
+is now in the package: 478 bytes, starting with the fixed header of a
+DPAPI blob. It is not decrypted, and the tunnel is still named and said
+to be encrypted.
+
+**`routing_table`** is read on Windows through `GetIpForwardTable2`, the
+table `route print` and `Get-NetRoute` show, with what made each route
+(`protocol`, `origin`) as columns of their own. In the Windows 11
+virtual machine, with one route added by `route -p` and one by
+`New-NetRoute`: 33 routes, IPv4 and IPv6, each the same as
+`Get-NetRoute -PolicyStore ActiveStore` gives in destination, gateway,
+interface, metric and protocol, both added routes among them as
+`netmgmt`, and ZeroTier's default route from the tunnels above.
+
+**`process_environment`** is read on Windows from each process's own
+memory (its environment block, found through the PEB), with the debug
+right switched on, as the modules of a process are. 6,037 variables of
+191 processes. A process started with two made-up variables of its own,
+and the program it ran, both had them. Its 41 variables were the 40
+`set` lists in a process started the same way, and `=C:`, the drive's
+current folder, which `set` does not show. 19 processes refused, each a
+protected one (`lsass.exe`, `csrss.exe`, `smss.exe`, `wininit.exe`,
+`services.exe`, Defender's, some `svchost.exe`) or one with no
+environment of its own (`Registry`, `Memory Compression`).
+
 ### Windows: database and web server logs (2026-12-28)
 
 `database_logs` and `web_server_logs` are read on Windows by the readers
@@ -2948,8 +2981,9 @@ itself. Each file's entries were set beside the file:
   peers, one for each file.
 - WireGuard on Windows keeps a tunnel imported in its window as
   `Data\Configurations\<name>.conf.dpapi`, encrypted by Windows for
-  the SYSTEM account. The collector is refused it even as an
-  administrator, so the tunnel is not in the results; the file's place
+  the SYSTEM account. The collector was refused it even as an
+  administrator (it now reads it with the backup right; see above), so
+  the tunnel is not in the results; the file's place
   is in the registry, and a tunnel read from it is named and said to be
   encrypted. Its log, `Data\log.bin`, is a ring of 2,048 lines of 512
   bytes, each with its time in nanoseconds. All 41 lines written were

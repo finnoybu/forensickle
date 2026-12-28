@@ -12,8 +12,9 @@
   "notes": [
     "This is a picture of one moment. Routes change whenever the machine joins a network or a tunnel starts or stops.",
     "Many rows are routes to single nearby devices that the system adds for itself. A long table is normal.",
-    "The table does not say who added a route. The `static` flag marks one that was added by hand or by software, as opposed to one the system learned.",
+    "The table does not say who added a route. On macOS and Linux the `static` flag marks one that was added by hand or by software, as opposed to one the system learned; on Windows `protocol` says so (`netmgmt` for a route added by `route add` or `New-NetRoute`).",
     "It is read from the running system, so it is empty when Forensickle is working from files taken from a disk.",
-    "On Linux the routes are read from `/proc/net/route` and `/proc/net/ipv6_route`, which give the main table, the one `ip route` shows. A machine set up to choose among several tables by rule has routes in the others that are not here."
+    "On Linux the routes are read from `/proc/net/route` and `/proc/net/ipv6_route`, which give the main table, the one `ip route` shows. A machine set up to choose among several tables by rule has routes in the others that are not here.",
+    "On Windows the routes are read through the same interface `route print` and `Get-NetRoute` use, IPv4 and IPv6. A route added with `route -p` is also kept in the registry, under `Tcpip\\Parameters\\PersistentRoutes`, to be put back at each start; here it is seen once it is in force. A route's metric is given as stored: Windows adds the interface's metric to it to choose, so `route print` shows a larger number."
   ]
 }
