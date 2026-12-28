@@ -6,7 +6,9 @@
 //! back. What is read is which server each answers to, under which
 //! identity, how it is set up, and what its logs say happened.
 //!
-//! - RustDesk (`~/.config/rustdesk`, root's being the service's;
+//! - RustDesk (`~/.config/rustdesk`, root's being the service's; on
+//!   Windows `%APPDATA%\RustDesk`, the service's in the LocalService
+//!   account's profile;
 //!   `~/.local/share/logs/RustDesk`): its identity (`identity`: the id and
 //!   permanent password as stored, both sealed with a key of the
 //!   machine's; the key pair is not given), its settings (`settings`: the
@@ -16,14 +18,16 @@
 //!   (`peer`, one file each, named for the other side's id), and each
 //!   line of its logs (`log`), which say when it started, which id it was
 //!   given and which server it reached.
-//! - NoMachine (`/usr/NX/etc`, `/usr/NX/var/log`, `~/.nx`): each setting
+//! - NoMachine (`/usr/NX/etc`, `/usr/NX/var/log`, `~/.nx`; on Windows
+//!   `C:\Program Files\NoMachine\etc` and `C:\ProgramData\NoMachine\var\log`,
+//!   each session's log in a folder of its own under `node`): each setting
 //!   of the server and the node that is not commented out (`setting`),
 //!   each server it is told of (`section`), each session it has served
 //!   (`session`, from the server's `history`), and each line of the
 //!   server's and daemon's logs and of each session's own log (`log`):
 //!   the daemon's says which port it listens on and whom it accepts.
 //! - MeshAgent (`/usr/local/mesh_services`, `/usr/local/mesh`,
-//!   `/opt/meshagent`): the server it was enrolled with and the device
+//!   `/opt/meshagent`, on Windows `C:\Program Files\Mesh Agent`): the server it was enrolled with and the device
 //!   group it joined (`enrolment`, from the `.msh` file beside the
 //!   agent), and each line of its log (`log`), where it keeps one.
 //!
@@ -109,9 +113,13 @@ fn tool_of(path: &str) -> Option<&'static str> {
     // On a Mac its settings are in `com.carriez.RustDesk`.
     if path.contains("/rustdesk/") || path.contains("RustDesk/") {
         Some("rustdesk")
-    } else if path.starts_with("/usr/NX/") || path.contains("/.nx/") {
+    } else if path.starts_with("/usr/NX/") || path.contains("/.nx/") || path.contains("/NoMachine/")
+    {
         Some("nomachine")
-    } else if path.starts_with("/usr/local/mesh") || path.starts_with("/opt/meshagent") {
+    } else if path.starts_with("/usr/local/mesh")
+        || path.starts_with("/opt/meshagent")
+        || path.contains("/Mesh Agent/")
+    {
         Some("meshagent")
     } else {
         None
@@ -447,26 +455,56 @@ fn nomachine_settings(text: &str, new: New, out: &mut Entries) {
 /// `96231 96257 2026-12-26 14:53:42 542.616 NXSERVER text`: the process
 /// and thread, the date and time of day, the thousandths and millionths
 /// of the second, then the text.
-fn nomachine_log(label: &str, text: &str, new: New, out: &mut Entries) {
+/// The start of a line of a NoMachine log: the process, the time as
+/// written, and the rest. Most of its logs write
+/// `<process> <thread> 2026-12-28 01:58:51 553.231 <message>`; on Windows
+/// the service's log leaves out the date (`<process> <thread> 01:58:13
+/// 720.003 <message>`), and the USB log writes `28.12.2026 01:58:46  -
+/// <message>` with no process. Times are kept as written: the logs give
+/// local time with no offset.
+fn nomachine_line(line: &str) -> Option<(Option<&str>, String, &str)> {
     let is_number = |word: &str| !word.is_empty() && word.bytes().all(|b| b.is_ascii_digit());
-    for (index, line) in text.lines().enumerate() {
-        let mut parts = line.splitn(6, ' ');
-        let parsed = (|| {
-            let (process, thread) = (parts.next()?, parts.next()?);
-            let (date, time, fraction) = (parts.next()?, parts.next()?, parts.next()?);
-            let message = parts.next()?;
+    let is_time = |word: &str| word.len() == 8 && word.bytes().filter(|&b| b == b':').count() == 2;
+    let mut parts = line.splitn(6, ' ');
+    let (first, second, third) = (parts.next()?, parts.next()?, parts.next()?);
+    if is_number(first) && is_number(second) {
+        if third.len() == 10 {
+            let (time, fraction, message) = (parts.next()?, parts.next()?, parts.next()?);
             let (ms, _) = fraction.split_once('.')?;
-            (is_number(process) && is_number(thread) && is_number(ms) && date.len() == 10)
-                .then_some((process, date, time, ms, message))
-        })();
+            return is_number(ms).then(|| (Some(first), format!("{third} {time}.{ms}"), message));
+        }
+        if is_time(third) {
+            let mut rest = line.splitn(5, ' ').skip(3);
+            let (fraction, message) = (rest.next()?, rest.next()?);
+            let (ms, _) = fraction.split_once('.')?;
+            return is_number(ms).then(|| (Some(first), format!("{third}.{ms}"), message));
+        }
+        return None;
+    }
+    // `28.12.2026 01:58:46  - cleaning registry`
+    let day = first.as_bytes();
+    if first.len() == 10 && day[2] == b'.' && day[5] == b'.' && is_time(second) {
+        let message = line[first.len() + 1 + second.len()..]
+            .trim_start()
+            .strip_prefix("- ")?;
+        return Some((None, format!("{first} {second}"), message.trim()));
+    }
+    None
+}
+
+fn nomachine_log(label: &str, text: &str, new: New, out: &mut Entries) {
+    for (index, line) in text.lines().enumerate() {
+        let parsed = nomachine_line(line);
         match parsed {
-            Some((process, date, time, ms, message)) => {
+            Some((process, stamp, message)) => {
                 // What comes first is the part of the program, where it
                 // is a word in capitals or ends in a colon.
+                // The USB log, which names no process, has no such part.
                 let (component, message) = match message.split_once(' ') {
                     Some((first, rest))
-                        if first.ends_with(':')
-                            || first.chars().all(|c| c.is_ascii_uppercase()) =>
+                        if process.is_some()
+                            && (first.ends_with(':')
+                                || first.chars().all(|c| c.is_ascii_uppercase())) =>
                     {
                         (Some(first.trim_end_matches(':')), rest)
                     }
@@ -474,20 +512,35 @@ fn nomachine_log(label: &str, text: &str, new: New, out: &mut Entries) {
                 };
                 let mut entry = new("log");
                 put(&mut entry, "label", label);
-                put(&mut entry, "timestamp_local", format!("{date} {time}.{ms}"));
+                put(&mut entry, "timestamp_local", stamp);
                 put(
                     &mut entry,
                     "component",
-                    json!(match component {
-                        Some(part) => format!("{part} (process {process})"),
-                        None => format!("process {process}"),
-                    }),
+                    json!(Some(match (component, process) {
+                        (Some(part), Some(process)) => format!("{part} (process {process})"),
+                        (Some(part), None) => part.to_string(),
+                        (None, Some(process)) => format!("process {process}"),
+                        (None, None) => String::new(),
+                    })
+                    .filter(|text| !text.is_empty())),
                 );
                 put(&mut entry, "message", message);
                 put(&mut entry, "line", index + 1);
                 out.push(entry);
             }
             None => {
+                // A session's log says in `Session: ...` lines when it was
+                // started and when it began, ended or failed: each stands by
+                // itself, its time written in its words.
+                if let Some(message) = line.strip_prefix("Session: ") {
+                    let mut entry = new("log");
+                    put(&mut entry, "label", label);
+                    put(&mut entry, "component", "Session");
+                    put(&mut entry, "message", message);
+                    put(&mut entry, "line", index + 1);
+                    out.push(entry);
+                    continue;
+                }
                 // `Info: ...`, `Warning: ...` and `Error: ...` lines carry
                 // no time and stand by themselves.
                 let level = ["Info", "Warning", "Error"]
@@ -632,7 +685,7 @@ impl Parser for RemoteDesktopTools {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux, Platform::Macos]
+        &[Platform::Linux, Platform::Macos, Platform::Windows]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -640,20 +693,24 @@ impl Parser for RemoteDesktopTools {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let mut out = Entries::new();
-        for source in sources {
-            let Some(tool) = tool_of(&source.original_path) else {
-                continue;
-            };
-            if let Err(why) = read(source, tool, &mut out) {
-                let mut entry = begin(source, FIELDS);
-                put(&mut entry, "tool", tool);
-                put(&mut entry, "error", why);
-                out.push(entry);
-            }
-        }
-        Ok(out.into_iter().map(Value::Object).collect())
+        crate::drive_paths::with_slashes(sources, &[], read_all)
     }
+}
+
+fn read_all(sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+    let mut out = Entries::new();
+    for source in sources {
+        let Some(tool) = tool_of(&source.original_path) else {
+            continue;
+        };
+        if let Err(why) = read(source, tool, &mut out) {
+            let mut entry = begin(source, FIELDS);
+            put(&mut entry, "tool", tool);
+            put(&mut entry, "error", why);
+            out.push(entry);
+        }
+    }
+    Ok(out.into_iter().map(Value::Object).collect())
 }
 
 #[cfg(test)]
@@ -893,5 +950,85 @@ mod tests {
             (&entries[1]["record"], &entries[1]["message"]),
             (&json!("log"), &json!("a line of the log"))
         );
+    }
+    #[test]
+    fn the_same_files_where_windows_keeps_them() {
+        let entries = read(&[
+            (
+                r"C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\RustDesk\config\RustDesk2.toml",
+                "rendezvous_server = 'rs.example.invalid:21116'\nnat_type = 1\n",
+            ),
+            (
+                r"C:\Users\ada\AppData\Roaming\RustDesk\config\peers\123456789.toml",
+                "[info]\nusername = 'ada'\nhostname = 'lab-peer'\n",
+            ),
+            (r"C:\Program Files\NoMachine\etc\server.cfg", "EnableUPnP none\n#EnableNXDisplayOutput 1\n"),
+            (
+                r"C:\Program Files\Mesh Agent\MeshAgent.msh",
+                "MeshName=lab-group\nMeshID=0xABCDEF\nMeshServer=wss://mesh.example.invalid:443/agent.ashx\n",
+            ),
+        ]);
+        let tools: Vec<(&str, &str)> = entries
+            .iter()
+            .map(|e| (e["tool"].as_str().unwrap(), e["record"].as_str().unwrap()))
+            .collect();
+        assert!(tools.contains(&("rustdesk", "settings")), "{tools:?}");
+        assert!(tools.contains(&("rustdesk", "peer")), "{tools:?}");
+        assert!(tools.contains(&("nomachine", "setting")), "{tools:?}");
+        assert!(tools.contains(&("meshagent", "enrolment")), "{tools:?}");
+        let peer = entries.iter().find(|e| e["record"] == "peer").unwrap();
+        assert_eq!(peer["label"], "123456789");
+        assert_eq!(peer["remote"], "lab-peer");
+        assert!(entries
+            .iter()
+            .all(|e| e["path"].as_str().unwrap().starts_with("C:\\")));
+        let mesh = entries.iter().find(|e| e["tool"] == "meshagent").unwrap();
+        assert_eq!(mesh["server"], "wss://mesh.example.invalid:443/agent.ashx");
+    }
+    #[test]
+    fn nomachine_logs_on_windows_with_no_date_or_the_day_first() {
+        let entries = read(&[
+            (
+                r"C:\ProgramData\NoMachine\var\log\service.log",
+                "612 4644 01:58:10 618.816 RemoveDriverPackage: ERROR! Cannot update driver status.\nWinapi code is : '2'.\n612 4644 01:58:13 720.003 Win7GetDefaultAudio: WINAPI code is: '0'.\n",
+            ),
+            (
+                r"C:\ProgramData\NoMachine\var\log\usb.log",
+                "28.12.2026 01:58:46  - NX - cleaning registry\n28.12.2026 01:58:46  -           Start service             \n",
+            ),
+        ]);
+        let service: Vec<&Value> = entries
+            .iter()
+            .filter(|e| e["label"] == "service.log")
+            .collect();
+        assert_eq!(service.len(), 2);
+        assert_eq!(service[0]["timestamp_local"], "01:58:10.618");
+        assert_eq!(service[0]["component"], "RemoveDriverPackage (process 612)");
+        // A line with no time of its own goes with the one before.
+        assert!(service[0]["message"]
+            .as_str()
+            .unwrap()
+            .ends_with("Winapi code is : '2'."));
+        let usb: Vec<&Value> = entries.iter().filter(|e| e["label"] == "usb.log").collect();
+        assert_eq!(usb.len(), 2);
+        assert_eq!(usb[0]["timestamp_local"], "28.12.2026 01:58:46");
+        assert_eq!(usb[0]["message"], "NX - cleaning registry");
+        assert_eq!(usb[1]["message"], "Start service");
+    }
+    #[test]
+    fn a_session_line_stands_by_itself() {
+        let entries = read(&[(
+            "/home/ada/.nx/node/C-lab-1001-ABCDEF/session",
+            "NXAGENT - Version 10.3.10\n\nCopyright (C) 2001, 2026 NoMachine.\n\nSession: Starting session on Mon Dec 28 01:59:04 2026.\nInfo: Agent running with pid 3992.\n3992 6536 2026-12-28 01:59:08 057.164 AudioSystemUtilities: WARNING! Could not request card name.\nSession: Session started on Mon Dec 28 01:59:08 2026.\n",
+        )]);
+        let messages: Vec<&str> = entries
+            .iter()
+            .map(|e| e["message"].as_str().unwrap())
+            .collect();
+        assert_eq!(messages.len(), 5, "{messages:?}");
+        assert_eq!(messages[1], "Starting session on Mon Dec 28 01:59:04 2026.");
+        assert_eq!(entries[1]["component"], "Session");
+        assert_eq!(messages[4], "Session started on Mon Dec 28 01:59:08 2026.");
+        assert!(!messages[3].contains("Session started"));
     }
 }

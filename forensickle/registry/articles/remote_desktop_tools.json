@@ -14,6 +14,7 @@
     "NoMachine's logs give local time with no offset, so their times are not converted to UTC. A NoMachine setting that is commented out is not in force and is not listed.",
     "Read on a machine where each tool had been installed and started. NoMachine had served one session, the desktop itself, so a session that came from another address has not yet been seen on real records; nor has a saved RustDesk peer, which needs a connection made from the machine. Both follow the files' layout.",
     "NoMachine removes a session's own folder and log from `~/.nx` when the session ends cleanly, so those logs are there for sessions still running and for ones that failed.",
-    "MeshAgent's own database (`meshagent.db`) is not read; it travels in the package when the profile collects it."
+    "MeshAgent's own database (`meshagent.db`) is not read; it travels in the package when the profile collects it.",
+    "On Windows RustDesk keeps two sets of settings: the person's, in `%APPDATA%\\RustDesk`, and its service's, in the profile of Windows' LocalService account. Both are read. NoMachine's service log there writes the time of day with no date, and its USB log writes the day first; both are kept as written."
   ]
 }

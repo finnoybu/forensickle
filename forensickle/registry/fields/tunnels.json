@@ -39,15 +39,15 @@
       "example": "cloudflared"
     },
     "record": {
-      "description": "ngrok: `agent`, `tunnel`, `endpoint`. cloudflared: `tunnel`, `ingress`, `credentials`, `certificate`, `service`. Tailscale: `profile`, `serve`. VS Code: `tunnel`, `credentials`, `service`. WireGuard: `interface`, `peer`. ZeroTier: `node`, `network`, `peer`, `settings`, `credentials`.",
+      "description": "ngrok: `agent`, `tunnel`, `endpoint`. cloudflared: `tunnel`, `ingress`, `credentials`, `certificate`, `service`. Tailscale: `profile`, `serve`. VS Code: `tunnel`, `credentials`, `service`. WireGuard: `interface`, `peer`, and on Windows `log`. ZeroTier: `node`, `network`, `peer`, `settings`, `credentials`.",
       "example": "ingress"
     },
     "label": {
-      "description": "The tunnel's or endpoint's name, a Cloudflare tunnel's id, a Tailscale profile's name, a WireGuard interface's name or the comment written above a peer, a ZeroTier node's or peer's address or a network's id.",
+      "description": "The tunnel's or endpoint's name, a Cloudflare tunnel's id, a Tailscale profile's name, a WireGuard interface's name or the comment written above a peer (on Windows, for a log line, the tunnel it is about or `manager`), a ZeroTier node's or peer's address or a network's id.",
       "example": "00000000-0000-4000-8000-00000000abcd"
     },
     "account": {
-      "description": "The account it is tied to: Cloudflare's account tag, Tailscale's login name. For WireGuard a peer's public key, and for ZeroTier the node's.",
+      "description": "The account it is tied to: Cloudflare's account tag, Tailscale's login name. For WireGuard a peer's public key, or for a line of its Windows log the user whose session the window ran for, and for ZeroTier the node's.",
       "example": "ada@example.invalid"
     },
     "control": {
@@ -55,7 +55,7 @@
       "example": "https://controlplane.tailscale.com"
     },
     "public": {
-      "description": "The name or address it is reached at: an ngrok domain or URL, a Cloudflare host name, a tailnet, a served address. For a WireGuard peer, the address and port it is reached at; for a ZeroTier network, the name its controller gives it.",
+      "description": "The name or address it is reached at: an ngrok domain or URL, a Cloudflare host name, a tailnet, a served address. For a WireGuard peer, the address and port it is reached at, also where a line of its Windows log names one; for a ZeroTier network, the name its controller gives it.",
       "example": "ssh.example.invalid"
     },
     "local": {
@@ -77,6 +77,14 @@
     "current": {
       "description": "The Tailscale profile in use.",
       "example": true
+    },
+    "time": {
+      "description": "When a log line was written. WireGuard on Windows keeps a log of each tunnel's start and stop and of each peer it tried.",
+      "example": "2026-12-28 02:04:48 UTC"
+    },
+    "message": {
+      "description": "A log line, without its time and tunnel. For a WireGuard tunnel kept encrypted on Windows, what is known of it.",
+      "example": "Sending handshake initiation to peer 1 (192.0.2.10:51820)"
     },
     "settings": {
       "description": "Everything else filed with it, as stored. A Tailscale profile's preferences are under `prefs` (`RunSSH`, `AdvertiseRoutes`, `ExitNodeID`...), without its private keys; a served address says whether funnel opens it to the internet. A WireGuard interface's are the rest of its section, the commands run as it comes up and goes down among them (`PostUp`, `PreDown`), with `(not given)` in place of the private and preshared keys; a ZeroTier network's say what the network may do to this machine (`allowManaged`, `allowGlobal`, `allowDefault`, `allowDNS`).",

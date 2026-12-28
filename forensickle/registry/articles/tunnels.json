@@ -13,6 +13,7 @@
   "notes": [
     "Tokens are given as stored. The private keys in Tailscale's state and in an older Cloudflare certificate are not given; the files travel in the package when the profile collects them.",
     "A tunnel started from the command line with its options typed out leaves no settings file; the process list, shell history and the tool's logs may show it.",
-    "WireGuard's private and preshared keys and ZeroTier's secret identity are not given. A WireGuard interface set up with `wg` or `ip` and no file, and the peers of a running ZeroTier node beyond those it saved, are in no file to read."
+    "WireGuard's private and preshared keys and ZeroTier's secret identity are not given. A WireGuard interface set up with `wg` or `ip` and no file, and the peers of a running ZeroTier node beyond those it saved, are in no file to read.",
+    "On Windows, WireGuard keeps each tunnel encrypted by Windows for its SYSTEM account, which an administrator cannot open, so a tunnel there is named and its peers are not read from it. WireGuard's own log, `log.bin`, holds its last 2,048 lines: when each tunnel started and stopped, each peer it tried and at what address, and for whom its window was started. Those lines are read in the order they were written."
   ]
 }

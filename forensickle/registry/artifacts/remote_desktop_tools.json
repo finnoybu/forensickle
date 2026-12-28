@@ -2,7 +2,7 @@
   "artifact_id": "remote_desktop_tools",
   "display_name": "Remote Desktop Tools",
   "category": "Remote Access",
-  "description": "The remote-control programs that run as a service on a Linux machine or a Mac: RustDesk, NoMachine and MeshCentral's agent (MeshAgent). For each, the server it answers to and the identity it has there, how it is set up, and what its logs record: RustDesk's identity, rendezvous or self-hosted server, saved peers and logs; NoMachine's server and node settings in force, the sessions it has served and its server, daemon and session logs; and the MeshCentral server and device group a MeshAgent was enrolled with. Passwords are given as stored; RustDesk's key pair is not. On a Mac: RustDesk.",
+  "description": "The remote-control programs that run as a service: RustDesk, NoMachine and MeshCentral's agent (MeshAgent). For each, the server it answers to and the identity it has there, how it is set up, and what its logs record: RustDesk's identity, rendezvous or self-hosted server, saved peers and logs; NoMachine's server and node settings in force, the sessions it has served and its server, daemon and session logs; and the MeshCentral server and device group a MeshAgent was enrolled with. Passwords are given as stored; RustDesk's key pair is not. On a Mac: RustDesk. On Windows: all three, RustDesk's settings both the user's and its service's.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -39,6 +39,26 @@
       ],
       "module": "remote_desktop_tools",
       "source_type": "file"
+    },
+    "windows": {
+      "module": "remote_desktop_tools",
+      "source_type": "file",
+      "source_paths": [
+        "%APPDATA%\\RustDesk\\config\\*.toml",
+        "%APPDATA%\\RustDesk\\config\\peers\\*.toml",
+        "%APPDATA%\\RustDesk\\log\\*.log",
+        "%APPDATA%\\RustDesk\\log\\*\\*.log",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\AppData\\Roaming\\RustDesk\\config\\*.toml",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\AppData\\Roaming\\RustDesk\\config\\peers\\*.toml",
+        "%SYSTEMROOT%\\ServiceProfiles\\LocalService\\AppData\\Roaming\\RustDesk\\log\\*\\*.log",
+        "%PROGRAMFILES%\\NoMachine\\etc\\server.cfg",
+        "%PROGRAMFILES%\\NoMachine\\etc\\node.cfg",
+        "%PROGRAMDATA%\\NoMachine\\var\\log\\*.log",
+        "%PROGRAMDATA%\\NoMachine\\var\\log\\history",
+        "%PROGRAMDATA%\\NoMachine\\var\\log\\node\\*\\session",
+        "%PROGRAMFILES%\\Mesh Agent\\*.msh",
+        "%PROGRAMFILES%\\Mesh Agent\\*.log"
+      ]
     }
   },
   "investigative_tags": [

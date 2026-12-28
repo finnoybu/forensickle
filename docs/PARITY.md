@@ -2886,6 +2886,54 @@ sharing is in `remote_management`); `docker_containers` (on a Mac the
 containers are inside a Linux disk image); `cloud_agents` (needs a
 machine registered to a cloud account).
 
+### Windows: tunnels and remote desktop tools (2026-12-28)
+
+`tunnels` and `remote_desktop_tools` are read on Windows by the readers
+written for Linux, through `drive_paths::with_slashes`, with the places
+Windows keeps the files. Checked in a Windows 11 virtual machine (build
+26300, with Secure Boot and a TPM), each tool installed from its maker
+and used once with made-up values: WireGuard 1.1.1, ZeroTier 1.16.2,
+ngrok 3.3.1, cloudflared 2026.12.2, RustDesk 1.5.5, NoMachine 10.3.10,
+and a MeshAgent enrolled with a MeshCentral 1.3.3 server on the machine
+itself. Each file's entries were set beside the file:
+
+- `tunnels`: ngrok's agent settings and its tunnel; cloudflared's tunnel,
+  credentials and 2 ingress rules; ZeroTier's node, port, token, the
+  network joined (which `zerotier-one -q listnetworks` shows) and 2
+  peers, one for each file.
+- WireGuard on Windows keeps a tunnel imported in its window as
+  `Data\Configurations\<name>.conf.dpapi`, encrypted by Windows for
+  the SYSTEM account. The collector is refused it even as an
+  administrator, so the tunnel is not in the results; the file's place
+  is in the registry, and a tunnel read from it is named and said to be
+  encrypted. Its log, `Data\log.bin`, is a ring of 2,048 lines of 512
+  bytes, each with its time in nanoseconds. All 41 lines written were
+  read, in order, the same as decoding the ring by script gives: the
+  tunnel's start, the peer it tried at `192.0.2.10:51820` and each
+  handshake retried, its shutdown, and the manager starting the window
+  for `ada`.
+- `remote_desktop_tools`: RustDesk's identity, settings and window
+  settings, both the person's (`%APPDATA%\RustDesk`) and the service's
+  (in the LocalService account's profile), and every line of its four
+  logs (6, 17, 27 and 3); NoMachine's 23 node and 11 server settings in
+  force and its one server section; MeshAgent's server
+  (`wss://127.0.0.1:8443/agent.ashx`) and device group, as its `.msh`
+  file has them.
+- NoMachine's logs on Windows come in two forms Linux's do not: the
+  service's log writes a time with no date, and the USB log writes the
+  day first (`28.12.2026 01:58:46  - ...`). Both are read now, times
+  kept as written: 39 lines of the service's 44, the other 5 being the
+  continuations of the lines before them, and the USB log's 4. A
+  session's log also says in `Session:` lines when the session started;
+  these were joined to the line before them on Linux too, and now stand
+  by themselves.
+
+Not added on Windows, and why: Tailscale (installed, but its state is
+filled only once an account signs in, so a signed-in state was not
+seen); a RustDesk peer file and a NoMachine session from another
+address (both need a connection made from another machine); cloudflared
+installed as a service, and ngrok's older `.ngrok2` folder (not seen).
+
 ### What Windows and macOS had that Linux did not (2026-12-27)
 
 Artifacts the other two systems had and Linux lacked, though the same

@@ -39,6 +39,13 @@
 //!   on a machine as well as a way in); and each peer (`peer`): its
 //!   public key, where it is reached, and the addresses routed to it. The
 //!   private and preshared keys are not given.
+//!   On Windows WireGuard keeps each tunnel in
+//!   `Data\Configurations\<name>.conf.dpapi`, encrypted by Windows for
+//!   the SYSTEM account, which an administrator cannot open: each is an
+//!   `interface` by its name, said to be encrypted. Its log
+//!   (`Data\log.bin`) is read line by line (`log`): when each tunnel
+//!   started and stopped, each peer it tried and at what address, and
+//!   whose session the window ran for.
 //! - ZeroTier (`/var/lib/zerotier-one`): the node's own address
 //!   (`node`), each network joined (`network`, by its 16-digit id, with
 //!   what the network is let do to this machine: set routes, the default
@@ -64,6 +71,8 @@
 //!   token               the token or secret, as stored
 //!   created             when a Tailscale profile signed in, UTC epoch ms
 //!   current             the Tailscale profile in use
+//!   time                when a log line was written, UTC epoch ms
+//!   message             a log line, or what is known of a file not read
 //!   settings            everything else filed with it, as stored
 //!   error               what could not be read
 
@@ -94,6 +103,8 @@ const FIELDS: &[&str] = &[
     "token",
     "created",
     "current",
+    "time",
+    "message",
     "settings",
     "error",
 ];
@@ -126,7 +137,7 @@ fn tool_of(path: &str) -> Option<&'static str> {
         Some("cloudflared")
     } else if path.contains("tailscale") {
         Some("tailscale")
-    } else if path.starts_with("/etc/wireguard/") {
+    } else if path.starts_with("/etc/wireguard/") || path.contains("/WireGuard/Data/") {
         Some("wireguard")
     } else if path.contains("/zerotier-one/") || path.contains("/ZeroTier/One/") {
         Some("zerotier")
@@ -480,7 +491,7 @@ fn wireguard(name: &str, body: &str, new: &dyn Fn(&str) -> Map<String, Value>, o
     let mut comment: Option<String> = None;
     let interface = name.strip_suffix(".conf").unwrap_or(name);
     let close = |section: Option<(String, Map<String, Value>, Option<String>)>,
-                     out: &mut Entries| {
+                 out: &mut Entries| {
         let Some((kind, settings, note)) = section else {
             return;
         };
@@ -547,6 +558,87 @@ fn wireguard(name: &str, body: &str, new: &dyn Fn(&str) -> Map<String, Value>, o
         settings.insert(key.to_string(), value);
     }
     close(section.take(), out);
+}
+
+/// WireGuard for Windows keeps its log in `log.bin`, a ring of lines: a
+/// header of a mark and the index of the next line to be written, then
+/// each line as the time it was written (nanoseconds since 1970, UTC) and
+/// 512 bytes of text ended by a zero.
+const RING_MARK: u32 = 0x0bad_babe;
+const RING_LINES: usize = 2048;
+const RING_TEXT: usize = 512;
+
+fn wireguard_log(
+    bytes: &[u8],
+    new: &dyn Fn(&str) -> Map<String, Value>,
+    out: &mut Entries,
+) -> Result<(), String> {
+    const HEADER: usize = 8;
+    const SLOT: usize = 8 + RING_TEXT;
+    let mark = bytes
+        .get(..4)
+        .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    if mark != Some(RING_MARK) {
+        return Err("not WireGuard's log: it does not begin with the ring log's mark".into());
+    }
+    let mut lines = Vec::new();
+    for index in 0..RING_LINES {
+        let Some(slot) = bytes.get(HEADER + index * SLOT..HEADER + (index + 1) * SLOT) else {
+            break;
+        };
+        let nanos = i64::from_le_bytes(slot[..8].try_into().unwrap_or_default());
+        if nanos <= 0 {
+            continue;
+        }
+        let text = &slot[8..];
+        let end = text.iter().position(|&b| b == 0).unwrap_or(text.len());
+        lines.push((nanos, String::from_utf8_lossy(&text[..end]).into_owned()));
+    }
+    // The ring is written round and round: put back in the order written.
+    lines.sort();
+    for (nanos, line) in lines {
+        let mut entry = new("log");
+        put(&mut entry, "time", nanos / 1_000_000);
+        // `[TUN] [lab0] Interface up`, or `[MGR] Starting ...` for the
+        // manager, which runs the window and the tunnels.
+        let (label, message) = match line.strip_prefix("[TUN] [") {
+            Some(rest) => match rest.split_once("] ") {
+                Some((tunnel, message)) => (tunnel.to_string(), message.to_string()),
+                None => (String::new(), line.clone()),
+            },
+            None => match line.strip_prefix("[MGR] ") {
+                Some(message) => ("manager".to_string(), message.to_string()),
+                None => (String::new(), line.clone()),
+            },
+        };
+        if !label.is_empty() {
+            put(&mut entry, "label", label);
+        }
+        // A peer is named with where it was reached: `peer 1 (192.0.2.10:51820)`.
+        if let Some(inner) = message
+            .rsplit_once('(')
+            .and_then(|(_, rest)| rest.split_once(')'))
+            .map(|(inner, _)| inner)
+        {
+            let port = inner.rsplit_once(':').map(|(_, port)| port);
+            if port.is_some_and(|port| !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()))
+            {
+                put(&mut entry, "public", inner);
+            }
+        }
+        // `Starting UI process for user 'ada@HOST' for session 1`.
+        if let Some(user) = message
+            .split_once("for user ")
+            .map(|(_, rest)| rest.trim_start_matches(['\'', '\u{2018}']))
+            .and_then(|rest| rest.split_once(['\'', '\u{2019}']))
+            .map(|(user, _)| user)
+        {
+            put(&mut entry, "account", user);
+        }
+        put(&mut entry, "message", message);
+        out.push(entry);
+    }
+    Ok(())
 }
 
 // --------------------------------------------------------------- ZeroTier
@@ -640,6 +732,23 @@ fn read(source: &SourceFile, tool: &str, out: &mut Entries) -> Result<(), String
     if tool == "zerotier" {
         return zerotier(path, name, source, &new, out);
     }
+    if tool == "wireguard" && name == "log.bin" {
+        let bytes = crate::lnk::bytes_of(source).map_err(|e| e.to_string())?;
+        return wireguard_log(&bytes, &new, out);
+    }
+    if tool == "wireguard" {
+        if let Some(tunnel) = name.strip_suffix(".conf.dpapi") {
+            let mut entry = new("interface");
+            put(&mut entry, "label", tunnel);
+            put(
+                &mut entry,
+                "message",
+                "Encrypted by Windows for the SYSTEM account, which an administrator cannot open: its addresses, peers and keys are not read. The log shows each peer it reached.",
+            );
+            out.push(entry);
+            return Ok(());
+        }
+    }
     let text = text_of(source).map_err(|e| e.to_string())?;
     match tool {
         "wireguard" if name.ends_with(".conf") => wireguard(name, &text, &new, out),
@@ -684,7 +793,7 @@ impl Parser for Tunnels {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux, Platform::Macos]
+        &[Platform::Linux, Platform::Macos, Platform::Windows]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -692,20 +801,24 @@ impl Parser for Tunnels {
     }
 
     fn parse(&self, sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
-        let mut out = Entries::new();
-        for source in sources {
-            let Some(tool) = tool_of(&source.original_path) else {
-                continue;
-            };
-            if let Err(why) = read(source, tool, &mut out) {
-                let mut entry = begin(source, FIELDS);
-                put(&mut entry, "tool", tool);
-                put(&mut entry, "error", why);
-                out.push(entry);
-            }
-        }
-        Ok(out.into_iter().map(Value::Object).collect())
+        crate::drive_paths::with_slashes(sources, &[], read_all)
     }
+}
+
+fn read_all(sources: &[SourceFile]) -> Result<Vec<Value>, ParseError> {
+    let mut out = Entries::new();
+    for source in sources {
+        let Some(tool) = tool_of(&source.original_path) else {
+            continue;
+        };
+        if let Err(why) = read(source, tool, &mut out) {
+            let mut entry = begin(source, FIELDS);
+            put(&mut entry, "tool", tool);
+            put(&mut entry, "error", why);
+            out.push(entry);
+        }
+    }
+    Ok(out.into_iter().map(Value::Object).collect())
 }
 
 #[cfg(test)]
@@ -974,5 +1087,102 @@ mod tests {
         );
         let peer = entries.iter().find(|e| e["record"] == "peer").unwrap();
         assert_eq!(peer["label"], "62f865ae71");
+    }
+    #[test]
+    fn wireguard_on_windows_its_log_in_order_and_its_tunnels_named() {
+        // A ring of four lines out of its 2,048, written past the end and
+        // round to the start, as the ring is.
+        let mut ring = vec![0u8; 8 + 2048 * 520];
+        ring[..4].copy_from_slice(&0x0bad_babe_u32.to_le_bytes());
+        let mut line = |slot: usize, ms: i64, text: &str| {
+            let at = 8 + slot * 520;
+            ring[at..at + 8].copy_from_slice(&(ms * 1_000_000).to_le_bytes());
+            ring[at + 8..at + 8 + text.len()].copy_from_slice(text.as_bytes());
+        };
+        line(
+            2047,
+            1_772_615_564_000,
+            "[TUN] [lab0] Starting WireGuard/1.1.1 (Windows 10.0.26300; amd64)",
+        );
+        line(
+            0,
+            1_772_615_565_000,
+            "[TUN] [lab0] Sending handshake initiation to peer 1 (192.0.2.10:51820)",
+        );
+        line(1, 1_772_615_570_000, "[TUN] [lab0] Shutting down");
+        line(
+            2,
+            1_772_615_574_000,
+            "[MGR] Starting UI process for user \u{2018}ada@LAB\u{2019} for session 1",
+        );
+        let sources = [
+            SourceFile::from_bytes(r"C:\Program Files\WireGuard\Data\log.bin", ring),
+            SourceFile::from_bytes(
+                r"C:\Program Files\WireGuard\Data\Configurations\lab0.conf.dpapi",
+                vec![1u8, 0, 0, 0, 0xd0, 0x8c, 0x9d, 0xdf],
+            ),
+        ];
+        let entries = Tunnels.parse(&sources).unwrap();
+        let logs: Vec<&Value> = entries.iter().filter(|e| e["record"] == "log").collect();
+        assert_eq!(logs.len(), 4);
+        assert_eq!(logs[0]["time"], 1_772_615_564_000_i64);
+        assert_eq!(logs[0]["label"], "lab0");
+        assert_eq!(logs[1]["public"], "192.0.2.10:51820");
+        assert_eq!(
+            logs[1]["message"],
+            "Sending handshake initiation to peer 1 (192.0.2.10:51820)"
+        );
+        // `(Windows 10.0.26300; amd64)` is not an address.
+        assert!(logs[0]["public"].is_null());
+        assert_eq!(logs[3]["label"], "manager");
+        assert_eq!(logs[3]["account"], "ada@LAB");
+        assert_eq!(logs[3]["path"], r"C:\Program Files\WireGuard\Data\log.bin");
+        let tunnel = entries.iter().find(|e| e["record"] == "interface").unwrap();
+        assert_eq!(tunnel["label"], "lab0");
+        assert_eq!(tunnel["tool"], "wireguard");
+        assert!(tunnel["message"].as_str().unwrap().contains("Encrypted"));
+    }
+
+    #[test]
+    fn a_file_that_is_not_wireguards_ring_is_said_so() {
+        let sources = [SourceFile::from_bytes(
+            r"C:\Program Files\WireGuard\Data\log.bin",
+            vec![0u8; 64],
+        )];
+        let entries = Tunnels.parse(&sources).unwrap();
+        assert!(entries[0]["error"].as_str().unwrap().contains("ring log"));
+    }
+
+    #[test]
+    fn zerotier_ngrok_and_cloudflared_on_windows() {
+        let sources = [
+            SourceFile::from_bytes(
+                r"C:\ProgramData\ZeroTier\One\networks.d\5a1b9c33d7e04f21.local.conf",
+                b"allowManaged=1\nallowGlobal=0\nallowDefault=0\nallowDNS=0\n".to_vec(),
+            ),
+            SourceFile::from_bytes(
+                r"C:\Users\ada\AppData\Local\ngrok\ngrok.yml",
+                b"version: \"2\"\nauthtoken: made-up-token\n".to_vec(),
+            ),
+            SourceFile::from_bytes(
+                r"C:\Users\ada\.cloudflared\config.yml",
+                b"tunnel: 6ff42ae2-765d-4adf-8112-31c55c1551ef\ningress:\n  - hostname: lab.example.invalid\n    service: http://localhost:8080\n".to_vec(),
+            ),
+        ];
+        let entries = Tunnels.parse(&sources).unwrap();
+        let tools: Vec<&str> = entries
+            .iter()
+            .map(|e| e["tool"].as_str().unwrap())
+            .collect();
+        assert!(
+            tools.contains(&"zerotier")
+                && tools.contains(&"ngrok")
+                && tools.contains(&"cloudflared"),
+            "{tools:?}"
+        );
+        assert!(entries
+            .iter()
+            .all(|e| e["path"].as_str().unwrap().starts_with("C:\\")));
+        assert!(entries.iter().any(|e| e["token"] == "made-up-token"));
     }
 }
