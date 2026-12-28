@@ -2886,6 +2886,27 @@ sharing is in `remote_management`); `docker_containers` (on a Mac the
 containers are inside a Linux disk image); `cloud_agents` (needs a
 machine registered to a cloud account).
 
+### Windows: Docker containers (2026-12-28)
+
+`docker_containers` is read on Windows by the same reader as on Linux,
+with Windows paths: Docker's engine keeps a Windows container's files in
+`C:\ProgramData\docker` as it keeps a Linux one's in
+`/var/lib/docker`, in the same form. Checked on Windows Server 2022
+Standard with the Containers feature and Docker's engine 29.10.2, and
+three made-up containers of `nanoserver:ltsc2022`, run with process
+isolation: one left running with an environment variable, a published
+port, a bind mount, a label and a restart policy; one that wrote 12
+lines and exited with code 3; one made and never started.
+
+- All 3, each the same as `docker inspect` gives it: state, exit code,
+  process, isolation (in `host_config`), address, and what the host let
+  it do. Both names of the image.
+- Every log line: 1,392 from the running container and 12 from the one
+  that exited, the same as `docker logs`. A Windows container ends its
+  lines with `\r\n`; both are taken off, where only `\n` was.
+- Docker Desktop's Linux containers are kept inside the disk of its own
+  virtual machine and are not read.
+
 ### Windows: virtual machines (2026-12-28)
 
 `virtual_machines` is read on Windows by the same reader as on Linux and

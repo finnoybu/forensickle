@@ -1,6 +1,9 @@
-//! Docker's containers on Linux, read from the files the Docker engine
-//! keeps for each (`/var/lib/docker/containers/<id>/`, and the same under
-//! a user's `~/.local/share/docker` for rootless Docker), so that a
+//! Docker's containers on Linux and Windows, read from the files the
+//! Docker engine keeps for each (`/var/lib/docker/containers/<id>/`, and
+//! the same under a user's `~/.local/share/docker` for rootless Docker;
+//! on Windows `C:\ProgramData\docker\containers\<id>\`, for Windows
+//! containers; Docker Desktop's Linux containers are inside the disk of
+//! its own virtual machine and are not read), so that a
 //! container removed from the engine's view but still on disk, or one on
 //! a machine whose engine does not run, is read all the same.
 //!
@@ -101,7 +104,7 @@ impl Parser for DockerContainers {
     }
 
     fn platforms(&self) -> &'static [Platform] {
-        &[Platform::Linux]
+        &[Platform::Linux, Platform::Windows]
     }
 
     fn fields(&self) -> &'static [&'static str] {
@@ -128,6 +131,12 @@ impl Parser for DockerContainers {
     }
 
     fn parse_each(&self, sources: &[SourceFile], sink: &mut Sink<'_>) -> Result<Value, ParseError> {
+        crate::drive_paths::with_slashes_each(sources, &[], sink, read_each)
+    }
+}
+
+fn read_each(sources: &[SourceFile], sink: &mut Sink<'_>) -> Result<Value, ParseError> {
+    {
         let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
         // Each container's two settings files, by its folder.
         let mut settings: BTreeMap<String, (Option<&SourceFile>, Option<&SourceFile>)> =
@@ -379,9 +388,12 @@ fn log(source: &SourceFile, id: &str, sink: &mut Sink<'_>) -> Result<u64, ParseE
                 entry.insert("stream".into(), value["stream"].clone());
                 entry.insert("time".into(), json!(time(&value["time"])));
                 entry.insert("time_text".into(), value["time"].clone());
-                let message = value["log"]
-                    .as_str()
-                    .map(|m| m.strip_suffix('\n').unwrap_or(m));
+                let message = value["log"].as_str().map(|m| {
+                    // The line's end: `\r\n` from a Windows container.
+                    m.strip_suffix("\r\n")
+                        .or_else(|| m.strip_suffix('\n'))
+                        .unwrap_or(m)
+                });
                 entry.insert("message".into(), json!(message));
             }
             Err(error) => {
@@ -404,6 +416,60 @@ mod tests {
 
     fn source(path: &str, bytes: &[u8]) -> SourceFile {
         SourceFile::from_bytes(path, bytes.to_vec())
+    }
+
+    #[test]
+    fn the_containers_where_windows_keeps_them() {
+        let dir = format!(r"C:\ProgramData\docker\containers\{ID}");
+        let config = json!({
+            "ID": ID, "Name": "/lab-web", "Created": "2026-12-28T18:43:50.5Z",
+            "Image": "sha256:abc", "Path": "cmd", "Args": ["/c", "ping -t localhost"],
+            "Driver": "windowsfilter", "OS": "windows",
+            "State": {"Running": true, "Pid": 4321, "ExitCode": 0,
+                      "StartedAt": "2026-12-28T18:43:52Z", "FinishedAt": "0001-01-01T00:00:00Z"},
+            "Config": {"Image": "mcr.microsoft.com/windows/nanoserver:ltsc2022",
+                       "Env": ["LAB_MARKER=lab-only-192.0.2.7"]},
+            "MountPoints": {"c:\\share": {"Source": "c:\\lab\\dshare", "Destination": "c:\\share", "RW": true, "Type": "bind"}},
+            "NetworkSettings": {"Networks": {"nat": {"IPAddress": "192.0.2.42", "Gateway": "192.0.2.1", "MacAddress": "00:15:5d:00:00:01"}}},
+            "LogPath": format!(r"{dir}\{ID}-json.log")
+        });
+        let host = json!({"Binds": ["C:\\lab\\dshare:C:\\share"], "Isolation": "process",
+                          "NetworkMode": "nat", "PortBindings": {"80/tcp": [{"HostIp": "", "HostPort": "8088"}]}});
+        let log = "{\"log\":\"made-up line one \\r\\n\",\"stream\":\"stdout\",\"time\":\"2026-12-28T18:44:00.9962513Z\"}\n";
+        let repositories = r#"{"Repositories":{"mcr.microsoft.com/windows/nanoserver":{"mcr.microsoft.com/windows/nanoserver:ltsc2022":"sha256:def"}}}"#;
+        let sources = [
+            source(
+                &format!(r"{dir}\config.v2.json"),
+                config.to_string().as_bytes(),
+            ),
+            source(
+                &format!(r"{dir}\hostconfig.json"),
+                host.to_string().as_bytes(),
+            ),
+            source(&format!(r"{dir}\{ID}-json.log"), log.as_bytes()),
+            source(
+                r"C:\ProgramData\docker\image\windowsfilter\repositories.json",
+                repositories.as_bytes(),
+            ),
+        ];
+        let entries = DockerContainers.parse(&sources).unwrap();
+        crate::assert_declared_fields("docker_containers", FIELDS, &entries);
+        let c = entries.iter().find(|e| e["record"] == "container").unwrap();
+        assert_eq!(c["container_name"], "lab-web");
+        assert_eq!(c["path"], format!(r"{dir}\config.v2.json"));
+        assert_eq!(c["running"], true);
+        assert_eq!(c["host_config"]["Isolation"], "process");
+        assert_eq!(c["mounts"][0]["source"], "c:\\lab\\dshare");
+        assert_eq!(c["networks"][0]["address"], "192.0.2.42");
+        let line = entries.iter().find(|e| e["record"] == "log").unwrap();
+        assert_eq!(line["container_id"], ID);
+        assert_eq!(line["message"], "made-up line one ");
+        assert_eq!(line["path"], format!(r"{dir}\{ID}-json.log"));
+        let image = entries.iter().find(|e| e["record"] == "image").unwrap();
+        assert_eq!(
+            image["image_name"],
+            "mcr.microsoft.com/windows/nanoserver:ltsc2022"
+        );
     }
 
     #[test]

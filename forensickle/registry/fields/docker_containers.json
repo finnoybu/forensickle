@@ -162,7 +162,7 @@
       "description": "On a `container` row, the whole of `config.v2.json`."
     },
     "host_config": {
-      "description": "On a `container` row, the whole of `hostconfig.json`."
+      "description": "On a `container` row, the whole of `hostconfig.json`. On Windows it says how the container was kept apart from the host: `Isolation` is `process` or `hyperv`."
     },
     "line": {
       "description": "On a `log` row, the number of the line in its log file, counted from 1.",

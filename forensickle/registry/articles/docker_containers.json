@@ -13,6 +13,7 @@
     "A container's environment is given as it was set, and that often includes passwords and access keys. Treat this table as you would the secrets themselves.",
     "The files are read whether or not Docker is running, so stopped containers are here. A container whose folder has been deleted leaves nothing.",
     "The log rows are what the container's program printed, not a record of everything done inside it.",
-    "Image rows give names and identifiers only, not what an image contains. Other container tools have their own tables: see Podman Containers and containerd Containers and Kubernetes Pods."
+    "Image rows give names and identifiers only, not what an image contains. Other container tools have their own tables: see Podman Containers and containerd Containers and Kubernetes Pods.",
+    "On Windows, the containers read are the Windows containers Docker's engine keeps in `C:\\ProgramData\\docker`, as on Windows Server or with Docker Desktop set to Windows containers. Whether each ran in a process of its own on the host or in a small virtual machine is in its host settings, under `Isolation` (`process` or `hyperv`). Docker Desktop runs Linux containers inside its own virtual machine, whose disk is not read."
   ]
 }
