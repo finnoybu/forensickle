@@ -12,6 +12,6 @@
   "notes": [
     "The agents remove old folders on their own schedule, and SSM can be set to remove them as soon as a command ends; the cloud's own logs (CloudTrail, the Activity Log) keep the record that outlasts them.",
     "SSM's registration holds a private key; it is not given in the results, and the file travels in the package when the profile collects it.",
-    "On Windows, SSM keeps the commands it ran, its record of each document and its registration under ProgramData, as it does on Linux. Azure's extensions keep each run's settings, report and downloaded scripts under C:\\Packages\\Plugins, on an Azure machine and on one joined to Azure Arc alike; what a script printed is in its report. Session Manager's files are not read on Windows yet."
+    "On Windows, SSM keeps the commands it ran, its record of each document and its registration under ProgramData, as it does on Linux. Azure's extensions keep each run's settings, report and downloaded scripts under C:\\Packages\\Plugins, on an Azure machine and on one joined to Azure Arc alike; what a script printed is in its report. Session Manager leaves a folder for each session, named for the session, which begins with the name of the AWS user who opened it; with no session logging set, it holds no transcript. The agent signs a session in as a local account, ssm-user, which it creates in Administrators the first time and was found disabled once the session had ended; that account is in local_accounts."
   ]
 }

@@ -2932,9 +2932,20 @@ looked for its cloud and wrote what it found.
   of the handler's own commands in `C:\ProgramData\GuestConfig\extension_logs`,
   and its agent's logs in `C:\ProgramData\AzureConnectedMachineAgent\Log`:
   all read, every line.
-- Not read on Windows yet: Session Manager's files (sessions need the
-  paid tier for a machine outside AWS), and what Azure's own agent keeps
-  in `C:\WindowsAzure\Logs\Plugins` on an Azure machine (not seen).
+- Then a Session Manager session was opened on the machine from the
+  console, a few commands typed and the session ended (2026-12-29). The
+  agent left a folder for the session under `InstanceData\<instance>\
+  session\orchestration`, named for the session, which begins with the
+  name of the AWS user who opened it, with four stream files, all empty:
+  no session logging was set, and no transcript was left on the
+  machine. The folder is now collected, a row to each file with the
+  session and the files' times. The session worker's log
+  (`ssm-session-worker.log`) was already read: all 44 lines. The agent
+  signed the session in as `ssm-user`, a local account it made in
+  Administrators the first time; `local_accounts` gives it, with its
+  creation time and group, disabled once the session had ended.
+- Not read on Windows yet: what Azure's own agent keeps in
+  `C:\WindowsAzure\Logs\Plugins` on an Azure machine (not seen).
 
 ### Windows: Tailscale (2026-12-28)
 

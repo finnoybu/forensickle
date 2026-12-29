@@ -11,8 +11,8 @@
 //! in `%PROGRAMDATA%\Amazon\SSM\InstanceData` as it does in
 //! `/var/lib/amazon/ssm`: the commands it ran (the script is
 //! `_script.ps1`; `stdoutConsole` and `stderrConsole` are given among the
-//! folder's other files), its record of each document, and its
-//! registration. Azure's extensions keep, in `C:\Packages\Plugins\<handler>\
+//! folder's other files), its record of each document, the folder each
+//! Session Manager session left, and its registration. Azure's extensions keep, in `C:\Packages\Plugins\<handler>\
 //! <version>`, each run's settings (`RuntimeSettings`), report (`status`,
 //! where the Custom Script Extension puts what the script printed) and the
 //! scripts given (`Downloads`; Run Command's `Script_<name>_<seq>.ps1`);
@@ -989,6 +989,10 @@ mod tests {
             source(&format!(r"{step}\stdout"), "lab\\ada\r\n"),
             source(&format!(r"{step}\stdoutConsole"), "lab\\ada\r\n"),
             source(&format!(r"{step}\stderr"), ""),
+            source(
+                &format!(r"{base}\mi-0lab\session\orchestration\ada-0lab\Standard_Stream\stdout"),
+                "",
+            ),
         ]);
         let text = Value::Array(entries.clone()).to_string();
         assert!(!text.contains("made-up-key"), "a private key was given");
@@ -1010,6 +1014,10 @@ mod tests {
         assert_eq!(command["stdout"], "lab\\ada\r\n");
         assert_eq!(command["content"]["stdoutConsole"], "lab\\ada\r\n");
         assert_eq!(command["path"], format!(r"{step}\_script.ps1"));
+        let session = entries.iter().find(|e| e["record"] == "session").unwrap();
+        assert_eq!(session["id"], "ada-0lab");
+        assert_eq!(session["step"], "Standard_Stream");
+        assert_eq!(session["agent"], "aws_ssm");
     }
 
     #[test]
