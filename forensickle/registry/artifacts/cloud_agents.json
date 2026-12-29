@@ -2,7 +2,7 @@
   "artifact_id": "cloud_agents",
   "display_name": "Cloud Agents",
   "category": "Remote Access",
-  "description": "What AWS's Systems Manager agent and Azure's Linux agent were told to do on a Linux machine and what they wrote: the scripts of commands sent from the cloud (Run Command, Custom Script) with their output, SSM's record of each document it ran, Session Manager sessions, a registration to an AWS account, the agents' and handlers' settings and reports, and the agents' logs. On Windows: the commands SSM ran with their scripts and output, its record of each document, its registration and settings, and both agents' logs.",
+  "description": "What AWS's Systems Manager agent and Azure's Linux agent were told to do on a Linux machine and what they wrote: the scripts of commands sent from the cloud (Run Command, Custom Script) with their output, SSM's record of each document it ran, Session Manager sessions, a registration to an AWS account, the agents' and handlers' settings and reports, and the agents' logs. On Windows: the commands SSM ran with their scripts and output, its record of each document, its registration and settings; the scripts Azure's extensions (Run Command, Custom Script) were given, with their settings, output and reports, on an Azure machine or one joined to Azure Arc; and the agents' logs.",
   "can_parse": true,
   "can_retain": true,
   "parse_location": "client",
@@ -39,7 +39,14 @@
         "%PROGRAMDATA%\\Amazon\\SSM\\InstanceData\\registration",
         "%PROGRAMDATA%\\Amazon\\SSM\\InstanceData\\Vault\\Store\\*",
         "%PROGRAMDATA%\\Amazon\\SSM\\InstanceData\\*\\document\\orchestration\\**\\*",
-        "%PROGRAMDATA%\\Amazon\\SSM\\InstanceData\\*\\document\\state\\*\\*"
+        "%PROGRAMDATA%\\Amazon\\SSM\\InstanceData\\*\\document\\state\\*\\*",
+        "%SYSTEMDRIVE%\\Packages\\Plugins\\*\\*\\RuntimeSettings\\*.settings",
+        "%SYSTEMDRIVE%\\Packages\\Plugins\\*\\*\\status\\*.status",
+        "%SYSTEMDRIVE%\\Packages\\Plugins\\*\\*\\Downloads\\**\\*",
+        "%PROGRAMDATA%\\GuestConfig\\extension_logs\\*\\*.log",
+        "%PROGRAMDATA%\\GuestConfig\\extension_logs\\*\\*_stdout.txt",
+        "%PROGRAMDATA%\\GuestConfig\\extension_logs\\*\\*_stderr.txt",
+        "%PROGRAMDATA%\\AzureConnectedMachineAgent\\Log\\*.log"
       ],
       "module": "cloud_agents",
       "source_type": "file"

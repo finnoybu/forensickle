@@ -2918,9 +2918,23 @@ looked for its cloud and wrote what it found.
   the vault. No private key is in the results. The record of each
   document is read from the same place; none was left once the command
   had finished.
+- Then the same machine was joined to Azure Arc (Connected Machine agent
+  1.71), which runs Azure's extensions on a machine outside Azure as
+  Azure's own agent does on an Azure machine, in the same place: a
+  script was run with the Custom Script Extension (1.10.24) and another
+  with Run Command (2.0.23). Each run's settings, its report and Run
+  Command's script are read from `C:\Packages\Plugins`; the reports
+  start with a byte-order mark, now taken off, and the Custom Script
+  Extension reports what the script printed as sub-statuses (`StdOut`,
+  `StdErr`), now given as the row's output; Run Command's is the
+  report's message. Arc keeps each handler's log, in a fourth line form
+  (`[pid+thread] [month/day/year time] [level] message`), and the output
+  of the handler's own commands in `C:\ProgramData\GuestConfig\extension_logs`,
+  and its agent's logs in `C:\ProgramData\AzureConnectedMachineAgent\Log`:
+  all read, every line.
 - Not read on Windows yet: Session Manager's files (sessions need the
-  paid tier for a machine outside AWS) and the commands Azure's agent
-  runs (the machine is not in Azure).
+  paid tier for a machine outside AWS), and what Azure's own agent keeps
+  in `C:\WindowsAzure\Logs\Plugins` on an Azure machine (not seen).
 
 ### Windows: Tailscale (2026-12-28)
 

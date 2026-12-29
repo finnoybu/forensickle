@@ -12,7 +12,13 @@
 //! `/var/lib/amazon/ssm`: the commands it ran (the script is
 //! `_script.ps1`; `stdoutConsole` and `stderrConsole` are given among the
 //! folder's other files), its record of each document, and its
-//! registration. Azure's commands on Windows are not read.
+//! registration. Azure's extensions keep, in `C:\Packages\Plugins\<handler>\
+//! <version>`, each run's settings (`RuntimeSettings`), report (`status`,
+//! where the Custom Script Extension puts what the script printed) and the
+//! scripts given (`Downloads`; Run Command's `Script_<name>_<seq>.ps1`);
+//! on a machine joined to Azure Arc, each handler's log and the output
+//! of the handler's own commands are in `%PROGRAMDATA%\GuestConfig\extension_logs`,
+//! and Arc's agent's logs in `%PROGRAMDATA%\AzureConnectedMachineAgent\Log`.
 //!
 //! What is read, and the row each gives (`record`):
 //!
@@ -132,6 +138,43 @@ fn is_log(path: &str) -> bool {
     path.starts_with("/var/log/")
         || path.contains("/Amazon/SSM/Logs/")
         || path.contains("/WindowsAzure/Logs/")
+        || path.contains("/AzureConnectedMachineAgent/Log/")
+        || (path.contains("/GuestConfig/extension_logs/") && path.ends_with(".log"))
+}
+
+/// What an extension printed on an Arc machine, kept as a pair of files
+/// in `GuestConfig\extension_logs\<handler>`:
+/// `<id>_cmd_execution_<seq>_<n>_stdout.txt` and `..._stderr.txt`. The
+/// pair's common start, or None.
+fn execution_output(path: &str) -> Option<&str> {
+    if !path.contains("/GuestConfig/extension_logs/") || !path.contains("_cmd_execution_") {
+        return None;
+    }
+    path.strip_suffix("_stdout.txt")
+        .or_else(|| path.strip_suffix("_stderr.txt"))
+}
+
+/// The folder a command's files are grouped by. A Run Command script on
+/// Windows is put straight in the handler's `Downloads` folder, one file
+/// for each command, and is a command of its own.
+fn command_key(path: &str) -> &str {
+    if let Some(stem) = execution_output(path) {
+        return stem;
+    }
+    let dir = folder(path);
+    if dir.ends_with("/Downloads") && path.contains("/Packages/Plugins/") {
+        return path;
+    }
+    dir
+}
+
+/// A Windows extension's handler and version, from
+/// `C:\Packages\Plugins\<handler>\<version>\...`: `<handler>/<version>`.
+fn windows_handler(path: &str) -> Option<String> {
+    let (_, after) = path.split_once("/Packages/Plugins/")?;
+    let mut parts = after.split('/');
+    let (handler, version) = (parts.next()?, parts.next()?);
+    Some(format!("{handler}/{version}"))
 }
 
 /// The Windows Azure agent's lines: `[00000006] 2026-12-29T00:12:35.898Z
@@ -168,6 +211,25 @@ fn azure_windows_line(entry: &mut Map<String, Value>, text: &str) -> bool {
         put(entry, "message", json!(after.trim_start()));
         return true;
     }
+    // An extension handler's: `[6048+00000001] [12/29/2026 01:53:21.15]
+    // [INFO] message`, month first, with no zone.
+    if head.contains('+') && head.bytes().all(|b| b.is_ascii_digit() || b == b'+') {
+        if let Some((time, after)) = rest.strip_prefix('[').and_then(|r| r.split_once(']')) {
+            put(entry, "time_written", json!(time));
+            put(entry, "timestamp", Value::Null);
+            put(entry, "component", json!(head));
+            let after = after.trim_start();
+            let after = match after.strip_prefix('[').and_then(|r| r.split_once(']')) {
+                Some((level, message)) => {
+                    put(entry, "level", json!(level.trim()));
+                    message
+                }
+                None => after,
+            };
+            put(entry, "message", json!(after.trim_start()));
+            return true;
+        }
+    }
     let parts: Vec<&str> = head.split(", ").collect();
     if let [ids, date, clock, level] = parts[..] {
         if ids.contains(':') && date.len() == 10 && date.as_bytes()[4] == b'/' {
@@ -184,6 +246,8 @@ fn azure_windows_line(entry: &mut Map<String, Value>, text: &str) -> bool {
 fn is_command_file(path: &str) -> bool {
     path.contains("/document/orchestration/")
         || (path.starts_with("/var/lib/waagent/") && path.contains("/download/"))
+        || (path.contains("/Packages/Plugins/") && path.contains("/Downloads/"))
+        || execution_output(path).is_some()
 }
 
 /// A time as written, given in UTC where it carries its zone.
@@ -199,6 +263,11 @@ fn when(entry: &mut Map<String, Value>, written: &str) {
 
 fn json_or_text(source: &SourceFile) -> Result<Value, ParseError> {
     let text = text_of(source)?;
+    // An extension's status on Windows starts with a byte-order mark.
+    let text = text
+        .strip_prefix('\u{feff}')
+        .map(str::to_string)
+        .unwrap_or(text);
     Ok(serde_json::from_str::<Value>(&text).unwrap_or(Value::String(text)))
 }
 
@@ -275,13 +344,18 @@ fn log_line(entry: &mut Map<String, Value>, text: &str, waagent: bool) {
 /// One row for each folder a command ran in.
 fn command(sources: &[&SourceFile]) -> Map<String, Value> {
     const SCRIPTS: [&str; 3] = ["_script.sh", "script.sh", "_script.ps1"];
+    // Run Command on Windows: `Script_<name>_<seq>.ps1`.
+    let is_script = |name: &str| {
+        SCRIPTS.contains(&name) || (name.starts_with("Script_") && name.ends_with(".ps1"))
+    };
     let primary = sources
         .iter()
-        .find(|s| SCRIPTS.contains(&file_name(&s.original_path)))
+        .find(|s| is_script(file_name(&s.original_path)))
         .or_else(|| {
-            sources
-                .iter()
-                .find(|s| file_name(&s.original_path) == "stdout")
+            sources.iter().find(|s| {
+                let name = file_name(&s.original_path);
+                name == "stdout" || name.ends_with("_stdout.txt")
+            })
         })
         .unwrap_or(&sources[0]);
     let path = &primary.original_path;
@@ -301,6 +375,23 @@ fn command(sources: &[&SourceFile]) -> Map<String, Value> {
     } else if let Some((before, after)) = dir.split_once("/download/") {
         put(&mut entry, "id", json!(after));
         put(&mut entry, "step", json!(file_name(before)));
+    } else if let Some(stem) = execution_output(path) {
+        let name = file_name(stem);
+        let seq = name
+            .split_once("_cmd_execution_")
+            .map(|(_, after)| after.rsplit_once('_').map_or(after, |(seq, _)| seq));
+        put(&mut entry, "id", json!(seq));
+        put(&mut entry, "step", json!(file_name(dir)));
+    } else if let Some(handler) = windows_handler(path) {
+        let id = match dir.split_once("/Downloads/") {
+            Some((_, seq)) => seq.to_string(),
+            None => file_name(path)
+                .trim_start_matches("Script_")
+                .trim_end_matches(".ps1")
+                .to_string(),
+        };
+        put(&mut entry, "id", json!(id));
+        put(&mut entry, "step", json!(handler));
     }
     let mut errors = Vec::new();
     let mut others = Map::new();
@@ -310,7 +401,9 @@ fn command(sources: &[&SourceFile]) -> Map<String, Value> {
         names.push(name.to_string());
         let key = match name {
             "stdout" | "stderr" => name,
-            _ if SCRIPTS.contains(&name) => "script",
+            _ if name.ends_with("_stdout.txt") => "stdout",
+            _ if name.ends_with("_stderr.txt") => "stderr",
+            _ if is_script(name) => "script",
             _ => "",
         };
         let read = || -> Result<Option<String>, ParseError> {
@@ -416,6 +509,20 @@ fn azure_status(entry: &mut Map<String, Value>, value: &Value) {
         "message",
         json!(text_at(status, &["formattedMessage", "message"])),
     );
+    // The Custom Script Extension on Windows reports what the script
+    // printed as sub-statuses named StdOut and StdErr.
+    for sub in status["substatus"].as_array().into_iter().flatten() {
+        let field = match text_at(sub, &["name"]) {
+            Some(name) if name.eq_ignore_ascii_case("stdout") => "stdout",
+            Some(name) if name.eq_ignore_ascii_case("stderr") => "stderr",
+            _ => continue,
+        };
+        put(
+            entry,
+            field,
+            json!(text_at(sub, &["formattedMessage", "message"])),
+        );
+    }
 }
 
 /// The private key in SSM's registration is left out.
@@ -485,13 +592,17 @@ fn one_file(source: &SourceFile) -> (&'static str, Map<String, Value>) {
         }
         "status" => {
             put(&mut entry, "id", json!(name.trim_end_matches(".status")));
-            put(&mut entry, "step", json!(file_name(folder(folder(path)))));
+            let handler = windows_handler(path)
+                .unwrap_or_else(|| file_name(folder(folder(path))).to_string());
+            put(&mut entry, "step", json!(handler));
             azure_status(&mut entry, &content);
         }
         _ => {
             if let Some(seq) = name.strip_suffix(".settings") {
                 put(&mut entry, "id", json!(seq));
-                put(&mut entry, "step", json!(file_name(folder(folder(path)))));
+                let handler = windows_handler(path)
+                    .unwrap_or_else(|| file_name(folder(folder(path))).to_string());
+                put(&mut entry, "step", json!(handler));
             }
         }
     }
@@ -553,7 +664,7 @@ fn read_each(
             continue;
         }
         if is_command_file(path) {
-            folders.entry(folder(path)).or_default().push(source);
+            folders.entry(command_key(path)).or_default().push(source);
             continue;
         }
         let (record, entry) = one_file(source);
@@ -899,5 +1010,72 @@ mod tests {
         assert_eq!(command["stdout"], "lab\\ada\r\n");
         assert_eq!(command["content"]["stdoutConsole"], "lab\\ada\r\n");
         assert_eq!(command["path"], format!(r"{step}\_script.ps1"));
+    }
+
+    #[test]
+    fn azure_extensions_where_windows_keeps_them() {
+        let cse = r"C:\Packages\Plugins\Microsoft.Compute.CustomScriptExtension\1.10.24";
+        let rc = r"C:\Packages\Plugins\microsoft.cplat.core.runcommandhandlerwindows\2.0.23";
+        let logs =
+            r"C:\ProgramData\GuestConfig\extension_logs\Microsoft.Compute.CustomScriptExtension";
+        let status = "\u{feff}[{\"version\":\"1\",\"timestampUTC\":\"2026-12-29T01:53:25Z\",\"status\":{\"name\":\"lab\",\"operation\":\"Command Execution finished\",\"status\":\"success\",\"code\":0,\"formattedMessage\":{\"lang\":\"en-US\",\"message\":\"\"},\"substatus\":[{\"name\":\"StdOut\",\"status\":\"success\",\"formattedMessage\":{\"message\":\"lab\\\\ada\"}},{\"name\":\"StdErr\",\"status\":\"success\",\"formattedMessage\":{\"message\":\"\"}}]}}]";
+        let entries = read(&[
+            source(
+                &format!(r"{cse}\RuntimeSettings\0.settings"),
+                r#"{"runtimeSettings":[{"handlerSettings":{"publicSettings":{"commandToExecute":"powershell whoami"}}}]}"#,
+            ),
+            source(&format!(r"{cse}\status\0.status"), status),
+            source(
+                &format!(r"{rc}\Downloads\Script_labCommand_0.ps1"),
+                "whoami",
+            ),
+            source(
+                &format!(r"{logs}\0a1b_cmd_execution_0_1000041_stdout.txt"),
+                "handler wrapper line",
+            ),
+            source(
+                &format!(r"{logs}\0a1b_cmd_execution_0_1000041_stderr.txt"),
+                "",
+            ),
+            source(
+                &format!(r"{logs}\CustomScriptHandler.log"),
+                "[6048+00000001] [12/29/2026 01:53:21.07] [INFO] Lab handler started\r\n",
+            ),
+        ]);
+        let one = |record: &str| entries.iter().find(|e| e["record"] == record).unwrap();
+        let settings = one("settings");
+        assert_eq!(settings["agent"], "azure");
+        assert_eq!(settings["id"], "0");
+        assert_eq!(
+            settings["step"],
+            "Microsoft.Compute.CustomScriptExtension/1.10.24"
+        );
+        let reported = one("status");
+        assert_eq!(reported["status"], "success");
+        assert_eq!(reported["stdout"], "lab\\ada");
+        assert_eq!(reported["timestamp"], 1798509205000i64);
+        let commands: Vec<&Value> = entries
+            .iter()
+            .filter(|e| e["record"] == "command")
+            .collect();
+        assert_eq!(commands.len(), 2);
+        let script = commands.iter().find(|e| e["script"] == "whoami").unwrap();
+        assert_eq!(script["id"], "labCommand_0");
+        assert_eq!(
+            script["step"],
+            "microsoft.cplat.core.runcommandhandlerwindows/2.0.23"
+        );
+        let output = commands
+            .iter()
+            .find(|e| e["stdout"] == "handler wrapper line")
+            .unwrap();
+        assert_eq!(output["id"], "0");
+        assert_eq!(output["step"], "Microsoft.Compute.CustomScriptExtension");
+        let line = one("log");
+        assert_eq!(line["component"], "6048+00000001");
+        assert_eq!(line["time_written"], "12/29/2026 01:53:21.07");
+        assert!(line["timestamp"].is_null());
+        assert_eq!(line["level"], "INFO");
+        assert_eq!(line["message"], "Lab handler started");
     }
 }
