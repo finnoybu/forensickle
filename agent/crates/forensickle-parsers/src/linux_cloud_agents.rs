@@ -7,9 +7,12 @@
 //!
 //! On Windows, both agents' logs are read (`%PROGRAMDATA%\Amazon\SSM\Logs`,
 //! `C:\WindowsAzure\Logs`, where the Azure agent writes its own line
-//! form, one log in UTF-16), and the SSM agent's settings. Where a Windows
-//! machine keeps the commands it was sent has not been seen on one
-//! registered to a cloud account, and is not read.
+//! form, one log in UTF-16), the SSM agent's settings, and what SSM keeps
+//! in `%PROGRAMDATA%\Amazon\SSM\InstanceData` as it does in
+//! `/var/lib/amazon/ssm`: the commands it ran (the script is
+//! `_script.ps1`; `stdoutConsole` and `stderrConsole` are given among the
+//! folder's other files), its record of each document, and its
+//! registration. Azure's commands on Windows are not read.
 //!
 //! What is read, and the row each gives (`record`):
 //!
@@ -315,7 +318,9 @@ fn command(sources: &[&SourceFile]) -> Map<String, Value> {
             if key.is_empty() && bytes.len() > OTHER_FILE_LIMIT {
                 return Ok(None);
             }
-            Ok(Some(String::from_utf8_lossy(&bytes).into_owned()))
+            // SSM writes a PowerShell script with a byte-order mark.
+            let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+            Ok(Some(String::from_utf8_lossy(bytes).into_owned()))
         };
         match read() {
             Ok(Some(text)) if key.is_empty() => {
@@ -420,6 +425,14 @@ fn without_private_key(value: &mut Value) {
     }
 }
 
+/// SSM's registration: `/var/lib/amazon/ssm/registration`, on Windows
+/// `%PROGRAMDATA%\Amazon\SSM\InstanceData\registration`.
+fn registration_file(path: &str) -> bool {
+    let path = path.to_ascii_lowercase();
+    path.ends_with("/amazon/ssm/registration")
+        || path.ends_with("/amazon/ssm/instancedata/registration")
+}
+
 fn one_file(source: &SourceFile) -> (&'static str, Map<String, Value>) {
     let path = source.original_path.as_str();
     let mut entry = begin(source, FIELDS);
@@ -429,7 +442,7 @@ fn one_file(source: &SourceFile) -> (&'static str, Map<String, Value>) {
         "session"
     } else if path.contains("/document/state/") {
         "state"
-    } else if path.contains("/Vault/Store/") || path.ends_with("/amazon/ssm/registration") {
+    } else if path.contains("/Vault/Store/") || registration_file(path) {
         "registration"
     } else if name.ends_with(".status") {
         "status"
@@ -463,7 +476,10 @@ fn one_file(source: &SourceFile) -> (&'static str, Map<String, Value>) {
         }
         "registration" => {
             without_private_key(&mut content);
-            let id = text_at(&content, &["instanceID"]).map(str::to_string);
+            let id = ["instanceID", "ManagedInstanceID"]
+                .iter()
+                .find_map(|key| text_at(&content, &[key]))
+                .map(str::to_string);
             put(&mut entry, "id", json!(id));
             put(&mut entry, "step", json!(name));
         }
@@ -838,5 +854,50 @@ mod tests {
         assert_eq!(monitor["time_written"], "2026/12/29 00:12:33.771");
         assert!(monitor["timestamp"].is_null(), "a local time has no zone");
         assert_eq!(monitor["message"], "Starting lab monitor");
+    }
+
+    #[test]
+    fn what_ssm_keeps_on_windows() {
+        let base = r"C:\ProgramData\Amazon\SSM\InstanceData";
+        let step = format!(
+            r"{base}\mi-0lab\document\orchestration\cmd-1\awsrunPowerShellScript\0.awsrunPowerShellScript"
+        );
+        let entries = read(&[
+            source(
+                &format!(r"{base}\registration"),
+                r#"{"ManagedInstanceID":"mi-0lab","Region":"us-east-1"}"#,
+            ),
+            source(
+                &format!(r"{base}\Vault\Store\RegistrationKey"),
+                r#"{"instanceID":"mi-0lab","privateKey":"made-up-key","region":"us-east-1"}"#,
+            ),
+            SourceFile::from_bytes(
+                format!(r"{step}\_script.ps1"),
+                b"\xef\xbb\xbfwhoami\n".to_vec(),
+            ),
+            source(&format!(r"{step}\stdout"), "lab\\ada\r\n"),
+            source(&format!(r"{step}\stdoutConsole"), "lab\\ada\r\n"),
+            source(&format!(r"{step}\stderr"), ""),
+        ]);
+        let text = Value::Array(entries.clone()).to_string();
+        assert!(!text.contains("made-up-key"), "a private key was given");
+        let registered: Vec<&Value> = entries
+            .iter()
+            .filter(|e| e["record"] == "registration")
+            .collect();
+        assert_eq!(registered.len(), 2);
+        assert!(registered
+            .iter()
+            .all(|e| e["id"] == "mi-0lab" && e["agent"] == "aws_ssm"));
+        let command = entries.iter().find(|e| e["record"] == "command").unwrap();
+        assert_eq!(command["id"], "cmd-1");
+        assert_eq!(
+            command["step"],
+            "awsrunPowerShellScript/0.awsrunPowerShellScript"
+        );
+        assert_eq!(command["script"], "whoami\n");
+        assert_eq!(command["stdout"], "lab\\ada\r\n");
+        assert_eq!(command["content"]["stdoutConsole"], "lab\\ada\r\n");
+        assert_eq!(command["path"], format!(r"{step}\_script.ps1"));
     }
 }

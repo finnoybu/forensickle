@@ -2886,7 +2886,7 @@ sharing is in `remote_management`); `docker_containers` (on a Mac the
 containers are inside a Linux disk image); `cloud_agents` (needs a
 machine registered to a cloud account).
 
-### Windows: cloud agents, unregistered (2026-12-28)
+### Windows: cloud agents (2026-12-28)
 
 `cloud_agents` reads, on Windows, the logs of AWS's Systems Manager
 agent and Azure's Windows agent, and the SSM agent's settings. Both
@@ -2906,10 +2906,21 @@ looked for its cloud and wrote what it found.
   kept as they are, each a line of its own as on Linux.
 - Collected by the agent on the same machine an hour later: all seven
   log files the agents had written by then, with no error.
-- Not read on Windows yet: the commands sent from the cloud, SSM's
-  record of each document and its sessions, and a registration. These
-  are written only on a machine registered to a cloud account, which
-  the lab does not have.
+- Then the SSM agent was registered to an AWS account with a hybrid
+  activation, and a PowerShell command was sent with Run Command. SSM
+  keeps what it ran under `C:\ProgramData\Amazon\SSM\InstanceData`,
+  laid out as in `/var/lib/amazon/ssm`: the command, with its script
+  (`_script.ps1`, which SSM writes with a byte-order mark, now taken
+  off), all 57 lines of its output, and the two copies of the output
+  SSM keeps on Windows (`stdoutConsole`, `stderrConsole`) among the
+  folder's files; and the registration, with the managed instance id
+  the console showed, from both the registration file and the key in
+  the vault. No private key is in the results. The record of each
+  document is read from the same place; none was left once the command
+  had finished.
+- Not read on Windows yet: Session Manager's files (sessions need the
+  paid tier for a machine outside AWS) and the commands Azure's agent
+  runs (the machine is not in Azure).
 
 ### Windows: Tailscale (2026-12-28)
 
