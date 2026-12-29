@@ -32,6 +32,10 @@ rfd = { version = "0.18", optional = true, default-features = false, features = 
 # On Windows the window is drawn with Direct3D 12, which every Windows has,
 # with or without a graphics driver: where there is none, Windows' own
 # software device draws it. OpenGL is only there with a maker's driver.
+# If a build fails in wgpu-hal with two kinds of `ID3D12Device`, the lock file
+# has gpu-allocator on an older `windows` crate than wgpu-hal: Cargo keeps a
+# version already locked when a dependency is added. Resolving afresh puts
+# both on the same one.
 [target.'cfg(windows)'.dependencies]
 eframe = { version = "0.37", optional = true, default-features = false, features = ["wgpu_no_default_features"] }
 wgpu = { version = "30", optional = true, default-features = false, features = ["dx12", "wgsl"] }
