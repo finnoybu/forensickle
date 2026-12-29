@@ -17,7 +17,7 @@ import { version, DOCS, SOURCE } from '../../lib/data.js';
 <section class="stack h-green" id="code">
 <h2><small>First</small>Get the code</h2>
 <p>Forensickle's source is public. You do not need Git, or an account anywhere, to get it.</p>
-<p><strong>The simple way: download it.</strong> <a href={`${SOURCE}/archive/refs/heads/main.zip`}>Download the source as a zip file</a> and unpack it: on Windows, right-click the file and choose Extract All, and on a Mac, double-click it. You get a folder named <code>forensickle-main</code>. Put it somewhere easy to find, such as your Documents folder.</p>
+<p><strong>The simple way: download it.</strong> <a href={`${SOURCE}/archive/refs/heads/main.zip`}>Download the source as a zip file</a> and unpack it: on Windows, right-click the file and choose Extract All, and on a Mac, double-click it. You get a folder named <code>forensickle-main</code>. Windows puts it inside another folder of the same name: the inner one, which holds <code>agent</code> and <code>README</code>, is the one you want. Put it somewhere easy to find, such as your Documents folder.</p>
 <p><strong>If you use Git:</strong> clone it instead, which makes updating later one command. The folder is then named <code>forensickle</code>.</p>
 <pre>git clone https://github.com/finnoybu/forensickle.git</pre>
 <p class="soft">The steps below say "the Forensickle folder" for whichever of the two you have.</p>
@@ -26,19 +26,19 @@ import { version, DOCS, SOURCE } from '../../lib/data.js';
 <section class="stack h-blue" id="windows">
 <h2><small>Windows</small>Build and collect on Windows</h2>
 <ol class="steps">
-<li><strong>Install Rust,</strong> the language Forensickle is written in. Download the installer from <a href="https://rustup.rs/">rustup.rs</a>, run it, and accept the defaults. It also sets up the Microsoft C++ build tools if they are missing. Close any command prompt you had open afterwards, so that the next one knows Rust is there.</li>
+<li><strong>Install Rust,</strong> the language Forensickle is written in. Download the installer from <a href="https://rustup.rs/">rustup.rs</a> and run it. If it says the Visual C++ prerequisites are missing, type <code>1</code> and press Enter: Microsoft's installer opens, and you allow it, press Continue and then Install. That is a download of about 2 GB and takes several minutes. When it is done the Rust installer carries on, and there you press Enter to accept the defaults. Close any command prompt you had open afterwards, so that the next one knows Rust is there.</li>
 <li><strong>Open a command prompt in the Forensickle folder.</strong> Open the folder in File Explorer, click the address bar at the top, type <code>cmd</code> and press Enter. A command prompt opens, already in that folder.</li>
 <li><strong>Build it.</strong> In that command prompt:
 <pre>cd agent
 cargo build --release</pre>
 The first build downloads what it needs and takes several minutes.</li>
-<li><strong>Run a collection.</strong> In File Explorer, open <code>agent</code>, then <code>target</code>, then <code>release</code> inside the Forensickle folder, and double-click <code>forensickle-agent.exe</code>. A window opens. Choose where the package should go, pick a profile (Triage is the quickest), and press the button. Windows asks you to allow it to run as administrator, which a collection needs.</li>
+<li><strong>Run a collection.</strong> In File Explorer, open <code>agent</code>, then <code>target</code>, then <code>release</code> inside the Forensickle folder, and double-click <code>forensickle-agent.exe</code>. Windows asks you to allow it to run as administrator, which a collection needs, and says the publisher is unknown because you built it yourself. Then a window opens. Choose where the package should go, pick a profile (Triage is the quickest), and press the button. If no window appears, use the command line below, which does the same.</li>
 <li><strong>Read the report.</strong> When the collection ends, press View Report. It opens in your browser, and needs no internet connection.</li>
 </ol>
 <p class="soft">The same from a command line, for scripts and remote sessions. Open a command prompt as administrator (click Start, type <code>cmd</code>, right-click Command Prompt and choose Run as administrator), go to the <code>agent</code> folder with <code>cd</code>, and run:</p>
 <pre>target\release\forensickle-agent.exe collect --profile triage --output C:\forensickle-out
 target\release\forensickle-agent.exe view &lt;package&gt;</pre>
-<p class="soft">The first writes the package and names it. The second, given that name, writes the report beside it as an HTML file to open in any browser.</p>
+<p class="soft">The first writes the package and names it. The second, given that name, shows the report. For a small package it writes one HTML file beside the package, to open in any browser. For a larger one it prints an address to open in a browser on the same machine, and keeps running until you close it or press Ctrl+C.</p>
 </section>
 
 <section class="stack h-violet" id="macos">
@@ -72,7 +72,7 @@ rustup target add x86_64-unknown-linux-musl</pre></li>
 This writes <code>agent/target/release/forensickle-linux-x86_64</code> and says its SHA-256.</li>
 <li><strong>Run a collection</strong>, on that machine or on one you copied the file to:
 <pre>sudo ./forensickle-linux-x86_64 collect --profile triage --output ~/forensickle-out</pre></li>
-<li><strong>Read the report.</strong> This writes it beside the package, as an HTML file to open in any browser:
+<li><strong>Read the report.</strong> For a small package this writes one HTML file beside the package, to open in any browser. For a larger one it prints an address to open in a browser on the same machine, and keeps running until you press Ctrl+C:
 <pre>sudo ./forensickle-linux-x86_64 view &lt;package&gt;</pre></li>
 </ol>
 <p class="soft">It has been run on Debian 13, Ubuntu 24.04 and 26.04, Rocky Linux 8, 9 and 10, CentOS 7, Fedora 45 and openSUSE Leap 15.6.</p>
