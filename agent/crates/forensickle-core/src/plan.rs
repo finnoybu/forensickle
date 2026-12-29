@@ -46,6 +46,7 @@ const STANDARD_EXTRA: &[&str] = &[
     "amcache",
     "bam",
     "prefetch",
+    "xta_cache",
     "psreadline",
     "program_histories",
     "known_hosts",

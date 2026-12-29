@@ -1,0 +1,50 @@
+{
+  "artifact_id": "xta_cache",
+  "row": "One row for each file in the translation cache: one program or library, from one place it was loaded from.",
+  "columns": {
+    "file_created": {
+      "description": "When the cache file was made, as the file system has it: about when this program or library first ran from that place.",
+      "example": "2025-11-02 18:30:01 UTC"
+    },
+    "file_modified": {
+      "description": "When the cache file was last written. Windows writes it again as more of the code is translated, so this is a later time the module was in use, not necessarily the last.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_accessed": {
+      "description": "When the cache file was last read, as the file system has it.",
+      "example": "2026-03-04 09:12:44 UTC"
+    },
+    "file_size": {
+      "description": "The size of the cache file in bytes. It grows with how much of the module's code has been translated.",
+      "example": "350186"
+    },
+    "module": {
+      "description": "The name of the program or library whose code was translated, as the cache file holds it, in capitals. Taken from the file's name where the file could not be read.",
+      "example": "NOTES.EXE"
+    },
+    "module_path": {
+      "description": "Where the program or library was loaded from, as the cache file holds it: a full path in capitals that names the volume the way Windows does internally, not by drive letter.",
+      "example": "\\DEVICE\\HARDDISKVOLUME3\\USERS\\ADA\\TOOLS\\NOTES.EXE"
+    },
+    "architecture": {
+      "description": "The kind of processor the code was made for: `x86` for 32-bit and `x64` for 64-bit. The file's name writes the second as `x64se`.",
+      "example": "x64"
+    },
+    "module_hash": {
+      "description": "The first of the two values in the cache file's name. It changes when the program's own file changes, so two rows with the same path and different values here are two versions of the program.",
+      "example": "0123456789ABCDEF0123456789ABCDEF"
+    },
+    "path_hash": {
+      "description": "The second of the two values in the cache file's name. It is the same for the same path, whatever version of the file was there.",
+      "example": "FEDCBA9876543210FEDCBA9876543210"
+    },
+    "sequence": {
+      "description": "The number at the end of the cache file's name. It goes up when Windows writes a module's cache again with more of its code translated. The older file is usually removed and sometimes stays, so one module can have more than one row.",
+      "example": "2"
+    },
+    "version": {
+      "description": "The version of the cache file's format, from its header.",
+      "example": "52"
+    }
+  }
+}

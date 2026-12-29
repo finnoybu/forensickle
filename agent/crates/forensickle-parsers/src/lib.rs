@@ -235,6 +235,7 @@ mod wer;
 mod windows_search_index;
 pub mod wmi_repository;
 mod xpress;
+mod xta_cache;
 mod zone_identifier;
 
 /// One source to parse.
@@ -805,6 +806,7 @@ static PARSERS: &[&dyn Parser] = &[
     &w3c::IisLogs,
     &w3c::FirewallLog,
     &wer::WerDumps,
+    &xta_cache::XtaCache,
     &network_history::NetworkHistory,
     &windows_search_index::WindowsSearchIndex,
     &wmi_repository::WmiRepository,

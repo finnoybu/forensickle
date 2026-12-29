@@ -1,0 +1,21 @@
+{
+  "artifact_id": "xta_cache",
+  "summary": "On Windows for ARM, a record of the Intel programs and libraries that ran: what each was called, where it was loaded from and when it first ran from there. It stays after the program is deleted.",
+  "what": [
+    "Some Windows computers have an ARM processor instead of one from Intel or AMD. Most Windows programs were made for the other kind, so Windows on ARM translates their code into its own as they run. Translating takes time, so a background service keeps the result. The next time the same program starts, Windows can use what it already translated.",
+    "The results are kept in one folder, `XtaCache` inside the Windows folder, with one file for each program or library from each place it was loaded from. Forensickle reads those files and gives you one row for each. You get the name of the program or library, the full path it was loaded from, whether it was 32-bit or 64-bit code, and the times and size of the cache file. It reads only the start of each file and the path stored in it. The rest is translated code."
+  ],
+  "why": [
+    "On an ARM computer this is a sign that a program actually ran, as opposed to merely being present. Windows only translates code it is about to run. The cache file is made when the program or library is first used from a given place, so its creation time is about when that first happened.",
+    "It survives the program being deleted, and it records the full path, so it can show that a tool ran from a downloads folder, a temporary folder or a removable drive that is no longer attached.",
+    "Two rows with the same path and a different first value in the file's name mean the file at that path was replaced with a different one, and both versions ran."
+  ],
+  "notes": [
+    "Only Windows on ARM has this folder. On a computer with an Intel or AMD processor the table is empty.",
+    "It covers only programs made for Intel processors. A program built for ARM runs directly, is never translated, and does not appear here. Prefetch and the other execution artifacts cover those.",
+    "Most rows are libraries, not programs. One program loads many libraries, and each gets a cache file of its own.",
+    "It does not say which user ran the program, how many times, or when it last ran. The modified time is when Windows last added to the cache, which happens only when new code is translated.",
+    "The path names the volume the way Windows does internally, such as `\\DEVICE\\HARDDISKVOLUME3`, and not by drive letter. That number counts volumes and is not the drive letter's place in the alphabet.",
+    "What the two values in the file's name are calculated from is not documented by Microsoft. The descriptions here say what was observed: the first changed when a program was rebuilt in place, and the second stayed the same."
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "artifact_id": "xta_cache",
+  "display_name": "Translated Code Cache",
+  "category": "Program Execution",
+  "description": "Programs and libraries made for Intel processors that ran on Windows for ARM, from the cache Windows keeps of their translated code: each one's name, where it was loaded from and when its cache was first written. A file stays after its program is deleted. Only Windows on ARM has it.",
+  "can_parse": true,
+  "can_retain": true,
+  "parse_location": "client",
+  "timeout": 300,
+  "platforms": {
+    "windows": {
+      "source_paths": [
+        "%SYSTEMROOT%\\XtaCache\\*.jc"
+      ],
+      "module": "xta_cache",
+      "source_type": "file"
+    }
+  },
+  "investigative_tags": [
+    "execution",
+    "file_access"
+  ]
+}

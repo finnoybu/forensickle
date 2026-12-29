@@ -223,6 +223,7 @@
     "auth_log": {"describe": ["process", "message"]},
     "shell_history": {"describe": ["shell", "command"]},
     "prefetch": {"describe": ["executable_name", "executable_path"]},
+    "xta_cache": {"describe": ["module", "module_path"]},
     "userassist": {"describe": ["name", "path"]},
     "bam": {"describe": ["program", "path"]},
     "shimcache": {
