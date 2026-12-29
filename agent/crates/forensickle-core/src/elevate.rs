@@ -727,9 +727,6 @@ mod win {
         Ok(code)
     }
 
-    /// `SW_SHOWNORMAL`.
-    const SHOWN: i32 = 1;
-
     pub fn start_elevated(args: &[OsString]) -> io::Result<()> {
         let program = std::env::current_exe()?;
         let directory = std::env::current_dir()?;
@@ -752,7 +749,11 @@ mod win {
             info.lpFile = file.as_ptr();
             info.lpParameters = parameters.as_ptr();
             info.lpDirectory = directory.as_ptr();
-            info.nShow = SHOWN;
+            // Hidden: a Windows older than 11 24H2 opens a console for the
+            // elevated copy before it can close it, and shown, that console
+            // flashes up ahead of the window. The window itself is shown
+            // by the program and does not go by this.
+            info.nShow = HIDDEN;
             if ShellExecuteExW(&mut info) == 0 {
                 return Err(if GetLastError() == ERROR_CANCELLED {
                     io::Error::new(
