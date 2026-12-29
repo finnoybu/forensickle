@@ -1109,6 +1109,34 @@ mod win {
         }
     }
 
+    /// `FSCTL_GET_EXTERNAL_BACKING`: asks whether a file's contents are kept
+    /// somewhere other than its own clusters.
+    const FSCTL_GET_EXTERNAL_BACKING: u32 = 0x0009_0310;
+
+    /// Whether Windows keeps the file's contents outside its own clusters,
+    /// as it does the system's files once it has compacted itself on a small
+    /// disk: they lie compressed in a stream beside the file, and the
+    /// clusters of the file itself are all holes. Read from the volume, such
+    /// a file would come back at its full length and all zeros.
+    fn kept_elsewhere(file: &Owned) -> bool {
+        let mut answer = [0u64; 16];
+        let mut returned = 0u32;
+        // SAFETY: there is no input, and the output is a live buffer passed
+        // with its size in bytes.
+        unsafe {
+            DeviceIoControl(
+                file.0,
+                FSCTL_GET_EXTERNAL_BACKING,
+                std::ptr::null(),
+                0,
+                answer.as_mut_ptr().cast(),
+                std::mem::size_of_val(&answer) as u32,
+                &mut returned,
+                null_mut(),
+            ) != 0
+        }
+    }
+
     /// `FILE_REGION_USAGE_VALID_CACHED_DATA`: the part of a file that has
     /// been written, as Windows holds it in memory.
     const VALID_IN_CACHE: u32 = 0x1;
@@ -1470,6 +1498,12 @@ mod win {
                 "the file is compressed by NTFS, which reading from the volume does not undo yet",
             ));
         }
+        if kept_elsewhere(&file) {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "Windows keeps the file compressed in a stream beside it, which reading from the volume does not undo yet",
+            ));
+        }
         if attributes & FILE_ATTRIBUTE_ENCRYPTED != 0 {
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
@@ -1542,7 +1576,17 @@ mod win {
             let path = Path::new(&root).join("System32").join("ntdll.dll");
             let expected = std::fs::read(&path).unwrap();
             let mut raw = Vec::new();
-            super::open(&path).unwrap().read_to_end(&mut raw).unwrap();
+            match super::open(&path) {
+                Ok(mut file) => file.read_to_end(&mut raw).unwrap(),
+                // A Windows that has compacted itself keeps this file
+                // compressed beside itself: that must be said, never read
+                // as the zeros its own clusters hold.
+                Err(e) if e.kind() == std::io::ErrorKind::Unsupported => {
+                    eprintln!("not read from the volume: {e}");
+                    return;
+                }
+                Err(e) => panic!("{e}"),
+            };
             assert_eq!(raw.len(), expected.len());
             assert!(raw == expected, "the bytes read from the volume differ");
         }

@@ -914,6 +914,9 @@ mod tests {
         assert_eq!(quote("a\\\"b"), "\"a\\\\\\\"b\"");
     }
 
+    // Not on Windows, where joining the folder and the socket's name puts a
+    // backslash between them: the command is only ever built on Linux.
+    #[cfg(not(windows))]
     #[test]
     fn what_pkexec_is_given_on_a_linux_desktop() {
         use std::ffi::OsString;
