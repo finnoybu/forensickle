@@ -1,24 +1,29 @@
 //! Which build of Forensickle this is.
 //!
-//! The version's third number is the count of commits behind the source
-//! it was built from, so it goes up with every commit and is the same
-//! wherever that commit is built. Beside it are the commit itself, whether
-//! the source had been changed since that commit, and when it was built:
-//! enough to go from a package to the source of the agent that made it.
-//! Builds made between commits share a number and differ in the time and
-//! in being marked as modified.
+//! The version is the release's: the one in `agent/Cargo.toml`, which is
+//! also the tag's and the one the sites give. Beside it is the build's
+//! number, the count of commits behind the source it was built from, which
+//! goes up with every commit and is the same wherever that commit is
+//! built. With them go the commit itself, whether the source had been
+//! changed since that commit, and when it was built: enough to go from a
+//! package to the source of the agent that made it. Builds made between
+//! commits share a number and differ in the time and in being marked as
+//! modified.
 
 use serde::Serialize;
 
 use crate::time;
 
-/// The version, `0.3.212`. Where the build could not ask git, the version
-/// as the manifest has it.
+/// The version of the release this is a build of, `0.5.6`.
 pub const VERSION: &str = env!("FORENSICKLE_VERSION");
 
 /// What a package records of the agent that made it, beside its version.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct Build {
+    /// The count of commits behind the source built from. None if git
+    /// could not say, as when the source was downloaded without its
+    /// history.
+    pub number: Option<u32>,
     /// The commit built from, seven hex digits. None if git could not say.
     pub commit: Option<&'static str>,
     /// True if the source had changes not in that commit. None if git
@@ -32,6 +37,7 @@ pub struct Build {
 pub fn build() -> Build {
     let commit = env!("FORENSICKLE_COMMIT");
     Build {
+        number: env!("FORENSICKLE_BUILD_NUMBER").parse().ok(),
         commit: (!commit.is_empty()).then_some(commit),
         modified: match env!("FORENSICKLE_MODIFIED") {
             "yes" => Some(true),
@@ -42,14 +48,17 @@ pub fn build() -> Build {
     }
 }
 
-/// The build in words: `0.3.212 (f2f2bbe, modified, built 2026-12-04
-/// 03:01 UTC)`.
+/// The build in words: `0.5.6 (build 490, f2f2bbe, modified, built
+/// 2026-12-04 03:01 UTC)`.
 pub fn describe() -> String {
     said(VERSION, &build())
 }
 
 fn said(version: &str, build: &Build) -> String {
     let mut parts = Vec::new();
+    if let Some(number) = build.number {
+        parts.push(format!("build {number}"));
+    }
     match build.commit {
         Some(commit) => parts.push(commit.to_string()),
         None => parts.push("commit not known".to_string()),
@@ -73,23 +82,27 @@ mod tests {
     #[test]
     fn a_build_is_said_with_its_commit_and_whether_it_was_changed() {
         let clean = Build {
+            number: Some(490),
             commit: Some("f2f2bbe"),
             modified: Some(false),
             built: 1_796_353_260_000,
         };
         assert_eq!(
-            said("0.3.212", &clean),
-            "0.3.212 (f2f2bbe, built 2026-12-04 03:01 UTC)"
+            said("0.5.6", &clean),
+            "0.5.6 (build 490, f2f2bbe, built 2026-12-04 03:01 UTC)"
         );
         let changed = Build {
             modified: Some(true),
             ..clean.clone()
         };
         assert_eq!(
-            said("0.3.212", &changed),
-            "0.3.212 (f2f2bbe, modified, built 2026-12-04 03:01 UTC)"
+            said("0.5.6", &changed),
+            "0.5.6 (build 490, f2f2bbe, modified, built 2026-12-04 03:01 UTC)"
         );
+        // Built from a download with no history: the release's version
+        // alone, and no number.
         let unknown = Build {
+            number: None,
             commit: None,
             modified: None,
             built: 0,
@@ -105,6 +118,8 @@ mod tests {
             numbers.iter().all(|n| n.parse::<u32>().is_ok()),
             "{VERSION}"
         );
+        // The version is the release's, whatever was committed since.
+        assert_eq!(VERSION, env!("CARGO_PKG_VERSION"));
         assert!(build().built > 1_700_000_000_000);
         assert!(describe().starts_with(VERSION));
     }

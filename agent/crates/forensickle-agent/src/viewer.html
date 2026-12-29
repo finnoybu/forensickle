@@ -248,7 +248,9 @@ function fmtTime(ms) {
 }
 function buildSaid(b) {
   if (!b) return '';
-  const parts = [b.commit ? 'commit ' + b.commit : 'commit not known'];
+  const parts = [];
+  if (b.number != null) parts.push('build ' + b.number);
+  parts.push(b.commit ? 'commit ' + b.commit : 'commit not known');
   if (b.modified === true) parts.push('source modified since that commit');
   if (b.built) parts.push('built ' + fmtTime(b.built).slice(0, 16) + ' UTC');
   return parts.join(', ');

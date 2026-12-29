@@ -956,17 +956,21 @@ same from a shared copy, with only the changed blocks held apart, as it does
 copied whole, and prints counts only; `parse` runs one parser over files on
 disk.
 
-Every build knows which it is. The version's third number is the count of
-commits behind the source it was built from, so it goes up with each commit
-and is the same wherever that commit is built. With it go the commit, a
-mark if the source had been changed since that commit, and the time of the
-build: `forensickle-agent --version` prints
-`0.3.212 (f2f2bbe, modified, built 2026-12-04 03:01 UTC)`. The same is in
-the window, the first line of the collection log and the package's manifest
-(`agent_version` and `agent_build`), so a package says which source made
-it. Builds between commits share a number and differ in the time and the
-mark. A build made without git, or from a clone without its history, keeps
-the version in `agent/Cargo.toml` and says the commit is not known.
+Every build knows which it is. Its version is the release's, the one in
+`agent/Cargo.toml`, which is also the tag's and the one the sites give.
+Beside it is the build's number: the count of commits behind the source it
+was built from, which goes up with each commit and is the same wherever
+that commit is built. With them go the commit, a mark if the source had
+been changed since that commit, and the time of the build:
+`forensickle-agent --version` prints
+`0.5.6 (build 490, f2f2bbe, modified, built 2026-12-04 03:01 UTC)`. The
+window's title gives the version and its About page all of it. The same is
+in the first line of the collection log and the package's manifest
+(`agent_version`, and `agent_build` with the number, the commit, the mark
+and the time), so a package says which source made it. Builds between
+commits share a number and differ in the time and the mark. A build made
+without git, or from a download or a clone without its history, has no
+number and says the commit is not known.
 
 Tenant server:
 
