@@ -29,6 +29,13 @@ eframe = { version = "0.37", optional = true, default-features = false, features
 image = { version = "0.25", optional = true, default-features = false, features = ["png"] }
 rfd = { version = "0.18", optional = true, default-features = false, features = ["xdg-portal"] }
 
+# On Windows the window is drawn with Direct3D 12, which every Windows has,
+# with or without a graphics driver: where there is none, Windows' own
+# software device draws it. OpenGL is only there with a maker's driver.
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "0.37", optional = true, default-features = false, features = ["wgpu_no_default_features"] }
+wgpu = { version = "30", optional = true, default-features = false, features = ["dx12", "wgsl"] }
+
 [features]
 default = ["gui"]
-gui = ["dep:eframe", "dep:image", "dep:rfd"]
+gui = ["dep:eframe", "dep:image", "dep:rfd", "dep:wgpu"]

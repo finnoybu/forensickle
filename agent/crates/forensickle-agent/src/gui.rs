@@ -334,6 +334,9 @@ pub fn run(registry: Registry) -> Result<(), String> {
                 height: icon.0[1] as u32,
             }),
         centered: true,
+        // Windows draws with Direct3D: see the note in Cargo.toml.
+        #[cfg(windows)]
+        renderer: eframe::Renderer::Wgpu,
         ..Default::default()
     };
     eframe::run_native(
