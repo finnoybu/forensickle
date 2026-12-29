@@ -5120,6 +5120,26 @@ beside the artifacts that read particular keys and say what they mean.
   same). No Firefox sign-ins were on the machine; Firefox's file is
   covered by the tests only.
 
+### Codex: archived and compressed sessions (2026-12-29)
+
+`codex_events` and `codex_sessions` read the sessions a person archived
+and those Codex compressed, checked on Debian 13 with Codex 0.180.0.
+The sessions were real: Codex ran each turn against a small model served
+on the same machine (Codex's own open-model setting, with Ollama), so
+no account was needed and nothing left the machine.
+
+- Three sessions were made. One was archived with `codex archive`:
+  Codex moved its file from `sessions/<year>/<month>/<day>` into
+  `archived_sessions`, at the top of that folder with no dated folders,
+  under the same name and with the same SHA-256.
+- Codex's `local_thread_store_compression` switch, which is off unless
+  turned on, was turned on, and a session file was given a modified
+  time nine days back: the next run of Codex rewrote it as `.jsonl.zst`.
+- Collected and read with no error: all three sessions, 16 lines each,
+  48 entries, the archived session's entries and session saying
+  `archived`, the others not, and the compressed file read as the 16
+  lines it holds, as `zstd` unpacks it.
+
 ### The AI tool artifacts: how far each check is independent
 
 No other forensic tool reads these 50 artifacts, so each is held against the
