@@ -130,14 +130,16 @@ fn build_number(manifest_dir: &std::path::Path) {
     let commit = git(&["rev-parse", "--short=7", "HEAD"]);
     let modified = git(&["status", "--porcelain"]).map(|changes| !changes.is_empty());
 
-    let version = match (&count, package.rsplit_once('.')) {
-        (Some(count), Some((front, _))) => format!("{front}.{count}"),
-        _ => package.clone(),
-    };
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
-    println!("cargo:rustc-env=FORENSICKLE_VERSION={version}");
+    // The version is the release's, as the manifest has it. The count of
+    // commits goes beside it as the build's number.
+    println!("cargo:rustc-env=FORENSICKLE_VERSION={package}");
+    println!(
+        "cargo:rustc-env=FORENSICKLE_BUILD_NUMBER={}",
+        count.unwrap_or_default()
+    );
     println!(
         "cargo:rustc-env=FORENSICKLE_COMMIT={}",
         commit.unwrap_or_default()
