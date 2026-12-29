@@ -17,7 +17,8 @@
 //!   read); and the token a service was installed with (`service`), from
 //!   `/etc/cloudflared/token` or a systemd unit, with the account and
 //!   tunnel it names.
-//! - Tailscale (`/var/lib/tailscale/tailscaled.state`): each account
+//! - Tailscale (`/var/lib/tailscale/tailscaled.state`, on Windows
+//!   `%PROGRAMDATA%\\Tailscale\\server-state.conf`): each account
 //!   signed in (`profile`), with its control server, tailnet, when it
 //!   signed in, and its preferences: Tailscale SSH, routes and exit node
 //!   offered, the exit node used; and each address `tailscale serve` or
@@ -136,7 +137,7 @@ fn tool_of(path: &str) -> Option<&'static str> {
         Some("ngrok")
     } else if path.contains("cloudflared") {
         Some("cloudflared")
-    } else if path.contains("tailscale") {
+    } else if path.contains("tailscale") || path.ends_with("/Tailscale/server-state.conf") {
         Some("tailscale")
     } else if path.starts_with("/etc/wireguard/") || path.contains("/WireGuard/Data/") {
         Some("wireguard")
@@ -320,10 +321,16 @@ fn decoded(value: &Value) -> Option<Vec<u8>> {
 const PRIVATE: [&str; 3] = ["PrivateNodeKey", "OldPrivateNodeKey", "NetworkLockKey"];
 
 fn tailscale(state: &Value, new: &dyn Fn(&str) -> Map<String, Value>, out: &mut Entries) {
-    let current = state
-        .get("_current-profile")
-        .and_then(decoded)
-        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
+    // Linux keeps one `_current-profile`; Windows one per user,
+    // `_current/<SID>`.
+    let current: Vec<String> = state
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(key, _)| *key == "_current-profile" || key.starts_with("_current/"))
+        .filter_map(|(_, value)| decoded(value))
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        .collect();
     let profiles: Value = state
         .get("_profiles")
         .and_then(decoded)
@@ -355,11 +362,7 @@ fn tailscale(state: &Value, new: &dyn Fn(&str) -> Map<String, Value>, out: &mut 
         let created = text(profile.get("Created"))
             .and_then(|written| crate::ai_tools::written_time(&written));
         put(&mut entry, "created", json!(created));
-        put(
-            &mut entry,
-            "current",
-            current.as_deref() == Some(key.as_str()),
-        );
+        put(&mut entry, "current", current.contains(&key));
         let mut settings = Map::new();
         settings.insert("profile".into(), profile.clone());
         settings.insert("prefs".into(), prefs);
@@ -994,6 +997,48 @@ mod tests {
         assert_eq!(web["local"], "http://127.0.0.1:3000");
         assert_eq!(web["settings"]["funnel"], true);
     }
+    #[test]
+    fn tailscale_on_windows_marks_each_users_current_profile() {
+        let profiles = br#"{"7c2e":{"ID":"7c2e","Name":"ada","ControlURL":"https://headscale.example.invalid","UserProfile":{"ID":1,"LoginName":"ada"},"NetworkProfile":{"DomainName":"lab.example.invalid"}},"9d41":{"ID":"9d41","Name":"other","ControlURL":"https://controlplane.example.invalid","UserProfile":{"ID":2,"LoginName":"other@example.invalid"}}}"#;
+        let prefs = br#"{"AdvertiseRoutes":["0.0.0.0/0","::/0"],"Config":{"PrivateNodeKey":"privkey:made-up"}}"#;
+        let serve = br#"{"TCP":{"8090":{"HTTP":true}},"Web":{"labnode.lab.example.invalid:8090":{"Handlers":{"/":{"Path":"C:\\Users\\ada\\share"}}}}}"#;
+        let state = json!({
+            "_machinekey": b64(b"privkey:made-up-machine"),
+            "_current/S-1-5-21-1-2-3-1000": b64(b"profile-7c2e"),
+            "_profiles": b64(profiles),
+            "profile-7c2e": b64(prefs),
+            "profile-9d41": b64(b"{}"),
+            "_serve/7c2e": b64(serve),
+        })
+        .to_string();
+        let entries = read(&[(r"C:\ProgramData\Tailscale\server-state.conf", &state)]);
+        let text = Value::Array(entries.clone()).to_string();
+        assert!(!text.contains("made-up"), "a private key was given");
+        let profile = |label: &str| {
+            entries
+                .iter()
+                .find(|e| e["record"] == "profile" && e["label"] == label)
+                .unwrap()
+        };
+        assert_eq!(profile("ada")["current"], true);
+        assert_eq!(
+            profile("ada")["control"],
+            "https://headscale.example.invalid"
+        );
+        assert_eq!(
+            profile("ada")["settings"]["prefs"]["AdvertiseRoutes"][0],
+            "0.0.0.0/0"
+        );
+        assert_eq!(profile("other")["current"], false);
+        let served = entries.iter().find(|e| e["record"] == "serve").unwrap();
+        assert_eq!(served["public"], "labnode.lab.example.invalid:8090/");
+        assert_eq!(served["local"], r"C:\Users\ada\share");
+        assert_eq!(
+            served["path"],
+            r"C:\ProgramData\Tailscale\server-state.conf"
+        );
+    }
+
     #[test]
     fn wireguard_interface_and_peers_without_their_secret_keys() {
         let entries = read(&[(

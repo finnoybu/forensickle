@@ -2886,6 +2886,26 @@ sharing is in `remote_management`); `docker_containers` (on a Mac the
 containers are inside a Linux disk image); `cloud_agents` (needs a
 machine registered to a cloud account).
 
+### Windows: Tailscale (2026-12-28)
+
+`tunnels` reads Tailscale's state on Windows by the same reader as on
+Linux. Tailscale for Windows 1.106.6 was installed on Windows 10 22H2
+and Windows 11 Pro and signed in to a headscale control server in the
+lab, as on Linux: no account with Tailscale is needed for a real state.
+The Windows 10 machine offered itself as an exit node; the Windows 11
+one shared a folder with `tailscale serve`, which the other read over
+the tailnet.
+
+- The state is `C:\ProgramData\Tailscale\server-state.conf`, in the
+  same form as `tailscaled.state` on Linux, except that the profile in
+  use is kept for each Windows user (`_current/<SID>`) and not once.
+  Both are read now.
+- On each machine the profile agrees with `tailscale status`: the
+  account, the control server and the tailnet; the exit node offered
+  agrees with `tailscale debug prefs`; the shared folder and its address
+  agree with `tailscale serve status`. No private key from the state is
+  in the results.
+
 ### Windows: Docker containers (2026-12-28)
 
 `docker_containers` is read on Windows by the same reader as on Linux,
@@ -3095,7 +3115,7 @@ itself. Each file's entries were set beside the file:
 
 Not added on Windows, and why: Tailscale (installed, but its state is
 filled only once an account signs in, so a signed-in state was not
-seen); a RustDesk peer file and a NoMachine session from another
+seen; added since, see "Windows: Tailscale"); a RustDesk peer file and a NoMachine session from another
 address (both need a connection made from another machine); cloudflared
 installed as a service, and ngrok's older `.ngrok2` folder (not seen).
 
