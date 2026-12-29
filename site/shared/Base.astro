@@ -10,6 +10,16 @@ const DOCS = import.meta.env.PUBLIC_DOCS_URL || 'https://docs.forensickle.com';
 const www = site === 'www' ? '' : WWW;
 const docs = site === 'docs' ? '' : DOCS;
 const full = site === 'docs' ? `${title} · Forensickle docs` : title;
+// What a link to this page shows where it is shared: the page's own title
+// and description, its full address, and the site's card (`public/og.jpg`,
+// drawn by `scripts/cards.mjs`). Addresses are given whole, since whoever
+// shows the card reads them from somewhere else.
+const home = (site === 'www' ? WWW : DOCS).replace(/\/$/, '');
+const address = home + Astro.url.pathname;
+const card = `${home}/og.jpg`;
+const cardAlt = site === 'docs'
+  ? 'Forensickle artifact reference: every forensic artifact, documented, for Windows, macOS and Linux.'
+  : 'Forensickle, a forensic artifact harvester for Windows, macOS and Linux: the evidence a machine keeps, collected and explained.';
 ---
 <!doctype html>
 <html lang="en">
@@ -18,6 +28,22 @@ const full = site === 'docs' ? `${title} · Forensickle docs` : title;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{full}</title>
 <meta name="description" content={description}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Forensickle">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content={full}>
+{description && <meta property="og:description" content={description}>}
+<meta property="og:url" content={address}>
+<meta property="og:image" content={card}>
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content={cardAlt}>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content={full}>
+{description && <meta name="twitter:description" content={description}>}
+<meta name="twitter:image" content={card}>
+<meta name="twitter:image:alt" content={cardAlt}>
 {import.meta.env.PUBLIC_NOINDEX && <meta name="robots" content="noindex, nofollow">}
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script is:inline>

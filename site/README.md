@@ -62,6 +62,30 @@ the links between them, and `PUBLIC_NOINDEX` adds the request to search
 engines. `public/_headers` in each site sets the security headers:
 nothing is loaded from anywhere but the site itself.
 
+## The card shown when a link is shared
+
+Every page says what to show beside a link to it on Facebook, LinkedIn,
+Slack, a messaging app and the like: its own title and description, its
+address, and the site's picture. That is in `shared/Base.astro`. The
+picture is `public/og.jpg` in each site, 1200 by 630, one for the main
+site and one for the reference.
+
+The two pictures are kept in the repository, so a build does not draw
+them. `scripts/cards.mjs` draws them, from the sites' own fonts, logo and
+colours, and is run again only when the look or the words change. It
+needs Playwright, which is not otherwise a dependency:
+
+```
+npx playwright install chromium
+node scripts/cards.mjs
+```
+
+A card carries no count and no version, since whoever shared the link
+keeps the picture long after either has changed. Most of these services
+keep their own copy of a card: after a change, ask each to read the page
+again (Facebook's Sharing Debugger, LinkedIn's Post Inspector) before
+expecting to see it.
+
 ## What is not here yet
 
 - A packaged download. The sites say the program is built from its source.
